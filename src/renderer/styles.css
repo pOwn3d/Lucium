@@ -229,7 +229,6 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .scc-tile { height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--tile); box-shadow: 0 1px 0 var(--line); color: var(--text); }
 .scc-tile:hover { background: var(--tile-hover); }
 .scc-tile.small { width: 48px; font-size: 13px; font-weight: 600; }
-.scc-extensions { display: flex; gap: 8px; flex-wrap: wrap; }
 .scc-boost { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .scc-setting { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 2px; border-radius: 8px; text-align: left; }
 .scc-setting:hover { background: var(--tile); }

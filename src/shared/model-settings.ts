@@ -134,8 +134,6 @@ export interface Settings {
   downloadStatusChip: boolean
   /** A favourite shows its name under its icon (tiles 70 x 58). Off by default: the tile holds the icon only and the name is a bubble. */
   favoriteNames: boolean
-  /** The foot of the sidebar has a ring of the memory the browser holds; a click opens the heaviest tabs, to put to sleep or close (shared/resources.ts). */
-  resourceGauge: boolean
   /** The video behind a space stops by itself while a page holds the camera, the microphone or the screen (a call), or while the Mac is loaded, and plays again when that is over (shared/video-load-pause.ts). On by default. */
   pauseVideoOnLoad: boolean
   /** The bar above the page with back, forward, reload, the address and the extension icons. */

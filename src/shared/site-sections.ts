@@ -8,14 +8,14 @@ import { blockerIsOn, isBlockingExempt, normalizeBlockHost } from './blocker'
 import type { Settings } from './model'
 import { tp, t } from './i18n'
 
-export const SITE_SECTION_IDS = ['blocking', 'permissions', 'data', 'display', 'boosts', 'extensions'] as const
+export const SITE_SECTION_IDS = ['blocking', 'permissions', 'data', 'display', 'boosts'] as const
 export type SiteSectionId = (typeof SITE_SECTION_IDS)[number]
 
 /** Whether each section is open. */
 export type SectionState = Readonly<Record<SiteSectionId, boolean>>
 
 /** The blocker is open the first time (it is what people come for); the rest is folded so that the panel stays short. */
-export const DEFAULT_SECTIONS: SectionState = Object.freeze({ blocking: true, permissions: false, data: false, display: false, boosts: false, extensions: false })
+export const DEFAULT_SECTIONS: SectionState = Object.freeze({ blocking: true, permissions: false, data: false, display: false, boosts: false })
 
 /** The key under which the state is kept in the storage of the panel's page. */
 export const SECTIONS_STORAGE_KEY = 'lucium.sitePanel.sections'
@@ -88,7 +88,6 @@ export interface SiteFacts {
   /** The Tweaks of the site, and how many of them are on. */
   boosts: number
   boostsOn: number
-  extensions: number
 }
 
 export interface SectionSummary {
@@ -112,8 +111,6 @@ export function sectionSummary(id: SiteSectionId, facts: SiteFacts): SectionSumm
       return facts.displayOn > 0 ? { text: tp('site-sections.actifs', facts.displayOn) } : null
     case 'boosts':
       return facts.boostsOn > 0 ? { text: tp('site-sections.actifs', facts.boostsOn), tone: 'ok' } : facts.boosts > 0 ? { text: t('menu.desactive') } : null
-    case 'extensions':
-      return facts.extensions > 0 ? { text: String(facts.extensions) } : null
   }
 }
 
@@ -130,8 +127,6 @@ export function sectionTitle(id: SiteSectionId): string {
       return t('site-sections.affichage')
     case 'boosts':
       return t('site-panel.retouches')
-    case 'extensions':
-      return t('settings.extensions')
   }
 }
 

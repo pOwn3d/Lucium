@@ -1467,7 +1467,6 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'tab-memory': 'organise',
   'download-status-chip': 'keep',
   'favorite-names': 'organise',
-  'resource-gauge': 'organise',
   'video-load-pause': 'organise',
   'boost-sharing': 'read',
   'web-store': 'read',

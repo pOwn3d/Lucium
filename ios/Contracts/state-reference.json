@@ -388,7 +388,6 @@
     "tabStateBadges": true,
     "downloadStatusChip": true,
     "favoriteNames": false,
-    "resourceGauge": true,
     "pauseVideoOnLoad": true,
     "suggestionsNoticeSeen": false,
     "welcomeDone": false,

@@ -175,16 +175,3 @@ describe('automatic Picture in Picture, in the display settings of the site', ()
     expect(on).toBe(off)
   })
 })
-
-describe('« Ajouter une extension »', () => {
-  it('says that the extension could not be added when the main process fails, and writes why', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const failure = new Error('no folder')
-    const container = await panel({ webStoreInstall: false }, { loadExtension: () => Promise.reject(failure) })
-    await open(container, 'extensions')
-    await click(container.querySelector(`[aria-label="${t('menu.ajouter-une-extension')}"]`)!)
-    await settle()
-    expect([...container.querySelectorAll('[role="alert"]')].map((one) => one.textContent)).toEqual([t('site-panel.l-extension-n-a-pas-pu-etre-ajoutee')])
-    expect(warn).toHaveBeenCalledWith('[extensions] the extension could not be added from the panel of the site:', failure)
-  })
-})

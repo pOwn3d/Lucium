@@ -579,7 +579,7 @@ export const FOREIGN_FIELDS_MAX_BYTES = 256 * 1024
 /** Names never kept: they would set a prototype in a reader that copies them carelessly. */
 const NEVER_KEPT: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 /** Fields this version reads on purpose and migrates into others (sidebar-state.ts `migrateSettings`): known, even though the model has no such field. */
-export const MIGRATED_SETTINGS: ReadonlySet<string> = new Set(['autoArchiveHoursByProfile', 'forceDarkSites', 'forceDarkOnlyWhenSystemDark', 'forceDarkExceptions'])
+export const MIGRATED_SETTINGS: ReadonlySet<string> = new Set(['autoArchiveHoursByProfile', 'forceDarkSites', 'forceDarkOnlyWhenSystemDark', 'forceDarkExceptions', 'resourceGauge'])
 
 const unknownOf = (raw: Record<string, unknown>, known: ReadonlySet<string>): Record<string, unknown> => {
   const out: Record<string, unknown> = {}

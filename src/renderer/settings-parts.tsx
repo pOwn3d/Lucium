@@ -342,6 +342,24 @@ const paragraphsOf = (more: MoreParagraphs | undefined): readonly string[] => (m
 export const LONG_HELP_CHARS = 90
 export const isLongHelp = (paragraphs: readonly string[]): boolean => paragraphs.length > 1 || paragraphs.join(' ').length > LONG_HELP_CHARS
 
+/** The first sentence of a text and what follows it; the rest is empty when the text is a single sentence. */
+const firstSentence = (text: string): { line: string; rest: string } => {
+  const found = /^(.+?[.!?…])\s+(\S[\s\S]*)$/u.exec(text.trim())
+  return found ? { line: found[1]!, rest: found[2]! } : { line: text, rest: '' }
+}
+
+/**
+ * The line of help of a row and the text behind its « i » (SPEC § 22, answer 7): a help of 90 characters or less stands in the line, with no « i »; a longer one
+ * leaves its first sentence in the line and the rest behind the « i »; the same text is never in both places (a paragraph behind the « i » that repeats the line is dropped).
+ */
+export function helpOf(hint: string | undefined, more: MoreParagraphs | undefined): { hint: string | undefined; more: MoreParagraphs | undefined; cut: boolean } {
+  if (hint === undefined || hint === '') return { hint, more, cut: false }
+  const behind = paragraphsOf(more)
+  const split = hint.length > LONG_HELP_CHARS ? firstSentence(hint) : { line: hint, rest: '' }
+  const rest = [...(split.rest === '' ? [] : [split.rest]), ...behind].filter((paragraph) => paragraph !== split.line && paragraph !== hint)
+  return { hint: split.line, more: rest.length === 0 ? undefined : rest, cut: split.rest !== '' }
+}
+
 /**
  * « En savoir plus »: the button that unfolds the whole text of a row, of a feature or of the note of a group (the mechanism, the limits, the cases
  * apart), under its one line of help. One mechanism for every line of the window. `name`: the id of what the button is about, read with it by a screen
@@ -493,7 +511,8 @@ function useDescription(hint: string | undefined, info: string | undefined): { h
   return { hintId, infoId, describedBy: [infoId, hintId].filter(Boolean).join(' ') || undefined }
 }
 
-export function Row({ label, hint, info, more, icon, children, className, resetBeside, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: ReactNode; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; children?: ReactNode; className?: string; /** « Rétablir » beside the label, in a place kept for it, instead of before the control (SPEC § 8.2, § 19.8): nothing moves when it appears. */ resetBeside?: boolean } & RowMarks) {
+export function Row({ label, hint: hintProp, info, more: moreProp, icon, children, className, resetBeside, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: ReactNode; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; children?: ReactNode; className?: string; /** « Rétablir » beside the label, in a place kept for it, instead of before the control (SPEC § 8.2, § 19.8): nothing moves when it appears. */ resetBeside?: boolean } & RowMarks) {
+  const { hint, more, cut } = helpOf(hintProp, moreProp)
   const { hintId, infoId, describedBy } = useDescription(hint, info)
   const nameId = `${useId()}-name`
   const hasMore = paragraphsOf(more).length > 0
@@ -508,7 +527,7 @@ export function Row({ label, hint, info, more, icon, children, className, resetB
         {icon}
         <div className="pref-label">
           {hasMore ? <span id={nameId}>{label}</span> : label}
-          {hasMore && <LearnMore more={more} name={nameId} title={typeof label === 'string' ? label : undefined} hasHint={!!hint} />}
+          {hasMore && <LearnMore more={more} name={nameId} title={typeof label === 'string' ? label : undefined} hasHint={!!hint && !cut} />}
           {info && <InfoTip text={info} id={infoId} />}
           <ChangedMark keys={keys} scope={scope} />
           {resetBeside && <span className="pref-reset-slot">{reset}</span>}
@@ -530,7 +549,8 @@ export function Row({ label, hint, info, more, icon, children, className, resetB
   )
 }
 
-export function Check({ label, hint, info, more, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void } & RowMarks) {
+export function Check({ label, hint: hintProp, info, more: moreProp, icon, checked, disabled, onChange, settingKey, changeKeys, placement, searchKey, mirror, profile, scope }: { label: string; hint?: string; info?: string; more?: MoreParagraphs; icon?: ReactNode; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void } & RowMarks) {
+  const { hint, more, cut } = helpOf(hintProp, moreProp)
   const id = useId()
   const { hintId, infoId, describedBy } = useDescription(hint, info)
   const keys = changeKeysOf(settingKey, changeKeys)
@@ -563,7 +583,7 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
             <label htmlFor={id} id={`${id}-name`}>
               {label}
             </label>
-            <LearnMore more={more} name={`${id}-name`} title={label} hasHint={!!hint} />
+            <LearnMore more={more} name={`${id}-name`} title={label} hasHint={!!hint && !cut} />
             {info && <InfoTip text={info} id={infoId} />}
             <ChangedMark keys={keys} scope={scope} />
             {hint && (

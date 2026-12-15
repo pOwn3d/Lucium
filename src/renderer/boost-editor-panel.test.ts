@@ -75,9 +75,11 @@ describe('the Tweak editor', () => {
     expect(rule).not.toMatch(/margin[^;]*-\d/)
   })
 
-  it('is a popover of 360 px, whose controls are 26 px or more and whose text is 12 px or more (SPEC § 20.10)', () => {
-    expect(ZAP_PANEL.width).toBe(360)
-    expect(/\n\.bx \{[^}]*?\bwidth: 360px/.exec(css)).not.toBeNull()
+  it('is a popover of 480 px in every view, whose controls are 26 px or more and whose text is 12 px or more (SPEC § 20.10)', () => {
+    expect(ZAP_PANEL.width).toBe(480)
+    expect(/\n\.bx \{[^}]*?\bwidth: 480px/.exec(css)).not.toBeNull()
+    // The Style view only grows in height: a popover that changes width jumps (designer answer 5, card 1790).
+    expect(/\n\.bx\.bx-wide \{([^}]*)\}/.exec(css)?.[1]).not.toMatch(/width/)
     const minHeight = (selector: string): number => Number(new RegExp(`\\n${selector.replace(/[.]/g, '\\.')} \\{[^}]*?min-height: (\\d+)px`).exec(css)?.[1] ?? NaN)
     for (const selector of ['.bx-site', '.bx-export', '.bx-tabs button, .bx-seg button']) expect(minHeight(selector), selector).toBeGreaterThanOrEqual(26)
     for (const size of css.matchAll(/font(?:-size)?:[^;}]*?\b(\d+(?:\.\d+)?)px/g)) expect(Number(size[1]), size[0]).toBeGreaterThanOrEqual(12)

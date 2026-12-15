@@ -1,13 +1,8 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { pageColorBehind, popoverSurface, spacePopoverSurface } from '@shared/command-bar'
 import { spaceColorOf, spaceColorVars } from '@shared/theme-roles'
 import { activeTab } from '@shared/sidebar'
-import { opensMenu } from '@shared/menu-key'
-import type { Boost, PermissionDecision, Settings } from '@shared/model'
-import type { ExtensionInfo } from '@shared/ipc'
-import type { ExtensionsRequest } from '@shared/extension-page'
-import { ipcErrorText } from '@shared/ipc-error'
-import { profileLabel } from '@shared/profiles'
+import type { Boost, PermissionDecision } from '@shared/model'
 import { connectionState, hostnameOf } from '@shared/url'
 import { isDeveloperUrl } from '@shared/developer-mode'
 import { MEDIA_PERMISSION, mayRemember, sitePermissionRows } from '@shared/permissions'
@@ -52,247 +47,6 @@ const RowGlyph = ({ path }: { path: string }) => <Icon name={path} />
 
 /** The glyph of the footer for each state of the connection: a padlock, a warning triangle, and the "i" of a page that has none. */
 const CONNECTION_GLYPHS = { secure: 'lock', insecure: 'warning', none: 'info' } as const
-
-/**
- * The extensions of the profile of the tab, each a tile, then « + » and, while the Chrome Web Store is on, the folder that loads an unpacked
- * extension (with the Store off, « + » does that already). A tile has a menu, opened by a right click, by its ⋯ (in view under the pointer and
- * with the focus of the keyboard) or by the Menu key or Shift+F10: switch the extension off or on, remove it after a question, reload a folder,
- * open its page of the Extensions window. An extension that is off stays in the row, faded, with a barred disc; a click on it opens that menu
- * instead of its action, which does not run while it is off. Each action is a request of the Extensions page (shared/extension-page.ts), checked
- * by the main process, whose refusal is said under the row.
- */
-function SiteExtensions({ extensions, profileId, settings }: { extensions: ExtensionInfo[]; profileId: string; settings: Settings }) {
-  const act = api()
-  // The extension whose menu is open, or whose « Retirer ? » is asked (one at a time).
-  const [menu, setMenu] = useState<{ id: string; confirm: boolean } | null>(null)
-  // What the main process could not do, in words; and what it did, when it says so (reloaded, removed).
-  const [problem, setProblem] = useState('')
-  const [done, setDone] = useState('')
-  // The tile whose menu was just left (Escape, an answer): it takes back the focus the menu had.
-  const refocus = useRef<string | null>(null)
-  const add = useRef<HTMLButtonElement>(null)
-  const menuId = useId()
-  const shown = menu ? extensions.find((e) => e.id === menu.id) : undefined
-  const close = (id: string) => {
-    refocus.current = id
-    setMenu(null)
-  }
-  const open = (id: string) => {
-    setProblem('')
-    setMenu({ id, confirm: false })
-  }
-  const toggle = (id: string) => (menu?.id === id ? close(id) : open(id))
-  const loadFolder = () => {
-    setProblem('')
-    setDone('')
-    act.loadExtension().catch((error: unknown) => {
-      console.warn('[extensions] the extension could not be added from the panel of the site:', error)
-      setProblem(t('site-panel.l-extension-n-a-pas-pu-etre-ajoutee'))
-    })
-  }
-  /** One request of the Extensions page; true when it was done. A refusal or a failure of the channel is said under the row and written to the log. */
-  const send = async (request: ExtensionsRequest, extensionId: string): Promise<boolean> => {
-    setProblem('')
-    setDone('')
-    try {
-      const reply = await act.extensionsPage(request)
-      if (reply.ok) {
-        if (reply.message) setDone(reply.message)
-        return true
-      }
-      console.warn(`[extensions] « ${request.op} » of ${extensionId} was refused from the panel of the site:`, reply.message)
-      setProblem(reply.message ?? t('extpage.l-action-a-echoue-message', { message: t('errors.erreur-inattendue') }))
-    } catch (error) {
-      console.warn(`[extensions] « ${request.op} » of ${extensionId} failed from the panel of the site:`, error)
-      setProblem(t('extpage.l-action-a-echoue-message', { message: (ipcErrorText(error) || t('errors.erreur-inattendue')).slice(0, 200) }))
-    }
-    return false
-  }
-  const switchTo = (extension: ExtensionInfo, enabled: boolean) => {
-    close(extension.id)
-    void send({ op: 'set-enabled', profileId, extensionId: extension.id, enabled }, extension.id)
-  }
-  const reload = (extension: ExtensionInfo) => {
-    close(extension.id)
-    void send({ op: 'reload', profileId, extensionId: extension.id }, extension.id)
-  }
-  const manage = (extension: ExtensionInfo) => {
-    act.closeOverlay()
-    act.openOverlay({ panel: 'extensions', target: { view: 'detail', extensionId: extension.id, profileId } })
-  }
-  // The same road as « Gérer… », without a target: the whole page, which the main process opens as a tab (or selects the tab that already has it).
-  const openPage = () => {
-    act.closeOverlay()
-    act.openOverlay({ panel: 'extensions' })
-  }
-  // An extension of the Web Store leaves this profile with its data (the question was asked here: the box does not ask it again); a folder
-  // leaves every profile and its files stay. The tile goes with it: the focus goes to « + », the next thing of the row.
-  const remove = async (extension: ExtensionInfo) => {
-    close(extension.id)
-    const request: ExtensionsRequest = extension.source === 'store' ? { op: 'uninstall', profileId, extensionId: extension.id, asked: true } : { op: 'remove-folder', extensionId: extension.id }
-    if (await send(request, extension.id)) add.current?.focus()
-  }
-  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!shown) return
-    if (event.key === 'Escape') {
-      // The menu closes, not the panel: the key goes no further.
-      event.preventDefault()
-      event.stopPropagation()
-      close(shown.id)
-      return
-    }
-    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    if (items.length === 0) return
-    const at = items.indexOf(document.activeElement as HTMLElement)
-    const next = event.key === 'ArrowDown' ? (at + 1) % items.length : event.key === 'ArrowUp' ? (at - 1 + items.length) % items.length : event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : null
-    if (next === null) return
-    event.preventDefault()
-    items[next]?.focus()
-  }
-  // The focus given to anything else of the panel closes the menu; the tile and its ⋯ have their own way. A focus given to nothing (a click on the
-  // card, a button of the menu that goes away) leaves it as it is.
-  const onMenuBlur = (event: FocusEvent<HTMLDivElement>) => {
-    const next = event.relatedTarget as Element | null
-    if (!shown || !next || event.currentTarget.contains(next) || next.closest(`[data-extension="${shown.id}"]`)) return
-    setMenu(null)
-  }
-  const question = shown ? t('site-panel.retirer-name-question', { name: shown.name }) : ''
-  return (
-    <>
-      <div className="scc-extensions">
-        {extensions.map((extension) => {
-          const opened = menu?.id === extension.id
-          const name = extension.enabled ? extension.name : t('site-panel.name-desactivee', { name: extension.name })
-          const actions = t('site-panel.actions-de-name', { name: extension.name })
-          return (
-            <div key={extension.id} className={`scc-ext ${extension.enabled ? '' : 'off'} ${opened ? 'open' : ''}`} data-extension={extension.id}>
-              <button
-                type="button"
-                ref={(tile) => {
-                  if (!tile || refocus.current !== extension.id) return
-                  refocus.current = null
-                  tile.focus()
-                }}
-                className="scc-tile small"
-                title={name}
-                aria-label={name}
-                // A tile that is off opens the menu (whose first entry is « Activer ») instead of an action that would not run.
-                {...(extension.enabled ? {} : { 'aria-haspopup': 'menu' as const, 'aria-expanded': opened })}
-                onClick={() => {
-                  if (!extension.enabled) return toggle(extension.id)
-                  setMenu(null)
-                  act.activateExtension(extension.id)
-                }}
-                onContextMenu={(event) => {
-                  event.preventDefault()
-                  open(extension.id)
-                }}
-                onKeyDown={(event) => {
-                  if (!opensMenu(event)) return
-                  event.preventDefault()
-                  open(extension.id)
-                }}
-              >
-                <img
-                  className="scc-ext-icon"
-                  alt=""
-                  src={`crx://extension-icon/${extension.id}/32/2?partition=${encodeURIComponent(`persist:profile-${profileId}`)}`}
-                  onError={(e) => {
-                    // An extension without an icon shows its initial instead.
-                    e.currentTarget.replaceWith(document.createTextNode(extension.name.charAt(0).toUpperCase()))
-                  }}
-                />
-                {!extension.enabled && (
-                  <SizedIcon name="offline" size={12} className="scc-ext-off" />
-                )}
-              </button>
-              <button type="button" className="scc-ext-more" title={actions} aria-label={actions} aria-haspopup="menu" aria-expanded={opened} aria-controls={opened ? menuId : undefined} onClick={() => toggle(extension.id)}>
-                <SizedIcon name="more" size={12} />
-              </button>
-            </div>
-          )
-        })}
-        {/* The + opens the Chrome Web Store; with the installation from it switched off, it loads an unpacked extension as before. */}
-        <button
-          type="button"
-          ref={add}
-          className="scc-tile small"
-          title={settings.webStoreInstall ? t('site-panel.ajouter-une-extension-depuis-le-chrome-web-store') : t('menu.ajouter-une-extension')}
-          aria-label={settings.webStoreInstall ? t('site-panel.ajouter-une-extension-depuis-le-chrome-web-store') : t('menu.ajouter-une-extension')}
-          onClick={() => {
-            setProblem('')
-            setDone('')
-            if (settings.webStoreInstall) return act.openWebStore()
-            loadFolder()
-          }}
-        >
-          <Icon name="plus" />
-        </button>
-        {settings.webStoreInstall && (
-          <button type="button" className="scc-tile small scc-ext-folder" title={t('site-panel.charger-une-extension-non-empaquetee')} aria-label={t('site-panel.charger-une-extension-non-empaquetee')} onClick={loadFolder}>
-            <Icon name="folder" />
-          </button>
-        )}
-        {/* The page of the extensions (the address chrome://extensions stands for): always there, whether or not the Web Store is on. The puzzle piece is drawn on a wider grid than the 20 of the others, so that its knobs are not cut. */}
-        <button type="button" className="scc-tile small scc-ext-page" title={t('site-panel.ouvrir-la-page-extensions')} aria-label={t('site-panel.ouvrir-la-page-extensions')} onClick={openPage}>
-          <Icon name="puzzle" />
-        </button>
-      </div>
-      {/* Under the row, in the flow of the panel: never cut by the edge of the card, never over a tile. */}
-      {shown && menu && (
-        <div key={`${shown.id}:${menu.confirm ? 'confirm' : 'menu'}`} className="scc-ext-pop" onKeyDown={onMenuKey} onBlur={onMenuBlur}>
-          {menu.confirm ? (
-            <div className="scc-ext-confirm" role="group" aria-label={question}>
-              <strong>{question}</strong>
-              <p>{shown.source === 'store' ? t('extpage.l-extension-et-ses-donnees-seront-supprimees-du-profil', { profile: profileLabel(settings, profileId) }) : t('extpage.sort-l-extension-de-tous-les-profils-le-dossier-n-est-pas-touche')}</p>
-              <div className="scc-ext-answers">
-                {/* « Annuler » has the focus: a Return typed at once removes nothing. */}
-                <button type="button" className="scc-ext-answer" autoFocus onClick={() => close(shown.id)}>
-                  {t('confirm-box.annuler')}
-                </button>
-                <button type="button" className="scc-ext-answer danger" onClick={() => void remove(shown)}>
-                  {t('site-panel.retirer')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <p className="scc-ext-pop-name" aria-hidden="true">
-                {shown.name}
-              </p>
-              <div id={menuId} className="scc-ext-menu" role="menu" aria-label={t('site-panel.actions-de-name', { name: shown.name })}>
-                <button type="button" role="menuitem" className="scc-ext-item" autoFocus onClick={() => switchTo(shown, !shown.enabled)}>
-                  {shown.enabled ? t('site-panel.desactiver') : t('site-panel.activer')}
-                </button>
-                {shown.source === 'unpacked' && shown.enabled && (
-                  <button type="button" role="menuitem" className="scc-ext-item" onClick={() => reload(shown)}>
-                    {t('extpage.recharger')}
-                  </button>
-                )}
-                <button type="button" role="menuitem" className="scc-ext-item" onClick={() => manage(shown)}>
-                  {t('site-panel.gerer')}
-                </button>
-                <div className="scc-ext-sep" role="separator" />
-                <button type="button" role="menuitem" className="scc-ext-item danger" onClick={() => setMenu({ id: shown.id, confirm: true })}>
-                  {t('site-panel.retirer-points')}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-      {problem && (
-        <p className="muted" role="alert">
-          {problem}
-        </p>
-      )}
-      {/* Always there, so that what is written in it is read out. */}
-      <p className="muted scc-ext-done" role="status">
-        {done}
-      </p>
-    </>
-  )
-}
 
 /** The choices of the autoplay row, in the order a click goes through them: the general choice, then the site's own. */
 const AUTOPLAY_CYCLE: Array<AutoplayMode | null> = [null, 'allow', 'block']
@@ -356,7 +110,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   )
   const act = api()
   if (!snapshot) return null
-  const { state, extensions } = snapshot
+  const { state } = snapshot
   const tab = activeTab(state)
   const surface = popoverSurface(pageColorBehind(tab ? (snapshot.runtime.tabs[tab.id]?.color ?? null) : undefined), scheme)
   // The card leans toward the colour of the active space, and its active discs and focus take that colour's solid tokens (the sidebar's own: --espace-plein).
@@ -436,10 +190,6 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   const readableShown = isReadableWebPage(tab.url) && tab.private !== true && !snapshot.private
   const shownReadable = ownReadable ?? state.settings.readableMode
   const nextReadable = READABLE_CYCLE[(READABLE_CYCLE.indexOf(ownReadable) + 1) % READABLE_CYCLE.length] ?? null
-  const profileId = state.spaces.find((s) => s.id === tab.spaceId)?.profileId ?? 'default'
-  // The copies of the profile of the tab, the ones that run in it: an extension of the Web Store lives in one profile, and the menu of a tile
-  // switches off or removes the copy of this profile.
-  const profileExtensions = [...new Map(extensions.filter((e) => e.profileId === profileId).map((e) => [e.id, e])).values()]
   const toggle = (id: SiteSectionId) => {
     const next = toggleSection(sections, id)
     setSections(next)
@@ -458,8 +208,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     // What is on for this site. Automatic Picture in Picture is not counted: it is one setting for every site, shown here for its switch.
     displayOn: [developer, readableShown && shownReadable !== 'original', autoplayShown && ownAutoplay === 'allow', javascriptShown && javascriptOff, javascriptShown && copyUnblocked, unreadShown && unreadOff, unreadShown && soundOff].filter(Boolean).length,
     boosts: boosts.length,
-    boostsOn: boosts.filter((b) => b.enabled).length,
-    extensions: profileExtensions.length
+    boostsOn: boosts.filter((b) => b.enabled).length
   }
   return (
     <div className={`scc ${closing ? 'closing' : ''}`} style={style} role="dialog" aria-label={t('site-panel.infos-et-reglages-du-site')}>
@@ -727,10 +476,6 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
             )}
           </SiteSection>
         )}
-
-        <SiteSection id="extensions" open={sections.extensions} summary={sectionSummary('extensions', facts)} onToggle={() => toggle('extensions')}>
-          <SiteExtensions extensions={profileExtensions} profileId={profileId} settings={state.settings} />
-        </SiteSection>
       </div>
 
       <div className="scc-footer">

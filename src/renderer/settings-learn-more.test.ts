@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import { click, mount, type Mounted } from './dom.test-support'
 import { collectUnits } from './settings-filter'
-import { Check, Group, LearnMore, MoreText, Row } from './settings-parts'
+import { Check, Group, helpOf, LearnMore, MoreText, Row } from './settings-parts'
 import settingsCss from './settings.css?raw'
 
 let mounted: Mounted | null = null
@@ -152,5 +152,38 @@ describe('the look', () => {
   it('is a button of 20 px, and a popover of 300 px', () => {
     expect(settingsCss).toMatch(/\.pref-learn \{[^}]*width: 20px; height: 20px/)
     expect(settingsCss).toMatch(/\.settings-shell \.lu-popover \{ width: 300px; \}/)
+  })
+})
+
+describe('the line of help and the « i » (SPEC § 22, answer 7)', () => {
+  const SHORT = 'Une aide courte, sur une ligne.'
+  const TWO = 'Première phrase de l’aide, assez longue pour compter. Deuxième phrase qui complète ce que la première a dit, et qui dépasse la ligne.'
+
+  it('keeps a help of 90 characters or less in the line, with no « i », and drops a paragraph that repeats it', () => {
+    expect(SHORT.length).toBeLessThanOrEqual(90)
+    expect(helpOf(SHORT, undefined)).toEqual({ hint: SHORT, more: undefined, cut: false })
+    expect(helpOf(SHORT, [SHORT])).toEqual({ hint: SHORT, more: undefined, cut: false })
+    expect(helpOf('x'.repeat(90), undefined).cut).toBe(false)
+  })
+
+  it('leaves the first sentence in the line and the rest behind the « i » past 90 characters, the same text never in both', () => {
+    expect(TWO.length).toBeGreaterThan(90)
+    const split = helpOf(TWO, undefined)
+    expect(split.hint).toBe('Première phrase de l’aide, assez longue pour compter.')
+    expect(split.more).toEqual(['Deuxième phrase qui complète ce que la première a dit, et qui dépasse la ligne.'])
+    expect(split.cut).toBe(true)
+    expect(helpOf(TWO, [TWO]).more).toEqual(split.more)
+  })
+
+  it('shows the « i » of a row whose long help was cut, even when what is behind it is short', () => {
+    const root = draw(createElement(Check, { label: 'Nom', hint: TWO, checked: true, onChange: () => undefined }))
+    expect(root.querySelector('button.pref-learn')).not.toBeNull()
+    expect(root.querySelector('.pref-hint')?.textContent).toBe('Première phrase de l’aide, assez longue pour compter.')
+    expect(root.querySelector('.pref-hint')?.textContent).not.toBe(root.querySelector('.pref-more-text')?.textContent)
+  })
+
+  it('has no « i » for a short help', () => {
+    const root = draw(createElement(Check, { label: 'Nom', hint: SHORT, checked: true, onChange: () => undefined }))
+    expect(root.querySelector('button.pref-learn')).toBeNull()
   })
 })

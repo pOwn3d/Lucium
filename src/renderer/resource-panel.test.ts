@@ -92,8 +92,8 @@ describe('the ring at the foot of the sidebar', () => {
     expect(ring({ gauge: undefined })).toContain('aria-label="Ressources du navigateur"')
   })
 
-  it('is mounted in the footer of a normal window, after the downloads, with its setting', () => {
-    expect(sidebarSource).toMatch(/<FooterDownloads[\s\S]*?\/>\s*\{\/\*[^*]*\*\/\}\s*\{!snapshot\.private && \(\s*<FooterResources enabled=\{state\.settings\.resourceGauge\}/)
+  it('is no longer mounted in the footer of the sidebar: no button opens the panel (card 1790, designer answer 3)', () => {
+    expect(sidebarSource).not.toContain('FooterResources')
   })
 })
 

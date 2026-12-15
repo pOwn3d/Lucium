@@ -108,7 +108,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   lisible: ['readableMode', 'siteReadableMode'],
   little: ['littleArcShortcut', 'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier'],
   mdp: ['passwordManager'],
-  memoire: ['sleepAfterMinutes', 'showTabMemory', 'resourceGauge'],
+  memoire: ['sleepAfterMinutes', 'showTabMemory'],
   micro: ['sitePermissions'],
   mini: ['littleArcShortcut', 'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier', 'littleDownloadBubble'],
   // The timer button of the annotation bar changes the automatic clearing: the word on the bar finds its row.
@@ -144,7 +144,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   'quick setup': ['guidedSetup'],
   qwant: ['searchUrlTemplate'],
   raccourci: ['keyBindings', 'littleArcShortcut', 'shortcutHelp', 'tabCycleRecent', 'tabSearch'],
-  ram: ['sleepAfterMinutes', 'showTabMemory', 'sleepMode', 'resourceGauge'],
+  ram: ['sleepAfterMinutes', 'showTabMemory', 'sleepMode'],
   readable: ['readableMode', 'siteReadableMode'],
   regex: ['findRegex'],
   'reglage guide': ['guidedSetup'],
@@ -236,7 +236,7 @@ export const SETTINGS_SYNONYMS: Readonly<Record<string, readonly SearchTarget[]>
   battery: ['batterySaver', 'sleepAfterMinutes'],
   // The preset of the sleep before the kind of sleep, whose label starts with the word.
   sleep: ['sleepAfterMinutes', 'sleepMode'],
-  memory: ['sleepAfterMinutes', 'showTabMemory', 'resourceGauge'],
+  memory: ['sleepAfterMinutes', 'showTabMemory'],
   'text size': ['uiScale', 'minimumFontSize'],
   'font size': ['uiScale', 'minimumFontSize'],
   font: ['uiScale'],

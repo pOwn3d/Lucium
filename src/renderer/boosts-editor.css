@@ -1,5 +1,5 @@
 /*
- * Tweak editor: a popover of 360 px (480 for the code; SPEC § 20.10), in the tokens, so it follows the
+ * Tweak editor: a popover of 480 px in every view, the Style view included (SPEC § 22: a popover that changes width jumps), in the tokens, so it follows the
  * system and the accent of the space like the other editors. The pad, the fonts and the buttons keep fixed cotes;
  * what the width adds is a second column. overlay.tsx imports this before styles.css: every selector carries the bx- prefix so
  * no shared rule (button, .field, .card) can win over it. The sizes of the panel are BOOST_PANEL / ZAP_PANEL (src/shared/boost.ts).
@@ -19,12 +19,12 @@
 
 .bx-host { position: fixed; inset: 0; background: transparent; user-select: none; }
 .bx {
-  position: absolute; right: 44px; width: 360px; height: 400px; max-height: calc(100vh - var(--bx-top, 55px) - 22px); max-width: calc(100vw - 88px);
+  position: absolute; right: 44px; width: 480px; height: 400px; max-height: calc(100vh - var(--bx-top, 55px) - 22px); max-width: calc(100vw - 88px);
   color: var(--text); font: var(--w-semibold) 14px/1 var(--font); outline: 0;
   -webkit-font-smoothing: antialiased;
 }
-/* The code asks for room: it grows towards the left, the right edge stays where it is. */
-.bx.bx-wide { width: 480px; height: 588px; }
+/* The code asks for height only: the width is 480 px in every view, so the popover does not jump. */
+.bx.bx-wide { height: 588px; }
 .bx-card {
   position: relative; box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden;
   border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow), 0 0 0 1px var(--line);

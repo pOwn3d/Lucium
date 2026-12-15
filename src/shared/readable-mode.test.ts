@@ -24,6 +24,7 @@ import {
 } from './readable-mode'
 import { categoryResetPlan, isResettable } from './settings-catalog'
 import { createInitialState, normalize, reduce, type Ctx } from './sidebar'
+import { foreignFieldsOf, MIGRATED_SETTINGS } from './state-clean'
 import { createPrivateState, inheritedSettings, privateAction } from './private-window'
 import type { SidebarState } from './model'
 
@@ -410,5 +411,23 @@ describe('the button « Contraste de la page » of the toolbar', () => {
     expect(takesReadableMode('about:blank')).toBe(false)
     expect(takesReadableMode(undefined)).toBe(false)
     expect(takesReadableMode(null)).toBe(false)
+  })
+})
+
+describe('a saved file from before the retired gauge of the resources (card 1790)', () => {
+  const withGauge = (value: unknown): SidebarState => ({ ...createInitialState(ctx), settings: { ...createInitialState(ctx).settings, resourceGauge: value } }) as unknown as SidebarState
+
+  it('loads without the setting, whatever it held, and the rest of the settings is untouched', () => {
+    for (const value of [true, false, 'oui']) {
+      const loaded = normalize(withGauge(value))
+      expect(Object.keys(loaded.settings), String(value)).not.toContain('resourceGauge')
+      expect(loaded.settings.favoriteNames).toBe(createInitialState(ctx).settings.favoriteNames)
+    }
+  })
+
+  it('is not kept as a field of a later version: it is known as migrated, so it is not written back', () => {
+    expect(MIGRATED_SETTINGS.has('resourceGauge')).toBe(true)
+    const file = { settings: { resourceGauge: true, madeUpLater: 1 } }
+    expect(foreignFieldsOf(file, new Set(['settings']), new Set(Object.keys(defaultSettings())))?.settings).toEqual({ madeUpLater: 1 })
   })
 })

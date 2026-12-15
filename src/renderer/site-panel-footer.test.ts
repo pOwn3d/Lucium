@@ -29,8 +29,7 @@ describe('the foot of the panel of the site', () => {
     expect(panelCss).not.toContain('.scc-more')
   })
 
-  it('leaves air between the row of the extensions and the line above the foot', () => {
-    // The rows of settings above carry a 10 px margin; the row of tiles carries none, so the line of the foot used to touch it.
-    expect(rule('body.overlay .scc-extensions')).toMatch(/padding:\s*6px 6px var\(--sp-3\) 1px/)
+  it('has no rule left for the row of the extensions, which is in the popover of the puzzle button (designer answer 8, card 1790)', () => {
+    expect(panelCss).not.toContain('.scc-extensions')
   })
 })

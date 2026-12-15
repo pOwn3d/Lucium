@@ -143,8 +143,6 @@ export function defaultSettings(): Settings {
     tabStateBadges: true,
     downloadStatusChip: true,
     favoriteNames: false,
-    // Off by default: at rest the ring is a grey disc after « Téléchargements » that reads as a download state (spec § 19.12, § 5.6). The setting stays.
-    resourceGauge: false,
     pauseVideoOnLoad: true,
     suggestionsNoticeSeen: false,
     welcomeDone: false,

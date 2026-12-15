@@ -130,7 +130,6 @@ function AppearanceCategory({ snapshot, update }: PaneProps) {
         <FeatureSwitch id="compact-mode" snapshot={snapshot} update={update} />
         <FeatureSwitch id="media-player" snapshot={snapshot} update={update} />
         <FeatureSwitch id="favorite-names" snapshot={snapshot} update={update} />
-        <FeatureSwitch id="resource-gauge" snapshot={snapshot} update={update} />
         <FeatureSwitch id="video-load-pause" snapshot={snapshot} update={update} />
       </SpacesSettings>
       <AppearanceSettings snapshot={snapshot} update={update} />

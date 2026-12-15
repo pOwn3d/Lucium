@@ -126,8 +126,8 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(footer(withSpaces(10))).toContain('>1 / 10</button>')
   })
 
-  it('draws no grey ring after « Téléchargements » by default: the gauge of the memory is a setting that starts off (spec § 19.12)', () => {
-    expect(createInitialState(ctx).settings.resourceGauge).toBe(false)
+  it('draws no ring after « Téléchargements »: the gauge of the memory is gone (card 1790, designer answer 3)', () => {
+    expect(Object.keys(createInitialState(ctx).settings)).not.toContain('resourceGauge')
     expect(footer(createInitialState(ctx))).not.toContain('rg-ring')
   })
 

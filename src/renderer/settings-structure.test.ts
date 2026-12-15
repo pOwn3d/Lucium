@@ -169,8 +169,8 @@ describe('the map of the settings (shared/settings-catalog.ts)', () => {
       const only = (FEATURE_ONLY_SWITCHES as Record<string, SettingsPage>)[feature.id]
       if (only !== undefined) expect(pane, feature.id).toBe(only)
     }
-    // The preferences with no row of their own: the compact mode, the media player, the favourite names, the gauge, the pause of the background video, the states of the tabs, the status of the downloads, the news after an update.
-    expect(Object.keys(FEATURE_ONLY_SWITCHES).sort()).toEqual(['compact-mode', 'download-status-chip', 'favorite-names', 'media-player', 'resource-gauge', 'tab-state-badges', 'video-load-pause', 'whats-new'])
+    // The preferences with no row of their own: the compact mode, the media player, the favourite names, the pause of the background video, the states of the tabs, the status of the downloads, the news after an update.
+    expect(Object.keys(FEATURE_ONLY_SWITCHES).sort()).toEqual(['compact-mode', 'download-status-chip', 'favorite-names', 'media-player', 'tab-state-badges', 'video-load-pause', 'whats-new'])
   })
 
   it('has the 11 pages in the order of the sidebar (the welcome page, the 8 categories, the two pages apart), each with its name, its short name and its blurb in both languages', async () => {
@@ -322,7 +322,10 @@ describe('what the categories draw', () => {
     expect(win).not.toContain(linux)
     expect(win).not.toContain('jamais de lui-même')
     // Its help says what is sent and that it is off by default.
-    expect(win).toContain(frenchSpaces('Éteint par défaut. Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.'))
+    // A help past 90 characters leaves its first sentence in the line, and the rest behind the « i » (SPEC § 22, answer 7): never the same text twice.
+    expect(win).toContain(`<div class="pref-hint" id="`)
+    expect(win).toContain('>Éteint par défaut.</div>')
+    expect(win).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.</p>'))
     expect(win).toContain('Lucium envoie une requête à lucium.app')
     expect(win).toContain(frenchSpaces('Éteint par défaut : sans cette case, Lucium n’envoie aucune requête de lui-même.'))
     // The rest of the group is where it was.
@@ -333,7 +336,8 @@ describe('what the categories draw', () => {
     expect(lin).not.toContain('data-setting="autoUpdate"')
     expect(lin).toContain('Rechercher les mises à jour automatiquement')
     expect(lin).not.toContain(linux)
-    expect(lin).toContain(frenchSpaces('Éteint par défaut. Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.'))
+    expect(lin).toContain('>Éteint par défaut.</div>')
+    expect(lin).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.</p>'))
     expect(lin).toContain('fichier signé des versions de Linux')
     expect(lin).not.toContain('versions de Windows')
     expect(win).not.toContain('versions de Linux')

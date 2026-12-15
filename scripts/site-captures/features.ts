@@ -591,10 +591,6 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'Les favoris en haut de la barre latérale, chacun avec son nom sous son icône',
     'The favorites at the top of the sidebar, each with its name under its icon'
   ), { space: 'work', tab: 'notes', patch: { favoriteNames: true } }, { page: 'shell', selectors: ['.favorites'], minWidth: 720 }),
-  direct('fn-resource-gauge', 'resource-gauge', t('Jauge des ressources au pied de la barre latérale', 'Resource gauge at the foot of the sidebar'), t(
-    'La jauge des ressources au pied de la barre latérale, ouverte : la mémoire et les onglets qui en prennent le plus',
-    'The resource gauge at the foot of the sidebar, open: the memory and the tabs that take the most'
-  ), { space: 'work', tab: 'board', resourcePanel: 'open' }, { page: 'shell', selectors: ['.rp-panel'], minWidth: 760 }),
   setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of Space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
   setting('fn-extension-overflow', 'extension-overflow', t('Menu des icônes d’extensions en trop', 'Extension icons overflow menu'), 'tools', 'extensionOverflow', { fold: true, why: needsExtension }),
   setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans Lire plus tard', 'Folders in Read Later'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer « Lire plus tard » dans des dossiers', 'Sort “Read Later” into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
