@@ -4457,6 +4457,7 @@ export const en: Record<MessageKey, string> = {
   'settings.plus-modifies.one': '{count} setting changed',
   'settings.plus-modifies.other': '{count} settings changed',
   'settings.reglages': 'Settings',
+  'extension-shims.api-desactivee': 'chrome.{api} is switched off in Lucium ({place}).',
   'settings.modifies-aucun': 'Everything is at its default.',
   'settings.modifies-aucun-lien': 'No setting changed',
   'settings.modifies-intro': 'What is no longer at its default, in every category.',

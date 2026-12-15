@@ -234,18 +234,20 @@ describe('the setting that gives these APIs to extensions', () => {
   it('refuses every method of every API while it is off, and reads nothing', async () => {
     const r = rig({ extensionDataApis: false })
     for (const [api, methods] of Object.entries(DATA_API_METHODS)) {
-      for (const method of methods) await expect(r.call(api, method, [{ origins: ['https://a.example'] }, { cookies: true }]), `${api}.${method}`).rejects.toThrow('switched off')
+      for (const method of methods) await expect(r.call(api, method, [{ origins: ['https://a.example'] }, { cookies: true }]), `${api}.${method}`).rejects.toThrow('désactivé dans Lucium')
     }
     expect(r.engine.clearSiteData).not.toHaveBeenCalled()
     expect(r.removedSites).toEqual([])
   })
 
-  it('says so in English, as the chrome.* APIs do, and names the place of the switch as the interface shows it', async () => {
+  it('says so in the language of the interface, in one sentence, and names the place of the switch as the interface shows it', async () => {
     const r = rig({ extensionDataApis: false })
-    await expect(r.call('history', 'search', [{ text: '' }])).rejects.toThrow('chrome.history is switched off in Lucium (Réglages › Extensions et outils).')
+    await expect(r.call('history', 'search', [{ text: '' }])).rejects.toThrow('chrome.history est désactivé dans Lucium (Réglages › Extensions et outils).')
     try {
       setLanguage('en')
       await expect(r.call('history', 'search', [{ text: '' }])).rejects.toThrow('chrome.history is switched off in Lucium (Settings › Extensions and tools).')
+      setLanguage('es')
+      await expect(r.call('readingList', 'query', [{}])).rejects.toThrow('chrome.readingList está desactivado en Lucium (Ajustes › Extensiones y herramientas).')
     } finally {
       setLanguage('fr')
     }

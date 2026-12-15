@@ -4467,6 +4467,7 @@ export const fr = {
   'settings.plus-modifies.one': '{count} réglage modifié',
   'settings.plus-modifies.other': '{count} réglages modifiés',
   'settings.reglages': 'Réglages',
+  'extension-shims.api-desactivee': 'chrome.{api} est désactivé dans Lucium ({place}).',
   'settings.modifies-aucun': 'Tout est aux valeurs par défaut.',
   'settings.modifies-aucun-lien': 'Aucun réglage modifié',
   'settings.modifies-intro': 'Ce qui n’est plus à sa valeur par défaut, dans toutes les catégories.',
