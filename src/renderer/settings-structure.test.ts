@@ -23,7 +23,7 @@ import { SETTINGS_ANCHORS, SETTINGS_PAGES, type SettingsPage, type UiSnapshot } 
 import { defaultSettings, type Settings } from '@shared/model'
 import { adsBlockingPatch } from '@shared/privacy-dashboard'
 import { createInitialState } from '@shared/sidebar'
-import { CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
+import { CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, ROW_ANCHORS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
 import { PAGE_KEYS, placementOf } from '@shared/settings-placement'
 import { SUBPAGES } from '@shared/settings-subpages'
 import { CategoryContent } from './SettingsCategories'
@@ -225,6 +225,15 @@ describe('what the categories draw', () => {
     // Each category is drawn once in each variant, and every anchor is looked for in those drawings.
     const drawings = SETTINGS_PAGES.map((pane) => ({ pane, html: variants().map((snapshot) => markup(pane, snapshot)) }))
     for (const anchor of SETTINGS_ANCHORS.filter((name) => !FLOW_ANCHORS.has(name))) {
+      // An anchor of ROW_ANCHORS names one row, not a group: no element carries its id, the row carries the key in its data-setting
+      // (and the home page mirrors some rows), so it is the category that owns the key that must draw it.
+      const rowKey = ROW_ANCHORS[anchor]
+      if (rowKey) {
+        const owner = categoryOfKey(rowKey)
+        expect(owner, anchor).not.toBeNull()
+        expect(drawings.find(({ pane }) => pane === owner)!.html.some((one) => one.includes(`data-setting="${rowKey}"`)), anchor).toBe(true)
+        continue
+      }
       const owners = drawings.filter(({ html }) => html.some((one) => one.includes(`id="${anchor}"`))).map(({ pane }) => pane)
       expect(owners, anchor).toHaveLength(1)
     }

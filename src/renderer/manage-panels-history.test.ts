@@ -69,7 +69,8 @@ describe('the panels that list one profile', () => {
 
   it('the history panel is made again for another profile, and its requests name the one it lists', () => {
     const panel = source('./ManagePanels.tsx')
-    expect(panel).toContain('<HistoryList key={profileId} profileId={profileId} />')
+    // The panel also passes the range the menu-bar clearing asks for (clearRange); the key and the profile are what this test holds.
+    expect(panel).toContain('<HistoryList key={profileId} profileId={profileId} clearRange={clearRange} />')
     expect(panel).toContain('api().searchHistory(text, HISTORY_ROWS, profileId)')
     // Every page forgotten from the panel (one page; a span goes by `forgetHistoryRange`, which names it too) names the profile: none goes to the profile of the space on screen at that time.
     expect(panel.match(/act\.forgetHistory\(/g)).toHaveLength(1)
