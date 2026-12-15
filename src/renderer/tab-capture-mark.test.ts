@@ -40,11 +40,13 @@ function bar(info: TabRuntime, calls: { stopTabCapture: ReturnType<typeof vi.fn>
 }
 
 describe('the row of a tab an extension captures the sound of', () => {
-  it('has the mark, with who listens in its tooltip, and a name that says what a click does', () => {
+  it('has the mark, with a name and a tooltip that say who listens and what a click does, and the capture in its description', () => {
     const { mark } = row({ ...awake, capturedBy: 'Sous-titres' })
     expect(mark).not.toBeNull()
-    expect(mark!.getAttribute('title')).toBe('Sous-titres capte le son de cet onglet')
+    // SPEC § 4.1: the tooltip of an icon button is its name.
+    expect(mark!.getAttribute('title')).toBe('Arrêter la capture du son par Sous-titres')
     expect(mark!.getAttribute('aria-label')).toBe('Arrêter la capture du son par Sous-titres')
+    expect(mark!.getAttribute('aria-description')).toBe('Sous-titres capte le son de cet onglet')
   })
 
   it('has no mark for a tab nobody captures, whether or not it makes a sound', () => {
@@ -73,8 +75,9 @@ describe('the row of a tab an extension captures the sound of', () => {
   it('is written in English when the language is English', () => {
     setLanguage('en')
     const { mark } = row({ ...awake, capturedBy: 'Captions' })
-    expect(mark!.getAttribute('title')).toBe('Captions is capturing this tab’s sound')
+    expect(mark!.getAttribute('title')).toBe('Stop Captions from capturing the sound')
     expect(mark!.getAttribute('aria-label')).toBe('Stop Captions from capturing the sound')
+    expect(mark!.getAttribute('aria-description')).toBe('Captions is capturing this tab’s sound')
   })
 })
 
@@ -89,14 +92,15 @@ describe('the bar above the page of a tab an extension captures the sound of', (
     expect(bar(awake).mark).toBeNull()
   })
 
-  it('says who listens in its tooltip, once the pointer rests on it', () => {
+  it('says who listens in its tooltip, its name, once the pointer rests on it', () => {
     vi.useFakeTimers()
     try {
       const tooltip = vi.fn()
       const { mark } = bar({ ...awake, capturedBy: 'Sous-titres' }, { stopTabCapture: vi.fn(), tooltip })
       pointerOver(mark!)
       vi.advanceTimersByTime(3000)
-      expect(tooltip).toHaveBeenCalledWith(expect.objectContaining({ text: 'Sous-titres capte le son de cet onglet' }))
+      expect(tooltip).toHaveBeenCalledWith(expect.objectContaining({ text: 'Arrêter la capture du son par Sous-titres' }))
+      expect(mark!.getAttribute('aria-description')).toBe('Sous-titres capte le son de cet onglet')
     } finally {
       vi.useRealTimers()
     }
