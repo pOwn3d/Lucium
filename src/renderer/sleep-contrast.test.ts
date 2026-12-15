@@ -29,7 +29,11 @@ describe('the title of a tab that sleeps', () => {
     expect(declarationsFor('.tab-title')).toEqual([])
     expect(sidebarCss.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/asleep[^{]*\.tab-title/)
     // The only opacity a sleeping tab or pane carries is the one on the picture of its icon: none on the row, which would fade the title with the rest.
-    const faded = rulesOf(sidebarCss).filter(({ selector, body }) => /asleep/.test(selector) && /(?<![-\w])opacity:/.test(body)).map(({ selector }) => selector)
+    // The moon at the end of a folder row whose tabs are never woken (`.folder-asleep`) is a glyph of its own, beside the name and not around it: it fades
+    // no title, so it is the one rule set aside, by its exact selector; any other sleeping rule with an opacity still has to be the icon's.
+    const folderMoon = '.sidebar .folder-asleep'
+    expect(rulesOf(sidebarCss).some(({ selector }) => selector === folderMoon)).toBe(true)
+    const faded = rulesOf(sidebarCss).filter(({ selector, body }) => /asleep/.test(selector) && selector !== folderMoon && /(?<![-\w])opacity:/.test(body)).map(({ selector }) => selector)
     expect(faded.length).toBeGreaterThan(0)
     for (const selector of faded) expect(selector, selector).toMatch(/ \.tab-icon > :not\(\.tab-moon\)$/)
   })
