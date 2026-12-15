@@ -104,6 +104,11 @@ describe('the settings of the browser an extension may ask to control', () => {
     await expect(setting.set({ value: false })).rejects.toThrow('does not let an extension turn off the password manager')
     await expect(read(chrome, setting, 'set', { value: false })).rejects.toThrow('turn off the password manager')
     await expect(setting.get({})).resolves.toEqual({ value: true, levelOfControl: 'not_controllable' })
+    // `clear` is not a refusal: the extension never set anything, so there is nothing to give back (the platform lets it return on a setting it cannot control, and an
+    // extension that restores the setting when it stops would otherwise fail on a call that cannot do harm). It changes nothing.
+    await expect(setting.clear({})).resolves.toBeUndefined()
+    await expect(setting.clear({ scope: 'regular' })).resolves.toBeUndefined()
+    await expect(setting.get({})).resolves.toEqual({ value: true, levelOfControl: 'not_controllable' })
     // Another setting keeps the general refusal.
     await expect(chrome['privacy'].services.autofillAddressEnabled.set({ value: false })).rejects.toThrow('change this setting of the browser')
   })

@@ -75,9 +75,11 @@ function rig(settings: Record<string, unknown> = { extensionDataApis: true }) {
   }
   const forgotPages: Array<{ profile: string; host: string; subdomains: boolean }> = []
   const browser = { forgetClosedPages: (profile: string, site: { host: string; subdomains: boolean }) => void forgotPages.push({ profile, ...site }) }
-  const shims = new ExtensionShims(browser as never, engine as never, { get: () => state, subscribe: () => () => {} } as never, history as never)
+  /** What the shims read of the state of the browser: a refusal that reads it has looked at the person. */
+  const store = { get: vi.fn(() => state), subscribe: () => () => {} }
+  const shims = new ExtensionShims(browser as never, engine as never, store as never, history as never)
   const call = (api: string, method: string, args: unknown[] = [], profileId = 'default') => shims.handle({ extensionId: EXT, profileId, context: 'worker:1', api, method, args })
-  return { call, engine, erased, removedSites, forgotPages, behaviour, historyCalls }
+  return { call, engine, erased, removedSites, forgotPages, behaviour, historyCalls, store }
 }
 
 describe('chrome.history', () => {
@@ -260,6 +262,18 @@ describe('the setting that gives these APIs to extensions', () => {
       await expect(r.call('identity', method), method).rejects.toThrow(`chrome.identity.${method} is not supported in Lucium: it has no browser account`)
     }
     await expect(r.call('identity', 'somethingElse')).rejects.toThrow('chrome.identity.somethingElse is not supported in Lucium.')
+  })
+
+  it('decides the refusal of an account method first, and reads nothing of the person for it (no state, no history, no site data)', async () => {
+    const r = rig({})
+    r.store.get.mockClear()
+    for (const method of ['getAuthToken', 'getProfileUserInfo', 'getAccounts', 'clearAllCachedAuthTokens', 'removeCachedAuthToken']) {
+      // Arguments that would be acted on by a method that answers: a refusal does not look at them either.
+      await expect(r.call('identity', method, [{ interactive: true, token: 'x', url: 'https://accounts.example/auth' }]), method).rejects.toThrow('not supported in Lucium')
+    }
+    expect(r.store.get).not.toHaveBeenCalled()
+    expect(r.historyCalls).toEqual([])
+    expect(r.engine.clearSiteData).not.toHaveBeenCalled()
   })
 })
 
