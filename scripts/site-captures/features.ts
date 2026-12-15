@@ -614,12 +614,12 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'The “Name window” sheet: the name shows in the Window menu'
   ), { space: 'work', tab: 'notes', patch: { nameWindows: true }, overlay: { request: { panel: 'windowname' }, wait: '.sh' } }, overlayCrop('.sh')),
   setting('fn-interface-language', 'interface-language', t('Interface traduite', 'Translated interface'), 'home', 'interfaceTranslated', { label: t('Langue de l’interface', 'Interface language'), why: 'la langue se voit partout : sa ligne dit d’où elle vient' }),
-  // A page in the other language than the interface's, and the button of the toolbar that offers to translate it, clicked. (The full panel names
+  // A page in the other language than the interface's, and the panel the « Translate » tile of the shield's panel opens. (The full panel names
   // the server the models of the other engine come from.)
   direct('fn-translate-local', 'translate-local', t('Traduire une page sur cet ordinateur', 'Translate a page on this computer'), t(
-    'Un article en anglais : le bouton de traduction de la barre d’outils propose de le traduire en français, sur ce Mac',
-    'An article in French: the translation button of the toolbar offers to translate it into English, on this Mac'
-  ), { space: 'projects', tab: 'maps', foreignPage: 'maps', click: { selector: '.tb-translate', wait: '.translate-pop' } }, overlayCrop('.translate-pop', 820)),
+    'Un article en anglais : la tuile « Traduire » du panneau du bouclier propose de le traduire en français, sur ce Mac',
+    'An article in French: the « Translate » tile of the panel of the shield offers to translate it into English, on this Mac'
+  ), { space: 'projects', tab: 'maps', foreignPage: 'maps', overlay: { request: { panel: 'translate' }, wait: '.translate-pop' } }, overlayCrop('.translate-pop', 820)),
   direct('fn-command-bar-calc', 'command-bar-calc', t('Calculatrice dans la barre de commandes', 'Calculator in the command bar'), t(
     'La barre de commandes calcule (48+12)/4 et donne le résultat en première ligne',
     'The command bar works out (48+12)/4 and gives the result on the first row'

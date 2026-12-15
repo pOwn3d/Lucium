@@ -637,6 +637,7 @@
     "commandBarCalc": true,
     "commandBarSize": "m",
     "commandBarShape": "balanced",
+    "commandBarWidthPercent": 0,
     "tabSearch": true,
     "tabGrid": false,
     "shortcutHelp": true,

@@ -238,6 +238,7 @@ export const NO_CONTROL_KEYS = {
   sidePanelWidth: 'the state of the window: the width is dragged on the edge of the side panel',
   showToolbar: 'the state of the window: View > Hide Toolbar',
   spellCheck: 'Edit > Spelling and Grammar',
+  readableToolbarButton: 'deprecated: the toolbar button of the page contrast is gone, the choice is a row of the site panel; nothing reads the key, which stays so that an older state file loads',
   spaceImages: 'deprecated: the picture of a space is chosen in "Personnaliser l\'espace" (Émoji / Lettre / Image) whatever this says; the key stays so that an older state file loads',
   siteZoom: 'the zoom commands of the page (⌘+, ⌘-, ⌘0), kept per site',
   suggestionsNoticeSeen: 'a flag: the note under the command bar was read once',
