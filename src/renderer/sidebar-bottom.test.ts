@@ -87,6 +87,26 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(tile).toContain('color: var(--sur-espace-plein, var(--sur-accent))')
   })
 
+  it('writes the name of the space in full, cuts it with « … » past 220 px, and says it whole in the tooltip (§ 20.2)', () => {
+    const name = rule(sidebarCss, '.sidebar .space-button-name')
+    expect(name).toContain('max-width: 220px')
+    expect(name).toContain('text-overflow: ellipsis')
+    expect(name).toContain('white-space: nowrap')
+    expect(name).toContain('overflow: hidden')
+    // The chevron keeps the right edge although the name no longer stretches.
+    expect(rule(sidebarCss, '.sidebar .space-button > .lu-icon')).toContain('margin-left: auto')
+  })
+
+  it('hides the header of the space above the tabs by default, and draws it only for a space that chose to show it (§ 20.2)', () => {
+    const sidebar = (state: SidebarState): string => renderToStaticMarkup(createElement(Sidebar, { snapshot: snapshotOf(state), space: spaceOf(state) }))
+    const base = createInitialState(ctx)
+    expect(sidebar(base)).not.toContain('class="space-header')
+    const shown = { ...base, spaces: base.spaces.map((sp) => ({ ...sp, hideHeader: false })) }
+    expect(sidebar(shown)).toContain('class="space-header space-header-button"')
+    // A profile that kept its old choice to hide it still hides it.
+    expect(sidebar({ ...base, spaces: base.spaces.map((sp) => ({ ...sp, hideHeader: true })) })).not.toContain('class="space-header')
+  })
+
   it('has a dot per space up to six, 14 x 28 around a dot of 8 px, the one on screen a capsule of 18 x 8', () => {
     const six = footer(withSpaces(6))
     expect(six.match(/class="space-dot /g)).toHaveLength(6)

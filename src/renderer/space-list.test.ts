@@ -71,14 +71,37 @@ describe('the list of the spaces', () => {
     expect(markup.match(/class="sl-dot tk-hue"/g)).toHaveLength(3)
   })
 
-  it('ends with « Nouvel espace… » and « Gérer les espaces… », after a separator', () => {
+  it('is the one popover of the space (§ 20.2): the spaces, « Nouvel espace… », a rule, then the four actions of the space on screen, and no « Renommer »', () => {
     const markup = list()
     const separator = markup.indexOf('role="separator"')
+    expect(markup.match(/role="separator"/g)).toHaveLength(1)
     expect(separator).toBeGreaterThan(markup.indexOf('data-space='))
-    expect(markup.indexOf(t('sidebar.bottom.list-new'))).toBeGreaterThan(separator)
-    expect(markup.indexOf(t('sidebar.bottom.list-manage'))).toBeGreaterThan(markup.indexOf(t('sidebar.bottom.list-new')))
+    expect(markup.indexOf(t('sidebar.bottom.list-new'))).toBeLessThan(separator)
+    expect([...markup.matchAll(/data-entry="([^"]*)"/g)].map((m) => m[1])).toEqual(['new', 'customize', 'folder', 'clear', 'manage'])
+    const labels = [...markup.slice(separator).matchAll(/<span class="sm-label">([^<]*)<\/span>/g)].map((m) => m[1])
+    expect(labels).toEqual(['Personnaliser l’espace…', 'Nouveau dossier', 'Vider les onglets du jour', 'Gérer les espaces…'])
+    expect(markup).not.toContain('Renommer')
+    expect(markup).not.toContain('data-entry="header"')
     expect(t('sidebar.bottom.list-new')).toBe('Nouvel espace…')
-    expect(t('sidebar.bottom.list-manage')).toBe('Gérer les espaces…')
+  })
+
+  it('greys out « Vider les onglets du jour » when Today is empty, and keeps the other three free', () => {
+    const rows = Object.fromEntries([...list().matchAll(/data-entry="(\w+)" aria-disabled="(\w+)"/g)].map((m) => [m[1], m[2]]))
+    expect(rows).toEqual({ customize: 'false', folder: 'false', clear: 'true', manage: 'false' })
+  })
+
+  it('greys out « Personnaliser » and « Nouveau dossier » on a locked space, with the reason as their tooltip', () => {
+    const active = state.activeSpaceId
+    ;(globalThis as Record<string, unknown>)['spaceListSnapshot'] = { ...snapshot, lock: { active: true, appLocked: false, lockedSpaces: [active], guardedSpaces: [active], touchId: false, retryInMs: 0 } }
+    try {
+      const markup = list()
+      const reason = t('lock.deverrouillez-l-espace-d-abord')
+      expect(markup).toContain(`data-entry="customize" aria-disabled="true" title="${reason}"`)
+      expect(markup).toContain(`data-entry="folder" aria-disabled="true" title="${reason}"`)
+      expect(markup).toContain('data-entry="manage" aria-disabled="false"')
+    } finally {
+      ;(globalThis as Record<string, unknown>)['spaceListSnapshot'] = snapshot
+    }
   })
 
   it('opens above the button, from the foot of the window, and is named for a screen reader', () => {
@@ -93,7 +116,8 @@ describe('the list of the spaces', () => {
     setLanguage('en')
     const markup = list()
     expect(markup).toContain('New space…')
-    expect(markup).toContain('Manage spaces…')
+    expect(markup).toContain('Manage Spaces…')
+    expect(markup).toContain('Customize Space…')
   })
 
   it('draws the dot and the check with tokens only: no colour written in the sheet', () => {

@@ -5,9 +5,9 @@ import { t } from './i18n'
 import { SPACE_MENU_ENTRIES, spaceMenuEnabled, spaceMenuGroups, spaceMenuPlacement, spaceMenuRefusal, spaceMenuRun, spaceMenuShortcut, stepSpaceMenu, stepSpaceTab } from './space-menu'
 
 describe('the rows', () => {
-  it('are, in this order and these groups: rename, customise — new folder, empty Today, hide the header — manage', () => {
-    expect(spaceMenuGroups().map((group) => group.map((entry) => entry.id))).toEqual([['rename', 'customize'], ['folder', 'clear', 'header'], ['manage']])
-    expect(SPACE_MENU_ENTRIES().map((entry) => entry.label)).toEqual(['Renommer l’espace…', 'Personnaliser l’espace…', 'Nouveau dossier', 'Vider les onglets du jour', 'Masquer l’en-tête de l’espace', 'Gérer les espaces…'])
+  it('are, in this order and these groups: customise (the name is edited there, no separate rename) — new folder, empty Today, hide the header — manage', () => {
+    expect(spaceMenuGroups().map((group) => group.map((entry) => entry.id))).toEqual([['customize'], ['folder', 'clear', 'header'], ['manage']])
+    expect(SPACE_MENU_ENTRIES().map((entry) => entry.label)).toEqual(['Personnaliser l’espace…', 'Nouveau dossier', 'Vider les onglets du jour', 'Masquer l’en-tête de l’espace', 'Gérer les espaces…'])
     expect(SPACE_MENU_ENTRIES().find((entry) => entry.id === 'customize')?.hint).toBe('icône · thème · profil')
   })
 
@@ -16,13 +16,13 @@ describe('the rows', () => {
     expect(spaceMenuShortcut(clear, undefined, 'darwin')).toBe('⇧⌘K')
     expect(spaceMenuShortcut(clear, { clearToday: 'CmdOrCtrl+Alt+K' }, 'darwin')).toBe('⌥⌘K')
     expect(spaceMenuShortcut(clear, { clearToday: '' }, 'darwin')).toBe('')
-    expect(spaceMenuShortcut(SPACE_MENU_ENTRIES().find((entry) => entry.id === 'rename')!, undefined, 'darwin')).toBe('')
+    expect(spaceMenuShortcut(SPACE_MENU_ENTRIES().find((entry) => entry.id === 'customize')!, undefined, 'darwin')).toBe('')
   })
 })
 
 describe('what a row does', () => {
-  it('opens the existing editor of the space for the two rows that edit it: the name in focus for "Renommer", the whole for "Personnaliser"', () => {
-    expect(spaceMenuRun('rename', 's1')).toEqual({ kind: 'overlay', request: { panel: 'space', spaceId: 's1', focus: 'name' } })
+  it('opens the existing editor of the space, whole, for "Personnaliser" (the name is there); "Renommer l’espace…" is gone', () => {
+    expect(SPACE_MENU_ENTRIES().map((entry) => entry.id as string)).not.toContain('rename')
     expect(spaceMenuRun('customize', 's1')).toEqual({ kind: 'overlay', request: { panel: 'space', spaceId: 's1' } })
   })
 
@@ -39,7 +39,7 @@ describe('what a row does', () => {
   it('can empty Today only when it holds a tab; every other row is always there', () => {
     expect(spaceMenuEnabled('clear', { todayCount: 0 })).toBe(false)
     expect(spaceMenuEnabled('clear', { todayCount: 3 })).toBe(true)
-    for (const id of ['rename', 'customize', 'folder', 'header', 'manage'] as const) expect(spaceMenuEnabled(id, { todayCount: 0 })).toBe(true)
+    for (const id of ['customize', 'folder', 'header', 'manage'] as const) expect(spaceMenuEnabled(id, { todayCount: 0 })).toBe(true)
   })
 })
 
@@ -73,7 +73,7 @@ describe('placement and keys', () => {
 
 describe('the menu of a locked space', () => {
   it('greys out what changes its name, its look and its header, and a new folder, which would land in it; nothing else', () => {
-    for (const id of ['rename', 'customize', 'folder', 'header'] as const) {
+    for (const id of ['customize', 'folder', 'header'] as const) {
       expect(spaceMenuEnabled(id, { todayCount: 3, locked: true }), id).toBe(false)
       expect(spaceMenuEnabled(id, { todayCount: 3, locked: false }), id).toBe(true)
     }
@@ -82,7 +82,7 @@ describe('the menu of a locked space', () => {
 
   it('says why a row is greyed out by the lock, with the sentence the refusal of the lock gives', () => {
     expect(spaceMenuRefusal('folder', { todayCount: 0, locked: true })).toBe(t('lock.deverrouillez-l-espace-d-abord'))
-    expect(spaceMenuRefusal('rename', { todayCount: 0, locked: true })).toBe(t('lock.deverrouillez-l-espace-d-abord'))
+    expect(spaceMenuRefusal('customize', { todayCount: 0, locked: true })).toBe(t('lock.deverrouillez-l-espace-d-abord'))
     expect(spaceMenuRefusal('folder', { todayCount: 0, locked: false })).toBeNull()
     // « Vider » greyed out for want of a tab is not the lock's doing.
     expect(spaceMenuRefusal('clear', { todayCount: 0, locked: true })).toBeNull()

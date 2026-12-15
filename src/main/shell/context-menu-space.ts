@@ -3,7 +3,7 @@
 
 import { dialog, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget, SpaceEditorFocus } from '@shared/ipc'
-import type { SidebarState } from '@shared/model'
+import { isSpaceHeaderShown, type SidebarState } from '@shared/model'
 import { asideRefusal } from '@shared/sessions'
 import { parseThemeCode, type ThemeFileRequest } from '@shared/theme-code'
 import { sidebarPlacement } from '@shared/window-sidebar'
@@ -104,7 +104,6 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
             browser.openOverlay({ panel: 'space', spaceId: space.id })
           }
         }),
-        entry('rename', { label: t('ctx.renommer-l-espace'), enabled: free, ...whyLocked, ...key('renameSpace'), click: edit('name') }),
         entry('profile', {
           label: t('ctx.definir-le-profil'),
           enabled: free,
@@ -144,7 +143,7 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
       ]),
       block(t('ctx.bloc-organiser'), [
         entry('folder', { label: t('menu.nouveau-dossier-2'), enabled: free, ...whyLocked, click: act({ type: 'folder/create', name: t('menu.nouveau-dossier-2'), spaceId: space.id }) }),
-        entry('header', { label: space.hideHeader ? t('ctx.afficher-l-en-tete-de-l-espace') : t('ctx.masquer-l-en-tete-de-l-espace'), enabled: free, ...whyLocked, click: act({ type: 'space/header', id: space.id, visible: space.hideHeader === true }) }),
+        entry('header', { label: isSpaceHeaderShown(space) ? t('ctx.masquer-l-en-tete-de-l-espace') : t('ctx.afficher-l-en-tete-de-l-espace'), enabled: free, ...whyLocked, click: act({ type: 'space/header', id: space.id, visible: !isSpaceHeaderShown(space) }) }),
         { label: t('ctx.apercu-dans-la-carte-de-survol'), type: 'checkbox', checked: state.settings.hoverCards, click: act({ type: 'settings/update', patch: { hoverCards: !state.settings.hoverCards } }) },
         // Sites kept beside the page (only while the function is on).
         ...webPanelMenuItems(browser, state, space).map((item) => entry('panel', item)),

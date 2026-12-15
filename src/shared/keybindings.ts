@@ -124,7 +124,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'previousSpace', get label() { return t('menu.espace-precedent') }, get group() { return t('menu.espaces') }, accelerator: 'CmdOrCtrl+Alt+Left' },
   { id: 'newSpace', get label() { return t('cmd.nouvel-espace') }, get group() { return t('menu.espaces') }, accelerator: '' },
   { id: 'editTheme', get label() { return t('keybindings.modifier-le-theme') }, get group() { return t('menu.espaces') }, accelerator: '' },
-  { id: 'renameSpace', get label() { return t('menu.renommer-l-espace') }, get group() { return t('menu.espaces') }, accelerator: '' },
+  { id: 'renameSpace', get label() { return t('ctx.personnaliser-l-espace') }, get group() { return t('menu.espaces') }, accelerator: '' },
   { id: 'manageSpaces', get label() { return t('manage-panels.gerer-les-espaces') }, get group() { return t('menu.espaces') }, accelerator: '' },
   // No default shortcut, the user can give one.
   { id: 'asideSpace', get label() { return t('menu.mettre-l-espace-de-cote') }, get group() { return t('menu.espaces') }, accelerator: '' },

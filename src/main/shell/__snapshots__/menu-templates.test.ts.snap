@@ -133,7 +133,6 @@ exports[`the context menus of the sidebar, as built > of a pane of a split view 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 1`] = `
 "- label="Personnaliser" type="header"
 - enabled=true label="Personnaliser l’espace…" icon=palette(template) click
-- enabled=true label="Renommer l’espace…" icon=rename(template) click
 - enabled=true label="Définir le profil" icon=profile(template)
   - checked=true label="Profil par défaut" type="radio" click
   - checked=false label="Travail" type="radio" click
@@ -147,7 +146,7 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 - enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
 - label="Organiser" type="header"
 - enabled=true label="Nouveau dossier" icon=folder(template) click
-- enabled=true label="Masquer l’en-tête de l’espace" icon=header(template) click
+- enabled=true label="Afficher l’en-tête de l’espace" icon=header(template) click
 - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
 - label="Volets web" icon=panel(template)
   - label="Ouvrir « Volet » en volet" click
@@ -174,7 +173,6 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 - checked=false label="Comme les nouvelles fenêtres" type="checkbox" click
 - label="Personnaliser" type="header"
 - enabled=true label="Personnaliser l’espace…" icon=palette(template) click
-- enabled=true label="Renommer l’espace…" icon=rename(template) click
 - enabled=true label="Définir le profil" icon=profile(template)
   - checked=true label="Profil par défaut" type="radio" click
   - checked=false label="Travail" type="radio" click
@@ -188,7 +186,7 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 - enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
 - label="Organiser" type="header"
 - enabled=true label="Nouveau dossier" icon=folder(template) click
-- enabled=true label="Masquer l’en-tête de l’espace" icon=header(template) click
+- enabled=true label="Afficher l’en-tête de l’espace" icon=header(template) click
 - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
 - label="Volets web" icon=panel(template)
   - label="Ouvrir « Volet » en volet" click
@@ -210,7 +208,6 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 3`] = `
 "- label="Personnaliser" type="header"
 - enabled=false label="Personnaliser l’espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=palette(template) click
-- enabled=false label="Renommer l’espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=rename(template) click
 - enabled=false label="Définir le profil" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=profile(template)
   - checked=false label="Profil par défaut" type="radio" click
   - checked=true label="Travail" type="radio" click
@@ -224,7 +221,7 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 - enabled=false label="Importer un thème depuis un fichier…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
 - label="Organiser" type="header"
 - enabled=false label="Nouveau dossier" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=folder(template) click
-- enabled=false label="Masquer l’en-tête de l’espace" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=header(template) click
+- enabled=false label="Afficher l’en-tête de l’espace" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=header(template) click
 - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
 - label="Volets web" icon=panel(template)
   - enabled=false label="Ajouter la page en volet web" click
@@ -293,7 +290,7 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Archiver les autres onglets" icon=archive(template) click
 - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
 - label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
-- label="Fermer l’onglet" icon=red:close click
+- label="Fermer l’onglet" icon=close(template) click
 - label="Fermer les autres onglets du jour" icon=red:close click"
 `;
 
@@ -351,7 +348,7 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
 - label="Archiver les autres onglets" icon=archive(template) click
 - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
 - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
+- label="Fermer l’onglet" icon=close(template) click
 - label="Fermer les autres onglets du jour" icon=red:close click"
 `;
 
@@ -421,7 +418,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
 - label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
 - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
+- label="Fermer l’onglet" icon=close(template) click
 - label="Fermer les autres onglets du jour" icon=red:close click"
 `;
 
@@ -490,7 +487,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
 - label="Archiver les onglets au-dessus" icon=archive(template) click
 - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
+- label="Fermer l’onglet" icon=close(template) click
 - label="Fermer les autres onglets du jour" icon=red:close click"
 `;
 
@@ -558,7 +555,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
 - label="Archiver et fermer" type="header"
 - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
+- label="Fermer l’onglet" icon=close(template) click
 - label="Fermer les autres onglets du jour" icon=red:close click"
 `;
 
@@ -631,7 +628,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
 - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
 - label="Archiver les onglets au-dessus" icon=archive(template) click
 - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
+- label="Fermer l’onglet" icon=close(template) click
 - label="Fermer les autres onglets du jour" icon=red:close click"
 `;
 
@@ -645,7 +642,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="🎨 Autre" click
 - label="Archiver et fermer" type="header"
 - enabled=true label="Archiver 2 onglets" icon=archive(template) click
-- label="Fermer 2 onglets" icon=red:close click"
+- label="Fermer 2 onglets" icon=close(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 6`] = `""`;
@@ -920,7 +917,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click
   - accelerator=undefined enabled=true label="Modifier le thème…" click
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
   - type="separator"
@@ -1231,7 +1228,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click(brings back)
   - accelerator=undefined enabled=true label="Modifier le thème…" click(brings back)
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click(brings back)
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click(brings back)
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click(brings back)
     - checked=false label="Travail" type="radio" click(brings back)
@@ -1568,7 +1565,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
 - label="Espaces"
   - accelerator=undefined enabled=false label="Nouvel espace…" click
   - accelerator=undefined enabled=false label="Modifier le thème…" click
-  - accelerator=undefined enabled=false label="Renommer l’espace…" click
+  - accelerator=undefined enabled=false label="Personnaliser l’espace…" click
   - enabled=false label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
     - checked=false label="Travail" type="radio" click
@@ -1898,7 +1895,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click
   - accelerator=undefined enabled=true label="Modifier le thème…" click
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
     - checked=false label="Travail" type="radio" click
@@ -2238,7 +2235,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click
   - accelerator=undefined enabled=true label="Modifier le thème…" click
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
     - checked=false label="Travail" type="radio" click
@@ -2569,7 +2566,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click
   - accelerator=undefined enabled=true label="Modifier le thème…" click
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
     - checked=false label="work" type="radio" click

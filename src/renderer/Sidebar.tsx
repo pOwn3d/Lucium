@@ -2,7 +2,7 @@
 // footer (downloads, spaces, "+").
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
-import { isListedTab, type Folder, type Space, type TabItem } from '@shared/model'
+import { isListedTab, isSpaceHeaderShown, type Folder, type Space, type TabItem } from '@shared/model'
 import { NO_DROP, canDrop, draggedIds, planDrop, showsFolderBottomZone, type DragSource, type DropPlan, type Located } from '@shared/dnd'
 import { folderLinkCount, sideOfFolder } from '@shared/folders'
 import { NO_SELECTION, clickSelection, pruneSelection, selectedInOrder, tabStop, type Selection } from '@shared/selection'
@@ -861,7 +861,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           }}
         >
           <div ref={listContent} className="scroll-content">
-            {!space.hideHeader &&
+            {isSpaceHeaderShown(space) &&
               (snapshot.private ? (
                 // A private window has a single space and keeps nothing: no menu to offer.
                 <div className="space-header">
@@ -1039,6 +1039,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 className="space-button"
                 aria-haspopup="menu"
                 aria-label={t('sidebar.bottom.space-list', { name: space.name })}
+                // The full name when « … » cuts it (the tooltip says more than the label: it names what a click does).
+                {...tipProps(t('sidebar.bottom.space-list', { name: space.name }))}
                 onClick={(e) => act.openOverlay({ panel: 'spacelist', anchor: rectOf(e.currentTarget) })}
                 onContextMenu={(e) => {
                   e.preventDefault()

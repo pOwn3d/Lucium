@@ -137,7 +137,7 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   const labels = menuOf(a)
     .filter((item) => item.type !== 'header' && item.type !== 'separator')
     .map((item) => item.label ?? '')
-  check('the space menu starts with "Personnaliser l’espace…", the name and the profile, and gains the theme entries in a block after them', labels.slice(0, 3).join('|') === 'Personnaliser l’espace…|Renommer l’espace…|Définir le profil' && labels.indexOf('Copier le thème') === 3 && labels[4] === 'Coller le thème' && labels[5] === 'Appliquer ce thème à tous les espaces', labels.join(' | '))
+  check('the space menu starts with "Personnaliser l’espace…" and the profile, and gains the theme entries in a block after them', labels.slice(0, 2).join('|') === 'Personnaliser l’espace…|Définir le profil' && labels.indexOf('Copier le thème') === 2 && labels[3] === 'Coller le thème' && labels[4] === 'Appliquer ce thème à tous les espaces', labels.join(' | '))
   check('and keeps its last ones (Gérer les espaces…, then the block that erases: Vider les onglets du jour, Supprimer l’espace…)', labels.at(-1) === 'Supprimer l’espace…' && labels.at(-3) === 'Gérer les espaces…', labels.join(' | '))
   check('"Coller le thème" is greyed when no clipboard text was given', entry(a, 'Coller le thème')?.enabled === false)
   check('"Appliquer ce thème à tous les espaces" is on with several spaces', entry(a, 'Appliquer ce thème à tous les espaces')?.enabled === true)

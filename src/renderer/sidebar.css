@@ -402,8 +402,9 @@
 .sidebar .space-button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 4px; border-radius: 8px; background: color-mix(in srgb, var(--espace-plein, var(--accent)) 24%, transparent); color: var(--text-on-space); font-size: 13px; font-weight: 600; line-height: 18px; text-align: left; }
 .sidebar button.space-button:hover { background: color-mix(in srgb, var(--espace-plein, var(--accent)) 34%, transparent); }
 .sidebar .space-button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-.sidebar .space-button-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar .space-button > .lu-icon { flex: none; color: var(--sb-glyph); }
+/* The name is written in full in a sidebar of 280 px; it is cut with « … » past 220 px (the button's tooltip says it whole). The chevron stays at the right edge. */
+.sidebar .space-button-name { flex: 0 1 auto; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar .space-button > .lu-icon { flex: none; margin-left: auto; color: var(--sb-glyph); }
 .sidebar .space-tile { position: relative; flex: none; display: grid; place-items: center; width: var(--space-tile, 24px); height: var(--space-tile, 24px); border-radius: 6px; background: var(--espace-plein, var(--accent)); color: var(--sur-espace-plein, var(--sur-accent)); font-size: 14px; font-weight: 400; line-height: 1; overflow: hidden; }
 /* The dots: a 14 x 28 target around a dot of 8 px, in the colour of its space; the one on screen is a capsule of 18 x 8 in the full colour. At most six: beyond, the counter. */
 .sidebar .spaces { display: flex; flex: none; align-items: center; }

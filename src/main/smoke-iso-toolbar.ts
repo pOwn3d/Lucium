@@ -175,7 +175,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     // The space menu gets "Manage Spaces…" in front of the deletion.
     const spaceMenu = menuOf({ kind: 'space', id: spaceId })
     const spaceLabels = labelsOf(spaceMenu)
-    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, name, profile), Thème, Organiser (… Manage Spaces…), Supprimer (Clear Today, Delete)', spaceLabels.filter((l) => l !== '——').slice(0, 4).join('|') === 'Personnaliser|Personnaliser l’espace…|Renommer l’espace…|Définir le profil' && spaceLabels.slice(-3).join('|') === 'Supprimer|Vider les onglets du jour|Supprimer l’espace…' && spaceLabels.includes('Gérer les espaces…'), spaceLabels.join(' | '))
+    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, profile), Thème, Organiser (… Manage Spaces…), Supprimer (Clear Today, Delete)', spaceLabels.filter((l) => l !== '——').slice(0, 3).join('|') === 'Personnaliser|Personnaliser l’espace…|Définir le profil' && spaceLabels.slice(-3).join('|') === 'Supprimer|Vider les onglets du jour|Supprimer l’espace…' && spaceLabels.includes('Gérer les espaces…'), spaceLabels.join(' | '))
     press(spaceMenu, 'Gérer les espaces…')
     check('… and "Gérer les espaces…" opens the spaces panel', (browser.currentOverlay() as { panel?: string } | null)?.panel === 'spaces')
     browser.closeOverlay()

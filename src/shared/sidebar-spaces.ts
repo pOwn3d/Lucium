@@ -339,8 +339,8 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
         ...state,
         spaces: state.spaces.map((sp) => {
           if (sp.id !== action.id) return sp
-          const { hideHeader: _old, ...rest } = sp
-          return action.visible ? rest : { ...rest, hideHeader: true }
+          // Both answers are written down: an absent value means "hidden" (the default), so a space that shows its header must say so.
+          return { ...sp, hideHeader: !action.visible }
         })
       }
     case 'space/image': {
