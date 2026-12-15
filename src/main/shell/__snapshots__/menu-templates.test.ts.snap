@@ -4,20 +4,17 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 "- label="Ouvrir" type="header"
 - enabled=true label="Ouvrir en vue scindée" icon=split(template) click
 - label="Ouvrir dans une mini-fenêtre" icon=mini(template) click
+- label="Copier et partager" type="header"
 - label="Copier le lien" icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://fav.example.org/"]} icon=share(template)
-- label="Personnaliser" type="header"
-- enabled=true label="Renommer…" icon=rename(template) click
-- label="Modifier la page épinglée" icon=link(template)
-  - enabled=true label="Revenir à l’adresse épinglée" click
-  - enabled=true label="Remplacer l’adresse épinglée par la page actuelle" click
-- enabled=false label="Couper le son" icon=mute(template) click
 - label="Organiser" type="header"
-- enabled=false label="Déplacer vers le haut" icon=up(template) click
-- enabled=false label="Déplacer vers le bas" icon=down(template) click
-- enabled=true label="Déplacer vers" icon=move(template)
+- enabled=true label="Déplacer vers l’espace" icon=move(template)
   - label="🏠 Perso" click
   - label="🎨 Autre" click
+- label="Personnaliser" type="header"
+- enabled=true label="Renommer…" icon=rename(template) click
+- label="Revenir à l’adresse épinglée" icon=link(template) click
+- label="Remplacer l’adresse épinglée par la page actuelle" icon=link(template) click
 - label="Retirer" type="header"
 - label="Retirer des favoris" icon=red:star click"
 `;
@@ -26,20 +23,17 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 "- label="Ouvrir" type="header"
 - enabled=true label="Ouvrir en vue scindée" icon=split(template) click
 - label="Ouvrir dans une mini-fenêtre" icon=mini(template) click
+- label="Copier et partager" type="header"
 - label="Copier le lien" icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://fav.example.org/"]} icon=share(template)
-- label="Personnaliser" type="header"
-- enabled=false label="Renommer…" icon=rename(template) click
-- label="Modifier la page épinglée" icon=link(template)
-  - enabled=true label="Revenir à l’adresse épinglée" click
-  - enabled=true label="Remplacer l’adresse épinglée par la page actuelle" click
-- enabled=false label="Couper le son" icon=mute(template) click
 - label="Organiser" type="header"
-- enabled=false label="Déplacer vers le haut" icon=up(template) click
-- enabled=false label="Déplacer vers le bas" icon=down(template) click
-- enabled=true label="Déplacer vers" icon=move(template)
+- enabled=true label="Déplacer vers l’espace" icon=move(template)
   - label="🏠 Perso" click
   - label="🎨 Autre" click
+- label="Personnaliser" type="header"
+- enabled=false label="Renommer…" icon=rename(template) click
+- label="Revenir à l’adresse épinglée" icon=link(template) click
+- label="Remplacer l’adresse épinglée par la page actuelle" icon=link(template) click
 - label="Retirer" type="header"
 - label="Retirer des favoris" icon=red:star click"
 `;
@@ -52,63 +46,69 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 4`] = `""`;
 
 exports[`the context menus of the sidebar, as built > of a folder and of a live folder 1`] = `
-"- label="Créer et copier" type="header"
+"- label="Ouvrir" type="header"
 - enabled=true label="Nouveau sous-dossier" icon=folder(template) click
-- enabled=true label="Transformer « Dossier » en espace" icon=space(template) click
+- label="Copier et partager" type="header"
 - enabled=true label="Copier tous les liens" icon=copy(template) click
 - enabled=true label="Copier tous les liens en Markdown" icon=copy(template) click
-- label="Personnaliser" type="header"
-- enabled=true label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
 - label="Organiser" type="header"
-- label="Dupliquer" icon=dup(template) click
 - label="Mettre au début d’Aujourd’hui" icon=up(template) click
-- label="Mettre en bas de la liste" icon=down(template) click
-- checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click
+- enabled=true label="Transformer « Dossier » en espace" icon=space(template) click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
+- enabled=true label="Changer l’icône…" icon=icon(template) click
+- label="Archiver et fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
-- label="Supprimer" type="header"
-- label="Supprimer le dossier (garder les onglets)" icon=red:trash click"
+- label="Supprimer le dossier…" icon=red:trash click
+- label="Plus" icon=grid(template)
+  - label="Dupliquer" icon=dup(template) click
+  - label="Mettre en bas de la liste" icon=down(template) click
+  - checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a folder and of a live folder 2`] = `
-"- label="Créer et copier" type="header"
-- enabled=true label="Nouveau sous-dossier" icon=folder(template) click
-- enabled=true label="Transformer « Live » en espace" icon=space(template) click
-- enabled=false label="Copier tous les liens" icon=copy(template) click
-- enabled=false label="Copier tous les liens en Markdown" icon=copy(template) click
-- label="Dossier en direct" type="header"
+"- label="Dossier en direct" type="header"
 - label="Actualiser le dossier en direct" icon=reload(template) click
 - label="Modifier la source…" icon=link(template) click
-- label="Personnaliser" type="header"
-- enabled=true label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
+- label="Ouvrir" type="header"
+- enabled=true label="Nouveau sous-dossier" icon=folder(template) click
+- label="Copier et partager" type="header"
+- enabled=false label="Copier tous les liens" icon=copy(template) click
+- enabled=false label="Copier tous les liens en Markdown" icon=copy(template) click
 - label="Organiser" type="header"
-- label="Dupliquer" icon=dup(template) click
 - label="Mettre au début d’Aujourd’hui" icon=up(template) click
-- label="Mettre en bas de la liste" icon=down(template) click
-- checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click
+- enabled=true label="Transformer « Live » en espace" icon=space(template) click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
+- enabled=true label="Changer l’icône…" icon=icon(template) click
+- label="Archiver et fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
-- label="Supprimer" type="header"
-- label="Supprimer le dossier (garder les onglets)" icon=red:trash click"
+- label="Supprimer le dossier…" icon=red:trash click
+- label="Plus" icon=grid(template)
+  - label="Dupliquer" icon=dup(template) click
+  - label="Mettre en bas de la liste" icon=down(template) click
+  - checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a folder and of a live folder 3`] = `
-"- label="Créer et copier" type="header"
+"- label="Ouvrir" type="header"
 - enabled=true label="Nouveau sous-dossier" icon=folder(template) click
-- enabled=false label="Transformer « Live » en espace" icon=space(template) click
+- label="Copier et partager" type="header"
 - enabled=false label="Copier tous les liens" icon=copy(template) click
 - enabled=false label="Copier tous les liens en Markdown" icon=copy(template) click
-- label="Personnaliser" type="header"
-- enabled=false label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
 - label="Organiser" type="header"
-- label="Dupliquer" icon=dup(template) click
 - label="Mettre au début d’Aujourd’hui" icon=up(template) click
-- label="Mettre en bas de la liste" icon=down(template) click
-- checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click
+- enabled=false label="Transformer « Live » en espace" icon=space(template) click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
+- enabled=false label="Changer l’icône…" icon=icon(template) click
+- label="Archiver et fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
-- label="Supprimer" type="header"
-- label="Supprimer le dossier (garder les onglets)" icon=red:trash click"
+- label="Supprimer le dossier…" icon=red:trash click
+- label="Plus" icon=grid(template)
+  - label="Dupliquer" icon=dup(template) click
+  - label="Mettre en bas de la liste" icon=down(template) click
+  - checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a pane of a split view 1`] = `
@@ -133,116 +133,117 @@ exports[`the context menus of the sidebar, as built > of a pane of a split view 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 1`] = `
 "- label="Personnaliser" type="header"
 - enabled=true label="Personnaliser l’espace…" icon=palette(template) click
-- enabled=true label="Définir le profil" icon=profile(template)
-  - checked=true label="Profil par défaut" type="radio" click
-  - checked=false label="Travail" type="radio" click
-  - type="separator"
-  - label="Nouveau profil…" click
-- label="Thème" type="header"
-- label="Copier le thème" icon=copy(template) click
-- enabled=true label="Coller le thème" icon=import(template) click
-- enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
-- label="Exporter le thème dans un fichier…" icon=export(template) click
-- enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
+- enabled=true label="Modifier le thème…" icon=sparkle(template) click
 - label="Organiser" type="header"
 - enabled=true label="Nouveau dossier" icon=folder(template) click
-- enabled=true label="Afficher l’en-tête de l’espace" icon=header(template) click
-- checked=true label="Aperçu dans la carte de survol" type="checkbox" click
-- label="Volets web" icon=panel(template)
-  - label="Ouvrir « Volet » en volet" click
-  - type="separator"
-  - enabled=true label="Ajouter la page en volet web" click
-  - enabled=true label="Retirer un volet web"
-    - label="Volet" click
-  - label="Fermer le volet web" click
-- enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
-- enabled=true label="Exporter cet espace…" icon=export(template) click
-- enabled=true label="Importer un espace…" icon=import(template) click
-- label="Verrouiller l’espace…" icon=lock(template) click
+- label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
-- label="Supprimer" type="header"
+- label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" registerAccelerator=false icon=red:broom click
-- enabled=true label="Supprimer l’espace…" icon=red:trash click"
+- label="Plus" icon=grid(template)
+  - label="Copier le thème" icon=copy(template) click
+  - enabled=true label="Coller le thème" icon=import(template) click
+  - enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
+  - label="Exporter le thème dans un fichier…" icon=export(template) click
+  - enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
+  - type="separator"
+  - label="Volets web" icon=panel(template)
+    - label="Ouvrir « Volet » en volet" click
+    - type="separator"
+    - enabled=true label="Ajouter la page en volet web" click
+    - enabled=true label="Retirer un volet web"
+      - label="Volet" click
+    - label="Fermer le volet web" click
+  - enabled=true label="Afficher l’en-tête de l’espace" icon=header(template) click
+  - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
+  - type="separator"
+  - enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
+  - enabled=true label="Exporter cet espace…" icon=export(template) click
+  - enabled=true label="Importer un espace…" icon=import(template) click
+  - label="Verrouiller l’espace…" icon=lock(template) click
+  - type="separator"
+  - enabled=true label="Supprimer l’espace…" icon=red:trash click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 2`] = `
-"- label="Barre de cette fenêtre" type="header"
-- accelerator="Ctrl+CmdOrCtrl+S" label="Déplier la barre" registerAccelerator=false icon=panel(template) click
-- checked=false label="À gauche" type="checkbox" click
-- checked=true label="À droite" type="checkbox" click
-- checked=false label="Comme les nouvelles fenêtres" type="checkbox" click
-- label="Personnaliser" type="header"
+"- label="Personnaliser" type="header"
 - enabled=true label="Personnaliser l’espace…" icon=palette(template) click
-- enabled=true label="Définir le profil" icon=profile(template)
-  - checked=true label="Profil par défaut" type="radio" click
-  - checked=false label="Travail" type="radio" click
-  - type="separator"
-  - label="Nouveau profil…" click
-- label="Thème" type="header"
-- label="Copier le thème" icon=copy(template) click
-- enabled=false label="Coller le thème" icon=import(template) click
-- enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
-- label="Exporter le thème dans un fichier…" icon=export(template) click
-- enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
+- enabled=true label="Modifier le thème…" icon=sparkle(template) click
 - label="Organiser" type="header"
 - enabled=true label="Nouveau dossier" icon=folder(template) click
-- enabled=true label="Afficher l’en-tête de l’espace" icon=header(template) click
-- checked=true label="Aperçu dans la carte de survol" type="checkbox" click
-- label="Volets web" icon=panel(template)
-  - label="Ouvrir « Volet » en volet" click
-  - type="separator"
-  - enabled=true label="Ajouter la page en volet web" click
-  - enabled=true label="Retirer un volet web"
-    - label="Volet" click
-  - label="Fermer le volet web" click
-- enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
-- enabled=true label="Exporter cet espace…" icon=export(template) click
-- enabled=true label="Importer un espace…" icon=import(template) click
-- label="Verrouiller l’espace…" icon=lock(template) click
+- label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
-- label="Supprimer" type="header"
+- type="separator"
+- label="Barre de cette fenêtre" icon=panel(template)
+  - accelerator="Ctrl+CmdOrCtrl+S" label="Déplier la barre" registerAccelerator=false click
+  - checked=false label="À gauche" type="checkbox" click
+  - checked=true label="À droite" type="checkbox" click
+  - checked=false label="Comme les nouvelles fenêtres" type="checkbox" click
+- label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" registerAccelerator=false icon=red:broom click
-- enabled=true label="Supprimer l’espace…" icon=red:trash click"
+- label="Plus" icon=grid(template)
+  - label="Copier le thème" icon=copy(template) click
+  - enabled=false label="Coller le thème" icon=import(template) click
+  - enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
+  - label="Exporter le thème dans un fichier…" icon=export(template) click
+  - enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
+  - type="separator"
+  - label="Volets web" icon=panel(template)
+    - label="Ouvrir « Volet » en volet" click
+    - type="separator"
+    - enabled=true label="Ajouter la page en volet web" click
+    - enabled=true label="Retirer un volet web"
+      - label="Volet" click
+    - label="Fermer le volet web" click
+  - enabled=true label="Afficher l’en-tête de l’espace" icon=header(template) click
+  - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
+  - type="separator"
+  - enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
+  - enabled=true label="Exporter cet espace…" icon=export(template) click
+  - enabled=true label="Importer un espace…" icon=import(template) click
+  - label="Verrouiller l’espace…" icon=lock(template) click
+  - type="separator"
+  - enabled=true label="Supprimer l’espace…" icon=red:trash click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 3`] = `
 "- label="Personnaliser" type="header"
 - enabled=false label="Personnaliser l’espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=palette(template) click
-- enabled=false label="Définir le profil" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=profile(template)
-  - checked=false label="Profil par défaut" type="radio" click
-  - checked=true label="Travail" type="radio" click
-  - type="separator"
-  - label="Nouveau profil…" click
-- label="Thème" type="header"
-- label="Copier le thème" icon=copy(template) click
-- enabled=false label="Coller le thème" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
-- enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
-- label="Exporter le thème dans un fichier…" icon=export(template) click
-- enabled=false label="Importer un thème depuis un fichier…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
+- enabled=false label="Modifier le thème…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=sparkle(template) click
 - label="Organiser" type="header"
 - enabled=false label="Nouveau dossier" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=folder(template) click
-- enabled=false label="Afficher l’en-tête de l’espace" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=header(template) click
-- checked=true label="Aperçu dans la carte de survol" type="checkbox" click
-- label="Volets web" icon=panel(template)
-  - enabled=false label="Ajouter la page en volet web" click
-  - enabled=false label="Retirer un volet web"
-  - label="Fermer le volet web" click
-- enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
-- enabled=false label="Exporter cet espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=export(template) click
-- enabled=true label="Importer un espace…" icon=import(template) click
-- enabled=false label="Retirer le verrou de l’espace" icon=lock(template) click
+- label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
-- label="Supprimer" type="header"
+- label="Archiver et fermer" type="header"
 - label="Vider les onglets du jour" icon=red:broom click
-- enabled=true label="Supprimer l’espace…" icon=red:trash click"
+- label="Plus" icon=grid(template)
+  - label="Copier le thème" icon=copy(template) click
+  - enabled=false label="Coller le thème" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
+  - enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
+  - label="Exporter le thème dans un fichier…" icon=export(template) click
+  - enabled=false label="Importer un thème depuis un fichier…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
+  - type="separator"
+  - label="Volets web" icon=panel(template)
+    - enabled=false label="Ajouter la page en volet web" click
+    - enabled=false label="Retirer un volet web"
+    - label="Fermer le volet web" click
+  - enabled=false label="Afficher l’en-tête de l’espace" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=header(template) click
+  - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
+  - type="separator"
+  - enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
+  - enabled=false label="Exporter cet espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=export(template) click
+  - enabled=true label="Importer un espace…" icon=import(template) click
+  - enabled=false label="Retirer le verrou de l’espace" icon=lock(template) click
+  - type="separator"
+  - enabled=true label="Supprimer l’espace…" icon=red:trash click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 4`] = `
-"- label="Barre de cette fenêtre" type="header"
-- accelerator="Ctrl+CmdOrCtrl+S" label="Déplier la barre" registerAccelerator=false icon=panel(template) click
-- checked=false label="À gauche" type="checkbox" click
-- checked=true label="À droite" type="checkbox" click
-- checked=false label="Comme les nouvelles fenêtres" type="checkbox" click"
+"- label="Barre de cette fenêtre" icon=panel(template)
+  - accelerator="Ctrl+CmdOrCtrl+S" label="Déplier la barre" registerAccelerator=false click
+  - checked=false label="À gauche" type="checkbox" click
+  - checked=true label="À droite" type="checkbox" click
+  - checked=false label="Comme les nouvelles fenêtres" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 5`] = `""`;
@@ -254,44 +255,51 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
   - label="child.example.org" click
   - label="d.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=true label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Actualiser automatiquement" icon=reload(template)
-  - checked=false label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=true label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
 - label="Organiser" type="header"
 - accelerator="CmdOrCtrl+D" label="Épingler" registerAccelerator=false icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Replier les onglets enfants" icon=branch(template) click
-- label="Veille" type="header"
-- enabled=false label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+- label="Personnaliser" type="header"
+- label="Couper le son" icon=mute(template) click
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
 - label="Fermer l’onglet" icon=close(template) click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Plus" icon=grid(template)
+  - label="Fermer les autres onglets du jour" icon=red:close click
+  - type="separator"
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=false label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=false label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=true label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - type="separator"
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - label="Replier les onglets enfants" icon=branch(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab in a private window, and with every optional setting off 2`] = `
@@ -301,55 +309,62 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
   - label="d.example.org" click
   - label="child.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=true label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Actualiser automatiquement" icon=reload(template)
-  - checked=false label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=true label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - label="Organiser" type="header"
 - accelerator="CmdOrCtrl+D" label="Épingler" registerAccelerator=false icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- label="Veille" type="header"
-- enabled=false label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder un onglet de ce site éveillé" type="checkbox" click
+- label="Personnaliser" type="header"
+- label="Couper le son" icon=mute(template) click
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
 - label="Fermer l’onglet" icon=close(template) click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Plus" icon=grid(template)
+  - label="Fermer les autres onglets du jour" icon=red:close click
+  - type="separator"
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=false label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder un onglet de ce site éveillé" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=false label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=true label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 1`] = `
@@ -359,67 +374,74 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="child.example.org" click
   - label="d.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=true label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Actualiser automatiquement" icon=reload(template)
-  - checked=false label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=true label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - label="Organiser" type="header"
 - accelerator="CmdOrCtrl+D" label="Épingler" registerAccelerator=false icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- label="Replier les onglets enfants" icon=branch(template) click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- enabled=true label="Ajouter aux signets" icon=bookmark(template) click
-- enabled=true label="Ouvrir comme application" icon=app(template) click
-- label="Ouvrir dans un conteneur" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Sans conteneur" click
-- label="Toujours ouvrir a.example.org dans" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Aucun conteneur (retirer la règle)" click
-- label="Veille" type="header"
-- enabled=false label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+- label="Personnaliser" type="header"
+- label="Couper le son" icon=mute(template) click
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
 - label="Fermer l’onglet" icon=close(template) click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Plus" icon=grid(template)
+  - label="Fermer les autres onglets du jour" icon=red:close click
+  - type="separator"
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=false label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=false label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=true label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - enabled=true label="Ajouter aux signets" icon=bookmark(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Ouvrir dans un conteneur" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Sans conteneur" click
+  - label="Toujours ouvrir a.example.org dans" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Aucun conteneur (retirer la règle)" click
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - label="Replier les onglets enfants" icon=branch(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 2`] = `
@@ -428,67 +450,72 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="a.example.org" click
   - label="d.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- type="separator"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://child.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- type="separator"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=false label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Actualiser automatiquement" icon=reload(template)
-  - checked=true label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=false label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - type="separator"
 - label="Épingler" icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- enabled=false label="Déplacer vers le haut" icon=up(template) click
-- enabled=true label="Déplacer vers le bas" icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- label="Sortir l’onglet de son parent" icon=branch(template) click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- enabled=true label="Ajouter aux signets" icon=bookmark(template) click
-- enabled=true label="Ouvrir comme application" icon=app(template) click
-- label="Ouvrir dans un conteneur" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Sans conteneur" click
-- label="Toujours ouvrir child.example.org dans" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Aucun conteneur (retirer la règle)" click
 - type="separator"
-- enabled=false label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+- label="Renommer…" icon=rename(template) click
 - type="separator"
 - label="Archiver l’onglet" icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- label="Archiver les onglets au-dessus" icon=archive(template) click
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
 - label="Fermer l’onglet" icon=close(template) click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Fermer les autres onglets du jour" icon=red:close click
+- label="Plus" icon=grid(template)
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=false label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=true label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=false label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - enabled=true label="Ajouter aux signets" icon=bookmark(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Ouvrir dans un conteneur" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Sans conteneur" click
+  - label="Toujours ouvrir child.example.org dans" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Aucun conteneur (retirer la règle)" click
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - label="Sortir l’onglet de son parent" icon=branch(template) click
+  - enabled=false label="Déplacer vers le haut" icon=up(template) click
+  - enabled=true label="Déplacer vers le bas" icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - label="Archiver les onglets au-dessus" icon=archive(template) click
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 3`] = `
@@ -498,138 +525,151 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="a.example.org" click
   - label="child.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://d.example.org/elsewhere"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=false label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Actualiser automatiquement" icon=reload(template)
-  - checked=true label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=false label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - label="Organiser" type="header"
 - label="Désépingler" icon=pin(template) click
 - label="Revenir à l’adresse épinglée" icon=reload(template) click
-- label="Remplacer l’adresse épinglée par la page actuelle" icon=pin(template) click
-- label="Séparer de l’onglet épinglé" icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- enabled=false label="Déplacer vers le haut" icon=up(template) click
-- enabled=false label="Déplacer vers le bas" icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- enabled=true label="Ajouter aux signets" icon=bookmark(template) click
-- enabled=true label="Ouvrir comme application" icon=app(template) click
-- label="Ouvrir dans un conteneur" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Sans conteneur" click
-- label="Toujours ouvrir d.example.org dans" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Aucun conteneur (retirer la règle)" click
-- label="Veille" type="header"
-- label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
 - label="Fermer l’onglet" icon=close(template) click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Plus" icon=grid(template)
+  - label="Mettre en veille" icon=sleep(template)
+    - label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=true label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=false label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - enabled=true label="Ajouter aux signets" icon=bookmark(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Ouvrir dans un conteneur" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Sans conteneur" click
+  - label="Toujours ouvrir d.example.org dans" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Aucun conteneur (retirer la règle)" click
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - label="Remplacer l’adresse épinglée par la page actuelle" icon=pin(template) click
+  - label="Séparer de l’onglet épinglé" icon=pin(template) click
+  - enabled=false label="Déplacer vers le haut" icon=up(template) click
+  - enabled=false label="Déplacer vers le bas" icon=down(template) click
+  - type="separator"
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 4`] = `
 "- label="Ouvrir" type="header"
-- enabled=true label="Ajouter une vue scindée" icon=split(template) click
 - label="Ajouter un onglet à la vue scindée" icon=split(template)
   - label="a.example.org" click
   - label="child.example.org" click
   - label="d.example.org" click
 - label="Retirer de la vue scindée" icon=split(template) click
-- label="Empiler les volets (vertical)" icon=stack(template) click
+- label="Disposition" icon=stack(template)
+  - checked=true enabled=true label="Côte à côte" type="radio" click
+  - checked=false enabled=true label="En colonne" type="radio" click
+  - checked=false enabled=false label="Grille" type="radio" click
 - enabled=true label="Enregistrer comme vue de travail…" icon=sparkle(template) click
-- label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://b.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=false label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Actualiser automatiquement" icon=reload(template)
-  - checked=true label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=false label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - label="Organiser" type="header"
 - label="Épingler" icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- enabled=true label="Déplacer vers le haut" icon=up(template) click
-- enabled=true label="Déplacer vers le bas" icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- enabled=true label="Ajouter aux signets" icon=bookmark(template) click
-- enabled=true label="Ouvrir comme application" icon=app(template) click
-- label="Ouvrir dans un conteneur" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Sans conteneur" click
-- label="Toujours ouvrir b.example.org dans" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Aucun conteneur (retirer la règle)" click
-- label="Veille" type="header"
-- enabled=true label="Mettre en veille" icon=sleep(template) click
-- label="Dégeler l’onglet" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
 - label="Archiver l’onglet" icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- label="Archiver les onglets au-dessus" icon=archive(template) click
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
 - label="Fermer l’onglet" icon=close(template) click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Plus" icon=grid(template)
+  - enabled=true label="Ajouter une vue scindée" icon=split(template) click
+  - label="Dupliquer" icon=dup(template) click
+  - label="Fermer les autres onglets du jour" icon=red:close click
+  - type="separator"
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=true label="Mettre en veille" icon=sleep(template) click
+    - label="Dégeler l’onglet" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=true label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=false label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - enabled=true label="Ajouter aux signets" icon=bookmark(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Ouvrir dans un conteneur" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Sans conteneur" click
+  - label="Toujours ouvrir b.example.org dans" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Aucun conteneur (retirer la règle)" click
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - enabled=true label="Déplacer vers le haut" icon=up(template) click
+  - enabled=true label="Déplacer vers le bas" icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - label="Archiver les onglets au-dessus" icon=archive(template) click
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 5`] = `

@@ -65,8 +65,10 @@ function menu(target: Parameters<typeof menuItems>[0], state: SidebarState): Ite
   return menuItems(target, browser as never, { get: () => state } as never, {} as never, { clipboardText: '', headers: true }) as Item[]
 }
 
+/** The entry named `label` on the first level or, failing that, in a submenu (« Plus » holds some, « Barre de cette fenêtre » the dock). */
+const deep = (items: Item[]): Item[] => items.flatMap((item) => [item, ...(Array.isArray((item as { submenu?: unknown }).submenu) ? deep((item as { submenu: Item[] }).submenu) : [])])
 const keyOf = (items: Item[], label: string): string | undefined => {
-  const found = items.find((item) => item.label === label)
+  const found = items.find((item) => item.label === label) ?? deep(items).find((item) => item.label === label)
   if (!found) throw new Error(`no entry "${label}"`)
   return found.accelerator
 }

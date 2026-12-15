@@ -12,7 +12,7 @@ import { readableButtonMode } from '@shared/readable-mode'
 import { activeTab, splitFor } from '@shared/sidebar'
 import { zoomMark } from '@shared/site-zoom'
 import { arrangementChoices, splitArrangement } from '@shared/split-grid'
-import type { TabItem } from '@shared/model'
+import type { SplitView, TabItem } from '@shared/model'
 import { workViewSaveRefusal } from '@shared/work-views'
 import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
@@ -50,10 +50,7 @@ export function splitMenuItems(target: Extract<MenuTarget, { kind: 'split' }>, b
           }
         }),
         // « Disposition »: a row, a column or a grid, the one the split view is in checked; a grid needs three or four panes.
-        entry('stack', {
-          label: t('ctx.disposition'),
-          submenu: arrangementChoices(split).map((choice): Item => ({ label: choice.label, type: 'radio', checked: choice.checked, enabled: choice.enabled, click: act({ type: 'split/layout', id: split.id, layout: choice.arrangement }) }))
-        }),
+        dispositionItem(split, browser),
         // « Enregistrer comme vue de travail… »: the split view as it is on screen becomes a tile after the favourites. Only while the function is on, and
         // never in a private window, which keeps nothing; greyed out, with the reason, for a split view one of whose pages a view could not open again.
         ...(state.settings.workViewsEnabled && !browser.isPrivate() ? [saveAsWorkView(workViewSaveRefusal(state, split), () => browser.openOverlay({ panel: 'workview', splitId: split.id }))] : []),
@@ -66,6 +63,14 @@ export function splitMenuItems(target: Extract<MenuTarget, { kind: 'split' }>, b
     ],
     context
   )
+}
+
+/** « Disposition »: a row, a column or a grid, the one the split view is in checked; a grid needs three or four panes. */
+export function dispositionItem(split: SplitView, browser: Browser): Item {
+  return entry('stack', {
+    label: t('ctx.disposition'),
+    submenu: arrangementChoices(split).map((choice): Item => ({ label: choice.label, type: 'radio', checked: choice.checked, enabled: choice.enabled, click: () => browser.dispatch({ type: 'split/layout', id: split.id, layout: choice.arrangement }) }))
+  })
 }
 
 /** The entry « Enregistrer comme vue de travail… », greyed out with the reason the split view cannot be saved (`refusal`), when there is one. */

@@ -147,12 +147,16 @@ export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => str
 export function capEntries(entries: readonly DrawnEntry[], moreLabel: string, limit = PAGE_MENU_LIMIT): DrawnEntry[] {
   const tidy = tidySeparators(entries)
   const stays = (entry: DrawnEntry): boolean => entry.submenu !== undefined || entry.firstLevel === true
-  const countable = tidy.filter((entry) => !isSeparator(entry))
+  // A menu may bring its own « Plus » (MENUS.md § 1: what goes there is written out per menu). It is not one of the twelve, and what the cut leaves out
+  // joins it rather than making a second one.
+  const own = tidy.find((entry) => entry.submenu !== undefined && entry.label === moreLabel)
+  const countable = tidy.filter((entry) => !isSeparator(entry) && entry !== own)
   if (countable.length <= limit) return tidy
   let room = Math.max(0, limit - countable.filter(stays).length)
   const kept: DrawnEntry[] = []
   const more: DrawnEntry[] = []
   for (const entry of tidy) {
+    if (entry === own) continue
     if (isSeparator(entry)) {
       kept.push(entry)
       more.push(entry)
@@ -163,7 +167,9 @@ export function capEntries(entries: readonly DrawnEntry[], moreLabel: string, li
     } else more.push(entry)
   }
   const plus = tidySeparators(more)
-  return plus.length === 0 ? tidySeparators(kept) : [...tidySeparators(kept), { id: MORE_MENU_ID, label: moreLabel, submenu: plus }]
+  const inside = own?.submenu ?? []
+  const joined = plus.length > 0 && inside.length > 0 ? [...plus, { id: `${MORE_MENU_ID}-own`, type: 'separator' as const }, ...inside] : plus.length > 0 ? plus : inside
+  return joined.length === 0 ? tidySeparators(kept) : [...tidySeparators(kept), { id: MORE_MENU_ID, label: moreLabel, submenu: tidySeparators(joined) }]
 }
 
 /** The deepest a menu goes: its first level and one level of submenus (MENUS.md, rule 8). */

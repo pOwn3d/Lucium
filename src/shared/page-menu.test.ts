@@ -86,6 +86,23 @@ describe('capEntries', () => {
   })
 })
 
+describe('capEntries, with a « Plus » the menu brings itself', () => {
+  const own = (inside: DrawnEntry[]): DrawnEntry => ({ id: 'own', label: 'Plus', submenu: inside })
+
+  it('does not count it among the twelve, and leaves the menu as it is while twelve entries are there', () => {
+    const twelve = [...Array.from({ length: PAGE_MENU_LIMIT }, (_, i) => item(i + 1)), own([item(90)])]
+    expect(capEntries(twelve, 'Plus')).toEqual(twelve)
+  })
+
+  it('adds what the cut takes out to its own « Plus », and makes no second one', () => {
+    const fourteen = [...Array.from({ length: PAGE_MENU_LIMIT + 2 }, (_, i) => item(i + 1)), own([item(90)])]
+    const capped = capEntries(fourteen, 'Plus')
+    expect(capped.filter((entry) => entry.label === 'Plus')).toHaveLength(1)
+    expect(capped.filter((entry) => entry.label !== 'Plus')).toHaveLength(PAGE_MENU_LIMIT)
+    expect(labels(capped.at(-1)!.submenu!)).toEqual(['Entry 13', 'Entry 14', '──', 'Entry 90'])
+  })
+})
+
 describe('capEntries, with entries that keep their place', () => {
   it('puts no submenu into « Plus » and keeps an entry marked for the first level there, within the twelve', () => {
     const entries = [...Array.from({ length: 13 }, (_, i) => item(i + 1)), { id: 'sub', label: 'Déplacer', submenu: [item(20)] }, sep('s'), { id: 'close', label: 'Fermer l’onglet', firstLevel: true }]

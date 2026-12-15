@@ -10,7 +10,6 @@ import { isReadLaterUrl } from '@shared/read-later'
 import { isBookmarkUrl } from '@shared/bookmarks'
 import { groupLabels, groupSummary, markdownLinks } from '@shared/selection'
 import { activeTab, sidebarOrder, splitFor } from '@shared/sidebar'
-import { splitArrangement } from '@shared/split-grid'
 import { spaceGlyph } from '@shared/space-icon'
 import { favoritesOfSpace } from '@shared/favorite-scope'
 import { tabStep } from '@shared/tab-step'
@@ -32,8 +31,8 @@ import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
-import { block, entry, firstLevel, moveTabsToSpace, shareItem, template, writeClipboard, type Item, type MenuContext } from './context-menu-kit'
-import { saveAsWorkView } from './context-menu-split'
+import { block, entry, firstLevel, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
+import { dispositionItem, saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
 import { hasShareMenu } from './share-menu'
 
@@ -198,141 +197,152 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       : []
   // "Archive Other Tabs" and "Archive Tabs Above" only exist when there is something to archive; "Below" is always there, greyed out when nothing is below.
   const hasOthers = state.tabs.some((t) => t.spaceId === tab.spaceId && !t.pinned && t.id !== tab.id)
-  return template(
-    [
-      // The base entries first, then the optional ones, in blocks (setting them in blocks adds or takes away no entry).
-      block(t('ctx.bloc-ouvrir'), [
-        entry('split', {
-          label: t('toolbar.ajouter-une-vue-scindee'),
-          enabled: canJoinSplit,
-          ...key('addSplit'),
-          click: () => {
-            browser.dispatch({ type: 'tab/select', id: tab.id })
-            browser.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })
-          }
-        }),
-        ...(canJoinSplit && splitCandidates.length > 0
-          ? [
-              entry('split', {
-                label: split ? t('ctx.ajouter-un-onglet-a-la-vue-scindee') : t('ctx.vue-scindee-avec'),
-                submenu: splitCandidates.slice(0, 20).map((t) => ({
-                  label: tabName(t).slice(0, 60) || t.url,
-                  click: act({ type: 'split/create', tabId: tab.id, withTabId: t.id })
-                }))
-              })
-            ]
-          : []),
-        ...(split
-          ? [
-              entry('split', { label: t('ctx.retirer-de-la-vue-scindee'), click: act({ type: 'split/remove', tabId: tab.id }) }),
-              // A row is offered the column; a column or a grid, the row (« Disposition », in the menu of the split view, offers all three).
-              entry('stack', {
-                label: splitArrangement(split) === 'horizontal' ? t('ctx.empiler-les-volets-vertical') : t('ctx.mettre-les-volets-cote-a-cote'),
-                click: act({ type: 'split/orientation', id: split.id, orientation: splitArrangement(split) === 'horizontal' ? 'vertical' : 'horizontal' })
-              }),
-              // « Enregistrer comme vue de travail… », where a person looks for it: on a tab of the split view (it is also in the menu of the split view's options button).
-              ...(state.settings.workViewsEnabled && !browser.isPrivate() ? [saveAsWorkView(workViewSaveRefusal(state, split), () => browser.openOverlay({ panel: 'workview', splitId: split.id }))] : [])
-            ]
-          : []),
-        entry('dup', { label: t('ctx.dupliquer'), ...key('duplicateTab'), click: act({ type: 'tab/duplicate', id: tab.id }) }),
-        entry('copy', {
-          label: t('ctx.copier-le-lien'),
-          accelerator: currentPlatform().accelerator('copyUrl', state.settings.keyBindings),
-          registerAccelerator: false,
-          click: () => writeClipboard(browser, browser.copyable(tab.url), () => undefined)
-        }),
-        ...(hasShareMenu() ? [entry('share', shareItem(tab.url))] : []),
-        ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })])
-      ]),
-      block(t('ctx.bloc-personnaliser'), [
-        entry('icon', { label: t('ctx.changer-l-icone'), click: edit('icon') }),
-        entry('rename', { label: t('ctx.renommer'), click: edit('name') }),
-        // "Mute" is greyed out for a page that makes no sound.
-        entry('mute', { label: muted ? t('ctx.reactiver-le-son') : t('ctx.couper-le-son'), enabled: awake && (muted || info?.audible === true), ...key('muteTab'), click: () => browser.toggleMute(tab.id) }),
-        ...captureMenuItems(info?.capturedBy, () => browser.stopTabCapture(tab.id)),
-        // The sound of the site, in every tab, now and later (the site panel has the same switch). No site list is kept for a private tab; a private window has its own.
-        ...(tab.private === true || autoplayHostOf(tab.url) === null
-          ? []
-          : ([{ label: t('ctx.couper-le-son-de-ce-site'), type: 'checkbox', checked: siteMuted, click: act({ type: 'mute/site', site: tab.url, muted: !siteMuted, tabId: tab.id }) }] satisfies Item[])),
-        ...callMenuItems(browser, tab.id),
-        entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined)),
-        // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.
-        ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
-          ? []
-          : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[]))
-      ]),
-      block(t('ctx.bloc-organiser'), [
-        entry('pin', { label: tab.pinned ? t('ctx.desepingler') : t('ctx.epingler'), ...key('pin'), click: act({ type: tab.pinned ? 'tab/unpin' : 'tab/pin', id: tab.id }) }),
-        ...(tab.pinned
-          ? [
-              entry('reload', { label: t('sidebar.revenir-a-l-adresse-epinglee'), click: act({ type: 'tab/back-to-anchor', id: tab.id }) }),
-              entry('pin', { label: t('ctx.remplacer-l-adresse-epinglee-par-la-page'), click: act({ type: 'tab/replace-anchor', id: tab.id }) })
-            ]
-          : []),
-        ...(tab.pinned && tab.anchorUrl && tab.anchorUrl !== tab.url ? [entry('pin', { label: t('ctx.separer-de-l-onglet-epingle'), click: act({ type: 'tab/separate', id: tab.id }) })] : []),
-        entry('star', {
-          label: isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris'),
-          click: act(isFavorite ? { type: 'favorite/remove', id: isFavorite.id } : { type: 'favorite/add', url: tab.url, title: tab.title, faviconUrl: tab.faviconUrl, spaceId: tab.spaceId })
-        }),
-        entry('up', { label: t('ctx.deplacer-vers-le-haut'), enabled: upStep !== null, ...key('moveTabUp'), click: () => { if (upStep) browser.dispatch({ type: 'tab/move', id: tab.id, ...upStep }) } }),
-        entry('down', { label: t('ctx.deplacer-vers-le-bas'), enabled: downStep !== null, ...key('moveTabDown'), click: () => { if (downStep) browser.dispatch({ type: 'tab/move', id: tab.id, ...downStep }) } }),
-        ...(otherSpaces.length > 0
-          ? [
-              entry('move', {
-                label: t('ctx.deplacer-vers-l-espace'),
-                submenu: otherSpaces.map((s) => ({
-                  label: `${spaceGlyph(s)} ${s.name}`,
-                  click: () => moveTabsToSpace(browser, store, win, [tab.id], s.id)
-                }))
-              })
-            ]
-          : []),
-        // Moving to another window (a drag of the row does it too): the other windows, by the names the Window menu gives them, and a new one. A tab of a
-        // split view goes with the other panes, as a drag of its row takes them. Never in a private window: its tabs do not leave it.
-        ...(browser.isPrivate() ? [] : [entry('move', { label: t('ctx.deplacer-vers-la-fenetre'), submenu: windowMoveItems(browser, tab.id) })]),
-        ...treeItems,
-        // Read later: keeps the page in the read-later list and closes the tab (a pinned tab stays). A private window keeps no list.
-        ...(browser.isPrivate() ? [] : [entry('clock', { label: t('menu.lire-plus-tard'), enabled: isReadLaterUrl(tab.url), ...key('readLater'), click: act({ type: 'readlater/add', tabId: tab.id }) })]),
-        // Remind me: the tab leaves the column and comes back at the chosen time (setting `tabReminders`); a private window keeps none.
-        ...(!browser.isPrivate() && state.settings.tabReminders ? [entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) })] : []),
-        // Optional: only while the function is on (a setting), and never in a private window, which keeps no bookmark and has no application windows.
-        ...(!browser.isPrivate() && state.settings.bookmarkManager ? [entry('bookmark', { label: t('menu.ajouter-aux-signets'), enabled: isBookmarkUrl(tab.url), ...key('bookmarkAdd'), click: act({ type: 'bookmark/add', tabId: tab.id }) })] : []),
-        ...(!browser.isPrivate() && state.settings.webAppWindows ? [entry('app', { label: t('menu.ouvrir-comme-application'), enabled: isBookmarkUrl(tab.url), ...key('openAsApp'), click: () => browser.openAsApp(tab.id) })] : []),
-        // Optional: the container entries come only with the function on (nothing at all otherwise).
-        ...containerMenuItems(browser, state, tab).map((item) => entry('container', item))
-      ]),
-      block(t('ctx.bloc-veille'), sleepItems),
-      block(
-        t('ctx.bloc-archiver-et-fermer'),
-        [
-          ...(tab.pinned
-            ? []
-            : [
-                firstLevel(entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: act({ type: 'tab/archive', id: tab.id }) })),
-                ...(hasOthers ? [entry('archive', { label: t('ctx.archiver-les-autres-onglets'), click: archive('others') })] : []),
-                entry('archive', { label: t('ctx.archiver-les-onglets-en-dessous'), enabled: hasTabsBelow, click: archive('below') }),
-                ...(hasTabsAbove ? [entry('archive', { label: t('ctx.archiver-les-onglets-au-dessus'), click: archive('above') })] : [])
-              ]),
-          ...archiveBranch,
-          // The site's data goes when its last tab closes. A private window has nothing to erase (its session is thrown away whole), and a private tab leaves no site in the settings.
-          ...(browser.isPrivate() || tab.private === true || clearHostOfUrl(tab.url) === null
-            ? []
-            : ([
-                {
-                  label: t('ctx.effacer-les-donnees-du-site-a-la-fermeture'),
-                  type: 'checkbox',
-                  checked: erasedAtClose,
-                  click: act({ type: 'siteclear/site', site: tab.url, on: !erasedAtClose, tabId: tab.id })
-                }
-              ] satisfies Item[])),
-          // On the first level of the drawn menu, even when it is cut to twelve (SPEC § 17: to be judged with use).
-          // Not red: closing can be undone (⇧⌘T, the archive). `--danger` is for what destroys without return (spec § 20.4).
-          firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) })),
-          entry('close', { label: t('ctx.fermer-les-autres-onglets-du-jour'), click: act({ type: 'tab/close-others', id: tab.id }) }, true)
-        ],
-        true
-      )
-    ],
-    context
-  )
+  // The address a pinned tab has left: the way back to it, its replacement by the page on screen and the cut from the pinned tab only exist then (MENUS.md § 1.2).
+  const leftAnchor = tab.pinned && !!tab.anchorUrl && tab.anchorUrl !== tab.url
+  // Hidden, not greyed, where it does not apply (MENUS.md, rule 3): « Couper le son » is there while the page plays or is cut.
+  const soundEntry =
+    awake && (muted || info?.audible === true) ? [entry('mute', { label: muted ? t('ctx.reactiver-le-son') : t('ctx.couper-le-son'), ...key('muteTab'), click: () => browser.toggleMute(tab.id) })] : []
+  // « Arrêter la capture du son » stands next to the sound of the tab: it is the same question (what is making the sound).
+  const captured = captureMenuItems(info?.capturedBy, () => browser.stopTabCapture(tab.id))
+  const splitAdd = entry('split', {
+    label: t('toolbar.ajouter-une-vue-scindee'),
+    enabled: canJoinSplit,
+    ...key('addSplit'),
+    click: () => {
+      browser.dispatch({ type: 'tab/select', id: tab.id })
+      browser.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })
+    }
+  })
+  const splitWith =
+    canJoinSplit && splitCandidates.length > 0
+      ? [
+          entry('split', {
+            label: split ? t('ctx.ajouter-un-onglet-a-la-vue-scindee') : t('ctx.vue-scindee-avec'),
+            submenu: splitCandidates.slice(0, 20).map((t) => ({
+              label: tabName(t).slice(0, 60) || t.url,
+              click: act({ type: 'split/create', tabId: tab.id, withTabId: t.id })
+            }))
+          })
+        ]
+      : []
+  const duplicate = entry('dup', { label: t('ctx.dupliquer'), ...key('duplicateTab'), click: act({ type: 'tab/duplicate', id: tab.id }) })
+  const closeOthers = entry('close', { label: t('ctx.fermer-les-autres-onglets-du-jour'), click: act({ type: 'tab/close-others', id: tab.id }) }, true)
+  // The tab of a split view opens with the split view's own entries (MENUS.md § 1.3); the others are in « Plus » when the twelve are exceeded.
+  const open: Item[] = split
+    ? [
+        ...splitWith,
+        entry('split', { label: t('ctx.retirer-de-la-vue-scindee'), click: act({ type: 'split/remove', tabId: tab.id }) }),
+        dispositionItem(split, browser),
+        // « Enregistrer comme vue de travail… », where a person looks for it: on a tab of the split view (it is also in the menu of the split view's options button).
+        ...(state.settings.workViewsEnabled && !browser.isPrivate() ? [saveAsWorkView(workViewSaveRefusal(state, split), () => browser.openOverlay({ panel: 'workview', splitId: split.id }))] : []),
+        splitAdd,
+        duplicate
+      ]
+    : [splitAdd, ...splitWith, duplicate]
+  const archiveItems: Item[] = tab.pinned
+    ? []
+    : [
+        ...(hasOthers ? [entry('archive', { label: t('ctx.archiver-les-autres-onglets'), click: archive('others') })] : []),
+        entry('archive', { label: t('ctx.archiver-les-onglets-en-dessous'), enabled: hasTabsBelow, click: archive('below') }),
+        ...(hasTabsAbove ? [entry('archive', { label: t('ctx.archiver-les-onglets-au-dessus'), click: archive('above') })] : [])
+      ]
+  // The site's data goes when its last tab closes. A private window has nothing to erase (its session is thrown away whole), and a private tab leaves no site in the settings.
+  const eraseAtClose: Item[] =
+    browser.isPrivate() || tab.private === true || clearHostOfUrl(tab.url) === null
+      ? []
+      : ([{ label: t('ctx.effacer-les-donnees-du-site-a-la-fermeture'), type: 'checkbox', checked: erasedAtClose, click: act({ type: 'siteclear/site', site: tab.url, on: !erasedAtClose, tabId: tab.id }) }] satisfies Item[])
+  // The blocks of MENUS.md § 1.1 (Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer), twelve entries at most on the first level; the rest is
+  // in « Plus » (setting them so adds or takes away no entry).
+  const first: Block[] = [
+    block(t('ctx.bloc-ouvrir'), open),
+    block(t('ctx.bloc-copier-et-partager'), [
+      entry('copy', {
+        label: t('ctx.copier-le-lien'),
+        accelerator: currentPlatform().accelerator('copyUrl', state.settings.keyBindings),
+        registerAccelerator: false,
+        click: () => writeClipboard(browser, browser.copyable(tab.url), () => undefined)
+      }),
+      ...(hasShareMenu() ? [entry('share', shareItem(tab.url))] : [])
+    ]),
+    block(t('ctx.bloc-organiser'), [
+      entry('pin', { label: tab.pinned ? t('ctx.desepingler') : t('ctx.epingler'), ...key('pin'), click: act({ type: tab.pinned ? 'tab/unpin' : 'tab/pin', id: tab.id }) }),
+      ...(leftAnchor ? [entry('reload', { label: t('sidebar.revenir-a-l-adresse-epinglee'), click: act({ type: 'tab/back-to-anchor', id: tab.id }) })] : []),
+      entry('star', {
+        label: isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris'),
+        click: act(isFavorite ? { type: 'favorite/remove', id: isFavorite.id } : { type: 'favorite/add', url: tab.url, title: tab.title, faviconUrl: tab.faviconUrl, spaceId: tab.spaceId })
+      }),
+      ...(otherSpaces.length > 0
+        ? [
+            entry('move', {
+              label: t('ctx.deplacer-vers-l-espace'),
+              submenu: otherSpaces.map((s) => ({
+                label: `${spaceGlyph(s)} ${s.name}`,
+                click: () => moveTabsToSpace(browser, store, win, [tab.id], s.id)
+              }))
+            })
+          ]
+        : [])
+    ]),
+    block(t('ctx.bloc-personnaliser'), [...soundEntry, ...captured, entry('rename', { label: t('ctx.renommer'), click: edit('name') })]),
+    block(
+      t('ctx.bloc-archiver-et-fermer'),
+      [
+        ...(tab.pinned ? [] : [firstLevel(entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: act({ type: 'tab/archive', id: tab.id }) }))]),
+        // On the first level of the drawn menu, even when it is cut to twelve (SPEC § 17: to be judged with use).
+        // Not red: closing can be undone (⇧⌘T, the archive). `--danger` is for what destroys without return (spec § 20.4).
+        firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) })),
+        ...(tab.pinned ? [] : [closeOthers])
+      ],
+      true
+    )
+  ]
+  // « Plus » (MENUS.md § 1.1): sleeping and reloading, the icon and the sound of the site, the containers, windows and application, the tree, the archive and the data of the site.
+  const more: Block[] = [
+    block('', [
+      entry('sleep', { label: t('ctx.mettre-en-veille'), submenu: sleepItems }),
+      entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined)),
+      // Remind me: the tab leaves the column and comes back at the chosen time (setting `tabReminders`); a private window keeps none.
+      ...(!browser.isPrivate() && state.settings.tabReminders ? [entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) })] : []),
+      // Read later: keeps the page in the read-later list and closes the tab (a pinned tab stays). A private window keeps no list.
+      ...(browser.isPrivate() ? [] : [entry('clock', { label: t('menu.lire-plus-tard'), enabled: isReadLaterUrl(tab.url), ...key('readLater'), click: act({ type: 'readlater/add', tabId: tab.id }) })]),
+      // Optional: only while the function is on (a setting), and never in a private window, which keeps no bookmark and has no application windows.
+      ...(!browser.isPrivate() && state.settings.bookmarkManager ? [entry('bookmark', { label: t('menu.ajouter-aux-signets'), enabled: isBookmarkUrl(tab.url), ...key('bookmarkAdd'), click: act({ type: 'bookmark/add', tabId: tab.id }) })] : [])
+    ]),
+    block('', [
+      entry('icon', { label: t('ctx.changer-l-icone'), click: edit('icon') }),
+      // The sound of the site, in every tab, now and later (the site panel has the same switch). No site list is kept for a private tab; a private window has its own.
+      ...(tab.private === true || autoplayHostOf(tab.url) === null
+        ? []
+        : ([{ label: t('ctx.couper-le-son-de-ce-site'), type: 'checkbox', checked: siteMuted, click: act({ type: 'mute/site', site: tab.url, muted: !siteMuted, tabId: tab.id }) }] satisfies Item[])),
+      ...callMenuItems(browser, tab.id),
+      // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.
+      ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
+        ? []
+        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[]))
+    ]),
+    block('', [
+      // Optional: the container entries come only with the function on (nothing at all otherwise).
+      ...containerMenuItems(browser, state, tab).map((item) => entry('container', item)),
+      // Moving to another window (a drag of the row does it too): the other windows, by the names the Window menu gives them, and a new one. A tab of a
+      // split view goes with the other panes, as a drag of its row takes them. Never in a private window: its tabs do not leave it.
+      ...(browser.isPrivate() ? [] : [entry('move', { label: t('ctx.deplacer-vers-la-fenetre'), submenu: windowMoveItems(browser, tab.id) })]),
+      ...(!browser.isPrivate() && state.settings.webAppWindows ? [entry('app', { label: t('menu.ouvrir-comme-application'), enabled: isBookmarkUrl(tab.url), ...key('openAsApp'), click: () => browser.openAsApp(tab.id) })] : []),
+      ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })])
+    ]),
+    block('', [
+      ...treeItems,
+      ...(leftAnchor
+        ? [
+            entry('pin', { label: t('ctx.remplacer-l-adresse-epinglee-par-la-page'), click: act({ type: 'tab/replace-anchor', id: tab.id }) }),
+            entry('pin', { label: t('ctx.separer-de-l-onglet-epingle'), click: act({ type: 'tab/separate', id: tab.id }) })
+          ]
+        : []),
+      // One place up or down among the tabs of its group, as a drop would move it: the keyboard reaches the reordering through this menu.
+      entry('up', { label: t('ctx.deplacer-vers-le-haut'), enabled: upStep !== null, ...key('moveTabUp'), click: () => { if (upStep) browser.dispatch({ type: 'tab/move', id: tab.id, ...upStep }) } }),
+      entry('down', { label: t('ctx.deplacer-vers-le-bas'), enabled: downStep !== null, ...key('moveTabDown'), click: () => { if (downStep) browser.dispatch({ type: 'tab/move', id: tab.id, ...downStep }) } })
+    ]),
+    block('', [...archiveItems, ...archiveBranch, ...eraseAtClose])
+  ]
+  // Over twelve, the entries of the split view that are not in its group, then the sound and « Fermer les autres onglets du jour », go into « Plus » first.
+  return template(withMore(first, more, [...(split ? [splitAdd, duplicate] : []), ...(tab.pinned ? [] : [closeOthers]), ...captured, ...soundEntry]), context)
 }

@@ -6,6 +6,7 @@ import { clipboard, dialog, type BrowserWindow, type MenuItemConstructorOptions 
 import { movesAcrossProfiles } from '@shared/dnd'
 import { changesSession } from '@shared/tab-transfer'
 import { layoutBlocks, menuHeadersSupported, type MenuBlock } from '@shared/menu-blocks'
+import { PAGE_MENU_LIMIT } from '@shared/page-menu'
 import { t } from '@shared/i18n'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -50,6 +51,30 @@ export function firstLevel(item: Item): Item {
 
 /** A block of a menu: its discreet title and its entries. A destructive block comes after all the others. */
 export const block = (title: string, items: Item[], destructive = false): Block => ({ title, destructive, items })
+
+/**
+ * `blocks` with « Plus › » at the end of the last one (MENUS.md § 1, rule 1): the first level holds twelve entries at most, « Plus » not counted. `spill` lists, from
+ * the first to leave, the entries that go into « Plus » when the twelve are exceeded; they open it, before the groups of `more` (each group a block, set apart by
+ * a separator). An entry that is not in a block, or a group with no entry, is left out; with nothing to put in it there is no « Plus ».
+ */
+export function withMore(blocks: Block[], more: Block[], spill: Item[] = [], limit = PAGE_MENU_LIMIT): Block[] {
+  const count = (list: readonly Block[]): number => list.reduce((total, one) => total + one.items.filter((item) => item.type !== 'separator').length, 0)
+  let out = blocks
+  const spilled: Item[] = []
+  for (const item of spill) {
+    if (count(out) <= limit) break
+    if (!out.some((one) => one.items.includes(item))) continue
+    out = out.map((one): Block => ({ ...one, items: one.items.filter((x) => x !== item) }))
+    spilled.push(item)
+  }
+  const groups = [spilled, ...more.map((one): readonly Item[] => one.items)].filter((group) => group.length > 0)
+  const inside = groups.flatMap((group, index): Item[] => (index === 0 ? [...group] : [{ type: 'separator' }, ...group]))
+  if (inside.length === 0) return out
+  const plus = entry('grid', { label: t('menu.plus'), submenu: inside })
+  const last = out.findLastIndex((one) => one.items.length > 0)
+  if (last === -1) return [...out, block('', [plus])]
+  return out.map((one, index): Block => (index === last ? { ...one, items: [...one.items, plus] } : one))
+}
 
 /** The rows of a menu as an Electron template: titles are section headers where the system draws them (macOS 14), else separators. */
 export function template(blocks: Block[], context: MenuContext): Item[] {

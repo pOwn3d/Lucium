@@ -63,6 +63,47 @@ describe('the messages', () => {
     expect(dismiss).toHaveBeenCalledWith(1)
   })
 
+  // The time must really stop (§ 4.9): a pointer that only passes through changes nothing, so these let the clock run while it is held. Without the hold
+  // on the row (`{...hold}` of Messages.tsx) the message would be gone after five seconds, under the pointer or the focus.
+  it('stay as long as the pointer is on them, whatever time passes, then leave after the time they had left', () => {
+    show([{ id: 1, text: 'Copié' }])
+    wait(3000)
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    wait(60_000)
+    expect(dismiss).not.toHaveBeenCalled()
+    expect(rows()).toHaveLength(1)
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+    wait(1999)
+    expect(dismiss).not.toHaveBeenCalled()
+    wait(1)
+    expect(dismiss.mock.calls).toEqual([[1]])
+  })
+
+  it('stay as long as the focus is on them, whatever time passes, then leave after the time they had left', () => {
+    show([{ id: 2, text: 'Copié' }])
+    wait(4000)
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
+    wait(60_000)
+    expect(dismiss).not.toHaveBeenCalled()
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })))
+    wait(999)
+    expect(dismiss).not.toHaveBeenCalled()
+    wait(1)
+    expect(dismiss.mock.calls).toEqual([[2]])
+  })
+
+  it('wait for the pointer and the focus both to be gone', () => {
+    show([{ id: 3, text: 'Copié' }])
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+    wait(60_000)
+    expect(dismiss).not.toHaveBeenCalled()
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })))
+    wait(5000)
+    expect(dismiss.mock.calls).toEqual([[3]])
+  })
+
   it('answer the button, and the cross by the name it was given', () => {
     show([{ id: 7, text: 'Onglet archivé', action: 'Annuler' }])
     act(() => rows()[0]!.querySelector<HTMLButtonElement>('.lu-message-action')!.click())
