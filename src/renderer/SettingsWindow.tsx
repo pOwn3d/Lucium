@@ -1,5 +1,5 @@
-// The Settings window: a sidebar of 204 px (the search; « Pour commencer »; the 8 categories; « Fonctions en option » and « À propos et mises à jour »;
-// « Réglages modifiés » at its foot), and the page: the rows that matter at its top, the rest in its one fold « Plus de réglages » (SettingsMore.tsx),
+// The Settings window: a sidebar of 200 px (the search; « Pour commencer »; the 8 categories, each with its pictogram and no dot; « Fonctions en option » and
+// « À propos et mises à jour »; « Réglages modifiés  {n} » at its foot, in plain text), and the page: the rows that matter at its top, the rest in its one fold « Plus de réglages » (SettingsMore.tsx),
 // and under it "Rétablir" for that category. A list or an editor is on a subpage of its page (shared/settings-subpages.ts), which its row opens and
 // whose way back (or Escape) returns to that row. Nothing is hidden without being said. The window is 780 x 760 inside; the page scrolls, the window does
 // not move. Its title bar says "Réglages"; the name of the page is written once, in its head. The rows are the ones of the old panes
@@ -9,8 +9,8 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { SETTINGS_PAGES, type SettingsPage, type SettingsSubpage, type UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { getLanguage, t, tp } from '@shared/i18n'
-import { allModifiedKeys, categoryResetPlan, modifiedKeys, resetPlanOf, resolveSettingsTarget, SETTINGS_CATEGORIES, settingsPaneLabel, settingsPaneShortLabel, type SettingKey } from '@shared/settings-catalog'
-import { activeProfileId } from '@shared/profiles'
+import { allModifiedKeys, categoryResetPlan, modifiedKeys, PER_PROFILE_KEYS, resetPlanOf, resolveSettingsTarget, SETTINGS_CATEGORIES, settingsPaneLabel, settingsPaneShortLabel, type SettingKey } from '@shared/settings-catalog'
+import { activeProfileId, profileLabel } from '@shared/profiles'
 import { DEFAULT_FEATURE_VIEW, type FeatureView } from '@shared/features-sections'
 import { matchesWords, queryWords, searchSuggestions } from '@shared/settings-search'
 import { settingsAnswer } from '@shared/settings-answers'
@@ -21,7 +21,7 @@ import { CategoryGlyph } from './settings-icons'
 import { FeatureFilterContext, PlatformContext, FoldPassContext, IllustrationContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, type FeatureFilter, type JumpTarget } from './settings-context'
 import { useActionNotice } from './notice-hold'
 import { subpageAt, subpageById, subpageOfKey } from '@shared/settings-subpages'
-import { CHEVRON_LEFT } from './settings-parts'
+import { CHEVRON_LEFT, ProfileNote } from './settings-parts'
 import { applySearch, clearHighlight } from './settings-filter'
 import { BestResultLine, bestResultOf, openBestResult, sameBestResult, SearchAnswer, type BestResult } from './SettingsSearchHead'
 import { GUIDED_SETUP_REQUEST, undoPatch, type GuidePlan, type GuideRecord } from '@shared/settings-guide'
@@ -37,6 +37,9 @@ const parseHash = (): { pane: SettingsPage; anchor: string } => {
   const target = resolveSettingsTarget(name, anchor)
   return { pane: target?.pane ?? 'home', anchor: target?.anchor ?? '' }
 }
+
+/** The pages that hold rows set for the profile of the space on screen: they say so once, at their head (SPEC § 8.3). */
+const PROFILE_PANES: ReadonlySet<SettingsPage> = new Set(Object.values(PER_PROFILE_KEYS))
 
 /** The page shown when the address names none: « Pour commencer » (an empty address is the window opened with no place). */
 const HOME: SettingsPage = 'home'
@@ -541,11 +544,8 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
                           <button type="button" className="settings-cat" data-cat={c.id} aria-current={current ? 'page' : undefined} tabIndex={c.id === pane ? 0 : -1} onClick={() => select(c.id)}>
                             <CategoryGlyph icon={c.icon} />
                             <span className="settings-cat-name">{settingsPaneShortLabel(c.id)}</span>
-                            {changed > 0 && (
-                              <span className="pref-changed settings-cat-changed" title={t('settings.modifie')}>
-                                <span className="sr-only">{tp('settings.plus-modifies', changed)}</span>
-                              </span>
-                            )}
+                            {/* No dot (SPEC § 8.1): a page that holds a setting not at its default says how many to a screen reader only. */}
+                            {changed > 0 && <span className="settings-cat-changed sr-only">{tp('settings.plus-modifies', changed)}</span>}
                           </button>
                         </Fragment>
                       )
@@ -554,6 +554,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
                   <div className="settings-nav-foot">
                   <button type="button" className="settings-changed-link" aria-current={changedView ? 'page' : undefined} disabled={changedKeys.length === 0} onClick={showChanged}>
                     <span>{changedKeys.length === 0 ? t('settings.modifies-aucun-lien') : t('settings.modifies-titre')}</span>
+                    {/* The count is plain text after the name, not a pill (SPEC § 8.1). */}
                     {changedKeys.length > 0 && (
                       <span className="settings-changed-count" aria-hidden="true">
                         {changedKeys.length}
@@ -624,6 +625,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialOpen = null, 
                           <p className="settings-blurb">{t(category.blurb)}</p>
                         </div>
                       </div>
+                      {PROFILE_PANES.has(pane) && <ProfileNote name={profileLabel(settings, profileId)} onChange={() => goTo('profiles')} />}
                       {/* The one entry of the guide, on « Pour commencer » (the cards at the head of each category are gone). */}
                       {pane === HOME && <GuideCard pane="all" settings={settings} last={guideRecord} onStart={() => startGuide('all')} onUndo={() => guideRecord && undoGuide(guideRecord)} />}
                       <FoldPassContext.Provider value="page">

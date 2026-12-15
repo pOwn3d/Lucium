@@ -74,14 +74,15 @@ describe('what the window around the rows says by system', () => {
   const on = (platform: 'darwin' | 'win32', node: ReactElement): string =>
     renderToStaticMarkup(createElement(PlatformContext.Provider, { value: platform }, createElement(SettingsStateContext.Provider, { value: state.settings }, node)))
 
-  it('counts in a group only the settings of a subpage that have a row', () => {
-    const count = (platform: 'darwin' | 'win32'): number => {
+  it('draws the title of a group with no count of its settings, whatever the system (SPEC § 8.3)', () => {
+    const title = (platform: 'darwin' | 'win32'): string => {
       const entry = createElement(SubpageEntry, { id: 'lockoptions', snapshot: { state } as unknown as UiSnapshot })
       // The top of a page draws the row that opens the subpage; a pane drawn whole does not.
       const group = createElement(FoldPassContext.Provider, { value: 'page' }, createElement(Group, { title: 'x', children: entry }))
-      return Number(/class="pref-count">(\d+)</.exec(on(platform, group))![1])
+      return /<h3>.*?<\/h3>/.exec(on(platform, group))![0]
     }
-    expect(count('win32')).toBe(count('darwin') - 1)
+    expect(title('win32')).toBe('<h3><span class="pref-title">x</span></h3>')
+    expect(title('darwin')).toBe('<h3><span class="pref-title">x</span></h3>')
   })
 
   it('hands the system to the guided questions: no « macOS first » off macOS', () => {

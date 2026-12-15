@@ -86,7 +86,7 @@ describe('the row that opens a subpage', () => {
 
   it('has the dot of a setting it holds that is not at its default, for a screen reader too; a list typed in is not « modified »', async () => {
     const window = await open('#protection', { proxyEnabled: true, blockExceptions: ['a.example'] })
-    expect(entryOf(window, 'network')?.querySelector('.pref-changed .sr-only')?.textContent).toBe('Modifié')
+    expect(entryOf(window, 'network')?.querySelector('.pref-changed')?.textContent).toBe('Modifié')
     expect(entryOf(window, 'exceptions')?.querySelector('.pref-changed')).toBeNull()
     expect(entryOf(window, 'filterlists')?.querySelector('.pref-changed')).toBeNull()
   })

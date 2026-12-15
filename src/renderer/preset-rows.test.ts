@@ -158,8 +158,8 @@ describe('what has changed', () => {
   it('marks the level of a profile made since « Renforcée » that chose Standard, and « Rétablir » gives it the level of a new profile, which « Annuler » takes back', async () => {
     const window = await open('#protection', PROTECTION_OF_EARLIER_PROFILES)
     const row = presetRow(window, 'protectionLevel')
-    expect(row.querySelector('.pref-changed .sr-only')?.textContent).toBe('Modifié')
-    const reset = row.querySelector<HTMLButtonElement>('.pref-reset')!
+    expect(row.querySelector('.pref-changed')?.textContent).toBe('Modifié')
+    const reset =row.querySelector<HTMLButtonElement>('.pref-reset')!
     expect(reset.getAttribute('aria-label')).toBe(t('settings.retablir-name', { name: 'Niveau de protection' }))
     await click(reset)
     expect(written()).toEqual([PROTECTION_OF_NEW_PROFILES])
@@ -181,7 +181,7 @@ describe('what has changed', () => {
     // It chose « Renforcée » by hand: that is a change from where it began, and « Rétablir » goes back to Standard.
     const window = await open('#protection', { ...PROTECTION_OF_NEW_PROFILES, protectionBaseline: 'standard' })
     const row = presetRow(window, 'protectionLevel')
-    expect(row.querySelector('.pref-changed .sr-only')?.textContent).toBe('Modifié')
+    expect(row.querySelector('.pref-changed')?.textContent).toBe('Modifié')
     await click(row.querySelector('.pref-reset')!)
     expect(written()).toEqual([PROTECTION_OF_EARLIER_PROFILES])
   })

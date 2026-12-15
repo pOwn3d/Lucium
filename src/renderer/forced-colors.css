@@ -32,7 +32,8 @@
   .sidebar .split-row.current,
   .profile-list button.current,
   .sm-panel .sm-chip.current,
-  .tc-card.selected { outline: 2px solid Highlight; outline-offset: -2px; }
+  .tc-card.selected,
+  .pref-learn[aria-expanded='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   /* The rings that were a shadow (dropped by forced colours). */
   .bx-thumb:focus-visible,
   .pref-info:focus-visible::after { outline: 2px solid Highlight; outline-offset: 2px; }

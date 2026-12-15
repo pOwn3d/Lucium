@@ -30,8 +30,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-close { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); -webkit-app-region: no-drag; display: inline-flex; align-items: center; min-height: var(--target); padding: 0 12px; border: 0; border-radius: 6px; background: var(--s-button); color: var(--s-button-text); font-size: var(--t-m); font-weight: var(--w-semibold); }
 .settings-close:hover { background: color-mix(in srgb, var(--surface-3), var(--text) 8%); }
 .settings-close:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-/* The sidebar at the left, 204 px; the page takes the rest of the width (576 px in a window of 780) */
-.settings-body { display: grid; grid-template-columns: 204px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+/* The sidebar at the left, 200 px (SPEC § 8.1); the page takes the rest of the width (580 px in a window of 780) */
+.settings-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .settings-nav { display: flex; flex-direction: column; min-height: 0; padding: 10px; overflow-y: auto; overflow-x: hidden; border-right: 1px solid var(--line); background: var(--surface-2); }
 .settings-window .settings-nav input.field.settings-search { flex: none; height: 30px; margin: 0 0 10px; font-size: var(--t-s); }
 /* the pages, one under the other: a pictogram and a name that wraps rather than being cut when the text is larger */
@@ -99,8 +99,20 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 @keyframes subpage-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .subpage-head, .subpage-head ~ .subpage-content { animation: none; } }
 
-/* what a row says of itself: it is not at its default (a dot after its name; the word is for a screen reader) */
-.pref-changed { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+/* what a row says of itself: it is not at its default (the tag « Modifié » after its name, SPEC § 8.2, written out: no dot to decode) */
+.pref-changed { display: inline-block; margin-left: 8px; vertical-align: 1px; }
+/* the fold « Plus de réglages » still says it by a dot after its title (its count is told to a screen reader) */
+.more-settings-toggle .pref-changed { width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+/* « En savoir plus »: the « i » of 20 px at the right of the name of a row or of a group, and the popover it opens (300 px, SPEC § 8.3) */
+.pref-learn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: -2px 0 -2px 6px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-2); vertical-align: middle; cursor: pointer; }
+.pref-learn:hover { background: var(--tile-hover); color: var(--text); }
+.pref-learn[aria-expanded='true'] { background: var(--tile-active); color: var(--text); }
+.pref-learn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.pref-section > h3 .pref-learn { align-self: center; margin-top: 0; margin-bottom: 0; }
+.settings-shell .lu-popover { width: 300px; }
+.pref-learn-body { color: var(--text-2); font-size: var(--t-m); line-height: 18px; }
+.pref-learn-body p { margin: 0; }
+.pref-learn-body p + p { margin-top: 8px; }
 .pref-check-split .pref-label { cursor: default; }
 .pref-label-fill { display: block; } /* the label of a row with « Voir l’effet »: the whole column flips the switch. Only it: elsewhere the dot and the « i » follow the label on its line */
 /* « Rétablir », on a row that is not at its default and on it only: a quiet link before the control */
@@ -108,17 +120,20 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-reset:hover { text-decoration: underline; }
 .pref-reset:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .pref-check > .pref-reset { margin-left: auto; }
-/* the dot of a page that holds a setting not at its default, at the end of its line */
-.settings-cat-changed { flex: none; margin: 0 0 0 auto; }
 /* « Réglages modifiés »: under the categories, with the count of what moved */
 .settings-changed-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font-size: var(--t-s); text-align: left; cursor: pointer; }
 .settings-changed-link:hover:not(:disabled) { background: var(--tile); color: var(--text); }
 .settings-changed-link:disabled { color: var(--text-3); cursor: default; }
 .settings-changed-link[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text); font-weight: var(--w-semibold); }
+.settings-changed-link[aria-current='page'] .settings-changed-count { color: inherit; }
 .settings-changed-link:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-.settings-changed-count { min-width: 20px; margin-left: auto; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--t-xs); line-height: 18px; font-weight: var(--w-semibold); text-align: center; font-variant-numeric: tabular-nums; }
-/* a row set for the profile of the space on screen: "profil « Perso »", a quiet caption under the label (not a badge in the row) */
-.pref-profile { display: block; margin: 2px 0 0; font-size: var(--t-xs); line-height: 14px; color: var(--text-3); }
+/* « Réglages modifiés  3 »: the count is plain text (SPEC § 8.1), no pill */
+.settings-changed-count { margin-left: auto; color: var(--text-3); font-size: var(--t-s); font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
+/* the one mention, at the head of a page whose rows are set for the profile of the space on screen: « Pour le profil « Perso » » (SPEC § 8.3) */
+.pref-profile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0 0; font-size: var(--t-s); line-height: 16px; color: var(--text-2); }
+.pref-profile-change { min-height: 22px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--accent-text); font: inherit; cursor: pointer; }
+.pref-profile-change:hover { text-decoration: underline; }
+.pref-profile-change:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 /* a row lit once a result led to it (settings-filter.ts: the window scrolls to it and gives it the focus) */
 .pref-flash { animation: pref-flash 1.6s ease-out; }
 @keyframes pref-flash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
@@ -126,7 +141,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* a group a link led to (#protection/sitedata) is lit whole */
 .pref-section.pref-flash { border-radius: var(--r-s); }
 /* the words of a search, painted in the rows found (Custom Highlight API: nothing in the markup) */
-::highlight(settings-hit) { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; }
+::highlight(settings-hit) { background: var(--accent-doux); color: inherit; }
 
 /* "Rétablir" of the category, under its rows */
 .reset-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--text-3); }
@@ -170,12 +185,11 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* more air between two groups than inside one (the title of a group sits closer to its card than to the group before) */
 .pref-section:has(> h3) { margin-top: 34px; }
 .pref-section:first-child:has(> h3) { margin-top: 16px; }
-/* the title of a group: 17 px semibold, a rule, the count of its settings in a quiet size */
+/* the title of a group: 17 px semibold, a rule, and the « i » of its « En savoir plus » when it has one (no count: SPEC § 8.3) */
 .pref-section > h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--line); font-size: var(--t-xl); line-height: 22px; font-weight: var(--w-semibold); color: var(--text); scroll-margin-top: 60px; }
 /* The title a link lands on takes the focus (settings-anchor.ts `focusLanding`): no ring after a click, the ring for the keyboard. */
 .pref-section > h3:focus { outline: none; }
 .pref-section > h3:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.pref-count { font-size: var(--t-xs); font-weight: var(--w-regular); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .pref-group { border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-line); }
 .pref-note { margin: 6px 10px 0; font-size: var(--t-xs); line-height: 14px; color: var(--text-3); }
 @media (prefers-contrast: more) { .pref-section > h3, .more-settings { border-color: var(--line-strong); } }
@@ -520,8 +534,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .us-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* Taille de l’interface: a slider and the value it sets. */
-.ui-scale-slider { width: 150px; accent-color: var(--s-switch); }
-.ui-scale-value { min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: var(--s-muted); }
+.ui-scale-slider { width: 220px; accent-color: var(--s-switch); }
+.ui-scale-value { min-width: 44px; text-align: right; font-size: var(--t-m); font-variant-numeric: tabular-nums; color: var(--text-2); }
 
 /*
  * Taille des fenêtres et des panneaux: five notches in a row, the preview of the Notes panel in a window to the scale of the screen, its slider, and the screens

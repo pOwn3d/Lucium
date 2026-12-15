@@ -58,7 +58,9 @@ describe('a row that is not at its default', () => {
   it('has the dot and « Rétablir », named for its setting; a row at its default has neither', async () => {
     const window = await open('#tabs', snapshotWith({ warnBeforeQuitting: false }))
     const moved = rowOf(window, 'warnBeforeQuitting')
-    expect(moved.querySelector('.pref-changed .sr-only')?.textContent).toBe('Modifié')
+    // The tag is written out, visible without the pointer (SPEC § 8.3): no dot, no hidden word.
+    expect(moved.querySelector('.pref-changed .lu-tag')?.textContent).toBe('Modifié')
+    expect(moved.querySelector('.pref-changed .sr-only')).toBeNull()
     expect(moved.querySelector('.pref-reset')?.getAttribute('aria-label')).toBe(t('settings.retablir-name', { name: t('settings.avertir-avant-de-quitter') }))
     expect(moved.querySelector('.pref-reset')?.textContent).toBe('Rétablir')
     const quiet = rowOf(window, 'sleepAfterMinutes')

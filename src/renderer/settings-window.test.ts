@@ -115,12 +115,25 @@ describe('the sidebar', () => {
     expect(draw('#appearance', { uiScale: 120 })).toContain('<span class="ui-scale-value" aria-live="polite">120%</span>')
   })
 
-  it('puts a dot on a category that holds a setting not at its default, and tells a screen reader how many', () => {
+  it('draws the size of the interface as a slider of 220 px with the notches 100, 110, 125 and 150 %, its value at the right (SPEC § 8.3)', () => {
+    const markup = draw('#appearance', { uiScale: 120 })
+    const list = /class="ui-scale-slider"[^>]*list="([^"]+)"/.exec(markup)![1]!
+    const notches = new RegExp(`<datalist id="${list.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">([\\s\\S]*?)</datalist>`).exec(markup)![1]!
+    expect([...notches.matchAll(/value="(\d+)"/g)].map((match) => match[1])).toEqual(['100', '110', '125', '150'])
+    // Every step between them stays reachable: nothing of what the slider offered is taken away.
+    expect(markup).toMatch(/class="ui-scale-slider"[^>]*min="100"[^>]*max="200"[^>]*step="5"/)
+    expect(settingsCss).toMatch(/\.ui-scale-slider \{ width: 220px;/)
+    expect(settingsCss).toMatch(/\.ui-scale-value \{[^}]*font-size: var\(--t-m\)/)
+  })
+
+  it('draws no dot on a category (SPEC § 8.1): one that holds a setting not at its default tells a screen reader how many, in words', () => {
     const markup = draw('#home', { sleepMode: 'freeze', uiScale: 120 })
-    expect(markup.match(/class="pref-changed settings-cat-changed"/g)).toHaveLength(2)
-    expect(markup).toContain('<span class="sr-only">1 réglage modifié</span>')
+    expect(markup.match(/class="settings-cat-changed sr-only"/g)).toHaveLength(2)
+    expect(markup).toContain('<span class="settings-cat-changed sr-only">1 réglage modifié</span>')
+    expect(markup).not.toMatch(/class="pref-changed settings-cat-changed"/)
     expect(draw('#home')).not.toContain('settings-cat-changed')
   })
+
 
   it('has a search field above them, named for a screen reader with its two keys', () => {
     expect(draw('#home')).toMatch(/<input[^>]*type="search"[^>]*placeholder="Rechercher"[^>]*aria-label="Rechercher un réglage \(⌘F ou \/\)"/)
@@ -178,13 +191,22 @@ describe('the category shown', () => {
   })
 
   it('draws the rows each profile keeps on its own in the category of what they do, for the profile on screen, and again in Profils for the one picked', () => {
-    expect(draw('#navigation')).toMatch(/data-setting="searchUrlTemplate"[^>]*>[\s\S]*?<span class="pref-profile" title="[^"]+">profil «\u00a0Profil par défaut\u00a0»<\/span>/)
+    // No mark on the row any more (the old « profil « … » » under its label): the page says it once, at its head (SPEC § 8.3).
+    expect(draw('#navigation')).not.toMatch(/data-setting="searchUrlTemplate"[^>]*>[\s\S]*?<span class="pref-profile" title="[^"]+">profil «\u00a0Profil par défaut\u00a0»<\/span>/)
+    const navigation = draw('#navigation')
+    expect(navigation).toMatch(/<p class="pref-profile" title="[^"]+"><span>Pour le profil\s« Profil par défaut »<\/span><button type="button" class="pref-profile-change">Gérer les profils<\/button><\/p>/)
+    expect(navigation.match(/class="pref-profile"/g)).toHaveLength(1)
+    expect(navigation).toMatch(/data-setting="searchUrlTemplate"[^>]*data-profile="Profil par défaut"/)
+    expect(navigation.indexOf('class="pref-profile"')).toBeLessThan(navigation.indexOf('data-setting="searchUrlTemplate"'))
+    expect(draw('#appearance')).not.toContain('class="pref-profile"')
+    expect(draw('#tabs')).toContain('class="pref-profile"')
     expect(draw('#tabs')).toContain('data-setting="autoArchiveHours"')
     expect(draw('#files')).toContain('data-search="downloadFolder"')
     expect(draw('#protection')).toContain('data-search="clearProfileData"')
     const profiles = draw('#profiles')
     expect(profiles).toMatch(/data-setting="searchUrlTemplate" data-placement="page" data-mirror=""/)
     expect(profiles).not.toContain('class="pref-profile"')
+    expect(profiles).not.toContain('data-profile=')
   })
 
   it('says no cost under the blurb of a page: the cost of a feature is said on its line of « Fonctions en option » only', () => {
@@ -339,8 +361,8 @@ describe('the sheet', () => {
     expect(settingsCss).toContain('@media (prefers-reduced-motion: reduce) { .more-settings-toggle::after { transition: none; } }')
   })
 
-  it('puts the sidebar at the left, 204 px wide, the page in the rest; the page shown as a soft accent with the accent as text', () => {
-    expect(rule('.settings-body')).toContain('grid-template-columns: 204px minmax(0, 1fr)')
+  it('puts the sidebar at the left, 200 px wide, the page in the rest; the page shown as a soft accent with the accent as text', () => {
+    expect(rule('.settings-body')).toContain('grid-template-columns: 200px minmax(0, 1fr)')
     expect(rule('.settings-nav')).toContain('border-right: 1px solid var(--line)')
     expect(rule('.settings-cats')).toContain('flex-direction: column')
     expect(rule(".settings-cat[aria-current='page']")).toContain('background: var(--accent-soft)')
@@ -351,8 +373,14 @@ describe('the sheet', () => {
     expect(rule('.settings-cat-name')).not.toContain('nowrap')
   })
 
+  it('writes the count of « Réglages modifiés » as plain text, not as a pill (SPEC § 8.1)', () => {
+    const count = rule('.settings-changed-count')
+    expect(count).not.toMatch(/background|border-radius/)
+    expect(count).toContain('color: var(--text-3)')
+  })
+
   it('paints the words found with the Custom Highlight API, from the accent, and lights a row a result led to', () => {
-    expect(settingsCss).toContain('::highlight(settings-hit) { background: color-mix(in srgb, var(--accent) 22%, transparent)')
+    expect(settingsCss).toContain('::highlight(settings-hit) { background: var(--accent-doux)')
     expect(rule('.pref-flash')).toContain('animation: pref-flash')
     expect(settingsCss).toContain('@media (prefers-reduced-motion: reduce) { .pref-flash { animation: none;')
   })

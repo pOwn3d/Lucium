@@ -12,7 +12,7 @@ import type { BlockMode, Settings } from '@shared/model'
 import { adsBlockingOn } from '@shared/privacy-dashboard'
 import { api } from './api'
 import { ArcDialog } from './ArcDialog'
-import { Check, Group, MoreText, Row, Subpage } from './settings-parts'
+import { Check, Group, LearnMore, Row, Subpage } from './settings-parts'
 import './shields.css'
 import { settingsPath } from '@shared/settings-path'
 
@@ -66,15 +66,15 @@ export function BlockingSettings({ snapshot, update }: Props) {
 
       <Group title={t('blocking-settings.filtrage-cosmetique')} keys={['blockCosmetic']} footnote={t('blocking-settings.les-bannieres-de-cookies-sont-masquees')}>
         {/* The hiding rides on the ad blocking (see service.ts, `cosmeticCss`): with that off the switch changes nothing, so it says so and stays off the table. */}
-        {/* Its name alone is the label of the switch: « En savoir plus » and the text it unfolds never flip it (settings-parts.tsx, `MoreText`). */}
+        {/* Its name alone is the label of the switch: the « i » of « En savoir plus » and the popover it opens never flip it (settings-parts.tsx, `LearnMore`). */}
         <div className={`pref-row pref-check pref-check-split ${adsBlockingOn(settings) ? '' : 'shields-dim'}`} data-setting="blockCosmetic">
           <div className="pref-label">
             <label htmlFor={cosmeticId} id={`${cosmeticId}-name`}>
               {cosmeticLabel}
             </label>
+            <LearnMore more={t('blocking-settings.cache-ce-que-les-listes-designent')} name={`${cosmeticId}-name`} title={cosmeticLabel} />
             <div className="pref-hint">{t('blocking-settings.cache-aussi-les-emplacements-publicitaires')}</div>
             {!adsBlockingOn(settings) && <div className="pref-hint">{t('blocking-settings.demande-bloquer-les-publicites-et-les-traqueurs')}</div>}
-            <MoreText more={t('blocking-settings.cache-ce-que-les-listes-designent')} name={`${cosmeticId}-name`} />
           </div>
           <input id={cosmeticId} type="checkbox" role="switch" aria-label={cosmeticLabel} checked={settings.blockCosmetic} disabled={!adsBlockingOn(settings)} onChange={(e) => update({ blockCosmetic: e.target.checked })} />
         </div>

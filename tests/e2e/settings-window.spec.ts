@@ -88,15 +88,16 @@ test.describe('« Plus de réglages »', () => {
 })
 
 test.describe('the sidebar', () => {
-  test('a page that holds a setting not at its default says so with a dot and its count, and « Réglages modifiés » counts it', async () => {
+  test('a page that holds a setting not at its default says so, in words for a screen reader and with no dot, and « Réglages modifiés » counts it', async () => {
     const dot = settings.locator('.settings-cat[data-cat="appearance"] .settings-cat-changed')
     const link = settings.locator('.settings-changed-link')
     // A new profile has nothing changed on this page.
     await expect(dot).toHaveCount(0)
     await setSettings(running.page, { forceReduceMotion: true })
     await expect(dot).toHaveCount(1)
-    // The dot is no text: a screen reader is told how many settings of the page changed.
-    await expect(dot.locator('.sr-only')).toHaveText(/^1 /)
+    // No dot is drawn (SPEC § 8.1): a screen reader is told how many settings of the page changed.
+    await expect(dot).toHaveClass(/sr-only/)
+    await expect(dot).toHaveText(/^1 /)
     await expect(link).toBeEnabled()
     await expect(link.locator('.settings-changed-count')).toHaveText(/^[1-9]\d*$/)
     await setSettings(running.page, { forceReduceMotion: false })

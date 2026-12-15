@@ -527,13 +527,12 @@ describe('the small texts written on a tint of the accent, on a tile or in a sun
 
 // ---------- the sidebar of the Settings ----------
 
-// The page shown in the sidebar is written in the accent as text on a tint of the accent, and the count of « Réglages modifiés » on the accent: both
-// read at 4.5:1 at every hue, in both appearances, with « Increase contrast » on or off.
+// The page shown in the sidebar is written in the accent as text on a tint of the accent: it reads at 4.5:1 at every hue, in both appearances, with
+// « Increase contrast » on or off. The count of « Réglages modifiés » is plain text (SPEC § 8.1), in the colour of the other quiet texts.
 describe('the sidebar of the Settings', () => {
   const PAIRS = [
     { name: 'page shown', selector: ".settings-cat[aria-current='page']", ground: ".settings-cat[aria-current='page']" },
-    { name: '« Réglages modifiés » shown', selector: ".settings-changed-link[aria-current='page']", ground: ".settings-changed-link[aria-current='page']" },
-    { name: 'count of the changed settings', selector: '.settings-changed-count', ground: '.settings-changed-count' }
+    { name: '« Réglages modifiés » shown', selector: ".settings-changed-link[aria-current='page']", ground: ".settings-changed-link[aria-current='page']" }
   ] as const
 
   it('reads at 4.5:1 at every hue, in both appearances', () => {

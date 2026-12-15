@@ -30,7 +30,7 @@ export interface Unit extends SearchUnit {
  * What every line of « Fonctions en option » says, whatever the feature: its cost in a sentence and the button « En savoir plus ». Never read: a search
  * for « réseau » or « mémoire » is not after every feature that uses them.
  */
-const SAID_OF_EVERY_FEATURE = '.pref-cost, .pref-more-toggle'
+const SAID_OF_EVERY_FEATURE = '.pref-cost, .pref-more-toggle, .pref-learn'
 
 /** What is inside a row and is not its name: its hint, the way to where it lives, its « i », the marks after its name, the cost and the whole text of a feature. */
 const NOT_LABEL = `.pref-hint, .pref-open, .pref-info, .pref-changed, .pref-profile, .pref-count, .sr-only, .pref-more-text, ${SAID_OF_EVERY_FEATURE}, select, option, textarea, script, style`

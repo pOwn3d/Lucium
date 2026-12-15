@@ -203,10 +203,11 @@ describe('what the categories draw', () => {
     // A mirror stands for a setting that has its own row in a category, never for one that has none.
     for (const key of HOME_MIRROR_KEYS) expect(categoryOfKey(key), key).not.toBeNull()
     // The category that owns a mirrored row draws it for the profile of the space on screen, and says so.
+    // The row carries the name of the profile and no mark of it: its page says it once, at its head (SettingsWindow.tsx, `ProfileNote`; SPEC § 8.3).
     for (const [key, pane] of Object.entries(PER_PROFILE_KEYS)) {
       const row = markup(pane, snapshotWith()).split(`data-setting="${key}"`)[1]!.split('data-setting=')[0]!
-      expect(row, key).toContain('class="pref-profile"')
-      expect(row, key).toContain(frenchSpaces('profil « Profil par défaut »'))
+      expect(row, key).toContain('data-profile="Profil par défaut"')
+      expect(row, key).not.toContain('pref-profile')
     }
   })
 
@@ -455,9 +456,9 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(settled('tools', { extensionPaths: ['/tmp/ext'] } as Partial<Settings>, 'more')).not.toContain('id="extensions"')
   })
 
-  it('sends a group that waits whole to the fold, with its title, its count and its rows; a group of no setting stays at the top', () => {
+  it('sends a group that waits whole to the fold, with its title and its rows; a group of no setting stays at the top', () => {
     const fold = settled('protection', {}, 'more')
-    expect(fold).toContain('<span class="pref-title">Mode de blocage</span><span class="pref-count">1</span>')
+    expect(fold).toContain('<span class="pref-title">Mode de blocage</span></h3>')
     expect(fold.split('<span class="pref-title">Mode de blocage</span>')[1]!.split('</section>')[0]).toContain('data-setting="blockMode"')
     expect(settled('protection', {}, 'page')).not.toContain('Mode de blocage')
     // A group that informs, placed outright in the fold, goes there whole with no count: it holds no setting.
@@ -467,14 +468,14 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(fold).not.toContain('Listes de filtres')
     expect(settled('protection', {}, 'sub:filterlists')).toContain('data-setting="disabledFilterLists filterUpdateDays customFilterListsEnabled customFilterLists"')
     expect(settled('protection', {}, 'sub:filterlists')).not.toContain('<span class="pref-title">Listes de filtres</span>')
-    expect(settled('protection', {}, 'all')).toContain('<span class="pref-title">Listes de filtres</span><span class="pref-count">4</span>')
-    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Réseau et listes de filtres</span><span class="pref-count">10</span>')
-    // The title of a part counts its own settings, the rows of a component that draws several (the engine, the archive delay) included. The level of
-    // protection stands for no setting of its own: its group has no count; the switches of the blocker are under it.
+    expect(settled('protection', {}, 'all')).toContain('<span class="pref-title">Listes de filtres</span></h3>')
+    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Réseau et listes de filtres</span></h3>')
+    // No title carries a count (SPEC § 8.3: « Langue 2 » is gone): the title is the name and, when the group has a text behind « En savoir plus », its « i ».
     expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Protection</span></h3>')
-    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Bloqueur</span><span class="pref-count">2</span>')
-    expect(settled('navigation', {}, 'page')).toContain('<span class="pref-title">Moteur de recherche</span><span class="pref-count">2</span>')
-    expect(settled('tabs', {}, 'page')).toContain('<span class="pref-title">Archivage et organisation</span><span class="pref-count">1</span>')
+    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Bloqueur</span></h3>')
+    expect(settled('navigation', {}, 'page')).toContain('<span class="pref-title">Moteur de recherche</span></h3>')
+    expect(settled('tabs', {}, 'page')).toContain('<span class="pref-title">Archivage et organisation</span></h3>')
+    for (const pane of SETTINGS_PAGES) for (const part of ['page', 'more', 'all'] as const) expect(settled(pane, {}, part), `${pane} ${part}`).not.toContain('pref-count')
   })
 
   it('keeps a group at the top while it holds one row placed there: the page of the extensions stays with the row of the folders, the Web Store waits', () => {
@@ -649,11 +650,10 @@ describe('the optional features', () => {
     expect(settled({ showReloadAllButton: false })).toContain('data-setting="reloadAllWakes"')
   })
 
-  it('mark a row that is not at its default, for a screen reader too', () => {
+  it('mark a row that is not at its default with the tag « Modifié », written out (a screen reader reads the same word)', () => {
     const settings = snapshotWith({ sleepMode: 'freeze' }).state.settings
     const drawnWith = renderToStaticMarkup(createElement(SettingsStateContext.Provider, { value: settings }, createElement(CategoryContent, { pane: 'tabs', snapshot: snapshotWith({ sleepMode: 'freeze' }), update: noop, goTo: noop })))
-    expect(drawnWith).toContain('class="pref-changed"')
-    expect(drawnWith).toContain('<span class="sr-only">Modifié</span>')
+    expect(drawnWith).toContain('<span class="pref-changed"><span class="lu lu-tag accent">Modifié</span></span>')
     const clean = renderToStaticMarkup(createElement(SettingsStateContext.Provider, { value: snapshotWith().state.settings }, createElement(CategoryContent, { pane: 'tabs', snapshot: snapshotWith(), update: noop, goTo: noop })))
     expect(clean).not.toContain('pref-changed')
   })

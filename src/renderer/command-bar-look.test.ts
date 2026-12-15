@@ -337,10 +337,10 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     for (const shape of COMMAND_BAR_SHAPES) expect(options(menu(draw({ commandBarShape: shape }), 'Forme de la barre de commandes')).filter((o) => o.endsWith('*')).map((o) => o.split(':')[0])).toEqual([shape])
   })
 
-  it('puts a dot on the category and a mark on the row when the choice is not the default', () => {
+  it('says on the category (to a screen reader) and marks the row when the choice is not the default', () => {
     expect(draw()).not.toContain('pref-changed')
     const changed = draw({ commandBarSize: 'xl' })
-    expect(changed).toContain('<span class="pref-changed settings-cat-changed" title="Modifié"><span class="sr-only">1 réglage modifié</span></span>')
+    expect(changed).toContain('<span class="settings-cat-changed sr-only">1 réglage modifié</span>')
   })
 
   it('reads in English when the interface does', () => {

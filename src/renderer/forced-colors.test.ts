@@ -46,6 +46,7 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'the mark of the current profile': { selector: '.profile-list button.current {', does: MARK },
   'the mark of the current chip of the spaces': { selector: '.sm-panel .sm-chip.current {', does: MARK },
   'the mark of the selected card of ⌃Tab': { selector: '.tc-card.selected {', does: MARK },
+  'the mark of the « i » of « En savoir plus » while its popover is open': { selector: ".pref-learn[aria-expanded='true']", does: MARK },
   'the ring of a thumb of the colour pad': { selector: '.bx-thumb:focus-visible {', does: MARK },
   'the ring of the bubble of an « i »': { selector: '.pref-info:focus-visible::after {', does: MARK },
   // The components of the new interface (ui/ui.css): the surfaces drawn by a shadow, the buttons drawn by a fill, the states told by a fill.
@@ -83,7 +84,7 @@ describe('forced-colors.css', () => {
   })
 
   it('marks the states only: no frame of Highlight on the same element at rest', () => {
-    const atRest = ['.sidebar .favorite', '.sidebar .split-row', '.profile-list button', '.sm-panel .sm-chip', '.tc-card', '.bx-thumb', '.pref-info', '.pref-info::after']
+    const atRest = ['.sidebar .favorite', '.sidebar .split-row', '.profile-list button', '.sm-panel .sm-chip', '.tc-card', '.bx-thumb', '.pref-info', '.pref-info::after', '.pref-learn']
     const framed = rules.filter((r) => r.body.includes('Highlight')).flatMap((r) => r.selector.split(/\s*,\s*/))
     expect(framed.filter((selector) => atRest.includes(selector))).toEqual([])
   })

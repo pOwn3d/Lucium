@@ -6,8 +6,7 @@
 // (`FeatureCheck`): the rows of the preferences carry no mark of it. A list or an editor is a subpage (`Subpage`, shared/settings-subpages.ts), which its
 // page says by the row that opens it (`SubpageEntry`).
 
-import { settingShown } from '@shared/settings-platform'
-import { Children, cloneElement, Fragment, isValidElement, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Children, cloneElement, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { FEATURES, type Feature } from '@shared/features'
 import { illustrationOf } from '@shared/settings-illustrations'
 import type { SettingsSubpage, UiSnapshot } from '@shared/ipc'
@@ -17,9 +16,12 @@ import { subpageById, subpageSummary, subpageTitle } from '@shared/settings-subp
 import { foldText } from '@shared/settings-search'
 import type { SearchId } from '@shared/settings-synonyms'
 import { t } from '@shared/i18n'
-import { FoldPassContext, GroupContext, IllustrationContext, MirrorsContext, PaneContext, PlatformContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, subpageOfPass } from './settings-context'
+import type { PlusAnchor } from '@shared/plus-menu'
+import { FoldPassContext, GroupContext, IllustrationContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, subpageOfPass } from './settings-context'
 import { SettingIllustration } from './SettingIllustration'
 import { Tag } from './ui/controls'
+import { Icon } from './ui/Icon'
+import { Popover } from './ui/surfaces'
 
 /** The settings whose change a row shows and puts back: the ones it says (`changeKeys`), else its own. */
 const changeKeysOf = (settingKey: SettingKey | undefined, changeKeys: readonly SettingKey[] | undefined): readonly SettingKey[] => changeKeys ?? (settingKey === undefined ? [] : [settingKey])
@@ -33,12 +35,12 @@ function useChanged(keys: readonly SettingKey[], scope: RowScope | undefined): b
   return settings !== null && scope !== 'profile' && keys.some((key) => isModified(settings, key))
 }
 
-/** The dot that says "not at its default", read by a screen reader as a word. */
+/** The tag « Modifié » that says "not at its default" (SPEC § 8.2, § 8.3): a word, visible without the pointer, in the soft accent. */
 function ChangedMark({ keys, scope }: { keys: readonly SettingKey[]; scope?: RowScope }) {
   if (!useChanged(keys, scope)) return null
   return (
-    <span className="pref-changed" title={t('settings.modifie')}>
-      <span className="sr-only">{t('settings.modifie')}</span>
+    <span className="pref-changed">
+      <Tag tone="accent">{t('settings.modifie')}</Tag>
     </span>
   )
 }
@@ -158,7 +160,6 @@ export function Group({ title, footnote, more, children, className, keys, id, pl
   const pass = useContext(FoldPassContext)
   const pane = useContext(PaneContext)
   const subpage = useContext(SubpageContext)
-  const platform = useContext(PlatformContext)
   // A subpage drawn alone draws nothing of the page around it: a group of the page is not on it (a group of the subpage is drawn by `Subpage`).
   if (subpageOfPass(pass) !== null) return null
   const drawnRows = flatRows(children)
@@ -177,45 +178,40 @@ export function Group({ title, footnote, more, children, className, keys, id, pl
   const shown = part === null ? rows : rows.filter((_, index) => waits(index) === (part === 'more'))
   // An empty group (a list with nothing in it yet) keeps its title where it is placed.
   if (part !== null && (rows.length === 0 ? groupPlacement !== part : shown.length === 0)) return null
-  const shownPlaces = part === null ? flat : placesOf.filter((_, index) => waits(index) === (part === 'more')).flat()
   // The settings the group stands for as a whole go with the part that draws them: a key that waits stays at the top while no row of the group waits.
   const foldDrawn = groupPlacement === 'more' || rows.some((_, index) => waits(index))
   const keyPart = (key: SettingKey): RowPlacement => (groupPlacement === 'more' || (placementOf(key) === 'more' && foldDrawn) ? 'more' : 'page')
   const ownKeys = (keys ?? []).filter((key) => part === null || keyPart(key) === part)
-  // The row of a subpage stands for all its settings: those with no row on this system are not counted.
-  const counted = new Set<string>([...shownPlaces.flatMap((row) => (row.key ? [row.key] : [])), ...ownKeys].filter((key) => settingShown(key, platform)))
-  const count = counted.size + shownPlaces.filter((row) => row.key === undefined).length
   // The anchor of a group that is split between the top and the fold is its part at the top: a link lands where the group starts.
   const sectionId = part === 'more' && groupPlacement === 'page' ? undefined : groupId(pane, title, id)
   const context = { title, id: sectionId }
-  // The note of a group says one line; the rest of what it told waits behind « En savoir plus », under it.
+  // The note of a group says one line; the rest of what it told waits behind the « i » of its title (SPEC § 8.3), one for the group.
   const noteShown = part !== 'more' || groupPlacement === 'more'
-  // The button is named with the title of the group, which a hidden copy of it lends (the title itself keeps its markup).
-  const noteMore = noteShown && paragraphsOf(more).length > 0 && (
-    <div className="pref-note pref-note-more">
-      {title && (
-        <span id={titleId} hidden>
-          {title}
-        </span>
-      )}
-      <MoreText more={more} name={title ? titleId : undefined} />
-    </div>
-  )
-  const note = footnote && noteShown && <p className="pref-note">{footnote}</p>
+  const hasMore = noteShown && paragraphsOf(more).length > 0
   // On a subpage the window shows, a group named as the subpage has no title of its own: the head of the subpage says it once.
   const repeated = subpage.alone && subpage.current !== null && title === subpageTitle(subpage.current)
+  const titled = !!title && !repeated && !bare
+  // The button is named with the title of the group, which a hidden copy of it lends (the title itself keeps its markup).
+  const learn = hasMore && <LearnMore more={more} name={title ? titleId : undefined} title={title} />
+  const note = footnote && noteShown && <p className="pref-note">{footnote}</p>
   return (
     <GroupContext.Provider value={context}>
       <section className="pref-section" id={sectionId} data-setting={ownKeys.length > 0 ? ownKeys.join(' ') : undefined} data-search={part === 'more' && groupPlacement === 'page' ? undefined : searchKey} data-placement={groupPlacement}>
-        {title && !repeated && !bare && (
+        {hasMore && title && (
+          <span id={titleId} hidden>
+            {title}
+          </span>
+        )}
+        {titled && (
           <h3>
             <span className="pref-title">{title}</span>
-            {count > 0 && <span className="pref-count">{count}</span>}
+            {learn}
           </h3>
         )}
         <div className={`pref-group ${className ?? ''}`}>{shown}</div>
         {note}
-        {noteMore}
+        {/* A group whose title is not drawn has the « i » on its note line instead. */}
+        {!titled && learn && <div className="pref-note pref-note-more">{learn}</div>}
       </section>
     </GroupContext.Provider>
   )
@@ -299,12 +295,18 @@ export function Subpage({ id, children }: { id: SettingsSubpage; children: React
   )
 }
 
-/** The mark of a row that is set for the profile of the space on screen ("profil « Perso »"): the other profiles are set in Profils. */
-function ProfileChip({ name }: { name: string }) {
+/**
+ * The one mention of a page whose rows are set for the profile of the space on screen (SPEC § 8.3): « Pour le profil « Perso » », in place of the mark
+ * every such row used to carry. The other profiles are set in Profils, which the button leads to (`onChange`).
+ */
+export function ProfileNote({ name, onChange }: { name: string; onChange: () => void }) {
   return (
-    <span className="pref-profile" title={t('settings.profile-chip-title')}>
-      {t('settings.profile-chip', { name })}
-    </span>
+    <p className="pref-profile" title={t('settings.profile-chip-title')}>
+      <span>{t('settings.profile-note', { name })}</span>
+      <button type="button" className="pref-profile-change" onClick={onChange}>
+        {t('settings.profile-note-change')}
+      </button>
+    </p>
   )
 }
 
@@ -348,17 +350,18 @@ interface RowMarks {
   placement?: RowPlacement
   searchKey?: SearchId
   mirror?: boolean
-  /** The row is set for this profile (the one of the space on screen): the mark says so. */
+  /** The row is set for this profile (the one of the space on screen): its page says so once (`ProfileNote`), the row only carries the name. */
   profile?: string
   scope?: RowScope
 }
 
-const rowAttributes = ({ settingKey, placement, searchKey, mirror, scope }: RowMarks) => ({
+const rowAttributes = ({ settingKey, placement, searchKey, mirror, scope, profile }: RowMarks) => ({
   'data-setting': settingKey,
   'data-placement': placement ?? (settingKey ? placementOf(settingKey) : undefined),
   'data-search': searchKey,
   'data-mirror': mirror ? '' : undefined,
-  'data-scope': scope
+  'data-scope': scope,
+  'data-profile': profile
 })
 
 /** What a row or a note tells behind « En savoir plus »: one text, or a paragraph each. */
@@ -399,6 +402,69 @@ export function MoreText({ more, name }: { more: MoreParagraphs | undefined; nam
           <p key={paragraph}>{paragraph}</p>
         ))}
       </div>
+    </>
+  )
+}
+
+/**
+ * « En savoir plus » of a row and of a group (SPEC § 8.3): a button of 20 px with the « i », at the right of the name, which opens what the line told
+ * behind it in a popover of 300 px (Escape and a click outside close it; the focus comes back to the button). `name`: the id of what the button is about,
+ * read with it by a screen reader (« En savoir plus, Arbre d’onglets »). `title`: the head of the popover. The text stays in the page, hidden, so that
+ * the search reads it as the long text of the row (settings-filter.ts, never the button). The lines of « Fonctions en option » keep `MoreText`.
+ * No link to a documentation: Lucium has no online documentation to point at (nothing leaves the machine unasked).
+ */
+export function LearnMore({ more, name, title }: { more: MoreParagraphs | undefined; name?: string; title?: string }) {
+  const id = useId()
+  const button = useRef<HTMLButtonElement>(null)
+  const [anchor, setAnchor] = useState<PlusAnchor | null>(null)
+  // A click on the button while the popover is open: the popover has already closed itself on the pointer going down, the click must not open it again.
+  const closedByPointer = useRef(false)
+  const close = useCallback(() => setAnchor(null), [])
+  const paragraphs = paragraphsOf(more)
+  if (paragraphs.length === 0) return null
+  const [buttonId, textId] = [`${id}-more-button`, `${id}-more`]
+  const open = anchor !== null
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="pref-learn"
+        id={buttonId}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-labelledby={name ? `${buttonId} ${name}` : undefined}
+        onPointerDown={() => {
+          closedByPointer.current = open
+        }}
+        onClick={(event) => {
+          // A click is kept from the label around it, so that it never flips the switch of the row.
+          event.preventDefault()
+          if (closedByPointer.current) {
+            closedByPointer.current = false
+            return
+          }
+          const box = button.current?.getBoundingClientRect()
+          if (box) setAnchor({ x: box.left, y: box.top, width: box.width, height: box.height })
+        }}
+      >
+        <Icon name="info" />
+        <span className="sr-only">{t('settings.en-savoir-plus')}</span>
+      </button>
+      <div className="pref-more-text" id={textId} hidden>
+        {paragraphs.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+      </div>
+      {anchor && (
+        <Popover anchor={anchor} title={title ?? t('settings.en-savoir-plus')} onClose={close}>
+          <div className="pref-learn-body">
+            {paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </Popover>
+      )}
     </>
   )
 }
@@ -460,19 +526,18 @@ export function Row({ label, hint, info, more, icon, children, className, settin
   if (mirror && !mirrors) return null
   return (
     <>
-      <div className={`pref-row ${className ?? ''}`} {...rowAttributes({ settingKey, placement, searchKey, mirror, scope })}>
+      <div className={`pref-row ${className ?? ''}`} {...rowAttributes({ settingKey, placement, searchKey, mirror, scope, profile })}>
         {icon}
         <div className="pref-label">
           {hasMore ? <span id={nameId}>{label}</span> : label}
+          {hasMore && <LearnMore more={more} name={nameId} title={typeof label === 'string' ? label : undefined} />}
           {info && <InfoTip text={info} id={infoId} />}
           <ChangedMark keys={keys} scope={scope} />
-          {profile && <ProfileChip name={profile} />}
           {hint && (
             <div className="pref-hint" id={hintId}>
               {hint}
             </div>
           )}
-          {hasMore && <MoreText more={more} name={nameId} />}
           <OpenIn settingKey={settingKey ?? searchKey} />
         </div>
         {(children || illustration || changed) && (
@@ -498,7 +563,6 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
       {label}
       {info && <InfoTip text={info} id={infoId} />}
       <ChangedMark keys={keys} scope={scope} />
-      {profile && <ProfileChip name={profile} />}
       {hint && (
         <div className="pref-hint" id={hintId}>
           {hint}
@@ -507,7 +571,7 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
     </>
   )
   const open = <OpenIn settingKey={settingKey ?? searchKey} />
-  const attributes = rowAttributes({ settingKey, placement, searchKey, mirror, scope })
+  const attributes = rowAttributes({ settingKey, placement, searchKey, mirror, scope, profile })
   const reset = <ResetButton keys={keys} label={label} scope={scope} />
   const mirrors = useContext(MirrorsContext)
   if (mirror && !mirrors) return null
@@ -523,15 +587,14 @@ export function Check({ label, hint, info, more, icon, checked, disabled, onChan
             <label htmlFor={id} id={`${id}-name`}>
               {label}
             </label>
+            <LearnMore more={more} name={`${id}-name`} title={label} />
             {info && <InfoTip text={info} id={infoId} />}
             <ChangedMark keys={keys} scope={scope} />
-            {profile && <ProfileChip name={profile} />}
             {hint && (
               <div className="pref-hint" id={hintId}>
                 {hint}
               </div>
             )}
-            <MoreText more={more} name={`${id}-name`} />
             {open}
           </div>
           <div className="pref-control">
