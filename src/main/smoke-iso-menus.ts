@@ -33,7 +33,7 @@ const waitFor = waiterOf(8000, 80)
 
 /** The entries each menu must have, in this order, in French. Lucium may add entries of its own, never reorder these. */
 const MENU_ENTRIES: Record<string, string[]> = {
-  Lucium: ['À propos de Lucium', 'Réglages…', 'Partager Lucium', 'Définir comme navigateur par défaut', 'Importer depuis un autre navigateur…', 'Rechercher les mises à jour…', 'Services', 'Politique de confidentialité', 'Masquer Lucium', 'Masquer les autres', 'Tout afficher', 'Quitter Lucium'],
+  Lucium: ['À propos de Lucium', 'Réglages…', 'Définir comme navigateur par défaut', 'Importer depuis un autre navigateur…', 'Exporter les signets (HTML)…', 'Rechercher les mises à jour…', 'Services', 'Masquer Lucium', 'Masquer les autres', 'Tout afficher', 'Quitter Lucium', 'Quitter et garder les fenêtres'],
   Fichier: ['Nouvel onglet…', 'Nouvelle fenêtre', 'Nouvelle fenêtre privée', `Nouvelle ${littleForms('fr').s}`, 'Plus de fenêtres', 'Ouvrir la barre de commandes', 'Rouvrir le dernier onglet fermé', 'Nouveau profil…', 'Archiver l’onglet', 'Fermer la fenêtre'],
   'Fichier › Plus de fenêtres': ['Fenêtre vierge'],
   Page: ['Partager…', 'Capturer', 'Enregistrer sous', 'Exporter la page en Markdown…', 'Imprimer…', 'Ajouter aux signets'],
@@ -57,13 +57,13 @@ const MENU_ENTRIES: Record<string, string[]> = {
   Historique: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive'],
   Outils: ['Notes…', 'Signets…', 'Infos et réglages du site', 'Tout effacer…', 'Gestionnaire de tâches'],
   Extensions: ['Ajouter une extension…', 'Gérer les extensions…'],
-  Aide: ['Premiers pas', 'Raccourcis clavier essentiels', 'Documentation de Lucium', 'Restaurer les données…', 'Dépannage'],
+  Aide: ['Premiers pas', 'Raccourcis clavier essentiels', 'Documentation de Lucium', 'Restaurer les données…', 'Dépannage', 'Politique de confidentialité'],
   'Aide › Dépannage': ['Enregistrer une trace', 'Ouvrir le gestionnaire de tâches', 'Afficher les données de Lucium', 'Copier les infos de Lucium']
 }
 
 /** Where a menu draws a separator: after which entry (the labels, in French). */
 const SEPARATORS_AFTER: Record<string, string[]> = {
-  Lucium: ['À propos de Lucium', 'Définir comme navigateur par défaut', 'Rechercher les mises à jour…', 'Politique de confidentialité', 'Tout afficher'],
+  Lucium: ['À propos de Lucium', 'Définir comme navigateur par défaut', 'Rechercher les mises à jour…', 'Services', 'Tout afficher'],
   Fichier: ['Plus de fenêtres', 'Ouvrir la barre de commandes', 'Nouveau profil…']
 }
 
@@ -448,7 +448,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     called.length = 0
     check('View has no entry that would send the page to another screen: Electron has no Cast router, and macOS mirrors the screen itself', menu().items.find((m) => m.label === 'Affichage')?.submenu?.items.every((item) => !/autre écran|caster/i.test(item.label)) === true)
     called.length = 0
-    choose('Lucium', 'Politique de confidentialité')
+    choose('Aide', 'Politique de confidentialité')
     check('Privacy Policy says what leaves the computer', await waitFor(() => /confidentialité/i.test(lastCall()?.message ?? '') && /télémétrie/.test(lastCall()?.detail ?? '')))
     called.length = 0
     delete process.env['LUCIUM_UPDATE_FEED']
