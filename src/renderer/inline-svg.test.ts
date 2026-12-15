@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -45,7 +45,7 @@ function sources(dir: string): string[] {
 
 describe('the inline drawings of the interface', () => {
   const files = sources(root)
-    .map((path) => ({ name: relative(root, path), text: readFileSync(path, 'utf8') }))
+    .map((path) => ({ name: relative(root, path).split(sep).join('/'), text: readFileSync(path, 'utf8') }))
     .filter(({ name }) => name !== 'ui/Icon.tsx')
 
   it('are the exceptions listed above and nothing else', () => {

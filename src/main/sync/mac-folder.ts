@@ -154,7 +154,8 @@ export const nodeFolderFs: FolderFs = {
       if (!info.isFile()) return { ok: false, reason: 'not-a-file' }
       if (info.size > maxBytes) return { ok: false, reason: 'too-large' }
       // A file that has a size and no block on the disk is one whose content is elsewhere (fetched on demand): reading it would wait for it. To be tried on a real Mac (card 7).
-      if (info.size > 0 && info.blocks === 0) return { ok: false, reason: 'not-downloaded' }
+      // Windows reports no block count at all (always 0), so a file there is never taken for a placeholder.
+      if (process.platform !== 'win32' && info.size > 0 && info.blocks === 0) return { ok: false, reason: 'not-downloaded' }
       // Read to the end into a buffer of the size the look gave (and one byte more), never of the bound: a file that grew since the look is refused too, and what a hostile
       // file costs is what it weighs.
       const buffer = Buffer.alloc(info.size + 1)

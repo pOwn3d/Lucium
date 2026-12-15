@@ -217,10 +217,17 @@ describe('SyncStore: the shared folder of the Macs', () => {
     expect(store.macFolder().sequence).toBe(0)
   })
 
-  it.each(['relatif/dossier', '/Users/example/../autre', '/Users/./example', '/Users/example\nx', `/${'a'.repeat(1024)}`, 42])('refuses %j as a folder', (bad) => {
+  it.each(['relatif/dossier', '/Users/example/../autre', '/Users/./example', '/Users/example\nx', `/${'a'.repeat(1024)}`, '/Users/example\\..\\autre', 42])('refuses %j as a folder', (bad) => {
     const store = new SyncStore(fresh().path)
     expect(() => store.setMacFolderPath(bad as string)).toThrow('absolute path')
     expect(store.macFolder().path).toBeNull()
+  })
+
+  // The dialog of Windows gives a drive path: only the system that has drives can tell it is absolute (the unit tests of Windows run this one).
+  it.skipIf(process.platform !== 'win32')('takes the absolute path of a drive as a folder', () => {
+    const store = new SyncStore(fresh().path)
+    store.setMacFolderPath('C:\\Users\\example\\Dossier partagé')
+    expect(store.macFolder().path).toBe('C:\\Users\\example\\Dossier partagé')
   })
 
   it.each([

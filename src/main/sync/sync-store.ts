@@ -6,6 +6,7 @@
 // defaults: OFF, nothing paired. A device is known by its fingerprint: the name it gave is only what the person reads, and never what recognises it.
 
 import { existsSync } from 'node:fs'
+import { isAbsolute } from 'node:path'
 import { replaceFileDurably } from '../durable-write'
 import { readTextBounded, setAsideOrHold, SMALL_FILE_MAX_BYTES } from '../persist'
 import { DEFAULT_SYNC_CATEGORIES, SYNC_CATEGORIES, type SyncCategory } from '@shared/sync-ipc'
@@ -77,10 +78,10 @@ const defaults = (): SyncConfig => ({ version: VERSION, enabled: false, categori
 export function isFolderPath(value: unknown): value is string {
   return (
     typeof value === 'string' &&
-    value.startsWith('/') &&
+    isAbsolute(value) &&
     value.length <= MAX_FOLDER_PATH_CHARS &&
     !/[\u0000-\u001f\u007f]/.test(value) &&
-    !value.split('/').some((part) => part === '..' || part === '.')
+    !value.split(/[\\/]/).some((part) => part === '..' || part === '.')
   )
 }
 
