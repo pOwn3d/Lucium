@@ -13,6 +13,10 @@ export interface DrawnEntry {
   checked?: boolean
   disabled?: boolean
   danger?: boolean
+  /** The icon of the extension the entry comes from (SPEC § 18.8), as a `data:image/…` address checked by `menuIconUrl`. */
+  iconUrl?: string
+  /** Stays on the first level when the menu is cut to twelve (« Fermer l'onglet », MENUS.md and SPEC § 17). */
+  firstLevel?: boolean
   submenu?: DrawnEntry[]
 }
 
@@ -42,8 +46,21 @@ export interface MenuSource {
   checked?: boolean
   danger?: boolean
   shortcut?: string
+  /** The icon of an extension's entry; anything but a small `data:image/…` address is dropped. */
+  iconUrl?: string
+  /** See `DrawnEntry.firstLevel`. */
+  firstLevel?: boolean
   submenu?: readonly MenuSource[]
   run?: () => void
+}
+
+/** The longest icon address a menu takes: a 16 px picture (32 px on a Retina screen) is far smaller. */
+export const MENU_ICON_URL_MAX = 64 * 1024
+
+/** `url` when it is a picture carried in the address itself (the view loads nothing else) and small enough; else undefined. */
+export function menuIconUrl(url: unknown): string | undefined {
+  if (typeof url !== 'string' || url.length > MENU_ICON_URL_MAX) return undefined
+  return /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url) ? url : undefined
 }
 
 const isSeparator = (entry: DrawnEntry): boolean => entry.type === 'separator'
@@ -66,7 +83,8 @@ export function tidySeparators(entries: readonly DrawnEntry[]): DrawnEntry[] {
 export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => string, actions: Map<string, () => void>): DrawnEntry[] {
   const out: DrawnEntry[] = []
   for (const source of sources) {
-    if (source.type === 'separator') {
+    // No title of a group in a menu (MENUS.md, rule 2): the header of a block is its separator.
+    if (source.type === 'separator' || source.type === 'header') {
       out.push({ id: nextId(), type: 'separator' })
       continue
     }
@@ -80,6 +98,9 @@ export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => str
     if (source.enabled === false) entry.disabled = true
     if (source.danger) entry.danger = true
     if (source.shortcut) entry.shortcut = source.shortcut
+    const iconUrl = menuIconUrl(source.iconUrl)
+    if (iconUrl) entry.iconUrl = iconUrl
+    if (source.firstLevel) entry.firstLevel = true
     if (source.submenu) {
       const submenu = tidySeparators(toDrawnEntries(source.submenu, nextId, actions))
       if (submenu.length === 0) continue
@@ -90,13 +111,45 @@ export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => str
   return out
 }
 
-/** Lucium's entries cut to `limit` on the first level: the rest goes, in its order, into « Plus › » at the end. */
+/**
+ * Lucium's entries cut to `limit` on the first level: the rest goes, in its order, into « Plus › » at the end. An entry with a submenu, or one marked
+ * `firstLevel`, keeps its place: « Plus » holds no submenu (two levels at most, MENUS.md rule 8), and « Fermer l'onglet » stays where it is looked for
+ * (SPEC § 17). Those take their places first; the other entries fill what is left, in order.
+ */
 export function capEntries(entries: readonly DrawnEntry[], moreLabel: string, limit = PAGE_MENU_LIMIT): DrawnEntry[] {
   const tidy = tidySeparators(entries)
-  let counted = 0
-  const cut = tidy.findIndex((entry) => !isSeparator(entry) && ++counted > limit)
-  if (cut < 0) return tidy
-  return [...tidySeparators(tidy.slice(0, cut)), { id: MORE_MENU_ID, label: moreLabel, submenu: tidySeparators(tidy.slice(cut)) }]
+  const stays = (entry: DrawnEntry): boolean => entry.submenu !== undefined || entry.firstLevel === true
+  const countable = tidy.filter((entry) => !isSeparator(entry))
+  if (countable.length <= limit) return tidy
+  let room = Math.max(0, limit - countable.filter(stays).length)
+  const kept: DrawnEntry[] = []
+  const more: DrawnEntry[] = []
+  for (const entry of tidy) {
+    if (isSeparator(entry)) {
+      kept.push(entry)
+      more.push(entry)
+    } else if (stays(entry)) kept.push(entry)
+    else if (room > 0) {
+      room--
+      kept.push(entry)
+    } else more.push(entry)
+  }
+  const plus = tidySeparators(more)
+  return plus.length === 0 ? tidySeparators(kept) : [...tidySeparators(kept), { id: MORE_MENU_ID, label: moreLabel, submenu: plus }]
+}
+
+/** The deepest a menu goes: its first level and one level of submenus (MENUS.md, rule 8). */
+export const MENU_DEPTH_MAX = 2
+
+/** `entries` with no submenu deeper than `max` levels: a submenu that would open a third level has its entries set in its place, between separators. */
+export function limitDepth(entries: readonly DrawnEntry[], max = MENU_DEPTH_MAX, level = 1): DrawnEntry[] {
+  const out: DrawnEntry[] = []
+  for (const entry of entries) {
+    if (!entry.submenu) out.push(entry)
+    else if (level < max) out.push({ ...entry, submenu: limitDepth(entry.submenu, max, level + 1) })
+    else out.push({ id: `${entry.id}-before`, type: 'separator' }, ...limitDepth(entry.submenu, max, level), { id: `${entry.id}-after`, type: 'separator' })
+  }
+  return tidySeparators(out)
 }
 
 /** More extensions than this in a menu go under one « Extensions › » submenu (SPEC § 18.8). */
@@ -115,7 +168,7 @@ export function extensionBlock(groups: readonly (readonly DrawnEntry[])[], label
 /** The whole menu: Lucium's own entries (cut to twelve), then the extensions', then the system's, each block after a separator (§ 18.8). */
 export function assemblePageMenu(blocks: { own: readonly DrawnEntry[]; extensions: readonly DrawnEntry[]; system: readonly DrawnEntry[] }, moreLabel: string): DrawnEntry[] {
   const separator = (id: string): DrawnEntry => ({ id, type: 'separator' })
-  return tidySeparators([...capEntries(blocks.own, moreLabel), separator('sep-extensions'), ...tidySeparators(blocks.extensions), separator('sep-system'), ...tidySeparators(blocks.system)])
+  return limitDepth([...capEntries(blocks.own, moreLabel), separator('sep-extensions'), ...tidySeparators(blocks.extensions), separator('sep-system'), ...tidySeparators(blocks.system)])
 }
 
 /** The ids of the entries that can be chosen: no separator, no entry greyed out, no entry that only opens a submenu. */
@@ -169,6 +222,15 @@ export interface Size {
   width: number
   height: number
 }
+
+/** Which arrows a menu taller than the window shows (SPEC § 4.5): the one at the top once it has scrolled down, the one at the bottom while more is below. */
+export function scrollArrows(scrollTop: number, scrollHeight: number, clientHeight: number): { up: boolean; down: boolean } {
+  // A pixel is let go: a zoomed view rounds its heights.
+  return { up: scrollTop > 1, down: scrollTop + clientHeight < scrollHeight - 1 }
+}
+
+/** How far a menu scrolls each time while the pointer rests on one of its arrows. */
+export const MENU_SCROLL_STEP = 6
 
 /** The space kept between a menu and the edges of the window. */
 export const MENU_MARGIN = 4

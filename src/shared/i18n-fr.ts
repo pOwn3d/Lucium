@@ -3008,6 +3008,7 @@ export const fr = {
   'menu.menu-du-systeme': 'Menu du système…',
   'menu.plus': 'Plus',
   'menu.menu-de-la-page': 'Menu de la page',
+  'menu.menu-contextuel': 'Menu contextuel',
   'menu.copier-coller-intelligent': 'Copier/coller intelligent',
   'menu.copier-l-adresse': 'Copier l’adresse',
   'menu.copier-l-adresse-en-citation': 'Copier l’adresse en citation',

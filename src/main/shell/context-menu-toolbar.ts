@@ -10,16 +10,19 @@ import type { Browser } from './browser'
 import { setReadableSite } from './page-commands'
 import { readableSiteItems } from './readable-menu'
 
-/** Long press on back or forward: the page history of the current tab. */
+/** The most pages the menu of back or forward lists (MENUS.md § 2.7). */
+export const NAV_MENU_MAX = 15
+
+/** Long press on back or forward: the page history of the current tab. Without one, no menu at all, not a greyed « Aucune page précédente » (§ 2.7). */
 export function navMenuItems(target: Extract<MenuTarget, { kind: 'nav' }>, browser: Browser): MenuItemConstructorOptions[] {
-  const entries = browser.navigationHistory(target.id)
-  return entries.length === 0
-    ? [{ label: target.id === 'back' ? t('ctx.aucune-page-precedente') : t('ctx.aucune-page-suivante'), enabled: false }]
-    : entries.slice(0, 20).map((entry): MenuItemConstructorOptions => ({
-        label: (entry.title || entry.url).slice(0, 70),
-        sublabel: entry.title ? entry.url.replace(/^https?:\/\//, '').slice(0, 60) : undefined,
-        click: () => browser.goToHistoryIndex(entry.index)
-      }))
+  return browser
+    .navigationHistory(target.id)
+    .slice(0, NAV_MENU_MAX)
+    .map((entry): MenuItemConstructorOptions => ({
+      label: (entry.title || entry.url).slice(0, 70),
+      sublabel: entry.title ? entry.url.replace(/^https?:\/\//, '').slice(0, 60) : undefined,
+      click: () => browser.goToHistoryIndex(entry.index)
+    }))
 }
 
 // The « button of the toolbar: the extensions that did not fit or were unpinned, then what pins them. The ids come from the page of

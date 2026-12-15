@@ -53,6 +53,13 @@ const DOCUMENT_PIP_REFUSALS: Readonly<Record<DocumentPipRefusal, string>> = {
 /** `net::ERR_HTTP_RESPONSE_CODE_FAILURE`: Chromium's code for an error status (403, 404...) that came with no body. */
 const HTTP_RESPONSE_CODE_FAILURE = -379
 
+/** The icon the extensions library put on an entry of the page's menu (16 px), as an address the drawn menu can show; nothing for an entry without one. */
+export function extensionIcon(item: Pick<MenuItemConstructorOptions, 'icon'>): { iconUrl?: string } {
+  const icon = item.icon
+  if (!icon || typeof icon === 'string' || icon.isEmpty()) return {}
+  return { iconUrl: icon.toDataURL() }
+}
+
 export class ElectronPage extends ElectronPageLifecycle implements Page {
   constructor(
     id: string,
@@ -921,7 +928,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       {
         own: toDrawnEntries(own, nextId, actions),
         extensions: extensionBlock(
-          extensionGroups.map((group) => toDrawnEntries(group.map((item) => this.menuSource(item)), nextId, actions)),
+          // Each extension's entry comes with the extension's 16 px icon, as the library gives it (SPEC § 18.8).
+          extensionGroups.map((group) => toDrawnEntries(group.map((item) => ({ ...this.menuSource(item), ...extensionIcon(item) })), nextId, actions)),
           t('menu.extensions')
         ),
         system: toDrawnEntries(system, nextId, actions)

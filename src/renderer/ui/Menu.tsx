@@ -11,6 +11,8 @@ export interface MenuEntry {
   type?: 'item' | 'checkbox' | 'radio' | 'separator'
   label?: string
   icon?: string
+  /** A picture of its own instead of an icon of the family: the 16 px icon of the extension an entry comes from (SPEC § 18.8). */
+  iconUrl?: string
   /** Shown on the right. */
   shortcut?: string
   checked?: boolean
@@ -45,7 +47,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
   const reachable = entries.map((entry) => entry.type !== 'separator' && !entry.disabled)
   const labels = entries.map((entry) => entry.label)
   // A group where one entry has an icon or can be checked keeps the column for every entry.
-  const column = entries.some((entry) => entry.icon || entry.type === 'checkbox' || entry.type === 'radio')
+  const column = entries.some((entry) => entry.icon || entry.iconUrl || entry.type === 'checkbox' || entry.type === 'radio')
 
   const rows = (): HTMLElement[] => Array.from(root.current?.querySelectorAll<HTMLElement>(':scope > [data-entry]') ?? [])
   const focusEntry = (index: number): void => rows().find((row) => row.dataset.entry === entries[index]?.id)?.focus()
@@ -119,7 +121,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
               timer.current = setTimeout(() => setOpen(entry.submenu ? { id: entry.id, byKey: false } : null), SUBMENU_DELAY_MS)
             }}
           >
-            {column && <span className="lu-menu-mark">{checkable ? entry.checked && <Icon name="check" /> : entry.icon && <Icon name={entry.icon} />}</span>}
+            {column && <span className="lu-menu-mark">{checkable ? entry.checked && <Icon name="check" /> : entry.iconUrl ? <img className="lu-menu-img" src={entry.iconUrl} alt="" width={16} height={16} /> : entry.icon && <Icon name={entry.icon} />}</span>}
             <span className="lu-menu-label">{entry.label}</span>
             {entry.shortcut && <span className="lu-menu-shortcut">{entry.shortcut}</span>}
             {entry.submenu && <Icon name="chevron-right" />}

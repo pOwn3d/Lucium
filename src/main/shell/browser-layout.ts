@@ -36,6 +36,7 @@ import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH 
 import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
 import { scrollMemory } from '../scroll-memory-store'
+import { drawnMenus } from './drawn-menu'
 
 export abstract class BrowserLayout extends BrowserPages {
   /** The site and Escape, said for a few seconds over a page that took the window in full screen (shared/fullscreen-notice.ts). */
@@ -145,6 +146,8 @@ export abstract class BrowserLayout extends BrowserPages {
     for (const id of [...this.summaryTabs]) if (!tabsNow.some((t) => t.id === id)) this.summaryTabs.delete(id)
     this.blankTabs.watch(previous, this.shownTabId)
     if (changed) this.reconcileSidePanel()
+    // A menu drawn by Lucium is about the tab that was on screen: a shortcut that changes the tab while it is open closes it.
+    if (changed) drawnMenus()?.closeIn(this.win)
     this.reconcileWebPanel()
     for (const id of nextVisible) {
       const tab = state.tabs.find((t) => t.id === id)

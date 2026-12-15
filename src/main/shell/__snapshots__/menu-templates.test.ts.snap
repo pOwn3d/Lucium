@@ -49,7 +49,7 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - label="https://two.example.org/path" sublabel=undefined click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 4`] = `"- enabled=false label="Aucune page suivante""`;
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 4`] = `""`;
 
 exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 5`] = `
 "- label="Alpha" click

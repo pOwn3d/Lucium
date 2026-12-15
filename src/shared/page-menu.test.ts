@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { formatAcceleratorFor } from './platform'
-import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
+import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, scrollArrows, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
 
 const item = (n: number): DrawnEntry => ({ id: `i${n}`, label: `Entry ${n}` })
 const sep = (id: string): DrawnEntry => ({ id, type: 'separator' })
@@ -68,7 +68,66 @@ describe('capEntries', () => {
   })
 })
 
+describe('capEntries, with entries that keep their place', () => {
+  it('puts no submenu into « Plus » and keeps an entry marked for the first level there, within the twelve', () => {
+    const entries = [...Array.from({ length: 13 }, (_, i) => item(i + 1)), { id: 'sub', label: 'Déplacer', submenu: [item(20)] }, sep('s'), { id: 'close', label: 'Fermer l’onglet', firstLevel: true }]
+    const capped = capEntries(entries, 'Plus')
+    const first = capped.filter((entry) => entry.type !== 'separator' && entry.id !== MORE_MENU_ID)
+    expect(first).toHaveLength(PAGE_MENU_LIMIT)
+    expect(first.map((entry) => entry.id)).toEqual(expect.arrayContaining(['sub', 'close']))
+    const more = capped.at(-1)!
+    expect(more.id).toBe(MORE_MENU_ID)
+    expect(more.submenu!.every((entry) => entry.submenu === undefined)).toBe(true)
+    expect(labels(more.submenu!)).toEqual(['Entry 11', 'Entry 12', 'Entry 13'])
+  })
+})
+
+describe('limitDepth', () => {
+  it('sets the entries of a third level in the place of their submenu, between separators', () => {
+    const deep: DrawnEntry[] = [item(1), { id: 'ext', label: 'Extensions', submenu: [item(2), { id: 'one', label: 'Une extension', submenu: [item(3), item(4)] }] }]
+    const limited = limitDepth(deep)
+    expect(labels(limited[1]!.submenu!)).toEqual(['Entry 2', '──', 'Entry 3', 'Entry 4'])
+    expect(limited[1]!.submenu!.some((entry) => entry.submenu)).toBe(false)
+  })
+
+  it('leaves a menu of two levels as it is', () => {
+    const two: DrawnEntry[] = [item(1), { id: 'p', label: 'Parent', submenu: [item(2)] }]
+    expect(limitDepth(two)).toEqual(two)
+  })
+})
+
+describe('menuIconUrl', () => {
+  it('takes a small picture carried in the address, and nothing the view would have to load or run', () => {
+    expect(menuIconUrl('data:image/png;base64,iVBORw0KGgo=')).toBe('data:image/png;base64,iVBORw0KGgo=')
+    for (const refused of ['https://example.org/icon.png', 'javascript:alert(1)', 'data:text/html;base64,PGI+', 'data:image/svg+xml;base64,PHN2Zz4=', `data:image/png;base64,${'A'.repeat(MENU_ICON_URL_MAX)}`, 42, undefined]) {
+      expect(menuIconUrl(refused), String(refused).slice(0, 40)).toBeUndefined()
+    }
+  })
+
+  it('is applied to the entries: one refused is drawn without an icon', () => {
+    const { entries } = drawn([{ label: 'Bonne', iconUrl: 'data:image/png;base64,iVBORw0KGgo=', run: vi.fn() }, { label: 'Mauvaise', iconUrl: 'https://example.org/i.png', run: vi.fn() }])
+    expect(entries[0]?.iconUrl).toBe('data:image/png;base64,iVBORw0KGgo=')
+    expect(entries[1]).not.toHaveProperty('iconUrl')
+  })
+})
+
+describe('scrollArrows', () => {
+  it('shows the arrow at the bottom while more is below, the one at the top once the menu has scrolled, none for a menu that fits', () => {
+    expect(scrollArrows(0, 900, 600)).toEqual({ up: false, down: true })
+    expect(scrollArrows(150, 900, 600)).toEqual({ up: true, down: true })
+    expect(scrollArrows(300, 900, 600)).toEqual({ up: true, down: false })
+    expect(scrollArrows(0, 400, 400)).toEqual({ up: false, down: false })
+  })
+})
+
 describe('assemblePageMenu', () => {
+  it('never opens a third level: an extension’s submenu under « Extensions » is set in its place', () => {
+    const groups = Array.from({ length: EXTENSIONS_INLINE_MAX + 1 }, (_, i): DrawnEntry[] => [{ id: `x${i}`, label: `Extension ${i}`, submenu: [item(i + 10)] }])
+    const menu = assemblePageMenu({ own: [item(1)], extensions: extensionBlock(groups, 'Extensions'), system: [] }, 'Plus')
+    const extensions = menu.find((entry) => entry.id === EXTENSIONS_MENU_ID)!
+    expect(extensions.submenu!.some((entry) => entry.submenu)).toBe(false)
+  })
+
   it('puts the extensions and then the system after Lucium’s entries, each after a separator, and does not count them in the twelve', () => {
     const own = Array.from({ length: 12 }, (_, i) => item(i + 1))
     const menu = assemblePageMenu({ own, extensions: [{ id: 'x', label: 'From an extension' }], system: [{ id: 'y', label: 'Menu du système…' }] }, 'Plus')

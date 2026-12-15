@@ -11,15 +11,23 @@ import { downloadMenuItems } from './context-menu-download'
 import { splitMenuItems } from './context-menu-split'
 import { spaceMenuItems, windowSidebarBlock } from './context-menu-space'
 import { folderMenuItems } from './context-menu-folder'
+import { showDrawnTemplate } from './drawn-context-menu'
 
 // Each kind of menu is built in a module of its own (context-menu-*.ts), with what they share in context-menu-kit.ts.
 export { moveTabsToSpace, type MenuContext } from './context-menu-kit'
 
-/** Native context menus for sidebar items (tabs, spaces, folders). Page menus live in the engine. */
+/** The menus whose entries are a list (the pages behind Back and Forward, the extensions of the « button): they are not cut to twelve. */
+const LIST_MENUS: ReadonlySet<MenuTarget['kind']> = new Set(['nav', 'extensions'])
+
+/**
+ * Context menus for sidebar and toolbar items (tabs, spaces, folders…), drawn by Lucium (drawn-context-menu.ts); the system's menu where Lucium draws
+ * none (the engine checks). Page menus live in the engine.
+ */
 export function showMenu(target: MenuTarget, browser: Browser, store: StateStore, win: BrowserWindow): void {
   const open = (context: MenuContext) => {
     const items = menuItems(target, browser, store, win, context)
-    if (items.length > 0) Menu.buildFromTemplate(items).popup({ window: win })
+    if (items.length === 0 || showDrawnTemplate(win, items, !LIST_MENUS.has(target.kind))) return
+    Menu.buildFromTemplate(items).popup({ window: win })
   }
   // The menu of a space greys "Coller le thème" unless the clipboard holds a theme, and the clipboard can only be read asynchronously.
   if (target.kind === 'space') {

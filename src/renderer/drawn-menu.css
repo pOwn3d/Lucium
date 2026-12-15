@@ -19,9 +19,34 @@ body,
   position: fixed;
 }
 
-/* Never cut: a menu taller than the window scrolls inside it. */
+/* Never cut: a menu taller than the window scrolls inside it, under an arrow at the top and one at the bottom (SPEC § 4.5). The entry the keys reach is
+   kept clear of the arrows. */
 .drawn-menu-box .lu-menu {
   max-height: calc(100vh - 8px);
+  scroll-padding-block: 18px;
+}
+
+/* `.lu` gives the arrows the surface of the menu; the box makes them win over its colour of text. */
+.drawn-menu-box .drawn-menu-arrow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--texte-2);
+}
+
+.drawn-menu-box .drawn-menu-arrow.up {
+  top: 0;
+  border-radius: var(--r-grand) var(--r-grand) 0 0;
+}
+
+.drawn-menu-box .drawn-menu-arrow.down {
+  bottom: 0;
+  border-radius: 0 0 var(--r-grand) var(--r-grand);
 }
 
 /* Forced colours drop the fill of the chosen entry and the shadow of the menu: an outline and a border take their place, in the system's colour. */

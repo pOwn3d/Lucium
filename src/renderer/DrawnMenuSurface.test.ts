@@ -63,3 +63,24 @@ describe('the drawn menu in its view', () => {
     expect(close).toHaveBeenCalledTimes(3)
   })
 })
+
+describe('a menu taller than the window', () => {
+  /** The heights the layout would give the menu: happy-dom lays nothing out. */
+  function tall(menu: HTMLElement, scrollHeight: number, clientHeight: number): void {
+    Object.defineProperty(menu, 'scrollHeight', { configurable: true, get: () => scrollHeight })
+    Object.defineProperty(menu, 'clientHeight', { configurable: true, get: () => clientHeight })
+  }
+  const arrows = (): string[] => [...host.querySelectorAll('.drawn-menu-arrow')].map((arrow) => (arrow.classList.contains('up') ? 'up' : 'down'))
+
+  it('shows an arrow at the bottom while more is below, one at the top once it has scrolled, and hides both from screen readers', () => {
+    const { menu } = mount()
+    expect(arrows()).toEqual([])
+    tall(menu, 900, 600)
+    act(() => void menu.dispatchEvent(new Event('scroll')))
+    expect(arrows()).toEqual(['down'])
+    Object.defineProperty(menu, 'scrollTop', { configurable: true, get: () => 300 })
+    act(() => void menu.dispatchEvent(new Event('scroll')))
+    expect(arrows()).toEqual(['up'])
+    for (const arrow of host.querySelectorAll('.drawn-menu-arrow')) expect(arrow.getAttribute('aria-hidden')).toBe('true')
+  })
+})

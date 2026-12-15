@@ -103,6 +103,14 @@ export class DrawnMenus {
     return true
   }
 
+  /**
+   * The menu over `win` goes, if there is one: its tab left the screen (a shortcut changed the tab while the menu was open), and the menu was drawn for
+   * it. The tab now on screen keeps the keyboard: the one the menu was for does not take it back.
+   */
+  closeIn(win: BrowserWindow): void {
+    if (this.shown?.win === win) this.close(false)
+  }
+
   /** The menu goes; `dismissed`: without a choice, and the page gets the keyboard back. */
   close(dismissed: boolean): void {
     const shown = this.shown

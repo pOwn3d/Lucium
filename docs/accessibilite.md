@@ -176,7 +176,8 @@ Contrôle des dix lignes de `docs/refonte/SPEC.md` § 16 sur les jetons et les c
 - L'ordre de lecture réel (VO+flèches) et le rotor (titres, liens, boutons) ; la lecture d'un `role="button"` qui contient d'autres boutons (ligne d'onglet avec bouton de son).
 - Les annonces effectives des zones vivantes : la notice, le compteur de la recherche dans la page (`aria-live="polite"`), les messages `role="alert"` des formulaires.
 - La prononciation des étiquettes françaises, des raccourcis (« ⌘⇧J ») et des émojis ; si l'ordre des mots dans « Modifier l'adresse, 127.0.0.1:56817 » est naturel.
-- Les menus natifs (barre de menus, menus contextuels, menu de partage) : ce sont des `NSMenu`, accessibles par construction ; leur contenu en français est vérifié par `smoke-iso-menus.ts`, pas leur lecture.
+- Les menus natifs (barre de menus, menu de partage, menu de l'icône d'une extension) : ce sont des `NSMenu`, accessibles par construction ; leur contenu en français est vérifié par `smoke-iso-menus.ts`, pas leur lecture.
+- Les menus contextuels de la page, de la barre latérale et de la barre d'outils sont dessinés par Lucium (`src/renderer/ui/Menu.tsx` : `role="menu"`, `menuitem`, `menuitemcheckbox`, focus sur la première entrée) ; leur lecture par VoiceOver n'est pas vérifiée. Les contrôles moteur (`--smoke`) gardent le menu natif.
 - Les pages web : leur accessibilité est celle des sites (Chromium expose l'arbre à VoiceOver quand il est actif).
 
 ## Protocole d'essai VoiceOver

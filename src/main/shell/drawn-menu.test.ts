@@ -206,3 +206,20 @@ describe('a menu that goes without a choice', () => {
     expect(menus.isOpen()).toBe(true)
   })
 })
+
+describe('a tab changed while the menu is open', () => {
+  it('closes the menu of that window only, without giving the keyboard back to the tab the menu was for', () => {
+    const { menus, menu, views, loaded } = setup()
+    const win = new FakeWindow()
+    const other = new FakeWindow()
+    const shown = menu()
+    menus.show(win as never, shown)
+    loaded()
+    menus.closeIn(other as never)
+    expect(menus.isOpen()).toBe(true)
+    menus.closeIn(win as never)
+    expect(menus.isOpen()).toBe(false)
+    expect(win.contentView.removeChildView).toHaveBeenCalledWith(views[0])
+    expect(shown.dismissed).not.toHaveBeenCalled()
+  })
+})

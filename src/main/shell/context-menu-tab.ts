@@ -32,7 +32,7 @@ import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
-import { block, entry, moveTabsToSpace, shareItem, template, writeClipboard, type Item, type MenuContext } from './context-menu-kit'
+import { block, entry, firstLevel, moveTabsToSpace, shareItem, template, writeClipboard, type Item, type MenuContext } from './context-menu-kit'
 import { saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
 import { hasShareMenu } from './share-menu'
@@ -308,7 +308,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
           ...(tab.pinned
             ? []
             : [
-                entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: act({ type: 'tab/archive', id: tab.id }) }),
+                firstLevel(entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: act({ type: 'tab/archive', id: tab.id }) })),
                 ...(hasOthers ? [entry('archive', { label: t('ctx.archiver-les-autres-onglets'), click: archive('others') })] : []),
                 entry('archive', { label: t('ctx.archiver-les-onglets-en-dessous'), enabled: hasTabsBelow, click: archive('below') }),
                 ...(hasTabsAbove ? [entry('archive', { label: t('ctx.archiver-les-onglets-au-dessus'), click: archive('above') })] : [])
@@ -325,7 +325,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
                   click: act({ type: 'siteclear/site', site: tab.url, on: !erasedAtClose, tabId: tab.id })
                 }
               ] satisfies Item[])),
-          entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) }, true),
+          // On the first level of the drawn menu, even when it is cut to twelve (SPEC § 17: to be judged with use).
+          firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) }, true)),
           entry('close', { label: t('ctx.fermer-les-autres-onglets-du-jour'), click: act({ type: 'tab/close-others', id: tab.id }) }, true)
         ],
         true

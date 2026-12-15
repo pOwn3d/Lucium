@@ -29,7 +29,23 @@ export interface MenuContext {
  */
 export function entry(icon: MenuIconName, item: Item, danger = false): Item {
   const image = menuIcon(icon, danger)
-  return image ? { ...item, icon: image } : item
+  const made = image ? { ...item, icon: image } : item
+  if (danger) DANGER_ENTRIES.add(made)
+  return made
+}
+
+/** The entries `entry` was asked to mark as dangerous: the menu drawn by Lucium writes them in `--danger` (MENUS.md, rule 6). */
+const DANGER_ENTRIES = new WeakSet<Item>()
+/** The entries that stay on the first level of a menu drawn by Lucium when it is cut to twelve. */
+const FIRST_LEVEL_ENTRIES = new WeakSet<Item>()
+
+export const isDangerEntry = (item: Item): boolean => DANGER_ENTRIES.has(item)
+export const isFirstLevelEntry = (item: Item): boolean => FIRST_LEVEL_ENTRIES.has(item)
+
+/** `item`, kept on the first level of the menu drawn by Lucium (« Archiver l'onglet », « Fermer l'onglet »: SPEC § 17). The system's menu is not cut. */
+export function firstLevel(item: Item): Item {
+  FIRST_LEVEL_ENTRIES.add(item)
+  return item
 }
 
 /** A block of a menu: its discreet title and its entries. A destructive block comes after all the others. */

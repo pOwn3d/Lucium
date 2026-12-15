@@ -3004,6 +3004,7 @@ export const en: Record<MessageKey, string> = {
   'menu.menu-du-systeme': 'System Menu…',
   'menu.plus': 'More',
   'menu.menu-de-la-page': 'Page menu',
+  'menu.menu-contextuel': 'Context menu',
   'menu.copier-coller-intelligent': 'Smart Copy/Paste',
   'menu.copier-l-adresse': 'Copy Address',
   'menu.copier-l-adresse-en-citation': 'Copy Address as Quote',
