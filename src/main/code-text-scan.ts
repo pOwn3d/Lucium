@@ -88,7 +88,12 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
   ['src/shared/model-defaults.ts', 'DEFAULT_SITE_SEARCHES', '« Wikipédia » is the name of the service the keyword searches (fr.wikipedia.org)'],
   ['src/main/blocking/index.ts', 'offline', 'the failure of every download of a filter list during the engine test (--smoke) and the end-to-end tests (LUCIUM_E2E=1), which must never reach the Internet: only those tests see it'],
   ['src/main/verify-app.ts', 'OFFICIAL_TEAM_ID', 'the identifier Apple gives the developer team that signs the official builds: ten letters and digits, not a word of the interface'],
-  ['src/shared/userscript.ts', 'SENSITIVE_SEGMENTS','segments of addresses that name a sign-in page (`/connexion` on French sites): words of URLs, not of the interface']
+  ['src/shared/userscript.ts', 'SENSITIVE_SEGMENTS','segments of addresses that name a sign-in page (`/connexion` on French sites): words of URLs, not of the interface'],
+  ['src/shared/theme-roles.ts', 'ROLE_NAMES', 'the names of the colour roles of ui-tokens.css (`texte`, `fenetre`): identifiers of custom properties, never shown'],
+  ['src/shared/theme-roles.ts', 'ROLE_PAIRS', 'the pairs of roles whose contrast is measured, named by those identifiers'],
+  ['src/shared/theme-roles.ts', 'REPAIRED', 'the roles the repair moves, named by those identifiers'],
+  ['src/main/shell/link-bubble.ts', 'BUBBLE_TOKENS', 'names of custom properties of ui-tokens.css copied into the page of the bubble'],
+  ['src/main/shell/link-bubble.ts', 'linkBubblePage', 'the markup and the style of the page of the bubble: it holds no word, its one line is the hovered address, put by linkBubbleScript']
 ]
 
 /** Single texts that are not words of the interface, with the reason: `[file, text or pattern, why]`. */
