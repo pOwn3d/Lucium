@@ -76,6 +76,29 @@ describe('the inline drawings of the interface', () => {
     expect(wrong).toEqual([])
   })
 
+  // A button that holds only an icon has no text for the screen reader: without an aria-label it is announced as « button ». Removing the label of one fails this test.
+  it('give a button that holds only an icon an aria-label', () => {
+    const unnamed: string[] = []
+    for (const { name, text } of files) {
+      for (const [block] of text.matchAll(/<button\b[\s\S]*?<\/button>/g)) {
+        // The opening tag ends at the first `>` outside braces (an arrow function holds one).
+        let depth = 0
+        let end = -1
+        for (let at = 0; at < block.length && end < 0; at++) {
+          if (block[at] === '{') depth++
+          else if (block[at] === '}') depth--
+          else if (block[at] === '>' && depth === 0 && block[at - 1] !== '=') end = at
+        }
+        const opening = block.slice(0, end + 1)
+        const inner = block.slice(end + 1, -'</button>'.length)
+        if (!/<(SizedIcon|Icon|UiIcon)\b/.test(inner)) continue
+        const rest = inner.replace(/<(SizedIcon|Icon|UiIcon)\b[^>]*?\/>/g, '').trim()
+        if (rest === '' && !/aria-label=/.test(opening)) unnamed.push(`${name}: ${opening.replace(/\s+/g, ' ').slice(0, 90)}`)
+      }
+    }
+    expect(unnamed).toEqual([])
+  })
+
   it('draw a small control with the stroke of the family at the size of the control', () => {
     const markup = renderToStaticMarkup(createElement(SizedIcon, { name: 'close', size: 10, className: 'x' }))
     expect(markup).toContain('--glyph-size:10px')

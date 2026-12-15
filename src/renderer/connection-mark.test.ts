@@ -47,6 +47,18 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+// The footer holds the icon of the family, a span inside a span: a lazy match up to the first `</span>` would stop inside it. Walk the tags to the one that closes the opening tag.
+function balancedSpan(markup: string, opening: RegExp): string {
+  const start = opening.exec(markup)
+  if (!start) return ''
+  let depth = 0
+  for (const tag of markup.slice(start.index).matchAll(/<(\/?)span\b[^>]*>/g)) {
+    depth += tag[1] ? -1 : 1
+    if (depth === 0) return markup.slice(start.index, start.index + tag.index! + tag[0].length)
+  }
+  return ''
+}
+
 describe('the mark of the connection', () => {
   it('is the mark beside the pill of the address when the toolbar is away', () => {
     const mark = (url: string): string => {
@@ -64,7 +76,7 @@ describe('the mark of the connection', () => {
   it('warns only for the state "insecure" in the footer of the site panel, and names a page with no connection for what it is', () => {
     const footer = (url: string): string => {
       holder.snapshot = { state: stateOn(url), extensions: [], runtime: { tabs: {} }, private: false }
-      return /<span class="scc-secure[^"]*">[\s\S]*?<\/span>/.exec(renderToStaticMarkup(createElement(SitePanel)))?.[0] ?? ''
+      return balancedSpan(renderToStaticMarkup(createElement(SitePanel)), /<span class="scc-secure[^"]*">/)
     }
     for (const url of SECURE) expect(footer(url), url).toMatch(new RegExp(`^<span class="scc-secure ">[\\s\\S]*${t('site-panel.securise')}</span>$`))
     for (const url of INSECURE) expect(footer(url), url).toMatch(new RegExp(`^<span class="scc-secure warning">[\\s\\S]*${t('site-panel.non-securise')}</span>$`))
@@ -95,7 +107,7 @@ describe('the mark of the connection', () => {
     it('says why in the footer of the site panel', () => {
       const state = stateOn(URL_OF_PAGE)
       holder.snapshot = { state, extensions: [], runtime: { tabs: { [state.tabs[0]!.id]: untrusted.tabs['t'] } }, private: false }
-      const footer = /<span class="scc-secure[^"]*">[\s\S]*?<\/span>/.exec(renderToStaticMarkup(createElement(SitePanel)))?.[0] ?? ''
+      const footer = balancedSpan(renderToStaticMarkup(createElement(SitePanel)), /<span class="scc-secure[^"]*">/)
       expect(footer).toMatch(new RegExp(`^<span class="scc-secure warning">[\\s\\S]*${t('site-panel.non-securise-certificat-accepte')}</span>$`))
     })
   })

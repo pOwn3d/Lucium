@@ -245,6 +245,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-row.pref-error, .pref-error { color: var(--s-danger); }
 .pref-info { position: relative; display: inline-block; width: 14px; height: 14px; margin: 0 0 -3px 6px; border-radius: 50%; color: var(--text-2); }
 .pref-info svg { display: block; width: 14px; height: 14px; }
+/* The family icon wraps its svg in two inline-flex spans: left inline they open a line box that moves the baseline, and the « i » 3 px up. Block keeps the old rectangle. */
+.pref-info .lu-sized, .pref-info .lu-icon { display: block; width: 14px; height: 14px; }
 /* Reached with Tab, the « i » shows its sentence under itself: the bubble of its `title` only comes to a pointer. */
 .pref-info:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 .pref-info:focus-visible::after {
