@@ -50,7 +50,6 @@ import { TabCycle } from './TabCycle'
 import { TabGrid } from './TabGrid'
 import { AutoReloadPanel } from './AutoReloadPanel'
 import { QrPanel } from './QrPanel'
-import { SizeSuggestion } from './SizeSuggestion'
 import { JsonPanel } from './JsonPanel'
 import { AnnotateSheet } from './AnnotateSheet'
 import { TranslatePanel } from './TranslatePanel'
@@ -264,7 +263,7 @@ export function OverlayHost() {
       case 'workview':
         return <WorkViewSheet key={version} splitId={request.splitId} viewId={request.viewId} full={request.full} anchor={request.anchor} />
       case 'history':
-        return <HistoryPanel key={version} />
+        return <HistoryPanel key={version} clearRange={request.clearRange === true} />
       case 'spaces':
         return <SpacesPanel key={version} />
       case 'capture':
@@ -298,8 +297,6 @@ export function OverlayHost() {
         return <PeekHeader key={version} rect={request.rect} stage={request.stage} />
       case 'permission':
         return <PermissionPrompt key={version} request={request.request} />
-      case 'suggestion':
-        return <SizeSuggestion key={version} kind={request.kind} />
       case 'auth':
         return <AuthPrompt key={version} request={request.request} />
       case 'extreview':

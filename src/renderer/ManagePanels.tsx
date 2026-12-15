@@ -91,13 +91,13 @@ export function HistoryView({ list, query, onOpen, onForget }: HistoryViewProps)
  * open panel, the list is made again for that profile (the key), and what the old list still had to send (a page forgotten within its six
  * seconds) names the profile it was listed from: it never lands on the history of the new one.
  */
-export function HistoryPanel() {
+export function HistoryPanel({ clearRange = false }: { clearRange?: boolean }) {
   const snapshot = useSnapshot()
   const profileId = snapshot ? activeProfileId(snapshot.state) : null
-  return profileId === null ? null : <HistoryList key={profileId} profileId={profileId} />
+  return profileId === null ? null : <HistoryList key={profileId} profileId={profileId} clearRange={clearRange} />
 }
 
-function HistoryList({ profileId }: { profileId: string }) {
+function HistoryList({ profileId, clearRange }: { profileId: string; clearRange: boolean }) {
   const [query, setQuery] = useState('')
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
   const [chosen, setChosen] = useState<HistoryFilter | null>(null)
@@ -197,7 +197,7 @@ function HistoryList({ profileId }: { profileId: string }) {
         </button>
       ))}
       footStart={
-        <MenuButton variant="text-danger" above entries={HISTORY_RANGES.map((range) => ({ id: range, label: t(HISTORY_RANGE_TEXTS[range].label) }))} onChoose={forgetRange}>
+        <MenuButton variant="text-danger" above openAtStart={clearRange} entries={HISTORY_RANGES.map((range) => ({ id: range, label: t(HISTORY_RANGE_TEXTS[range].label) }))} onChoose={forgetRange}>
           {t('history-days.effacer-une-periode')}
         </MenuButton>
       }

@@ -194,6 +194,7 @@ describe('the notice about the size of the panels, in a window', () => {
     const own: Record<string, unknown> = {
       isPrivate: () => options.priv === true,
       overlayRequest: options.request ?? null,
+      toast: null,
       store: { get: () => ({ ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), panelSizes: {} } }) },
       win: {
         isVisible: () => true,

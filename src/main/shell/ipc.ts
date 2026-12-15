@@ -11,6 +11,7 @@ import {
   COMMAND_BAR_MODES,
   isSettingsAnchor,
   SETTINGS_PANES,
+  SIDEBAR_PARTS,
   SPACE_EDITOR_FOCUS,
   PEEK_ACTIONS,
   type PeekAction,
@@ -103,7 +104,7 @@ const QR_TEXT_MAX = 4096
 const TAB_IDS_MAX = 1000
 const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop'])
 const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'open-with'])
-const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'toolbar'])
+const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'toolbar', 'part'])
 
 /** Panels the renderer may open. `permission` is main-only: a page must never be able to forge a prompt. */
 export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): request is OverlayRequest {
@@ -127,12 +128,14 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // The Extensions page: the target is the list, one extension's page or the shortcuts (an id that is not one gives the list).
     case 'extensions':
       return r.target === undefined || cleanExtensionsTarget(r.target) !== null
+    // The history panel may open with the menu of « Effacer une période… » open: `clearRange` is true or absent.
+    case 'history':
+      return r.clearRange === undefined || r.clearRange === true
     case 'find':
     case 'findreplace':
     case 'import':
     case 'downloads':
     case 'archive':
-    case 'history':
     case 'spaces':
     case 'capture':
     case 'sitedata':
@@ -396,7 +399,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   on<[MenuTarget]>(Channel.showMenu, (target) => {
     // The menu of a tab, folder or split view a lock hides would copy its address and act on it: it is not offered.
-    if (MENU_KINDS.has(target?.kind) && typeof target.id === 'string' && !browser.namesLockedTarget({ id: target.id })) showMenu(target, browser, store, win)
+    if (MENU_KINDS.has(target?.kind) && typeof target.id === 'string' && !browser.namesLockedTarget({ id: target.id }) && (target.kind !== 'part' || (SIDEBAR_PARTS as readonly string[]).includes(target.id))) showMenu(target, browser, store, win)
   })
 
   // The button ☰ of the toolbar (Windows: the window has no menu bar): the menu of the application, at the point the button names.

@@ -228,6 +228,7 @@ function menuActions(rich: boolean): MenuActions {
     extensions: () => (rich ? EXTENSIONS : []),
     checkForUpdates: () => {},
     showPrivacyPolicy: () => {},
+    quitKeepingWindows: () => {},
     restoreData: () => {},
     exportForAnotherMac: () => {},
     mergeFromMacFile: () => {},

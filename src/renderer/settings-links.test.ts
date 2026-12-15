@@ -10,13 +10,14 @@ import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage, t, type MessageKey } from '@shared/i18n'
-import { FLOW_ANCHORS, ANCHOR_PANE, resolveSettingsTarget, settingsAnchorLabel } from '@shared/settings-catalog'
+import { FLOW_ANCHORS, ANCHOR_PANE, ROW_ANCHORS, resolveSettingsTarget, settingsAnchorLabel } from '@shared/settings-catalog'
 import { SETTINGS_ANCHORS, SETTINGS_SUBPAGES, type SettingsAnchor, type SettingsPage, type UiSnapshot } from '@shared/ipc'
 import { settingsHash } from '@shared/settings-target'
 import { subpageById } from '@shared/settings-subpages'
 import { createInitialState } from '@shared/sidebar'
 import { installBridge, mount, settle, type Mounted } from './dom.test-support'
 import { SettingsView } from './SettingsWindow'
+import { FLASH_MS } from './settings-anchor'
 
 interface Link {
   /** Where the link is: what a person clicks or types. */
@@ -44,7 +45,8 @@ const LINKS: Readonly<Record<string, Link>> = {
   'protection/permissions': { from: 'Infos et réglages du site (Autorisations) ; chrome://settings/content', page: 'protection', title: 'settings.sub-permissions' },
   'protection/sitedata': { from: 'la feuille « Effacer les données du site » (Réglages de l’effacement)', page: 'protection', title: 'site-data-settings.titre', fold: true },
   'protection/securitycheck': { from: '« Découvrir Lucium » : la carte « Vérification de sécurité » (« Régler »)', page: 'protection', title: 'security-check.title' },
-  'files/downloads': { from: 'chrome://settings/downloads', page: 'files', title: 'download-settings.telechargements-et-lecture' },
+  'profiles/autoarchive': { from: 'le clic droit de l’en-tête « Aujourd’hui » (Changer le délai d’archivage…)', labels: ['ctx.changer-le-delai-d-archivage'], page: 'profiles', title: 'settings-profiles.archiver-les-onglets-apres' },
+  'files/downloads': { from: 'chrome://settings/downloads ; le clic droit du bouton des téléchargements', labels: ['ctx.reglages-des-telechargements'], page: 'files', title: 'download-settings.telechargements-et-lecture' },
   'navigation/engine': { from: 'chrome://settings/search, chrome://settings/searchengines', page: 'navigation', title: 'settings-profiles.moteur-de-recherche' }
 }
 
@@ -112,8 +114,11 @@ function focused(): string | null {
 function landing(window: HTMLElement, anchor: SettingsAnchor) {
   const page = window.querySelector('.settings-cat[aria-current="page"]')?.getAttribute('data-cat') ?? null
   const subpage = (SETTINGS_SUBPAGES as readonly string[]).includes(anchor)
-  const group = subpage || FLOW_ANCHORS.has(anchor) ? null : window.querySelector<HTMLElement>(`[id="${anchor}"]`)
-  const title = subpage || FLOW_ANCHORS.has(anchor) ? window.querySelector('main h2.settings-pane-title')?.textContent : group?.querySelector(':scope > h3 .pref-title')?.textContent
+  const rowKey = ROW_ANCHORS[anchor]
+  const group = subpage || FLOW_ANCHORS.has(anchor) ? null : window.querySelector<HTMLElement>(rowKey ? `.pref-row[data-setting~="${rowKey}"]` : `[id="${anchor}"]`)
+  // A row is named by its label (the first words of what it says); a group by its title.
+  const rowLabel = rowKey ? group?.querySelector('.pref-label')?.textContent?.trim() : undefined
+  const title = subpage || FLOW_ANCHORS.has(anchor) ? window.querySelector('main h2.settings-pane-title')?.textContent : rowKey ? (rowLabel?.startsWith(settingsAnchorLabel(anchor)) ? settingsAnchorLabel(anchor) : undefined) : group?.querySelector(':scope > h3 .pref-title')?.textContent
   return {
     page,
     title: title ?? null,
@@ -157,6 +162,20 @@ describe('the links that open the Settings at a place', () => {
     expect(t('menu.etat-d-lucium').replace(/…$/, '')).toBe('État de Lucium')
   })
 
+  // MENUS.md § 1.9: « Changer le délai d'archivage… » opens the line itself, not a group: the window goes to it and lights it (design answers of 15 December, § 23).
+  it('a link to one line of the Settings lights that line, with the soft accent, for 1.5 s, and keeps the colour with reduced motion', async () => {
+    const window = await openAt('profiles', 'autoarchive')
+    const row = window.querySelector('.pref-row[data-setting~="autoArchiveHours"]')
+    expect(row, 'the line « Archiver les onglets du jour inactifs »').not.toBeNull()
+    expect(row!.classList.contains('pref-flash')).toBe(true)
+    expect(FLASH_MS).toBe(1500)
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'settings.css'), 'utf8')
+    expect(css).toMatch(/\.pref-flash \{ animation: pref-flash 1\.5s ease-out; \}/)
+    expect(css).toMatch(/@keyframes pref-flash \{ 0%, 40% \{ background: var\(--accent-doux\); \} 100% \{ background: transparent; \} \}/)
+    // With reduced motion there is no animation, and the line stays lit: the class is taken off after FLASH_MS, not the colour faded.
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.pref-flash \{ animation: none; background: var\(--accent-doux\); \} \}/)
+  })
+
   for (const [place, link] of Object.entries(LINKS)) {
     it(`${place} (${link.from}) leads to its place`, async () => {
       const [pane, anchor] = place.split('/') as [string, SettingsAnchor]
@@ -170,7 +189,7 @@ describe('the links that open the Settings at a place', () => {
         expect(landed.hiddenInFold === true, 'hidden in a closed fold').toBe(false)
       }
       // The focus is on the title of the place (the guide keeps its own: its first question).
-      if (!FLOW_ANCHORS.has(anchor)) expect(landed.focus).toBe(t(link.title))
+      if (!FLOW_ANCHORS.has(anchor) && ROW_ANCHORS[anchor] === undefined) expect(landed.focus).toBe(t(link.title))
     })
   }
 })

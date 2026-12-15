@@ -22,6 +22,7 @@ import * as menuDialogs from './menu-actions'
 import { exportForAnotherMacFromMenu, mergeFromMacFileFromMenu } from './mac-sync-menu'
 import { whatsNewRequest } from './launch-sheets'
 import { lockedMenu } from './lock-menu'
+import { KEEP_WINDOWS_MARKER, markKeepWindows } from './keep-windows-once'
 import { lockedView, shownState } from './lock-state'
 import type { ElectronEngine } from '../engine/electron-engine'
 import type { LockService } from '../lock-service'
@@ -124,6 +125,11 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         exportHistory: () => void menuDialogs.exportHistoryFromMenu(target),
         checkForUpdates: () => void menuDialogs.checkForUpdates(target, target.store.get().settings),
         showPrivacyPolicy: () => menuDialogs.showPrivacyPolicy(target),
+        quitKeepingWindows: () => {
+          // The wish is written first: without it the quit would not keep what was asked, so the person is told and Lucium stays open.
+          if (!markKeepWindows(join(app.getPath('userData'), KEEP_WINDOWS_MARKER))) return target.browser.showToast(t('menu.garder-les-fenetres-impossible'))
+          app.quit()
+        },
         restoreData: () => void menuDialogs.restoreData(target),
         exportForAnotherMac: () => void exportForAnotherMacFromMenu(target),
         mergeFromMacFile: () => void mergeFromMacFileFromMenu(target),

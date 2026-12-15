@@ -20,11 +20,13 @@ export interface MenuButtonProps {
   disabled?: boolean
   /** The menu opens above the button (a foot of a sheet). */
   above?: boolean
+  /** The menu is open when the button first appears (the panel was opened by the right click that names it). */
+  openAtStart?: boolean
 }
 
-export function MenuButton({ children, label, className, entries, onChoose, variant = 'secondary', disabled, above }: MenuButtonProps) {
+export function MenuButton({ children, label, className, entries, onChoose, variant = 'secondary', disabled, above, openAtStart = false }: MenuButtonProps) {
   const root = useRef<HTMLDivElement>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(openAtStart)
   const onKeyDown = (event: KeyboardEvent): void => {
     if (open || disabled || !['ArrowDown', 'ArrowUp'].includes(event.key)) return
     event.preventDefault()

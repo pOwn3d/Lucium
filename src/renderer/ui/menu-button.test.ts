@@ -81,4 +81,14 @@ describe('MenuButton', () => {
     press('ArrowDown')
     expect(menu()).toBeNull()
   })
+
+  // The right click on the history button opens the panel with this menu already open (« Effacer une période… », MENUS.md § 1.11).
+  it('opens at once when asked to (openAtStart), and stays closed otherwise', () => {
+    act(() => root.render(createElement(MenuButton, { entries: ENTRIES, onChoose: vi.fn(), openAtStart: true, children: 'Effacer une période…' })))
+    expect(menu()).not.toBeNull()
+    expect(host.querySelector('button[aria-haspopup="menu"]')!.getAttribute('aria-expanded')).toBe('true')
+    act(() => root.render(null))
+    mount()
+    expect(menu()).toBeNull()
+  })
 })

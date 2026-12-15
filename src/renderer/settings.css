@@ -139,9 +139,10 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-profile-change:hover { text-decoration: underline; }
 .pref-profile-change:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 /* a row lit once a result led to it (settings-filter.ts: the window scrolls to it and gives it the focus) */
-.pref-flash { animation: pref-flash 1.6s ease-out; }
-@keyframes pref-flash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .pref-flash { animation: none; background: var(--accent-soft); } }
+.pref-flash { animation: pref-flash 1.5s ease-out; }
+@keyframes pref-flash { 0%, 40% { background: var(--accent-doux); } 100% { background: transparent; } }
+/* No movement, but the line stays lit for the same 1.5 s (FLASH_MS removes the class): the colour is not faded out. */
+@media (prefers-reduced-motion: reduce) { .pref-flash { animation: none; background: var(--accent-doux); } }
 /* a group a link led to (#protection/sitedata) is lit whole */
 .pref-section.pref-flash { border-radius: var(--r-s); }
 /* the words of a search, painted in the rows found (Custom Highlight API: nothing in the markup) */

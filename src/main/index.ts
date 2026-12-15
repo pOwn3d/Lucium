@@ -78,6 +78,7 @@ import { restoreRefusal } from '@shared/lock'
 import { createBlockHandlerFollower } from './block-handlers'
 import { lastWindowClosedStep } from './window-lifecycle'
 import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
+import { KEEP_WINDOWS_MARKER, keepWindowsAsked, takeKeepWindows } from './shell/keep-windows-once'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
 import { installSoftwareRendering, SoftwareRestart } from './shell/software-rendering'
 import { noExtensionsFromArgv } from '@shared/launch-flags'
@@ -294,7 +295,10 @@ async function main(): Promise<void> {
   // Settings › Onglets et fenêtres: the windows come back where they were. The first one is placed here, the others once the browser is running.
   const sessionPath = join(app.getPath('userData'), 'windows.json')
   const session = readSession(sessionPath, screen.getAllDisplays().map((display) => display.workArea), sharedStore.get())
-  const restoreWindows = !smoke && sharedStore.get().settings.restoreWindows
+  // « Quitter et garder les fenêtres » (⌥⌘Q) asks for it once, whatever the setting says (shell/keep-windows-once.ts); read first so that the marker goes at every launch.
+  const keepWindowsMarker = join(app.getPath('userData'), KEEP_WINDOWS_MARKER)
+  const keptByQuit = !smoke && takeKeepWindows(keepWindowsMarker)
+  const restoreWindows = !smoke && (sharedStore.get().settings.restoreWindows || keptByQuit)
   const win = new BrowserWindow({
     width: 1360,
     height: 860,
@@ -589,7 +593,7 @@ async function main(): Promise<void> {
     mainWindow: win,
     // As the gate above: windows.json is written only while the windows are remembered.
     saveWindows: () => {
-      if (sharedStore.get().settings.restoreWindows) sessionWriter.flush()
+      if (sharedStore.get().settings.restoreWindows || keepWindowsAsked(keepWindowsMarker)) sessionWriter.flush()
     },
     saveScrollPositions: () => scrollPositions.flush(),
     copyOnExit: () => void backups.backUp('quit'),

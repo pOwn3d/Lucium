@@ -11,6 +11,7 @@ import { downloadMenuItems } from './context-menu-download'
 import { splitMenuItems } from './context-menu-split'
 import { spaceMenuItems, windowSidebarBlock } from './context-menu-space'
 import { folderMenuItems } from './context-menu-folder'
+import { partMenuItems } from './context-menu-parts'
 import { showDrawnTemplate } from './drawn-context-menu'
 
 // Each kind of menu is built in a module of its own (context-menu-*.ts), with what they share in context-menu-kit.ts.
@@ -55,6 +56,8 @@ export function menuItems(target: MenuTarget, browser: Browser, store: StateStor
   if (target.kind === 'nav') return navMenuItems(target, browser)
 
   if (target.kind === 'toolbar') return moreMenuItems(target, browser, store, win)
+
+  if (target.kind === 'part') return partMenuItems(target, browser, store)
 
   if (target.kind === 'download') return downloadMenuItems(target, browser, store)
 

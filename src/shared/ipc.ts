@@ -62,7 +62,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
-export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize'] as const
+export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive'] as const
 
 /**
  * The subpages of the Settings (shared/settings-subpages.ts): a list or an editor on a page of its own, opened by a row of its category that says its
@@ -182,7 +182,8 @@ type OverlayPanelRequest =
   /** The Extensions page (`chrome://extensions`): a window of its own, like Settings. `target` is the list, the page of one extension or the shortcuts. */
   | { panel: 'extensions'; target?: ExtensionsTarget }
   | { panel: 'archive' }
-  | { panel: 'history' }
+  /** `clearRange`: the panel opens with the menu of « Effacer une période… » already open (the right click on the history button). */
+  | { panel: 'history'; clearRange?: true }
   | { panel: 'spaces' }
   | { panel: 'capture' }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
@@ -249,7 +250,6 @@ type OverlayPanelRequest =
   | { panel: 'peek'; rect: { x: number; y: number; width: number; height: number }; stage?: { x: number; y: number; width: number; height: number } }
   | { panel: 'permission'; request: PermissionRequest }
   /** « Les panneaux vous semblent trop petits ? » (SPEC § 19.5): a notice at the bottom centre of the page area, asked by the main process only (screen-notice.ts); the page stays usable around it. */
-  | { panel: 'suggestion'; kind: 'wide' | 'small' }
   /** A server (or a proxy) asks for a login: the panel answers with `answerAuth`, and closing it without answering cancels the request. */
   | { panel: 'auth'; request: AuthRequest }
   /** A page called `alert()`, `confirm()` or `prompt()` (`request.kind`): the panel answers with `answerDialog`, and closing it without answering cancels the box. */
@@ -359,6 +359,10 @@ export interface ExportRequest {
 /** How an export went: `null` is a cancelled dialog. */
 export type ExportReply = { ok: true; path: string; encrypted: boolean } | { ok: false; message: string; reason?: PhraseConfirmationProblem } | null
 
+/** The parts of the sidebar with a menu of their own: the header of Today, the row of the new tab, and the five buttons of the foot. */
+export const SIDEBAR_PARTS = ['today', 'newtab', 'archive', 'history', 'library', 'downloads', 'newspace'] as const
+export type SidebarPart = (typeof SIDEBAR_PARTS)[number]
+
 export type MenuTarget =
   /**
    * `selection`: the tabs of a multiple selection the click landed in (two or more): the menu then acts on all of them.
@@ -380,6 +384,8 @@ export type MenuTarget =
   /** The « button of the toolbar: `hidden` are the extensions it holds (the ones that did not fit, and the ones unpinned). */
   /** The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page. */
   | { kind: 'toolbar'; id: 'more' }
+  /** A right click on a part of the sidebar that had no menu (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », a button of the foot. */
+  | { kind: 'part'; id: SidebarPart }
 
 /** `pause` and `resume` need the setting `downloadPause`; `open-with` the setting `openWithMemory`. */
 export type DownloadCommand = 'open' | 'reveal' | 'cancel' | 'clear' | 'pause' | 'resume' | 'open-with'

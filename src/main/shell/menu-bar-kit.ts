@@ -61,6 +61,8 @@ export interface MenuActions {
   checkForUpdates: () => void
   /** Lucium › Privacy Policy */
   showPrivacyPolicy: () => void
+  /** Lucium › Quitter et garder les fenêtres (⌥⌘Q): a quit after which the next launch brings the windows back, whatever the setting (shell/keep-windows-once.ts). */
+  quitKeepingWindows: () => void
   /** Espaces › Verrouiller maintenant: set only while the lock is on (the settings of « Verrouillage »). */
   lockNow?: () => void
   /** Help › Restore Data… */

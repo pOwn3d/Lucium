@@ -6,10 +6,10 @@
 // (SettingsCategories.tsx says where each one went), so every setting is still there, with the same words.
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { SETTINGS_PAGES, type SettingsPage, type SettingsSubpage, type UiSnapshot } from '@shared/ipc'
+import { SETTINGS_PAGES, type SettingsAnchor, type SettingsPage, type SettingsSubpage, type UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { getLanguage, t, tp } from '@shared/i18n'
-import { allModifiedKeys, categoryResetPlan, modifiedKeys, PER_PROFILE_KEYS, resetPlanOf, resolveSettingsTarget, SETTINGS_CATEGORIES, settingsPaneLabel, settingsPaneShortLabel, type SettingKey } from '@shared/settings-catalog'
+import { allModifiedKeys, categoryResetPlan, modifiedKeys, PER_PROFILE_KEYS, resetPlanOf, resolveSettingsTarget, ROW_ANCHORS, SETTINGS_CATEGORIES, settingsPaneLabel, settingsPaneShortLabel, type SettingKey } from '@shared/settings-catalog'
 import { activeProfileId, profileLabel } from '@shared/profiles'
 import { DEFAULT_FEATURE_VIEW, type FeatureView } from '@shared/features-sections'
 import { matchesWords, queryWords, searchSuggestions } from '@shared/settings-search'
@@ -209,7 +209,9 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
   useEffect(() => {
     const el = content.current
     if (!el || searching || pending || landed.current === arrival) return
-    const group = anchor && anchor !== sub ? document.getElementById(anchor) : null
+    // A group by its id, or, for an anchor that names one row (shared/settings-catalog.ts `ROW_ANCHORS`), that row.
+    const rowKey = anchor ? ROW_ANCHORS[anchor as SettingsAnchor] : undefined
+    const group = anchor && anchor !== sub ? (rowKey ? landingRow(el, rowKey) : document.getElementById(anchor)) : null
     const entry = sub === null && returnTo.current !== null ? el.querySelector<HTMLElement>(`[data-subpage-entry="${returnTo.current}"]`) : null
     // The fold opens, and the window lands once it is drawn open (this runs again).
     if (group && inClosedFold(group)) return openMore(pane)

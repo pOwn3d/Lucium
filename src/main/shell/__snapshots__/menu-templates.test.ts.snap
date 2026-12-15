@@ -761,7 +761,6 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=true label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click
@@ -769,13 +768,13 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
@@ -1070,7 +1069,10 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;
 
 exports[`the menu bar, as built > for a main window put away, with the space on screen locked 1`] = `
@@ -1078,7 +1080,6 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click(brings back)
   - enabled=false label="Définir comme navigateur par défaut" click(brings back)
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click(brings back)
@@ -1086,13 +1087,13 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="Rechercher les mises à jour…" click(brings back)
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click(brings back)
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click(brings back)
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click(brings back)
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
@@ -1423,7 +1424,10 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click(brings back)
+  - label="Politique de confidentialité" click(brings back)"
 `;
 
 exports[`the menu bar, as built > in a private window 1`] = `
@@ -1431,7 +1435,6 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=false label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=false label="Importer depuis un autre navigateur…" click
@@ -1439,13 +1442,13 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
@@ -1765,7 +1768,10 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;
 
 exports[`the menu bar, as built > with every optional entry, a Today tab on screen 1`] = `
@@ -1773,7 +1779,6 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=false label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click
@@ -1781,13 +1786,13 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
@@ -2121,7 +2126,10 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;
 
 exports[`the menu bar, as built > with every optional entry, a pinned tab of a folder on screen 1`] = `
@@ -2129,7 +2137,6 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=false label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click
@@ -2137,13 +2144,13 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
@@ -2477,7 +2484,10 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;
 
 exports[`the menu bar, as built > with every optional setting off and windows that cannot be named 1`] = `
@@ -2485,7 +2495,6 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=true label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click
@@ -2493,13 +2502,13 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
@@ -2800,5 +2809,8 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;

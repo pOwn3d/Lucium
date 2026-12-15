@@ -447,7 +447,8 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   downloads: 'files',
   extensions: 'tools',
   guide: 'home',
-  panelsize: 'appearance'
+  panelsize: 'appearance',
+  autoarchive: 'profiles'
 }
 
 /** The anchors that moved with the sidebar, and the category that held them before: `#general/about`, `#navigation/shortcuts` lead to their new page. */
@@ -457,6 +458,12 @@ const FORMER_ANCHOR_PANE: Readonly<Partial<Record<SettingsAnchor, SettingsPane>>
   guide: 'general',
   shortcuts: 'navigation'
 }
+
+/**
+ * The anchors that lead to one row, not to a group: the key of the row (its `data-setting`) the window scrolls to and lights, as the row a search result leads to.
+ * No element carries their id.
+ */
+export const ROW_ANCHORS: Readonly<Partial<Record<SettingsAnchor, string>>> = { autoarchive: 'autoArchiveHours' }
 
 /** The anchors that start a flow of the window instead of scrolling to a group: no element carries their id. */
 export const FLOW_ANCHORS: ReadonlySet<SettingsAnchor> = new Set<SettingsAnchor>(['guide'])
@@ -476,7 +483,8 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   downloads: 'download-settings.telechargements-et-lecture',
   extensions: 'settings.extensions',
   guide: 'guide.configuration-rapide',
-  panelsize: 'panel-size.titre'
+  panelsize: 'panel-size.titre',
+  autoarchive: 'settings-profiles.archiver-les-onglets-apres'
 }
 
 export const settingsAnchorLabel = (anchor: SettingsAnchor): string => t(ANCHOR_LABEL_KEYS[anchor])

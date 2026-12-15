@@ -9,18 +9,18 @@ import { PROBLEM_REPORT_REQUEST } from '@shared/problem-report'
 import { extensionMenuCommands, takenExtensionShortcuts } from '@shared/keybindings'
 import { windowEntryLabel } from '@shared/window-names'
 import { t } from '@shared/i18n'
+import { KEEP_WINDOWS_SHORTCUT } from '@shared/keybindings'
 import { shareApp } from './page-commands'
 import type { MenuBarKit } from './menu-bar-kit'
 
-/** Lucium: About, Settings, sharing, the default browser, import and export, updates, and the system's entries. */
-export function luciumMenu({ browser, actions, platform, acc, alone, kept }: MenuBarKit): MenuItemConstructorOptions {
+/** Lucium: About, Settings, the default browser, import and export, updates, and the system's entries, Quit and Quit and Keep Windows. */
+export function luciumMenu({ browser, actions, acc, alone, kept }: MenuBarKit): MenuItemConstructorOptions {
   return {
     label: t('menu.lucium'),
     submenu: [
       { label: t('menu.a-propos-d-lucium'), click: actions.showAbout },
       { type: 'separator' },
       { label: t('menu.reglages'), accelerator: acc('settings'), click: alone(() => browser.openOverlay({ panel: 'settings' })) },
-      ...(platform.facts.shareSheet ? [{ label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) }] : []),
       { label: t('menu.definir-comme-navigateur-par-defaut'), enabled: !actions.isDefaultBrowser(), click: actions.setDefaultBrowser },
       { type: 'separator' },
       { label: t('menu.importer-depuis-un-autre-navigateur'), accelerator: acc('importData'), ...kept, click: actions.importDialog },
@@ -28,13 +28,13 @@ export function luciumMenu({ browser, actions, platform, acc, alone, kept }: Men
       { label: t('menu.rechercher-les-mises-a-jour'), click: actions.checkForUpdates },
       { type: 'separator' },
       { role: 'services', label: t('menu.services') },
-      { label: t('menu.politique-de-confidentialite'), click: actions.showPrivacyPolicy },
       { type: 'separator' },
       { role: 'hide', label: t('menu.masquer-lucium') },
       { role: 'hideOthers', label: t('menu.masquer-les-autres') },
       { role: 'unhide', label: t('menu.tout-afficher') },
       { type: 'separator' },
-      { role: 'quit', label: t('menu.quitter-lucium') }
+      { role: 'quit', label: t('menu.quitter-lucium') },
+      { label: t('menu.quitter-et-garder-les-fenetres'), accelerator: KEEP_WINDOWS_SHORTCUT, click: actions.quitKeepingWindows }
     ]
   }
 }
@@ -134,7 +134,10 @@ export function helpMenu({ browser, actions, state, platform, acc, alone, kept, 
           { label: t('menu.afficher-les-donnees-d-lucium'), click: actions.showDataFolder },
           { label: t('menu.copier-les-infos-d-lucium'), click: actions.copyInfo }
         ]
-      }
+      },
+      { type: 'separator' },
+      ...(platform.facts.shareSheet ? [{ label: t('menu.partager-lucium'), click: () => shareApp(actions.window()) }] : []),
+      { label: t('menu.politique-de-confidentialite'), click: actions.showPrivacyPolicy }
     ]
   }
 }

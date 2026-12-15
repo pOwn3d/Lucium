@@ -462,6 +462,9 @@ export interface FixedShortcut extends TakenShortcut {
   role?: string
 }
 
+/** Lucium › Quitter et garder les fenêtres: fixed like Quit, it is no command of the Settings. */
+export const KEEP_WINDOWS_SHORTCUT = 'CmdOrCtrl+Alt+Q'
+
 /**
  * The shortcuts of the menus that the Settings do not move: the roles the system gives a key to, « Annuler », and the two keys of the
  * annotation. A command given one of them would share it with an entry that cannot let go of it, and which of the two answers is not
@@ -469,6 +472,7 @@ export interface FixedShortcut extends TakenShortcut {
  */
 export const FIXED_SHORTCUTS: readonly FixedShortcut[] = [
   { role: 'quit', accelerator: 'CmdOrCtrl+Q', get label() { return t('menu.quitter-lucium') } },
+  { accelerator: KEEP_WINDOWS_SHORTCUT, get label() { return t('menu.quitter-et-garder-les-fenetres') } },
   { role: 'hide', accelerator: 'CmdOrCtrl+H', get label() { return t('menu.masquer-lucium') } },
   { role: 'hideOthers', accelerator: 'CmdOrCtrl+Alt+H', get label() { return t('menu.masquer-les-autres') } },
   { role: 'minimize', accelerator: 'CmdOrCtrl+M', get label() { return t('menu.reduire') } },

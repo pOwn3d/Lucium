@@ -3,7 +3,7 @@
 // that it is tested without one.
 
 /** How long a group or a row that a link or a result led to is lit. */
-export const FLASH_MS = 1700
+export const FLASH_MS = 1500
 
 /** What the landing reads and changes of the group: the part of an element it uses. */
 export interface LandingGroup {
