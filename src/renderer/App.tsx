@@ -1,6 +1,7 @@
 import { CallAway } from './CallAway'
 import { EmptyWindow } from './EmptyWindow'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { PRIVATE_BACKGROUND } from '@shared/private-window'
 import type { RuntimeState, SplitGrid, SplitView, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
 import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerValues, gridDividers, gridKeyShare, gridRoom, isGridCount, paneContent, resizeRatios, resizeShare, splitBarRect, splitDividers, splitLayout, splitPaneStage, type GridAxis } from '@shared/split'
@@ -270,6 +271,12 @@ function useActionClickPanels(panelOnClick: Record<string, boolean> | undefined)
   }, [])
 }
 
+/**
+ * A private window keeps its own ground, darker than the tint any space gives (§ 18.3 would make it look like one more dark space): the colour its native
+ * window is opened on. A guest window is private underneath and keeps the colour of its theme.
+ */
+const privateGround = (snapshot: { private?: boolean; guest?: boolean }): Record<string, string> => (snapshot.private && !snapshot.guest ? { '--espace': PRIVATE_BACKGROUND } : {})
+
 export function App() {
   const snapshot = useSnapshot()
   const systemDark = useSystemDark()
@@ -301,7 +308,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const appearance = resolveAppearance(space.theme, systemDark)
   // The twenty ready themes also give the roles of the new interface (repaired to their contrasts); any other theme leaves them to the stylesheet.
   // Whatever the theme, the colour of the space gives its four tokens (`--espace`...: § 1.2), the ten named colours and a custom one by the same calculation.
-  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform, systemLook)) } as CSSProperties
+  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), ...privateGround(snapshot), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform, systemLook)) } as CSSProperties
   const margin = pageMargin(state.settings)
   // Classes only for a window that was changed: the default window has none of them.
   const look = `${isTranslucent(drawnLook(state.settings, snapshot.platform, systemLook)) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`
