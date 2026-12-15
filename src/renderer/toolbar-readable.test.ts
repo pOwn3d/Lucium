@@ -103,8 +103,8 @@ describe('the button in the toolbar of a window', () => {
   it('stands after « Annoter » and « Toutes les notes », right before the controls of the site, outside the extension icons', () => {
     const markup = windowWith()
     const at = (label: string) => markup.indexOf(`aria-label="${label}"`)
-    expect(at('Annoter')).toBeGreaterThan(-1)
-    expect(at('Toutes les notes')).toBeGreaterThan(at('Annoter'))
+    expect(at('Annoter la page')).toBeGreaterThan(-1)
+    expect(at('Toutes les notes')).toBeGreaterThan(at('Annoter la page'))
     expect(at(frenchSpaces('Contraste de la page : Original'))).toBeGreaterThan(at('Toutes les notes'))
     expect(at(frenchSpaces('Contraste de la page : Original'))).toBeLessThan(at('Infos et protection du site'))
     // Nothing between it and the site control center: they are neighbours. And it is not inside the box of the extension icons, so that the width
@@ -128,29 +128,17 @@ describe('the button in the toolbar of a window', () => {
     expect(shown({ readableMode: 'auto' }, { dark: false })).toBe('original')
   })
 
-  it('says what a click does in its tooltip, the next mode of the cycle, and that a right click has every mode', () => {
-    const tip = (settings: Partial<Settings>) => {
+  it('has its tooltip say its name, the mode of the site, and leaves what a click does to its description (SPEC § 4.1: the tooltip of an icon button is its name)', () => {
+    const tips = (settings: Partial<Settings>) => {
       holder.tips = []
       windowWith(settings)
-      return holder.tips.filter(([text]) => / · clic droit\u00a0: tous les modes$/.test(text) || / · right-click: all modes$/.test(text))
+      return holder.tips.filter(([text]) => text.startsWith(frenchSpaces('Contraste de la page')) || text.startsWith('Page Contrast'))
     }
-    expect(tip({ readableMode: 'original' })).toEqual([[frenchSpaces('Passer en sombre · clic droit : tous les modes'), undefined]])
-    expect(tip({ readableMode: 'dark' })).toEqual([[frenchSpaces('Passer en clair · clic droit : tous les modes'), undefined]])
-    expect(tip({ readableMode: 'light' })).toEqual([[frenchSpaces('Revenir à l’original · clic droit : tous les modes'), undefined]])
-    expect(tip({ readableMode: 'dark', siteReadableMode: { 'a.example': 'original' } })).toEqual([[frenchSpaces('Passer en sombre · clic droit : tous les modes'), undefined]])
-  })
-
-  it('says it in English too, and keeps the current mode as its name', () => {
+    expect(tips({ readableMode: 'original' })).toEqual([[LABELS.original, undefined]])
+    expect(tips({ readableMode: 'dark' })).toEqual([[LABELS.dark, undefined]])
+    expect(tips({ readableMode: 'dark', siteReadableMode: { 'a.example': 'light' } })).toEqual([[LABELS.light, undefined]])
     setLanguage('en')
-    const markup = windowWith({ siteReadableMode: { 'a.example': 'dark' } })
-    expect(markup).toContain('aria-label="Page Contrast: Dark"')
-    expect(holder.tips.filter(([text]) => text.includes('right-click'))).toEqual([['Switch to light · right-click: all modes', undefined]])
-    holder.tips = []
-    windowWith({})
-    expect(holder.tips.filter(([text]) => text.includes('right-click'))).toEqual([['Switch to dark · right-click: all modes', undefined]])
-    holder.tips = []
-    windowWith({ siteReadableMode: { 'a.example': 'light' } })
-    expect(holder.tips.filter(([text]) => text.includes('right-click'))).toEqual([['Back to the original · right-click: all modes', undefined]])
+    expect(tips({ siteReadableMode: { 'a.example': 'dark' } })).toEqual([['Page Contrast: Dark', undefined]])
   })
 
   it('is a named button for the keyboard and a screen reader: its name is the mode, its description what a click does and how to get every mode', () => {

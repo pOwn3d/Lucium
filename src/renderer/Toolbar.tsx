@@ -150,7 +150,7 @@ export function ReadableButton({ mode, tabId }: { mode: ReadableMode; tabId: str
       data-mode={mode}
       aria-label={label}
       aria-description={t('toolbar.contraste-de-la-page-description', { action })}
-      {...tipProps(t('toolbar.contraste-de-la-page-tip', { action }))}
+      {...tipProps(label)}
       onClick={() => api().toggleReadable(tabId)}
       onContextMenu={(event) => {
         event.preventDefault()
@@ -194,7 +194,7 @@ export function TranslateButton({ offer }: { offer: TranslateOffer }) {
       aria-description={sentence}
       aria-haspopup="dialog"
       aria-busy={offer.state === 'working' ? true : undefined}
-      {...tipProps(sentence)}
+      {...tipProps(t('translate.button-name'))}
       onClick={(event) => api().openOverlay({ panel: 'translatepop', anchor: rectOf(event.currentTarget) })}
     >
       <TranslateIcon />
@@ -271,7 +271,7 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
 function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, canSplit, zoomMark = null, sidebarRight = false, leading = 0, badges = false, annotate = false, notesList, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, readable, translate, menu = false, underControls = false }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
-  // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser la page (Ctrl+R) ». The label read aloud stays the name alone.
+  // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser (Ctrl+R) ». The label read aloud stays the name alone.
   const tip = (text: string, command: keyof ToolbarKeys) => tipProps(`${text}${suffixes[command]}`, keys[command].length > 0 ? [...keys[command]] : undefined)
   const [copied, showCopied] = useTransient(false, COPIED_MS)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -374,10 +374,10 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             <UiIcon name="sidebar" />
           </button>
         )}
-        <button className="tb-button" aria-label={t('toolbar.precedent')} {...tip(t('toolbar.page-precedente'), 'back')} disabled={!canGoBack} onClick={go('back')} {...history('back')}>
+        <button className="tb-button" aria-label={t('toolbar.precedent')} {...tip(t('toolbar.precedent'), 'back')} disabled={!canGoBack} onClick={go('back')} {...history('back')}>
           <UiIcon name="back" />
         </button>
-        <button className="tb-button" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.page-suivante'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
+        <button className="tb-button" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.suivant'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
           <UiIcon name="forward" />
         </button>
         {/* « Actualiser » becomes « Arrêter » (the `close` icon) while the page loads; the main process answers `stop` as the menu View › Arrêter le chargement does. */}
@@ -386,7 +386,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             <UiIcon name="close" />
           </button>
         ) : (
-          <button className="tb-button" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser-la-page'), 'reload')} onClick={go('reload')}>
+          <button className="tb-button" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser'), 'reload')} onClick={go('reload')}>
             <UiIcon name="reload" />
           </button>
         )}
@@ -443,7 +443,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
           {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
           {annotate && (
-            <button className="tb-button" aria-label={t('toolbar.annoter-la-page')} {...tip(t('toolbar.annoter-la-page-titre'), 'annotate')} onClick={() => api().annotatePage()}>
+            <button className="tb-button" aria-label={t('toolbar.annoter-la-page-titre')} {...tip(t('toolbar.annoter-la-page-titre'), 'annotate')} onClick={() => api().annotatePage()}>
               <PencilIcon />
             </button>
           )}

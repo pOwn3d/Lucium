@@ -348,7 +348,7 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
         )}
         <span className="xp-end">
           {dev && (
-            <button className="tk-btn quiet xp-icon" aria-label={t('extpage.recharger')} aria-describedby={nameId} disabled={busy || row.state === 'disabled'} title={t('extpage.decharge-l-extension-et-la-recharge-depuis-son-dossier')} onClick={() => void act({ op: 'reload', profileId: info.profileId, extensionId: info.id })}>
+            <button className="tk-btn quiet xp-icon" aria-label={t('extpage.recharger')} aria-describedby={nameId} aria-description={t('extpage.decharge-l-extension-et-la-recharge-depuis-son-dossier')} disabled={busy || row.state === 'disabled'} title={t('extpage.recharger')} onClick={() => void act({ op: 'reload', profileId: info.profileId, extensionId: info.id })}>
               <ReloadGlyph />
             </button>
           )}

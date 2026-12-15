@@ -275,6 +275,7 @@ export type ToastActions = Pick<LuciumApi, 'toastHold' | 'toastDismiss' | 'toast
  */
 export function SidebarToast({ toast, act }: { toast: NonNullable<UiSnapshot['toast']>; act: ToastActions }) {
   const hold = useNoticeHold((held) => act.toastHold(toast.id, held))
+  const crossName = toast.secondAsCross && toast.secondAction ? toast.secondAction : t('translate.close')
   return (
     <div className={`toast ${toast.secondAction && !toast.secondAsCross ? 'has-second' : ''}`} style={{ '--toast-ms': `${toast.durationMs}ms` } as CSSProperties} {...hold} onKeyDown={(e) => e.key === 'Escape' && act.toastDismiss(toast.id)}>
       <span className="toast-text">
@@ -294,8 +295,8 @@ export function SidebarToast({ toast, act }: { toast: NonNullable<UiSnapshot['to
       {/* The cross is the second action when the notice says so (the graphics notice: « Ne plus me le dire »): its name and its tooltip are those words. */}
       <button
         className="toast-close"
-        aria-label={toast.secondAsCross && toast.secondAction ? toast.secondAction : t('translate.close')}
-        title={toast.secondAsCross && toast.secondAction ? toast.secondAction : undefined}
+        aria-label={crossName}
+        title={crossName}
         onClick={() => (toast.secondAsCross ? act.toastAction(toast.id, true) : act.toastDismiss(toast.id))}
       >
         <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" aria-hidden="true">
@@ -1066,7 +1067,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                     key={s.id}
                     className={`space-dot ${s.id === space.id ? 'current' : ''} ${markClass(mark, `space:${s.id}`)}`}
                     // A native `title`: a dot is too small for the bubble above it, which is drawn for the tools of the second row.
-                    title={tip(t('sidebar.space-options', { name: s.name }), n < 9 ? key(`space${n + 1}`) : undefined)}
+                    title={tip(t('sidebar.bottom.space-dot', { name: s.name }), n < 9 ? key(`space${n + 1}`) : undefined)}
                     role="tab"
                     aria-label={t('sidebar.bottom.space-dot', { name: s.name })}
                     aria-selected={s.id === space.id}

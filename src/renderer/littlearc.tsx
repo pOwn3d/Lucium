@@ -144,7 +144,7 @@ function LittleArc() {
               </svg>
             </button>
           </div>
-          <button className="la-sq la-copy" title={copied ? t('panels.adresse-copiee') : withKey(t('panels.copier-l-adresse'), 'copyUrl')} aria-label={t('panels.copier-l-adresse')} onClick={copy}>
+          <button className="la-sq la-copy" title={copied ? t('panels.adresse-copiee') : withKey(t('panels.copier-l-adresse'), 'copyUrl')} aria-label={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} onClick={copy}>
             <svg viewBox="0 0 16 16" width="14" height="14" {...GLYPH}>
               {copied ? <path d="m3 8.500 3.200 3.200L13 4.800" /> : <path d="M7 9a3 3 0 0 0 4.200 0l2-2A3 3 0 0 0 9 2.800l-.800.800M9 7a3 3 0 0 0-4.200 0l-2 2A3 3 0 0 0 7 13.200l.800-.800" />}
             </svg>

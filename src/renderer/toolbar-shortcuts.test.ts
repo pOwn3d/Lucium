@@ -59,9 +59,9 @@ describe('the tooltips of the toolbar', () => {
   it('say the default shortcut of each command', () => {
     const tips = tipsOfWindow()
     expect(tips.get('Afficher la barre latérale')).toEqual(['⌘', 'S'])
-    expect(tips.get('Page précédente')).toEqual(['⌘', '['])
-    expect(tips.get('Page suivante')).toEqual(['⌘', ']'])
-    expect(tips.get('Actualiser la page')).toEqual(['⌘', 'R'])
+    expect(tips.get('Précédent')).toEqual(['⌘', '['])
+    expect(tips.get('Suivant')).toEqual(['⌘', ']'])
+    expect(tips.get('Actualiser')).toEqual(['⌘', 'R'])
     expect(tips.get('Copier l’adresse')).toEqual(['⇧', '⌘', 'C'])
     expect(tips.get('Infos et protection du site')).toEqual(['⇧', '⌘', 'I'])
     expect(tips.get('Ajouter une vue scindée')).toEqual(['⌃', '⇧', '='])
@@ -69,15 +69,15 @@ describe('the tooltips of the toolbar', () => {
 
   it('follow a shortcut changed in the Settings, and show none for a command left without one', () => {
     const tips = tipsOfWindow({ keyBindings: { back: 'CmdOrCtrl+Alt+Left', reload: 'F5', copyUrl: '', toggleSidebar: 'CmdOrCtrl+Shift+L', siteInfo: 'CmdOrCtrl+Alt+Y', addSplit: 'Ctrl+Alt+V' } })
-    expect(tips.get('Page précédente')).toEqual(['⌥', '⌘', '←'])
-    expect(tips.get('Actualiser la page')).toEqual(['F5'])
+    expect(tips.get('Précédent')).toEqual(['⌥', '⌘', '←'])
+    expect(tips.get('Actualiser')).toEqual(['F5'])
     expect(tips.get('Copier l’adresse')).toBeUndefined()
     expect(tips.has('Copier l’adresse')).toBe(true)
     expect(tips.get('Afficher la barre latérale')).toEqual(['⇧', '⌘', 'L'])
     expect(tips.get('Infos et protection du site')).toEqual(['⌥', '⌘', 'Y'])
     expect(tips.get('Ajouter une vue scindée')).toEqual(['⌃', '⌥', 'V'])
     // A command that was not touched keeps its own.
-    expect(tips.get('Page suivante')).toEqual(['⌘', ']'])
+    expect(tips.get('Suivant')).toEqual(['⌘', ']'])
   })
 
   it('say the fixed shortcut of « Annoter », which is not one of the Settings', () => {
@@ -105,21 +105,21 @@ describe('the tooltips of the toolbar away from macOS', () => {
   it('draw the shortcut as capsules, with no text added after the name', () => {
     for (const platform of ['linux', 'win32']) {
       const tips = tipsOfWindow({}, platform)
-      expect(tips.get('Actualiser la page'), platform).toEqual(['Ctrl', 'R'])
+      expect(tips.get('Actualiser'), platform).toEqual(['Ctrl', 'R'])
       expect([...tips.keys()].filter((text) => /\(.*\)$/.test(text)), platform).toEqual([])
     }
   })
 
   it('follow a shortcut changed in the Settings, say the text alone for a command left without one, and the words after the text for a key too long', () => {
     const tips = tipsOfWindow({ keyBindings: { reload: 'CmdOrCtrl+Alt+R', copyUrl: '', addSplit: 'CmdOrCtrl+Return' } }, 'linux')
-    expect(tips.get('Actualiser la page')).toEqual(['Ctrl', 'Alt', 'R'])
+    expect(tips.get('Actualiser')).toEqual(['Ctrl', 'Alt', 'R'])
     expect(tips.get('Copier l’adresse')).toBeUndefined()
     expect(tips.has('Copier l’adresse')).toBe(true)
   })
 
   it('change nothing on macOS: the capsules, and the text alone', () => {
     const tips = tipsOfWindow({ keyBindings: { reload: 'CmdOrCtrl+R' } }, 'darwin')
-    expect(tips.get('Actualiser la page')).toEqual(['⌘', 'R'])
+    expect(tips.get('Actualiser')).toEqual(['⌘', 'R'])
     expect([...tips.keys()].filter((text) => /\(.*\)$/.test(text))).toEqual([])
   })
 })

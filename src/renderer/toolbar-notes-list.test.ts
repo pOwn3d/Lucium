@@ -75,8 +75,8 @@ describe('the button in the toolbar of a window', () => {
   it('stands after « Annoter » and before the controls of the site', () => {
     const markup = windowWith()
     const at = (label: string) => markup.indexOf(`aria-label="${label}"`)
-    expect(at('Annoter')).toBeGreaterThan(-1)
-    expect(at('Annoter')).toBeLessThan(at('Toutes les notes'))
+    expect(at('Annoter la page')).toBeGreaterThan(-1)
+    expect(at('Annoter la page')).toBeLessThan(at('Toutes les notes'))
     expect(at('Toutes les notes')).toBeLessThan(at('Infos et protection du site'))
   })
 
