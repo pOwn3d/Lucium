@@ -49,8 +49,8 @@ function ruleOf(css: string, selector: string): string {
 const valueOf = (rule: string, property: string): string | null => new RegExp(`(?:^|[\\s;])${property}:\\s*([^;]+?)\\s*(?:;|$)`).exec(rule)?.[1] ?? null
 
 describe('the number of links of a folder, in the sidebar', () => {
-  /** Folder « Parent » with two tabs and a folder « Enfant » with one: three links for the first, one for the second. */
-  function filed(collapsed: boolean): SidebarState {
+  /** Folder « Parent » with two tabs and a folder « Enfant » with one: three links for the first, one for the second. Each folder opens or closes on its own. */
+  function filed(collapsed: boolean, childCollapsed = collapsed): SidebarState {
     let s = createInitialState(ctx)
     s = run(s, { type: 'folder/create', name: 'Parent' })
     const parent = s.folders[0]!.id
@@ -59,16 +59,17 @@ describe('the number of links of a folder, in the sidebar', () => {
     for (const name of ['p1', 'p2', 'e1']) s = run(s, { type: 'tab/open', url: `https://${name}.example/`, background: true })
     const id = (name: string) => s.tabs.find((t) => t.url === `https://${name}.example/`)!.id
     s = run(s, { type: 'tab/move', id: id('p1'), toIndex: 99, pinned: true, folderId: parent }, { type: 'tab/move', id: id('p2'), toIndex: 99, pinned: true, folderId: parent }, { type: 'tab/move', id: id('e1'), toIndex: 99, pinned: true, folderId: child })
-    return { ...s, folders: s.folders.map((f) => ({ ...f, collapsed })) }
+    return { ...s, folders: s.folders.map((f) => ({ ...f, collapsed: f.id === child ? childCollapsed : collapsed })) }
   }
   const words = (markup: string, name: string): string => new RegExp(`<span class="folder-name">${name}</span>[\\s\\S]*?<span class="folder-count-words">([^<]*)</span>`).exec(markup)?.[1] ?? ''
 
   it('is written on every folder row, open or closed, the links of the folders inside it counted too', () => {
     for (const collapsed of [false, true]) {
-      const markup = sidebar(filed(collapsed))
-      expect(words(markup, 'Parent'), `parent, collapsed ${collapsed}`).toBe('3 liens')
-      expect(words(markup, 'Enfant'), `child, collapsed ${collapsed}`).toBe('1 lien')
+      expect(words(sidebar(filed(collapsed)), 'Parent'), `parent, collapsed ${collapsed}`).toBe('3 liens')
+      // The row of the child is on screen only inside an open parent: a closed folder shows nothing of what it holds.
+      expect(words(sidebar(filed(false, collapsed)), 'Enfant'), `child, collapsed ${collapsed}`).toBe('1 lien')
     }
+    expect(sidebar(filed(true, false))).not.toContain('<span class="folder-name">Enfant</span>')
   })
 
   it('is in English too', () => {
