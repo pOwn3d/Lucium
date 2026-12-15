@@ -91,22 +91,33 @@ export function unnamedControls(file: string, source: string): string[] {
     at(tag, `<${tag.name}> has no label`)
   }
   for (const tag of tagsOf(source, ['input'])) {
-    if (spreads(tag) || hasAttribute(tag, 'aria-label', 'aria-labelledby', 'title', 'id', 'placeholder')) continue
+    // `placeholder` is not a name: it goes when something is typed, and it is no label for most assistive technology (WCAG 3.3.2, 4.1.2).
+    if (spreads(tag) || hasAttribute(tag, 'aria-label', 'aria-labelledby', 'title', 'id')) continue
     if (/type=["'](hidden|file)["']/.test(tag.attributes) || insideLabel(source, tag)) continue
     at(tag, '<input> has no label')
   }
   return problems
 }
 
-const sources = (): Array<[string, string]> =>
-  readdirSync(RENDERER)
-    .filter((name) => name.endsWith('.tsx'))
-    .map((name) => [name, readFileSync(join(RENDERER, name), 'utf8')])
+/** Every `.tsx` of src/renderer, folders below it included (`ui/`, `templates/`, `components/`): the name is the path from src/renderer, `/` as separator. */
+export function tsxFilesBelow(directory: string, prefix = ''): string[] {
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.name !== 'node_modules')
+    .flatMap((entry) => (entry.isDirectory() ? tsxFilesBelow(join(directory, entry.name), `${prefix}${entry.name}/`) : entry.name.endsWith('.tsx') ? [`${prefix}${entry.name}`] : []))
+    .sort()
+}
+
+const sources = (): Array<[string, string]> => tsxFilesBelow(RENDERER).map((name) => [name, readFileSync(join(RENDERER, name), 'utf8')])
 
 describe('the source of the interface', () => {
   it('has no button, picture or field without a name', () => {
     const problems = sources().flatMap(([name, source]) => unnamedControls(name, source))
     expect(problems).toEqual([])
+  })
+
+  it('reads the folders below src/renderer too, where the components of the new interface live', () => {
+    const names = sources().map(([name]) => name)
+    for (const name of ['Sidebar.tsx', 'ui/controls.tsx', 'ui/surfaces.tsx', 'ui/Menu.tsx', 'templates/ListPanel.tsx', 'templates/Sheet.tsx']) expect(names, name).toContain(name)
   })
 
   it('has no live region added as an afterthought: the toast region is always there, not mounted with its message', () => {
@@ -165,6 +176,62 @@ describe('what a name or a state of the sidebar is made of', () => {
   })
 })
 
+describe('the name and the tooltip of an icon button', () => {
+  // SPEC § 16: « Bouton-icône : aria-label = info-bulle ». The tooltip is what a sighted person reads, the name what a screen reader says: they are one sentence.
+  // The tooltip may add the shortcut after it (« Fermer (Échap) », « Reculer de 10 s · ← »), which is no part of a name. Only the buttons that take both from the
+  // catalogue with a plain `t('key')` are compared here; a name with the item in it (`{ name }`) or a tooltip that is built (a ternary, `tip(…)`) is read by eye.
+  const attributeKey = (attribute: string) => new RegExp(`(?:^|\\s)${attribute}=\\{t\\('([^']+)'\\)\\}`)
+  /** Reviewed one by one, kept as they are: the aria-label key of the button, and why. Each of them goes away when its text is made one. */
+  const REVIEWED: Record<string, string> = {
+    'annotate-sheet.retablir-l-annotation': 'the tooltip « Rétablir (⇧⌘Z) » is shorter than the name',
+    'cmd.fermer-la-fenetre': 'the tooltip says the key, the name says what closes',
+    'extpage.recharger': 'the tooltip is the sentence that says what reloading does to an extension',
+    'find-replace.tout-remplacer': 'a text button: its visible text is the name, the tooltip says more',
+    'panels.fermer-la-recherche': 'the tooltip says the key, the name says what closes',
+    'littlearc.replier-la-liste-des-espaces': 'the tooltip says the key, the name says what folds'
+  }
+  const texts = fr as Record<string, unknown>
+
+  /** The icon buttons of a source whose tooltip is neither their name nor their name and a shortcut. */
+  function mismatches(file: string, source: string): string[] {
+    const problems: string[] = []
+    for (const tag of tagsOf(source, ['button'])) {
+      if (hasLabelInside(tag.children)) continue
+      const tooltipKey = attributeKey('title').exec(tag.attributes)?.[1]
+      const nameKey = attributeKey('aria-label').exec(tag.attributes)?.[1]
+      if (!tooltipKey || !nameKey || nameKey in REVIEWED) continue
+      const tooltip = texts[tooltipKey]
+      const name = texts[nameKey]
+      if (typeof tooltip !== 'string' || typeof name !== 'string') continue
+      if (tooltip === name || (tooltip.startsWith(name) && /^[\s  ]*[(·]/.test(tooltip.slice(name.length)))) continue
+      problems.push(`${file}:${tag.line} title « ${tooltip} » is not the aria-label « ${name} »`)
+    }
+    return problems
+  }
+
+  it('has the same words in the tooltip and in the name of every icon button of the interface, but for the reviewed ones', () => {
+    expect(sources().flatMap(([name, source]) => mismatches(name, source))).toEqual([])
+  })
+
+  it('keeps no reviewed exception whose button is gone', () => {
+    const all = sources().map(([, source]) => source).join('\n')
+    for (const key of Object.keys(REVIEWED)) expect(all, key).toContain(`aria-label={t('${key}')}`)
+  })
+
+  it('accepts the name alone and the name followed by a shortcut, and refuses another sentence', () => {
+    const button = (title: string, label: string) => `<button title={t('${title}')} aria-label={t('${label}')}><CloseGlyph /></button>`
+    // « Fermer (Échap) » is the name « Fermer » and a key; « Reculer de 10 s · ← » likewise.
+    expect(mismatches('A.tsx', button('cmd.fermer-echap', 'translate.close'))).toEqual([])
+    expect(mismatches('B.tsx', button('floating-video.reculer-de-10-s-fleche', 'floating-video.reculer-de-10-s'))).toEqual([])
+    expect(mismatches('C.tsx', button('annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.annuler-la-derniere-annotation'))).toEqual([])
+    expect(mismatches('D.tsx', button('boost-editor.pipette-inserer-une-couleur-de-l-ecran', 'boost-editor.pipette'))).toEqual([
+      'D.tsx:1 title « Pipette : insérer une couleur de l’écran » is not the aria-label « Pipette »'
+    ])
+    // A button with a visible text, or a name that carries the item, is not judged here.
+    expect(mismatches('E.tsx', `<button title={t('cmd.fermer-echap')} aria-label={t('boost-editor.pipette')}>Fermer</button>`)).toEqual([])
+  })
+})
+
 describe('the scanner itself', () => {
   it('finds a button with only an icon in it, and accepts the other ways of naming one', () => {
     const bad = `<div>\n<button className="x" onClick={() => go()}>\n  <CloseGlyph />\n</button>\n</div>`
@@ -181,7 +248,10 @@ describe('the scanner itself', () => {
     expect(unnamedControls('G.tsx', `<img src="a.png" />`)).toEqual(['G.tsx:1 <img> has no alt (use alt="" for a decorative picture)'])
     expect(unnamedControls('H.tsx', `<img src="a.png" alt="" />`)).toEqual([])
     expect(unnamedControls('I.tsx', `<input className="field" />`)).toEqual(['I.tsx:1 <input> has no label'])
-    expect(unnamedControls('J.tsx', `<input placeholder="Rechercher" />`)).toEqual([])
+    // A placeholder is not a name: only a label, aria-label, aria-labelledby, title or an id (for a `htmlFor`) is.
+    expect(unnamedControls('J.tsx', `<input placeholder="Rechercher" />`)).toEqual(['J.tsx:1 <input> has no label'])
+    expect(unnamedControls('J2.tsx', `<input placeholder="Rechercher" aria-label="Rechercher" />`)).toEqual([])
+    expect(unnamedControls('J3.tsx', `<label>Rechercher <input placeholder="Rechercher" /></label>`)).toEqual([])
     expect(unnamedControls('K.tsx', `<select className="field"><option>a</option></select>`)).toEqual(['K.tsx:1 <select> has no label'])
     expect(unnamedControls('L.tsx', `<label>Nom <input className="field" /></label>`)).toEqual([])
     expect(unnamedControls('M.tsx', `<label>Nom</label><input className="field" />`)).toEqual(['M.tsx:1 <input> has no label'])

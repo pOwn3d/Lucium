@@ -3,8 +3,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import tokensCss from '../renderer/tokens.css?raw'
-import { ACCESSIBILITY_ATTRIBUTES, applyAccessibility } from './accessibility'
+import uiCss from '../renderer/ui/ui.css?raw'
+import uiTokensCss from '../renderer/ui/ui-tokens.css?raw'
+import { ACCESSIBILITY_ATTRIBUTES, LARGE_ICONS_ATTRIBUTE, applyAccessibility, applyIconSize } from './accessibility'
 import { tokenValues, type TokenContext } from './design-tokens'
 import type { UiSnapshot } from './ipc'
 import { createInitialState } from './sidebar'
@@ -53,6 +56,36 @@ describe('the forced preferences', () => {
       }
     }
     expect(tokensCss).toMatch(/:root\[data-motion='reduce'\] \*[^{]*\{[^}]*animation-duration: 0\.01ms !important/)
+  })
+})
+
+describe('the size of the icons (SPEC § 2: 20 px above 125 %)', () => {
+  it('puts data-icons="large" on the root above 125 % of « Taille de l’interface », and takes it off at 125 % and under', () => {
+    const element = root()
+    for (const scale of [100, 110, 125]) {
+      applyIconSize(element, scale)
+      expect([...element.attributes], `${scale} %`).toEqual([])
+    }
+    for (const scale of [126, 130, 150, 200]) {
+      applyIconSize(element, scale)
+      expect([...element.attributes], `${scale} %`).toEqual([['data-icons', 'large']])
+    }
+    applyIconSize(element, 100)
+    expect([...element.attributes]).toEqual([])
+    // A value that is no size (a file edited by hand) is a size of 100 %, as everywhere else.
+    applyIconSize(element, 'grand')
+    expect([...element.attributes]).toEqual([])
+  })
+
+  it('is answered by the tokens of the new interface: --icone is 20 px under the attribute, and the 16 px icons read it', () => {
+    const [name, value] = LARGE_ICONS_ATTRIBUTE
+    expect(uiTokensCss).toMatch(new RegExp(`:root\\[${name}='${value}'\\]\\s*\\{[^}]*--icone:\\s*20px`))
+    expect(uiTokensCss).toMatch(/:root\s*\{[^}]*--icone:\s*16px/)
+    expect(uiCss).toMatch(/\.lu-icon\[data-size='16'\]\)? svg \{[^}]*width: var\(--icone\); height: var\(--icone\)/)
+  })
+
+  it('is set by every surface that draws a snapshot, from the size of its settings', () => {
+    expect(readFileSync(new URL('../renderer/api.ts', import.meta.url), 'utf8')).toContain('applyIconSize(document.documentElement, snapshot.state.settings.uiScale)')
   })
 })
 

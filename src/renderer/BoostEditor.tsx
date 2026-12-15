@@ -899,7 +899,7 @@ export function CodeView({ view, draft, savedJs, previewNote, onView, onEdit, on
       )}
 
       <footer className="bx-foot">
-        <button className="bx-foot-btn" title={t('boost-editor.pipette-inserer-une-couleur-de-l-ecran')} aria-label={t('boost-editor.pipette')} disabled={!canPick || view === 'zap'} onClick={() => void pick()}>
+        <button className="bx-foot-btn" title={t('boost-editor.pipette-inserer-une-couleur-de-l-ecran')} aria-label={t('boost-editor.pipette-inserer-une-couleur-de-l-ecran')} disabled={!canPick || view === 'zap'} onClick={() => void pick()}>
           <svg viewBox="0 0 20 20" width="18" height="18" {...ICON}>
             <path d="m12.500 4.500 3 3M4 16l.5-3 7.500-7.500 2.500 2.500L7 15.500zM11 4.500l1.500-1.500a1.400 1.400 0 0 1 2 0l2.500 2.500a1.400 1.400 0 0 1 0 2L15.500 9" />
           </svg>

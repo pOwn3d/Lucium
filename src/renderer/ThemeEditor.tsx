@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { t } from '@shared/i18n'
 import { radioGroupKeys } from './radio-keys'
-import { HARMONIES, MAX_THEME_COLORS, OVERLAYS, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, themeHue, withColorAt, withColorCount, withHarmony, type Appearance, type Harmony, type Overlay, type SpaceTheme } from '@shared/theme'
+import { HARMONIES, LIGHTNESS_RANGE, MAX_THEME_COLORS, OVERLAYS, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, themeHue, withColorAt, withColorCount, withHarmony, type Appearance, type Harmony, type Overlay, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode, parseThemeCode } from '@shared/theme-code'
 import { NAMED_COLORS } from '@shared/theme-colors'
 import { hueOfTheme, huePatch, noisePatch, overlayPatch } from '@shared/theme-controls'
@@ -514,6 +514,19 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
         <label>
           {t('theme-panel.saturation', { value: Math.round(hsl.s * 100) })}
           <input className="hue-slider zoom-slider" type="range" min={0} max={100} disabled={!canEditSelected} value={Math.round(hsl.s * 100)} onChange={(e) => moveColor(index, hslToHex({ ...hsl, s: Number(e.target.value) / 100 }))} />
+        </label>
+        {/* The pad sets the lightness with the pointer only (up and down); this slider is the way of the keyboard, over the same range. */}
+        <label>
+          {t('theme-panel.luminosite', { value: Math.round(hsl.l * 100) })}
+          <input
+            className="hue-slider zoom-slider"
+            type="range"
+            min={LIGHTNESS_RANGE.min}
+            max={LIGHTNESS_RANGE.max}
+            disabled={!canEditSelected}
+            value={Math.round(hsl.l * 100)}
+            onChange={(e) => moveColor(index, hslToHex({ ...hsl, l: Number(e.target.value) / 100 }))}
+          />
         </label>
         <label>
           {t('theme-panel.direction-du-degrade', { value: Math.round(theme.angle) })}

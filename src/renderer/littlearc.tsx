@@ -166,7 +166,7 @@ function LittleArc() {
         </div>
 
         {/* The pin: "Garder ouvert" leaves this window out of the archiving of the forgotten ones. */}
-        <button className="la-pin" aria-pressed={kept} title={t('littlearc.garder-ouvert')} aria-label={t('littlearc.garder-ouvert-aide')} onClick={() => act.littleAction(id, kept ? 'keep:off' : 'keep:on')}>
+        <button className="la-pin" aria-pressed={kept} title={t('littlearc.garder-ouvert')} aria-label={t('littlearc.garder-ouvert')} aria-description={t('littlearc.garder-ouvert-aide')} onClick={() => act.littleAction(id, kept ? 'keep:off' : 'keep:on')}>
           <svg viewBox="0 0 16 16" width="16" height="16" {...GLYPH}>
             <path d="M10 2 14 6l-3 1-2.500 2.500L9 13l-3-3-4 4 4-4-3-3 3.500.5L9 5l1-3Z" />
           </svg>
@@ -379,7 +379,7 @@ function DownloadsTray() {
           <button className="lt-bubble-btn" title={revealLabel(platform)} onClick={() => afterBubble('reveal')}>
             {bubbleRevealLabel(platform)}
           </button>
-          <button className="lt-btn" title={t('translate.close')} aria-label={t('littlearc.fermer-la-bulle')} onClick={() => act.littleAction(id, 'bubble-close')}>
+          <button className="lt-btn" title={t('littlearc.fermer-la-bulle')} aria-label={t('littlearc.fermer-la-bulle')} onClick={() => act.littleAction(id, 'bubble-close')}>
             <svg viewBox="0 0 20 20" width="16" height="16" {...TRAY_GLYPH}>
               <path d="m6 6 8 8M14 6l-8 8" />
             </svg>

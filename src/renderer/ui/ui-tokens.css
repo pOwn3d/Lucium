@@ -148,6 +148,11 @@
   --focus-largeur: 3px;
 }
 
+/* « Taille de l'interface » above 125 % (shared/accessibility.ts sets data-icons="large"): the icons of 16 px are drawn at 20 px (SPEC § 2). */
+:root[data-icons='large'] {
+  --icone: 20px;
+}
+
 /* "Reduce motion" (the system's, or the setting that sets data-motion="reduce"): no duration. What appears does it by a fade alone, never by a movement:
    ui.css swaps the keyframes of the surfaces that move. */
 @media (prefers-reduced-motion: reduce) {

@@ -195,6 +195,8 @@ export function withColorAt(theme: SpaceTheme, index: number, hex: string): Pick
 /** Lightness at the top and bottom of the colour pad: the pad runs from light (top) to dark (bottom). */
 const PAD_TOP_L = 0.86
 const PAD_BOTTOM_L = 0.14
+/** The range of the lightness slider of the editor, in %: the same as the pad's, so the slider and the pad reach the same colours. */
+export const LIGHTNESS_RANGE = { min: Math.round(PAD_BOTTOM_L * 100), max: Math.round(PAD_TOP_L * 100) } as const
 
 /**
  * The colour pad of the theme editor (a square: hue along x, light at the top and dark at the bottom). Both functions take

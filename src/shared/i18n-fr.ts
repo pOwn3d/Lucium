@@ -5412,6 +5412,7 @@ export const fr = {
   'theme-panel.grain': 'Grain',
   'theme-panel.libre': 'Libre',
   'theme-panel.liste-des-themes': 'Thèmes prêts (↑↓ pour parcourir, l’aperçu suit)',
+  'theme-panel.luminosite': 'Luminosité : {value} %',
   'theme-panel.mes-themes': 'Mes thèmes',
   'theme-panel.monochrome': 'Monochrome',
   'theme-panel.quantite-de-texture': 'Quantité de texture : {value} %',

@@ -43,7 +43,7 @@ export function AutoReloadMark({ tabId, autoReload, reloadAt }: { tabId: string;
       type="button"
       className="auto-reload-mark"
       title={`${info}\n${stop}`}
-      aria-label={stop}
+      aria-label={`${stop}. ${info}`}
       onClick={(e) => {
         e.stopPropagation()
         void api().dispatch({ type: 'tab/auto-reload', id: tabId, seconds: null })

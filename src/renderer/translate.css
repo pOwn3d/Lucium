@@ -28,7 +28,7 @@
 /* The switch: a track and its thumb, from the tokens (the Settings window's own look, which writes its colours itself, is not loaded here). */
 .translate-pop input[type='checkbox'][role='switch'] {
   -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 36px; height: 16px; margin: 0; border-radius: 8px;
-  background: var(--tile-active); cursor: pointer; transition: background 0.12s;
+  background: var(--ligne-forte, var(--text-3)); cursor: pointer; transition: background 0.12s; /* off: 3:1 on the surface (SPEC § 4.4) */
 }
 .translate-pop input[type='checkbox'][role='switch']::after {
   content: ''; position: absolute; top: 1px; left: 1px; width: 21px; height: 14px; border-radius: 7px; background: var(--surface); transition: transform 0.12s;

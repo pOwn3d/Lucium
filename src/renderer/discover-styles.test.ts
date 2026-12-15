@@ -25,8 +25,8 @@ describe('the contours of the controls', () => {
     expect(using).toEqual(['.dv-card', '.dv-guide'])
   })
 
-  it('beat the template, which still draws its fields and buttons with line-strong: the panel overrides it for its own controls', () => {
-    expect(primitives).toMatch(/\.tk-field \{[^}]*--line-strong/)
+  it('beat the template, whose field has the contour of a control (--ligne-forte) and whose buttons still use line-strong: the panel overrides both for its own controls, on the gradient of the space', () => {
+    expect(primitives).toMatch(/\.tk-field \{[^}]*--ligne-forte/)
     expect(code.indexOf('.dv .tk-field')).toBeGreaterThan(-1)
   })
 

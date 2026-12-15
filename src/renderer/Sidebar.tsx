@@ -644,7 +644,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
       {rowsOf(pinned.filter((t) => t.folderId === folder.id))}
       {folders.filter((f) => f.parentId === folder.id).map((child, i) => folderTree(child, i === 0))}
       {/* Live folders (setting `liveFolders`, off by default): nothing is drawn for them while it is off, so the sidebar is unchanged. */}
-      {state.settings.liveFolders && folder.live && <LiveItems folder={{ ...folder, live: folder.live }} />}
+      {state.settings.liveFolders && folder.live && <LiveItems folder={{ ...folder, live: folder.live }} tabbable={stop === null} />}
     </FolderBlock>
   )
   // A folder whose parent is missing is shown at the root rather than lost (the state is repaired when it is loaded).

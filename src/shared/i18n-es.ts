@@ -5402,6 +5402,7 @@ export const es: Record<MessageKey, string> = {
   'theme-panel.grain': 'Grano',
   'theme-panel.libre': 'Libre',
   'theme-panel.liste-des-themes': 'Temas listos para usar (↑↓ para recorrerlos, la vista previa los sigue)',
+  'theme-panel.luminosite': 'Luminosidad: {value} %',
   'theme-panel.mes-themes': 'Mis temas',
   'theme-panel.monochrome': 'Monocromo',
   'theme-panel.quantite-de-texture': 'Cantidad de textura: {value} %',

@@ -62,6 +62,20 @@ describe('the items of a live folder', () => {
     for (const button of buttons()) expect(button.props as object).toMatchObject({ tabIndex: -1, className: 'tab-main' })
   })
 
+  it('give the Tab key a stop of their own, the first item only, when the sidebar has no tab row to stop on (a live folder alone, its tabs hidden)', () => {
+    const stops = (tabbable: boolean): number[] => find(LiveItems({ folder, tabbable }), (_props, type) => type === 'button').map((button) => (button.props as { tabIndex: number }).tabIndex)
+    expect(stops(true)).toEqual([0, -1])
+    expect(stops(false)).toEqual([-1, -1])
+    // Without the prop, as before: the arrows reach them from the tab row that holds the stop.
+    expect(buttons().map((button) => (button.props as { tabIndex: number }).tabIndex)).toEqual([-1, -1])
+  })
+
+  it('are told by the sidebar that nothing else is a stop: `tabbable={stop === null}` where the folder draws them', async () => {
+    const { readFileSync } = await import('node:fs')
+    const source = readFileSync(new URL('./Sidebar.tsx', import.meta.url), 'utf8')
+    expect(source).toMatch(/<LiveItems folder=\{[^}]*\}[^}]*\} tabbable=\{stop === null\} \/>/)
+  })
+
   it('move the focus to the neighbouring row of the sidebar with the arrows, and leave the other keys to the button', () => {
     const rows = [{ focus: vi.fn() }, { focus: vi.fn() }, { focus: vi.fn() }]
     const asked: string[] = []
