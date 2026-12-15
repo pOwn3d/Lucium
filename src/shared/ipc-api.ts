@@ -7,6 +7,7 @@ import type { BlockedHost } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
 import type { TranslateRequest, TranslateView } from './translate-local'
 import type { HistoryEntry } from './model'
+import type { DISCOVER_BACK } from './discover'
 import type { PageMatch } from './page-index'
 import type { HistoryRange } from './history-range'
 import type { Action } from './sidebar'
@@ -20,6 +21,7 @@ import type { PromptAnswer } from './page-dialog'
 import type { ProblemReportSave } from './problem-report'
 import type { MediaRequest } from './media-player'
 import type { FloatingVideoCommand, FloatingVideoState } from './floating-video'
+import type { DrawnMenuMessage } from './page-menu'
 import type { CallWindowCommand, CallWindowState } from './call-window'
 import type { AboutEngine, AboutTarget } from './about'
 import type { EngineHost } from './engine-status'
@@ -33,6 +35,7 @@ import type { OmniboxAnswer, OmniboxInputRequest, OmniboxRequest } from './omnib
 import type { BackupListing, BackupRestoreResult } from './session-backups'
 import type { LockConfig, LockReply, UnlockRequest } from './lock'
 import type { CookieName, CookieRemoval, CookieSite } from './cookies'
+import type { CertificateReport } from './certificate-info'
 import type { ProxyTestResult } from './proxy'
 import type { UserScriptReply, UserScriptRequest } from './userscript'
 import type { HardwareReply, HardwareRequest } from './web-hardware'
@@ -60,7 +63,8 @@ export interface LuciumApi {
   dispatch(action: Action): Promise<void>
   nav(command: NavCommand): void
   openOverlay(request: OverlayRequest): void
-  closeOverlay(): void
+  /** `comeBack: 'discover'` (« Essayer » of Découvrir Lucium): the panel closes and a message offers the way back to it (main/shell/discover-return.ts). */
+  closeOverlay(comeBack?: typeof DISCOVER_BACK): void
   /** `instant` opens the first result of each comma-separated search instead of the results page (⇧↩). `privately`: in a private tab of this window, or not at all. */
   submitUrl(url: string, mode: CommandBarMode, instant?: boolean, privately?: boolean): void
   loadExtension(): Promise<void>
@@ -78,7 +82,6 @@ export interface LuciumApi {
    */
   putBackHistory(url: string, profileId: string): Promise<boolean>
   /** Removes from the history of `profileId` every page last visited from `from` (included) to `to` (excluded), the bounds of one day. Answers how many went. */
-  forgetHistoryDay(from: number, to: number, profileId: string): Promise<number>
   /** « Effacer l'historique » over a span named by a word (the last hour, today, 7 days, 4 weeks, all): the main process works the bounds out. Answers how many pages went. */
   forgetHistoryRange(range: HistoryRange, profileId: string): Promise<number>
   /** The pages whose text holds the words (the full-text index of the profile on screen; nothing while the setting is off or in a private window). */
@@ -92,7 +95,6 @@ export interface LuciumApi {
    */
   showAppMenu(anchor: { x: number; y: number }): void
   /** A click on the toolbar's button « Contraste de la page »: the page of tab `id` goes dark or light, or back to Original (the main process looks at the page and decides). */
-  toggleReadable(id: string): void
   /** « Aperçu mobile » of tab `id`, on or off: its page takes the room of a phone (shared/phone-preview.ts). */
   togglePhonePreview(id: string): void
   downloadAction(id: string, command: DownloadCommand): void
@@ -103,6 +105,13 @@ export interface LuciumApi {
   answerAuth(id: string, credentials: { username: string; password: string } | null): void
   /** The extension sheet's answer: install (or update), or refuse. The renderer is not trusted: only the pending request of that id is answered. */
   answerExtensionReview(id: string, allow: boolean, proxy?: boolean): void
+  /** « Afficher la copie » of the sheet « Ces données viennent de Lucium {version} »: the main process shows the copy it made, which the window never names (no path crosses this channel). */
+  revealNewerDataCopy(): void
+  /**
+   * The answer of the sheet « Lucium {version} est disponible »: 'install', 'later' or 'notes' (shared/update-sheet.ts). The main process reads the word again and acts only on the
+   * offer it made itself, while that sheet is on screen: the window names no version, no address and no file.
+   */
+  answerUpdateOffer(choice: 'install' | 'later' | 'notes'): void
   /** Opens the Chrome Web Store in a tab of the main window (when installing from it is allowed). */
   openWebStore(): void
   /** The path on disk of a file dropped on the window: the page is no longer given it by Electron. An empty text when there is none. */
@@ -137,7 +146,7 @@ export interface LuciumApi {
   captureRegion(rect: { x: number; y: number; width: number; height: number }): void
   /** The whole page from top to bottom (the button of the selection layer), as the menu's "Capturer la page entière" does. */
   captureFullPage(): void
-  /** The toolbar's « Annoter » button: starts or ends the annotation of the page, in this window (on by default; LUCIUM_ANNOTATE=0 turns it off). */
+  /** The tile « Annoter la page » of the site panel (and the « Plus d'actions » entry in the main process): starts or ends the annotation of the page, in this window (on by default; LUCIUM_ANNOTATE=0 turns it off). */
   annotatePage(): void
   /** The part of the page that is on screen now (the picture of the capture bar's « Fenêtre visible »). */
   captureVisible(): void
@@ -153,8 +162,6 @@ export interface LuciumApi {
   activateExtension(extensionId: string): void
   /** Lets the user click an element of the current page to hide it for the host's Tweak. */
   zapStart(host: string, id: string): void
-  /** Removes the cookies and storage of the current site, then reloads it. */
-  clearSiteData(): void
   /** How many cookies a site has in the profile of the window (the panel "Effacer les données du site" shows it). */
   siteCookieCount(host: string, subdomains: boolean): Promise<number>
   /**
@@ -193,13 +200,15 @@ export interface LuciumApi {
   toastDismiss(id: number): void
   /** The pointer or the focus entered (true) or left (false) the notice: its time stops and goes on. */
   toastHold(id: number, held: boolean): void
+  /** The view of the messages: how big its stack is in CSS pixels, its band of shadow included (the main process checks it, shared/message-view.ts). */
+  messagesSize(size: { width: number; height: number }): void
   /** "Ne plus montrer" of the sheet of the news: the setting `whatsNewSheet` goes off, and a notice offers to undo it. */
   whatsNewDismiss(): void
   /** The processes of the application, for the task manager. */
   listProcesses(): Promise<ProcessRow[]>
   /** Ends the process of a tab (it reloads when selected again). */
   killProcess(pid: number): Promise<void>
-  /** Opens the system share menu for the current page. */
+  /** The tile « Partager » of the site panel: opens the system share menu for the current page (what Page › Share… does). */
   shareSite(): void
   /** Opens the developer tools of the current page. */
   openDevTools(): void
@@ -259,6 +268,12 @@ export interface LuciumApi {
   onFloatingVideoState(listener: (state: FloatingVideoState) => void): () => void
   /** The mark of a floating tab in the sidebar (`show`: its window comes to the front) or the place of its page (`back`: the video comes back to the tab). */
   floatingVideoTab(tabId: string, command: 'show' | 'back'): void
+  /** The view of a menu drawn by Lucium: the entry chosen in the menu `token` (shell/drawn-menu.ts checks both against the menu on screen). */
+  drawnMenuChoose(token: number, id: string): void
+  /** The view of a menu drawn by Lucium: the menu `token` goes without a choice (Escape, a click beside it). */
+  drawnMenuClose(token: number): void
+  /** What the view of a menu drawn by Lucium shows, or null once the menu went. */
+  onDrawnMenu(listener: (menu: DrawnMenuMessage | null) => void): () => void
   /** The band of the call mini window: one of its buttons (shared/call-window.ts). Only that window's own surface is listened to. */
   callWindowAction(command: CallWindowCommand): void
   /** What the band of the call mini window shows, as the main process sends it. */
@@ -269,7 +284,7 @@ export interface LuciumApi {
   sleepTab(tabId: string): void
   /** « Dégeler l'onglet » (the button on the row of a frozen tab): its page runs again where it was, without being shown or reloaded. */
   thawTab(tabId: string): void
-  /** The tab editor's « Adresse »: what is typed (an address or a search) loads in the tab's page; anything else is refused (the main process checks it again). */
+  /** Loads what is typed (an address or a search) in a tab's page; anything else is refused (the main process checks it again). The interface no longer calls it (the tab editor keeps the name and the icon only): the end-to-end tests do. */
   setTabAddress(tabId: string, input: string): void
   /** How many requests the blocker cancelled on a tab since it last navigated. */
   blockedCount(tabId: string): Promise<number>
@@ -362,6 +377,8 @@ export interface LuciumApi {
   backUpNow(): Promise<{ ok: boolean; message: string }>
   /** Espaces › Mettre l’espace de côté… for the space on screen (the command bar's route): the shell asks before it closes the pages. */
   asideSpace(): void
+  /** What the page on screen came over (« Certificat » of the site panel): the main process reads it from the active page, this names no address. */
+  pageCertificate(): Promise<CertificateReport>
   /** The cookies of the profile of the space on screen grouped by site (no value). Rejects in a private window, and while the view is off. */
   cookieSites(): Promise<CookieSite[]>
   /** The cookies one site set, by name, with their sizes. */

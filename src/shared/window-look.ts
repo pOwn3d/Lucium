@@ -38,9 +38,26 @@ export function windowOpacity(settings: Pick<Settings, 'windowVibrancy' | 'sideb
 /** Whether the window shows a material through its background: the interface then draws its colours translucent. */
 export const isTranslucent = (settings: Pick<Settings, 'windowVibrancy' | 'sidebarOpacity'>): boolean => windowOpacity(settings) < 1
 
-/** The look as this system draws it: where a window takes no material, a material left in a state file counts for nothing (no translucent colours over the dark window). */
-export const drawnLook = <T extends Pick<Settings, 'windowVibrancy'>>(settings: T, platform: unknown): T =>
-  systemOffers('vibrancy', platform) ? settings : { ...settings, windowVibrancy: 'none' }
+/** What the system itself asks for (macOS « Réduire la transparence », « Augmenter le contraste »); a missing flag counts as not asked. */
+export interface SystemLook { reduceTransparency?: boolean; highContrast?: boolean }
+
+/** Whether the system asks for an opaque window (handoff § 18.2), whatever the settings of the application say. */
+export const systemWantsOpaque = (system: SystemLook | undefined): boolean => system?.reduceTransparency === true || system?.highContrast === true
+
+/**
+ * The look as this system draws it: where a window takes no material, a material left in a state file counts for nothing (no translucent colours over the dark window).
+ * The window is opaque too when « Réduire la transparence » or « Augmenter le contraste » is forced by its setting or asked by the system itself (handoff § 18.2): with a
+ * material behind it, the contrast of the text depends on the desktop, which the interface cannot measure. The main process reads the system's preferences from
+ * nativeTheme, the interface from the media queries prefers-reduced-transparency and prefers-contrast.
+ */
+export const drawnLook = <T extends Pick<Settings, 'windowVibrancy'> & Partial<Pick<Settings, 'forceReduceTransparency' | 'forceHighContrast'>>>(settings: T, platform: unknown, system?: SystemLook): T =>
+  systemOffers('vibrancy', platform) && !settings.forceReduceTransparency && !settings.forceHighContrast && !systemWantsOpaque(system) ? settings : { ...settings, windowVibrancy: 'none' }
+
+/** The settings that decide what the window itself is made of: the material and its opacity, and the two preferences that force it opaque (`drawnLook`). */
+export const WINDOW_LOOK_SETTINGS = ['windowVibrancy', 'sidebarOpacity', 'forceReduceTransparency', 'forceHighContrast'] as const
+
+/** Whether a patch of the settings may change the window itself, so that the main process looks again at what it draws behind the interface. */
+export const touchesWindowLook = (patch: object): boolean => WINDOW_LOOK_SETTINGS.some((key) => key in patch)
 
 /** What changes in the window itself when the look changes; the same key means there is nothing to do. */
 export function windowLookKey(settings: Pick<Settings, 'windowVibrancy' | 'sidebarOpacity'>): string {

@@ -21,7 +21,7 @@ Conditions relues le 5 décembre 2026 sur <https://signpath.org/terms> (page dit
 
 ## 2. Politique de signature (anglais, pour `docs/community/code-signing-policy.md`)
 
-Les liens sont écrits pour ce dossier-là. La ligne de statut change le jour où la politique s'applique, pas avant.
+`docs/community/code-signing-policy.md` **n'existe pas encore** : ce bloc est le texte à y mettre. Les liens relatifs du bloc sont écrits pour `docs/community/` ; collés ailleurs, depuis `docs/`, ils ne mènent nulle part (c'est voulu : ne pas les réécrire avant la copie). La ligne de statut change le jour où la politique s'applique, pas avant.
 
 ````markdown
 # Code signing policy

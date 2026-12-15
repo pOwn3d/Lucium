@@ -1,18 +1,42 @@
-// The size and the shape of the command bar's card, from S to XL, wider or taller:
+// The size and the shape of the command bar's card, from S to XXL, wider or taller:
 // `barBox` turns the two settings into the three numbers the style sheet reads. The default (M, balanced) must be the card the bar always had.
 
 import { describe, expect, it } from 'vitest'
-import { BAR_LIST_HEIGHT, BAR_WIDTH, PREVIEW_WIDTH, barBox, barLayout, cleanBarShape, cleanBarSize } from './command-bar'
+import { BAR_AUTO_PERCENT, BAR_LIST_HEIGHT, BAR_WIDTH, BAR_WIDTH_MAX, BAR_WIDTH_MIN, PREVIEW_MIN_BOX, PREVIEW_WIDTH, barBox, barBoxFor, barLayout, cleanBarShape, cleanBarSize, cleanBarWidthPercent } from './command-bar'
 import { GUEST_INHERITED, createGuestState } from './guest-window'
 import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, defaultSettings, type CommandBarShape, type CommandBarSize } from './model'
 import { createInitialState } from './sidebar'
 
-/** The numbers of the 12 combinations, written out: [width of the field alone, width with lines, height of the list, preview column]. */
+/** The numbers of the 15 combinations, written out: [width of the field alone, width with lines, height of the list, preview column]. */
 const TABLE: Record<CommandBarShape, Record<CommandBarSize, [number, number, number, number]>> = {
-  balanced: { s: [560, 630, 333, 219], m: [640, 720, 380, 250], l: [768, 864, 456, 300], xl: [928, 1044, 551, 363] },
-  wide: { s: [672, 756, 266, 263], m: [768, 864, 304, 300], l: [922, 1037, 365, 360], xl: [1114, 1253, 441, 435] },
-  tall: { s: [532, 599, 449, 208], m: [608, 684, 513, 238], l: [730, 821, 616, 285], xl: [882, 992, 744, 344] }
+  balanced: { s: [560, 630, 333, 219], m: [640, 720, 380, 250], l: [760, 855, 451, 297], xl: [928, 1044, 551, 363], xxl: [1152, 1296, 684, 450] },
+  wide: { s: [672, 756, 266, 263], m: [768, 864, 304, 300], l: [912, 1026, 361, 356], xl: [1114, 1253, 441, 435], xxl: [1382, 1555, 547, 540] },
+  tall: { s: [532, 599, 449, 208], m: [608, 684, 513, 238], l: [722, 812, 609, 282], xl: [882, 992, 744, 344], xxl: [1094, 1231, 923, 428] }
 }
+
+describe('the width of the card by size (design handoff § 7)', () => {
+  it('is 560, 640 and 760 px for S, M and L in the balanced shape, for the card alone', () => {
+    expect(['s', 'm', 'l'].map((size) => barBox(size as CommandBarSize, 'balanced', false).width)).toEqual([560, 640, 760])
+  })
+})
+
+describe('the XXL size for ultra-wide screens', () => {
+  it('is about 1.25 times XL, and a saved "xxl" keeps its meaning while the older words are unchanged', () => {
+    expect(COMMAND_BAR_SIZES).toEqual(['s', 'm', 'l', 'xl', 'xxl'])
+    expect(cleanBarSize('xxl')).toBe('xxl')
+    expect(barBox('xxl', 'balanced', true).width / barBox('xl', 'balanced', true).width).toBeCloseTo(1.25, 1)
+    expect(barBox('xl', 'balanced', false).width).toBe(928)
+  })
+})
+
+describe('barLayout and the preview of the highlighted line', () => {
+  it('draws the preview column only when the highlighted line has a preview', () => {
+    expect(barLayout(3, false, true)).toEqual({ width: BAR_WIDTH.results, preview: true })
+    expect(barLayout(3, false, false)).toEqual({ width: BAR_WIDTH.field, preview: false })
+    expect(barLayout(0, false, true)).toEqual({ width: BAR_WIDTH.field, preview: false })
+    expect(barLayout(3, true, true)).toEqual({ width: null, preview: false })
+  })
+})
 
 describe('barBox', () => {
   it('is, for the size M and the balanced shape, the card the bar always had: 640 px, 720 px with lines, a list of 380 px, a preview of 250 px', () => {
@@ -91,7 +115,7 @@ describe('barBox', () => {
 
   it('gives back the default card for a size or a shape it does not know (a damaged setting)', () => {
     const card = { width: 720, list: 380, previewWidth: 250 }
-    for (const bad of ['xxl', 'XL', 'wide', '', 1, null, undefined, [], {}]) expect(barBox(bad as never, 'balanced', true), JSON.stringify(bad)).toEqual(card)
+    for (const bad of ['xxxl', 'XXL', 'XL', 'wide', '', 1, null, undefined, [], {}]) expect(barBox(bad as never, 'balanced', true), JSON.stringify(bad)).toEqual(card)
     for (const bad of ['round', 'Wide', 'xl', '', 1, null, undefined, [], {}]) expect(barBox('m', bad as never, true), JSON.stringify(bad)).toEqual(card)
   })
 })
@@ -122,5 +146,56 @@ describe('the guest window', () => {
   it('starts from the default card when the owner kept the default', () => {
     const guest = createGuestState(owner({}), ctx)
     expect([guest.settings.commandBarSize, guest.settings.commandBarShape]).toEqual(['m', 'balanced'])
+  })
+})
+
+describe('the width of the card: « Auto », or a share of the page area (SPEC § 19.8)', () => {
+  it('is, in « Auto », 46 % of the page area, between 560 and 1200 px', () => {
+    expect(barBoxFor('m', 'balanced', 0, 2000).width).toBe(920)
+    expect(barBoxFor('m', 'balanced', null, 1500).width).toBe(690)
+    expect(barBoxFor('m', 'balanced', null, 1000).width).toBe(560)
+    expect(barBoxFor('m', 'balanced', null, 6720).width).toBe(1200)
+    expect([BAR_AUTO_PERCENT, BAR_WIDTH_MIN, BAR_WIDTH_MAX]).toEqual([46, 560, 1200])
+  })
+
+  it('takes the width of a share from the page area, never beyond 1200 px, and the text scale from the size, never from the width', () => {
+    expect(barBoxFor('m', 'balanced', 50, 2240)).toMatchObject({ width: 1120, list: 380, scale: 1 })
+    expect(barBoxFor('m', 'balanced', 90, 2240).width).toBe(1200)
+    expect(barBoxFor('s', 'balanced', 50, 2240).scale).toBe(0.875)
+    expect(barBoxFor('xxl', 'balanced', 50, 2240)).toMatchObject({ width: 1120, scale: 1.8 })
+    for (const width of [400, 1000, 2240, 6720]) expect(barBoxFor('l', 'balanced', 50, width).scale, String(width)).toBe(1.1875)
+  })
+
+  it('never goes beyond the area less its margins (8 px at each side), as the style sheet does, even under 560 px', () => {
+    expect(barBoxFor('m', 'balanced', 90, 100).width).toBe(84)
+    expect(barBoxFor('m', 'balanced', null, 500).width).toBe(484)
+  })
+
+  it('has a preview column of 40 % of the card (in the unscaled units the zoom multiplies), on offer only from a card of 900 px', () => {
+    expect(barBoxFor('m', 'balanced', 50, 2000)).toMatchObject({ width: 1000, previewWidth: 400, preview: true })
+    expect(barBoxFor('l', 'balanced', 50, 2000).previewWidth).toBe(Math.round(400 / 1.1875))
+    expect(barBoxFor('m', 'balanced', 50, 1798).preview).toBe(false)
+    expect(barBoxFor('m', 'balanced', 50, 1800).preview).toBe(true)
+    expect(PREVIEW_MIN_BOX).toBe(900)
+  })
+
+  it('keeps the height of the list of the shape', () => {
+    expect(barBoxFor('m', 'wide', 50, 2240)).toMatchObject({ width: 1120, list: 304 })
+    expect(barBoxFor('m', 'tall', 50, 2240)).toMatchObject({ width: 1120, list: 513 })
+  })
+
+  it('falls back to a card of 640 px, « Auto » of a small window, when the width of the window is not known, and ignores a damaged share', () => {
+    for (const width of [0, -1, NaN, Infinity]) expect(barBoxFor('m', 'balanced', 50, width).width, String(width)).toBeLessThanOrEqual(640)
+    for (const bad of [15, 22, 95, 50.5, NaN, '50', true, [], {}]) expect(barBoxFor('m', 'balanced', bad, 2000).width, JSON.stringify(bad)).toBe(920)
+  })
+
+  it('cleans a share to a whole step of the slider (20 to 90, by 5), and to nothing otherwise', () => {
+    for (let value = 20; value <= 90; value += 5) expect(cleanBarWidthPercent(value)).toBe(value)
+    for (const bad of [19, 21, 92, 95, 0, -20, 50.5, NaN, '50', null, undefined, [], {}]) expect(cleanBarWidthPercent(bad), JSON.stringify(bad)).toBeNull()
+  })
+
+  it('is kept in a guest window: it is part of the look, like the size', () => {
+    expect(GUEST_INHERITED).toContain('commandBarWidthPercent')
+    expect(defaultSettings().commandBarWidthPercent).toBe(0)
   })
 })

@@ -22,7 +22,7 @@ import { PAGE_MARGIN, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { OverlayRequest } from '@shared/ipc'
 import type { SmokeContext } from './smoke'
 import { systemScrollBars } from './shell/system-scroll-bars'
-import { noteCheck, OPEN_MORE_SETTINGS, openSiteSections, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, dropDownValueOf, noteCheck, OPEN_MORE_SETTINGS, openSiteSections, recorderOf, sleep, waiterOf, checkWhere, FACTS } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -520,12 +520,13 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     await waitFor(() => onCategory(sw, 'appearance', 'Apparence'), 6000)
     // The rows of the websites and of the window wait in « Plus de réglages »: opened, so that they can be reached.
     await waitFor(() => evaluate<boolean>(sw, OPEN_MORE_SETTINGS), 3000)
-    const menuOf = (label: string) => `[...document.querySelectorAll('select')].find((s) => s.getAttribute('aria-label') === ${JSON.stringify(label)})`
-    await waitFor(() => evaluate<boolean>(sw, `!!${menuOf('Contraste de la page pour tous les sites')}`), 6000)
+    // The menus of the window are drop-downs (ui/Select.tsx): a button of role combobox, named by its label.
+    const menuOf = (label: string) => `[role="combobox"][aria-label=${JSON.stringify(label)}]`
+    await waitFor(() => evaluate<boolean>(sw, `!!document.querySelector(${JSON.stringify(menuOf('Contraste de la page pour tous les sites'))})`), 6000)
     /** Chooses an entry of a menu of the window (scrolled into view first); false when there is no such menu, so that the check fails instead of the run. */
     const chooseIn = (label: string, value: string) =>
-      evaluate<boolean>(sw, `(() => { const s = ${menuOf(label)}; if (!s) return false; s.scrollIntoView({ block: 'center' }); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, ${JSON.stringify(value)}); s.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
-    check('a11y dark: Settings › Apparence has the menu “Contraste de la page pour tous les sites”, on Sombre', await evaluate<boolean>(sw, `${menuOf('Contraste de la page pour tous les sites')}?.value === 'dark'`))
+      evaluate<boolean>(sw, `(() => { document.querySelector(${JSON.stringify(menuOf(label))})?.scrollIntoView({ block: 'center' }); return ${chooseInDropDown(menuOf(label), value)} === 'ok' })()`)
+    check('a11y dark: Settings › Apparence has the menu “Contraste de la page pour tous les sites”, on Sombre', (await evaluate<string | null>(sw, dropDownValueOf(menuOf('Contraste de la page pour tous les sites')))) === 'dark')
     check('a11y dark: …Apparence holds the groups of the websites and of the window, and « Pour commencer » holds neither', await (async () => {
       const groups = (text: string) => [text.includes('Apparence des sites'), text.includes('Effet de verre de la fenêtre')]
       const inAppearance = groups(await evaluate<string>(sw, `document.querySelector('.settings-content')?.textContent ?? ''`))
@@ -536,7 +537,8 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       browser.openOverlay({ panel: 'settings', pane: 'appearance' })
       await waitFor(() => onCategory(sw, 'appearance', 'Apparence'), 6000)
       await sleep(300)
-      return inAppearance.every(Boolean) && !inGeneral.some(Boolean)
+      // The glass effect of the window is a material behind it: the group is offered only where the system has one.
+      return inAppearance[0] === true && inAppearance[1] === FACTS.vibrancy && !inGeneral.some(Boolean)
     })())
     // The list is a subpage of Apparence since 1.1.0 (shared/settings-subpages.ts, `contrast`), opened by its row at the top of the page, as a person does.
     const heading = () => evaluate<string>(sw, `document.querySelector('#pane-heading')?.textContent ?? ''`)
@@ -555,7 +557,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     // The menu for every site is on the page: back there by the way back of the subpage.
     await evaluate(sw, `document.querySelector('.subpage-back')?.click()`)
     await waitFor(async () => (await heading()) === 'Apparence', 6000)
-    await waitFor(() => evaluate<boolean>(sw, `!!${menuOf('Contraste de la page pour tous les sites')}`), 6000)
+    await waitFor(() => evaluate<boolean>(sw, `!!document.querySelector(${JSON.stringify(menuOf('Contraste de la page pour tous les sites'))})`), 6000)
     const toggled = await chooseIn('Contraste de la page pour tous les sites', 'original')
     check('a11y dark: choosing Original for every site turns the mode off everywhere, live', toggled && (await waitFor(() => settings().readableMode === 'original', 4000)) && (await waitFor(async () => !(await isRecoloured(light)) && !(await isRecoloured(sameServer)), 6000)))
     check('a11y dark: off again, no page keeps the recolouring (nothing is left behind)', await waitFor(async () => !(await isRecoloured(light)) && !(await isRecoloured(dark)) && !(await isRecoloured(bare)), 6000))
@@ -602,15 +604,15 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y window: …and the interface carries no variable or class of the look (its markup is the one of before)', await evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return !s.classList.contains('translucent') && !s.classList.contains('outlined') && s.style.getPropertyValue('--window-border') === '' && s.style.getPropertyValue('--window-alpha') === '' })()`))
 
     check('a11y window: the window starts with the default look (no material, opaque)', browser.currentWindowLook() === 'none|opaque', browser.currentWindowLook())
-    patch({ sidebarOpacity: 50 })
+    patch({ sidebarOpacity: 85 })
     check('a11y window: an opacity alone changes nothing (without a material it would only darken the window)', browser.currentWindowLook() === 'none|opaque' && (await evaluate<boolean>(chrome, `!document.querySelector('.shell').classList.contains('translucent')`)))
     patch({ windowVibrancy: 'sidebar' })
-    check('a11y window: a material with 50 % opacity makes the window translucent', await waitFor(() => browser.currentWindowLook() === 'sidebar|clear', 4000), browser.currentWindowLook())
-    check('a11y window: …the interface draws its colours on a translucent layer', await waitFor(() => evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return s.classList.contains('translucent') && s.style.getPropertyValue('--window-alpha') === '0.5' && getComputedStyle(s).backgroundImage === 'none' && getComputedStyle(s, '::before').opacity === '0.5' })()`), 4000))
+    checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: a material with 50 % opacity makes the window translucent', await waitFor(() => browser.currentWindowLook() === 'sidebar|clear', 4000), browser.currentWindowLook())
+    checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: …the interface draws its colours on a translucent layer', await waitFor(() => evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return s.classList.contains('translucent') && s.style.getPropertyValue('--window-alpha') === '0.5' && getComputedStyle(s).backgroundImage === 'none' && getComputedStyle(s, '::before').opacity === '0.5' })()`), 4000))
     await sleep(300)
     const probe = await chrome.capturePage({ x: 20, y: 400, width: 1, height: 1 })
     const alpha = [...probe.toBitmap()][3] ?? 255
-    check('a11y window: …and the pixels of the sidebar are really translucent (the material can show through)', alpha < 255, `alpha ${alpha}`)
+    checkWhere(check, FACTS.vibrancy, 'no material behind the window on this system')('a11y window: …and the pixels of the sidebar are really translucent (the material can show through)', alpha < 255, `alpha ${alpha}`)
     patch({ windowVibrancy: 'none' })
     check('a11y window: the material off, the window is opaque again', await waitFor(async () => browser.currentWindowLook() === 'none|opaque' && (await evaluate<boolean>(chrome, `!document.querySelector('.shell').classList.contains('translucent')`)), 4000), browser.currentWindowLook())
     // The class is gone before the next frame is painted, and a capture taken at once may still hand back the translucent one.
@@ -879,7 +881,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y: the sidebar can be reached with the Tab key (its tabs, favourites and spaces are stops)', !!sidebar && sidebar.tabStops >= 8, String(sidebar?.tabStops))
     // ---- « Toujours afficher les barres de défilement »: the setting of the system reaches the document of the sidebar, and the list that hides its bar gives it back ----
     // The service is fed a stand-in of the system for the checks (read, then put back); what the real Mac says is read too, for the one check that needs it.
-    const realScrollBars = systemPreferences.getUserDefault('AppleShowScrollBars', 'string')
+    const realScrollBars = process.platform === 'darwin' ? systemPreferences.getUserDefault('AppleShowScrollBars', 'string') : null
     const scrollBarsOf = () => evaluate<{ attribute: string | null; width: string; gutter: number }>(chrome, `(() => { const list = document.querySelector('.sidebar .scroll'); const filler = document.createElement('div'); filler.style.height = '6000px'; list.append(filler); const gutter = list.offsetWidth - list.clientWidth; filler.remove(); return { attribute: document.documentElement.getAttribute('data-scrollbars'), width: getComputedStyle(list).scrollbarWidth, gutter } })()`)
     systemScrollBars().start({ read: () => 'Always', watch: () => () => undefined })
     check('a11y: scroll bars: the document of the sidebar takes data-scrollbars="always" while the system always shows the bars', await waitFor(async () => (await scrollBarsOf()).attribute === 'always', 4000), JSON.stringify(await scrollBarsOf()))

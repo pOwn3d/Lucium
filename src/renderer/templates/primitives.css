@@ -32,7 +32,7 @@
 .tk-btn.quiet { border-color: transparent; background: transparent; color: var(--text-2); }
 .tk-btn.quiet:hover:not(:disabled) { background: var(--tile); color: var(--text); }
 .tk-btn.danger { color: var(--danger); }
-.tk-btn.quiet.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.tk-btn.quiet.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger-ink); }
 .tk-btn.primary.danger { background: var(--danger); color: var(--on-accent); }
 .tk-btn.primary.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger), var(--text) 12%); }
 .tk-btn.icon { width: var(--target); padding: 0; }
@@ -45,7 +45,7 @@
 
 /* ---- fields ---- */
 .tk-field {
-  box-sizing: border-box; width: 100%; height: var(--target); padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-s);
+  box-sizing: border-box; width: 100%; height: var(--target); padding: 0 10px; border: 1px solid var(--ligne-forte, var(--text-3)); border-radius: var(--r-s);
   background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-m); user-select: text;
 }
 .tk-field::placeholder { color: var(--text-3); }
@@ -71,7 +71,7 @@
 
 /* ---- empty, loading, error ---- */
 .tk-empty { display: grid; justify-items: center; gap: 6px; padding: 56px var(--sp-4); text-align: center; color: var(--text-2); }
-.tk-empty .tk-empty-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--tile); color: var(--text-2); }
+.tk-empty .tk-empty-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); color: var(--texte-2); }
 .tk-empty .tk-empty-ico svg { width: 20px; height: 20px; }
 .tk-empty b { color: var(--text); font-weight: var(--w-semibold); }
 .tk-empty p { margin: 0; max-width: 300px; }

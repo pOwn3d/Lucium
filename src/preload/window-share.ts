@@ -9,6 +9,7 @@ const api: WindowShareApi = {
   list: () => ipcRenderer.invoke(WINDOW_SHARE_CHANNEL.list) as Promise<ShareList>,
   start: (id) => ipcRenderer.invoke(WINDOW_SHARE_CHANNEL.start, id) as Promise<ShareStart>,
   stop: () => ipcRenderer.invoke(WINDOW_SHARE_CHANNEL.stop),
+  close: () => ipcRenderer.invoke(WINDOW_SHARE_CHANNEL.close),
   onState: (listener) => {
     const handler = (_event: Electron.IpcRendererEvent, state: ShareState): void => listener(state)
     ipcRenderer.on(WINDOW_SHARE_CHANNEL.state, handler)

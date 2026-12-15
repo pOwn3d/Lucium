@@ -9,6 +9,17 @@ describe('externalLinkOf', () => {
     expect(externalLinkOf('MAILTO:ada@example.com')).toBe('mailto:ada@example.com')
   })
 
+  it('hands a mail link to the system without the fields that attach a file of this Mac, however they are spelled, and keeps the rest', () => {
+    expect(externalLinkOf('mailto:ada@example.com?attach=/Users/me/.ssh/id_ed25519')).toBe('mailto:ada@example.com')
+    expect(externalLinkOf('mailto:ada@example.com?subject=Bonjour&attachment=file:///etc/passwd&body=Salut')).toBe('mailto:ada@example.com?subject=Bonjour&body=Salut')
+    expect(externalLinkOf('mailto:?ATTACH=/etc/hosts&Attachment=/etc/hosts&subject=x')).toBe('mailto:?subject=x')
+    // The name written with percent-encoding is the same name to a client.
+    expect(externalLinkOf('mailto:ada@example.com?att%61ch=/etc/hosts&bcc=x@y.z')).toBe('mailto:ada@example.com?bcc=x@y.z')
+    // Only the name of a field counts: a body that says « attach= » is a text.
+    expect(externalLinkOf('mailto:ada@example.com?body=attach=1')).toBe('mailto:ada@example.com?body=attach=1')
+    expect(externalLinkOf('mailto:ada@example.com?attach')).toBe('mailto:ada@example.com')
+  })
+
   it('refuses every other scheme: nothing but the list ever reaches the system', () => {
     for (const url of ['file:///etc/passwd', 'x-apple.systempreferences:com.apple.preference.security', 'ssh://host', 'smb://host/share', 'javascript:alert(1)', 'data:text/html,<b>x</b>', 'sms:+33123456789', 'facetime:ada@example.com', 'vnc://host', 'itms-services://?action=download', 'chrome://settings', 'https://example.com', 'zoommtg://zoom.us/join?confno=1']) {
       expect(externalLinkOf(url), url).toBeNull()
@@ -45,7 +56,7 @@ describe('isAppScheme', () => {
 
 describe('appLinkOf', () => {
   it('takes the link of a page to another application, whole', () => {
-    for (const url of ['zoommtg://zoom.us/join?confno=1', 'msteams://teams.microsoft.com/l/meetup-join/1', 'slack://channel?team=T1&id=C1', 'vscode://file/tmp/x', 'spotify:track:4uLU6hMCjMI75M1A2tKUQC', 'discord://-/channels/1/2', 'figma://file/abc', 'sms:+33123456789', 'facetime:ada@example.com']) {
+    for (const url of ['zoommtg://zoom.us/join?confno=1', 'msteams://teams.microsoft.com/l/meetup-join/1', 'slack://channel?team=T1&id=C1', 'vscode://file/tmp/x', 'spotify:track:4uLU6hMCjMI75M1A2tKUQC', 'discord://-/channels/1/2', 'figma://file/abc', 'ms-word:ofe|u|https://contoso.sharepoint.com/a.docx', 'sms:+33123456789', 'facetime:ada@example.com']) {
       expect(appLinkOf(url), url).toBe(new URL(url).href)
     }
   })
@@ -59,7 +70,7 @@ describe('appLinkOf', () => {
     const never = [
       ...['https://example.com/', 'http://example.com/', 'ws://example.com/', 'ftp://example.com/x', 'file:///etc/passwd', 'filesystem:https://example.com/temporary/x', 'blob:https://example.com/1', 'data:text/html,<b>x</b>', 'javascript:alert(1)', 'about:blank', 'view-source:https://example.com/'],
       ...['chrome://settings', 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/popup.html', 'devtools://devtools/bundled/inspector.html', 'lucium://open?url=https://example.com', 'lucium-error://retry/1', 'lucium-stand-in://x/y', 'lucium-ui://extensions/', 'LUCIUM-UI://EXTENSIONS/', 'lucium-ui://evil/'],
-      ...['afp://host/share', 'smb://host/share', 'nfs://host/export', 'cifs://host/share', 'ssh://host', 'sftp://host/x', 'telnet://host', 'vnc://host', 'shell:startup', 'vbscript:x', 'ms-msdt:/id', 'search-ms:query=x', 'itms-services://?action=download-manifest', 'x-man-page://ls'],
+      ...['afp://host/share', 'smb://host/share', 'nfs://host/export', 'cifs://host/share', 'ssh://host', 'sftp://host/x', 'telnet://host', 'vnc://host', 'shell:startup', 'vbscript:x', 'ms-msdt:/id', 'ms-appinstaller:?source=https://evil.example/app.msix', 'MS-APPINSTALLER:?source=x', 'search-ms:query=x', 'itms-services://?action=download-manifest', 'x-man-page://ls'],
       ...['x-apple.systempreferences:com.apple.preference.security', 'x-apple-reminderkit://x', 'X-APPLE.SYSTEMPREFERENCES:x', 'SMB://host/share']
     ]
     for (const url of never) expect(appLinkOf(url), url).toBeNull()

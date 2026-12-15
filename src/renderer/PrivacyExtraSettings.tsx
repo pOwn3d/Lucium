@@ -11,9 +11,10 @@ import { api } from './api'
 import { FeatureSwitch } from './FeaturesSettings'
 import { fieldError } from './field-error'
 import { Check, Choice, Group, Row } from './settings-parts'
+import { Select } from './ui/Select'
 import { ProxyEditor } from './ProxyEditor'
 import { t, tp } from '@shared/i18n'
-import { HISTORY_KEEP_CHOICES, HISTORY_KEEP_LABELS, HISTORY_RANGES, HISTORY_RANGE_TEXTS, isHistoryRange, type HistoryRange } from '@shared/history-range'
+import { HISTORY_KEEP_CHOICES, HISTORY_KEEP_LABELS, HISTORY_RANGES, HISTORY_RANGE_TEXTS, type HistoryRange } from '@shared/history-range'
 import { activeProfileId, profileLabel } from '@shared/profiles'
 import { pilotRoutes } from '@shared/extension-proxy'
 
@@ -113,13 +114,13 @@ function ClearRangeRow({ profileId }: { profileId: string }) {
   }
   return (
     <Row label={t('history-days.effacer-periode-reglages')} hint={t('history-days.effacer-periode-aide')}>
-      <select className="field pop" aria-label={t('history-days.effacer-periode-reglages')} value={range} onChange={(event) => isHistoryRange(event.target.value) && setRange(event.target.value)}>
-        {HISTORY_RANGES.map((one) => (
-          <option key={one} value={one}>
-            {t(HISTORY_RANGE_TEXTS[one].label)}
-          </option>
-        ))}
-      </select>
+      <Select<HistoryRange>
+        className="pop"
+        label={t('history-days.effacer-periode-reglages')}
+        value={range}
+        options={HISTORY_RANGES.map((one) => ({ value: one, label: t(HISTORY_RANGE_TEXTS[one].label) }))}
+        onChange={setRange}
+      />
       <button type="button" className="btn" onClick={clear}>
         {t('history-days.effacer-periode-bouton')}
       </button>
@@ -172,25 +173,27 @@ export function NetworkSettings({ snapshot, update }: { snapshot: UiSnapshot; up
         {settings.dohCustom && (
           <>
             <Row settingKey="dohMode" label={t('blocking-settings.mode')} hint={DOH_MODE_HINTS[settings.dohMode]}>
-              <select className="field pop" aria-label={t('privacy-extra-settings.mode-du-dns-chiffre')} value={settings.dohMode} onChange={(e) => update({ dohMode: e.target.value as DohMode })}>
-                {DOH_MODES.map((mode) => (
-                  <option key={mode} value={mode}>
-                    {DOH_MODE_LABELS[mode]}
-                  </option>
-                ))}
-              </select>
+              <Select<DohMode>
+                className="pop"
+                label={t('privacy-extra-settings.mode-du-dns-chiffre')}
+                value={settings.dohMode}
+                options={DOH_MODES.map((mode) => ({ value: mode, label: DOH_MODE_LABELS[mode] }))}
+                onChange={(dohMode) => update({ dohMode })}
+              />
             </Row>
             {settings.dohMode !== 'off' && (
               <Row settingKey="dohProvider" label={t('privacy-extra-settings.serveur')} hint={t('privacy-extra-settings.une-liste-fixe-de-fournisseurs-ou-une')}>
-                <select className="field pop" aria-label={t('privacy-extra-settings.serveur-dns-chiffre')} value={settings.dohProvider} onChange={(e) => update({ dohProvider: e.target.value })}>
-                  <option value={DOH_SYSTEM}>{t('privacy-extra-settings.celui-du-reseau-aucun')}</option>
-                  {DOH_PROVIDERS.map((provider) => (
-                    <option key={provider.id} value={provider.id}>
-                      {provider.name}
-                    </option>
-                  ))}
-                  <option value={DOH_CUSTOM}>{t('privacy-extra-settings.autre-adresse')}</option>
-                </select>
+                <Select
+                  className="pop"
+                  label={t('privacy-extra-settings.serveur-dns-chiffre')}
+                  value={settings.dohProvider}
+                  options={[
+                    { value: DOH_SYSTEM, label: t('privacy-extra-settings.celui-du-reseau-aucun') },
+                    ...DOH_PROVIDERS.map((provider) => ({ value: provider.id, label: provider.name })),
+                    { value: DOH_CUSTOM, label: t('privacy-extra-settings.autre-adresse') }
+                  ]}
+                  onChange={(dohProvider) => update({ dohProvider })}
+                />
               </Row>
             )}
             {settings.dohMode !== 'off' && settings.dohProvider === DOH_CUSTOM && (

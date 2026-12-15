@@ -166,7 +166,8 @@ function rich(): SidebarState {
     tint: { hue: 10, saturation: 1.2, brightness: 0.9, contrast: 1.1 },
     fontFamily: BOOST_FONTS[3]!.id,
     textCase: 'upper',
-    invert: true
+    invert: true,
+    imported: { at: 1_765_800_000_000, author: 'Alice' }
   }
   const asideSpace: Required<Space> = { id: 'sp-veille', name: 'Veille', emoji: '📰', theme: themeFromHue(120), profileId: 'work', hideHeader: true, image: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', iconKind: 'emoji', iconLetter: 'V', iconColor: '#8a5bd1', iconRound: true, webPanels: [{ id: 'wp-4', url: 'https://feeds.example/', title: 'Flux' }], background: { type: 'video', value: 'veille.mp4', muted: true, loop: true } }
   const asideTab = (id: string, over: Partial<TabItem> = {}): TabItem => tab(id, asideSpace.id, over)
@@ -224,7 +225,6 @@ function rich(): SidebarState {
     tabStateBadges: false,
     downloadStatusChip: false,
     favoriteNames: true,
-    resourceGauge: false,
     pauseVideoOnLoad: false,
     showToolbar: false,
     sidebarRight: true,
@@ -252,6 +252,7 @@ function rich(): SidebarState {
     blockScriptlets: true,
     reduceFingerprint: true,
     fingerprintStrict: true,
+    fingerprintGenericLocale: true,
     fingerprintExceptions: ['exemple.org'],
     blockThirdPartyCookies: true,
     thirdPartyCookieExceptions: ['exemple.org'],
@@ -322,6 +323,7 @@ function rich(): SidebarState {
     commandBarCalc: false,
     commandBarSize: 'xl',
     commandBarShape: 'wide',
+    commandBarWidthPercent: 65,
     tabSearch: false,
     tabGrid: true,
     shortcutHelp: false,
@@ -441,7 +443,7 @@ function rich(): SidebarState {
     siteReadableMode: { 'banque.example': 'original', 'nuit.example': 'light' },
     readableToolbarButton: false,
     windowVibrancy: 'sidebar',
-    sidebarOpacity: 70,
+    sidebarOpacity: 90,
     windowBorder: 4,
     cardOutline: true,
     backClosesOpenedTab: false,
@@ -564,7 +566,6 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   tabStateBadges: bool,
   downloadStatusChip: bool,
   favoriteNames: bool,
-  resourceGauge: bool,
   pauseVideoOnLoad: bool,
   showToolbar: bool,
   appIcon: isAppIconId,
@@ -594,6 +595,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   blockScriptlets: bool,
   reduceFingerprint: bool,
   fingerprintStrict: bool,
+  fingerprintGenericLocale: bool,
   fingerprintExceptions: hostList(200),
   blockThirdPartyCookies: bool,
   thirdPartyCookieExceptions: hostList(200),
@@ -822,6 +824,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   commandBarCalc: bool,
   commandBarSize: (v) => (COMMAND_BAR_SIZES as readonly unknown[]).includes(v),
   commandBarShape: (v) => (COMMAND_BAR_SHAPES as readonly unknown[]).includes(v),
+  commandBarWidthPercent: (v) => v === 0 || (typeof v === 'number' && Number.isInteger(v) && v >= 20 && v <= 90 && v % 5 === 0),
   tabSearch: bool,
   tabGrid: bool,
   shortcutHelp: bool,
@@ -1276,7 +1279,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))
@@ -1291,7 +1294,7 @@ describe('a state written by an older build', () => {
     expect(settings.spellCheck).toBe('auto')
     expect([settings.siteAutoplay, settings.siteDataClearOnClose, settings.siteDataClearOnQuit, settings.customFilterLists]).toEqual([{}, [], false, []])
     // The extended blocking and the fingerprint protection ask for a page to be changed: a file from before them has both off.
-    expect([settings.blockScriptlets, settings.reduceFingerprint, settings.fingerprintStrict, settings.fingerprintExceptions]).toEqual([false, false, false, []])
+    expect([settings.blockScriptlets, settings.reduceFingerprint, settings.fingerprintStrict, settings.fingerprintGenericLocale, settings.fingerprintExceptions]).toEqual([false, false, false, false, []])
     // Third-party cookies are cut only when asked: a file from before the option lets them through.
     expect([settings.blockThirdPartyCookies, settings.thirdPartyCookieExceptions]).toEqual([false, []])
     // Links are unwrapped only when asked, for every site.
@@ -1574,7 +1577,7 @@ describe('every setting, given a value that does not fit', () => {
       expect([out.commandBarSize, out.commandBarShape]).toEqual([size, shape])
     }
     // A word of the other menu, a wrong case, a number, a list, nothing: the default.
-    for (const bad of ['wide', 'XL', 'xxl', '', 1, null, [], {}, undefined]) {
+    for (const bad of ['wide', 'XL', 'xxxl', 'XXL', '', 1, null, [], {}, undefined]) {
       const out = norm({ ...clone(base), settings: { ...defaults, commandBarSize: bad } }).settings
       expect(out.commandBarSize, JSON.stringify(bad)).toBe('m')
     }
@@ -1588,6 +1591,24 @@ describe('every setting, given a value that does not fit', () => {
     // And an update from the interface goes through the same cleaning.
     const changed = reduce(norm(clone(base)), { type: 'settings/update', patch: { commandBarSize: 'huge' as never, commandBarShape: 'tall' } }, { now: 1, newId: () => 'x' })
     expect([changed.settings.commandBarSize, changed.settings.commandBarShape]).toEqual(['m', 'tall'])
+  })
+
+  it('keeps the width of the command bar as a share of the window to the steps of its slider, and gives back the size in charge for anything else', () => {
+    expect(defaults.commandBarWidthPercent).toBe(0)
+    for (const good of [20, 25, 50, 65, 90]) expect(norm({ ...clone(base), settings: { ...defaults, commandBarWidthPercent: good } }).settings.commandBarWidthPercent, String(good)).toBe(good)
+    // Between two steps, out of the range, not a whole number, a string, a list, nothing: 0 (the size is in charge, as it always was).
+    for (const bad of [15, 22, 95, 100, 50.5, NaN, Infinity, -50, '50', true, [], {}, undefined, null]) {
+      const out = norm({ ...clone(base), settings: { ...defaults, commandBarWidthPercent: bad } }).settings
+      expect(out.commandBarWidthPercent, JSON.stringify(bad)).toBe(0)
+    }
+    // A file written before this setting existed has none.
+    const { commandBarWidthPercent: _percent, ...older } = defaults
+    expect(norm({ ...clone(base), settings: older }).settings.commandBarWidthPercent).toBe(0)
+    // And an update from the interface goes through the same cleaning; 0 puts the size back in charge.
+    const set = reduce(norm(clone(base)), { type: 'settings/update', patch: { commandBarWidthPercent: 70 } }, { now: 1, newId: () => 'x' })
+    expect(set.settings.commandBarWidthPercent).toBe(70)
+    expect(reduce(set, { type: 'settings/update', patch: { commandBarWidthPercent: 33 } }, { now: 2, newId: () => 'x' }).settings.commandBarWidthPercent).toBe(0)
+    expect(reduce(set, { type: 'settings/update', patch: { commandBarWidthPercent: 0 } }, { now: 2, newId: () => 'x' }).settings.commandBarWidthPercent).toBe(0)
   })
 
   it('keeps the switch of the web hardware APIs off unless the file says true: a wrong value never turns it on', () => {

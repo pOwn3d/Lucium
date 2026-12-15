@@ -25,7 +25,8 @@ import { LockStore } from './lock-store'
 import { restoreData } from './shell/menu-actions'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf } from './smoke-kit'
+import { isClosedToOthers, platformOf } from '@shared/platform'
+import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf, checkPrivateFile } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -218,20 +219,23 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       check('export: without a passphrase the file is the plain JSON of before', plainReply.ok === true && plainReply.encrypted === false && plain?.version === 1 && stateText(savePath).includes('export-secret-page'), JSON.stringify(plainReply))
 
       savePath = join(work, 'sealed.json')
-      const sealedReply = await call<{ ok: boolean; path?: string; encrypted?: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)} })`)
+      const sealedReply = await call<{ ok: boolean; path?: string; encrypted?: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)}, confirmation: ${JSON.stringify(EXPORT_PHRASE)} })`)
       const sealedText = existsSync(savePath) ? stateText(savePath) : ''
       const envelope = sealedText ? (JSON.parse(sealedText) as { format?: string; version?: number; kdf?: { N?: number; name?: string }; cipher?: { name?: string } }) : null
       check('export: with a passphrase the file is a versioned AES-256-GCM envelope with scrypt', sealedReply.ok === true && sealedReply.encrypted === true && envelope?.format === EXPORT_FORMAT && envelope.version === 1 && envelope.kdf?.name === 'scrypt' && envelope.kdf.N === 2 ** 17 && envelope.cipher?.name === 'aes-256-gcm', JSON.stringify(sealedReply))
       check('export: the sealed file shows neither the passphrase nor a word of the content', sealedText.length > 0 && !sealedText.includes('export-secret-page') && !sealedText.includes(EXPORT_PHRASE) && !sealedText.includes('Perso') && !sealedText.includes('127.0.0.1'))
-      check('export: the file can be read by its owner only', existsSync(savePath) && (statSync(savePath).mode & 0o077) === 0, existsSync(savePath) ? (statSync(savePath).mode & 0o777).toString(8) : 'absent')
+      checkPrivateFile(check, 'export: the file can be read by its owner only', savePath, 'closed')
 
       savePath = join(work, 'weak.json')
-      const weak = await call<{ ok: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: 'court' })`)
+      const weak = await call<{ ok: boolean; message?: string }>(ui, `window.lucium.exportData({ passphrase: 'court', confirmation: 'court' })`)
       check('export: a passphrase that is too short is refused with a sentence, and no file is written', weak.ok === false && /au moins 8/.test(weak.message ?? '') && !existsSync(savePath), JSON.stringify(weak))
+      const unconfirmed = await call<{ ok: boolean; reason?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)} })`)
+      const mistyped = await call<{ ok: boolean; reason?: string }>(ui, `window.lucium.exportData({ passphrase: ${JSON.stringify(EXPORT_PHRASE)}, confirmation: ${JSON.stringify(`${EXPORT_PHRASE}x`)} })`)
+      check('export: a passphrase without its confirmation, or with a different one, is refused and no file is written', unconfirmed.ok === false && unconfirmed.reason === 'confirmation-missing' && mistyped.ok === false && mistyped.reason === 'confirmation-different' && !existsSync(savePath), JSON.stringify([unconfirmed, mistyped]))
       const hostile = await call<{ ok: boolean }>(ui, `window.lucium.exportData({ passphrase: 42 })`)
       check('export: a request that is not a passphrase is refused', hostile.ok === false)
       savePath = null
-      const cancelled = await call<unknown>(ui, 'window.lucium.exportData({ passphrase: "une phrase assez longue" })')
+      const cancelled = await call<unknown>(ui, 'window.lucium.exportData({ passphrase: "une phrase assez longue", confirmation: "une phrase assez longue" })')
       check('export: cancelling the dialog writes nothing and answers null', cancelled === null)
 
       // The controls of Settings › Téléchargements et fichiers (the export is the last part of its « Plus de réglages »), with a real click and real keys.
@@ -408,12 +412,14 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       check('lock: the menu has no "Verrouiller maintenant" while it is off', findMenuItem('Verrouiller maintenant') === undefined)
 
       const lockFile = join(userData, 'lock.json')
-      const weakPhrase = await lockCall({ op: 'set-phrase', phrase: 'court' })
+      const weakPhrase = await lockCall({ op: 'set-phrase', phrase: 'court', confirmation: 'court' })
       check('lock: a phrase that is too short is refused', weakPhrase.ok === false && !existsSync(lockFile), JSON.stringify(weakPhrase))
-      const set = await lockCall({ op: 'set-phrase', phrase: PHRASE })
+      const set = await lockCall({ op: 'set-phrase', phrase: PHRASE, confirmation: PHRASE })
       check('lock: choosing a phrase switches the lock on', set.ok === true && store.get().settings.lockEnabled === true && lockView()?.active === true, JSON.stringify(set))
       const lockText = existsSync(lockFile) ? readFileSync(lockFile, 'utf8') : ''
-      check('lock: the file holds a hash, owner-only, and not the phrase', lockText.includes('"hash"') && !lockText.includes(PHRASE) && !lockText.includes('verrou') && (statSync(lockFile).mode & 0o077) === 0)
+      check('lock: the file holds a hash, owner-only, and not the phrase', lockText.includes('"hash"') && !lockText.includes(PHRASE) && !lockText.includes('verrou') && isClosedToOthers(statSync(lockFile).mode, platformOf(process.platform)))
+      // The mode is part of the check above on macOS and Linux; Windows has none to read, and says so.
+      if (process.platform === 'win32') checkPrivateFile(check, 'lock: the mode of the file', lockFile, 'closed')
       store.flush()
       const savedState = readFileSync(join(userData, 'state.json'), 'utf8')
       check('lock: nothing of the phrase or its hash is in the state on disk', !savedState.includes(PHRASE) && !savedState.includes(JSON.parse(lockText).hash as string))
@@ -631,7 +637,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       await waitFor(async () => /Touch ID n’a pas abouti/.test(await evaluate<string>(ui, `document.querySelector('.lock-message')?.textContent ?? ''`)))
       const refusedMessage = await evaluate<string>(ui, `document.querySelector('.lock-message')?.textContent ?? ''`)
       check('lock: a refused fingerprint leaves the space locked and says to type the phrase', lockView()?.lockedSpaces.includes(lockedSpace) === true && /Touch ID n’a pas abouti/.test(refusedMessage), refusedMessage)
-      check('lock: the Touch ID button is on the lock screen where it is available', (await evaluate<boolean>(ui, `[...document.querySelectorAll('.lock-button')].some((b) => b.textContent.trim() === 'Touch ID')`)) === true)
+      check('lock: the Touch ID button is on the lock screen where it is available', (await evaluate<boolean>(ui, `[...document.querySelectorAll('.lock-button')].some((b) => b.hasAttribute('data-touch-id'))`)) === true)
       lock.setTouchId(NO_TOUCH_ID)
       check('lock: the lock screen offers no Touch ID where there is none', await waitFor(async () => lockView()?.touchId === false))
       await unlockCall({ target: { scope: 'space', spaceId: lockedSpace }, phrase: PHRASE })
@@ -677,7 +683,7 @@ export async function smokeSecurity2(ctx: SmokeContext, check: Check): Promise<v
       ui.focus()
       await clickOn(ui, '.lock-field')
       await typeKeys(ui, PHRASE)
-      await clickOn(ui, '.lock-button.primary')
+      await clickOn(ui, '.lock-button[type="submit"]')
       const reopened = await waitFor(() => lockView()?.appLocked === false && browser.visibleTabIds().length > 0)
       check('lock: the phrase typed on the lock screen opens the application, and the page of the tab on screen is made again', reopened && (await waitFor(async () => (await evaluate<boolean>(ui, `!document.querySelector('.lock-app') && !!document.querySelector('.sidebar')`)) === true)))
       check('lock: the menu is whole again', await waitFor(() => findMenuItem('Nouvel onglet…') !== undefined))

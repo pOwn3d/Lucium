@@ -447,14 +447,14 @@ export function defaultNoteLink(context: NotesContext): NoteLink | null {
 }
 
 /**
- * What File › Nouvelle note, its shortcut (⌥⌘E), the command bar's "Nouvelle note" and the panel's own button ask for, all the same: the panel opened on
+ * What Outils › Nouvelle note, its shortcut (⌥⌘E), the command bar's "Nouvelle note" and the panel's own button ask for, all the same: the panel opened on
  * a new note tied to the page on screen. One value, so that none of them can drift from the others.
  */
 export const NEW_NOTE_REQUEST = { panel: 'notes', compose: true } as const satisfies OverlayRequest
 
 /**
  * What the toolbar's button « Toutes les notes » asks for: the panel on the list of the notes, on « Toutes » (`scope`) whether or not the page on screen has
- * notes. File › Notes (⇧⌘E) asks for the panel without `scope`: it opens on the page's notes when there are some, and closes the panel when it is on screen.
+ * notes. Outils › Notes (⇧⌘E) asks for the panel without `scope`: it opens on the page's notes when there are some, and closes the panel when it is on screen.
  */
 export const NOTES_LIST_REQUEST = { panel: 'notes', scope: 'all' } as const satisfies OverlayRequest
 

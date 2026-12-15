@@ -8,6 +8,7 @@ import type { LeaveRequest } from './leave-sheet'
 import type { SharePickerRequest } from './display-media'
 import type { ArcImported } from './arc-guide'
 import type { WhatsNewSheet } from './whats-new'
+import type { PhraseConfirmationProblem } from './phrase-confirmation'
 import type { NoticeEntry } from './notice-log'
 import type { ExtensionReviewRequest } from './extension-review'
 import type { NamedWindow } from './window-names'
@@ -24,7 +25,7 @@ import type { VideoPauseReason } from './video-load-pause'
 
 // Moved to modules of their own, still importable from here.
 export { Channel, InternalChannel } from './ipc-channels'
-export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
+export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, PANE_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
 export { type InternalPageApi, type LuciumApi, type PageSummaryReply } from './ipc-api'
 
 /** Query parameter that marks the UI surfaces of a private window: the preload and the renderer read it. */
@@ -61,7 +62,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
-export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize'] as const
+export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive'] as const
 
 /**
  * The subpages of the Settings (shared/settings-subpages.ts): a list or an editor on a page of its own, opened by a row of its category that says its
@@ -164,8 +165,9 @@ export const COMMAND_BAR_MODES = ['new', 'current', 'little', 'split', 'tabs'] a
 export type CommandBarMode = (typeof COMMAND_BAR_MODES)[number]
 
 /** What the single overlay surface should display. Modal panels cover the window, small ones do not. */
-export type OverlayRequest =
-  | { panel: 'commandbar'; mode: CommandBarMode; initial: string }
+type OverlayPanelRequest =
+  /** `page`: what the page card leaves of the window at each side, in CSS pixels, set by the main process so that the card is centred on the page (`pageInsets`). */
+  | { panel: 'commandbar'; mode: CommandBarMode; initial: string; page?: { left: number; right: number } }
   /** The sheet of the shortcuts by context (⌘/, setting `shortcutHelp`). */
   | { panel: 'shortcuts' }
   | { panel: 'find' }
@@ -180,7 +182,8 @@ export type OverlayRequest =
   /** The Extensions page (`chrome://extensions`): a window of its own, like Settings. `target` is the list, the page of one extension or the shortcuts. */
   | { panel: 'extensions'; target?: ExtensionsTarget }
   | { panel: 'archive' }
-  | { panel: 'history' }
+  /** `clearRange`: the panel opens with the menu of « Effacer une période… » already open (the right click on the history button). */
+  | { panel: 'history'; clearRange?: true }
   | { panel: 'spaces' }
   | { panel: 'capture' }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
@@ -201,6 +204,14 @@ export type OverlayRequest =
   | { panel: 'plus'; anchor: PlusAnchor }
   /** The menu of a space, hung from its header in the sidebar (rename, customise, new folder, empty Today, hide the header, manage the spaces); `anchor` is the header button. */
   | { panel: 'spacemenu'; spaceId: string; anchor: PlusAnchor }
+  /** The list of the spaces, hung from the name of the space in the foot of the sidebar (or from its counter, or its tile in the icons-only bar); `anchor` is that button. */
+  | { panel: 'spacelist'; anchor: PlusAnchor }
+  /** The media player as a popover of 280 px, from its button in the foot of the sidebar (a window too small for its row, SPEC § 18.4) or in the icons-only bar; `anchor` is that button. */
+  | { panel: 'mediaplayer'; anchor: PlusAnchor }
+  /** The popover of the « Extensions » button of the toolbar (or of its » button): a row for each extension of the profile, its pin, « Gérer les extensions… »; `anchor` is that button. Never in a private window (it has no extension). */
+  | { panel: 'extmenu'; anchor: PlusAnchor }
+  /** The popover of proportions of a split view of two (SPEC § 18.5), hung from its divider: 50/50 · 60/40 · 70/30 · 1/3 and « Inverser les côtés ». */
+  | { panel: 'splitratios'; splitId: string; anchor: PlusAnchor }
   /** "Ranger les onglets…" (the button of the Today header): the folders proposed for the Today tabs of a space, to validate before anything moves (tab-grouping.ts). */
   | { panel: 'tidy'; spaceId: string }
   /** The tabs whose site no longer answers, after « Actualiser tous les onglets » or the load of every tab at launch (shared/dead-tabs.ts): opened by the main process only. */
@@ -214,11 +225,11 @@ export type OverlayRequest =
    * automatic name, selected; `tabIds` is a multiple selection to save instead of the whole space.
    */
   | { panel: 'sessions'; focus?: 'save'; tabIds?: string[] }
-  /** The list of pages kept to be read later (File › Liste de lecture…). */
+  /** The list of pages kept to be read later (Historique › Liste de lecture…). */
   | { panel: 'readlater' }
   /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
   | { panel: 'filelibrary' }
-  /** The bookmark library (File › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
+  /** The bookmark library (Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */
   | { panel: 'livefolder'; folderId?: string }
@@ -238,6 +249,7 @@ export type OverlayRequest =
   /** `rect` is the Glance card (header included); `stage` is the page card it floats over and dims (window coordinates). */
   | { panel: 'peek'; rect: { x: number; y: number; width: number; height: number }; stage?: { x: number; y: number; width: number; height: number } }
   | { panel: 'permission'; request: PermissionRequest }
+  /** « Les panneaux vous semblent trop petits ? » (SPEC § 19.5): a notice at the bottom centre of the page area, asked by the main process only (screen-notice.ts); the page stays usable around it. */
   /** A server (or a proxy) asks for a login: the panel answers with `answerAuth`, and closing it without answering cancels the request. */
   | { panel: 'auth'; request: AuthRequest }
   /** A page called `alert()`, `confirm()` or `prompt()` (`request.kind`): the panel answers with `answerDialog`, and closing it without answering cancels the box. */
@@ -264,13 +276,25 @@ export type OverlayRequest =
   | { panel: 'notices'; items?: NoticeEntry[] }
   /** The sheet that lists what an extension asks for before it is installed (or updated): `answerExtensionReview`; closing it is a refusal. */
   | { panel: 'extreview'; request: ExtensionReviewRequest }
+  /**
+   * « Ces données viennent de Lucium {version} » (§ 14): this version read the state of a more recent one, and a copy was made before anything was written. Main-only (the
+   * start-up notice, shell/announce-persistence.ts). It carries the two versions and no path: « Afficher la copie » is `revealNewerDataCopy`, which the main process answers with the copy it made.
+   */
+  | { panel: 'newerdata'; writer: string; running: string }
+  /**
+   * « Lucium {version} est disponible » (§ 14): the check found a newer version Squirrel can install. Main-only (Aide › Rechercher les mises à jour…, shell/app-update.ts). The
+   * answer is `answerUpdateOffer` (« Télécharger et installer », « Plus tard », « Toutes les nouveautés »); closing the sheet is « Plus tard ». `size` is already written for the person.
+   */
+  | { panel: 'updateoffer'; version: string; current: string; size?: string; points: string[] }
   /** The main process asks for a passphrase (the encrypted export being restored): the panel answers with `answerPassphrase`; closing it without answering gives up. */
   | { panel: 'passphrase'; request: PassphraseRequest }
-  /** The QR code of an address (File › Code QR de cette page, a link's menu); `text` is what the code holds. */
+  /** The QR code of an address (Page › Code QR de cette page, a link's menu); `text` is what the code holds. */
   | { panel: 'qr'; text: string }
-  /** File › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
+  /** Outils › Formateur JSON… (only while the function is on): validates, indents or minifies a pasted text on this computer. The text never crosses a channel. */
   | { panel: 'json' }
-  /** File › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
+  /** « Certificat » of the site panel: the certificate of the page on screen, read by the main process (`pageCertificate`). Carries nothing: the interface names no address. */
+  | { panel: 'certificate' }
+  /** Page › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
   | { panel: 'translate' }
   /** « Traduire la sélection » (page menu): the bubble at the place of the click. Main-only: it carries the translated text; no `text` and no `error`: under way. */
   | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string }
@@ -279,7 +303,7 @@ export type OverlayRequest =
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
    */
   | { panel: 'translatepop'; anchor: PlusAnchor }
-  /** File › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
+  /** Outils › Mots de passe… (only while the password manager is on, never in a private window): the vault, the logins, the import and the export. No password is ever in it. */
   | { panel: 'passwords' }
   /**
    * A tab dragged from the sidebar is over the page (main only): the veil that shows where a split view would put it. It covers the page card
@@ -296,12 +320,18 @@ export type OverlayRequest =
   /** ⌃Tab (main only): the panel of pictures, kept while ⌃ is held. `index` is the entry the selection is on; it then moves through `Channel.cycleIndex`. */
   | { panel: 'tabcycle'; cards: CycleCard[]; index: number }
   /**
-   * File › Notes… (setting `notes`, never in a private window): the notes of the page on screen, of the space, then all the others. Opened by the main
-   * process (the menu, its shortcut, the command bar's `notes({ kind: 'open' })`). `compose` (File › Nouvelle note, its shortcut, the command bar): the
+   * Outils › Notes… (setting `notes`, never in a private window): the notes of the page on screen, of the space, then all the others. Opened by the main
+   * process (the menu, its shortcut, the command bar's `notes({ kind: 'open' })`). `compose` (Outils › Nouvelle note, its shortcut, the command bar): the
    * panel opens on a new note tied to the page on screen, the cursor in it. `scope` (the toolbar's « Toutes les notes »): the list opens on « Toutes »
    * even when the page on screen has notes; absent, the panel picks its own choice (`defaultNotesScope`).
    */
   | { panel: 'notes'; compose?: true; scope?: 'all' }
+
+/**
+ * What the layer is asked to show. `page` (set by the main process, never by the caller): what the page card leaves of the window at each side, in CSS pixels
+ * of the interface, so that a sheet or a dialog is centred on the page area and not on the window (`pageInsets`, `PAGE_CENTRED_PANELS`).
+ */
+export type OverlayRequest = OverlayPanelRequest & { page?: { left: number; right: number } }
 
 /** The longest passphrase any field takes (the main process refuses a longer one). */
 export const PASSPHRASE_MAX_LENGTH = 1024
@@ -312,15 +342,28 @@ export interface PassphraseRequest {
   title: string
   message: string
   problem?: string
+  /**
+   * The one sheet of « Exporter cet espace… » (design handoff § 12.3): « Chiffré » or « Sans chiffrement », and the phrase twice when sealed. The answer is the
+   * phrase, an empty text for the file without encryption, or null to give up.
+   */
+  seal?: boolean
 }
 
-/** What "Exporter les données" is asked to do: a passphrase seals the file (an empty or absent one writes the plain JSON). */
+/**
+ * What "Exporter les données" is asked to do: a passphrase seals the file (an empty or absent one writes the plain JSON). A passphrase comes with its
+ * `confirmation` (the same text typed a second time): the main process refuses a sealed export when it is absent or different.
+ */
 export interface ExportRequest {
   passphrase?: string
+  confirmation?: string
 }
 
 /** How an export went: `null` is a cancelled dialog. */
-export type ExportReply = { ok: true; path: string; encrypted: boolean } | { ok: false; message: string } | null
+export type ExportReply = { ok: true; path: string; encrypted: boolean } | { ok: false; message: string; reason?: PhraseConfirmationProblem } | null
+
+/** The parts of the sidebar with a menu of their own: the header of Today, the row of the new tab, and the five buttons of the foot. */
+export const SIDEBAR_PARTS = ['today', 'newtab', 'archive', 'history', 'library', 'downloads', 'newspace'] as const
+export type SidebarPart = (typeof SIDEBAR_PARTS)[number]
 
 export type MenuTarget =
   /**
@@ -336,14 +379,15 @@ export type MenuTarget =
   | { kind: 'favorite'; id: string; anchor?: PlusAnchor }
   /** The tile of a work view (`id`: the view's); `anchor`: the tile, where the sheet « Modifier… » hangs from. */
   | { kind: 'workview'; id: string; anchor?: PlusAnchor }
-  /** The options button of a split pane; `id` is the pane's tab. */
-  | { kind: 'split'; id: string }
+  /** The button « Plus d'actions » of the bar of a split pane; `id` is the pane's tab, `anchor` the button, where the popover of the translation hangs from. */
+  | { kind: 'split'; id: string; anchor?: PlusAnchor }
   /** Long press on back or forward: the page history of the current tab. */
   | { kind: 'nav'; id: 'back' | 'forward' }
   /** The « button of the toolbar: `hidden` are the extensions it holds (the ones that did not fit, and the ones unpinned). */
-  | { kind: 'extensions'; id: 'overflow'; hidden: string[] }
-  /** A right click on the button « Contraste de la page » of the toolbar: every mode a site can have, for the tab `id` the button is on (the same entries as View › Appearance › Contraste de la page pour ce site). A click only switches dark or light and back (`toggleReadable`). */
-  | { kind: 'readable'; id: string }
+  /** The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page. */
+  | { kind: 'toolbar'; id: 'more' }
+  /** A right click on a part of the sidebar that had no menu (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », a button of the foot. */
+  | { kind: 'part'; id: SidebarPart }
 
 /** `pause` and `resume` need the setting `downloadPause`; `open-with` the setting `openWithMemory`. */
 export type DownloadCommand = 'open' | 'reveal' | 'cancel' | 'clear' | 'pause' | 'resume' | 'open-with'
@@ -429,6 +473,8 @@ export interface ToastState {
   action?: string
   /** A second button, after the first ("Ouvrir la liste" beside "Annuler"). */
   secondAction?: string
+  /** The second action is the cross of the notice (« Ne plus me le dire » of the graphics notice, § 14): it is drawn as the cross, named by its words, and there is no other. */
+  secondAsCross?: boolean
   /** How long the notice stays, in ms (shared/toast.ts): the time line under it runs this long, and stops while the pointer or the focus is on it. */
   durationMs: number
   /** A second line, under the message (the phase of « Actualiser tous les onglets »). */
@@ -472,6 +518,8 @@ export interface UiSnapshot {
   littleShortcutTaken?: true
   /** ⌥⌘M from any application is switched on, and the system refused the keys (main/shell/page-annotate.ts). Absent otherwise. */
   annotateGlobalTaken?: true
+  /** Linux under Wayland: a system-wide shortcut the system granted may still never be heard (shared/display-media.ts, `globalShortcutUncertain`). Absent otherwise. */
+  globalShortcutUncertain?: true
   sidePanel: SidePanelState | null
   /** The web panel docked beside the page, when there is one (it takes the place of an extension's side panel: one at a time). Absent without one. */
   webPanel?: WebPanelState | null

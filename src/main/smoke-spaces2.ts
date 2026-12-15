@@ -24,7 +24,7 @@ import type { Settings } from '@shared/model'
 import { showMenu } from './shell/context-menus'
 import { setImageChooserForTest } from './shell/space-images-electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, requestAnswered, sleep, steadyValue, waiterOf, opensslCommand } from './smoke-kit'
+import { chooseInDropDown, noteCheck, recorderOf, requestAnswered, sleep, steadyValue, waiterOf, opensslCommand, FACTS, onMac } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -120,6 +120,13 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
   const workArea = screen.getPrimaryDisplay().workArea
   win.setBounds({ x: workArea.x, y: workArea.y, width: 1200, height: 800 })
   await sleep(600)
+  // What the button ☰ of the toolbar takes before « Précédent » where there is no menu bar of the system (32 px and its gap).
+  const menuRoom = onMac(0, 37)
+  /** How wide the buttons of the system are over the window, as the page reads it (window-controls.css, `--controls-w`); 0 where there are none. */
+  const controlsRoom = () =>
+    FACTS.controlsOverlay
+      ? evaluate<number>(chrome, `(() => { const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;width:var(--controls-w, 0px)'; document.body.append(probe); const width = probe.getBoundingClientRect().width; probe.remove(); return width })()`)
+      : Promise.resolve(0)
   patch({ sidebarVisible: true, sidebarWidth: 323, sidePanelWidth: 400, showToolbar: true, hoverCards: true, sleepAfterMinutes: 0, sidebarRight: false, spaceImages: false, webPanels: false })
   const W = await evaluate<number>(chrome, 'innerWidth')
   const H = await evaluate<number>(chrome, 'innerHeight')
@@ -211,9 +218,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const strip = await rectOf(chrome, '.local-strip')
     check('defaults: the strip of the local site is drawn in that room, as wide as the page', !!strip && near(strip.y, card.y + card.height + LOCAL_STRIP_GAP, 1) && near(strip.height, LOCAL_STRIP_HEIGHT, 1) && near(strip.width, card.width, 1), show(strip))
     const toggle = await rectOf(chrome, '.sidebar .sidebar-toggle')
-    check('defaults: the sidebar button is after the traffic lights (x = 77), at the left', !!toggle && near(toggle.x, 77, 0.6), show(toggle))
+    check('defaults: the sidebar button is after the traffic lights (x = 77), at the left', !!toggle && near(toggle.x, onMac(77, 9), 0.6), show(toggle))
     const back = await rectOf(chrome, 'button[aria-label="Précédent"]')
-    check('defaults: the toolbar starts at the sidebar\'s edge and its first button is 5 px in (nothing is kept for the traffic lights)', !!back && near(back.x, 323 + 5, 0.6), show(back))
+    check('defaults: the toolbar starts at the sidebar\'s edge and its first button is 5 px in (nothing is kept for the traffic lights)', !!back && near(back.x, 323 + 5 + menuRoom, 0.6), show(back))
     if (darwin) check('defaults: the traffic lights are at Arc\'s place and shown with the sidebar', browser.trafficLights().visible && browser.trafficLights().position.x === TRAFFIC_LIGHTS.x && browser.trafficLights().position.y === TRAFFIC_LIGHTS.y)
     const header = await rectOf(chrome, '.space-header-emoji')
     const footerButton = await rectOf(chrome, '.sidebar .space.current')
@@ -278,7 +285,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // One switch remains: the picture of a space is no longer a setting (the icon picker of « Personnaliser l'espace » offers it, see section 3), and
     // the side of the sidebar is a menu of its two sides (checked below).
     const SWITCHES: Array<[string, keyof Settings, string]> = [['Volets web', 'webPanels', 'features']]
-    // A row is a label, or a div with a label inside and a button "Voir l'effet" beside the switch when the setting has an illustration: both are `.pref-check`,
+    // A row is a label, or a div with a label inside and a nested label: both are `.pref-check`,
     // and the text of a row is that of its .pref-label (a line of « Fonctions en option » is one of the second kind).
     const rowScript = (label: string) => `[...document.querySelectorAll('.settings-content .pref-check')].find((r) => (r.querySelector('.pref-label')?.textContent ?? '').trim().startsWith(${JSON.stringify(label)}))`
     const switchRect = (label: string) => evaluate<Rect | null>(sw, `(() => { const row = ${rowScript(label)}; const el = row?.querySelector('input[role=switch]'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height } })()`)
@@ -295,16 +302,17 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     }
     // « Côté de la barre latérale »: a menu « À gauche / À droite » that writes sidebarRight, chosen as a person chooses an entry.
     check('settings: the page appearance is shown', await showPage('appearance'))
-    const side = `document.querySelector('.settings-content .pref-row[data-setting="sidebarRight"]:not([data-mirror]) select')`
-    const chooseSide = (value: 'true' | 'false') => evaluate<string>(sw, `(() => { const el = ${side}; if (!el) return 'missing'; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('change', { bubbles: true })); return 'ok' })()`)
-    const sideMenu = await evaluate<{ label: string; options: string[]; value: string } | null>(sw, `(() => { const el = ${side}; return el ? { label: el.getAttribute('aria-label') ?? '', options: [...el.options].map((o) => o.textContent), value: el.value } : null })()`)
+    const sideSelector = '.settings-content .pref-row[data-setting="sidebarRight"]:not([data-mirror]) [role="combobox"]'
+    const side = `document.querySelector(${JSON.stringify(sideSelector)})`
+    const chooseSide = (value: 'true' | 'false') => evaluate<string>(sw, chooseInDropDown(sideSelector, value))
+    const sideMenu = await evaluate<{ label: string; options: string[]; value: string } | null>(sw, `(() => { const el = ${side}; if (!el) return null; const list = document.getElementById(el.getAttribute('aria-controls') ?? ''); return { label: el.getAttribute('aria-label') ?? '', options: [...(list?.querySelectorAll('[role="option"]') ?? [])].map((o) => o.textContent), value: el.dataset.value ?? '' } })()`)
     check('settings: « Côté de la barre latérale » is a menu « À gauche / À droite », on the left', sideMenu?.label === 'Côté de la barre latérale' && JSON.stringify(sideMenu.options) === JSON.stringify(['À gauche', 'À droite']) && sideMenu.value === 'false' && settings().sidebarRight === false, JSON.stringify(sideMenu))
     const right = (await chooseSide('true')) === 'ok' && (await waitFor(() => settings().sidebarRight === true, 3000))
     const left = (await chooseSide('false')) === 'ok' && (await waitFor(() => settings().sidebarRight === false, 3000))
     check('settings: « À droite » turns sidebarRight on, and « À gauche » off', right && left)
     /** The names of the switches of the group titled `title` on the page shown. */
     const switchesIn = (title: string) =>
-      evaluate<string[]>(sw, `(() => { const section = [...document.querySelectorAll('.settings-content .pref-section')].find((s) => s.querySelector(':scope > h3 > .pref-title')?.textContent === ${JSON.stringify(title)}); return [...(section?.querySelectorAll('input[role=switch]') ?? [])].map((i) => i.getAttribute('aria-label')) })()`)
+      evaluate<string[]>(sw, `(() => { const section = [...document.querySelectorAll('.settings-content .pref-section, .settings-content details.feature-fold')].find((s) => (s.querySelector(':scope > h3 > .pref-title') ?? s.querySelector(':scope > summary > h3 > .pref-title'))?.textContent === ${JSON.stringify(title)}); return [...(section?.querySelectorAll('input[role=switch]') ?? [])].map((i) => i.getAttribute('aria-label')) })()`)
     // The window draws one page at a time: the group of the catalogue is read on the page « Fonctions en option ».
     await showPage('features')
     const panels = await switchesIn('Barre latérale et fenêtres')
@@ -542,10 +550,10 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     check('mirror: the page card is at the left (x = 10), ends where the sidebar starts, 10 px from the top margin and bottom', card2.x === PAGE_MARGIN && near(card2.x + card2.width, W - 323, 0) && near(card2.y, before.card.y, 0) && near(card2.height, before.card.height, 0), JSON.stringify(card2))
     check('mirror: the card is the mirror image of Arc\'s (same width and height)', card2.width === before.card.width && card2.height === before.card.height, `${card2.width}x${card2.height} vs ${before.card.width}x${before.card.height}`)
     const toggle2 = await rectOf(chrome, '.sidebar .sidebar-toggle')
-    check('mirror: the sidebar button is at the right end of the sidebar\'s top row (the traffic lights are not in it)', !!toggle2 && near(toggle2.x + toggle2.width, W - 9, 1), show(toggle2))
+    check('mirror: the sidebar button is at the right end of the sidebar\'s top row (the traffic lights are not in it)', !!toggle2 && near(toggle2.x + toggle2.width, W - 9 - (await controlsRoom()), 1), show(toggle2))
     const bar = await rectOf(chrome, '.page-toolbar')
     const back2 = await rectOf(chrome, 'button[aria-label="Précédent"]')
-    check('mirror: the toolbar spans the card, its first button starts after the traffic lights\' room', !!bar && near(bar.x, PAGE_MARGIN, 0.6) && near(bar.width, card2.width, 1) && !!back2 && back2.x >= LIGHTS_CLEARANCE - 1, `${show(bar)} | ${show(back2)}`)
+    check('mirror: the toolbar spans the card, its first button starts after the traffic lights\' room', !!bar && near(bar.x, PAGE_MARGIN, 0.6) && near(bar.width, card2.width, 1) && !!back2 && onMac(back2.x >= LIGHTS_CLEARANCE - 1, near(back2.x, PAGE_MARGIN + 5 + menuRoom, 0.6)), `${show(bar)} | ${show(back2)}`)
     if (darwin) check('mirror: the traffic lights stay at the window\'s left edge, shown', browser.trafficLights().visible && browser.trafficLights().position.x === TRAFFIC_LIGHTS.x && browser.trafficLights().position.y === TRAFFIC_LIGHTS.y)
     const icon = await evaluate<string>(chrome, `getComputedStyle(document.querySelector('.sidebar .sidebar-toggle svg')).transform`)
     check('mirror: the sidebar glyph is flipped to point to the right', icon === 'matrix(-1, 0, 0, 1, 0, 0)', icon)
@@ -628,7 +636,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     check('mirror: the strip that opens the floating sidebar is at the right edge', !!edge && near(edge.x + edge.width, W, 0.6), show(edge))
     const showButton = await rectOf(chrome, '.page-toolbar .tb-button.show-sidebar')
     const bar2 = await rectOf(chrome, '.page-toolbar')
-    check('mirror: the toolbar\'s button for the sidebar ends the bar (at its right), not the start', !!showButton && !!bar2 && near(showButton.x + showButton.width, bar2.x + bar2.width - 5, 1), `${show(showButton)} in ${show(bar2)}`)
+    check('mirror: the toolbar\'s button for the sidebar ends the bar (at its right), not the start', !!showButton && !!bar2 && near(showButton.x + showButton.width, bar2.x + bar2.width - 5 - Math.max(0, (await controlsRoom()) - PAGE_MARGIN - 5), 1), `${show(showButton)} in ${show(bar2)}`)
     if (darwin) check('mirror: the traffic lights are still shown with the sidebar hidden (they belong to the window)', browser.trafficLights().visible === true)
     mouse(chrome, 'mouseMove', W / 2, 400)
     await sleep(100)
@@ -658,7 +666,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     await sleep(600)
     const back3 = { aside: await rectOf(chrome, 'aside.sidebar'), card: tabViewOf(mirrorTab.id)!.getBounds(), toggle: await rectOf(chrome, '.sidebar .sidebar-toggle') }
     check('mirror: switched off, the sidebar and the page card are back where they were', JSON.stringify(back3.card) === JSON.stringify(before.card) && show(back3.aside) === show(before.aside) && show(back3.toggle) === show(before.toggle), `${JSON.stringify(back3.card)} ${show(back3.aside)} ${show(back3.toggle)}`)
-    check('mirror: ...and so is the toolbar (first button 5 px after the sidebar)', near((await rectOf(chrome, 'button[aria-label="Précédent"]'))?.x, 323 + 5, 0.6))
+    check('mirror: ...and so is the toolbar (first button 5 px after the sidebar)', near((await rectOf(chrome, 'button[aria-label="Précédent"]'))?.x, 323 + 5 + menuRoom, 0.6))
 
     // =========================================================================================================
     // 5. Web panels
@@ -719,11 +727,11 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const pv = panelView()
     check('panels: the site is loaded in a view of its own, not in a tab', !!pv && pv.webContents.getURL() === `${base}/wp-a`, pv?.webContents.getURL())
     const pb = pv?.getBounds()
-    check('panels: the view is docked at the right: 10 px from the window edge, 400 px wide, under the 40 px header, down to the bottom margin', !!pb && pb.x === W - PAGE_MARGIN - 400 && pb.width === 400 && pb.y === PAGE_MARGIN + 40 && pb.y + pb.height === H - PAGE_MARGIN, JSON.stringify(pb))
+    check('panels: the view is docked at the right: 10 px from the window edge, 400 px wide, under the 36 px header, down to the bottom margin', !!pb && pb.x === W - PAGE_MARGIN - 400 && pb.width === 400 && pb.y === PAGE_MARGIN + 36 && pb.y + pb.height === H - PAGE_MARGIN, JSON.stringify(pb))
     const activeView = tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds()
     check('panels: the page card gave up 400 px and a margin on each side of the panel', !!activeView && activeView.x === 323 && activeView.x + activeView.width === W - 400 - 2 * PAGE_MARGIN, JSON.stringify(activeView))
     const headerStrip = await rectOf(chrome, '.side-panel-header')
-    check('panels: the header strip is drawn above it with the site\'s title', !!headerStrip && near(headerStrip.width, 400, 0.6) && near(headerStrip.height, 40, 0.6) && (await textOf(chrome, '.side-panel-title')) === 'Volet A', show(headerStrip))
+    check('panels: the header strip is drawn above it with the site\'s title', !!headerStrip && near(headerStrip.width, 400, 0.6) && near(headerStrip.height, 36, 0.6) && (await textOf(chrome, '.side-panel-title')) === 'Volet A', show(headerStrip))
 
     // The session of the space's profile: its cookie is the panel's.
     const cookieSession = (browser.pageFor(tabCookie.id) as unknown as { webContents: WebContents }).webContents.session
@@ -803,7 +811,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
       browser.openWebPanel('tls')
       await sleep(1500)
       const tlsView = panelViewsOf()[0]
-      const body = tlsView ? await waitFor(async () => (await evaluate<string>(tlsView.webContents, `document.body?.innerText ?? ''`).catch(() => '')).includes('Votre connexion n’est pas privée'), 8000) : false
+      const body = tlsView ? await waitFor(async () => (await evaluate<string>(tlsView.webContents, `document.body?.innerText ?? ''`).catch(() => '')).includes('Connexion non sûre'), 8000) : false
       const tlsText = tlsView ? await evaluate<string>(tlsView.webContents, `document.body?.innerText ?? ''`).catch(() => '') : ''
       check('panels: a site with an untrusted certificate shows the application\'s warning page, and nothing of the site', body && !tlsText.includes('contenu du site non vérifié'), tlsText.slice(0, 200))
       browser.dispatch({ type: 'space/panel-remove', id: mirrorSpace, panelId: 'tls' })
@@ -882,12 +890,12 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     browser.openWebPanel(panelA.id)
     await sleep(900)
     const pbm = panelView()?.getBounds()
-    check('mirror + panels: the panel is docked at the left (x = 10), 400 px wide, under the header', !!pbm && pbm.x === PAGE_MARGIN && pbm.width === 400 && pbm.y === PAGE_MARGIN + 40, JSON.stringify(pbm))
+    check('mirror + panels: the panel is docked at the left (x = 10), 400 px wide, under the header', !!pbm && pbm.x === PAGE_MARGIN && pbm.width === 400 && pbm.y === PAGE_MARGIN + 36, JSON.stringify(pbm))
     const cardM = tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds()
     check('mirror + panels: the page card sits between the panel and the sidebar', !!cardM && cardM.x === PAGE_MARGIN + 400 + PAGE_MARGIN && cardM.x + cardM.width === W - 323, JSON.stringify(cardM))
     const headerM = await rectOf(chrome, '.side-panel-header')
     const titleM = await rectOf(chrome, '.side-panel-title')
-    check('mirror + panels: the header is above the panel and its title starts after the traffic lights\' room', !!headerM && near(headerM.x, 8, 2) && !!titleM && titleM.x >= LIGHTS_CLEARANCE - 1, `${show(headerM)} | ${show(titleM)}`)
+    check('mirror + panels: the header is above the panel and its title starts after the traffic lights\' room', !!headerM && near(headerM.x, 8, 2) && !!titleM && onMac(titleM.x >= LIGHTS_CLEARANCE - 1, near(titleM.x, headerM.x + 14, 1)), `${show(headerM)} | ${show(titleM)}`)
     const gripM = await rectOf(chrome, '.side-panel-resize')
     check('mirror + panels: the resize handle is on the panel\'s right edge', !!gripM && near(gripM.x, PAGE_MARGIN + 400, 9), show(gripM))
     if (gripM) {

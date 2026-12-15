@@ -25,8 +25,8 @@ describe('the contours of the controls', () => {
     expect(using).toEqual(['.dv-card', '.dv-guide'])
   })
 
-  it('beat the template, which still draws its fields and buttons with line-strong: the panel overrides it for its own controls', () => {
-    expect(primitives).toMatch(/\.tk-field \{[^}]*--line-strong/)
+  it('beat the template, whose field has the contour of a control (--ligne-forte) and whose buttons still use line-strong: the panel overrides both for its own controls, on the gradient of the space', () => {
+    expect(primitives).toMatch(/\.tk-field \{[^}]*--ligne-forte/)
     expect(code.indexOf('.dv .tk-field')).toBeGreaterThan(-1)
   })
 
@@ -84,6 +84,22 @@ describe('a short window and the forced colours', () => {
 
   it('tells the pressed chip from the others when the colours are forced', () => {
     expect(code).toMatch(/@media \(forced-colors: active\)\s*\{[^}]*aria-pressed='true'\][^}]*Highlight/)
+  })
+})
+
+describe('the size of the panel and of its buttons', () => {
+  it('keeps the panel inside the window: the layer puts it 12vh from the top, so its height is what is left under that (8vh let the foot leave the window)', () => {
+    expect(rule('.dv')?.body).toContain('max-height: calc(100vh - 12vh - var(--sp-5))')
+    expect(rule('.dv')?.body).not.toContain('8vh')
+  })
+
+  it('gives « Essayer », « Régler » and « Compris » one width, so the same button does not change size from a row to the next', () => {
+    expect(rule('.dv-actions .tk-btn, .dv-step .tk-btn, .dv-guide-actions .tk-btn:not(.quiet)')?.body).toMatch(/min-width: 80px/)
+  })
+
+  it('centres the name of a step on its box, and the button of a step on them both', () => {
+    expect(rule('.dv-step-body label')?.body).toMatch(/min-height: 24px/)
+    expect(rule('.dv-step .tk-btn')?.body).toMatch(/margin-top: -2px/)
   })
 })
 

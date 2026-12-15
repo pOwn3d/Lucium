@@ -12,16 +12,16 @@ import type { AddressInfo } from 'node:net'
 import { BrowserWindow, Menu, webContents as allWebContents, type MenuItem, type WebContents } from 'electron'
 import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
 import { COMMANDS } from '@shared/keybindings'
-import type { Settings } from '@shared/model'
+import { SIDEBAR_WIDTH_DEFAULT, type Settings } from '@shared/model'
 import { activeTab } from '@shared/sidebar'
 import { usableSession } from '@shared/window-session'
 import { selectionOf } from '@shared/window-selection'
 import type { SmokeContext } from './smoke'
 import { CloseGuard, type CloseAsker } from './shell/close-guard'
 import { MAIN_WINDOW_ID, getWindowManager, type WindowRecord } from './shell/windows'
-import { arrowTo, noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { arrowTo, noteCheck, recorderOf, sleep, waiterOf, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
-import { anySpace } from './smoke-kit'
+import { anySpace, inSpace } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 type Rect = { x: number; y: number; width: number; height: number }
@@ -106,10 +106,10 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
   const evaluate = <T>(wc: WebContents, js: string): Promise<T> => wc.executeJavaScript(js) as Promise<T>
   const rectOf = async (wc: WebContents, selector: string): Promise<Rect | null> =>
     evaluate<Rect | null>(wc, `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
-  const mouse = (wc: WebContents, type: 'mouseMove' | 'mouseDown' | 'mouseUp', x: number, y: number, button: 'left' | 'middle', modifiers: Array<'shift' | 'meta'>) =>
+  const mouse = (wc: WebContents, type: 'mouseMove' | 'mouseDown' | 'mouseUp', x: number, y: number, button: 'left' | 'middle', modifiers: Array<'shift' | 'meta' | 'control'>) =>
     wc.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button, clickCount: 1, modifiers } as Electron.MouseInputEvent)
   /** A real click: the pointer moves, goes down and up. */
-  const clickOn = async (wc: WebContents, selector: string, options: { button?: 'left' | 'middle'; modifiers?: Array<'shift' | 'meta'> } = {}): Promise<boolean> => {
+  const clickOn = async (wc: WebContents, selector: string, options: { button?: 'left' | 'middle'; modifiers?: Array<'shift' | 'meta' | 'control'> } = {}): Promise<boolean> => {
     const rect = await rectOf(wc, selector)
     if (!rect) return false
     const [x, y] = [rect.x + rect.width / 2, rect.y + rect.height / 2]
@@ -189,9 +189,9 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       await waitFor(() => menuItem('Couper le son de l’onglet')?.enabled === true)
       check('shortcuts: …and turns on for a tab that plays', playing && menuItem('Couper le son de l’onglet')?.enabled === true, JSON.stringify(browser.snapshot().runtime.tabs[tone.id]))
       menuItem('Couper le son de l’onglet')!.click()
-      check('shortcuts: choosing it mutes the tab, and the entry then offers to give the sound back', (await waitFor(() => browser.snapshot().runtime.tabs[tone.id]?.muted === true)) && (await waitFor(() => menuItem('Rétablir le son de l’onglet') !== undefined)))
+      check('shortcuts: choosing it mutes the tab, and the entry then offers to give the sound back', (await waitFor(() => browser.snapshot().runtime.tabs[tone.id]?.muted === true)) && (await waitFor(() => menuItem('Réactiver le son de l’onglet') !== undefined)))
       await evaluate(tone.wc, 'window.stopTone(); 0').catch((error: unknown) => console.log(`[usage] the tone could not be stopped (the page is gone?): ${String(error).slice(0, 80)}`))
-      menuItem('Rétablir le son de l’onglet')!.click()
+      menuItem('Réactiver le son de l’onglet')!.click()
       check('shortcuts: …which does so', (await waitFor(() => browser.snapshot().runtime.tabs[tone.id]?.muted === false)) && (await waitFor(() => menuItem('Couper le son de l’onglet') !== undefined)))
       browser.dispatch({ type: 'tab/close', id: tone.id })
       patch({ autoplayPolicy: original.autoplayPolicy, siteAutoplay: original.siteAutoplay })
@@ -262,7 +262,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       }
 
       let since = ids()
-      await clickOn(page.wc, '#plain', { modifiers: ['meta'] })
+      await clickOn(page.wc, '#plain', { modifiers: [primaryModifier()] })
       await settle(since)
       check('links: ⌘-click on a link opens its tab in the background (Arc’s default), the page stays on screen', newTabs(since).length === 1 && selected() === page.id, `${newTabs(since).length} new, selected ${selected() === page.id ? 'the page' : 'another'}`)
 
@@ -281,7 +281,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
 
       patch({ modifiedClickBackground: false })
       since = ids()
-      await clickOn(page.wc, '#plain', { modifiers: ['meta'] })
+      await clickOn(page.wc, '#plain', { modifiers: [primaryModifier()] })
       await settle(since)
       check('links: with the setting off, a ⌘-click brings the new tab to the front', newTabs(since).length === 1 && selected() === newTabs(since)[0]?.id)
       browser.dispatch({ type: 'tab/select', id: page.id })
@@ -299,7 +299,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       await settle(since)
       check('links: with its own setting on, a target="_blank" link opens behind', newTabs(since).length === 1 && selected() === page.id, `${newTabs(since).length} new`)
       since = ids()
-      await clickOn(page.wc, '#plain', { modifiers: ['meta'] })
+      await clickOn(page.wc, '#plain', { modifiers: [primaryModifier()] })
       await settle(since)
       check('links: …and the other setting still governs the ⌘-click', newTabs(since).length === 1 && selected() === page.id)
 
@@ -360,20 +360,20 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       // Off by default: the Window menu is the system's own, File's entry is hidden and greyed out, nobody is told a name.
       patch({ nameWindows: false })
       check('names: by default the Window menu is the system’s own, with no entry to name a window', await waitFor(() => !windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().length > 0), windowMenuLabels().join(' | '))
-      check('names: …File’s entry (which hosts the command’s shortcut) is hidden and greyed out, and no window is told any name', menuItem('Nommer la fenêtre…')?.visible === false && menuItem('Nommer la fenêtre…')?.enabled === false && browser.snapshot().windows === undefined)
+      check('names: …the entry (which hosts the command’s shortcut) is hidden and greyed out, and no window is told any name', menuItem('Nommer la fenêtre…')?.visible === false && menuItem('Nommer la fenêtre…')?.enabled === false && browser.snapshot().windows === undefined)
       patch({ nameWindows: true })
       const second = manager.openWindow({ commandBar: false })
       extraWindows.push(second)
       await waitFor(() => !second.win.webContents.isLoading())
       await waitFor(async () => (await evaluate<string>(second.win.webContents, 'typeof window.lucium')) === 'object')
       check('names: a window has no name until it is given one, and its title is the application’s', second.name === undefined && manager.entries().every((e) => e.name === undefined || e.id === MAIN_WINDOW_ID))
-      check('names: with windows nameable the Window menu offers "Nommer la fenêtre…" and lists the windows, and File’s entry is shown', (await waitFor(() => windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().includes('Fenêtre 2'))) && menuItem('Nommer la fenêtre…')?.visible === true, windowMenuLabels().join(' | '))
+      check('names: with windows nameable the Window menu offers "Nommer la fenêtre…" and lists the windows, and the entry is shown', (await waitFor(() => windowMenuLabels().includes('Nommer la fenêtre…') && windowMenuLabels().includes(inSpace(second, 'Fenêtre 2')))) && menuItem('Nommer la fenêtre…')?.visible === true, windowMenuLabels().join(' | '))
 
       // The name comes from the interface of the window itself, through the preload.
       await evaluate(second.win.webContents, `window.lucium.setWindowName('  Travail  ')`)
       check('names: the interface of a window can name it (spaces trimmed)', await waitFor(() => second.name === 'Travail'), String(second.name))
-      check('names: the title of the window becomes the name (the system’s list of windows shows it)', await waitFor(() => second.win.getTitle() === 'Travail'), second.win.getTitle())
-      check('names: the Window menu lists it by its name', await waitFor(() => windowMenuLabels().includes('Travail')), windowMenuLabels().join(' | '))
+      check('names: the title of the window becomes the name (the system’s list of windows shows it)', await waitFor(() => second.win.getTitle() === inSpace(second, 'Travail')), second.win.getTitle())
+      check('names: the Window menu lists it by its name', await waitFor(() => windowMenuLabels().includes(inSpace(second, 'Travail'))), windowMenuLabels().join(' | '))
       check('names: and the other windows are told, for their command bar', await waitFor(() => (browser.snapshot().windows ?? []).some((w) => w.id === second.id && w.name === 'Travail')), JSON.stringify(browser.snapshot().windows))
       check('names: the window itself is told its own name, and not offered itself', (await waitFor(() => second.browser.snapshot().windowName === 'Travail')) && !(second.browser.snapshot().windows ?? []).some((w) => w.id === second.id))
 
@@ -455,16 +455,16 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       const saved = reread.windows.find((w) => w.name === 'Travail')
       const reopened = manager.openWindow({ commandBar: false, restore: { bounds: saved?.bounds ?? { x: 50, y: 50, width: 900, height: 600 }, selection: selectionOf(state()), name: saved?.name } })
       extraWindows.push(reopened)
-      check('names: after a restart the window comes back with its name, and its title', reopened.name === 'Travail' && (await waitFor(() => reopened.win.getTitle() === 'Travail', 10_000)), `${reopened.name} / ${reopened.win.getTitle()}`)
+      check('names: after a restart the window comes back with its name, and its title', reopened.name === 'Travail' && (await waitFor(() => reopened.win.getTitle() === inSpace(reopened, 'Travail'), 10_000)), `${reopened.name} / ${reopened.win.getTitle()}`)
       const legacy = usableSession({ main: { x: 0, y: 0, width: 900, height: 600 }, windows: [{ bounds: { x: 10, y: 10, width: 900, height: 600 }, spaceId: state().activeSpaceId, tabs: {}, sidebarVisible: true }] }, [{ x: 0, y: 0, width: 4000, height: 3000 }], state())
       check('names: a file written before names existed gives windows with none', legacy.mainName === undefined && legacy.windows.length === 1 && legacy.windows[0]!.name === undefined)
       manager.setName(MAIN_WINDOW_ID, '')
 
       // Off: no entry, no name shown, nothing accepted.
       patch({ nameWindows: false })
-      check('names: with the setting off the Window menu is the system’s own again', await waitFor(() => !windowMenuLabels().includes('Nommer la fenêtre…') && !windowMenuLabels().includes('Travail')), windowMenuLabels().join(' | '))
+      check('names: with the setting off the Window menu is the system’s own again', await waitFor(() => !windowMenuLabels().includes('Nommer la fenêtre…') && !windowMenuLabels().some((label) => label.endsWith('Travail'))), windowMenuLabels().join(' | '))
       check('names: …the windows are not told any name', await waitFor(() => browser.snapshot().windows === undefined && reopened.browser.snapshot().windowName === undefined))
-      check('names: …the title is the usual one again', await waitFor(() => reopened.win.getTitle() === 'Lucium'), reopened.win.getTitle())
+      check('names: …the title is the usual one again', await waitFor(() => reopened.win.getTitle() === inSpace(reopened, 'Lucium')), reopened.win.getTitle())
       warnings.length = 0
       await evaluate(reopened.win.webContents, `window.lucium.setWindowName('Refusé')`)
       // The witness is the line of the log: the main process writes it as it refuses the name (usage-ipc.ts).
@@ -483,7 +483,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       check('names: …not even for the name the window had', !listed.some(aboutNames), JSON.stringify(listed))
       browser.closeOverlay()
       patch({ nameWindows: true })
-      check('names: switched on again, the name that was kept is back', await waitFor(() => reopened.win.getTitle() === 'Travail'))
+      check('names: switched on again, the name that was kept is back', await waitFor(() => reopened.win.getTitle() === inSpace(reopened, 'Travail')))
       reopened.win.close()
       await waitFor(() => reopened.win.isDestroyed())
       extraWindows.splice(extraWindows.indexOf(reopened), 1)
@@ -621,7 +621,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
         const s = m.stage
         const err = v && s ? [v.x - s.x * k, v.y - s.y * k, v.width - s.width * k, v.height - (s.height - LOCAL_STRIP_HEIGHT - LOCAL_STRIP_GAP) * k].map((n) => Math.round(n * 10) / 10) : null
         check(`size: ${percent} % the page card sits where the zoomed interface draws it (to within 2 or 3 points)`, !!err && err.every((n, i) => Math.abs(n) <= (i === 1 || i === 3 ? 3 : 2)), JSON.stringify({ err, view: v, stage: s }))
-        check(`size: ${percent} % the sidebar is ${percent} % as wide, and the card starts at its edge`, !!m.sidebar && !!v && Math.abs(m.sidebar.width * k - 323 * k) <= 1 && Math.abs(v.x - Math.round(323 * k)) <= 1, JSON.stringify({ sidebar: m.sidebar, x: v?.x }))
+        check(`size: ${percent} % the sidebar is ${percent} % as wide, and the card starts at its edge`, !!m.sidebar && !!v && Math.abs(m.sidebar.width * k - SIDEBAR_WIDTH_DEFAULT * k) <= 1 && Math.abs(v.x - Math.round(SIDEBAR_WIDTH_DEFAULT * k)) <= 1, JSON.stringify({ sidebar: m.sidebar, x: v?.x }))
         const lights = browser.trafficLights().position
         check(`size: ${percent} % the traffic lights follow the header`, lights.x === Math.round(baseline.lights.x * k) && lights.y === Math.round(baseline.lights.y * k), JSON.stringify(lights))
         // The find panel: the layer is placed from the scaled constants, the panel inside it is zoomed with the surface.

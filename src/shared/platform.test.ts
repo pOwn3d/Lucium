@@ -18,6 +18,7 @@ import {
   revealLabel,
   settingsLink,
   splitPathList,
+  trashLabel,
   autoUpdateKey,
   autoUpdateOn,
   updatesByHand,
@@ -118,6 +119,17 @@ describe('words', () => {
     expect(revealLabel('linux')).not.toContain('Finder')
   })
 
+  it('calls the trash the Recycle Bin on Windows only', () => {
+    setLanguage('en')
+    try {
+      expect(trashLabel('win32')).toBe('Move to Recycle Bin')
+      for (const platform of ['darwin', 'linux'] as const) expect(trashLabel(platform)).toBe('Move to Trash')
+      expect(trashLabel()).toBe('Move to Trash')
+    } finally {
+      setLanguage('fr')
+    }
+  })
+
   it('links into the system settings on macOS only', () => {
     expect(settingsLink('disk-access')).toBe(DISK_ACCESS_SETTINGS_URL)
     expect(settingsLink('disk-access', 'win32')).toBeNull()
@@ -162,6 +174,13 @@ describe('paths and command lines', () => {
     expect(splitPathList('/a/one:/b/two::/c')).toEqual(['/a/one', '/b/two', '/c'])
     expect(splitPathList('C:\\ext\\one;D:\\ext\\two', 'win32')).toEqual(['C:\\ext\\one', 'D:\\ext\\two'])
     expect(splitPathList('C:\\ext\\one;D:\\ext\\two', 'darwin')).toEqual(['C', '\\ext\\one;D', '\\ext\\two'])
+  })
+
+  // The list of `pnpm test:engine` as the bash of Git hands it over on a Windows runner: joined with `:` after the paths were converted.
+  it('splits on Windows a list joined with colons between drive letters', () => {
+    expect(splitPathList('D:\\a\\compat\\api-probe:D:\\a\\compat\\surface-probe', 'win32')).toEqual(['D:\\a\\compat\\api-probe', 'D:\\a\\compat\\surface-probe'])
+    expect(splitPathList('D:/a/one:C:/b/two;E:\\three', 'win32')).toEqual(['D:/a/one', 'C:/b/two', 'E:\\three'])
+    expect(splitPathList('D:\\a\\file:stream', 'win32')).toEqual(['D:\\a\\file:stream'])
   })
 
   it('tells an absolute path of each system', () => {

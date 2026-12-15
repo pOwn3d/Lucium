@@ -10,17 +10,16 @@
 // With an `anchor` (the element that opened it, in window coordinates) the sheet is a bubble hung from that element (AnchoredBubble.tsx);
 // without one it is the centred sheet.
 //
-// What it does for every editor: Escape and "Annuler" leave it, Return in a field submits it, Tab stays inside it, the focus goes to the first field
+// What it does for every editor: Escape and "Annuler" leave it, Return in a field submits it, the focus goes to the first field
 // (or to `data-autofocus`) when it opens and back to what had it when it leaves. It is a form: the main button is its submit button.
 
-import { useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, type FormEvent, type ReactNode } from 'react'
 import { t } from '@shared/i18n'
-import { isLeaveKey } from '@shared/panel-keys'
 import type { BubbleAlign, BubbleSide } from '@shared/anchored-bubble'
 import type { PlusAnchor } from '@shared/plus-menu'
-import { AnchoredBubble } from './AnchoredBubble'
+import { Button } from '../ui/controls'
+import { Popover, Sheet as SharedSheet } from '../ui/surfaces'
 import { hueProps } from './hue'
-import { useFocusScope } from './useFocusScope'
 import './primitives.css'
 import './sheet.css'
 
@@ -46,7 +45,7 @@ export interface SheetProps {
   /** `null`: no "Annuler" (a sheet that only shows something, and has a main action "Fermer"). */
   cancelLabel?: string | null
   /** The main action: the submit button of the form. */
-  primary?: { label: string; disabled?: boolean; busy?: boolean; danger?: boolean }
+  primary?: { label: string; disabled?: boolean; busy?: boolean; danger?: boolean; title?: string }
   /** What the form does when it is submitted (the main button, or Return in a field). */
   onSubmit?: () => void
   /** The destructive action, on the left of the foot. */
@@ -55,59 +54,47 @@ export interface SheetProps {
 }
 
 export function Sheet({ title, context, glyph, hue, className, anchor, side, align, onCancel, onEscape, cancelLabel, primary, onSubmit, footStart, children }: SheetProps) {
-  const root = useRef<HTMLFormElement>(null)
-  const titleId = useId()
+  const formId = useId()
   const { className: hueClass, style } = hueProps(hue)
-  useFocusScope(root, { trap: true })
+  const classes = ['sh', hueClass, className].filter(Boolean).join(' ')
 
-  const submit = (event: FormEvent): void => {
-    event.preventDefault()
+  // A disabled or busy main button answers nothing: Return in a field must not get past it either.
+  const submit = (): void => {
     if (!primary?.disabled && !primary?.busy) onSubmit?.()
   }
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (!isLeaveKey(event.nativeEvent)) return
-    // The sheet owns Escape while it is open: the host must not close it a second time.
-    event.stopPropagation()
-    ;(onEscape ?? onCancel)()
-  }
-
-  const sheet = (
-    <form ref={root} className={['sh tk-panel', hueClass, className].filter(Boolean).join(' ')} style={style} role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit} onKeyDown={onKeyDown} noValidate>
-      <header className="sh-head">
-        {glyph && (
-          <span className="tk-glyph" aria-hidden="true">
-            {glyph}
-          </span>
-        )}
-        <h2 id={titleId}>{title}</h2>
-        {context && (
-          <span className="sh-ctx" title={context}>
-            {context}
-          </span>
-        )}
-      </header>
-      <div className="sh-body">{children}</div>
-      <footer className="sh-foot">
-        {footStart && <span className="sh-start">{footStart}</span>}
-        {cancelLabel !== null && (
-          <button type="button" className="tk-btn" onClick={onCancel}>
-            {cancelLabel ?? t('templates.annuler')}
-          </button>
-        )}
-        {primary && (
-          <button type="submit" className={`tk-btn primary${primary.danger ? ' danger' : ''}`} disabled={primary.disabled} aria-busy={primary.busy ? true : undefined}>
-            {primary.label}
-          </button>
-        )}
-      </footer>
-    </form>
+  const buttons = (
+    <>
+      {cancelLabel !== null && <Button onClick={onCancel}>{cancelLabel ?? t('templates.annuler')}</Button>}
+      {primary && (
+        <Button type="submit" variant={primary.danger ? 'danger' : 'primary'} disabled={primary.disabled} busy={primary.busy} title={primary.title}>
+          {primary.label}
+        </Button>
+      )}
+    </>
   )
-  return anchor ? (
-    <AnchoredBubble anchor={anchor} side={side} align={align}>
-      {sheet}
-    </AnchoredBubble>
-  ) : (
-    sheet
+
+  if (!anchor) {
+    return (
+      <SharedSheet width={SHEET_WIDTH} icon="info" glyph={glyph} className={classes} style={style} title={title} count={context} footStart={footStart} actions={buttons} onCancel={onCancel} onEscape={onEscape} onSubmit={submit}>
+        <div className="sh-body">{children}</div>
+      </SharedSheet>
+    )
+  }
+  // Hung from the element that opened it: not a centred modal, so it is the shared Popover; the form (and its foot) lives in the popover body.
+  const onFormSubmit = (event: FormEvent): void => {
+    event.preventDefault()
+    submit()
+  }
+  return (
+    <Popover anchor={anchor} side={side} align={align} glyph={glyph} icon="info" className={classes} style={style} title={title} link={context ? <span className="sh-ctx" title={context}>{context}</span> : undefined} onClose={onEscape ?? onCancel}>
+      <form id={formId} className="sh-form" onSubmit={onFormSubmit} noValidate>
+        <div className="sh-body">{children}</div>
+        <footer className="sh-foot">
+          {footStart && <span className="sh-start">{footStart}</span>}
+          {buttons}
+        </footer>
+      </form>
+    </Popover>
   )
 }
 

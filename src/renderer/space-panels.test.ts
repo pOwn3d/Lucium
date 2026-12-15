@@ -24,6 +24,7 @@ import { SpaceCustomize, sectionToggle, type Section } from './SpaceCustomize'
 import { SpaceMark } from './SpaceMark'
 import { ThemeEditor } from './ThemeEditor'
 import { frenchSpaces } from '@shared/french-typography'
+import { dropDown } from './render.test-support'
 
 let n = 0
 const ctx = { now: 1, newId: () => `id${++n}` }
@@ -81,7 +82,7 @@ describe('"Nouvel espace"', () => {
 
   it('has "Créer l’espace" off with no name, and says why in the foot', () => {
     const markup = sheet()
-    expect(markup).toMatch(/<button type="submit" class="tk-btn primary"[^>]*disabled=""[^>]*>Créer l’espace<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true"[^>]*>Créer l’espace<\/button>/)
     expect(markup).toContain('Donnez un nom pour créer')
     expect(markup).not.toContain('⌘↩</kbd> créer')
   })
@@ -152,7 +153,7 @@ describe('"Personnaliser l’espace"', () => {
   it('does not offer "Rétablir" before anything has changed, and has one "Terminé", the one primary button', () => {
     const markup = panel(f.work)
     expect(markup).not.toContain('Rétablir')
-    expect((markup.match(/class="tk-btn primary"/g) ?? []).length).toBe(1)
+    expect((markup.match(/class="lu lu-btn primary/g) ?? []).length).toBe(1)
     expect(markup).toContain('>Terminé</button>')
   })
 
@@ -161,7 +162,7 @@ describe('"Personnaliser l’espace"', () => {
     const later = run(f.state, { type: 'space/update', id: f.work, patch: { name: 'Pro', theme: { appearance: 'dark' } } })
     const markup = render(later, createElement(SpaceCustomize, { spaceId: f.work, openedAs: opened }))
     expect(markup).toContain('>Rétablir</button>')
-    expect((markup.match(/class="tk-btn primary"/g) ?? []).length).toBe(1)
+    expect((markup.match(/class="lu lu-btn primary/g) ?? []).length).toBe(1)
     // …and says so again in English.
     setLanguage('en')
     expect(render(later, createElement(SpaceCustomize, { spaceId: f.work, openedAs: opened }))).toContain('>Revert</button>')
@@ -269,17 +270,23 @@ describe('the theme panel', () => {
     expect(markup).toContain('Arrière-plan média')
   })
 
-  it('keeps the advanced controls: the pad, the harmony, the codes', () => {
+  it('keeps the advanced controls: the pad, the codes, and none of the gradient (§ 18.3: the window is one flat colour)', () => {
     const markup = panel()
     expect(markup).toContain('Contrôles de couleur avancés')
-    for (const text of ['Pavé de couleurs', 'Harmonie', 'Code couleur', 'Code du thème', 'Translucidité', 'Couleurs vives', 'Direction du dégradé']) expect(markup, text).toContain(text)
+    for (const text of ['Pavé de couleurs', 'Code couleur', 'Code du thème', 'Translucidité', 'Couleurs vives']) expect(markup, text).toContain(text)
+    for (const text of ['Harmonie', 'Direction du dégradé']) expect(markup, text).not.toContain(text)
   })
 
-  it('offers the colour to start from by name, the hue, the strength and the texture', () => {
+  it('offers the colour to start from by name, the hue and the texture', () => {
     const markup = panel()
     for (const color of NAMED_COLORS) expect(markup).toContain(`aria-label="${color.name()}"`)
-    for (const text of ['Teinte', 'Intensité', 'Texture', 'Couleur de départ']) expect(markup, text).toContain(text)
-    for (const label of ['Aucune', 'Grain', 'Fine', 'Grossière']) expect(markup, label).toContain(`>${label}</option>`)
+    for (const text of ['Teinte', 'Texture', 'Couleur de départ']) expect(markup, text).toContain(text)
+    // The strength of a gradient left with the gradient (§ 18.3).
+    expect(markup).not.toContain('Intensité')
+    // The texture is the drop-down of ui/Select.tsx: its four rows are in the markup (the list is hidden while closed), the theme's own one chosen.
+    const texture = dropDown(markup, 'Texture')
+    expect(texture?.options.map((option) => option.label)).toEqual(['Aucune', 'Grain', 'Fine', 'Grossière'])
+    expect(texture?.options.filter((option) => option.selected)).toHaveLength(1)
   })
 
   it('has one primary button, "Terminé", and says what Escape does', () => {

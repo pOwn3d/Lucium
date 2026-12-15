@@ -28,6 +28,8 @@ async function shown(node: ReturnType<typeof createElement>, bridge: Record<stri
   return mounted.container
 }
 const action = (container: HTMLElement, name: string): HTMLButtonElement | null => container.querySelector<HTMLButtonElement>(`[data-action="${name}"]`)
+/** Chooses the row of a site, as a click or the keyboard's focus does: only the chosen row shows its actions (design handoff § 4.12). */
+const choose = (container: HTMLElement): Promise<void> => click(container.querySelector<HTMLElement>('.cookies-site .lu-row-main')!)
 
 beforeEach(() => setLanguage('fr'))
 afterEach(() => {
@@ -50,11 +52,14 @@ describe('« Supprimer » of the cookies of a site', () => {
   it('removes nothing at the first click: it asks, and « Annuler » is where the click was', async () => {
     const removed: string[] = []
     const container = await sheet(removed)
+    await choose(container)
+    expect(action(container, 'remove')?.getAttribute('aria-label')).toBe('Supprimer les cookies du site exemple.fr')
+    expect(container.querySelector('.cookies-actions input[type="checkbox"]')?.getAttribute('aria-label')).toBe('Garder toujours exemple.fr')
     await click(action(container, 'remove')!)
     expect(removed).toEqual([])
     expect(action(container, 'remove')).toBeNull()
     expect(action(container, 'remove-confirm')?.getAttribute('aria-label')).toBe('Confirmer la suppression des cookies du site exemple.fr')
-    const line = [...container.querySelectorAll('.cookies-line > button')]
+    const line = [...container.querySelectorAll('.cookies-actions > button')]
     expect(line.at(-1)).toBe(action(container, 'remove-cancel'))
     await click(action(container, 'remove-cancel')!)
     expect(removed).toEqual([])
@@ -64,6 +69,7 @@ describe('« Supprimer » of the cookies of a site', () => {
   it('removes the cookies of the site at the second click', async () => {
     const removed: string[] = []
     const container = await sheet(removed)
+    await choose(container)
     await click(action(container, 'remove')!)
     await click(action(container, 'remove-confirm')!)
     expect(removed).toEqual(['exemple.fr'])

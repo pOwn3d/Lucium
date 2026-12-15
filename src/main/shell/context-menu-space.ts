@@ -2,8 +2,8 @@
 // customizing the space, its theme, organizing it, its lock, and deleting it.
 
 import { dialog, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import type { MenuTarget, SpaceEditorFocus } from '@shared/ipc'
-import type { SidebarState } from '@shared/model'
+import type { MenuTarget } from '@shared/ipc'
+import { isSpaceHeaderShown, type SidebarState } from '@shared/model'
 import { asideRefusal } from '@shared/sessions'
 import { parseThemeCode, type ThemeFileRequest } from '@shared/theme-code'
 import { sidebarPlacement } from '@shared/window-sidebar'
@@ -20,7 +20,7 @@ import { shareEnvironment } from './share-environment'
 import { getLockService } from '../lock-service'
 import { currentPlatform } from '../platform'
 import { webPanelMenuItems } from './web-panel-menu'
-import { block, entry, template, type Block, type Item, type MenuContext } from './context-menu-kit'
+import { block, entry, template, withMore, type Block, type Item, type MenuContext } from './context-menu-kit'
 
 /**
  * The space's own lock (the settings of « Verrouillage »): lock it, or take its lock away (only while it is unlocked). Without a phrase yet the
@@ -38,23 +38,28 @@ function spaceLockItems(spaceId: string, state: SidebarState, browser: Browser):
 }
 
 /**
- * « Barre de cette fenêtre », first in the menu of a right click on the sidebar itself (or its docked column): dock it to a column of icons or give the full
+ * « Barre de cette fenêtre ›», in the menu of a right click on the sidebar itself (or its docked column; MENUS.md § 1.8): dock it to a column of icons or give the full
  * one back (⌃⌘S), its side, ticked as it is on screen, and « Comme les nouvelles fenêtres », ticked while the window follows the setting. Only this window
  * changes; Réglages › Apparence keeps the side of the new windows.
  */
 export function windowSidebarBlock(browser: Browser, state: SidebarState): Block {
   const placement = sidebarPlacement(state.settings, browser.windowSidebar())
   const accelerator = currentPlatform().accelerator('dockSidebar', state.settings.keyBindings)
-  return block(t('ctx.bloc-barre-de-cette-fenetre'), [
+  return block('', [
     entry('panel', {
-      label: placement.docked ? t('ctx.deplier-la-barre') : t('ctx.replier-la-barre-icones-seules'),
-      // The key acts on the window the menu is in: it is shown as the menu bar's, never registered twice.
-      ...(accelerator ? { accelerator, registerAccelerator: false } : {}),
-      click: () => browser.changeWindowSidebar({ op: 'dock', docked: !placement.docked })
-    }),
-    { label: t('ctx.barre-a-gauche'), type: 'checkbox', checked: !placement.right, click: () => browser.changeWindowSidebar({ op: 'side', side: 'left' }) },
-    { label: t('ctx.barre-a-droite'), type: 'checkbox', checked: placement.right, click: () => browser.changeWindowSidebar({ op: 'side', side: 'right' }) },
-    { label: t('ctx.comme-les-nouvelles-fenetres'), type: 'checkbox', checked: placement.own === null, click: () => browser.changeWindowSidebar({ op: 'side', side: null }) }
+      label: t('ctx.bloc-barre-de-cette-fenetre'),
+      submenu: [
+        {
+          label: placement.docked ? t('ctx.deplier-la-barre') : t('ctx.replier-la-barre-icones-seules'),
+          // The key acts on the window the menu is in: it is shown as the menu bar's, never registered twice.
+          ...(accelerator ? { accelerator, registerAccelerator: false } : {}),
+          click: () => browser.changeWindowSidebar({ op: 'dock', docked: !placement.docked })
+        },
+        { label: t('ctx.barre-a-gauche'), type: 'checkbox', checked: !placement.right, click: () => browser.changeWindowSidebar({ op: 'side', side: 'left' }) },
+        { label: t('ctx.barre-a-droite'), type: 'checkbox', checked: placement.right, click: () => browser.changeWindowSidebar({ op: 'side', side: 'right' }) },
+        { label: t('ctx.comme-les-nouvelles-fenetres'), type: 'checkbox', checked: placement.own === null, click: () => browser.changeWindowSidebar({ op: 'side', side: null }) }
+      ]
+    })
   ])
 }
 
@@ -74,8 +79,6 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
   const act = (action: Parameters<Browser['dispatch']>[0]) => () => browser.dispatch(action)
   const space = state.spaces.find((s) => s.id === target.id)
   if (!space) return []
-  const profiles = [...new Set(['default', ...state.spaces.map((sp) => sp.profileId)])]
-  const edit = (focus: SpaceEditorFocus) => () => browser.openOverlay({ panel: 'space', spaceId: space.id, focus })
   const themes = themeEnvironment(browser, store)
   const reportTheme = (error: unknown) => console.error('[menu] theme action failed:', error)
   // A shortcut acts on the space on screen: it is shown only on the entries of that space (see the tab menu).
@@ -88,103 +91,99 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
     const accelerator = onScreen || always ? currentPlatform().accelerator(id, state.settings.keyBindings) : undefined
     return accelerator ? { accelerator, registerAccelerator: false } : {}
   }
-  return template(
-    [
-      // A right click on the sidebar itself, not on the icon of a space: the sidebar of this window comes first.
-      ...(target.sidebar === true ? [windowSidebarBlock(browser, state)] : []),
-      block(t('ctx.bloc-personnaliser'), [
-        // One panel for the icon, the name, the colour and the profile: it replaces "Changer l’icône de l’espace…" and "Modifier la
-        // couleur du thème…". The editor is tied to the visible space, so its live preview is the sidebar the user is looking at.
-        entry('palette', {
-          label: t('ctx.personnaliser-l-espace'),
-          enabled: free,
-          ...whyLocked,
-          click: () => {
-            browser.dispatch({ type: 'space/select', id: space.id })
-            browser.openOverlay({ panel: 'space', spaceId: space.id })
-          }
-        }),
-        entry('rename', { label: t('ctx.renommer-l-espace'), enabled: free, ...whyLocked, ...key('renameSpace'), click: edit('name') }),
-        entry('profile', {
-          label: t('ctx.definir-le-profil'),
-          enabled: free,
-          ...whyLocked,
-          submenu: [
-            ...profiles.map((id): Item => ({
-              label: state.settings.profileNames[id] ?? (id === 'default' ? t('menu.profil-par-defaut') : id),
-              type: 'radio',
-              checked: id === space.profileId,
-              click: () => browser.dispatch({ type: 'space/update', id: space.id, patch: { profileId: id } })
-            })),
-            { type: 'separator' },
-            { label: t('ctx.nouveau-profil'), click: edit('profile') }
+  const header = isSpaceHeaderShown(space)
+  // The menu of MENUS.md § 1.8: customizing the space and its theme, what it holds, this window's bar, then emptying Today, with « Plus » at the end.
+  const first: Block[] = [
+    block(t('ctx.bloc-personnaliser'), [
+      // One panel for the icon, the name, the colour and the profile: it replaces "Changer l’icône de l’espace…", "Modifier la couleur du thème…" and
+      // "Définir le profil". The editor is tied to the visible space, so its live preview is the sidebar the user is looking at.
+      entry('palette', {
+        label: t('ctx.personnaliser-l-espace'),
+        enabled: free,
+        ...whyLocked,
+        click: () => {
+          browser.dispatch({ type: 'space/select', id: space.id })
+          browser.openOverlay({ panel: 'space', spaceId: space.id })
+        }
+      }),
+      entry('sparkle', {
+        label: t('menu.modifier-le-theme'),
+        enabled: free,
+        ...whyLocked,
+        click: () => {
+          browser.dispatch({ type: 'space/select', id: space.id })
+          browser.openOverlay({ panel: 'theme', spaceId: space.id })
+        }
+      })
+    ]),
+    block(t('ctx.bloc-organiser'), [
+      entry('folder', { label: t('menu.nouveau-dossier-2'), enabled: free, ...whyLocked, click: act({ type: 'folder/create', name: t('menu.nouveau-dossier-2'), spaceId: space.id }) }),
+      entry('space', { label: t('menu.nouvel-espace'), click: () => browser.openOverlay({ panel: 'spacecreate' }) }),
+      entry('grid', { label: t('menu.gerer-les-espaces'), ...key('manageSpaces', true), click: () => browser.openOverlay({ panel: 'spaces' }) })
+    ]),
+    // A right click on the sidebar itself, not on the icon of a space: the bar of this window.
+    ...(target.sidebar === true ? [windowSidebarBlock(browser, state)] : []),
+    block(t('ctx.bloc-archiver-et-fermer'), [entry('broom', { label: t('cmd.vider-les-onglets-du-jour'), ...key('clearToday'), click: act({ type: 'today/clear', spaceId: space.id }) }, true)], true)
+  ]
+  const more: Block[] = [
+    block('', [
+      // The theme travels as a short text (a code, or just a colour) that can be copied from a space and pasted into another.
+      entry('copy', { label: t('ctx.copier-le-theme'), click: () => void copySpaceTheme(themes, space.id).catch(reportTheme) }),
+      entry('import', {
+        label: t('ctx.coller-le-theme'),
+        enabled: free && parseThemeCode(context.clipboardText).ok,
+        ...whyLocked,
+        click: () =>
+          void pasteTheme(themes, space.id)
+            .then((reply) => reply.ok || browser.showToast(reply.message))
+            .catch(reportTheme)
+      }),
+      entry('sparkle', { label: t('ctx.appliquer-ce-theme-a-tous-les-espaces'), enabled: state.spaces.length > 1, click: () => void applyThemeToAll(themes, space.id).catch(reportTheme) }),
+      // The theme as a file to send, and a file to take: the dialogs and the sheet that shows the theme before it is applied are the share module's.
+      ...(state.settings.boostSharing
+        ? [
+            entry('export', { label: t('ctx.exporter-le-theme-dans-un-fichier'), click: () => void shareThemeFile(browser, store, win, { kind: 'export-file', spaceId: space.id }) }),
+            entry('import', { label: t('cmd.importer-un-theme-depuis-un-fichier'), enabled: free, ...whyLocked, click: () => void shareThemeFile(browser, store, win, { kind: 'import-file', spaceId: space.id }) })
           ]
-        })
-      ]),
-      block(t('ctx.bloc-theme'), [
-        // The theme travels as a short text (a code, or just a colour) that can be copied from a space and pasted into another.
-        entry('copy', { label: t('ctx.copier-le-theme'), click: () => void copySpaceTheme(themes, space.id).catch(reportTheme) }),
-        entry('import', {
-          label: t('ctx.coller-le-theme'),
-          enabled: free && parseThemeCode(context.clipboardText).ok,
-          ...whyLocked,
-          click: () =>
-            void pasteTheme(themes, space.id)
-              .then((reply) => reply.ok || browser.showToast(reply.message))
-              .catch(reportTheme)
-        }),
-        entry('sparkle', { label: t('ctx.appliquer-ce-theme-a-tous-les-espaces'), enabled: state.spaces.length > 1, click: () => void applyThemeToAll(themes, space.id).catch(reportTheme) }),
-        // The theme as a file to send, and a file to take: the dialogs and the sheet that shows the theme before it is applied are the share module's.
-        ...(state.settings.boostSharing
-          ? [
-              entry('export', { label: t('ctx.exporter-le-theme-dans-un-fichier'), click: () => void shareThemeFile(browser, store, win, { kind: 'export-file', spaceId: space.id }) }),
-              entry('import', { label: t('cmd.importer-un-theme-depuis-un-fichier'), enabled: free, ...whyLocked, click: () => void shareThemeFile(browser, store, win, { kind: 'import-file', spaceId: space.id }) })
-            ]
-          : [])
-      ]),
-      block(t('ctx.bloc-organiser'), [
-        entry('folder', { label: t('menu.nouveau-dossier-2'), enabled: free, ...whyLocked, click: act({ type: 'folder/create', name: t('menu.nouveau-dossier-2'), spaceId: space.id }) }),
-        entry('header', { label: space.hideHeader ? t('ctx.afficher-l-en-tete-de-l-espace') : t('ctx.masquer-l-en-tete-de-l-espace'), enabled: free, ...whyLocked, click: act({ type: 'space/header', id: space.id, visible: space.hideHeader === true }) }),
-        { label: t('ctx.apercu-dans-la-carte-de-survol'), type: 'checkbox', checked: state.settings.hoverCards, click: act({ type: 'settings/update', patch: { hoverCards: !state.settings.hoverCards } }) },
-        // Sites kept beside the page (only while the function is on).
-        ...webPanelMenuItems(browser, state, space).map((item) => entry('panel', item)),
-        // Closes the pages and keeps the space (theme, settings, tabs) as a session, to open again later: the reversible way to get a space out of the way.
-        entry('aside', { label: t('menu.mettre-l-espace-de-cote'), enabled: asideRefusal(withEveryWindowsTabs(store), space.id) === null, ...key('asideSpace'), click: () => asideSpace(browser, store, win, space.id) }),
-        // The space with its tabs, folders and archive in a file for another Mac (no cookies, no passwords); a locked space does not leave.
-        entry('export', { label: t('space-transfer.exporter-cet-espace'), enabled: free && !browser.isPrivate(), ...whyLocked, click: () => void exportSpace(browser, store, win, space.id) }),
-        entry('import', { label: t('space-transfer.importer-un-espace'), enabled: !browser.isPrivate(), click: () => void importSpace(browser, store, win) }),
-        ...spaceLockItems(space.id, state, browser).map((item) => entry('lock', item)),
-        entry('grid', { label: t('menu.gerer-les-espaces'), ...key('manageSpaces', true), click: () => browser.openOverlay({ panel: 'spaces' }) })
-      ]),
-      block(
-        t('ctx.bloc-supprimer'),
-        [
-          entry('broom', { label: t('cmd.vider-les-onglets-du-jour'), ...key('clearToday'), click: act({ type: 'today/clear', spaceId: space.id }) }, true),
-          entry(
-            'trash',
-            {
-              label: t('ctx.supprimer-l-espace'),
-              enabled: state.spaces.length > 1,
-              click: () => {
-                // The tabs the other windows have in the space are closed too (windows with tabs of their own): the question counts them all.
-                const tabCount = withEveryWindowsTabs(store).tabs.filter((t) => t.spaceId === space.id).length
-                const answer = dialog.showMessageBoxSync(win, {
-                  type: 'warning',
-                  buttons: [t('translate.remove'), t('confirm-box.annuler')],
-                  defaultId: 1,
-                  cancelId: 1,
-                  message: t('ctx.supprimer-l-espace-name', { name: space.name }),
-                  detail: tp('ctx.onglets-seront-fermes', tabCount)
-                })
-                if (answer === 0) browser.dispatch({ type: 'space/delete', id: space.id })
-              }
-            },
-            true
-          )
-        ],
+        : [])
+    ]),
+    block('', [
+      // Sites kept beside the page (only while the function is on).
+      ...webPanelMenuItems(browser, state, space).map((item) => entry('panel', item)),
+      entry('header', { label: header ? t('ctx.masquer-l-en-tete-de-l-espace') : t('ctx.afficher-l-en-tete-de-l-espace'), enabled: free, ...whyLocked, click: act({ type: 'space/header', id: space.id, visible: !header }) }),
+      { label: t('ctx.apercu-dans-la-carte-de-survol'), type: 'checkbox', checked: state.settings.hoverCards, click: act({ type: 'settings/update', patch: { hoverCards: !state.settings.hoverCards } }) }
+    ]),
+    block('', [
+      // Closes the pages and keeps the space (theme, settings, tabs) as a session, to open again later: the reversible way to get a space out of the way.
+      entry('aside', { label: t('menu.mettre-l-espace-de-cote'), enabled: asideRefusal(withEveryWindowsTabs(store), space.id) === null, ...key('asideSpace'), click: () => asideSpace(browser, store, win, space.id) }),
+      // The space with its tabs, folders and archive in a file for another Mac (no cookies, no passwords); a locked space does not leave.
+      entry('export', { label: t('space-transfer.exporter-cet-espace'), enabled: free && !browser.isPrivate(), ...whyLocked, click: () => void exportSpace(browser, store, win, space.id) }),
+      entry('import', { label: t('space-transfer.importer-un-espace'), enabled: !browser.isPrivate(), click: () => void importSpace(browser, store, win) }),
+      ...spaceLockItems(space.id, state, browser).map((item) => entry('lock', item))
+    ]),
+    block('', [
+      entry(
+        'trash',
+        {
+          label: t('ctx.supprimer-l-espace'),
+          enabled: state.spaces.length > 1,
+          click: () => {
+            // The tabs the other windows have in the space are closed too (windows with tabs of their own): the question counts them all.
+            const tabCount = withEveryWindowsTabs(store).tabs.filter((t) => t.spaceId === space.id).length
+            const answer = dialog.showMessageBoxSync(win, {
+              type: 'warning',
+              buttons: [t('translate.remove'), t('confirm-box.annuler')],
+              defaultId: 1,
+              cancelId: 1,
+              message: t('ctx.supprimer-l-espace-name', { name: space.name }),
+              detail: tp('ctx.onglets-seront-fermes', tabCount)
+            })
+            if (answer === 0) browser.dispatch({ type: 'space/delete', id: space.id })
+          }
+        },
         true
       )
-    ],
-    context
-  )
+    ])
+  ]
+  return template(withMore(first, more), context)
 }

@@ -76,8 +76,8 @@ export const SETTINGS_KEYS = {
   // Accessibilité · Interface · Taille des fenêtres et des panneaux · Barre latérale · Fenêtre · Sites web
   appearance: [
     'uiScale', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
-    'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar', 'readableToolbarButton',
-    'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
+    'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar',
+    'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
     'websiteAppearance', 'readableMode', 'siteReadableMode', 'allowThemeToSites'
   ],
@@ -93,7 +93,7 @@ export const SETTINGS_KEYS = {
   // · Mini-fenêtre et Coup d’œil · Ouverture des liens
   navigation: [
     'searchUrlTemplate', 'privateSearchUrlTemplate', 'searchSuggestions', 'suggestHistory', 'suggestTabs', 'goToOpenTab', 'suggestArchive', 'suggestReadLater',
-    'commandBarSize', 'commandBarShape', 'searchBangs', 'commandBarCalc', 'searchDiscovery', 'siteSearches', 'omniboxKeywords',
+    'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'searchBangs', 'commandBarCalc', 'searchDiscovery', 'siteSearches', 'omniboxKeywords',
     'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier', 'littleDownloadBubble',
     'peekWithShift', 'peekOnExternalLinks', 'modifiedClickBackground', 'blankLinkBackground', 'linkRoutes'
   ],
@@ -103,7 +103,7 @@ export const SETTINGS_KEYS = {
     'blockAds', 'blockCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
     'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions',
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
-    'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintExceptions',
+    'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions',
     'historyOff', 'historyKeepDays', 'pageContentIndex', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
     'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
     'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
@@ -212,7 +212,6 @@ export const FEATURE_ONLY_SWITCHES = {
   'compact-mode': 'appearance',
   'media-player': 'appearance',
   'favorite-names': 'appearance',
-  'resource-gauge': 'appearance',
   'video-load-pause': 'appearance',
   'tab-state-badges': 'tabs',
   'download-status-chip': 'files',
@@ -238,6 +237,7 @@ export const NO_CONTROL_KEYS = {
   sidePanelWidth: 'the state of the window: the width is dragged on the edge of the side panel',
   showToolbar: 'the state of the window: View > Hide Toolbar',
   spellCheck: 'Edit > Spelling and Grammar',
+  readableToolbarButton: 'deprecated: the toolbar button of the page contrast is gone, the choice is a row of the site panel; nothing reads the key, which stays so that an older state file loads',
   spaceImages: 'deprecated: the picture of a space is chosen in "Personnaliser l\'espace" (Émoji / Lettre / Image) whatever this says; the key stays so that an older state file loads',
   siteZoom: 'the zoom commands of the page (⌘+, ⌘-, ⌘0), kept per site',
   suggestionsNoticeSeen: 'a flag: the note under the command bar was read once',
@@ -446,7 +446,8 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   downloads: 'files',
   extensions: 'tools',
   guide: 'home',
-  panelsize: 'appearance'
+  panelsize: 'appearance',
+  autoarchive: 'profiles'
 }
 
 /** The anchors that moved with the sidebar, and the category that held them before: `#general/about`, `#navigation/shortcuts` lead to their new page. */
@@ -456,6 +457,12 @@ const FORMER_ANCHOR_PANE: Readonly<Partial<Record<SettingsAnchor, SettingsPane>>
   guide: 'general',
   shortcuts: 'navigation'
 }
+
+/**
+ * The anchors that lead to one row, not to a group: the key of the row (its `data-setting`) the window scrolls to and lights, as the row a search result leads to.
+ * No element carries their id.
+ */
+export const ROW_ANCHORS: Readonly<Partial<Record<SettingsAnchor, string>>> = { autoarchive: 'autoArchiveHours' }
 
 /** The anchors that start a flow of the window instead of scrolling to a group: no element carries their id. */
 export const FLOW_ANCHORS: ReadonlySet<SettingsAnchor> = new Set<SettingsAnchor>(['guide'])
@@ -475,7 +482,8 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   downloads: 'download-settings.telechargements-et-lecture',
   extensions: 'settings.extensions',
   guide: 'guide.configuration-rapide',
-  panelsize: 'panel-size.titre'
+  panelsize: 'panel-size.titre',
+  autoarchive: 'settings-profiles.archiver-les-onglets-apres'
 }
 
 export const settingsAnchorLabel = (anchor: SettingsAnchor): string => t(ANCHOR_LABEL_KEYS[anchor])

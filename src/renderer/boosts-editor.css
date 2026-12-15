@@ -1,5 +1,5 @@
 /*
- * Tweak editor: a panel of 400 px (480 for the code), in the tokens, so it follows the
+ * Tweak editor: a popover of 480 px in every view, the Style view included (SPEC § 22: a popover that changes width jumps), in the tokens, so it follows the
  * system and the accent of the space like the other editors. The pad, the fonts and the buttons keep fixed cotes;
  * what the width adds is a second column. overlay.tsx imports this before styles.css: every selector carries the bx- prefix so
  * no shared rule (button, .field, .card) can win over it. The sizes of the panel are BOOST_PANEL / ZAP_PANEL (src/shared/boost.ts).
@@ -19,18 +19,18 @@
 
 .bx-host { position: fixed; inset: 0; background: transparent; user-select: none; }
 .bx {
-  position: absolute; right: 44px; width: 400px; height: 400px; max-height: calc(100vh - var(--bx-top, 55px) - 22px); max-width: calc(100vw - 88px);
+  position: absolute; right: 44px; width: 480px; height: 400px; max-height: calc(100vh - var(--bx-top, 55px) - 22px); max-width: calc(100vw - 88px);
   color: var(--text); font: var(--w-semibold) 14px/1 var(--font); outline: 0;
   -webkit-font-smoothing: antialiased;
 }
-/* The code asks for room: it grows towards the left, the right edge stays where it is. */
-.bx.bx-wide { width: 480px; height: 588px; }
+/* The code asks for height only: the width is 480 px in every view, so the popover does not jump. */
+.bx.bx-wide { height: 588px; }
 .bx-card {
   position: relative; box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden;
   border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow), 0 0 0 1px var(--line);
 }
 .bx button { color: inherit; }
-.bx button:focus-visible, .bx select:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.bx button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 
 /* ---- Header: close, name and menu, Style / Code, Undo ---- */
 .bx-head { flex: none; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
@@ -127,7 +127,7 @@
 .bx-text::placeholder { color: var(--text-3); }
 /* The way out of the field, where Tab indents: under the code, in the grey of a help text. */
 .bx-keys { flex: none; margin: 0; padding: 6px 14px; border-top: 1px solid var(--line); color: var(--text-2); font: var(--w-regular) var(--t-s)/1.4 var(--font); }
-.bx-warn { flex: none; margin: 0; padding: 8px 14px 10px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font: var(--w-regular) 11px/1.4 var(--font); user-select: text; }
+.bx-warn { flex: none; margin: 0; padding: 8px 14px 10px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font: var(--w-regular) 12px/1.4 var(--font); user-select: text; }
 /* A script that waits for its owner (it came from a file or a link): said above the code, with the one button that lets it run. */
 .bx-script-off { flex: none; display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); font: var(--w-regular) 12px/1.4 var(--font); user-select: text; }
 .bx-script-off > span { flex: 1; }
@@ -144,7 +144,8 @@
 .bx-foot-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 8px; background: var(--tile); color: var(--text); }
 .bx-foot-btn:hover:not(:disabled) { background: var(--tile-hover); }
 .bx-foot-btn:disabled { opacity: 0.4; cursor: default; }
-.bx-presets { margin-left: auto; height: 38px; max-width: 180px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--tile); color: var(--text); font: var(--w-semibold) 13px/38px var(--font); }
+/* The presets: a menu of actions (ui/MenuButton.tsx), drawn by the components of the new interface; this only places it. */
+.bx-presets { margin-left: auto; }
 
 .bx-zap-list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; padding: 16px 18px; background: var(--surface); border-top: 1px solid var(--line); }
 .bx-zap-list p { margin: 0 0 12px; color: var(--text-2); font: var(--w-regular) 13px/1.45 var(--font); }
@@ -158,7 +159,7 @@
 /* ---- Foot of both panes: the Tweak is on or off, and the file it can be sent in ---- */
 .bx-state { flex: none; box-sizing: border-box; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px; border-top: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); font-size: var(--t-s); font-weight: var(--w-regular); }
 .bx-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
-.bx-switch input { appearance: none; position: relative; flex: none; width: 30px; height: 18px; margin: 0; border-radius: 9px; background: var(--tile-active); cursor: pointer; transition: background var(--dur); }
+.bx-switch input { appearance: none; position: relative; flex: none; width: 30px; height: 18px; margin: 0; border-radius: 9px; background: var(--ligne-forte, var(--text-3)); cursor: pointer; transition: background var(--dur); }
 .bx-switch input::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-s); transition: transform var(--dur); }
 .bx-switch input:checked { background: var(--accent); }
 .bx-switch input:checked::after { transform: translateX(12px); }
@@ -176,13 +177,13 @@
 .bx-sites { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .bx-site-chip { display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2); }
 .bx-site-chip.current { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.bx-site { min-height: 24px; max-width: 150px; padding: 0 10px; overflow: hidden; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 12px; font-weight: var(--w-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.bx-site { min-height: 26px; max-width: 150px; padding: 0 10px; overflow: hidden; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 12px; font-weight: var(--w-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .bx-site:disabled { opacity: 1; cursor: default; }
 .bx-site:not(:disabled):hover { background: var(--tile-hover); }
 .bx-site.new { border: 1px dashed var(--line-strong); }
-.bx-site.danger { background: var(--danger); color: var(--on-accent); }
-/* The cross is a target of its own: 24 px, beside the name and not over it, which keeps less room on its side for that. */
+.bx-site.danger { background: var(--danger); color: var(--sur-danger); }
+/* The cross is a target of its own: 26 px, beside the name and not over it, which keeps less room on its side for that. */
 .bx-site:has(+ .bx-site-x) { padding-right: 4px; }
-.bx-site-x { display: grid; place-items: center; width: 24px; height: 24px; margin-left: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: 0.7; }
+.bx-site-x { display: grid; place-items: center; width: 26px; height: 26px; margin-left: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: 0.7; }
 .bx-site-x:hover { opacity: 1; background: var(--tile-hover); }
 .bx-sites-ask { flex: 1 1 100%; font-size: 12px; font-weight: var(--w-semibold); }

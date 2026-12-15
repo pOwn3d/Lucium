@@ -46,3 +46,40 @@ export function rendersOf<T>(passes: number, render: (pass: number) => T, wrap: 
 export function elementsOf(node: ReactNode, keep?: (type: unknown) => boolean, wrap?: (probe: ReactElement) => ReactElement): Element[] {
   return rendersOf(1, () => expandedElements(node, keep), wrap)[0]!
 }
+
+export interface DrawnDropDown {
+  value: string
+  disabled: boolean
+  /** The id of the element that describes it, if any. */
+  describedBy: string | undefined
+  options: { value: string; label: string; selected: boolean; disabled: boolean }[]
+}
+
+const decode = (text: string): string => text.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+const attributesOf = (tag: string): Record<string, string> => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, key, value]) => [key!, decode(value!)]))
+
+/**
+ * Every drop-down of ui/Select.tsx (§ 8.3) in the static markup of a tree, read as a screen reader meets it: its name (aria-label), its value, whether
+ * it is off, and the options of its list (which is in the page, hidden, while it is closed).
+ */
+export function dropDowns(markup: string): Array<DrawnDropDown & { label: string }> {
+  const found: Array<DrawnDropDown & { label: string }> = []
+  for (const match of markup.matchAll(/<button[^>]*role="combobox"[^>]*>/g)) {
+    const button = attributesOf(match[0])
+    const listAt = markup.indexOf(`id="${button['aria-controls']}"`, match.index)
+    const options: DrawnDropDown['options'] = []
+    const option = /<div id="[^"]*" role="option"([^>]*)>[\s\S]*?<span class="lu-menu-label">([^<]*)<\/span><\/div>/y
+    option.lastIndex = markup.indexOf('>', listAt) + 1
+    for (let hit = option.exec(markup); hit; hit = option.exec(markup)) {
+      const own = attributesOf(hit[1]!)
+      options.push({ value: own['data-value'] ?? '', label: decode(hit[2]!), selected: own['aria-selected'] === 'true', disabled: own['aria-disabled'] === 'true' })
+    }
+    found.push({ label: button['aria-label'] ?? '', value: button['data-value'] ?? '', disabled: button['aria-disabled'] === 'true', describedBy: button['aria-describedby'], options })
+  }
+  return found
+}
+
+/** The drop-down named `label` in static markup, or undefined. */
+export function dropDown(markup: string, label: string): DrawnDropDown | undefined {
+  return dropDowns(markup).find((found) => found.label === label)
+}

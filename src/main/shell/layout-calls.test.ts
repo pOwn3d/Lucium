@@ -62,8 +62,8 @@ describe('the buttons of the system over the right end of a window (Windows)', (
   const base = createInitialState({ now: 1, newId: () => 'id' })
   const spaceId = base.activeSpaceId
 
-  /** A window with a page on screen, its bar the colour `color` (none: the default bar) and its settings changed by `settings`. */
-  function windowOn(o: { color?: string; settings?: Partial<Settings>; split?: boolean; dark?: boolean; private?: boolean; sidebar?: { right: boolean; docked: boolean } } = {}) {
+  /** A window with a page on screen, in a dark or light scheme, its settings changed by `settings`. The page's own colour does not tint the bar. */
+  function windowOn(o: { settings?: Partial<Settings>; split?: boolean; dark?: boolean; private?: boolean; sidebar?: { right: boolean; docked: boolean } } = {}) {
     const tab = { id: 'a', spaceId, url: 'https://a.example/', title: 'a', pinned: false, createdAt: 1, lastActiveAt: 2 }
     const state = {
       ...base,
@@ -75,7 +75,7 @@ describe('the buttons of the system over the right end of a window (Windows)', (
     return fakeBrowser({
       controlsOverlayGiven: '',
       store: { get: () => state },
-      runtime: { tabs: { a: o.color ? { color: o.color } : {} }, canGoBack: false, canGoForward: false },
+      runtime: { tabs: { a: {} }, canGoBack: false, canGoForward: false },
       systemDark: o.dark ?? true,
       placement: () => o.sidebar ?? { right: false, docked: false },
       k: () => 1,
@@ -97,7 +97,7 @@ describe('the buttons of the system over the right end of a window (Windows)', (
     sync(fake)
     sync(fake)
     expect(given()).toHaveLength(1)
-    fake.self['runtime'] = { tabs: { a: { color: '#ffffff' } }, canGoBack: false, canGoForward: false }
+    fake.self['systemDark'] = false
     sync(fake)
     sync(fake)
     expect(given()).toHaveLength(2)
@@ -111,29 +111,39 @@ describe('the buttons of the system over the right end of a window (Windows)', (
     expect(given().map((o) => o.height)).toEqual([10 + TOOLBAR_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT, 24 + TOOLBAR_BAR_HEIGHT])
   })
 
-  it('read on the bar of the page on screen: dark ink over a pale bar, light ink over a dark one', () => {
+  it('read on the bar of the theme: dark ink over a light window, light ink over a dark one, whatever colour the page declares', () => {
     reset()
-    sync(windowOn({ color: '#ffffff' }))
-    sync(windowOn({ color: '#101010' }))
-    expect(given().map((o) => o.symbolColor)).toEqual([CONTROLS_SYMBOL.onLight, CONTROLS_SYMBOL.onDark])
+    sync(windowOn({ dark: false }))
+    sync(windowOn({ dark: true }))
+    // A white page in a dark window: the bar stays dark, so the ink stays light.
+    const white = windowOn({ dark: true })
+    white.self['runtime'] = { tabs: { a: { color: '#ffffff' } }, canGoBack: false, canGoForward: false }
+    sync(white)
+    expect(given().map((o) => o.symbolColor)).toEqual([CONTROLS_SYMBOL.onLight, CONTROLS_SYMBOL.onDark, CONTROLS_SYMBOL.onDark])
+  })
+
+  it('read in light ink on a private window: its bar is blue in both schemes', () => {
+    reset()
+    sync(windowOn({ dark: false, private: true }))
+    expect(given().map((o) => o.symbolColor)).toEqual([CONTROLS_SYMBOL.onDark])
   })
 
   it('read on the window itself when the toolbar is hidden, and on the dark strips of a split view', () => {
     reset()
-    sync(windowOn({ settings: { showToolbar: false }, color: '#101010' }))
-    sync(windowOn({ split: true, color: '#ffffff' }))
-    expect(given().map((o) => o.symbolColor)).toEqual([given()[0]!.symbolColor, CONTROLS_SYMBOL.onDark])
+    sync(windowOn({ settings: { showToolbar: false }, dark: false }))
+    sync(windowOn({ split: true, dark: false }))
+    expect(given().map((o) => o.symbolColor)).toEqual([CONTROLS_SYMBOL.onLight, CONTROLS_SYMBOL.onLight])
   })
 
-  it('read on the space, not on the bar of the page, when the sidebar is shown at the right: the buttons are over the sidebar then', () => {
+  it('read on the space, not on the bar, when the sidebar is shown at the right: the buttons are over the sidebar then', () => {
     reset()
-    // A dark window with a pale page bar: the bar asks for dark ink, the sidebar (the space, dark here) for light ink.
-    const pale = { color: '#ffffff', dark: true }
+    // A light window with a private (blue) bar: the bar asks for light ink, the sidebar (the space, light here) for dark ink.
+    const pale = { dark: false, private: true }
     sync(windowOn({ ...pale, sidebar: { right: true, docked: false } }))
     sync(windowOn({ ...pale, sidebar: { right: true, docked: false }, settings: { sidebarVisible: false } }))
     sync(windowOn({ ...pale, sidebar: { right: true, docked: true } }))
     sync(windowOn({ ...pale, sidebar: { right: false, docked: false } }))
-    expect(given().map((o) => o.symbolColor)).toEqual([CONTROLS_SYMBOL.onDark, CONTROLS_SYMBOL.onLight, CONTROLS_SYMBOL.onLight, CONTROLS_SYMBOL.onLight])
+    expect(given().map((o) => o.symbolColor)).toEqual([CONTROLS_SYMBOL.onLight, CONTROLS_SYMBOL.onDark, CONTROLS_SYMBOL.onDark, CONTROLS_SYMBOL.onDark])
   })
 
   it('are asked again on a system that did nothing with them (the platform says so), and not at all where there are none', () => {

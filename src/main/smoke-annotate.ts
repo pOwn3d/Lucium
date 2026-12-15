@@ -14,7 +14,7 @@ import { PAGE_ANNOTATE_WORLD, pageLayerCall, type PageLayerConfig } from '@share
 import type { Page } from './engine/types'
 import { notifyAnnotateRequest } from './shell/page-annotate'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, reportFact, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, reportFact, waiterOf, onMac, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -396,7 +396,7 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
       await bar.webContents.executeJavaScript(`document.getElementById('page-annotate-undo').click()`)
       await waitFor(async () => (await drawnIn(wc)) === 1, 4000)
       browser.dispatch({ type: 'settings/update', patch: { annotateLetterKeys: false } })
-      check('annotate letter keys: switched off, the open bar stops naming the letters', await waitFor(async () => !(await toolTitle()).includes('(P)') && !(await clearTitle()).includes('X)') && (await clearTitle()).includes('⇧⌥⌘⌫'), 4000), JSON.stringify({ tool: await toolTitle(), all: await clearTitle() }))
+      check('annotate letter keys: switched off, the open bar stops naming the letters', await waitFor(async () => !(await toolTitle()).includes('(P)') && !(await clearTitle()).includes('X)') && (await clearTitle()).includes(onMac('⇧⌥⌘⌫', 'Ctrl+Alt+Maj+Retour arrière')), 4000), JSON.stringify({ tool: await toolTitle(), all: await clearTitle() }))
       wc.focus()
       type(wc, 'x')
       type(wc, 'e')
@@ -406,8 +406,8 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
       type(wc, 'x')
       check('annotate letter keys: …and the page gets the key as it would without the annotation', await waitFor(async () => (await seen(wc)).document.some((event) => event.startsWith('keydown')), 4000), JSON.stringify((await seen(wc)).document.slice(0, 12)))
       // The keys with a modifier are still the annotation's: ⌥⌘⌫ clears the page on screen.
-      wc.sendInputEvent({ type: 'keyDown', keyCode: 'Backspace', modifiers: ['alt', 'meta'] })
-      wc.sendInputEvent({ type: 'keyUp', keyCode: 'Backspace', modifiers: ['alt', 'meta'] })
+      wc.sendInputEvent({ type: 'keyDown', keyCode: 'Backspace', modifiers: ['alt', primaryModifier()] })
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'Backspace', modifiers: ['alt', primaryModifier()] })
       check('annotate letter keys: …while ⌥⌘⌫ still clears the page on screen', await waitFor(async () => (await drawnIn(wc)) === 0, 4000), String(await drawnIn(wc)))
       browser.dispatch({ type: 'settings/update', patch: { annotateLetterKeys: true } })
       notifyAnnotateRequest(browser.annotationSource())

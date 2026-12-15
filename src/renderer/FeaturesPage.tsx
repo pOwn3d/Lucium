@@ -10,7 +10,8 @@ import { settingShown } from '@shared/settings-platform'
 import { useContext, useState, type ReactNode } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
-import { featureById, isFeatureShownOn, type Feature, type FeatureId } from '@shared/features'
+import { featureById, featureLine, isFeatureShownOn, type Feature, type FeatureId } from '@shared/features'
+import { COST_TAGS, DEFAULT_FEATURE_VIEW, FEATURES_FOLD_KEY, isFiltered, parseSectionFold, sectionOpen, serializeSectionFold, viewKeeps, type CostTag, type FeatureView, type SectionFold } from '@shared/features-sections'
 import { CATALOGUE_FEATURES, FEATURE_THEMES, isModified, type FeatureTheme } from '@shared/settings-catalog'
 import { AUTO_CLEAR_SECONDS } from '@shared/annotate-auto-clear'
 import { shortcutSuffix } from '@shared/keybindings'
@@ -24,7 +25,9 @@ import { PageWatchesSettings, SummarySettings } from './WebToolsSettings'
 import { FocusSettings } from './FocusSettings'
 import { Check, Choice, Group, Row, SubpageEntry } from './settings-parts'
 import { FeatureFilterContext, SearchingContext, SettingsStateContext, type FeatureFilter } from './settings-context'
-import { radioGroupKeys } from './radio-keys'
+import { SearchField, Segmented } from './ui/controls'
+import { Icon } from './ui/Icon'
+import { Select } from './ui/Select'
 import './settings-presets.css'
 
 interface PageProps {
@@ -93,11 +96,18 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
       return (
         <FeatureOptions on={settings.pdfWithSource} keys={['pdfMargins', 'pdfBackground']}>
           <Row settingKey="pdfMargins" label={t('download-settings.pdf-marges')}>
-            <select className="field pop" aria-label={t('download-settings.pdf-marges')} disabled={!settings.pdfWithSource} value={settings.pdfMargins} onChange={(e) => update({ pdfMargins: e.target.value as PdfMargins })}>
-              <option value="normal">{t('download-settings.pdf-marges-normales')}</option>
-              <option value="narrow">{t('download-settings.pdf-marges-etroites')}</option>
-              <option value="wide">{t('download-settings.pdf-marges-larges')}</option>
-            </select>
+            <Select<PdfMargins>
+              className="pop"
+              label={t('download-settings.pdf-marges')}
+              disabled={!settings.pdfWithSource}
+              value={settings.pdfMargins}
+              options={[
+                { value: 'normal', label: t('download-settings.pdf-marges-normales') },
+                { value: 'narrow', label: t('download-settings.pdf-marges-etroites') },
+                { value: 'wide', label: t('download-settings.pdf-marges-larges') }
+              ]}
+              onChange={(pdfMargins) => update({ pdfMargins })}
+            />
           </Row>
           <Check settingKey="pdfBackground" label={t('download-settings.pdf-fond')} hint={t('download-settings.pdf-fond-aide')} disabled={!settings.pdfWithSource} checked={settings.pdfBackground} onChange={(pdfBackground) => update({ pdfBackground })} />
         </FeatureOptions>
@@ -190,26 +200,61 @@ export function linesKept(filter: FeatureFilter, settings: Settings): ReadonlySe
   return new Set(keptBy(filter, settings.aiSummary) ? [...ids, SUMMARY] : ids)
 }
 
-/** « Toutes / Allumées / Coupées »: a group of radio buttons, one stop of Tab, the arrows (and Home, End) move and choose. */
+/** « Toutes / Allumées / Coupées »: the segmented selector (design handoff § 4.3): one stop of Tab, the arrows (and Home, End) move and choose. */
 function FilterChoice({ filter, onChoose }: { filter: FeatureFilter; onChoose: (filter: FeatureFilter) => void }) {
   return (
-    <div className="preset-buttons features-filter" role="radiogroup" aria-label={t('settings.fonctions-filtre')} onKeyDown={radioGroupKeys}>
-      {FILTERS.map(([id, label]) => (
-        <button key={id} type="button" role="radio" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} data-filter={id} onClick={() => onChoose(id)}>
-          {t(label)}
+    <div className="features-filter">
+      <Segmented<FeatureFilter> label={t('settings.fonctions-filtre')} options={FILTERS.map(([value, label]) => ({ value, label: t(label) }))} value={filter} onChange={onChoose} />
+    </div>
+  )
+}
+
+/** The cost tags, each a button that keeps the lines that carry it; pressed again, it lets them all back. */
+function CostChips({ cost, onChoose }: { cost: CostTag | null; onChoose: (cost: CostTag | null) => void }) {
+  return (
+    <div className="features-costs" role="group" aria-label={t('settings.fonctions-couts')}>
+      {COST_TAGS.map((tag) => (
+        <button key={tag} type="button" className="features-cost" aria-pressed={cost === tag} onClick={() => onChoose(cost === tag ? null : tag)}>
+          {t(`settings.fonctions-cout-${tag}`)}
         </button>
       ))}
     </div>
   )
 }
 
+/** What a person asked to be open or closed, kept for the next time the window opens. A storage that refuses is said once; the sections then follow their default. */
+const readFold = (): string | null => {
+  try {
+    return window.localStorage.getItem(FEATURES_FOLD_KEY)
+  } catch (error) {
+    console.warn('[features] the folded sections cannot be read:', error)
+    return null
+  }
+}
+const writeFold = (fold: SectionFold): void => {
+  try {
+    window.localStorage.setItem(FEATURES_FOLD_KEY, serializeSectionFold(fold))
+  } catch (error) {
+    console.warn('[features] the folded sections cannot be kept:', error)
+  }
+}
+
+/** What a line says, for the text typed in « Filtrer les fonctions »: its name, its line and its whole description. */
+const textsOf = (id: FeatureId): string[] => {
+  const feature = featureById(id)
+  return [feature.label, featureLine(feature), feature.description]
+}
+
 export function FeaturesPage({ snapshot, update }: PageProps) {
   const { searching } = useContext(SearchingContext)
   const held = useContext(FeatureFilterContext)
   const [own, setOwn] = useState<FeatureFilter>('all')
-  // A search and « Réglages modifiés » find every row: the filter is not drawn there and keeps nothing out.
+  const [ownView, setOwnView] = useState<FeatureView>(DEFAULT_FEATURE_VIEW)
+  // A search and « Réglages modifiés » find every row: the filters are not drawn there and keep nothing out.
   const filter: FeatureFilter = searching ? 'all' : (held?.filter ?? own)
   const choose = held?.choose ?? setOwn
+  const view: FeatureView = searching ? DEFAULT_FEATURE_VIEW : (held?.view ?? ownView)
+  const setView = held?.setView ?? setOwnView
   const { settings } = snapshot.state
   const listed = listedIds(snapshot.platform)
   const all = listed.length
@@ -217,40 +262,76 @@ export function FeaturesPage({ snapshot, update }: PageProps) {
   const [stay, setStay] = useState(() => ({ filter, lines: linesKept(filter, settings) }))
   if (stay.filter !== filter) setStay({ filter, lines: linesKept(filter, settings) })
   const lines = stay.filter === filter ? stay.lines : linesKept(filter, settings)
-  const shows = (id: string, on: boolean): boolean => keptBy(filter, on) || lines.has(id)
+  // The summary by a local model is no feature of the registry, with no cost tag and no name to read: a text or a tag leaves it out.
+  const shows = (id: string, on: boolean): boolean => (keptBy(filter, on) || lines.has(id)) && (id === SUMMARY ? !isFiltered(view) : viewKeeps(view, featureById(id as FeatureId), textsOf(id as FeatureId)))
   const shown = listed.filter((id) => shows(id, isFeatureShownOn(settings, id))).length
+  // While the lines are filtered (or searched) every section that has a line is open and cannot be folded: what was kept of the others is left as it was.
+  const filtering = searching || filter !== 'all' || isFiltered(view)
+  const [fold, setFold] = useState<SectionFold>(() => parseSectionFold(readFold(), FEATURE_THEMES.map((theme) => theme.id)))
+  const toggle = (theme: string, index: number, open: boolean): void => {
+    // The browser reports the sections the page opens or closes itself too (a filter, a link): only a change a person made is kept.
+    if (filtering || sectionOpen(fold, theme, index, false) === open) return
+    const next = { ...fold, [theme]: open }
+    setFold(next)
+    writeFold(next)
+  }
   return (
     <>
       <p className="pref-intro">{tp('settings.fonctions-allumees', featuresOn(settings, snapshot.platform), { all })}</p>
       {!searching && (
         <>
-          <FilterChoice filter={filter} onChoose={choose} />
+          <div className="features-tools">
+            <FilterChoice filter={filter} onChoose={choose} />
+            <SearchField label={t('settings.fonctions-filtrer')} value={view.query} onChange={(query) => setView({ ...view, query })} />
+          </div>
+          <CostChips cost={view.cost} onChoose={(cost) => setView({ ...view, cost })} />
           <p className="sr-only" aria-live="polite">
             {tp('settings.fonctions-affichees', shown, { all })}
           </p>
+          {shown === 0 && filtering && (
+            <p className="pref-note features-none" role="status">
+              {t('settings.fonctions-aucune')}
+            </p>
+          )}
         </>
       )}
-      {FEATURE_THEMES.map((theme) => (
-        <ThemeSection key={theme.id} theme={theme} shows={shows} snapshot={snapshot} update={update} />
+      {FEATURE_THEMES.map((theme, index) => (
+        <ThemeSection key={theme.id} theme={theme} open={sectionOpen(fold, theme.id, index, filtering)} forced={filtering} onToggle={(open) => toggle(theme.id, index, open)} shows={shows} snapshot={snapshot} update={update} />
       ))}
     </>
   )
 }
 
-/** A theme: the lines the filter keeps, in their order, under its title; nothing when it keeps none. */
-function ThemeSection({ theme, shows, snapshot, update }: PageProps & { theme: FeatureTheme; shows: (id: string, on: boolean) => boolean }) {
-  const ids = theme.features.filter((id) => settingShown(featureById(id).key, snapshot.platform) && shows(id, isFeatureShownOn(snapshot.state.settings, id)))
+/**
+ * A theme, as a section that folds (design handoff § 18.10): its title, how many of its features are on, a chevron; under it the lines the filter keeps,
+ * in their order. Nothing when it keeps none. `forced`: open while the lines are filtered, and then it does not fold.
+ */
+function ThemeSection({ theme, open, forced, onToggle, shows, snapshot, update }: PageProps & { theme: FeatureTheme; open: boolean; forced: boolean; onToggle: (open: boolean) => void; shows: (id: string, on: boolean) => boolean }) {
+  const { settings } = snapshot.state
+  const own = theme.features.filter((id) => settingShown(featureById(id).key, snapshot.platform))
+  const ids = own.filter((id) => shows(id, isFeatureShownOn(settings, id)))
+  if (ids.length === 0 && !(theme.id === 'pages' && shows(SUMMARY, settings.aiSummary))) return null
+  const title = t(theme.title)
   return (
-    <>
-      {ids.length > 0 && (
-        <Group title={t(theme.title)}>
-          {ids.map((id) => (
-            <CatalogueEntry key={id} id={id} snapshot={snapshot} update={update} />
-          ))}
-        </Group>
-      )}
-      <ThemeLists theme={theme.id} shows={shows} snapshot={snapshot} update={update} />
-    </>
+    <details className="feature-fold" open={open} onToggle={(event) => onToggle(event.currentTarget.open)} data-theme={theme.id}>
+      <summary className="feature-fold-head" onClick={(event) => forced && event.preventDefault()}>
+        <h3>
+          <span className="pref-title">{title}</span>
+        </h3>
+        <span className="feature-fold-count">{tp('settings.fonctions-section-allumees', own.filter((id) => isFeatureShownOn(settings, id)).length, { all: own.length })}</span>
+        <Icon name="chevron" />
+      </summary>
+      <div className="feature-fold-body">
+        {ids.length > 0 && (
+          <Group bare title={title}>
+            {ids.map((id) => (
+              <CatalogueEntry key={id} id={id} snapshot={snapshot} update={update} />
+            ))}
+          </Group>
+        )}
+        <ThemeLists theme={theme.id} shows={shows} snapshot={snapshot} update={update} />
+      </div>
+    </details>
   )
 }
 

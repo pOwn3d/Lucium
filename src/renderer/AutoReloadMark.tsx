@@ -4,6 +4,7 @@ import type { AutoReload } from '@shared/model'
 import { t } from '@shared/i18n'
 import { api } from './api'
 import './auto-reload.css'
+import { SizedIcon } from './ui/SizedIcon'
 
 /**
  * Re-renders the caller once a second, on the second the countdown rolls over, while `endsAt` is in the future; returns the ms left
@@ -43,22 +44,17 @@ export function AutoReloadMark({ tabId, autoReload, reloadAt }: { tabId: string;
       type="button"
       className="auto-reload-mark"
       title={`${info}\n${stop}`}
-      aria-label={stop}
+      aria-label={`${stop}. ${info}`}
       onClick={(e) => {
         e.stopPropagation()
         void api().dispatch({ type: 'tab/auto-reload', id: tabId, seconds: null })
       }}
     >
       <span className="auto-reload-face">
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.75" />
-          <path d="M12.9 1.9v2.6h-2.6" />
-        </svg>
+        <SizedIcon name="reload" size={12} />
         {counting && <span className="auto-reload-left">{countdownText(left)}</span>}
       </span>
-      <svg className="auto-reload-stop" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-        <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
-      </svg>
+      <SizedIcon name="close" size={12} className="auto-reload-stop" />
     </button>
   )
 }

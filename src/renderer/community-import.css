@@ -1,0 +1,35 @@
+/* The Tweaks of the community, in the settings: the drop zone, the import sheet (440 px), and the line of an imported Tweak. Tokens only. */
+
+/* The drop zone: 96 px, dashed at rest, a plain 2 px accent contour and a soft accent ground while a file is over it. */
+.ci-zone-row { display: block; padding: var(--e-2) 9px; }
+.ci-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-1); box-sizing: border-box; width: 100%; height: 96px; padding: 0 var(--e-4); border: 1px dashed var(--ligne-forte); border-radius: var(--r-grand); background: transparent; color: var(--texte-2); font: inherit; font-size: var(--t-texte); text-align: center; cursor: pointer; }
+.ci-drop:hover { background: var(--surface-2); }
+.ci-drop[data-over] { border: 2px solid var(--accent); background: var(--accent-doux); color: var(--texte); }
+.ci-drop[aria-disabled='true'] { cursor: default; opacity: 0.55; }
+.ci-drop[aria-disabled='true']:hover { background: transparent; }
+.ci-drop svg { width: 20px; height: 20px; flex: none; }
+.ci-refusal { padding: 0 9px var(--e-2); }
+.ci-input { display: none; }
+
+/* The import sheet. */
+.ci-body { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-1) var(--e-4) var(--e-3); font-size: var(--t-texte); color: var(--texte); }
+.ci-by { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin: 0; color: var(--texte-3); font-size: var(--t-aide); }
+.ci-about { margin: 0; color: var(--texte-2); line-height: 1.45; overflow-wrap: anywhere; }
+.ci-section { display: flex; flex-direction: column; gap: var(--e-2); }
+.ci-section h3 { margin: 0; font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-3); }
+.ci-preview-head { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.ci-frame { display: block; box-sizing: border-box; width: 100%; height: 150px; border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); }
+.ci-note { margin: 0; color: var(--texte-3); font-size: var(--t-aide); }
+.ci-changes { margin: 0; padding-left: var(--e-4); line-height: 1.5; color: var(--texte-2); }
+.ci-css { box-sizing: border-box; max-height: 200px; margin: 0; padding: var(--e-2) var(--e-3); overflow: auto; border-radius: var(--r-moyen); background: var(--surface-2); color: var(--texte); font: var(--t-aide) / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+.ci-sites { display: flex; flex-direction: column; gap: var(--e-1); margin: 0; padding: 0; list-style: none; }
+.ci-site { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.ci-site-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding-top: var(--e-2); border-top: 1px solid var(--ligne); }
+.ci-switch-label { font-weight: var(--g-fort); }
+.ci-hint { color: var(--texte-3); font-size: var(--t-aide); }
+
+/* The line of a Tweak that was imported, and its menu. */
+.ci-imported { margin-top: 1px; font-size: var(--t-s); line-height: 15px; color: var(--texte-3); }
+.ci-more { position: relative; display: inline-flex; }
+.ci-more > .lu-menu { position: absolute; z-index: 20; top: calc(100% + var(--e-1)); right: 0; }

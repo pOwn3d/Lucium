@@ -197,12 +197,14 @@ describe('the sheet of the launch (shell/launch-sheets.ts)', () => {
 
   /**
    * The first window is shown (`ready-to-show`), the clock of the sheet is the test's: `elapse` is the delay the sheet waits after the layer of the panels has drawn
-   * its first page, `drawn` that page. `loading` is whether the layer is still loading when the window is shown; `windowGone`, a window closed before the delay.
+   * its first page, `drawn` that page. `loading` is whether that page is still to come when the window is shown; `windowGone`, a window closed before the delay.
+   * The layer answers that it loads either way, as Electron may after `did-finish-load`: only the event says that its page is drawn.
    */
   const shown = async (options: { loading?: boolean; windowGone?: boolean } = {}) => {
     const { windows } = await worlds()
     const [window, layer] = windows.made as [(typeof windows.made)[number], (typeof windows.made)[number]]
-    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => options.loading === true
+    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => true
+    if (!options.loading) layer.webContents.emit('did-finish-load')
     if (options.windowGone) (window as unknown as { isDestroyed: () => boolean }).isDestroyed = () => true
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     window.emit('ready-to-show')
@@ -281,7 +283,8 @@ describe('the sign of a clean exit and « Reprendre où vous en étiez ? » (she
     await run({ dataFolder: folder })
     const { windows } = await worlds()
     const [window, layer] = windows.made as [(typeof windows.made)[number], (typeof windows.made)[number]]
-    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => false
+    ;(layer.webContents as unknown as { isLoading: () => boolean }).isLoading = () => true
+    layer.webContents.emit('did-finish-load')
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     window.emit('ready-to-show')
     vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)
@@ -610,6 +613,22 @@ describe('⌥⌘M held for every application (shell/annotate-wiring.ts, shell/pa
   const realPlatform = process.platform
   afterEach(() => Object.defineProperty(process, 'platform', { value: realPlatform }))
 
+  it.each([['linux', 'wayland', true], ['darwin', 'wayland', undefined]] as const)('tells the interface that a held shortcut may stay silent under Wayland only (%s)', async (system, session, uncertain) => {
+    Object.defineProperty(process, 'platform', { value: system })
+    vi.stubEnv('XDG_SESSION_TYPE', session)
+    try {
+      await run()
+      const { windows, engine } = await worlds()
+      const contents = windows.made[0]!.webContents
+      const event = { sender: { id: contents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }, senderFrame: undefined as unknown }
+      event.senderFrame = event.sender.mainFrame
+      const snapshot = (await engine.ipcHandle.get(Channel.getSnapshot)!(event)) as UiSnapshot
+      expect(snapshot.globalShortcutUncertain).toBe(uncertain)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it.each(['darwin', 'win32', 'linux'] as const)('tells the interface that the system refused the keys, and leaves the setting on (%s)', async (system) => {
     Object.defineProperty(process, 'platform', { value: system })
     await run({ taken: [PAGE_TOGGLE_SHORTCUT] })
@@ -668,7 +687,9 @@ describe('the lock of a space alone and the mini windows (shell/little.ts)', () 
     const { windows } = await worlds()
     const lock = (await import('./lock-service')).getLockService()!
     vi.spyOn(lock, 'isSpaceLocked').mockReturnValue(true)
-    expect(await sendLink(main)).toHaveLength(0)
+    // The notice that tells the link went to a tab is drawn by the on-demand view of the messages (a view, not a window): it is no mini window.
+    const made = await sendLink(main)
+    expect(made.filter((window) => window.constructor.name !== 'MadeView')).toHaveLength(0)
     const sender = { id: windows.made[0]!.webContents.id, mainFrame: {}, getURL: () => 'file:///app/index.html' }
     const { engine } = await worlds()
     const snapshot = (await engine.ipcHandle.get(Channel.getSnapshot)!({ sender, senderFrame: sender.mainFrame })) as UiSnapshot

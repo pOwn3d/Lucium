@@ -9,7 +9,7 @@ import { BrowserWindow as ElectronWindow, type WebContents } from 'electron'
 import type { Settings } from '@shared/model'
 import { menuItems } from './shell/context-menus'
 import type { SmokeContext } from './smoke'
-import { sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -426,9 +426,9 @@ export async function smokeSleep({ browser, store, win }: SmokeContext, check: C
     await open(`${base}/sl-z`)
     const slept = await sweep()
     // The notice is published once the sweep has put the tab to sleep; on a slow machine (a runner) it is there a moment after the sweep answers.
-    await waitFor(() => browser.snapshot().toast?.message === 'Onglet mis en veille')
+    await waitFor(() => browser.snapshot().toast?.message === '1 onglet mis en veille')
     const toast = browser.snapshot().toast
-    check('a tab put to sleep by the delay shows "Onglet mis en veille" with a "Réveiller" button', slept.join() === a && toast?.message === 'Onglet mis en veille' && toast.action === 'Réveiller', JSON.stringify({ slept, a, toast }))
+    check('a tab put to sleep by the delay shows "1 onglet mis en veille" with a "Réveiller" button', slept.join() === a && toast?.message === '1 onglet mis en veille' && toast.action === 'Réveiller', JSON.stringify({ slept, a, toast }))
     browser.runToastAction(toast!.id)
     check('"Réveiller" selects the tab and wakes it', store.get().activeTabBySpace[tabs().find((t) => t.id === a)!.spaceId] === a && live(a) && browser.snapshot().toast === null)
 
@@ -481,14 +481,16 @@ export async function smokeSleep({ browser, store, win }: SmokeContext, check: C
     check('the notice switch changes the setting', await waitFor(() => settings().sleepNotify === true))
     await toggle('Prévenir à chaque mise en veille')
 
+    // A field is typed in the way React notices (the native setter, then the event it listens to); a drop-down is chosen by a click on its option.
     const setValue = (selector: string, value: string) =>
-      run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return 'missing'; const select = el instanceof HTMLSelectElement
-        Object.getOwnPropertyDescriptor(select ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(value)})
-        el.dispatchEvent(new Event(select ? 'change' : 'input', { bubbles: true })); return 'ok' })()`)
-    await setValue('select[aria-label="Mode de veille"]', 'freeze')
+      run(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return 'missing'
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(value)})
+        el.dispatchEvent(new Event('input', { bubbles: true })); return 'ok' })()`)
+    const modeMenu = '[role="combobox"][aria-label="Mode de veille"]'
+    await run(chooseInDropDown(modeMenu, 'freeze'))
     check('the mode choice sets "Geler"', await waitFor(() => settings().sleepMode === 'freeze'))
     check('and its hint says the page stays in memory', await waitFor(async () => (await run<string>(`${rowOf('Mode de veille')}?.textContent ?? ''`)).includes('reste en mémoire')))
-    await setValue('select[aria-label="Mode de veille"]', 'discard')
+    await run(chooseInDropDown(modeMenu, 'discard'))
     check('and "Libérer la mémoire" brings the other back', await waitFor(() => settings().sleepMode === 'discard'))
 
     // The sites kept awake are on their subpage: its row opens it.

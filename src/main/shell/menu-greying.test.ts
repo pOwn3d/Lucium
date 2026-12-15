@@ -65,12 +65,12 @@ const withoutTab = (): SidebarState => createInitialState({ now: 1, newId: () =>
 /** The entries that act on the tab on screen: nothing to act on, nothing to click (they are greyed out, and their shortcuts do nothing). */
 const TAB_ENTRIES = [
   'Fichier › Archiver l’onglet',
-  'Fichier › Capturer…',
-  'Fichier › Capturer la page entière',
-  'Fichier › Capturer la partie visible',
-  'Fichier › Capturer en mode portrait',
-  'Fichier › Enregistrer la page sous…',
-  'Fichier › Imprimer…',
+  'Page › Capturer › Capturer…',
+  'Page › Capturer › Capturer la page entière',
+  'Page › Capturer › Capturer la partie visible',
+  'Page › Capturer › Capturer en mode portrait',
+  'Page › Enregistrer sous › Enregistrer la page sous…',
+  'Page › Imprimer…',
   'Édition › Copier l’adresse',
   'Édition › Copier l’adresse en Markdown',
   'Édition › Copier l’adresse en citation',
@@ -80,8 +80,8 @@ const TAB_ENTRIES = [
   'Édition › Rechercher › Aller à la sélection',
   'Affichage › Actualiser la page',
   'Affichage › Actualisation forcée',
-  'Affichage › Effacer les cookies et actualiser',
-  'Affichage › Effacer le cache et actualiser',
+  'Affichage › Plus d’actualisation › Effacer les cookies et actualiser',
+  'Affichage › Plus d’actualisation › Effacer le cache et actualiser',
   'Affichage › Taille réelle',
   'Affichage › Zoom avant',
   'Affichage › Zoom arrière',
@@ -89,12 +89,12 @@ const TAB_ENTRIES = [
   'Affichage › Développeur › Inspecter les éléments',
   'Affichage › Développeur › Console JavaScript',
   'Affichage › Développeur › Inspecteur réseau',
-  'Affichage › Infos et réglages du site',
-  'Affichage › Retoucher ce site…',
+  'Outils › Infos et réglages du site',
+  'Outils › Retoucher ce site…',
   'Onglets › Épingler l’onglet',
   'Onglets › Révéler l’onglet dans la barre latérale',
-  'Archive › Effacer les données du site…',
-  'Archive › Effacer les données du site maintenant'
+  'Outils › Effacer les données du site…',
+  'Outils › Effacer les données du site maintenant'
 ]
 
 describe('the menu bar greys out what has nothing to act on', () => {
@@ -108,7 +108,7 @@ describe('the menu bar greys out what has nothing to act on', () => {
 
   it('keeps what does not depend on a tab available without one', () => {
     const menu = menuOf(withoutTab())
-    for (const path of ['Fichier › Nouvel onglet…', 'Fichier › Nouvelle fenêtre', 'Fichier › Ouvrir la barre de commandes', 'Lucium › Réglages…', 'Archive › Afficher l’historique', 'Espaces › Nouvel espace…']) {
+    for (const path of ['Fichier › Nouvel onglet…', 'Fichier › Nouvelle fenêtre', 'Fichier › Ouvrir la barre de commandes', 'Lucium › Réglages…', 'Historique › Afficher l’historique', 'Espaces › Nouvel espace…']) {
       expect(entry(menu, path)?.enabled, path).not.toBe(false)
     }
   })
@@ -137,17 +137,18 @@ describe('the menu bar greys out what has nothing to act on', () => {
     const view = menuOf(withTab()).filter((item) => item.path.startsWith('Affichage › ') && item.path.split(' › ').length === 2).map((item) => item.label)
     const at = (label: string): number => view.indexOf(label)
     expect(at('Notifications récentes')).toBeGreaterThan(-1)
-    expect(view.slice(at('Arrêter le chargement'), at('Effacer le cache et actualiser') + 1)).toEqual([
-      'Arrêter le chargement', 'Actualiser la page', 'Actualiser tous les onglets', 'Actualisation forcée', 'Effacer les cookies et actualiser', 'Effacer le cache et actualiser'
-    ])
-    expect(at('Notifications récentes')).toBeLessThan(at('Arrêter le chargement'))
+    expect(view.slice(at('Actualiser la page'), at('Actualisation forcée') + 1)).toEqual(['Actualiser la page', 'Actualiser tous les onglets', 'Actualisation forcée'])
+    // The rarer reloads and stopping are in « Plus d’actualisation » (MENUS.md § 3).
+    const more = menuOf(withTab()).filter((item) => item.path.startsWith('Affichage › Plus d’actualisation › ')).map((item) => item.label)
+    expect(more).toEqual(['Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'])
+    expect(at('Notifications récentes')).toBeLessThan(at('Actualiser la page'))
   })
 
   // Two entries that did not do what they said: « Effacer les données du domaine » of the Extensions menu cleared the site of the page, which
-  // Archive already offers under its own name, and « Afficher sur un autre écran… » could only say that Electron has no Cast router.
-  it('offers the clearing of a site in Archive only, and nothing in View that would send the page to another screen', () => {
+  // Outils already offers under its own name, and « Afficher sur un autre écran… » could only say that Electron has no Cast router.
+  it('offers the clearing of a site in Outils only, and nothing in View that would send the page to another screen', () => {
     const menu = menuOf(withTab())
-    expect(menu.filter((item) => item.visible !== false && /^Effacer les données/.test(item.label ?? '')).map((item) => item.path)).toEqual(['Archive › Effacer les données du site…', 'Archive › Effacer les données du site maintenant'])
+    expect(menu.filter((item) => item.visible !== false && /^Effacer les données/.test(item.label ?? '')).map((item) => item.path)).toEqual(['Outils › Effacer les données du site…', 'Outils › Effacer les données du site maintenant'])
     expect(menu.filter((item) => item.path.startsWith('Extensions › ') && /données|domaine/i.test(item.label ?? '')).map((item) => item.path)).toEqual([])
     expect(menu.filter((item) => /autre écran|caster/i.test(item.label ?? '')).map((item) => item.path)).toEqual([])
     // No separator is left doubled, or at an end, where an entry went.
@@ -166,9 +167,9 @@ describe('the menu bar greys out what has nothing to act on', () => {
     const menu = menuOf(withTab())
     expect(copies(withTab()).map((item) => `${item.path} ${item.accelerator}`)).toEqual([
       `Espaces › ${menu.find((item) => item.accelerator === 'Ctrl+1')!.label} Ctrl+CmdOrCtrl+1`,
-      'Archive › Page précédente Ctrl+CmdOrCtrl+Left',
-      'Archive › Page suivante Ctrl+CmdOrCtrl+Right',
-      'Archive › Effacer les données du site… Ctrl+CmdOrCtrl+X'
+      'Historique › Page précédente Ctrl+CmdOrCtrl+Left',
+      'Historique › Page suivante Ctrl+CmdOrCtrl+Right',
+      'Outils › Effacer les données du site… Ctrl+CmdOrCtrl+X'
     ])
     for (const copy of copies(withTab())) {
       const shown = menu.find((item) => item.path === copy.path && item.visible !== false)!
@@ -183,9 +184,9 @@ describe('the menu bar greys out what has nothing to act on', () => {
   it('leaves the second key to the command the user gave it to, and takes it away with a command that is switched off', () => {
     const bound = (keyBindings: Record<string, string>): SidebarState => ({ ...withTab(), settings: { ...withTab().settings, keyBindings } })
     const holders = (state: SidebarState, accelerator: string) => menuOf(state).filter((item) => item.accelerator === accelerator).map((item) => item.path)
-    expect(holders(bound({ history: 'Ctrl+CmdOrCtrl+Left' }), 'Ctrl+CmdOrCtrl+Left')).toEqual(['Archive › Afficher l’historique'])
+    expect(holders(bound({ history: 'Ctrl+CmdOrCtrl+Left' }), 'Ctrl+CmdOrCtrl+Left')).toEqual(['Historique › Afficher l’historique'])
     expect(holders(bound({ back: '' }), 'Ctrl+CmdOrCtrl+Left')).toEqual([])
-    expect(holders(bound({ back: '' }), 'Ctrl+CmdOrCtrl+Right')).toEqual(['Archive › Page suivante'])
+    expect(holders(bound({ back: '' }), 'Ctrl+CmdOrCtrl+Right')).toEqual(['Historique › Page suivante'])
   })
 
   it('gives no two entries the same shortcut (one of them would never run)', () => {

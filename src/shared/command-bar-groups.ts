@@ -102,6 +102,17 @@ export type BarScope = 'commands' | 'tabs' | 'history' | 'bookmarks'
 
 export const SCOPE_PREFIX: Readonly<Record<BarScope, string>> = { commands: '>', tabs: '@', history: '^', bookmarks: '*' }
 
+/**
+ * The filters of the row under the field, in the order they are drawn: « Tout » (no genre at all), then the four genres. ⇥ goes from one to the next
+ * (design handoff § 7) and comes back to « Tout » after the last.
+ */
+export const BAR_FILTERS: readonly (BarScope | null)[] = [null, 'tabs', 'bookmarks', 'history', 'commands']
+
+/** The filter ⇥ moves to: the next one of `BAR_FILTERS`, round the ring. */
+export function nextBarFilter(current: BarScope | null): BarScope | null {
+  return BAR_FILTERS[(BAR_FILTERS.indexOf(current) + 1) % BAR_FILTERS.length] ?? null
+}
+
 /** The words that name a genre after `@`; `@bookmarks` is not an open tab called "bookmarks". */
 const SCOPE_WORD: Readonly<Record<string, BarScope>> = { '@bookmarks': 'bookmarks', '@history': 'history' }
 

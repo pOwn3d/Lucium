@@ -26,6 +26,7 @@ import {
   spaceLookRefusal,
   sparingLockedSpaces,
   parseLockConfig,
+  profileClearRefusal,
   namesHiddenId,
   parseUnlockRequest,
   redactForLock,
@@ -213,12 +214,14 @@ describe('requests from the interface are hostile', () => {
   it('parses each change of the lock, and refuses anything else', () => {
     expect(parseLockConfig({ op: 'set-phrase', phrase: 'abcdefgh' })).toEqual({ op: 'set-phrase', phrase: 'abcdefgh' })
     expect(parseLockConfig({ op: 'set-phrase', phrase: 'abcdefgh', current: 'old' })).toEqual({ op: 'set-phrase', phrase: 'abcdefgh', current: 'old' })
+    expect(parseLockConfig({ op: 'set-phrase', phrase: 'abcdefgh', confirmation: 'abcdefgh' })).toEqual({ op: 'set-phrase', phrase: 'abcdefgh', confirmation: 'abcdefgh' })
+    expect(parseLockConfig({ op: 'set-phrase', phrase: 'abcdefgh', current: 'old', confirmation: 'abcdefgh' })).toEqual({ op: 'set-phrase', phrase: 'abcdefgh', current: 'old', confirmation: 'abcdefgh' })
     expect(parseLockConfig({ op: 'disable', current: 'abc' })).toEqual({ op: 'disable', current: 'abc' })
     expect(parseLockConfig({ op: 'app', value: true })).toEqual({ op: 'app', value: true })
     expect(parseLockConfig({ op: 'touch-id', value: false })).toEqual({ op: 'touch-id', value: false })
     expect(parseLockConfig({ op: 'space', spaceId: 'work', locked: true })).toEqual({ op: 'space', spaceId: 'work', locked: true })
     expect(parseLockConfig({ op: 'lock-now' })).toEqual({ op: 'lock-now' })
-    const hostile = [null, 'lock-now', [], {}, { op: 'nope' }, { op: 'set-phrase' }, { op: 'set-phrase', phrase: 3 }, { op: 'set-phrase', phrase: 'abcdefgh', current: 3 }, { op: 'disable' }, { op: 'app', value: 'true' }, { op: 'touch-id' }, { op: 'space', spaceId: 'w', locked: 1 }, { op: 'space', locked: true }, { op: 'set-phrase', phrase: 'x'.repeat(LOCK_PHRASE_MAX + 1) }]
+    const hostile = [null, 'lock-now', [], {}, { op: 'nope' }, { op: 'set-phrase' }, { op: 'set-phrase', phrase: 3 }, { op: 'set-phrase', phrase: 'abcdefgh', current: 3 }, { op: 'set-phrase', phrase: 'abcdefgh', confirmation: 3 }, { op: 'set-phrase', phrase: 'abcdefgh', confirmation: 'x'.repeat(LOCK_PHRASE_MAX + 1) }, { op: 'disable' }, { op: 'app', value: 'true' }, { op: 'touch-id' }, { op: 'space', spaceId: 'w', locked: 1 }, { op: 'space', locked: true }, { op: 'set-phrase', phrase: 'x'.repeat(LOCK_PHRASE_MAX + 1) }]
     for (const raw of hostile) expect(parseLockConfig(raw), JSON.stringify(raw)).toBeNull()
     const longest = 'x'.repeat(LOCK_PHRASE_MAX)
     expect(parseLockConfig({ op: 'set-phrase', phrase: longest, current: longest })).toEqual({ op: 'set-phrase', phrase: longest, current: longest })
@@ -594,5 +597,23 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
   it('gives the same object back when the lock is off', () => {
     const snapshot = full(sample())
     expect(redactSnapshotForLock(snapshot, undefined)).toBe(snapshot)
+  })
+})
+
+describe('profileClearRefusal', () => {
+  const state = (): SidebarState => {
+    const base = sample()
+    return { ...base, spaces: [{ ...base.spaces[0]!, profileId: 'default' }, { ...base.spaces[1]!, profileId: 'travail' }] }
+  }
+
+  it('refuses the erasure of a profile a locked space uses, with the words of the lock', () => {
+    expect(profileClearRefusal(state(), ['work'], 'travail')).toBe(spaceLookRefusal('work', ['work']))
+    expect(profileClearRefusal(state(), ['work'], 'travail')).not.toBeNull()
+  })
+
+  it('lets the others be erased: a profile of an open space, one no space uses, and every profile while nothing is locked', () => {
+    expect(profileClearRefusal(state(), ['work'], 'default')).toBeNull()
+    expect(profileClearRefusal(state(), ['work'], 'ancien')).toBeNull()
+    expect(profileClearRefusal(state(), [], 'travail')).toBeNull()
   })
 })

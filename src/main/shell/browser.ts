@@ -3,7 +3,6 @@
 // docs/architecture.md).
 
 import { holdsOwnLookups } from '@shared/extension-proxy'
-import { totalmem } from 'node:os'
 import { Notification, app, dialog, session, nativeImage } from 'electron'
 import type { UiSnapshot } from '@shared/ipc'
 import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
@@ -32,12 +31,14 @@ import { showSystemNotice } from './system-notice'
 import { batterySaver } from './battery-saver'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
 import { littleShortcutOfSnapshot } from './little-shortcut'
+import { shortcutDeliveryOfSnapshot } from './shortcut-delivery'
 import { annotateShortcutOfSnapshot } from './page-annotate'
 import { runTransfer, type TransferResult, type TransferSide } from './tab-transfer'
 import { leavesWindowEmpty, tabIsLive } from '@shared/tab-transfer'
 import { NEW_WINDOW, windowMoveRefusal, type WindowChoice } from '@shared/window-move'
 import { sendToWindow } from './window-move'
 import { PageWatcher } from './page-watch'
+import { downloadProgress, progressBarValue } from '@shared/download-progress'
 import { unmarkedNotice, withDownload } from '@shared/downloads-view'
 import { gateDownloadResume } from './download-resume-gate'
 import { FaviconService, requestFetch } from './favicon-service'
@@ -315,8 +316,6 @@ export class Browser extends BrowserLayout {
         return () => clearInterval(timer)
       }
     })
-    // The ring of the resources at the foot of the sidebar and its panel (docs/fonctions.md, `resource-gauge`), for the whole group: the main window's only.
-    if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('resource-gauge', { start: () => this.startResourceWatch() })
     // The video behind a space stops by itself during a call or under a heavy load (docs/fonctions.md, `video-load-pause`), for the whole group: the main window's only.
     if (!this.isPrivate() && !this.isSecondary()) this.startVideoLoadGate()
     // The unread pages on the icon of Lucium (shell/dock-badge.ts), for the whole group: the main window's only, and nothing of a private window.
@@ -368,6 +367,8 @@ export class Browser extends BrowserLayout {
     else this.downloadSources.delete(download.id)
     // The file arrived, and the system could not be told that it comes from the Internet: the user is told it will not be checked at its first opening.
     if (download.unmarked === true && download.state === 'completed') this.showToast(unmarkedNotice(download.filename))
+    // One bar on the Dock or taskbar icon, driven by the main window alone.
+    if (!this.isPrivate() && !this.isSecondary() && !this.win.isDestroyed()) this.win.setProgressBar(progressBarValue(downloadProgress(this.downloads)))
     this.publish()
   }
 
@@ -529,6 +530,7 @@ export class Browser extends BrowserLayout {
       ...updatesByPackageOfSnapshot(),
       ...littleShortcutOfSnapshot(),
       ...annotateShortcutOfSnapshot(),
+      ...shortcutDeliveryOfSnapshot(),
       sidePanel: this.sidePanel ? { extensionId: this.sidePanel.extensionId, name: this.sidePanel.name } : null,
       ...this.webPanelOfSnapshot(),
       toast: this.toast
@@ -538,6 +540,7 @@ export class Browser extends BrowserLayout {
             durationMs: this.toast.durationMs,
             ...(this.toast.action ? { action: this.toast.action } : {}),
             ...(this.toast.secondAction ? { secondAction: this.toast.secondAction } : {}),
+            ...(this.toast.secondAsCross ? { secondAsCross: true } : {}),
             ...(this.toast.detail !== undefined ? { detail: this.toast.detail } : {}),
             ...(this.toast.progress ? { progress: { ...this.toast.progress } } : {})
           }
@@ -557,29 +560,6 @@ export class Browser extends BrowserLayout {
       ...this.memoryGaugeOfSnapshot(lock?.appLocked === true),
       ...this.reloadOfSnapshot()
     } satisfies UiSnapshot, lock)
-  }
-
-  /**
-   * The gate of 'resource-gauge' starts the watch of the group (shell/resource-watch.ts): the ring is read once here, then at the beat of the sleep
-   * sweep, and refreshed every 2 s only while a panel is open in some window. What it returns stops it: the windows lose the ring.
-   */
-  private startResourceWatch(): () => void {
-    const watch = new ResourceWatch({
-      measure: processMeter(),
-      totalMb: totalmem() / 1024 / 1024,
-      // One reader of the pressure for the sweep and the gauge (shell/sleep-pressure.ts, its last reading kept 30 s), as the level macOS prints.
-      pressure: () => memoryPressure().then((level) => (level === 'critical' ? 4 : level === 'warning' ? 2 : 1)),
-      onGauge: () => this.publish(),
-      paused: () => getLockService()?.isAppLocked() === true
-    })
-    this.resourceWatch = watch
-    watch.prime()
-    return () => {
-      watch.dispose()
-      if (this.resourceWatch === watch) this.resourceWatch = null
-      // A window that is closing (the application quits) is told nothing.
-      if (!this.win.isDestroyed()) this.publish()
-    }
   }
 
   /**

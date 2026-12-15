@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import tokensCss from '../renderer/tokens.css?raw'
-import { ERROR_PAGE_STYLE, ERROR_TONES, errorButton, errorFrame, escapeText } from './error-page-template'
+import { ERROR_PAGE_STYLE, ERROR_TONES, errorButton, errorFrame, errorMore, escapeText } from './error-page-template'
 import { errorActionUrl, renderErrorPage } from './error-pages'
 import { tokenValues, type TokenContext } from './design-tokens'
 
@@ -47,8 +47,11 @@ describe('the stylesheet of an error page', () => {
       const application = tokenValues(tokensCss, context)
       const page = tokenValues(ERROR_PAGE_STYLE, context)
       expect(application.size).toBeGreaterThan(50)
-      expect([...page.keys()].sort()).toEqual([...application.keys()].sort())
-      for (const [name, value] of application) expect(page.get(name), `${name} ${JSON.stringify(context)}`).toBe(value)
+      // Every token of the application but the new interface's (their block of tokens.css stays out of the page, so that it does not grow).
+      const newInterface = new Set(tokensCss.slice(tokensCss.indexOf('The tokens of the new interface'), tokensCss.indexOf('The parts that do not follow the system')).match(/--[a-z0-9-]+(?=\s*:)/g)!)
+      const carried = [...application.keys()].filter((name) => !newInterface.has(name))
+      expect([...page.keys()].sort()).toEqual(carried.sort())
+      for (const name of carried) expect(page.get(name), `${name} ${JSON.stringify(context)}`).toBe(application.get(name))
     }
     // The page follows the appearance of the system: without this, light-dark() would always give the light side.
     expect(ERROR_PAGE_STYLE).toMatch(/color-scheme:\s*light dark/)
@@ -63,13 +66,31 @@ describe('the stylesheet of an error page', () => {
   it('is small enough to travel in every page: the comments and the indentation are gone', () => {
     expect(ERROR_PAGE_STYLE).not.toContain('/*')
     expect(ERROR_PAGE_STYLE.length).toBeLessThan(9000)
+    // The tokens of the new interface are not carried into every page: the frame reads the old names.
+    expect(ERROR_PAGE_STYLE).not.toContain('--espace')
+    expect(ERROR_PAGE_STYLE).not.toContain('--fenetre')
+  })
+})
+
+describe('the frame of design handoff § 10', () => {
+  it('is a column of 440 px with a 40 px tile, a 20 px icon and a 22 px title', () => {
+    expect(ERROR_PAGE_STYLE).toContain('max-width:440px')
+    expect(ERROR_PAGE_STYLE).toMatch(/\.ep-icon\{[^}]*width:40px;height:40px/)
+    expect(ERROR_PAGE_STYLE).toContain('.ep-icon svg{width:20px;height:20px}')
+    expect(ERROR_PAGE_STYLE).toMatch(/h1\{[^}]*font-size:var\(--t-2xl\)[^}]*font-weight:var\(--w-semibold\)/)
+  })
+
+  it('folds « Plus d’options » under a text link, and has nothing to fold when there is nothing', () => {
+    expect(errorMore('Plus', '<a>x</a>')).toBe('<details class="more"><summary>Plus</summary><div><a>x</a></div></details>')
+    expect(errorMore('Plus', '')).toBe('')
+    expect(errorButton('h', 'Ouvrir', 'link')).toBe('<a class="link" href="h">Ouvrir</a>')
   })
 })
 
 describe('the pages built on the frame', () => {
   const load = renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name: 'ERR_CONNECTION_REFUSED', nonce: 'n1' })
   it('are drawn in it, with the retry button where the engine looks for it', () => {
-    expect(load.body).toContain('<div class="ep-icon danger">')
+    expect(load.body).toContain('<div class="ep-icon neutral">')
     expect(load.body).toContain(`<a class="button" href="${errorActionUrl('retry', 'n1')}">`)
     expect(load.head).toContain('.ep-icon.danger')
   })

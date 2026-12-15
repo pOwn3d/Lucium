@@ -201,9 +201,9 @@ export function promptHostOf(frameUrl: string): string | null {
   return null
 }
 
-/** The line above the message: « <hôte> demande : » for `prompt()`, « <hôte> indique : » for the two others. The host is on its own, so that a long one wraps instead of being cut. */
-export function promptTitle(host: string, kind: PageDialogKind = 'prompt'): string {
-  return kind === 'prompt' ? t('page-dialog.host-demande', { host }) : t('page-dialog.host-indique', { host })
+/** The line above the text of the page (§ 4.8): « <hôte> demande : », for the three boxes. The host is on its own, so that a long one wraps instead of being cut. */
+export function promptTitle(host: string): string {
+  return t('page-dialog.host-demande', { host })
 }
 
 /**

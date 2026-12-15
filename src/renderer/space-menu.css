@@ -72,6 +72,24 @@ body.overlay .sm-separator {
   background: var(--line);
 }
 
+/* The list of the spaces (SpaceList.tsx): a dot of the colour of the space before its name, a check at the right of the one on screen. */
+body.overlay .space-list { animation-name: space-list-in; }
+@keyframes space-list-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+body.overlay .sl-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+/* The icon of the space (SpaceMark): 16 px, whatever it is. The dot that follows the name keeps the colour; the key or the check takes the room after it. */
+body.overlay .sl-icon { flex: none; display: grid; place-items: center; width: 16px; height: 16px; font-size: 14px; line-height: 1; overflow: hidden; }
+body.overlay .sl-icon .space-image,
+body.overlay .sl-icon .space-letter { width: 16px; height: 16px; font-size: 9px; }
+body.overlay .sl-icon .space-image { display: block; object-fit: cover; border-radius: 50%; }
+body.overlay .sm-label + .sl-dot { margin-left: var(--sp-1); }
+body.overlay .sl-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-left: var(--sp-2); color: var(--text-2); }
+/* With a shortcut the key takes the room (its margin pushes it right); with none the check does. */
+body.overlay .sm-label + .sl-check,
+body.overlay .sl-dot + .sl-check { margin-left: auto; }
+
 @media (prefers-reduced-motion: reduce) {
   body.overlay .space-menu { animation: none; }
 }

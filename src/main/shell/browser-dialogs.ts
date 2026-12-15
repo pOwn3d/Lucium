@@ -9,6 +9,7 @@ import { authRequestOf, sameChallenge, type AuthChallenge, type AuthRequest, typ
 import { PROMPT_CANCELLED, type DialogRequest, type PromptAnswer, type PromptRequest } from '@shared/page-dialog'
 import { profileLabel } from '@shared/profiles'
 import type { ExtensionReviewRequest } from '@shared/extension-review'
+import { updateChoiceOf, type UpdateChoice } from '@shared/update-sheet'
 import { ExtensionActions } from './extension-actions'
 import { ExtensionFolderSync } from './extension-folders'
 import { STORE_URL } from '@shared/web-store'
@@ -314,6 +315,33 @@ export abstract class BrowserDialogs extends BrowserBase {
     resolve(allow)
   }
 
+  /**
+   * Shows the sheet « Lucium {version} est disponible » (design handoff § 14) and keeps `answer` for what the person chooses. False when the sheet cannot be shown now
+   * (another panel is open: a panel somebody is typing in is never replaced), and the caller then asks the way it asked before. Closing the sheet without a choice is « Plus tard »:
+   * `answer` is not called.
+   */
+  offerUpdateSheet(sheet: { version: string; current: string; size?: string; points: string[] }, answer: (choice: UpdateChoice) => void): boolean {
+    if (this.overlayRequest) return false
+    this.updateAnswer = answer
+    this.openOverlay({ panel: 'updateoffer', ...sheet })
+    return true
+  }
+
+  /**
+   * The answer of that sheet. The window is not trusted: the word is read again, and only the offer this window made, while its sheet is the panel on screen, is answered. « Toutes
+   * les nouveautés » leaves the sheet open; the other two close it before the answer runs.
+   */
+  answerUpdateOffer(raw: unknown): void {
+    const choice = updateChoiceOf(raw)
+    const answer = this.updateAnswer
+    if (choice === null || !answer || this.overlayRequest?.panel !== 'updateoffer') return
+    if (choice !== 'notes') {
+      this.updateAnswer = null
+      this.closeOverlay()
+    }
+    answer(choice)
+  }
+
   /** "Ouvrir le Chrome Web Store": the store's own page in a tab, when installing from it is allowed. Nothing else is fetched. */
   openWebStore(): void {
     if (this.isPrivate()) return this.showToast(t('browser.les-extensions-ne-fonctionnent-pas-dans-une'))
@@ -535,9 +563,9 @@ export abstract class BrowserDialogs extends BrowserBase {
    * Asks the user for a passphrase in a panel and resolves with it, or null when they give up. One question at a time, after what is on
    * screen. The passphrase passes through here and is kept, logged and stored nowhere. A private window cannot ask: it answers null.
    */
-  askPassphrase(title: string, message: string, problem?: string | null): Promise<string | null> {
+  askPassphrase(title: string, message: string, problem?: string | null, seal = false): Promise<string | null> {
     if (this.isPrivate()) return Promise.resolve(null)
-    const request: PassphraseRequest = { id: `pass-${++this.passphraseCounter}`, title, message, ...(problem ? { problem } : {}) }
+    const request: PassphraseRequest = { id: `pass-${++this.passphraseCounter}`, title, message, ...(problem ? { problem } : {}), ...(seal ? { seal: true } : {}) }
     return new Promise((resolve) => {
       this.passphraseAnswers.set(request.id, resolve)
       if (this.overlayRequest) this.passphraseQueue.push(request)

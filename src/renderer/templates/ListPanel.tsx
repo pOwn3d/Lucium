@@ -12,7 +12,8 @@
 //   </ListPanel>
 //
 // What the frame does for every panel built on it: Escape and "Terminé" close it, ⌘Z takes the last deletion back (useUndoQueue), the arrows go from row to row,
-// Return in the search opens the first result (`search.onSubmit`), the hue of the space is the accent (`hue`).
+// Return in the search opens the first result (`search.onSubmit`). The frame is the sheet of the redesign (handoff § 4.6 and § 9): its root carries `lu`,
+// which gives it the tokens of the new interface; the header is an icon, a title and a counter in plain text; the foot ends with "Fermer".
 
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { t } from '@shared/i18n'
@@ -21,28 +22,33 @@ import { useNoticeHold } from '../notice-hold'
 import { getKeyPlatform } from '@shared/i18n'
 import { commandPress } from '@shared/platform'
 import { radioGroupKeys } from '../radio-keys'
+import { Button } from '../ui/controls'
+import { Icon } from '../ui/Icon'
 import { SearchGlyph } from './glyphs'
-import { hueProps } from './hue'
 import './primitives.css'
 import './list-panel.css'
 
 export interface ListSearch {
   value: string
   onChange: (value: string) => void
-  /** The name of the field for assistive technology: the full sentence, where the placeholder is short. */
+  /** The name of the field for assistive technology: the full sentence; the placeholder is « Rechercher » alone, the title of the panel says what is searched (SPEC § 20.5). */
   label: string
-  placeholder?: string
   /** Return in the field: open the first result. `modified` is ⌘Return (Ctrl on other systems), a different way of opening it. */
   onSubmit?: (modified: boolean) => void
 }
 
 export interface ListPanelProps {
   title: string
-  /** The glyph of the panel, drawn in the pastille of the accent. */
-  icon: ReactNode
+  /** The icon of the panel: the name of an icon of src/renderer/ui/icons (16 px, in the colour of the secondary text), or a glyph. */
+  icon: ReactNode | string
   count?: number | string
-  /** The hue of the space (see useSpaceHue): the accent of the panel. */
+  /**
+   * The hue of the space. Kept so that the panels that pass it keep compiling: since the redesign the accent is one colour and the colour of the space
+   * is carried by the sidebar (handoff § 0), so the panel no longer takes it.
+   */
   hue?: number
+  /** 560 for a list (the default), 720 for a tool with a preview (the bookmarks). */
+  width?: 560 | 720
   /** A class of the panel itself, for what is its own. */
   className?: string
   search?: ListSearch
@@ -60,8 +66,10 @@ export interface ListPanelProps {
   state?: 'ready' | 'loading' | 'error'
   statusText?: string
   onRetry?: () => void
-  /** The destructive action of the panel, on the left of the foot, in discreet red. */
+  /** The secondary action of the panel, on the left of the foot, as a text button (in red when it erases). */
   footStart?: ReactNode
+  /** The main action of the panel when it has one (« Nouvelle note »): it stands on the right of « Fermer », which is then a plain button. */
+  primary?: ReactNode
   /** An option that belongs to the foot, before "Terminé" ("Restaurer dans un nouvel espace"). */
   footOption?: ReactNode
   doneLabel?: string
@@ -78,7 +86,7 @@ function UndoNotice({ undo }: { undo: { message: string; onUndo: () => void; onH
   // The key of the notice is drawn for the system the window runs on (told to the texts with the snapshot); not told, no key is drawn.
   const platform = getKeyPlatform()
   return (
-    <div className="lp-undo" role="status" {...hold}>
+    <div className="lp-undo lu" role="status" {...hold}>
       <span>{undo.message}</span>
       <button type="button" className="tk-btn" onClick={undo.onUndo}>
         {t('templates.annuler')}
@@ -98,10 +106,9 @@ const rowButtons = (root: HTMLElement): HTMLElement[] => Array.from(root.querySe
 
 const isField = (target: EventTarget): boolean => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
 
-export function ListPanel({ title, icon, count, hue, className, search, action, filters, filtersLabel, filtersRole, state = 'ready', statusText, onRetry, footStart, footOption, doneLabel, onDone, undo, children }: ListPanelProps) {
+export function ListPanel({ title, icon, count, width = 560, className, search, action, filters, filtersLabel, filtersRole, state = 'ready', statusText, onRetry, footStart, primary, footOption, doneLabel, onDone, undo, children }: ListPanelProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
-  const { className: hueClass, style } = hueProps(hue)
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const action = listPanelKey(event.nativeEvent, isField(event.target), undo != null)
@@ -127,8 +134,8 @@ export function ListPanel({ title, icon, count, hue, className, search, action, 
   return (
     <div
       ref={root}
-      className={['lp tk-panel', hueClass, className].filter(Boolean).join(' ')}
-      style={style}
+      className={['lp tk-panel lu', className].filter(Boolean).join(' ')}
+      data-width={width}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -136,8 +143,8 @@ export function ListPanel({ title, icon, count, hue, className, search, action, 
       onKeyDown={onKeyDown}
     >
       <header className="lp-head">
-        <span className="tk-glyph" aria-hidden="true">
-          {icon}
+        <span className="lp-icon" aria-hidden="true">
+          {typeof icon === 'string' ? <Icon name={icon} /> : icon}
         </span>
         <h2 id={titleId}>
           {title}
@@ -152,7 +159,7 @@ export function ListPanel({ title, icon, count, hue, className, search, action, 
               autoFocus
               spellCheck={false}
               aria-label={search.label}
-              placeholder={search.placeholder ?? t('templates.rechercher')}
+              placeholder={t('templates.rechercher')}
               value={search.value}
               onChange={(event) => search.onChange(event.target.value)}
               onKeyDown={(event) => event.key === 'Enter' && search.onSubmit?.(event.metaKey || event.ctrlKey)}
@@ -192,9 +199,10 @@ export function ListPanel({ title, icon, count, hue, className, search, action, 
         {footStart}
         <span className="lp-spacer" />
         {footOption}
-        <button type="button" className="tk-btn primary" onClick={onDone}>
-          {doneLabel ?? t('templates.termine')}
-        </button>
+        <Button variant="secondary" onClick={onDone}>
+          {doneLabel ?? t('templates.fermer')}
+        </Button>
+        {primary}
       </footer>
     </div>
   )

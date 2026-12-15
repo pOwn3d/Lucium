@@ -22,7 +22,7 @@ export interface MenuFacts {
   /** The page on screen makes sound (the tab can be muted), is muted (it can be given its sound back), or is silent (the entry is greyed out). */
   sound: 'silent' | 'audible' | 'muted'
   /**
-   * The sidebar of this window as it is on screen (shared/window-sidebar.ts): View › Coller la barre dans cette fenêtre and › Barre à droite dans cette
+   * The sidebar of this window as it is on screen (shared/window-sidebar.ts): View › Barre latérale › Replier la barre dans cette fenêtre and › Barre à droite dans cette
    * fenêtre are checked from it. Absent: the full sidebar at the left.
    */
   sidebar?: 'left-docked' | 'right' | 'right-docked'
@@ -72,7 +72,7 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     caretBrowsing: state.settings.caretBrowsing,
     // Extensions › Ouvrir le Chrome Web Store is greyed out while installing from it is switched off.
     webStore: state.settings.webStoreInstall,
-    // File › Enregistrer en PDF avec l’adresse… exists only with its setting on.
+    // Page › Enregistrer en PDF avec l’adresse… exists only with its setting on.
     pdfSource: state.settings.pdfWithSource,
     // Onglets › Rechercher un onglet (⇧⌘A) and Aide › Raccourcis (⌘/) exist only with their function on: a change rebuilds the menu at once.
     tabSearch: state.settings.tabSearch,
@@ -122,16 +122,16 @@ export function menuKey(state: SidebarState, extensionIds: readonly string[], fa
     ...(state.settings.cookieManager ? {} : { noCookieManager: true }),
     // The web tools that add menu entries: their entries come and go with their switches.
     tools: [state.settings.qrCode, state.settings.jsonFormatter, state.settings.pageWatch, state.settings.scrollSync, state.settings.batterySaver, state.settings.translateLocal],
-    // File › Mots de passe… and › Remplir…: visible only while the password manager is on. Absent otherwise, so the key of a browser that never uses it is unchanged.
+    // Outils › Mots de passe… and › Remplir…: visible only while the password manager is on. Absent otherwise, so the key of a browser that never uses it is unchanged.
     ...(state.settings.passwordManager ? { passwordManager: true } : {}),
     // The library functions (bookmarks, live folders, sites as applications): their entries come and go with their switches.
     library: [state.settings.bookmarkManager, state.settings.liveFolders, state.settings.webAppWindows],
-    // File › Rappels d’onglets lists what waits (the ids stand for their titles and times, which never change); absent with the function off or nothing waiting.
+    // Historique › Rappels d’onglets lists what waits (the ids stand for their titles and times, which never change); absent with the function off or nothing waiting.
     ...(state.settings.tabReminders && state.tabReminders.length > 0 ? { reminders: state.tabReminders.map((r) => r.id) } : {}),
     ...(state.settings.tabReminders ? {} : { noReminders: true }),
-    // File › Notes… comes and goes with its switch. On by default, so the key says so only when it is off.
+    // Outils › Notes… comes and goes with its switch. On by default, so the key says so only when it is off.
     ...(state.settings.notes ? {} : { noNotes: true }),
-    // File › Résumer la page… comes once the local model is ready; File › Annoter cette page binds ⌥⌘M in the menu unless the shortcut is system-wide.
+    // Page › Résumer la page… comes once the local model is ready; Page › Annoter cette page binds ⌥⌘M in the menu unless the shortcut is system-wide.
     // With Ollama on another computer they are greyed out while a private tab is on screen: the key says so only then.
     ...(summaryAvailable(state.settings) ? { summary: true } : {}),
     ...(summaryGreyed(state.settings, tab?.private === true) ? { summaryGreyed: true } : {}),

@@ -12,8 +12,9 @@ import { join } from 'node:path'
 import { getWindowManager } from './shell/windows'
 import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, shell, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { clickThePageGets, noteCheck, sleep, waiterOf } from './smoke-kit'
+import { clickThePageGets, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { siteActions, type SiteActionId } from '@shared/site-actions'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -283,10 +284,12 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await sleep(900)
   const scc = (await rectOf(ui, '.scc'))!
   check('site panel: the card is inside the window, at its right', scc.x >= 0 && scc.y >= 0 && scc.x + scc.width <= W && scc.x > W / 2, JSON.stringify(scc))
-  // The four actions of the site, then « Traduire » and the QR code while their function is on (translation is on by default since 0.2.15).
+  // The page actions as `siteActions` lists them for this page (the same pure function the panel and the menu « Plus d'actions » draw from), in that order, without the rules of the menu.
   const tileTitles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-tiles .scc-tile')].map((el) => el.getAttribute('aria-label'))`)
-  const wantedTiles = ['Partager', 'Retoucher ce site', 'Capturer…', 'Rechercher dans la page', ...(state().settings.translateLocal ? ['Traduire'] : []), ...(state().settings.qrCode ? ['Code QR'] : [])]
-  check('site panel: the four buttons of the top row are there, then one for each web tool that is on (translation, QR code)', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
+  const tabNow = state().tabs.find((tab) => tab.id === white)!
+  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: 'Capturer…', translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
+  const wantedTiles = siteActions({ url: tabNow.url, host: new URL(tabNow.url).hostname, privateTab: tabNow.private === true, privateWindow: browser.snapshot().private === true, settings: state().settings, shareSheet: FACTS.shareSheet, annotateEnabled: browser.snapshot().annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator').map((id) => tileLabels[id])
+  check('site panel: the tiles are the page actions of `siteActions` for this page, in its order', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
   // The panel is made of sections that fold, in the order of the panel: the blocker first, the extensions last; those of the permissions and of the Tweaks only
   // when the site has some. The panel remembers which are open.
   const sectionOrder = ['Blocage', 'Autorisations', 'Cookies et données', 'Affichage', 'Retouches', 'Extensions']
@@ -361,10 +364,10 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   check('sign-in: a 401 with Basic makes the panel appear over the page', await waitFor(() => browser.currentPanel() === 'auth', 8000), `panel=${browser.currentPanel()}`)
   const asked = authRequest()
   check('sign-in: the panel names the server with its port, the realm and the scheme, and warns that http is not encrypted', asked?.host === `127.0.0.1:${port}` && asked.realm === 'Zone test' && asked.scheme === 'basic' && asked.secure === false, JSON.stringify(asked))
-  await waitFor(async () => (await rectOf(ui, '.adlg-auth')) !== null)
+  await waitFor(async () => (await rectOf(ui, '.lu-popover')) !== null)
   await sleep(250)
-  const fields = await evaluate<Rect[]>(ui, `[...document.querySelectorAll('.adlg-field')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
-  const dialogText = await evaluate<string>(ui, `document.querySelector('.adlg-auth').innerText`)
+  const fields = await evaluate<Rect[]>(ui, `[...document.querySelectorAll('.lu-popover input')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
+  const dialogText = await evaluate<string>(ui, `document.querySelector('.lu-popover').innerText`)
   check('sign-in: the box has two fields, Annuler and Se connecter, names the server and the realm, and warns that http is not encrypted', fields.length === 2 && /Annuler/.test(dialogText) && /Se connecter/.test(dialogText) && /127\.0\.0\.1/.test(dialogText) && /Zone test/.test(dialogText) && /pas chiffrée/.test(dialogText), JSON.stringify({ fields: fields.length, dialogText }))
   check('sign-in: the field of the user name has the focus, the password is hidden', await evaluate<boolean>(ui, `document.activeElement === document.querySelector('input[name=username]') && document.querySelector('input[name=password]').type === 'password'`))
   await typeText(ui, LOGIN.user)
@@ -375,13 +378,13 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const digestTab = await openSecret('/digest')
   // Over plain http a Digest answer is no protection: what is sent can be enough to find the password, and the panel says so in its own words.
   const digestAsked = (await waitFor(() => browser.currentPanel() === 'auth', 8000)) && authRequest()?.scheme === 'digest' && authRequest()?.secure === false
-  await waitFor(async () => (await rectOf(ui, '.adlg-warning')) !== null)
-  const digestWarning = await evaluate<string>(ui, `document.querySelector('.adlg-warning')?.innerText ?? ''`)
+  await waitFor(async () => (await rectOf(ui, '.lu-popover .lu-banner')) !== null)
+  const digestWarning = await evaluate<string>(ui, `document.querySelector('.lu-popover .lu-banner')?.innerText ?? ''`)
   check('sign-in: a 401 with Digest over http asks too, and warns that what is sent can be enough to find the password', digestAsked && /pas chiffrée/.test(digestWarning) && /retrouver/.test(digestWarning), JSON.stringify({ request: authRequest(), digestWarning }))
   await typeText(ui, LOGIN.user)
   await press(ui, 'Tab')
   await typeText(ui, LOGIN.password)
-  await click(ui, ...(await (async () => { const r = (await rectOf(ui, '.adlg-confirm'))!; return [r.x + r.width / 2, r.y + r.height / 2] as const })()))
+  await click(ui, ...(await (async () => { const r = (await rectOf(ui, '.lu-popover-foot .lu-btn.primary'))!; return [r.x + r.width / 2, r.y + r.height / 2] as const })()))
   check('sign-in: the button "Se connecter" answers a Digest challenge too', await waitFor(() => titleOf(digestTab) === 'digest ok', 8000), `title=${titleOf(digestTab)}`)
   /**
    * The overlay draws the box of `realm` and has run what follows its drawing. The state of the main process names the next request a moment before
@@ -389,7 +392,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
    * reaches the listener of the box before (whose answer is ignored, it was given), and the request shown is never answered.
    */
   const authBoxOf = async (realm: string): Promise<boolean> => {
-    const shown = await waitFor(async () => (await evaluate<boolean>(ui, `(document.querySelector('.adlg-auth')?.innerText ?? '').includes(${JSON.stringify(realm)})`)), 8000)
+    const shown = await waitFor(async () => (await evaluate<boolean>(ui, `(document.querySelector('.lu-popover')?.innerText ?? '').includes(${JSON.stringify(realm)})`)), 8000)
     // The effects of the render are run in a task of their own: one more task of the page, and they are done.
     await evaluate(ui, 'new Promise((done) => setTimeout(done, 0))')
     return shown
@@ -408,7 +411,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const cancelTab = await openSecret('/secret-b')
   await waitFor(() => browser.currentPanel() === 'auth', 8000)
   await sleep(250)
-  const cancelButton = (await rectOf(ui, '.adlg-cancel'))!
+  const cancelButton = (await rectOf(ui, '.lu-popover-foot .lu-btn:not(.primary)'))!
   await click(ui, cancelButton.x + cancelButton.width / 2, cancelButton.y + cancelButton.height / 2)
   check('sign-in: the "Annuler" button cancels too', (await waitFor(() => titleOf(cancelTab) === 'refus 401', 8000)) && browser.currentPanel() === null)
   // One question at a time per page: three requests of one page, for the realms d, e and d again.
@@ -457,7 +460,8 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
         continue
       }
       if (info.isDirectory()) scan(path)
-      else if (info.size < 64 * 1024 * 1024 && readFileSync(path).includes(LOGIN.password)) onDisk.push(path)
+      // An empty file holds nothing, and Windows refuses to read the empty LOCK files LevelDB holds (EBUSY).
+      else if (info.size > 0 && info.size < 64 * 1024 * 1024 && readFileSync(path).includes(LOGIN.password)) onDisk.push(path)
     }
   }
   scan(userData)
@@ -512,7 +516,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   // Mini window: the first state (the command bar alone), then the page window and its shortcuts
   // ---------------------------------------------------------------------------------------------------------------------------
   const littleWc = (id: string, kind: 'header' | 'page') => allWebContents.getAllWebContents().find((w) => (kind === 'header' ? w.getURL().includes('littlearc') && w.getURL().includes(`id=${id}`) && !w.getURL().includes('picker') : w.getURL().startsWith(`${base}/little`)))
-  const key = (wc: WebContents, keyCode: string, modifiers: Array<'meta' | 'shift' | 'alt'>) => {
+  const key = (wc: WebContents, keyCode: string, modifiers: Array<'meta' | 'control' | 'shift' | 'alt'>) => {
     wc.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
     wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
   }
@@ -554,21 +558,21 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     check('little: the page of the window is its own (not a tab of the main window)', !!pageWc && !state().tabs.some((t) => t.url === `${base}/little-a`), String(pageWc?.getURL()))
     if (pageWc) {
       const hitsBefore = hits.little
-      key(pageWc, 'r', ['meta'])
+      key(pageWc, 'r', [primaryModifier()])
       check('little: ⌘R in the page reloads that page, not the main window\'s', await waitFor(() => hits.little === hitsBefore + 1, 4000), `hits ${hitsBefore} -> ${hits.little}`)
       const link = (await evaluate<Rect>(pageWc, `(() => { const r = document.getElementById('next').getBoundingClientRect(); return { x: r.x + 20, y: r.y + 20, width: 1, height: 1 } })()`))
       await click(pageWc, link.x, link.y)
       check('little: a link of the page stays in the window', await waitFor(() => little.states().find((st) => st.id === barId)?.url === `${base}/little-b`, 5000), JSON.stringify(little.states().find((st) => st.id === barId)))
-      key(pageWc, '[', ['meta'])
+      key(pageWc, '[', [primaryModifier()])
       check('little: ⌘[ goes back', await waitFor(() => little.states().find((st) => st.id === barId)?.url === `${base}/little-a`, 5000), JSON.stringify(little.states().find((st) => st.id === barId)))
-      key(pageWc, ']', ['meta'])
+      key(pageWc, ']', [primaryModifier()])
       check('little: ⌘] goes forward', await waitFor(() => little.states().find((st) => st.id === barId)?.url === `${base}/little-b`, 5000), JSON.stringify(little.states().find((st) => st.id === barId)))
       await clipboard.writeText('rien')
-      key(pageWc, 'c', ['meta', 'shift'])
+      key(pageWc, 'c', [primaryModifier(), 'shift'])
       check('little: ⇧⌘C copies the address of the window\'s page', await waitFor(async () => (await clipboard.readText()) === `${base}/little-b`, 3000), await clipboard.readText())
       check('little: ...and the header shows its tick for a moment', await waitFor(async () => (await evaluate<boolean>(barWc, `!!document.querySelector('.la-copy svg path[d^="m3 8.500"]')`)) === true, 3000))
       const mainTabs = state().tabs.length
-      key(pageWc, 'o', ['meta'])
+      key(pageWc, 'o', [primaryModifier()])
       check('little: ⌘O opens the page as a tab of the main window and puts the mini window away', await waitFor(() => state().tabs.length === mainTabs + 1 && state().tabs.at(-1)?.url === `${base}/little-b` && little.states().every((st) => st.id !== barId), 6000), JSON.stringify({ tabs: state().tabs.length, was: mainTabs, last: state().tabs.at(-1)?.url }))
       cleanup.push(state().tabs.at(-1)!.id)
     }
@@ -895,7 +899,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await waitFor(async () => (await rectOf(ui, '.pk-card')) !== null, 6000)
   await sleep(500)
   const pk = (await rectOf(ui, '.pk-card'))!
-  // The actions are written out in the header of the card, at its right: « Ouvrir dans un onglet ⌘↩ » (the accent), « Vue scindée », « Fermer Échap ».
+  // The actions are written out in the header of the card, at its right: « Ouvrir en onglet ⌘↩ » (the accent), « Vue scindée », « Fermer Échap ».
   const pkButtons = await evaluate<Array<Rect & { kind: string; label: string }>>(ui, `[...document.querySelectorAll('.pk-card .pk-head .pk-btn')].map((el) => { const r = el.getBoundingClientRect(); return { kind: ['primary', 'split', 'quiet'].find((k) => el.classList.contains(k)) ?? '', label: el.textContent, x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const pkHead = (await rectOf(ui, '.pk-card .pk-head'))
   const pkTitle = (await rectOf(ui, '.pk-card .pk-id'))
@@ -904,14 +908,14 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
     'peek: the card is inside the page card; its header holds the three actions written out (open in a tab, split view, close), in that order, at the right of the title',
     pk.x >= chromeStage.x && pk.x + pk.width <= chromeStage.x + chromeStage.width && pk.y >= chromeStage.y && pk.y + pk.height <= chromeStage.y + chromeStage.height &&
       !!pkHead && !!pkTitle && pkButtons.map((b) => b.kind).join(',') === 'primary,split,quiet' && pkButtons.every(inside) &&
-      pkButtons[0]!.label.startsWith('Ouvrir dans un onglet') && pkButtons[1]!.label === 'Vue scindée' && pkButtons[2]!.label.startsWith('Fermer') &&
+      pkButtons[0]!.label.startsWith('Ouvrir en onglet') && pkButtons[1]!.label === 'Vue scindée' && pkButtons[2]!.label.startsWith('Fermer') &&
       pkButtons.every((b, i) => b.x >= pkTitle.x + pkTitle.width - 0.5 && b.y >= pkHead.y && b.y + b.height <= pkHead.y + pkHead.height + 0.5 && b.x + b.width <= pk.x + pk.width && (i === 0 || b.x >= pkButtons[i - 1]!.x + pkButtons[i - 1]!.width)),
     JSON.stringify({ pk, pkHead, pkTitle, pkButtons, chromeStage })
   )
   const tabsBeforePeek = state().tabs.length
   const openInTab = pkButtons.find((b) => b.kind === 'primary')
   if (openInTab) await click(ui, openInTab.x + openInTab.width / 2, openInTab.y + openInTab.height / 2)
-  check('peek: « Ouvrir dans un onglet » opens the page as a tab and puts the preview away', !!openInTab && (await waitFor(() => browser.currentPanel() === null, 4000)) && (await waitFor(() => state().tabs.length === tabsBeforePeek + 1 && state().tabs.at(-1)?.url === `${base}/peeked`, 4000)), JSON.stringify({ tabs: state().tabs.length, was: tabsBeforePeek }))
+  check('peek: « Ouvrir en onglet » opens the page as a tab and puts the preview away', !!openInTab && (await waitFor(() => browser.currentPanel() === null, 4000)) && (await waitFor(() => state().tabs.length === tabsBeforePeek + 1 && state().tabs.at(-1)?.url === `${base}/peeked`, 4000)), JSON.stringify({ tabs: state().tabs.length, was: tabsBeforePeek }))
   cleanup.push(state().tabs.at(-1)!.id)
   browser.openPeek(`${base}/peeked-again`)
   await waitFor(async () => (await rectOf(ui, '.pk-card')) !== null, 6000)

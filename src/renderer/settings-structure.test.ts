@@ -11,23 +11,25 @@
 //     subpages (shared/settings-subpages.ts): every row is in one of them, once, and a subpage is said on its page by the row that opens it.
 // A row marks itself with `data-setting` (settings-parts.tsx); `Group` does for the lists it holds.
 
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { costSentence, featureById, featureDefault, featureLine, FEATURES } from '@shared/features'
+import { featureById, featureDefault, featureLine, FEATURES } from '@shared/features'
+import { costTagsOf } from '@shared/features-sections'
 import { setLanguage, t, type MessageKey } from '@shared/i18n'
 import { SETTINGS_ANCHORS, SETTINGS_PAGES, type SettingsPage, type UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
 import { adsBlockingPatch } from '@shared/privacy-dashboard'
 import { createInitialState } from '@shared/sidebar'
-import { CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
-import { ILLUSTRATIONS } from '@shared/settings-illustrations'
+import { CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, ROW_ANCHORS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
 import { PAGE_KEYS, placementOf } from '@shared/settings-placement'
 import { SUBPAGES } from '@shared/settings-subpages'
 import { CategoryContent } from './SettingsCategories'
-import { FoldPassContext, IllustrationContext, SettingsStateContext, type FoldPass } from './settings-context'
-import illustrationsCss from './settings-illustrations.css?raw'
+import { FoldPassContext, PaneContext, SettingsStateContext, type FoldPass } from './settings-context'
 import { frenchSpaces } from '@shared/french-typography'
+import { dropDown } from './render.test-support'
 
 const ctx = { now: 1, newId: () => 'id' }
 
@@ -113,7 +115,7 @@ const keysIn = (html: string): Set<string> => {
 const withoutEntries = (html: string): string =>
   html
     .replace(/<div class="pref-row subpage-entry"[^>]*><button[\s\S]*?<\/button><\/div>/g, '')
-    .replace(/<section class="pref-section"[^>]*>(?:<h3>(?:(?!<\/h3>)[\s\S])*<\/h3>)?<div class="pref-group[^"]*"><\/div>(?:<p class="pref-note">(?:(?!<\/p>)[\s\S])*<\/p>)?(?:<div class="pref-note pref-note-more">(?:(?!<\/section>)[\s\S])*)?<\/section>/g, '')
+    .replace(/<section class="pref-section"[^>]*>(?:<span id="[^"]*" hidden="">[^<]*<\/span>)?(?:<h3>(?:(?!<\/h3>)[\s\S])*<\/h3>)?<div class="pref-group[^"]*"><\/div>(?:<p class="pref-note">(?:(?!<\/p>)[\s\S])*<\/p>)?(?:<div class="pref-note pref-note-more">(?:(?!<\/section>)[\s\S])*)?<\/section>/g, '')
 
 /** The keys of the rows marked as mirrors of a row of another category (`data-mirror`). */
 const mirrorsIn = (html: string): Set<string> => new Set([...html.matchAll(/data-setting="([^"]*)"[^>]*data-mirror=""/g)].map((match) => match[1]!))
@@ -167,8 +169,8 @@ describe('the map of the settings (shared/settings-catalog.ts)', () => {
       const only = (FEATURE_ONLY_SWITCHES as Record<string, SettingsPage>)[feature.id]
       if (only !== undefined) expect(pane, feature.id).toBe(only)
     }
-    // The preferences with no row of their own: the compact mode, the media player, the favourite names, the gauge, the pause of the background video, the states of the tabs, the status of the downloads, the news after an update.
-    expect(Object.keys(FEATURE_ONLY_SWITCHES).sort()).toEqual(['compact-mode', 'download-status-chip', 'favorite-names', 'media-player', 'resource-gauge', 'tab-state-badges', 'video-load-pause', 'whats-new'])
+    // The preferences with no row of their own: the compact mode, the media player, the favourite names, the pause of the background video, the states of the tabs, the status of the downloads, the news after an update.
+    expect(Object.keys(FEATURE_ONLY_SWITCHES).sort()).toEqual(['compact-mode', 'download-status-chip', 'favorite-names', 'media-player', 'tab-state-badges', 'video-load-pause', 'whats-new'])
   })
 
   it('has the 11 pages in the order of the sidebar (the welcome page, the 8 categories, the two pages apart), each with its name, its short name and its blurb in both languages', async () => {
@@ -202,10 +204,11 @@ describe('what the categories draw', () => {
     // A mirror stands for a setting that has its own row in a category, never for one that has none.
     for (const key of HOME_MIRROR_KEYS) expect(categoryOfKey(key), key).not.toBeNull()
     // The category that owns a mirrored row draws it for the profile of the space on screen, and says so.
+    // The row carries the name of the profile and no mark of it: its page says it once, at its head (SettingsWindow.tsx, `ProfileNote`; SPEC § 8.3).
     for (const [key, pane] of Object.entries(PER_PROFILE_KEYS)) {
       const row = markup(pane, snapshotWith()).split(`data-setting="${key}"`)[1]!.split('data-setting=')[0]!
-      expect(row, key).toContain('class="pref-profile"')
-      expect(row, key).toContain(frenchSpaces('profil « Profil par défaut »'))
+      expect(row, key).toContain('data-profile="Profil par défaut"')
+      expect(row, key).not.toContain('pref-profile')
     }
   })
 
@@ -222,6 +225,15 @@ describe('what the categories draw', () => {
     // Each category is drawn once in each variant, and every anchor is looked for in those drawings.
     const drawings = SETTINGS_PAGES.map((pane) => ({ pane, html: variants().map((snapshot) => markup(pane, snapshot)) }))
     for (const anchor of SETTINGS_ANCHORS.filter((name) => !FLOW_ANCHORS.has(name))) {
+      // An anchor of ROW_ANCHORS names one row, not a group: no element carries its id, the row carries the key in its data-setting
+      // (and the home page mirrors some rows), so it is the category that owns the key that must draw it.
+      const rowKey = ROW_ANCHORS[anchor]
+      if (rowKey) {
+        const owner = categoryOfKey(rowKey)
+        expect(owner, anchor).not.toBeNull()
+        expect(drawings.find(({ pane }) => pane === owner)!.html.some((one) => one.includes(`data-setting="${rowKey}"`)), anchor).toBe(true)
+        continue
+      }
       const owners = drawings.filter(({ html }) => html.some((one) => one.includes(`id="${anchor}"`))).map(({ pane }) => pane)
       expect(owners, anchor).toHaveLength(1)
     }
@@ -319,7 +331,10 @@ describe('what the categories draw', () => {
     expect(win).not.toContain(linux)
     expect(win).not.toContain('jamais de lui-même')
     // Its help says what is sent and that it is off by default.
-    expect(win).toContain(frenchSpaces('Éteint par défaut. Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.'))
+    // A help past 90 characters leaves its first sentence in the line, and the rest behind the « i » (SPEC § 22, answer 7): never the same text twice.
+    expect(win).toContain(`<div class="pref-hint" id="`)
+    expect(win).toContain('>Éteint par défaut.</div>')
+    expect(win).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.</p>'))
     expect(win).toContain('Lucium envoie une requête à lucium.app')
     expect(win).toContain(frenchSpaces('Éteint par défaut : sans cette case, Lucium n’envoie aucune requête de lui-même.'))
     // The rest of the group is where it was.
@@ -330,7 +345,8 @@ describe('what the categories draw', () => {
     expect(lin).not.toContain('data-setting="autoUpdate"')
     expect(lin).toContain('Rechercher les mises à jour automatiquement')
     expect(lin).not.toContain(linux)
-    expect(lin).toContain(frenchSpaces('Éteint par défaut. Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.'))
+    expect(lin).toContain('>Éteint par défaut.</div>')
+    expect(lin).toContain(frenchSpaces('<p>Allumé, Lucium demande chaque jour à lucium.app s’il existe une nouvelle version ; rien n’est téléchargé sans votre clic.</p>'))
     expect(lin).toContain('fichier signé des versions de Linux')
     expect(lin).not.toContain('versions de Windows')
     expect(win).not.toContain('versions de Linux')
@@ -370,6 +386,9 @@ describe('what the categories draw', () => {
 const settled = (pane: SettingsPage, patch: Partial<Settings> = {}, pass: FoldPass = 'all') =>
   renderToStaticMarkup(createElement(SettingsStateContext.Provider, { value: snapshotWith(patch).state.settings }, createElement(FoldPassContext.Provider, { value: pass }, createElement(CategoryContent, { pane, snapshot: snapshotWith(patch), update: noop, goTo: noop }))))
 
+/** The title of a group drawn, closed by its heading: its « i » button and the popover it opens (SPEC § 8.3) may stand between the two when the group has a text behind it. */
+const titleOf = (title: string): RegExp => new RegExp(`<span class="pref-title">${title}</span>(?:<button type="button" class="pref-learn"(?:(?!</h3>)[\\s\\S])*)?</h3>`)
+
 describe('the top of a page and its fold « Plus de réglages » (shared/settings-placement.ts)', () => {
 
   /**
@@ -377,8 +396,10 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
    * the settings they stand for and the search ids they carry (a group split in two carries its own in each part), and the ids an anchor may name.
    */
   const units = (html: string): string[] => {
-    const clean = html.replace(/ (id|aria-describedby|aria-controls|aria-labelledby|for)="_[^"]*"/g, '')
-    const tags = [...clean.matchAll(/<(?!section\b)[a-z0-9]+[^>]*class="(?:pref-row|pref-callout|pref-buttons|icon-grid|pref-sep|links-text|pref-intro|pref-note)[^"]*"[^>]*>/g)].map((match) => match[0])
+    // The « i » button of a group (SPEC § 8.3) is one unit wherever it stands: in the title of the group, or, when the title is not drawn (a subpage says it
+    // once), on a line of its own. The line is only where it stands, so it is not counted; the button is.
+    const clean = html.replace(/ (id|aria-describedby|aria-controls|aria-labelledby|for)="_[^"]*"/g, '').replace(/<div class="pref-note pref-note-more">(?=<button type="button" class="pref-learn")/g, '')
+    const tags = [...clean.matchAll(/<(?!section\b)[a-z0-9]+[^>]*class="(?:pref-row|pref-callout|pref-buttons|icon-grid|pref-sep|links-text|pref-intro|pref-note|pref-learn)[^"]*"[^>]*>/g)].map((match) => match[0])
     const keys = [...clean.matchAll(/data-setting="([^"]*)"/g)].flatMap((match) => match[1]!.split(' ').map((key) => `key ${key}`))
     const searches = [...clean.matchAll(/data-search="([^"]*)"/g)].map((match) => `search ${match[1]}`)
     const ids = [...clean.matchAll(/ id="([^"]*)"/g)].map((match) => `id ${match[1]}`)
@@ -412,7 +433,8 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
   it('names every section of a fold: a group that waits there has a title, so that the line of the fold can say it', () => {
     for (const snapshot of variants()) {
       for (const pane of SETTINGS_PAGES) {
-        const untitled = [...markup(pane, snapshot, 'more').matchAll(/<section class="pref-section"[^>]*>(?!<h3>)[\s\S]{0,120}/g)].map((match) => match[0])
+        // The title may be preceded by its hidden copy, which names the « i » button of the group (SPEC § 8.3).
+        const untitled = [...markup(pane, snapshot, 'more').matchAll(/<section class="pref-section"[^>]*>(?!(?:<span id="[^"]*" hidden="">[^<]*<\/span>)?<h3>)[\s\S]{0,120}/g)].map((match) => match[0])
         expect(untitled, pane).toEqual([])
       }
     }
@@ -454,9 +476,10 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(settled('tools', { extensionPaths: ['/tmp/ext'] } as Partial<Settings>, 'more')).not.toContain('id="extensions"')
   })
 
-  it('sends a group that waits whole to the fold, with its title, its count and its rows; a group of no setting stays at the top', () => {
+  it('sends a group that waits whole to the fold, with its title and its rows; a group of no setting stays at the top', () => {
     const fold = settled('protection', {}, 'more')
-    expect(fold).toContain('<span class="pref-title">Mode de blocage</span><span class="pref-count">1</span>')
+    // The title may be followed by the « i » button of its group (SPEC § 8.3), so it is read up to its span.
+    expect(fold).toContain('<span class="pref-title">Mode de blocage</span>')
     expect(fold.split('<span class="pref-title">Mode de blocage</span>')[1]!.split('</section>')[0]).toContain('data-setting="blockMode"')
     expect(settled('protection', {}, 'page')).not.toContain('Mode de blocage')
     // A group that informs, placed outright in the fold, goes there whole with no count: it holds no setting.
@@ -466,14 +489,14 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
     expect(fold).not.toContain('Listes de filtres')
     expect(settled('protection', {}, 'sub:filterlists')).toContain('data-setting="disabledFilterLists filterUpdateDays customFilterListsEnabled customFilterLists"')
     expect(settled('protection', {}, 'sub:filterlists')).not.toContain('<span class="pref-title">Listes de filtres</span>')
-    expect(settled('protection', {}, 'all')).toContain('<span class="pref-title">Listes de filtres</span><span class="pref-count">4</span>')
-    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Réseau et listes de filtres</span><span class="pref-count">10</span>')
-    // The title of a part counts its own settings, the rows of a component that draws several (the engine, the archive delay) included. The level of
-    // protection stands for no setting of its own: its group has no count; the switches of the blocker are under it.
-    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Protection</span></h3>')
-    expect(settled('protection', {}, 'page')).toContain('<span class="pref-title">Bloqueur</span><span class="pref-count">2</span>')
-    expect(settled('navigation', {}, 'page')).toContain('<span class="pref-title">Moteur de recherche</span><span class="pref-count">2</span>')
-    expect(settled('tabs', {}, 'page')).toContain('<span class="pref-title">Archivage et organisation</span><span class="pref-count">1</span>')
+    expect(settled('protection', {}, 'all')).toMatch(titleOf('Listes de filtres'))
+    expect(settled('protection', {}, 'page')).toMatch(titleOf('Réseau et listes de filtres'))
+    // No title carries a count (SPEC § 8.3: « Langue 2 » is gone): the title is the name and, when the group has a text behind « En savoir plus », its « i ».
+    expect(settled('protection', {}, 'page')).toMatch(titleOf('Protection'))
+    expect(settled('protection', {}, 'page')).toMatch(titleOf('Bloqueur'))
+    expect(settled('navigation', {}, 'page')).toMatch(titleOf('Moteur de recherche'))
+    expect(settled('tabs', {}, 'page')).toMatch(titleOf('Archivage et organisation'))
+    for (const pane of SETTINGS_PAGES) for (const part of ['page', 'more', 'all'] as const) expect(settled(pane, {}, part), `${pane} ${part}`).not.toContain('pref-count')
   })
 
   it('keeps a group at the top while it holds one row placed there: the page of the extensions stays with the row of the folders, the Web Store waits', () => {
@@ -498,7 +521,8 @@ describe('the top of a page and its fold « Plus de réglages » (shared/setting
           const html = markup(pane, snapshot, pass)
           expect(html, `${pane} ${pass}`).not.toMatch(/<section[^>]*hidden/)
           // The only <details> a category draws are the explanations of a row (« Voir l’effet » is a button, the legend of the costs is the window's).
-          expect(html.match(/<details/g) ?? [], `${pane} ${pass}`).toEqual([])
+          // The one exception: the themes of « Fonctions en option » are sections that fold (design handoff § 18.10), drawn whole in its own page.
+          expect((html.match(/<details/g) ?? []).length, `${pane} ${pass}`).toBe(pane === 'features' ? (html.match(/<details class="feature-fold"/g) ?? []).length : 0)
         }
       }
     }
@@ -574,8 +598,9 @@ describe('the optional features', () => {
       expect(row, id).toContain(`role="switch" aria-label="${escaped(feature.label)}"`)
       expect(row, id).toContain(`<div class="pref-hint" id="`)
       expect(row, id).toContain(`>${escaped(featureLine(feature))}</div>`)
-      expect(row, id).toContain(`<div class="pref-cost" id="`)
-      expect(row, id).toContain(`>${escaped(costSentence(feature))}</div>`)
+      // The cost is said with tags (design handoff § 8.4), one a cost, in their order.
+      expect(row, id).toContain(`<ul class="pref-cost" id="`)
+      expect([...row.split('class="pref-cost"')[1]!.split('</ul>')[0]!.matchAll(/<span class="lu lu-tag neutral">([^<]*)<\/span>/g)].map((tag) => tag[1]), id).toEqual(costTagsOf(feature).map((tag) => escaped(t(`settings.fonctions-cout-${tag}`))))
     }
   })
 
@@ -585,9 +610,9 @@ describe('the optional features', () => {
     for (const id of CATALOGUE_FEATURES) {
       const feature = featureById(id)
       const row = rowOf(html, feature.key)
-      if (!row.includes('class="pref-more-toggle"')) continue
+      if (!row.includes('class="pref-learn"')) continue
       toggled.push(id)
-      expect(row, id).toMatch(/<button type="button" class="pref-more-toggle" id="[^"]+" aria-expanded="false" aria-controls="[^"]+" aria-labelledby="[^"]+">En savoir plus<\/button><div class="pref-more-text" id="[^"]+" hidden="">/)
+      expect(row, id).toMatch(/<button type="button" class="pref-learn" id="[^"]+" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="[^"]+">.*?<\/button><div class="pref-more-text" id="[^"]+" hidden="">/)
       // The whole description is there when it says more than the line.
       if (featureLine(feature) !== feature.description) expect(row, id).toContain(`<p>${escaped(feature.description)}</p>`)
     }
@@ -646,77 +671,50 @@ describe('the optional features', () => {
     expect(settled({ showReloadAllButton: false })).toContain('data-setting="reloadAllWakes"')
   })
 
-  it('mark a row that is not at its default, for a screen reader too', () => {
+  it('mark a row that is not at its default with the tag « Modifié », written out (a screen reader reads the same word)', () => {
     const settings = snapshotWith({ sleepMode: 'freeze' }).state.settings
     const drawnWith = renderToStaticMarkup(createElement(SettingsStateContext.Provider, { value: settings }, createElement(CategoryContent, { pane: 'tabs', snapshot: snapshotWith({ sleepMode: 'freeze' }), update: noop, goTo: noop })))
-    expect(drawnWith).toContain('class="pref-changed"')
-    expect(drawnWith).toContain('<span class="sr-only">Modifié</span>')
+    expect(drawnWith).toContain('<span class="pref-changed"><span class="lu lu-tag accent">Modifié</span></span>')
     const clean = renderToStaticMarkup(createElement(SettingsStateContext.Provider, { value: snapshotWith().state.settings }, createElement(CategoryContent, { pane: 'tabs', snapshot: snapshotWith(), update: noop, goTo: noop })))
     expect(clean).not.toContain('pref-changed')
   })
 })
 
 describe('the animated cards', () => {
-  const cardsOf = (pane: SettingsPage, open: string | null, pass?: FoldPass): string => {
-    const content = createElement(IllustrationContext.Provider, { value: { open: open as never, toggle: noop } }, createElement(CategoryContent, { pane, snapshot: snapshotWith(), update: noop, goTo: noop }))
+  const cardsOf = (pane: SettingsPage, pass?: FoldPass): string => {
+    const content = createElement(PaneContext.Provider, { value: pane }, createElement(CategoryContent, { pane, snapshot: snapshotWith(), update: noop, goTo: noop }))
     return renderToStaticMarkup(pass === undefined ? content : createElement(FoldPassContext.Provider, { value: pass }, content))
   }
 
-
-  it('gives every one of the 22 illustrated settings a "Voir l’effet" button on its row, in the category that draws it', () => {
-    expect(ILLUSTRATIONS).toHaveLength(22)
-    for (const illustration of ILLUSTRATIONS) {
-      const pane = categoryOfKey(illustration.key)!
-      // From the row's marker to the next row's: its label, its control, its button.
-      const row = cardsOf(pane, null).split(`data-setting="${illustration.key}"`)[1]?.split('data-setting=')[0]
-      expect(row, illustration.key).toBeDefined()
-      expect(row, illustration.key).toContain('Voir l’effet')
+  // SPEC § 8.3: « Voir l'effet » is removed from every row; only the card « Aperçu en direct » of four pages (the home page and three categories) shows the effect.
+  it('draws no "Voir l’effet" button on any row of any page', () => {
+    for (const pane of SETTINGS_CATEGORIES.map((category) => category.id) as SettingsPage[]) {
+      for (const pass of [undefined, 'page', 'more'] as const) {
+        const html = cardsOf(pane, pass)
+        expect(html, `${pane} ${String(pass)}`).not.toContain('Voir l’effet')
+        expect(html, `${pane} ${String(pass)}`).not.toContain('pref-illus')
+        expect(html, `${pane} ${String(pass)}`).not.toContain('data-illu')
+      }
     }
   })
 
-  it('shows no card until a row is open', () => {
-    for (const pane of SETTINGS_PAGES) expect(cardsOf(pane, null), pane).not.toContain('class="illu')
+  // The rows are drawn without a provider in these tests, so a button that came back behind a context would pass the test above: the sources are read too.
+  // SPEC § 8.3: the pages that hold visual settings carry the card; the page of the command bar's size, shape and width (« navigation ») is one of them.
+  it('draws the card « Aperçu en direct » at the top of the three categories that hold visual settings (« Pour commencer » is the fourth page, not a category), and of no other', () => {
+    const withCard = SETTINGS_CATEGORIES.map((category) => category.id).filter((pane) => cardsOf(pane as SettingsPage, 'page').includes('preview-card'))
+    expect(withCard).toEqual(['appearance', 'tabs', 'navigation'])
+    expect(cardsOf('navigation', 'page').indexOf('preview-card')).toBeLessThan(cardsOf('navigation', 'page').indexOf('pref-section'))
   })
 
-  it('opens the card of the one row that is open, under its row, with its scene and its caption', () => {
-    for (const illustration of ILLUSTRATIONS) {
-      const pane = categoryOfKey(illustration.key)!
-      const html = cardsOf(pane, illustration.key)
-      const figures = [...html.matchAll(/<figure class="illu[^"]*" data-illu="([^"]+)"/g)].map((match) => match[1])
-      expect(figures, illustration.key).toEqual([illustration.key])
-      expect(html.indexOf('data-illu')).toBeGreaterThan(html.indexOf(`data-setting="${illustration.key}"`))
-      expect(html, illustration.key).toContain('<div class="scene" aria-hidden="true">')
-      expect(html, illustration.key).toContain('<figcaption>')
-      expect(html, illustration.key).toContain('aria-expanded="true"')
+  it('keeps no code that draws the button, and no text for it, in the window or the catalogues', () => {
+    const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
+    for (const path of ['./settings-parts.tsx', './SettingsWindow.tsx', './settings-context.ts']) {
+      const source = read(path)
+      expect(source, path).not.toContain('pref-illus-button')
+      expect(source, path).not.toContain('IllustrationContext')
+      expect(source, path).not.toContain('voir-l-effet')
     }
-  })
-
-  it('draws a scene for each card (the markup the sheet animates)', () => {
-    for (const illustration of ILLUSTRATIONS) {
-      const html = cardsOf(categoryOfKey(illustration.key)!, illustration.key)
-      const scene = html.split('<div class="scene" aria-hidden="true">')[1]!.split('<span class="phase"')[0]!
-      expect(scene.length, illustration.key).toBeGreaterThan(40)
-    }
-  })
-
-  it('animates each scene in the sheet, by the id of its setting', () => {
-    const sheet = illustrationsCss.replace(/\/\*[\s\S]*?\*\//g, '')
-    for (const illustration of ILLUSTRATIONS) expect(sheet, illustration.key).toMatch(new RegExp(`\\[data-illu='${illustration.key}'\\][^{]*\\{[^}]*animation(-name)?:`))
-  })
-
-  it('opens, at the top of their page, on the button of 13 of the 16 settings of the list; the others wait in « Plus de réglages », their button with them', () => {
-    // The list itself is pinned in shared/settings-illustrations.test.ts; here, what the window draws must agree with the place of each row.
-    const atTop: string[] = []
-    for (const illustration of ILLUSTRATIONS.slice(0, 16)) {
-      const pane = categoryOfKey(illustration.key)!
-      const top = cardsOf(pane, null, 'page').split(`data-setting="${illustration.key}"`)[1]?.split('data-setting=')[0]
-      const fold = cardsOf(pane, null, 'more').split(`data-setting="${illustration.key}"`)[1]?.split('data-setting=')[0]
-      expect(top ?? fold, illustration.key).toContain('Voir l’effet')
-      if (top !== undefined) atTop.push(illustration.key)
-    }
-    const expected = ILLUSTRATIONS.slice(0, 16).filter((illustration) => placementOf(illustration.key) === 'page').map((illustration) => illustration.key)
-    expect(expected).toHaveLength(13)
-    expect(atTop).toEqual(expected)
+    for (const catalogue of ['i18n-fr', 'i18n-en', 'i18n-es']) expect(read(`../shared/${catalogue}.ts`), catalogue).not.toContain('settings-illustrations.voir-l-effet')
   })
 })
 
@@ -761,7 +759,7 @@ describe('where the groups that the engine suites look for sit', () => {
   it('Apparence: « Espaces et fenêtre » holds the side of the sidebar, a menu of its two sides, and has no switch for the picture of a space; the web panels are in « Fonctions en option » › Barre latérale et fenêtres', () => {
     const switches = switchesOf('appearance', 'Espaces et fenêtre')
     const group = markup('appearance', snapshotWith()).split('<span class="pref-title">Espaces et fenêtre</span>')[1]?.split('</section>')[0] ?? ''
-    expect(group).toMatch(/<select class="field pop" aria-label="Côté de la barre latérale"[^>]*><option value="false" selected="">À gauche<\/option><option value="true">À droite<\/option><\/select>/)
+    expect(dropDown(group, 'Côté de la barre latérale')?.options.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)).toEqual(['false:À gauche*', 'true:À droite'])
     expect(switches).not.toContain('Côté de la barre latérale')
     expect(switches.some((label) => label.includes('image pour un espace') || label.includes('olets web'))).toBe(false)
     expect(switchesOf('features', 'Barre latérale et fenêtres')).toContain('Volets web')

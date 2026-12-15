@@ -126,9 +126,11 @@ describe('the sheet of the shortcuts (⌘/)', () => {
   it('stops Tab once on its list, which the arrows scroll, and on none of its rows', () => {
     snapshotWith({ interfaceTranslated: false })
     const markup = renderToStaticMarkup(createElement(ShortcutHelp))
-    const title = /<h2 id="([^"]+)">Raccourcis clavier<\/h2>/.exec(markup)?.[1]
-    expect(title).toBeDefined()
-    expect(markup).toContain(`<div class="sk-cols" tabindex="0" role="group" aria-labelledby="${title}">`)
+    expect(markup).toMatch(/<h2 id="[^"]+">Raccourcis clavier<\/h2>/)
+    // The sheet of the redesign (§ 9): 720 px, « Modifier… » at the left of the foot, « Fermer » at the right, and Return in the search closes nothing.
+    expect(markup).toContain('data-width="720"')
+    expect(markup).toContain('<div class="sk-cols" tabindex="0" role="group" aria-label="Raccourcis clavier">')
+    expect(markup).toMatch(/<span class="lu-foot-start"><button type="button"[^>]*>Modifier…<\/button><\/span><button type="button"[^>]*>Fermer<\/button>/)
     expect(markup.match(/<li class="sk-row[^"]*"/g)!.length).toBeGreaterThan(20)
     expect(markup).not.toMatch(/<li class="sk-row[^"]*" tabindex/)
   })

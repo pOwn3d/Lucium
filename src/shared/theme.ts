@@ -160,26 +160,6 @@ export const pageSchemeOf = (websiteAppearance: unknown): 'light' | 'dark' | nul
 // ---------- editing (what the colour wheel does) ----------
 // Each helper returns a patch for `space/update`; `cleanTheme` then re-derives anything a harmony decides.
 
-/** How many colours each harmony shows by default (a complementary pair, an analogous or triadic trio...). */
-const HARMONY_COLORS: Record<Exclude<Harmony, 'custom'>, number> = { complementary: 2, analogous: 3, triadic: 3, monochrome: 2 }
-
-/** Picks a harmony: the colours follow the primary one, except `custom` which keeps what is there. */
-export function withHarmony(theme: SpaceTheme, harmony: Harmony): Pick<SpaceTheme, 'harmony' | 'baseColors'> {
-  const primary = theme.baseColors[0]!
-  return { harmony, baseColors: harmony === 'custom' ? theme.baseColors : harmonize(primary, harmony, HARMONY_COLORS[harmony]) }
-}
-
-/** Adds (+) or removes (-) a colour, one to three in all. */
-export function withColorCount(theme: SpaceTheme, count: number): Pick<SpaceTheme, 'baseColors'> {
-  const wanted = clamp(Math.round(count), 1, MAX_THEME_COLORS)
-  const colors = theme.baseColors
-  if (theme.harmony !== 'custom') return { baseColors: harmonize(colors[0]!, theme.harmony, wanted) }
-  if (wanted <= colors.length) return { baseColors: colors.slice(0, wanted) }
-  const last = hexToHsl(colors[colors.length - 1]!)
-  const added = Array.from({ length: wanted - colors.length }, (_, i) => hslToHex({ ...last, h: last.h + 60 * (i + 1) }))
-  return { baseColors: [...colors, ...added] }
-}
-
 /**
  * Moves one dot of the wheel. With a derived harmony only the primary colour is free (the others follow it);
  * dragging a companion would be lost on the next clean-up, so it is refused.
@@ -195,6 +175,8 @@ export function withColorAt(theme: SpaceTheme, index: number, hex: string): Pick
 /** Lightness at the top and bottom of the colour pad: the pad runs from light (top) to dark (bottom). */
 const PAD_TOP_L = 0.86
 const PAD_BOTTOM_L = 0.14
+/** The range of the lightness slider of the editor, in %: the same as the pad's, so the slider and the pad reach the same colours. */
+export const LIGHTNESS_RANGE = { min: Math.round(PAD_BOTTOM_L * 100), max: Math.round(PAD_TOP_L * 100) } as const
 
 /**
  * The colour pad of the theme editor (a square: hue along x, light at the top and dark at the bottom). Both functions take
@@ -229,6 +211,19 @@ function toBackground(color: string, theme: SpaceTheme, appearance: ResolvedAppe
 export function backgroundColors(theme: SpaceTheme, appearance: ResolvedAppearance): string[] {
   const colors = theme.baseColors.length > 1 ? theme.baseColors : [theme.baseColors[0]!, theme.baseColors[0]!]
   return colors.map((c) => toBackground(c, theme, appearance))
+}
+
+/** The ground the colour of a space is laid on, and how much of the colour shows (tokens.py `BASE`, `TINT`; SPEC § 1.2). */
+export const SPACE_BASE: Record<ResolvedAppearance, string> = { light: '#F7F6FB', dark: '#1A1A24' }
+export const SPACE_TINT: Record<ResolvedAppearance, number> = { light: 0.22, dark: 0.16 }
+
+/**
+ * What the window of a space paints behind its sidebar: one flat colour, `--espace` (SPEC § 18.3), the first colour of the theme at 22 % over the
+ * light ground or 16 % over the dark one. A theme saved with a gradient keeps its colours, and is drawn with the first one: two colours would leave
+ * the contrast of the text to hold over the whole length. Lower case, as `mix` gives it; theme-roles.ts `spaceTokens` writes the same colour in capitals.
+ */
+export function spaceGround(theme: SpaceTheme, appearance: ResolvedAppearance): string {
+  return mix(SPACE_BASE[appearance], theme.baseColors[0]!, SPACE_TINT[appearance])
 }
 
 const NOISE_FREQUENCY: Record<Exclude<Overlay, 'none'>, number> = { fine: 1.4, grain: 0.9, coarse: 0.45 }
@@ -280,14 +275,14 @@ export const SPACE_HOVER: Record<ResolvedAppearance, { color: string; amount: nu
  * The inks of a space, measured on the colours its theme really paints. A person chooses any colour for a space (ten named ones, the pad, a
  * code, an import): the secondary text of the tokens reads at 4.5:1 on most of them and not on all (« Sable » and « Jaune » in the dark
  * appearance, the top and the bottom of the pad), and on fewer still once a tile is laid under it. So its opacity is raised just enough for
- * 4.5:1 on both ends of the gradient: once for the text written on the bare background (`secondary`), once for the text written on a tile
+ * 4.5:1 on the flat colour the window paints (`spaceGround`): once for the text written on the bare background (`secondary`), once for the text written on a tile
  * (`onTile`, which a tile makes a little harder to read); the glyphs are held at 3:1 on both. The ink itself becomes plain black or white on
  * the few backgrounds where the soft one cannot reach 4.5:1. A theme that already reads keeps the values of the tokens, to the digit.
  */
 export function spaceInks(theme: SpaceTheme, appearance: ResolvedAppearance): { text: string; secondary: string; onTile: string; onHover: string; onHoverText: string; glyph: string } {
   const { soft, plain, secondary } = SPACE_INK[appearance]
   const wash = SPACE_WASH[appearance]
-  const bare = backgroundColors(theme, appearance)
+  const bare = [spaceGround(theme, appearance)]
   const washed = bare.map((color) => mix(color, wash.color, wash.amount))
   const grounds = [...bare, ...washed]
   const text = grounds.every((ground) => contrastOf(soft, ground) >= BAR_TEXT_CONTRAST + BAR_CONTRAST_MARGIN) ? soft : plain
@@ -303,13 +298,13 @@ export function spaceInks(theme: SpaceTheme, appearance: ResolvedAppearance): { 
   }
 }
 
-/** Both ends of the gradient of a space once the wash of a row under the pointer is laid over them. */
+/** The ground of a space once the wash of a row under the pointer is laid over it. */
 const hoverGrounds = (bare: readonly string[], appearance: ResolvedAppearance): string[] => bare.map((color) => mix(color, SPACE_HOVER[appearance].color, SPACE_HOVER[appearance].amount))
 /** Whether an ink reads at 4.5:1 on every one of these grounds, with the margin the engine's rounding costs. */
 const readsOn = (grounds: readonly string[]) => (ink: string): boolean => grounds.every((ground) => contrastOf(ink, ground) >= BAR_TEXT_CONTRAST + BAR_CONTRAST_MARGIN)
 
 /**
- * The secondary text of a row under the pointer, on the colours of a space: 4.5:1 on both ends of the gradient once the hover wash is laid.
+ * The secondary text of a row under the pointer, on the colour of a space: 4.5:1 on its ground once the hover wash is laid.
  * The wash takes more contrast than a tile does, so the soft ink can fall short where it reads at rest: the plain one is then taken for this
  * text alone, and the text of the rest of the space keeps its ink. On a mid grey that the wash brings to the middle (white chosen for a
  * space, in the dark appearance) neither reads, and the plain ink of the other appearance does.
@@ -335,12 +330,13 @@ function hoverText(bare: readonly string[], appearance: ResolvedAppearance, text
 
 /** CSS custom properties the sidebar UI is styled with. */
 export function themeVars(theme: SpaceTheme, appearance: ResolvedAppearance): Record<string, string> {
-  const colors = backgroundColors(theme, appearance)
   const dark = appearance === 'dark'
   const noise = noiseImage(theme.overlay)
   const inks = spaceInks(theme, appearance)
   return {
-    '--bg-gradient': `linear-gradient(${Math.round(theme.angle)}deg, ${colors.join(', ')})`,
+    // The flat colour of the space (§ 18.3), under its old name for the sheets that still read it (sidebar.css for the floating sidebar, little.css):
+    // the window itself reads `--espace`, which theme-roles.ts `spaceColorVars` gives the same colour.
+    '--bg-gradient': spaceGround(theme, appearance),
     '--hue': String(themeHue(theme)),
     '--text': dark ? '#f1f1f5' : '#1c1c22',
     // The text written on the space itself (the sidebar, the empty page, the mini window): the roles of tokens.css, measured on this theme.
@@ -421,44 +417,6 @@ function inkOpacity(ink: string, bar: string, designed: number, needed: number):
   if (enough(designed)) return designed
   for (let step = Math.floor(designed * 100) + 1; step < 100; step++) if (enough(step / 100)) return step / 100
   return 1
-}
-
-/**
- * The toolbar above a page takes the page's colour, and glyphs, text and highlight that stay readable
- * on it. The opacities of the design (read off the pixels): on a dark bar the glyphs are white at 67 %
- * (disabled 25 %), the host white at 75 % and the rest of the address at 62 %; on a light bar they are black at 55 % (25 %),
- * 60 % and 50 %. The line under a light bar is black at 5 % (#f2f2f2 on white); a dark bar has none.
- *
- * A page can declare any colour, so the ink is chosen by measure: white or black, whichever contrasts more with the bar (a mid-tone
- * such as a brand blue, red or green carries black, on which white would stay under 3:1), and each opacity is raised just enough for
- * 3:1 (glyphs) or 4.5:1 (host, rest of the address, text). The bar itself keeps the colour of the page. A glyph that cannot act is
- * exempt (WCAG 1.4.3) and keeps its 25 %.
- */
-export function toolbarTint(color: string): Record<string, string> {
-  // The line and the row it takes follow `toolbarIsLight` (shared/toolbar.ts), which the main process places the page with.
-  const light = luminance(color) > 0.5
-  const darkInk = contrastOf('#000000', color) >= contrastOf('#ffffff', color)
-  const ink = darkInk ? '#000000' : '#ffffff'
-  const channels = darkInk ? '0 0 0' : '255 255 255'
-  const inked = (designed: number, needed: number): string => `rgb(${channels} / ${inkOpacity(ink, color, designed, needed)})`
-  // The text of the roles: the soft black or white of the themes where it reads, else the plain one.
-  const soft = darkInk ? '#1c1c22' : '#f1f1f5'
-  const text = contrastOf(soft, color) >= BAR_TEXT_CONTRAST + BAR_CONTRAST_MARGIN ? soft : ink
-  const { r, g, b } = hexToRgb(text)
-  return {
-    '--toolbar-bg': color,
-    // The window's texture (private window) is for a bar that has no colour of its own.
-    '--toolbar-texture': 'none',
-    '--toolbar-line': light ? 'rgb(0 0 0 / 0.05)' : 'transparent',
-    '--tb-icon': inked(darkInk ? 0.55 : 0.67, BAR_GLYPH_CONTRAST),
-    '--tb-icon-off': `rgb(${channels} / 0.25)`,
-    '--tb-text': inked(darkInk ? 0.6 : 0.75, BAR_TEXT_CONTRAST),
-    '--tb-rest': inked(darkInk ? 0.5 : 0.625, BAR_TEXT_CONTRAST),
-    '--tb-hover': darkInk ? 'rgb(0 0 0 / 0.05)' : 'rgb(255 255 255 / 0.08)',
-    '--text': text,
-    '--muted': `rgb(${r} ${g} ${b} / ${inkOpacity(text, color, darkInk ? 0.62 : 0.6, BAR_TEXT_CONTRAST)})`,
-    '--hover': darkInk ? 'rgb(0 0 0 / 0.07)' : 'rgb(255 255 255 / 0.1)'
-  }
 }
 
 // ---------- import from Arc ----------

@@ -6,7 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { DownloadInfo } from '@shared/model'
-import { bubbleRevealLabel, revealLabel, type PlatformId } from '@shared/platform'
+import { PLATFORM_FACTS, bubbleRevealLabel, revealLabel, type PlatformId } from '@shared/platform'
+import { siteActions } from '@shared/site-actions'
 import { createInitialState, reduce } from '@shared/sidebar'
 import { bubbleView } from '@shared/download-status'
 
@@ -33,7 +34,7 @@ function on(platform: PlatformId): void {
 afterEach(() => vi.unstubAllGlobals())
 
 const reveal = (platform: PlatformId): string => revealLabel(platform)
-const shareTile = (): boolean => renderToStaticMarkup(createElement(SitePanel)).includes(`aria-label="${t('keybindings.partager')}"`)
+const shareTile = (): boolean => renderToStaticMarkup(createElement(SitePanel)).includes(`class="scc-tile" aria-label="${t('toolbar.partager')}"`)
 
 describe.each(['darwin', 'win32', 'linux'] as const)('the interface on %s', (platform) => {
   it('names the file manager of the system in the bubble and in the list of the downloads', () => {
@@ -44,10 +45,15 @@ describe.each(['darwin', 'win32', 'linux'] as const)('the interface on %s', (pla
     expect(renderToStaticMarkup(createElement(DownloadsPanel))).toContain(`aria-label="${reveal(platform)}"`)
   })
 
-  it('offers "Share" in the site panel and in the menu of a note only with a share menu', () => {
+  it('offers "Share" in the page actions and in the menu of a note only with a share menu', () => {
     on(platform)
     const mac = platform === 'darwin'
+    // The shield panel draws its action tiles again (card 1793): « Partager » is a tile there, in the list of the page actions and in the menu of
+    // a note only where the system has a share menu.
     expect(shareTile()).toBe(mac)
+    const state = (holder.snapshot as { state: ReturnType<typeof createInitialState> }).state
+    const offered = siteActions({ url: 'https://exemple.fr/a', host: 'exemple.fr', privateTab: false, privateWindow: false, settings: state.settings, shareSheet: PLATFORM_FACTS[platform].shareSheet, annotateEnabled: false })
+    expect(offered.includes('share')).toBe(mac)
     expect(noteMenuItems('x', false, mac).some((item) => item.id === 'share')).toBe(mac)
   })
 })

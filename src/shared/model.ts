@@ -6,7 +6,7 @@ import type { SpaceBackground } from './space-media'
 import type { PermissionDecision, Settings } from './model-settings'
 
 // Moved to modules of their own, still importable from here.
-export { type SiteSearch, type PermissionDecision, type SleepMode, type UpdateChannel, type BlockMode, type WebStoreUpdates, WEB_STORE_UPDATES, type LinkRoute, type BoostScriptImport, type ProtectionBaseline, type Settings, type PageWatch, type WindowVibrancy, WINDOW_VIBRANCIES, SIDEBAR_OPACITY_MIN, SIDEBAR_OPACITY_DEFAULT, WINDOW_BORDER_MAX, WINDOW_BORDER_DEFAULT, type CommandBarSize, COMMAND_BAR_SIZES, type CommandBarShape, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZE_DEFAULT, COMMAND_BAR_SHAPE_DEFAULT, SEARCH_DISCOVERY_SEEN_MAX } from './model-settings'
+export { type SiteSearch, type PermissionDecision, type SleepMode, type UpdateChannel, type BlockMode, type WebStoreUpdates, WEB_STORE_UPDATES, type LinkRoute, type BoostScriptImport, type ProtectionBaseline, type Settings, type PageWatch, type WindowVibrancy, WINDOW_VIBRANCIES, SIDEBAR_OPACITY_MIN, SIDEBAR_OPACITY_DEFAULT, WINDOW_BORDER_MAX, WINDOW_BORDER_DEFAULT, type CommandBarSize, COMMAND_BAR_SIZES, type CommandBarShape, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZE_DEFAULT, COMMAND_BAR_SHAPE_DEFAULT, COMMAND_BAR_WIDTH_PERCENT_MIN, COMMAND_BAR_WIDTH_PERCENT_MAX, COMMAND_BAR_WIDTH_PERCENT_STEP, cleanBarWidthPercent, SEARCH_DISCOVERY_SEEN_MAX } from './model-settings'
 export { DEFAULT_SEARCH_URL, SEARCH_ENGINES, SIDE_PANEL_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_LEGACY, DEFAULT_SITE_SEARCHES, defaultSettings } from './model-defaults'
 
 export const STATE_VERSION = 1
@@ -28,7 +28,7 @@ export interface Space {
   theme: SpaceTheme
   /** Chromium profile: spaces sharing a profileId share cookies and storage. */
   profileId: string
-  /** Hide the space header. The header is the space's name above its tabs. */
+  /** Show or hide the space header (the space's name above its tabs). Absent = hidden (SPEC § 20.2: the button in the foot is the one door to the space); only an explicit `false` shows it. */
   hideHeader?: boolean
   /** A picture the user chose for the space, shown in place of its emoji: the name of a file in the data folder (see space-image.ts). Absent = the emoji. */
   image?: string
@@ -123,6 +123,9 @@ export interface TabItem {
 }
 
 /** Whether the sidebar lists the tab: the page of a favourite is not a row, its tile stands for it. */
+/** Whether the header of the space is drawn above its tabs: hidden unless the space says `hideHeader: false` (a profile that never chose gets the default). */
+export const isSpaceHeaderShown = (space: Pick<Space, 'hideHeader'>): boolean => space.hideHeader === false
+
 export const isListedTab = (tab: Pick<TabItem, 'favoriteId'>): boolean => tab.favoriteId === undefined
 
 /** What the sidebar and the command bar call a tab: the user's name for it, else the page's title. */
@@ -211,7 +214,7 @@ export interface ArchivedTab {
   folderId?: string
 }
 
-/** A page kept to be read later (File › Lire plus tard): what the list shows, and the address it opens. Shared by all spaces. */
+/** A page kept to be read later (Historique › Lire plus tard): what the list shows, and the address it opens. Shared by all spaces. */
 export interface ReadLaterItem {
   id: string
   /** An http(s) address: the only kind of page worth coming back to (see read-later.ts). */
@@ -463,6 +466,11 @@ export interface Boost {
   textCase?: BoostTextCase
   /** Invert the lightness of the page (a dark mode), images and videos excepted. */
   invert?: boolean
+  /**
+   * Set once, when the Tweak came in from a file of the community: when (ms since the epoch) and who the file says made it. It is what the list
+   * of Tweaks says under the name ("Importée le … par …, non vérifié"): the name is the author's own claim, never checked.
+   */
+  imported?: { at: number; author: string }
 }
 
 /** What the UI sends to save a Tweak: everything but the host is optional (a missing id creates one). */
@@ -517,8 +525,8 @@ export interface SidebarState {
 
 /** Volatile per-tab information, never persisted. */
 export interface TabRuntime {
-  /** The tab is in « Aperçu mobile »: its page has the room of a phone (shared/phone-preview.ts). For as long as the tab is open; never persisted. Absent otherwise. */
-  phonePreview?: true
+  /** The tab is in « Aperçu mobile »: its page has the room of a phone (shared/phone-preview.ts). For as long as the tab is open; never persisted. Absent otherwise. `zoom` is the zoom of the page: the phone is that many times wider. */
+  phonePreview?: { zoom: number }
   loading: boolean
   audible: boolean
   muted: boolean
@@ -539,7 +547,7 @@ export interface TabRuntime {
   unreadMark?: '!' | '*'
   /** The page's icon moved away from the one the tab had while the tab was in the background (the dot of the row, with `tabStateBadges`). Absent once the tab is shown. */
   changedIcon?: true
-  /** The colour the page declares in `<meta name="theme-color">`, as hex: the toolbar takes it (a page that declares none keeps the default bar). */
+  /** The colour the page declares in `<meta name="theme-color">`, as hex: it tints the panels over the page; the toolbar never takes it (it keeps the colour of the Lucium theme). */
   color?: string
   /** Whether this tab's own page can go back / forward: the toolbar of each pane of a split view shows its own page's state. */
   canGoBack?: boolean

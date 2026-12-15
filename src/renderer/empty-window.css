@@ -1,0 +1,5 @@
+/* The empty window (EmptyWindow.tsx, design handoff § 4.13): three secondary buttons on one row, wrapping when the window is narrow, then the link. */
+.empty-window .empty-window-actions { display: flex; flex-wrap: wrap; gap: var(--e-2); justify-content: center; margin-top: var(--e-2); }
+.empty-window .empty-window-keys { margin-left: var(--e-2); color: var(--texte-3); }
+/* The page area of a window with no tab is the ground of the window, not the colour of the space: that stays in the sidebar (spec § 19.12). */
+.empty-window { background: var(--fenetre); border-radius: 8px; }

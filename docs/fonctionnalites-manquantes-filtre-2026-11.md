@@ -254,7 +254,7 @@ Classement fait sur l'adéquation au projet (vie privée locale, identité Arc, 
 | Barre d'onglets horizontale, sur n'importe quel bord, sur plusieurs rangées, défilement horizontal | Décision du chef : hors identité ; c'est aussi le rang 1 du fichier d'origine. |
 | Piles d'onglets à deux niveaux, piles en accordéon, îlots d'onglets (Tab Islands), écran scindé dans un îlot | Modèles propres à Vivaldi et Opera ; Lucium a dossiers et arbre d'onglets. |
 | Groupes d'onglets natifs (nom, couleur, repliable) ; enregistrer un groupe | Doublon des dossiers de Lucium ; les groupes n'existent que pour les extensions (`src/shared/tab-groups.ts`). |
-| Page de démarrage à tuiles (Speed Dial), sections de la page de démarrage, dossier de signets en Speed Dial, fond d'écran du nouvel onglet, page d'accueil réglée par URL | Le nouvel onglet ouvre la barre de commandes ; page d'accueil à widgets déjà jugée hors projet (`docs/competitive-gap-analysis.md`). |
+| Page de démarrage à tuiles (Speed Dial), sections de la page de démarrage, dossier de signets en Speed Dial, fond d'écran du nouvel onglet, page d'accueil réglée par URL | Le nouvel onglet ouvre la barre de commandes ; page d'accueil à widgets déjà jugée hors projet (jugement tiré de `docs/competitive-gap-analysis.md`, absent du dépôt). |
 | Barre de favoris sous la barre d'outils | Les favoris sont des tuiles dans la colonne latérale. |
 | Barre d'état en bas, mode pause (Break Mode) | Fonctions propres à Vivaldi, contraires à la sobriété. |
 | Toile libre (Easel) | Exclue explicitement (`docs/roadmap.md`) ; les notes rapides la remplacent. |
@@ -295,7 +295,7 @@ Classement fait sur l'adéquation au projet (vie privée locale, identité Arc, 
 | Export des mots de passe en CSV | Écarté : « Ancien coffre abandonné » (`ancien-coffre-0-2-15-abandonne`) ; seul l'import existe (`src/shared/password-csv.ts`). |
 | Barre d'onglets horizontale | Décision du chef (voir ci-dessus). |
 | Pack payant ou fonction réservée aux donateurs | Abandonné le 3 nov. 2026 ; Liberapay seul, sans contrepartie. |
-| Remplacement de l'agent utilisateur par site | Déjà jugé « à écarter » (`docs/competitive-gap-analysis.md`) ; conclusion cohérente avec le projet. |
+| Remplacement de l'agent utilisateur par site | Déjà jugé « à écarter » (dans `docs/competitive-gap-analysis.md`, absent du dépôt) ; conclusion cohérente avec le projet. |
 | Assistant IA, « Ask » dans la barre de commandes | Interdit ; seule exception : résumé local par Ollama. |
 | Moteur de rendu autre que Chromium (WebKit, Gecko) ; fonctions CSS de WebKit ; limite HDR | Hors de portée d'Electron ; le moteur est un choix déjà fait. |
 | Windows et Linux, mode sans fenêtre (headless), pilotage par WebDriver ou drapeau de débogage | macOS seulement pour cette version (3 nov.) ; `AGENTS.md` interdit d'ouvrir une fenêtre sans accord et la politique du débogueur refuse le drapeau. |

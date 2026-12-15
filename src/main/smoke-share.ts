@@ -21,7 +21,7 @@ import type { SmokeContext } from './smoke'
 import { exportBoostToFile, importBoostFromClipboard, importBoostFromFile, importThemeFromFile, copyBoostLink, type ExportChoice, type ImportChoice, type ShareEnvironment } from './shell/boost-share'
 import { shareEnvironment } from './shell/share-environment'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, OPEN_MORE_SETTINGS, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, dropDownValueOf, noteCheck, OPEN_MORE_SETTINGS, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace } from './smoke-kit'
 
@@ -469,8 +469,9 @@ export async function smokeShare(ctx: SmokeContext, check: Check): Promise<void>
     await clickButton('Importer une Retouche…')
     // The group has other messages of the same role (« Tous mes boosts · N »): the sentence is looked for among all of them.
     check('share: when the request fails, Settings says so under its group', await waitFor(() => evaluate<boolean>(settingsWc, `[...([...document.querySelectorAll('.pref-section')].find((el) => el.querySelector('h3')?.textContent.startsWith('Partage des Retouches'))?.querySelectorAll('[role=status]') ?? [])].some((el) => el.textContent.includes('Le partage a échoué'))`)))
-    const choose = (value: string) => evaluate(settingsWc, `(() => { const el = document.querySelector('select[aria-label="Importer une Retouche qui contient du JavaScript"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('change', { bubbles: true })) })()`)
-    const selected = () => evaluate<string>(settingsWc, `document.querySelector('select[aria-label="Importer une Retouche qui contient du JavaScript"]')?.value ?? ''`)
+    const scriptMenu = '[role="combobox"][aria-label="Importer une Retouche qui contient du JavaScript"]'
+    const choose = (value: string) => evaluate<string>(settingsWc, chooseInDropDown(scriptMenu, value))
+    const selected = async () => (await evaluate<string | null>(settingsWc, dropDownValueOf(scriptMenu))) ?? ''
     const defaultChoice = await selected()
     await choose('never')
     check('share: the script setting is “ask” by default and “never” can be chosen', defaultChoice === 'ask' && (await waitFor(() => state().settings.boostScriptImport === 'never')) && (await waitFor(async () => (await selected()) === 'never')))

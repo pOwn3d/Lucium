@@ -39,6 +39,8 @@ export interface PageView {
   show(bounds: Bounds, radius?: number): void
   /** The corner radius the page was last shown with (the engine test reads it: Electron has no getter). */
   borderRadius(): number
+  /** Where the page is in its window now (the bounds of the last `show`), null while it is not attached. */
+  shownBounds?(): Bounds | null
   /** Brings an attached page above every other view of the window. */
   raise(): void
   hide(): void

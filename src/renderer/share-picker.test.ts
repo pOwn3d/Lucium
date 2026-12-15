@@ -47,6 +47,13 @@ describe('the picker of what to share', () => {
     expect(markup).toContain('aria-busy="true"')
   })
 
+  it('draws no key in the sheet (design handoff § 14): the keyboard still works, its keys are not written', () => {
+    const markup = view()
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" data-action="share">Partager<\/button>/)
+    expect(markup).not.toContain('<kbd')
+    expect(markup).not.toMatch(/[↑↓←→↵⌘]|Esc\b/)
+  })
+
   it('says that the private windows cannot be shared, without naming any', () => {
     expect(view()).toContain('Les fenêtres privées de Lucium ne peuvent pas être partagées.')
   })

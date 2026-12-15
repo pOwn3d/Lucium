@@ -9,7 +9,7 @@ import { createServer as createSecureServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { effectiveAccelerator } from '../../src/shared/keybindings'
 import { screenOf, type PanelSizes, type ScreenInfo } from '../../src/shared/panel-scale'
 import { platformOf } from '../../src/shared/platform'
@@ -157,6 +157,40 @@ export async function openMoreSettings(settings: Page): Promise<void> {
     if (toggle && !toggle.closest('[data-empty]')) toggle.click()
   })
   await expect(settings.locator('main.settings-content .more-settings:not([data-empty]) .more-settings-toggle[aria-expanded="false"]')).toHaveCount(0)
+  // The themes of « Fonctions en option » are sections that fold, only the first one open: the others are opened too, so that every line is on screen.
+  await settings.evaluate(() => {
+    for (const fold of document.querySelectorAll<HTMLDetailsElement>('main.settings-content details.feature-fold:not([open])')) fold.open = true
+  })
+  await expect(settings.locator('main.settings-content details.feature-fold:not([open])')).toHaveCount(0)
+}
+
+/**
+ * The entries of a drop-down of the interface (src/renderer/ui/Select.tsx), read from the list its button names with `aria-controls` (the list is in the
+ * page, hidden, while it is closed): the value of each entry and whether it is greyed out. `menu` is the button, the element of role combobox.
+ */
+export async function dropDownEntries(menu: Locator): Promise<Array<{ value: string; disabled: boolean }>> {
+  return menu.evaluate((button) =>
+    [...(document.getElementById(button.getAttribute('aria-controls') ?? '')?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].map((entry) => ({
+      value: entry.dataset['value'] ?? '',
+      disabled: entry.getAttribute('aria-disabled') === 'true'
+    }))
+  )
+}
+
+/**
+ * Chooses an entry of a drop-down of the interface as the user does: a click on its button opens the list, a click on the entry takes it. The entry is
+ * found by its place in the list (its value may hold any character, a selector would have to quote it), so the list must be the one the button names.
+ */
+export async function chooseEntry(menu: Locator, value: string): Promise<void> {
+  const entries = await dropDownEntries(menu)
+  const index = entries.findIndex((entry) => entry.value === value)
+  if (index < 0) throw new Error(`the drop-down has no entry of value "${value}" (it has: ${entries.map((entry) => `"${entry.value}"`).join(', ')})`)
+  const list = menu.page().locator(`[id="${await menu.getAttribute('aria-controls')}"]`)
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  await list.locator('[role="option"]').nth(index).click()
+  // The list closes with the choice: the next click on the button opens it again instead of closing it.
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
 }
 
 /** The subpages whose row the page of the Settings shown draws (src/shared/settings-subpages.ts), by their name: the lists and the editors. */
@@ -381,7 +415,15 @@ export async function setSettings(page: Page, patch: Record<string, unknown>): P
  */
 export async function dismissWelcome(app: ElectronApplication, page: Page): Promise<void> {
   const overlay = await overlayPage(app)
-  await expect.poll(() => overlay.evaluate(() => document.querySelector('.card.welcome, .card.first-launch, .card.news') !== null), { message: 'the sheet of the first launch', timeout: 15_000 }).toBe(true)
+  const sheet = (): Promise<boolean> => overlay.evaluate(() => document.querySelector('.card.welcome, .card.first-launch, .card.news, [data-sheet="welcome"], [data-sheet="first-launch"], [data-sheet="whats-new"]') !== null)
+  try {
+    await expect.poll(sheet, { message: 'the sheet of the first launch', timeout: 15_000 }).toBe(true)
+  } catch (error) {
+    // Told with the failure: whether the launch noted the guide as shown, whether the layer holds a sheet, whether it is in the window.
+    const read = (value: Promise<unknown>): Promise<unknown> => value.catch((failure: unknown) => `unreadable (${(failure as Error).message})`)
+    const [done, present, shown] = await Promise.all([read(snapshotOf(page).then((snapshot) => snapshot.state.settings['firstLaunchDone'])), read(sheet()), read(overlayShown(app))])
+    throw new Error(`the sheet of the first launch did not come: firstLaunchDone=${String(done)}, sheet=${String(present)}, overlayShown=${String(shown)}`, { cause: error })
+  }
   await page.evaluate(() => (globalThis as unknown as { lucium: { closeOverlay(): void } }).lucium.closeOverlay())
   await expect.poll(() => overlayShown(app), { message: 'the sheet of the first launch closed' }).toBe(false)
 }

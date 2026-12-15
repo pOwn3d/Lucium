@@ -1,5 +1,5 @@
 // Settings › Extensions et outils › Traduction locale: the switch of the function, the language pages are translated into, the folder the models are kept in and the models
-// that are there. The models themselves are looked up and downloaded in the panel of File › Traduire cette page…, where the address and size are shown first.
+// that are there. The models themselves are looked up and downloaded in the panel of Page › Traduire cette page…, where the address and size are shown first.
 // « Traduction automatique »: the languages always translated and the sites never translated, which the toolbar button's popover fills; here they are removed.
 
 import { systemOffers } from '@shared/settings-platform'
@@ -10,6 +10,7 @@ import type { Settings } from '@shared/model'
 import { formatSize } from '@shared/translate-local'
 import { languagePhrase } from '@shared/translate-quick'
 import { Check, Group, Row, Subpage, SubpageEntry } from './settings-parts'
+import { Select } from './ui/Select'
 import { engineNote, languageName, useTranslate } from './TranslatePanel'
 
 const TARGETS = ['fr', 'en', 'es', 'de', 'it', 'pt', 'nl', 'sv', 'pl', 'ru', 'ja', 'zh']
@@ -30,14 +31,13 @@ export function TranslateSettings({ snapshot, update }: { snapshot: UiSnapshot; 
         {settings.translateLocal && (
           <>
             <Row settingKey="translateTarget" label={t('translate.settings-target')}>
-              <select className="field pop" aria-label={t('translate.settings-target')} value={settings.translateTarget} onChange={(e) => update({ translateTarget: e.target.value })}>
-                <option value="auto">{t('translate.settings-target-auto')}</option>
-                {TARGETS.map((code) => (
-                  <option key={code} value={code}>
-                    {languageName(code)}
-                  </option>
-                ))}
-              </select>
+              <Select
+                className="pop"
+                label={t('translate.settings-target')}
+                value={settings.translateTarget}
+                options={[{ value: 'auto', label: t('translate.settings-target-auto') }, ...TARGETS.map((code) => ({ value: code, label: languageName(code) }))]}
+                onChange={(translateTarget) => update({ translateTarget })}
+              />
             </Row>
             <SubpageEntry id="translatelists" snapshot={snapshot} />
             <Row settingKey="translateModelsDir" label={t('translate.folder')} hint={view?.folder.path ?? ''}>

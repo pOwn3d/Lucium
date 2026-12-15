@@ -1,6 +1,6 @@
 // Engine checks for "Lire plus tard" (the read-later list), run inside a real Electron: a real tab is saved (title and icon read from
 // the page, tab closed), the state is read back from disk, the list is opened, filtered, emptied with real mouse and key events, and
-// the entries of the File menu, the tab menu and the command bar are used. Called from the engine smoke test:
+// the entries of the Page menu, the tab menu and the command bar are used. Called from the engine smoke test:
 // `await smokeReadLater(ctx, check)`; `LUCIUM_SMOKE_ONLY=readlater` runs only this file (see index.ts).
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -60,7 +60,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
     }
     return found
   }
-  const fileEntry = (label: string) => menuItem('Fichier', label)
+  const fileEntry = (label: string) => menuItem(label === 'Liste de lecture…' ? 'Historique' : 'Page', label)
   const tabMenuEntry = (id: string, label: string) => menuItems({ kind: 'tab', id }, browser, store, win).find((i) => i.label === label)
   const chooseTabMenu = (id: string, label: string) => (tabMenuEntry(id, label)?.click as (() => void) | undefined)?.()
   const toast = () => browser.snapshot().toast
@@ -98,11 +98,24 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
       `(() => { const el = [...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.textContent.includes(${JSON.stringify(text)})); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`
     ).then(clickBox)
   /** A real click on the "Ouvrir" or "Supprimer" button of the row of the page with this title. */
-  const clickRow = (title: string, action: 'open' | 'remove'): Promise<boolean> =>
-    evaluate<Box | null>(
+  const clickRow = async (title: string, action: 'open' | 'remove'): Promise<boolean> => {
+    // The row is chosen first: only the chosen row shows its buttons (design handoff § 4.12).
+    const main = await evaluate<Box | null>(
       ui,
-      `(() => { const row = [...document.querySelectorAll('.readlater-row')].find((r) => r.querySelector('.readlater-title')?.textContent === ${JSON.stringify(title)}); const el = row?.querySelector('[data-action="${action}"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`
-    ).then(clickBox)
+      `(() => { const row = [...document.querySelectorAll('.readlater-row')].find((r) => r.querySelector('.lu-row-title')?.textContent === ${JSON.stringify(title)}); const el = row?.querySelector('.lu-row-main'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`
+    )
+    if (!(await clickBox(main))) return false
+    // The buttons come with the choice of the row: wait until the one wanted is drawn, not a fixed time.
+    let button: Box | null = null
+    await waitFor(async () => {
+      button = await evaluate<Box | null>(
+        ui,
+        `(() => { const row = [...document.querySelectorAll('.readlater-row')].find((r) => r.querySelector('.lu-row-title')?.textContent === ${JSON.stringify(title)}); const el = row?.querySelector('[data-action="${action}"]'); if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null })()`
+      )
+      return button !== null
+    }, 2000)
+    return clickBox(button)
+  }
   const typeText = async (text: string) => {
     for (const ch of text) {
       const keyCode = ch === ' ' ? 'Space' : ch
@@ -123,7 +136,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   const rows = () =>
     evaluate<Array<{ id: string; title: string; meta: string; icon: 'img' | 'letter'; iconSrc: string; loaded: boolean }>>(
       ui,
-      `[...document.querySelectorAll('.readlater-row')].map((li) => { const img = li.querySelector('img.readlater-icon'); return { id: li.dataset.id, title: li.querySelector('.readlater-title')?.textContent ?? '', meta: li.querySelector('.readlater-meta')?.textContent ?? '', icon: img ? 'img' : 'letter', iconSrc: img ? img.src : (li.querySelector('.readlater-icon')?.textContent ?? ''), loaded: img ? img.complete && img.naturalWidth > 0 : false } })`
+      `[...document.querySelectorAll('.readlater-row')].map((li) => { const img = li.querySelector('img.readlater-icon'); return { id: li.dataset.id, title: li.querySelector('.lu-row-title')?.textContent ?? '', meta: li.querySelector('.lu-row-sub')?.textContent ?? '', icon: img ? 'img' : 'letter', iconSrc: img ? img.src : (li.querySelector('.readlater-icon')?.textContent ?? ''), loaded: img ? img.complete && img.naturalWidth > 0 : false } })`
     )
   const panelText = () => evaluate<string>(ui, `document.querySelector('.readlater')?.textContent ?? ''`)
   /** A request sent while the overlay page is still starting is lost: ask again until the panel is drawn. */
@@ -146,10 +159,10 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
     return ok ? tabOf(`${base}${path}`)! : undefined
   }
 
-  // ---- 1. a real tab is saved through File › Lire plus tard ----
+  // ---- 1. a real tab is saved through Page › Lire plus tard ----
   const entry = fileEntry('Lire plus tard')
   check('the run starts from an empty list (a fresh profile)', savedBefore === 0, String(savedBefore))
-  check('File has "Lire plus tard" and "Liste de lecture…", with no shortcut of their own (Arc has none)', !!entry && !!fileEntry('Liste de lecture…') && !entry.accelerator && !fileEntry('Liste de lecture…')?.accelerator, `${entry?.label} / ${fileEntry('Liste de lecture…')?.label}`)
+  check('Page has "Lire plus tard" and Historique has "Liste de lecture…", with no shortcut of their own (Arc has none)', !!entry && !!fileEntry('Liste de lecture…') && !entry.accelerator && !fileEntry('Liste de lecture…')?.accelerator, `${entry?.label} / ${fileEntry('Liste de lecture…')?.label}`)
   const article = await openTab('/article', 'Article à lire')
   check('a real tab loaded its title and its icon', !!article && (await waitFor(() => tabOf(`${base}/article`)?.faviconUrl === `${base}/icon.png`)), JSON.stringify(article))
   const articleId = article?.id ?? ''
@@ -229,7 +242,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
 
   // ---- 7. the list, opened from the menu bar and drawn in the overlay ----
   fileEntry('Liste de lecture…')?.click()
-  check('File › Liste de lecture… opens the panel', await waitFor(() => browser.currentPanel() === 'readlater'))
+  check('Historique › Liste de lecture… opens the panel', await waitFor(() => browser.currentPanel() === 'readlater'))
   browser.closeOverlay()
   check('the panel is also asked for by the interface itself, through the validated channel', await openPanel(true))
   await waitFor(async () => (await rows())[0]?.icon === 'letter')
@@ -237,13 +250,14 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('it lists the saved pages, newest first, one row each', list.length === state().readLater.length && list[0]?.title === 'Second article' && list[1]?.title === 'Article à lire', JSON.stringify(list.map((r) => r.title)))
   check('each row says the site and how long ago: "<hôte> · à l’instant"', list[0]?.meta === `${host} · à l’instant`, list[0]?.meta)
   check('the page whose icon loads shows it, the one whose icon is missing (404) falls back to the initial of its site', list[1]?.icon === 'img' && list[1]?.iconSrc === iconSource(`${base}/icon.png`) && list[1].loaded && list[0]?.icon === 'letter' && list[0].iconSrc === '1', JSON.stringify([list[0], list[1]]))
-  check('the title shows the number of pages', (await evaluate<string>(ui, `document.querySelector('.readlater-count')?.textContent ?? ''`)) === String(state().readLater.length))
-  check('the panel is a card in the overlay with its Ouvrir, Supprimer and Tout effacer buttons', (await evaluate<number>(ui, `document.querySelectorAll('.card.readlater .readlater-row [data-action="open"]').length`)) === list.length && (await evaluate<number>(ui, `document.querySelectorAll('.readlater-row [data-action="remove"]').length`)) === list.length && (await evaluate<boolean>(ui, `!!document.querySelector('.readlater [data-action="clear"]')`)))
+  check('the title shows the number of pages', (await evaluate<string>(ui, `document.querySelector('.lu-sheet-head .lu-counter')?.textContent ?? ''`)) === String(state().readLater.length))
+  // Only the chosen row shows its buttons (design handoff § 4.12): the others have none until they are chosen.
+  check('the panel is a sheet in the overlay with a row per page, the buttons of the chosen row alone, and its Tout effacer button', (await evaluate<number>(ui, `document.querySelectorAll('.lu-sheet .readlater-row').length`)) === list.length && (await evaluate<number>(ui, `document.querySelectorAll('.readlater-row [data-action="remove"]').length`)) <= 1 && (await evaluate<boolean>(ui, `!!document.querySelector('.readlater, .lu-sheet-foot [data-action="clear"]')`)))
 
   // ---- 8. filter ----
   await typeText('second')
   list = await rows()
-  check('typing in the filter narrows the list (title or address)', list.length === 1 && list[0]?.title === 'Second article' && (await evaluate<string>(ui, `document.querySelector('.readlater-count')?.textContent ?? ''`)) === `1 / ${state().readLater.length}`, JSON.stringify(list.map((r) => r.title)))
+  check('typing in the filter narrows the list (title or address)', list.length === 1 && list[0]?.title === 'Second article' && (await evaluate<string>(ui, `document.querySelector('.lu-sheet-head .lu-counter')?.textContent ?? ''`)) === `1 / ${state().readLater.length}`, JSON.stringify(list.map((r) => r.title)))
   await typeText('zzz')
   check('a filter that matches nothing says so', (await rows()).length === 0 && (await panelText()).includes('Aucun résultat'))
   await keyPress('Backspace', 'secondzzz'.length)
@@ -275,12 +289,12 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('the page is deleted once the delay has passed, and that page only', (await waitFor(() => state().readLater.length === countBefore - 1, ACTION_NOTICE_MS + 4000)) && !state().readLater.some((r) => r.id === removedId) && state().readLater[0]?.title === 'Article à lire' && (await rows()).length === countBefore - 1)
   await clickIn('[data-action="clear"]')
   check('"Tout effacer" asks for a second click: nothing is erased yet', state().readLater.length === countBefore - 1 && (await evaluate<boolean>(ui, `!!document.querySelector('[data-action="clear-confirm"]')`)))
-  check('"Annuler" stands where "Tout effacer" was: the second click of a double click lands on it', await evaluate<boolean>(ui, `document.querySelector('.readlater .row.between button')?.getAttribute('data-action') === 'clear-cancel'`))
+  check('"Annuler" stands where "Tout effacer" was: the second click of a double click lands on it', await evaluate<boolean>(ui, `document.querySelector('.lu-sheet-foot button')?.getAttribute('data-action') === 'clear-cancel'`))
   await clickIn('[data-action="clear-cancel"]')
   check('"Annuler" keeps the list and brings the first button back', state().readLater.length === countBefore - 1 && (await evaluate<boolean>(ui, `!!document.querySelector('[data-action="clear"]') && !document.querySelector('[data-action="clear-confirm"]')`)))
   await clickIn('[data-action="clear"]')
   await clickIn('[data-action="clear-confirm"]')
-  check('the second click empties the panel, which then says it is empty, and the list can still be taken back', (await waitFor(async () => (await rows()).length === 0)) && (await panelText()).includes('Aucune page enregistrée') && state().readLater.length === countBefore - 1 && (await evaluate<boolean>(ui, `!!document.querySelector('[data-action="undo"]')`)))
+  check('the second click empties the panel, which then says it is empty, and the list can still be taken back', (await waitFor(async () => (await rows()).length === 0)) && (await panelText()).includes('Rien à lire plus tard') && state().readLater.length === countBefore - 1 && (await evaluate<boolean>(ui, `!!document.querySelector('[data-action="undo"]')`)))
   await leaveNotice()
   check('the list is emptied once the delay has passed', await waitFor(() => state().readLater.length === 0, ACTION_NOTICE_MS + 4000))
   await keyPress('Escape')
@@ -364,7 +378,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('the menu of a tab of the private window has no "Lire plus tard"', !!privTab && menuItems({ kind: 'tab', id: privTab.id }, priv.browser, priv.store, priv.win).every((i) => i.label !== 'Lire plus tard'))
   priv.win.emit('focus')
   await waitFor(() => fileEntry('Lire plus tard')?.enabled === false)
-  check('with the private window in front, both File entries are greyed out', fileEntry('Lire plus tard')?.enabled === false && fileEntry('Liste de lecture…')?.enabled === false)
+  check('with the private window in front, both Page entries are greyed out', fileEntry('Lire plus tard')?.enabled === false && fileEntry('Liste de lecture…')?.enabled === false)
   priv.win.close()
   await waitFor(() => manager.privateWindows().length === 0)
   await manager.settled()

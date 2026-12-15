@@ -203,7 +203,6 @@ function menuActions(rich: boolean): MenuActions {
   return {
     importDialog: () => {},
     showFirstLaunch: () => {},
-    showWelcome: () => {},
     showWhatsNew: () => {},
     exportBookmarks: () => {},
     exportHistory: () => {},
@@ -229,7 +228,10 @@ function menuActions(rich: boolean): MenuActions {
     extensions: () => (rich ? EXTENSIONS : []),
     checkForUpdates: () => {},
     showPrivacyPolicy: () => {},
+    quitKeepingWindows: () => {},
     restoreData: () => {},
+    exportForAnotherMac: () => {},
+    mergeFromMacFile: () => {},
     recordTrace: () => {},
     isRecordingTrace: () => rich,
     openDocumentation: () => {},
@@ -304,15 +306,12 @@ describe('the context menus of the sidebar, as built', () => {
     expect(contextMenu({ kind: 'tab', id: plain.a }, plain.state)).toMatchSnapshot()
   })
 
-  it('of a favourite, of the history of back and forward, of the hidden extensions, of the readable button', () => {
+  it('of a favourite, of the history of back and forward', () => {
     const f = fixture()
     expect(contextMenu({ kind: 'favorite', id: f.favorite }, f.state)).toMatchSnapshot()
     expect(contextMenu({ kind: 'favorite', id: f.favorite }, f.state, undefined, { isPrivate: () => true })).toMatchSnapshot()
     expect(contextMenu({ kind: 'nav', id: 'back' }, f.state)).toMatchSnapshot()
     expect(contextMenu({ kind: 'nav', id: 'forward' }, f.state)).toMatchSnapshot()
-    expect(contextMenu({ kind: 'extensions', id: 'overflow', hidden: ['ext-a', 'unknown'] }, f.state)).toMatchSnapshot()
-    expect(contextMenu({ kind: 'readable', id: f.a }, f.state)).toMatchSnapshot()
-    expect(contextMenu({ kind: 'readable', id: f.a }, f.state, undefined, { isPrivate: () => true })).toMatchSnapshot()
   })
 
   it('of each kind of download', () => {
@@ -357,6 +356,21 @@ describe('the menus where the system has no share menu', () => {
     expect(menuBar(f.state, true)).not.toMatch(shares)
     expect(contextMenu({ kind: 'tab', id: f.a }, f.state)).not.toMatch(shares)
     expect(contextMenu({ kind: 'favorite', id: f.favorite }, f.state)).not.toMatch(shares)
+  })
+})
+
+describe('the file passed by hand between two Macs', () => {
+  afterEach(() => resetPlayedPlatform())
+  const entries = (menu: string): string[] => menu.split('\n').filter((line) => /Exporter pour un autre Mac…|Fusionner depuis un fichier…/.test(line))
+
+  it('is offered in the Help menu of macOS', () => {
+    expect(entries(menuBar(fixture().state, true))).toHaveLength(2)
+  })
+
+  // The idea is Mac to Mac, and its sentences speak of « ce Mac » (shared/off-mac-texts.test.ts lists them as never drawn elsewhere).
+  it.each(['win32', 'linux'] as const)('is not offered at all on %s', (id) => {
+    played.id = id
+    expect(entries(menuBar(fixture().state, true))).toEqual([])
   })
 })
 

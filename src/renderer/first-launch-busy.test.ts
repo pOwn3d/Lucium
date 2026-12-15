@@ -3,7 +3,7 @@
 // process: a sheet closed meanwhile (« Plus tard », Escape, a press outside) never shows what was brought in, nor its « Annuler l'import ». Also
 // here: two presses that come together, and choices that could not be recorded.
 
-import { act, createElement } from 'react'
+import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { ImportReport, ImportSourceInfo } from '@shared/import-sources'
@@ -48,11 +48,8 @@ async function guide(): Promise<HTMLElement> {
   const { container } = mounted
   await click(container.querySelector<HTMLInputElement>('input[name="first-launch-source"]')!)
   await click(button(container, t('first-launch.suivant')))
-  const appearance = container.querySelector<HTMLSelectElement>('select.field')!
-  act(() => {
-    appearance.value = 'dark'
-    appearance.dispatchEvent(new Event('change', { bubbles: true }))
-  })
+  // The appearance is a segmented selector (§ 11): « Sombre » is one of its radios.
+  await click(button(container, t('menu.sombre')))
   await click(button(container, t('first-launch.suivant')))
   return container
 }
@@ -90,7 +87,10 @@ describe('the guide while the import runs', () => {
     const container = await guide()
     await click(button(container, t('first-launch.importer-et-commencer')))
     expect(firstLaunchPreview).toHaveBeenCalledTimes(1)
-    expect(button(container, t('first-launch.plus-tard')).disabled).toBe(true)
+    // Off but reachable: the button of the shared set answers nothing while it is `aria-disabled`.
+    expect(button(container, t('first-launch.plus-tard')).getAttribute('aria-disabled')).toBe('true')
+    // The dialog says that a work is under way, which the layer reads before it lets Escape or a press outside close the sheet.
+    expect(container.querySelector('[role="dialog"]')!.getAttribute('aria-busy')).toBe('true')
     await settle(() => escape(container.querySelector('[role="dialog"]')!))
     await settle(() => pressOutside(container))
     expect(closeOverlay).not.toHaveBeenCalled()
@@ -128,14 +128,14 @@ describe('choices that could not be recorded', () => {
     dispatch.mockRejectedValueOnce(new Error('the store is closed'))
     const container = await guide()
     await click(button(container, t('first-launch.importer-et-commencer')))
-    expect(container.querySelector('.first-launch-nav [role="alert"]')?.textContent).toBe(t('first-launch.choix-non-enregistres'))
+    expect(container.querySelector('.fl-problem')?.textContent).toBe(t('first-launch.choix-non-enregistres'))
     expect(warn).toHaveBeenCalledWith('[first-launch] the choices could not be recorded:', expect.any(Error))
     expect(firstLaunchPreview).not.toHaveBeenCalled()
     expect(closeOverlay).not.toHaveBeenCalled()
 
     await click(button(container, t('first-launch.importer-et-commencer')))
     expect(firstLaunchPreview).toHaveBeenCalledTimes(1)
-    expect(container.querySelector('.first-launch-nav [role="alert"]')).toBeNull()
+    expect(container.querySelector('.fl-problem')).toBeNull()
   })
 })
 
@@ -145,10 +145,10 @@ describe('choices that could not be recorded before « Choisir le fichier »', (
     const container = await guide()
     await click(button(container, t('first-launch.importer-et-commencer')))
     await settle(() => imported({ ok: false, message: 'Le fichier est à choisir.', bookmarks: 0, folders: 0, history: 0, skipped: 0, canPick: true }))
-    expect(container.querySelector('.first-launch-nav [role="alert"]')).toBeNull()
+    expect(container.querySelector('.fl-problem')).toBeNull()
     dispatch.mockRejectedValueOnce(new Error('the store is closed'))
     await click(button(container, t('import-sheet.choisir-le-fichier')))
-    expect(container.querySelector('.first-launch-nav [role="alert"]')?.textContent).toBe(t('first-launch.choix-non-enregistres'))
+    expect(container.querySelector('.fl-problem')?.textContent).toBe(t('first-launch.choix-non-enregistres'))
     expect(firstLaunchPreview).toHaveBeenCalledTimes(1)
   })
 })

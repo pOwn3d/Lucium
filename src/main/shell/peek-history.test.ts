@@ -115,6 +115,21 @@ describe('the history of the pages of a preview (Glance)', () => {
     container.events().update({ loading: false })
     expect(container.visits).toEqual([])
   })
+
+  // The button « Ouvrir en mini-fenêtre » of the preview's error page: the mini window browses normally.
+  describe('a private preview asked to open an address in a mini window', () => {
+    it('opens it in a private tab, or in a tab of the private window, and leaves an ordinary preview to the mini window', () => {
+      for (const [state, own, flag] of [[stateWith({ type: 'tab/open', url: 'https://secret.test/', private: true }), {}, { private: true }], [stateWith(), { isPrivate: () => true }, {}]] as const) {
+        const dispatched: Action[] = []
+        const p = previewing(state, { ...own, dispatch: (action: Action) => void dispatched.push(action), treeParent: () => ({}), closeOverlay: () => {} })
+        expect(p.events().keptPrivate!('https://absent.test/')).toBe(true)
+        expect(dispatched).toEqual([{ type: 'tab/open', url: 'https://absent.test/', ...flag }])
+      }
+      const plain = previewing(stateWith())
+      expect(plain.events().keptPrivate!('https://absent.test/')).toBe(false)
+      expect(plain.fake.names()).not.toContain('dispatch')
+    })
+  })
 })
 
 describe('« Vue scindée » of a preview', () => {

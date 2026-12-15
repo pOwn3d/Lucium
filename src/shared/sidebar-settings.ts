@@ -190,7 +190,8 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const listed = guarded.zap === undefined && previous ? { ...guarded, zap: previous.zap } : guarded
       // The same for the script being typed: only the editor, which always says what its field holds, changes or ends a draft.
       const saved = listed.jsDraft === undefined && previous?.jsDraft !== undefined ? { ...listed, jsDraft: previous.jsDraft } : listed
-      const boost = cleanBoost(saved, ctx.newId)
+      // Who a community Tweak came from is written once, at the import: a save keeps the mark it finds and never makes one.
+      const boost = cleanBoost({ ...saved, imported: previous?.imported }, ctx.newId)
       if (!boost.host) return state
       const exists = state.boosts.some((b) => b.id === boost.id)
       return { ...state, boosts: exists ? state.boosts.map((b) => (b.id === boost.id ? boost : b)) : [...state.boosts, boost] }
@@ -198,14 +199,18 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
     case 'boost/import': {
       // The switch of the feature: with sharing off, nothing comes in by this door.
       if (!state.settings.boostSharing) return state
-      const checked = checkSharedBoost(action.boost)
+      // A file of the community is read again with the stricter profile and comes in switched off: only an absent or exactly `own` profile is a file of one's own.
+      const community = action.profile !== undefined && action.profile !== 'own'
+      const checked = checkSharedBoost(action.boost, community ? 'community' : 'own')
       if (!checked.ok) return state
       const shared = checked.boost
       // The setting is read here, at the last step: whatever asked for the import, a script that the person does not want in never gets in.
       const js = state.settings.boostScriptImport === 'never' ? '' : shared.js
       const taken = new Set(state.boosts.map((b) => b.id))
       const id = typeof action.id === 'string' && BOOST_ID.test(action.id) && !taken.has(action.id) ? action.id : ctx.newId()
-      const boost = cleanBoost({ ...shared, js, id, enabled: true, ...(js.trim() !== '' ? { jsEnabled: false } : {}) }, ctx.newId)
+      // A community Tweak keeps who the file says made it and when it came in: the list says so under its name, since the name is unchecked.
+      const imported = community ? { at: ctx.now, author: shared.about?.author ?? '' } : undefined
+      const boost = cleanBoost({ ...shared, js, id, enabled: !community, ...(imported ? { imported } : {}), ...(js.trim() !== '' ? { jsEnabled: false } : {}) }, ctx.newId)
       if (taken.has(boost.id)) return state
       const names = new Set(state.boosts.filter((b) => b.host === boost.host).map((b) => b.name.trim().toLowerCase()))
       return { ...state, boosts: [...state.boosts, { ...boost, name: uniqueBoostName(boost.name, names) }] }

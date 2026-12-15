@@ -3,6 +3,7 @@
 import { canonicalAccelerator as platformAccelerator, defaultAcceleratorFor, formatAcceleratorFor, type PlatformId } from './platform'
 import { PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT } from './page-annotate'
 import { t } from './i18n'
+import { TOOLTIP_KEY_MAX } from './tooltip'
 
 export interface CommandDef {
   id: string
@@ -42,37 +43,37 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'saveSession', get label() { return t('menu.enregistrer-la-session') }, get group() { return t('menu.fichier') }, accelerator: '' },
   { id: 'closeWindow', get label() { return t('menu.fermer-la-fenetre') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+W' },
   { id: 'closeTab', get label() { return t('menu.archiver-l-onglet') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+W' },
-  { id: 'savePage', get label() { return t('app.enregistrer-la-page-sous') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+S' },
-  { id: 'savePdfSource', get label() { return t('menu.enregistrer-en-pdf-avec-l-adresse') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'saveMarkdown', get label() { return t('menu.enregistrer-la-page-en-markdown') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'exportMarkdown', get label() { return t('menu.exporter-la-page-en-markdown') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'print', get label() { return t('keybindings.imprimer') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+P' },
-  { id: 'captureRegion', get label() { return t('menu.capturer') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+2' },
-  { id: 'captureVisible', get label() { return t('menu.capturer-la-partie-visible') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Alt+S' },
-  { id: 'captureFull', get label() { return t('menu.capturer-la-page-entiere') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Alt+Shift+S' },
-  { id: 'capturePortrait', get label() { return t('menu.capturer-en-mode-portrait') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'share', get label() { return t('keybindings.partager') }, get group() { return t('menu.fichier') }, accelerator: '' },
+  { id: 'savePage', get label() { return t('app.enregistrer-la-page-sous') }, get group() { return t('menu.page') }, accelerator: 'CmdOrCtrl+Shift+S' },
+  { id: 'savePdfSource', get label() { return t('menu.enregistrer-en-pdf-avec-l-adresse') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'saveMarkdown', get label() { return t('menu.enregistrer-la-page-en-markdown') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'exportMarkdown', get label() { return t('menu.exporter-la-page-en-markdown') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'print', get label() { return t('keybindings.imprimer') }, get group() { return t('menu.page') }, accelerator: 'CmdOrCtrl+P' },
+  { id: 'captureRegion', get label() { return t('menu.capturer') }, get group() { return t('menu.page') }, accelerator: 'CmdOrCtrl+Shift+2' },
+  { id: 'captureVisible', get label() { return t('menu.capturer-la-partie-visible') }, get group() { return t('menu.page') }, accelerator: 'CmdOrCtrl+Alt+S' },
+  { id: 'captureFull', get label() { return t('menu.capturer-la-page-entiere') }, get group() { return t('menu.page') }, accelerator: 'CmdOrCtrl+Alt+Shift+S' },
+  { id: 'capturePortrait', get label() { return t('menu.capturer-en-mode-portrait') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'share', get label() { return t('keybindings.partager') }, get group() { return t('menu.page') }, accelerator: '' },
   // Web tools (off until switched on in Réglages): no default shortcut, the user can give one.
-  { id: 'qrCode', get label() { return t('menu.code-qr-de-cette-page') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'jsonFormatter', get label() { return t('json-panel.titre') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'watchPage', get label() { return t('menu.surveiller-cette-page') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'translatePage', get label() { return t('translate.title') }, get group() { return t('menu.fichier') }, accelerator: '' },
+  { id: 'qrCode', get label() { return t('menu.code-qr-de-cette-page') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'jsonFormatter', get label() { return t('json-panel.titre') }, get group() { return t('menu.outils') }, accelerator: '' },
+  { id: 'watchPage', get label() { return t('menu.surveiller-cette-page') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'translatePage', get label() { return t('translate.title') }, get group() { return t('menu.page') }, accelerator: '' },
   // No default shortcut, the user can give one.
-  { id: 'readLater', get label() { return t('menu.lire-plus-tard') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'readLaterList', get label() { return t('menu.liste-de-lecture') }, get group() { return t('menu.fichier') }, accelerator: '' },
+  { id: 'readLater', get label() { return t('menu.lire-plus-tard') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'readLaterList', get label() { return t('menu.liste-de-lecture') }, get group() { return t('menu.historique') }, accelerator: '' },
   // The password manager (off until switched on in Settings): no default shortcut, the user can give one. Filling happens only when asked.
-  { id: 'passwords', get label() { return t('menu.mots-de-passe') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'fillPassword', get label() { return t('menu.remplir-l-identifiant-et-le-mot-de-passe') }, get group() { return t('menu.fichier') }, accelerator: '' },
+  { id: 'passwords', get label() { return t('menu.mots-de-passe') }, get group() { return t('menu.outils') }, accelerator: '' },
+  { id: 'fillPassword', get label() { return t('menu.remplir-l-identifiant-et-le-mot-de-passe') }, get group() { return t('menu.outils') }, accelerator: '' },
   // The library functions (off until switched on in Settings): no default shortcut, the user can give one. ⌘D stays "Épingler l’onglet".
-  { id: 'bookmarkAdd', get label() { return t('menu.ajouter-aux-signets') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'bookmarkList', get label() { return t('menu.signets') }, get group() { return t('menu.fichier') }, accelerator: '' },
-  { id: 'openAsApp', get label() { return t('menu.ouvrir-comme-application') }, get group() { return t('menu.fichier') }, accelerator: '' },
+  { id: 'bookmarkAdd', get label() { return t('menu.ajouter-aux-signets') }, get group() { return t('menu.page') }, accelerator: '' },
+  { id: 'bookmarkList', get label() { return t('menu.signets') }, get group() { return t('menu.outils') }, accelerator: '' },
+  { id: 'openAsApp', get label() { return t('menu.ouvrir-comme-application') }, get group() { return t('menu.page') }, accelerator: '' },
   // The quick notes (Réglages › Fichiers et données). ⇧⌘E is free (no command, no menu entry, no system-wide shortcut of the application uses it); the entry is dead while the function is off.
-  { id: 'notes', get label() { return t('menu.notes') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Shift+E' },
+  { id: 'notes', get label() { return t('menu.notes') }, get group() { return t('menu.outils') }, accelerator: 'CmdOrCtrl+Shift+E' },
   // The panel opened on a new note tied to the page on screen. ⌥⌘E: the letter of the notes, one modifier apart from ⇧⌘E (as ⌥⌘A and ⇧⌘A); every ⌘N
   // is taken (⌘N, ⇧⌘N, ⌥⌘N, ⌃⌘N are windows), no command, menu entry or system-wide shortcut of the application uses it, and macOS gives it to nothing.
   // Elsewhere it would read Ctrl+Alt+E, the AltGr key that types € (platform.ts gives it no default there). Dead while the function is off.
-  { id: 'newNote', get label() { return t('menu.nouvelle-note') }, get group() { return t('menu.fichier') }, accelerator: 'CmdOrCtrl+Alt+E' },
+  { id: 'newNote', get label() { return t('menu.nouvelle-note') }, get group() { return t('menu.outils') }, accelerator: 'CmdOrCtrl+Alt+E' },
   // Édition
   { id: 'copyUrl', get label() { return t('toolbar.copier-l-adresse') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+Shift+C' },
   { id: 'copyUrlMarkdown', get label() { return t('menu.copier-l-adresse-en-markdown') }, get group() { return t('menu.edition') }, accelerator: 'CmdOrCtrl+Alt+Shift+C' },
@@ -123,7 +124,7 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'previousSpace', get label() { return t('menu.espace-precedent') }, get group() { return t('menu.espaces') }, accelerator: 'CmdOrCtrl+Alt+Left' },
   { id: 'newSpace', get label() { return t('cmd.nouvel-espace') }, get group() { return t('menu.espaces') }, accelerator: '' },
   { id: 'editTheme', get label() { return t('keybindings.modifier-le-theme') }, get group() { return t('menu.espaces') }, accelerator: '' },
-  { id: 'renameSpace', get label() { return t('menu.renommer-l-espace') }, get group() { return t('menu.espaces') }, accelerator: '' },
+  { id: 'renameSpace', get label() { return t('ctx.personnaliser-l-espace') }, get group() { return t('menu.espaces') }, accelerator: '' },
   { id: 'manageSpaces', get label() { return t('manage-panels.gerer-les-espaces') }, get group() { return t('menu.espaces') }, accelerator: '' },
   // No default shortcut, the user can give one.
   { id: 'asideSpace', get label() { return t('menu.mettre-l-espace-de-cote') }, get group() { return t('menu.espaces') }, accelerator: '' },
@@ -162,18 +163,18 @@ export const COMMANDS: readonly CommandDef[] = [
   { id: 'moveTabDown', get label() { return t('menu.deplacer-l-onglet-vers-le-bas') }, get group() { return t('settings.onglets') }, accelerator: 'CmdOrCtrl+Alt+Shift+Down' },
   ...Array.from({ length: 9 }, (_, i): CommandDef => ({ id: `item${i + 1}`, get label() { return t('menu.go-to-item', { n: i + 1 }) }, get group() { return t('settings.onglets') }, accelerator: `CmdOrCtrl+${i + 1}` })),
   // Archive
-  { id: 'back', get label() { return t('toolbar.page-precedente') }, get group() { return t('menu.archive') }, accelerator: 'CmdOrCtrl+[', second: 'Ctrl+CmdOrCtrl+Left' },
-  { id: 'forward', get label() { return t('toolbar.page-suivante') }, get group() { return t('menu.archive') }, accelerator: 'CmdOrCtrl+]', second: 'Ctrl+CmdOrCtrl+Right' },
-  { id: 'history', get label() { return t('menu.afficher-l-historique') }, get group() { return t('menu.archive') }, accelerator: 'CmdOrCtrl+Y' },
-  { id: 'archive', get label() { return t('keybindings.afficher-l-archive') }, get group() { return t('menu.archive') }, accelerator: 'CmdOrCtrl+Alt+A' },
-  { id: 'clearArchive', get label() { return t('menu.vider-l-archive') }, get group() { return t('menu.archive') }, accelerator: '' },
-  { id: 'clearHistory', get label() { return t('menu.effacer-l-historique-de-navigation') }, get group() { return t('menu.archive') }, accelerator: '' },
+  { id: 'back', get label() { return t('toolbar.page-precedente') }, get group() { return t('menu.historique') }, accelerator: 'CmdOrCtrl+[', second: 'Ctrl+CmdOrCtrl+Left' },
+  { id: 'forward', get label() { return t('toolbar.page-suivante') }, get group() { return t('menu.historique') }, accelerator: 'CmdOrCtrl+]', second: 'Ctrl+CmdOrCtrl+Right' },
+  { id: 'history', get label() { return t('menu.afficher-l-historique') }, get group() { return t('menu.historique') }, accelerator: 'CmdOrCtrl+Y' },
+  { id: 'archive', get label() { return t('keybindings.afficher-l-archive') }, get group() { return t('menu.historique') }, accelerator: 'CmdOrCtrl+Alt+A' },
+  { id: 'clearArchive', get label() { return t('menu.vider-l-archive') }, get group() { return t('menu.historique') }, accelerator: '' },
+  { id: 'clearHistory', get label() { return t('menu.effacer-l-historique-de-navigation') }, get group() { return t('menu.historique') }, accelerator: '' },
   // Fenêtre et site
   { id: 'settings', get label() { return t('settings.reglages') }, get group() { return t('menu.fenetre') }, accelerator: 'CmdOrCtrl+,' },
   { id: 'downloads', get label() { return t('sidebar.telechargements') }, get group() { return t('menu.fenetre') }, accelerator: 'CmdOrCtrl+Shift+J' },
   // No default shortcut, the user can give one.
   { id: 'nameWindow', get label() { return t('menu.nommer-la-fenetre') }, get group() { return t('menu.fenetre') }, accelerator: '' },
-  { id: 'taskManager', get label() { return t('menu.ouvrir-le-gestionnaire-de-taches') }, get group() { return t('menu.fenetre') }, accelerator: '' },
+  { id: 'taskManager', get label() { return t('menu.ouvrir-le-gestionnaire-de-taches') }, get group() { return t('menu.outils') }, accelerator: '' },
   // The sheet of the shortcuts by context. ⌘/ is free; the entry is dead while the function is off.
   { id: 'shortcutHelp', get label() { return t('menu.aide-des-raccourcis') }, get group() { return t('menu.fenetre') }, accelerator: 'CmdOrCtrl+/', second: 'CmdOrCtrl+Alt+K' },
   { id: 'addExtension', get label() { return t('menu.ajouter-une-extension') }, get group() { return t('settings.extensions') }, accelerator: '' },
@@ -187,8 +188,8 @@ export const COMMANDS: readonly CommandDef[] = [
   // What that shortcut does in the extension itself: no panel, the site of the page is cleared with the remembered choices, then a notice.
   { id: 'clearSiteDataNow', get label() { return t('menu.effacer-les-donnees-du-site-maintenant') }, get group() { return t('settings.site') }, accelerator: 'CmdOrCtrl+Alt+Shift+X' },
   // No default key, the user can give one.
-  { id: 'clearEverything', get label() { return t('menu.tout-effacer') }, get group() { return t('menu.archive') }, accelerator: '' },
-  { id: 'newIdentity', get label() { return t('menu.nouvelle-identite') }, get group() { return t('menu.archive') }, accelerator: '' },
+  { id: 'clearEverything', get label() { return t('menu.tout-effacer') }, get group() { return t('menu.outils') }, accelerator: '' },
+  { id: 'newIdentity', get label() { return t('menu.nouvelle-identite') }, get group() { return t('menu.outils') }, accelerator: '' },
   { id: 'cookieManager', get label() { return t('menu.cookies-par-site') }, get group() { return t('settings.site') }, accelerator: '' }
 ]
 
@@ -461,6 +462,9 @@ export interface FixedShortcut extends TakenShortcut {
   role?: string
 }
 
+/** Lucium › Quitter et garder les fenêtres: fixed like Quit, it is no command of the Settings. */
+export const KEEP_WINDOWS_SHORTCUT = 'CmdOrCtrl+Alt+Q'
+
 /**
  * The shortcuts of the menus that the Settings do not move: the roles the system gives a key to, « Annuler », and the two keys of the
  * annotation. A command given one of them would share it with an entry that cannot let go of it, and which of the two answers is not
@@ -468,6 +472,7 @@ export interface FixedShortcut extends TakenShortcut {
  */
 export const FIXED_SHORTCUTS: readonly FixedShortcut[] = [
   { role: 'quit', accelerator: 'CmdOrCtrl+Q', get label() { return t('menu.quitter-lucium') } },
+  { accelerator: KEEP_WINDOWS_SHORTCUT, get label() { return t('menu.quitter-et-garder-les-fenetres') } },
   { role: 'hide', accelerator: 'CmdOrCtrl+H', get label() { return t('menu.masquer-lucium') } },
   { role: 'hideOthers', accelerator: 'CmdOrCtrl+Alt+H', get label() { return t('menu.masquer-les-autres') } },
   { role: 'minimize', accelerator: 'CmdOrCtrl+M', get label() { return t('menu.reduire') } },
@@ -585,9 +590,8 @@ export function formatAccelerator(accelerator: string, platform: PlatformId): st
   return formatAcceleratorFor(accelerator, platform)
 }
 
-/** The most capsules a tooltip draws, and the longest text of one (shared/tooltip.ts refuses a tooltip that has more). */
+/** The most capsules a tooltip draws, and the longest text of one (`TOOLTIP_KEY_MAX`, which shared/tooltip.ts also enforces). */
 const TIP_KEYS_MAX = 5
-const TIP_KEY_LENGTH_MAX = 3
 
 /**
  * The keys of a shortcut, one capsule each, as a tooltip draws them: "CmdOrCtrl+Alt+E" → ⌥ ⌘ E. Empty without a shortcut, or when one of its keys has
@@ -598,7 +602,7 @@ export function acceleratorKeys(accelerator: string | undefined, platform: Platf
   const shown = formatAccelerator(accelerator, platform)
   const modifiers = /^[⌃⌥⇧⌘]*/.exec(shown)![0]
   const keys = (modifiers.length > 0 ? [...modifiers, shown.slice(modifiers.length)] : shown.split('+')).filter((key) => key !== '')
-  return keys.length <= TIP_KEYS_MAX && keys.every((key) => key.length <= TIP_KEY_LENGTH_MAX) ? keys : []
+  return keys.length <= TIP_KEYS_MAX && keys.every((key) => key.length <= TOOLTIP_KEY_MAX) ? keys : []
 }
 
 /**
@@ -610,7 +614,7 @@ export function commandHeld(e: { metaKey: boolean; ctrlKey: boolean }, platform:
 }
 
 /** The commands whose shortcut a tooltip of the toolbar shows. */
-export const TOOLBAR_COMMANDS = ['toggleSidebar', 'back', 'forward', 'reload', 'copyUrl', 'siteInfo', 'closeSplitPane', 'addSplit', 'zoomReset'] as const
+export const TOOLBAR_COMMANDS = ['toggleSidebar', 'back', 'forward', 'reload', 'copyUrl', 'siteInfo', 'closeSplitPane', 'addSplit', 'zoomReset', 'boost', 'share'] as const
 
 /**
  * The keys of each tooltip of the toolbar, one capsule each (see `acceleratorKeys`), empty for a command without a shortcut. `annotate` is
@@ -631,7 +635,37 @@ export function toolbarKeys(bindings: KeyBindings | undefined, platform: Platfor
     closeSplitPane: keys('closeSplitPane'),
     addSplit: keys('addSplit'),
     zoomReset: keys('zoomReset'),
+    boost: keys('boost'),
+    share: keys('share'),
     annotate: acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platform)
+  }
+}
+
+/**
+ * What a tooltip of the toolbar says of a shortcut that its capsules cannot draw. Away from macOS the keys are words (« Ctrl », « Maj »), longer than the
+ * three characters of a capsule, so `toolbarKeys` has none there and the tooltip lost its shortcut: the words follow the text instead (« Actualiser la page
+ * (Ctrl+R) », see `shortcutSuffix`). Empty on macOS, where the capsules draw it, and for a command left without a shortcut.
+ */
+export type ToolbarSuffixes = Readonly<Record<keyof ToolbarKeys | 'notes', string>>
+
+export function toolbarSuffixes(bindings: KeyBindings | undefined, platform: PlatformId): ToolbarSuffixes {
+  // A shortcut that fits the capsules (« F5 ») is drawn by them: the text does not say it twice.
+  const suffix = (id: string): string => (platform === 'darwin' || acceleratorKeys(effectiveAccelerator(id, bindings, platform), platform).length > 0 ? '' : shortcutSuffix(id, bindings, platform))
+  return {
+    toggleSidebar: suffix('toggleSidebar'),
+    back: suffix('back'),
+    forward: suffix('forward'),
+    reload: suffix('reload'),
+    copyUrl: suffix('copyUrl'),
+    siteInfo: suffix('siteInfo'),
+    closeSplitPane: suffix('closeSplitPane'),
+    addSplit: suffix('addSplit'),
+    zoomReset: suffix('zoomReset'),
+    boost: suffix('boost'),
+    share: suffix('share'),
+    notes: suffix('notes'),
+    // The fixed shortcut of « Annoter » is not a command of the Settings: there is no binding to read.
+    annotate: platform === 'darwin' || acceleratorKeys(PAGE_TOGGLE_SHORTCUT, platform).length > 0 ? '' : ` (${formatAccelerator(PAGE_TOGGLE_SHORTCUT, platform)})`
   }
 }
 

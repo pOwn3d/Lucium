@@ -556,7 +556,7 @@ export async function runEngineSmoke(
   check('the palette reaches pages once allowed', await waitFor(() => /^theme:#[0-9a-f]{6}$/.test(paletteOf())), paletteOf())
   const paletteBefore = paletteOf()
   const themeTabId = store.get().tabs.find((t) => t.title.startsWith('theme:'))?.id
-  check('the toolbar takes the colour a page declares', !!themeTabId && (await waitFor(() => browser.snapshot().runtime.tabs[themeTabId]?.color === '#336699', 5000)), String(themeTabId && browser.snapshot().runtime.tabs[themeTabId]?.color))
+  check('the page\'s declared colour is read (it tints the panels, not the bar)', !!themeTabId && (await waitFor(() => browser.snapshot().runtime.tabs[themeTabId]?.color === '#336699', 5000)), String(themeTabId && browser.snapshot().runtime.tabs[themeTabId]?.color))
 
   browser.openOverlay({ panel: 'theme', spaceId })
   const ui = overlayView.webContents
@@ -610,7 +610,7 @@ export async function runEngineSmoke(
 
   // The application menu bar: the expected structure, one shortcut per item, and entries that do what they say.
   const bar = Menu.getApplicationMenu()!
-  check('the menu bar has the ten menus of the application, in order', JSON.stringify(bar.items.map((m) => m.label)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Archive', 'Extensions', 'Fenêtre', 'Aide']), bar.items.map((m) => m.label).join(' | '))
+  check('the menu bar has the twelve menus of the application, in order', JSON.stringify(bar.items.map((m) => m.label)) === JSON.stringify(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Page', 'Historique', 'Outils', 'Extensions', 'Fenêtre', 'Aide']), bar.items.map((m) => m.label).join(' | '))
   const walk = (items: MenuItem[]): MenuItem[] => items.flatMap((item) => [item, ...(item.submenu ? walk(item.submenu.items) : [])])
   const everyItem = walk(bar.items)
   const registered = everyItem.filter((item) => item.accelerator && item.registerAccelerator !== false).map((item) => String(item.accelerator))
@@ -723,7 +723,7 @@ export async function runEngineSmoke(
   const toastTab = must(store.get().tabs.at(-1), 'the tab opened for the toast')
   browser.dispatch({ type: 'tab/archive', id: toastTab.id })
   const shownToast = browser.snapshot().toast
-  check('archiving a tab shows a toast with an undo button', shownToast?.message === 'Onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
+  check('archiving a tab shows a toast with an undo button', shownToast?.message === '1 onglet archivé' && shownToast.action === 'Annuler', JSON.stringify(shownToast))
   const toast = must(shownToast, 'the toast of the archived tab')
   browser.runToastAction(toast.id + 99)
   check('a click on a toast that is not the current one does nothing', !store.get().tabs.some((t) => t.url === toastTab.url) && browser.snapshot().toast?.id === toast.id)
@@ -776,7 +776,7 @@ export async function runEngineSmoke(
   taskWindow()?.close()
   check('closing it leaves no task manager window', await waitFor(() => !taskWindow(), 3000))
 
-  choose('Archive', 'Afficher l’historique')
+  choose('Historique', 'Afficher l’historique')
   check('"Afficher l’historique" opens the history panel', browser.currentPanel() === 'history')
   const historyRows = async () => Number(await ui.executeJavaScript(`document.querySelectorAll('.hist-pages li').length`))
   let rows = 0
@@ -790,13 +790,20 @@ export async function runEngineSmoke(
   for (const window of little.states()) little.close(window.id)
   await waitFor(() => little.count() === littleWindowsBefore, 4000)
   const splitsBefore = store.get().splits.length
-  choose('Affichage', 'Ajouter une vue scindée')
+  choose('Affichage', 'Vue scindée', 'Ajouter une vue scindée')
   check('"Ajouter une vue scindée" asks for the second pane in the command bar', (browser.currentOverlay() as { mode?: string } | null)?.mode === 'split')
   browser.submitUrl(`${base}/two`, 'split')
   check('and pairs the new tab with the one that was open', await waitFor(() => store.get().splits.length === splitsBefore + 1, 3000), String(store.get().splits.length))
-  check('"Fermer ce volet scindé" is available inside a split view', itemByPath('Affichage', 'Fermer ce volet scindé')?.enabled === true)
-  choose('Affichage', 'Fermer ce volet scindé')
+  check('"Fermer ce volet scindé" is available inside a split view', itemByPath('Affichage', 'Vue scindée', 'Fermer ce volet scindé')?.enabled === true)
+  choose('Affichage', 'Vue scindée', 'Fermer ce volet scindé')
   check('and dissolves it', await waitFor(() => store.get().splits.length === splitsBefore, 3000), String(store.get().splits.length))
+  // The page of a pinned tab asked for as the right pane: the pane is a copy (a new tab, not pinned), the pinned tab stays where it is, pinned.
+  const pinnedBefore = store.get().tabs.find((tab) => tab.pinned && tab.favoriteId === undefined)
+  if (pinnedBefore) {
+    browser.submitUrl(pinnedBefore.url, 'split')
+    check('split view of a pinned page: a copy is the right pane, the pinned tab is left alone', await waitFor(() => store.get().splits.length === splitsBefore + 1 && !store.get().splits.at(-1)!.tabIds.includes(pinnedBefore.id), 3000) && store.get().tabs.find((tab) => tab.id === pinnedBefore.id)?.pinned === true, JSON.stringify(store.get().splits))
+    browser.dispatch({ type: 'split/remove', tabId: store.get().splits.at(-1)!.tabIds[0]! })
+  }
 
   choose('Espaces', 'Gérer les espaces…')
   check('"Gérer les espaces…" opens the space manager', browser.currentPanel() === 'spaces')
@@ -888,14 +895,11 @@ export async function runEngineSmoke(
   // The space menu: every entry does what it says, and a right click on the sidebar itself opens it.
   const spaceMenu = menuItems({ kind: 'space', id: spaceId }, browser, store, win, { headers: true })
   const labels = spaceMenu.filter((item) => item.type !== 'header').map((item) => item.label ?? '')
-  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the name and the profile', JSON.stringify(labels.slice(0, 3)) === JSON.stringify(['Personnaliser l’espace…', 'Renommer l’espace…', 'Définir le profil']) && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
+  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the profile, and no "Renommer l’espace…"', JSON.stringify(labels.slice(0, 2)) === JSON.stringify(['Personnaliser l’espace…', 'Définir le profil']) && !labels.includes('Renommer l’espace…') && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
   const entry = (label: string) => spaceMenu.find((item) => item.label === label)
   const press = (label: string) => (entry(label)?.click as (() => void) | undefined)?.()
   press('Personnaliser l’espace…')
   check('"Personnaliser l’espace…" opens the panel of the space', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'space', spaceId }), JSON.stringify(browser.currentOverlay()))
-  browser.closeOverlay()
-  press('Renommer l’espace…')
-  check('"Renommer l’espace…" opens the space editor on its name', JSON.stringify(browser.currentOverlay()) === JSON.stringify({ panel: 'space', spaceId, focus: 'name' }), JSON.stringify(browser.currentOverlay()))
   browser.closeOverlay()
   const profileMenu = (entry('Définir le profil')?.submenu ?? []) as Electron.MenuItemConstructorOptions[]
   check('the profile submenu ticks the space\'s profile and offers a new one', profileMenu.some((item) => item.type === 'radio' && item.checked === true) && profileMenu.at(-1)?.label === 'Nouveau profil…', profileMenu.map((item) => `${item.label}${item.checked ? '*' : ''}`).join(' | '))
@@ -909,10 +913,12 @@ export async function runEngineSmoke(
   ;(folderMenu.find((i) => i.label === 'Dupliquer')?.click as () => void)()
   check('"Dupliquer" makes a copy of the folder', store.get().folders.some((f) => f.name === 'Nouveau dossier (copie)'))
   for (const f of store.get().folders.filter((f) => f.name.startsWith('Nouveau dossier'))) browser.dispatch({ type: 'folder/delete', id: f.id })
+  // The header is hidden by default (§ 20.2): the menu offers to show it, then to hide it again.
   const spaceNow = store.get().spaces.find((sp) => sp.id === spaceId)!
+  ;(menuItems({ kind: 'space', id: spaceId }, browser, store, win).find((i) => i.label === 'Afficher l’en-tête de l’espace')?.click as () => void)()
+  check('"Afficher l’en-tête de l’espace" shows the space header, hidden by default', store.get().spaces.find((sp) => sp.id === spaceId)?.hideHeader === false && spaceNow.hideHeader !== false)
   ;(menuItems({ kind: 'space', id: spaceId }, browser, store, win).find((i) => i.label === 'Masquer l’en-tête de l’espace')?.click as () => void)()
-  check('"Masquer l’en-tête de l’espace" hides the space header', store.get().spaces.find((sp) => sp.id === spaceId)?.hideHeader === true && !spaceNow.hideHeader)
-  browser.dispatch({ type: 'space/header', id: spaceId, visible: true })
+  check('"Masquer l’en-tête de l’espace" hides it again', store.get().spaces.find((sp) => sp.id === spaceId)?.hideHeader === true)
 
   // A real right click in the sidebar UI (the native menu itself is not opened: its template is recorded).
   const opened: string[][] = []

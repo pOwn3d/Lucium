@@ -213,7 +213,7 @@ describe('a lock that went off because its file is gone or unreadable', () => {
     setLanguage('en')
     const english = noticeDialog({ kind: 'lock-off', reason: t('lock-service.le-fichier-de-la-phrase-du-verrou-est-introuvable') })
     expect(english.message).toBe('The lock is turned off')
-    expect(english.detail).toBe('The lock passphrase file is missing or unreadable: the lock has been turned off.\n\nYour spaces and tabs are no longer protected by a passphrase. To turn the lock back on, choose a new passphrase in Settings › Privacy and security › Locking.')
+    expect(english.detail).toBe('The lock passphrase file is missing or unreadable: the lock has been turned off.\n\nYour Spaces and tabs are no longer protected by a passphrase. To turn the lock back on, choose a new passphrase in Settings › Privacy and security › Locking.')
   })
 
   it('waits for the first window like the notices of the files, and is what the lock is wired to', () => {
@@ -225,3 +225,167 @@ describe('a lock that went off because its file is gone or unreadable', () => {
   })
 })
 
+
+describe('the whole French text of every notice', () => {
+  const both = (notice: PersistenceNotice): string => {
+    const { message, detail } = noticeDialog(notice)
+    return `${message}\n---\n${detail}`
+  }
+  const cases = (file: string): PersistenceNotice[] => [
+    { kind: 'set-aside', file, backup: 'B', reason: 'R' },
+    { kind: 'newer-version', file, backup: 'B', reason: 'R' },
+    { kind: 'kept-in-place', file, reason: 'R', moveError: 'M' }
+  ]
+
+  it('for the state', () => {
+    expect(cases('state.json').map(both)).toMatchInlineSnapshot(`
+      [
+        "Impossible de lire vos espaces, onglets et réglages
+      ---
+      Le fichier « state.json » est illisible (R). Il n’a pas été supprimé, mais mis de côté ici : « B ». Lucium a démarré avec des données neuves.
+
+      Le fichier mis de côté peut être réparé à la main ; Aide › Restaurer les données… accepte une sauvegarde au bon format. Lucium ne garde que les trois mises de côté les plus récentes de chaque fichier.",
+        "Données d’une version plus récente de Lucium
+      ---
+      Le fichier « state.json » (vos espaces, onglets et réglages) a été écrit par une version plus récente de Lucium que celle-ci (R). Il n’est ni abîmé ni supprimé, mais mis de côté tel quel ici : « B ». Cette version démarre avec des données neuves.
+
+      Pour retrouver ces données, relancez la version plus récente de Lucium, puis choisissez Aide › Restaurer les données… et ce fichier. Lucium ne garde que les trois mises de côté les plus récentes de chaque sorte.",
+        "Impossible de lire vos espaces, onglets et réglages
+      ---
+      Le fichier « state.json » est illisible (R) et Lucium n’a pas pu le mettre de côté (M). Lucium démarre avec des données neuves, mais n’écrit rien dans ce fichier tant qu’il est là, pour ne pas l’écraser : les changements de cette session ne seront pas enregistrés. Vérifiez les droits et l’espace libre du dossier des données de Lucium, puis relancez Lucium.",
+      ]
+    `)
+  })
+
+  it('for the history of the default profile', () => {
+    expect(cases('history.json').map(both)).toMatchInlineSnapshot(`
+      [
+        "Impossible de lire votre historique
+      ---
+      Le fichier « history.json » est illisible (R). Il n’a pas été supprimé, mais mis de côté ici : « B ». Lucium a démarré avec un historique vide.
+
+      Le fichier mis de côté peut être réparé à la main. Lucium ne garde que les trois mises de côté les plus récentes de chaque fichier.",
+        "Données d’une version plus récente de Lucium
+      ---
+      Le fichier « history.json » (votre historique) a été écrit par une version plus récente de Lucium que celle-ci (R). Il n’est ni abîmé ni supprimé, mais mis de côté tel quel ici : « B ». Cette version démarre avec un historique vide.
+
+      Pour retrouver ces données, relancez la version plus récente de Lucium, puis choisissez Aide › Restaurer les données… et ce fichier. Lucium ne garde que les trois mises de côté les plus récentes de chaque sorte.",
+        "Impossible de lire votre historique
+      ---
+      Le fichier « history.json » est illisible (R) et Lucium n’a pas pu le mettre de côté (M). Lucium démarre avec un historique vide, mais n’écrit rien dans ce fichier tant qu’il est là, pour ne pas l’écraser : les changements de cette session ne seront pas enregistrés. Vérifiez les droits et l’espace libre du dossier des données de Lucium, puis relancez Lucium.",
+      ]
+    `)
+  })
+
+  it('for the history of another profile', () => {
+    expect(cases('history-work.json').map(both)).toMatchInlineSnapshot(`
+      [
+        "Impossible de lire l’historique d’un de vos profils
+      ---
+      Le fichier « history-work.json » est illisible (R). Il n’a pas été supprimé, mais mis de côté ici : « B ». Lucium a démarré avec un historique vide.
+
+      Le fichier mis de côté peut être réparé à la main. Lucium ne garde que les trois mises de côté les plus récentes de chaque fichier.",
+        "Données d’une version plus récente de Lucium
+      ---
+      Le fichier « history-work.json » (l’historique d’un de vos profils) a été écrit par une version plus récente de Lucium que celle-ci (R). Il n’est ni abîmé ni supprimé, mais mis de côté tel quel ici : « B ». Cette version démarre avec un historique vide.
+
+      Pour retrouver ces données, relancez la version plus récente de Lucium, puis choisissez Aide › Restaurer les données… et ce fichier. Lucium ne garde que les trois mises de côté les plus récentes de chaque sorte.",
+        "Impossible de lire l’historique d’un de vos profils
+      ---
+      Le fichier « history-work.json » est illisible (R) et Lucium n’a pas pu le mettre de côté (M). Lucium démarre avec un historique vide, mais n’écrit rien dans ce fichier tant qu’il est là, pour ne pas l’écraser : les changements de cette session ne seront pas enregistrés. Vérifiez les droits et l’espace libre du dossier des données de Lucium, puis relancez Lucium.",
+      ]
+    `)
+  })
+
+  it('for the notices that are the same whatever the file', () => {
+    const rest: PersistenceNotice[] = [
+      { kind: 'older-version', file: 'state.json', copy: 'C', writer: 'W', running: 'V' },
+      { kind: 'older-version-kept', file: 'state.json', writer: 'W', running: 'V', reason: 'R' },
+      { kind: 'copy-to-resume', file: 'state.json', copy: 'C' },
+      { kind: 'save-failed', file: 'state.json', reason: 'R' },
+      { kind: 'backup-failed', reason: 'R' }
+    ]
+    expect(rest.map(both)).toMatchInlineSnapshot(`
+      [
+        "Lucium V est plus ancien que la version qui a enregistré vos données
+      ---
+      Vos espaces, onglets et réglages ont été enregistrés par Lucium W, une version plus récente que celle-ci (V). Avant d’y toucher, Lucium en a gardé une copie ici : « C ».
+
+      Cette version peut ne pas connaître tout ce que ce fichier contient, et elle ne garde pas ce qu’elle ne connaît pas. Pour le retrouver, revenez à Lucium W ou à une version plus récente, puis choisissez Aide › Restaurer les données… et cette copie. Lucium ne garde que les trois copies les plus récentes de cette sorte.",
+        "Lucium V est plus ancien que la version qui a enregistré vos données
+      ---
+      Vos espaces, onglets et réglages ont été enregistrés par Lucium W, une version plus récente que celle-ci (V). Lucium n’a pas pu en faire une copie (R).
+
+      Pour ne rien perdre, cette version n’écrit rien dans « state.json » : ce que vous changez pendant cette session ne sera pas enregistré. Libérez de la place sur le disque ou vérifiez les droits du dossier de données, puis relancez Lucium, ou revenez à Lucium W.",
+        "Une copie de vos données peut être reprise
+      ---
+      Vous avez utilisé une version plus ancienne de Lucium, qui n’a peut-être pas tout gardé de vos espaces, onglets et réglages. Avant qu’elle n’y touche, Lucium en avait gardé une copie ici : « C ».
+
+      Pour la reprendre, choisissez Aide › Restaurer les données… et ce fichier. Ce que vous avez changé depuis sera remplacé ; Lucium en garde une copie avant de restaurer.",
+        "Enregistrement impossible
+      ---
+      Lucium n’arrive pas à écrire « state.json » (R). Vos changements de cette session restent en mémoire et Lucium réessaie régulièrement ; si le problème dure (disque plein, droits du dossier), ils seront perdus à la fermeture.",
+        "Copies automatiques impossibles
+      ---
+      Lucium n’arrive pas à écrire une copie de vos espaces et onglets dans son dossier de données (R). Vos données et vos réglages ne sont pas touchés, mais aucune copie ne sera gardée tant que le problème dure (disque plein, droits du dossier). Lucium réessaie à chaque copie prévue.",
+      ]
+    `)
+  })
+})
+
+describe('the data of a more recent version, told in a sheet (design handoff § 14)', () => {
+  const newer = { kind: 'older-version', file: 'state.json', copy: '/data/state.json.from-1.1.21', writer: '1.1.21', running: '1.1.20' } as const
+  const window = { isDestroyed: () => false, isVisible: () => true }
+  const host = (opens = true) => ({ whenReady: vi.fn((show: () => void) => show()), open: vi.fn(() => opens) })
+
+  it('opens the sheet with the two versions and no path, once the layer of the panels is ready, and shows no dialog', () => {
+    showMessageBox.mockClear()
+    const sheet = host()
+    const stop = announcePersistenceNotices(window as never, () => null, sheet)
+    reportPersistenceNotice(newer)
+    stop()
+    expect(sheet.whenReady).toHaveBeenCalledTimes(1)
+    expect(sheet.open.mock.calls).toEqual([[{ panel: 'newerdata', writer: '1.1.21', running: '1.1.20' }]])
+    expect(JSON.stringify(sheet.open.mock.calls)).not.toContain('/data/')
+    expect(showMessageBox).not.toHaveBeenCalled()
+  })
+
+  it('keeps the dialog for every other notice, and for this one when no sheet can be given', () => {
+    showMessageBox.mockClear()
+    const sheet = host()
+    const stop = announcePersistenceNotices(window as never, () => null, sheet)
+    reportPersistenceNotice(saveFailed('state.json'))
+    reportPersistenceNotice({ kind: 'older-version-kept', file: 'state.json', writer: '1.1.21', running: '1.1.20', reason: 'EACCES' })
+    stop()
+    expect(sheet.open).not.toHaveBeenCalled()
+    expect(showMessageBox).toHaveBeenCalledTimes(2)
+    showMessageBox.mockClear()
+    const stopAlone = announcePersistenceNotices(window as never, () => null)
+    reportPersistenceNotice(newer)
+    stopAlone()
+    expect(showMessageBox).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the dialog when the window does not show the sheet (the application is locked, the panel was refused): the notice is never lost', () => {
+    showMessageBox.mockClear()
+    const sheet = host(false)
+    const stop = announcePersistenceNotices(window as never, () => null, sheet)
+    reportPersistenceNotice(newer)
+    stop()
+    expect(sheet.open).toHaveBeenCalledTimes(1)
+    expect(showMessageBox).toHaveBeenCalledTimes(1)
+    expect((showMessageBox.mock.calls[0] as unknown as [unknown, { detail: string }])[1].detail).toContain('1.1.21')
+  })
+
+  it('shows the copy it made, and only while the sheet is on screen', async () => {
+    const { revealNewerDataCopy } = await import('./persistence-notices')
+    const stop = announcePersistenceNotices(window as never, () => null, host())
+    reportPersistenceNotice(newer)
+    stop()
+    const reveal = vi.fn()
+    expect(revealNewerDataCopy(false, reveal)).toBe(false)
+    expect(reveal).not.toHaveBeenCalled()
+    expect(revealNewerDataCopy(true, reveal)).toBe(true)
+    expect(reveal.mock.calls).toEqual([['/data/state.json.from-1.1.21']])
+  })
+})

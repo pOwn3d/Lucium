@@ -27,7 +27,12 @@ interface Item {
   submenu?: Item[]
 }
 
-const leaves = (items: Item[]): Item[] => items.flatMap((item) => (item.submenu ? leaves(item.submenu) : [item]))
+// A leaf of a hidden (or greyed-out) submenu is hidden (or greyed out) with it: the summary entries sit in a submenu of the Page menu.
+const leaves = (items: Item[], parent: Pick<Item, 'visible' | 'enabled'> = {}): Item[] =>
+  items.flatMap((item) => {
+    const inherited = { visible: parent.visible === false || item.visible === false ? false : item.visible, enabled: parent.enabled === false || item.enabled === false ? false : item.enabled }
+    return item.submenu ? leaves(item.submenu, inherited) : [{ ...item, ...(inherited.visible === false ? { visible: false } : {}), ...(inherited.enabled === false ? { enabled: false } : {}) }]
+  })
 const ctx = { now: 1_000, newId: ((n) => () => `id${++n}`)(0) }
 
 /** The entries of the menu built for a state with these settings (a tab on screen); `where`: a private window, or a private tab on screen. */

@@ -267,19 +267,19 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
     browser.dispatch({ type: 'settings/update', patch: { siteDataAutoClose: false, siteDataAnimation: 'none' } })
     browser.dispatch({ type: 'tab/select', id: tabP })
     browser.openOverlay({ panel: 'sitedata' })
-    await waitRect(ui, '.sitedata input.field')
+    await waitRect(ui, '[data-sheet="site-data"] input.field')
     await sleep(400)
     // The sites of the panel are tags now (the field only holds what is being typed).
     const hostField = () => evaluate<string>(ui, `[...document.querySelectorAll('.sd-tag-label')].map((e) => e.textContent).join(',')`)
     const ticked = () => evaluate<string[]>(ui, `[...document.querySelectorAll('.sd-types li')].filter((li) => li.querySelector('input').checked).map((li) => li.querySelector('strong').textContent)`)
-    const flag = (label: string) => evaluate<boolean | null>(ui, `[...document.querySelectorAll('.sitedata label.sd-switch, .sitedata label.sd-scope')].find((l) => l.textContent.includes(${JSON.stringify(label)}))?.querySelector('input').checked ?? null`)
+    const flag = (label: string) => evaluate<boolean | null>(ui, `[...document.querySelectorAll('[data-sheet="site-data"] label.sd-switch, [data-sheet="site-data"] label.sd-scope')].find((l) => l.textContent.includes(${JSON.stringify(label)}))?.querySelector('input').checked ?? null`)
     check('the panel opens with the host of the current site filled in', (await hostField()) === P, await hostField())
-    check('and every type but the history ticked the first time, subdomains off, reload on', (await ticked()).length === SITE_DATA_TYPES.length - 1 && !(await ticked()).includes('Historique du site') && (await flag('Sous-domaines')) === false && (await flag('Recharger')) === true, JSON.stringify(await ticked()))
+    check('and every type but the history ticked the first time, subdomains off, reload on', (await ticked()).length === SITE_DATA_TYPES.length - 1 && !(await ticked()).includes('Historique du site') && (await flag('Sous-domaines')) === false && (await flag('Actualiser')) === true, JSON.stringify(await ticked()))
     check('it shows how many cookies the site has', await waitFor(async () => /^\d+$/.test(await evaluate<string>(ui, `[...document.querySelectorAll('.sd-tile')].find((r) => r.textContent.includes('Cookies'))?.querySelector('.sd-badge')?.textContent ?? ''`)), 4000))
 
     // Untick everything but the local storage and the reload, through real clicks on the tiles.
     for (const label of ['Cache du réseau', 'Cookies', 'Bases IndexedDB', 'Service workers', 'Cache Storage', 'sessionStorage']) await clickOn(ui, '.sd-tile', label)
-    await clickOn(ui, '.sitedata label.sd-switch', 'Recharger')
+    await clickOn(ui, '[data-sheet="site-data"] label.sd-switch', 'Actualiser')
     check('clicking the tiles unticks the types', JSON.stringify(await ticked()) === JSON.stringify(['Stockage local']), JSON.stringify(await ticked()))
     await clickOn(ui, '.sd-cta')
     // A chip per type: whether it went, its name and count, and the sentence of its tooltip.
@@ -297,8 +297,8 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
     browser.closeOverlay()
     browser.dispatch({ type: 'tab/select', id: tabP })
     browser.openOverlay({ panel: 'sitedata' })
-    await waitRect(ui, '.sitedata input.field')
-    check('and the panel reopens with them', await waitFor(async () => JSON.stringify(await ticked()) === JSON.stringify(['Stockage local']) && (await flag('Recharger')) === false), JSON.stringify(await ticked()))
+    await waitRect(ui, '[data-sheet="site-data"] input.field')
+    check('and the panel reopens with them', await waitFor(async () => JSON.stringify(await ticked()) === JSON.stringify(['Stockage local']) && (await flag('Actualiser')) === false), JSON.stringify(await ticked()))
     browser.closeOverlay()
 
     // ---------- one type at a time, through the browser: cookies only ----------
@@ -356,12 +356,12 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
     const historyOfA = history.search('127.0.0.1').length
     browser.dispatch({ type: 'tab/select', id: tabA })
     browser.openOverlay({ panel: 'sitedata' })
-    await waitRect(ui, '.sitedata input.field')
+    await waitRect(ui, '[data-sheet="site-data"] input.field')
     check('the panel pre-fills the host of the tab it was opened from', await waitFor(async () => (await hostField()) === A), await hostField())
     // Remembered: only the local storage is ticked. Tick the rest, and the reload to the site's root.
     for (const label of ['Cache du réseau', 'Cookies', 'Bases IndexedDB', 'Service workers', 'Cache Storage', 'sessionStorage', 'Historique du site']) await clickOn(ui, '.sd-tile', label)
-    await clickOn(ui, '.sitedata label.sd-switch', 'Recharger')
-    check('all types ticked again and the reload on', (await ticked()).length === SITE_DATA_TYPES.length && (await flag('Recharger')) === true, JSON.stringify(await ticked()))
+    await clickOn(ui, '[data-sheet="site-data"] label.sd-switch', 'Actualiser')
+    check('all types ticked again and the reload on', (await ticked()).length === SITE_DATA_TYPES.length && (await flag('Actualiser')) === true, JSON.stringify(await ticked()))
     const workersAtClear = extensionWorkers()
     const hitsAtClear = new Map(cachedHits)
     await clickOn(ui, '.sd-cta')
@@ -393,7 +393,7 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
     await waitRect(ui, '.scc-section-head')
     await openSiteSections((script) => evaluate(ui, script))
     check('the site panel has the button', await clickOn(ui, '.scc-setting', 'Effacer les données'))
-    check('which opens the clearing panel on the site of the tab', (await waitFor(() => browser.currentPanel() === 'sitedata')) && (await waitRect(ui, '.sitedata input.field')) !== null && (await hostField()) === B, `${browser.currentPanel()} ${await hostField()}`)
+    check('which opens the clearing panel on the site of the tab', (await waitFor(() => browser.currentPanel() === 'sitedata')) && (await waitRect(ui, '[data-sheet="site-data"] input.field')) !== null && (await hostField()) === B, `${browser.currentPanel()} ${await hostField()}`)
     browser.closeOverlay()
 
     const menuItem = (label: string): MenuItem | undefined => {
@@ -408,7 +408,7 @@ export async function smokeSiteData(ctx: SmokeContext, check: Check): Promise<vo
       return find(Menu.getApplicationMenu()?.items ?? [])
     }
     const entry = menuItem('Effacer les données du site…')
-    check('the Archive menu lists it with ⇧⌘X', entry !== undefined && entry.accelerator === 'CmdOrCtrl+Shift+X' && Menu.getApplicationMenu()!.items.find((m) => m.label === 'Archive')?.submenu?.items.includes(entry) === true, String(entry?.accelerator))
+    check('the Outils menu lists it with ⇧⌘X', entry !== undefined && entry.accelerator === 'CmdOrCtrl+Shift+X' && Menu.getApplicationMenu()!.items.find((m) => m.label === 'Outils')?.submenu?.items.includes(entry) === true, String(entry?.accelerator))
     entry?.click()
     check('and choosing it opens the panel', await waitFor(() => browser.currentPanel() === 'sitedata'))
     browser.closeOverlay()

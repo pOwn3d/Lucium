@@ -8,6 +8,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import { api } from './api'
 import { ArcDialog } from './ArcDialog'
 import { Group, Row, Subpage } from './settings-parts'
+import { Select } from './ui/Select'
 import { t, tp } from '@shared/i18n'
 
 interface Props {
@@ -45,13 +46,12 @@ function ContainerRow({ container, names, tabs, onDelete }: { container: Contain
           if (e.key === 'Escape') setName(container.name)
         }}
       />
-      <select className="field" aria-label={t('containers-settings.couleur-du-conteneur-name', { name: container.name })} value={container.color} onChange={(e) => void act.dispatch({ type: 'container/update', id: container.id, patch: { color: e.target.value } })}>
-        {CONTAINER_COLORS.map((color) => (
-          <option key={color.id} value={color.id}>
-            {color.label}
-          </option>
-        ))}
-      </select>
+      <Select<string>
+        label={t('containers-settings.couleur-du-conteneur-name', { name: container.name })}
+        value={container.color}
+        options={CONTAINER_COLORS.map((color) => ({ value: color.id, label: color.label }))}
+        onChange={(color) => void act.dispatch({ type: 'container/update', id: container.id, patch: { color } })}
+      />
       <button className="link-button" onClick={onDelete} aria-label={t('containers-settings.supprimer-le-conteneur-name', { name: container.name })}>
         {t('containers-settings.supprimer')}
       </button>
@@ -85,7 +85,7 @@ export function ContainersSettings({ snapshot }: Props) {
   }
   const inContainer = (id: string) => tabs.filter((t) => t.container === id && t.private !== true).length
   // What closing the container does to its open tabs, as the end of the sentence of the box (nothing to say when there is none).
-  const openTabsClosed = (count: number): string => (count === 0 ? '' : count === 1 ? t('containers-settings.et-son-onglet-ouvert-ferme-sans-passer-par') : t('containers-settings.et-ses-count-onglets-ouverts-fermes-sans', { count }))
+  const openTabsClosed = (count: number): string => (count === 0 ? '' : tp('containers-settings.et-onglets-ouverts-fermes', count))
 
   return (
     <>
@@ -165,13 +165,7 @@ export function ContainersSettings({ snapshot }: Props) {
                 onChange={(e) => setSite(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addRule()}
               />
-              <select className="field" aria-label={t('containers-settings.conteneur-du-site')} value={chosen} onChange={(e) => setTarget(e.target.value)}>
-                {settings.containers.map((container) => (
-                  <option key={container.id} value={container.id}>
-                    {container.name}
-                  </option>
-                ))}
-              </select>
+              <Select<string> label={t('containers-settings.conteneur-du-site')} value={chosen} options={settings.containers.map((container) => ({ value: container.id, label: container.name }))} onChange={setTarget} />
               <button className="button" disabled={host === null} onClick={addRule}>
                 {t('settings.ajouter')}
               </button>

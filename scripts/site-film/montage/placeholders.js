@@ -180,22 +180,6 @@
       card(c, p, 0.62, 0.535, 0.3, 0.16)
       lines(c, p, 0.32, 0.6, 0.26, 0.32, 40, 9)
     },
-    resource(c, p, tint, theme) {
-      page(c, p, mainWindow(c, p, tint, theme))
-      c.rect(0.0063, 0.57, 0.2125, 0.3733, p.card, 14, `stroke="${p.line}" stroke-width="1"`)
-      c.px(22, 0.592 * c.H, 90, 9, p.bar, 4.5)
-      c.rect(0.0125, 0.614, 0.2, 0.008, p.barSoft, 4)
-      c.rect(0.0125, 0.614, 0.03, 0.008, ACCENT, 4)
-      for (let i = 0; i < 5; i++) {
-        const y = 0.655 + i * 0.047
-        c.px(24, y * c.H, 16, 16, ICONS[i], 4)
-        c.px(50, y * c.H + 2, 110, 8, p.bar, 4)
-        c.px(50, y * c.H + 16, 100, 3, ACCENT, 1.5)
-        c.px(246, y * c.H, 20, 20, p.barSoft, 5)
-        c.px(272, y * c.H, 20, 20, p.barSoft, 5)
-      }
-      c.rect(0.0875, 0.8833, 0.1229, 0.045, mix(ACCENT, p.card, 0.14), 9)
-    },
     little(c, p, tint) {
       c.rect(0, 0, 1, 1, p.page)
       c.rect(0, 0, 1, 0.1, mix(tint, p.sideBase, p.side))

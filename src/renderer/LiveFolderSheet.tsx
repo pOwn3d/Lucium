@@ -3,6 +3,9 @@ import { GITHUB_WHATS, LIVE_FOLDERS_MAX, LIVE_INTERVAL_MS, isLiveFolder, parseLi
 import type { UiSnapshot } from '@shared/ipc'
 import { NAME_MAX } from '@shared/state-clean'
 import { api, useSnapshot } from './api'
+import { Button, Field } from './ui/controls'
+import { Select } from './ui/Select'
+import { Sheet } from './ui/surfaces'
 import './bookmarks.css'
 import { t } from '@shared/i18n'
 
@@ -48,51 +51,38 @@ function LiveFolderForm({ snapshot, folderId }: { snapshot: UiSnapshot; folderId
     if (next?.kind === 'github') setWhat(next.what)
   }
 
+  const title = existing ? t('live-folder-sheet.source-du-dossier-en-direct') : t('live-folder-sheet.nouveau-dossier-en-direct')
   return (
-    <div className="card livefolder" role="dialog" aria-label={existing ? t('live-folder-sheet.source-du-dossier-en-direct') : t('live-folder-sheet.nouveau-dossier-en-direct')}>
-      <h2>{existing ? t('live-folder-sheet.source-du-dossier-en-direct') : t('live-folder-sheet.nouveau-dossier-en-direct')}</h2>
-      <label>
-        {t('live-folder-sheet.flux-rss-ou-atom-ou-depot-github-public')}
-        <input
-          className="field"
-          data-field="source"
-          autoFocus
-          spellCheck={false}
-          placeholder={t('live-folder-sheet.exemple-de-saisie')}
-          value={text}
-          onChange={(e) => onText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()}
-        />
-      </label>
-      {source?.kind === 'github' && (
-        <label className="inline-select">
-          {t('live-folder-sheet.suivre')}
-          <select className="field" data-field="what" value={what} onChange={(e) => setWhat(e.target.value as GithubWhat)}>
-            {GITHUB_WHATS.map((w) => (
-              <option key={w.what} value={w.what}>
-                {w.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <label>
-        {t('live-folder-sheet.nom-du-dossier-facultatif')}
-        <input className="field" data-field="name" maxLength={NAME_MAX} placeholder={t('live-folder-sheet.celui-de-la-source-si-vous-ne-dites-rien')} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />
-      </label>
-      {typed && !source && <p className="muted livefolder-problem" role="alert">{t('live-folder-sheet.ni-adresse-ni-depot')}</p>}
-      {full && <p className="muted livefolder-problem" role="alert">{t('live-folder-sheet.trop-de-dossiers', { max: LIVE_FOLDERS_MAX })}</p>}
-      <p className="muted livefolder-note">
-        {t('live-folder-sheet.sans-compte-ni-cookie-toutes-les-minutes', { minutes: INTERVAL_MINUTES })}
-      </p>
-      <div className="row end">
-        <button className="link-button" onClick={() => act.closeOverlay()}>
-          {t('confirm-box.annuler')}
-        </button>
-        <button className="button primary" data-action="submit" disabled={!source || full} onClick={submit}>
-          {existing ? t('templates.enregistrer') : t('live-folder-sheet.creer-le-dossier')}
-        </button>
+    <Sheet
+      width={560}
+      name="livefolder"
+      icon="rss"
+      title={title}
+      actions={
+        <>
+          <Button onClick={() => act.closeOverlay()}>{t('confirm-box.annuler')}</Button>
+          <Button variant="primary" type="submit" dataAction="submit" disabled={!source || full}>
+            {existing ? t('templates.enregistrer') : t('live-folder-sheet.creer-le-dossier')}
+          </Button>
+        </>
+      }
+      onCancel={() => act.closeOverlay()}
+      onSubmit={submit}
+    >
+      <div className="livefolder">
+        <Field label={t('live-folder-sheet.flux-rss-ou-atom-ou-depot-github-public')} data-field="source" data-autofocus spellCheck={false} placeholder={t('live-folder-sheet.exemple-de-saisie')} value={text} onChange={onText} />
+        {source?.kind === 'github' && (
+          // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
+          <div className="inline-select">
+            <span id="livefolder-what-label">{t('live-folder-sheet.suivre')}</span>
+            <Select<GithubWhat> labelledBy="livefolder-what-label" dataField="what" value={what} onChange={setWhat} options={GITHUB_WHATS.map((w) => ({ value: w.what, label: w.label }))} />
+          </div>
+        )}
+        <Field label={t('live-folder-sheet.nom-du-dossier-facultatif')} data-field="name" maxLength={NAME_MAX} placeholder={t('live-folder-sheet.celui-de-la-source-si-vous-ne-dites-rien')} value={name} onChange={setName} />
+        {typed && !source && <p className="livefolder-problem" role="alert">{t('live-folder-sheet.ni-adresse-ni-depot')}</p>}
+        {full && <p className="livefolder-problem" role="alert">{t('live-folder-sheet.trop-de-dossiers', { max: LIVE_FOLDERS_MAX })}</p>}
+        <p className="livefolder-note">{t('live-folder-sheet.sans-compte-ni-cookie-toutes-les-minutes', { minutes: INTERVAL_MINUTES })}</p>
       </div>
-    </div>
+    </Sheet>
   )
 }

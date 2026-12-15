@@ -7,6 +7,7 @@ import tokensCss from './tokens.css?raw'
 
 const sheets = import.meta.glob('./*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 const templateSheets = import.meta.glob('./templates/*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+const uiSheets = import.meta.glob('./ui/*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 /** The sheets that were moved onto the tokens, each with the rules that keep a colour of their own, and why. */
 const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
@@ -14,8 +15,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
     why: 'the sheet that makes a direct shortcut: built on the tokens of the other sheets, with no colour of its own',
   },
   'styles.css': {
-    exempt: [/\.hue-slider/, /\.side-panel-/, /body\.little/, /\.capture-box/],
-    why: 'the hue ramp is a picture, the header of the extension side panel is dark in every theme, the Mini-fenêtre has its own ground, and the selection box of a capture is a fixed pink'
+    exempt: [/\.hue-slider/, /body\.little/, /\.capture-box/],
+    why: 'the hue ramp is a picture, the Mini-fenêtre has its own ground, and the selection box of a capture is a fixed pink (the header of the side panel follows the theme since § 14: no exception)'
   },
   'settings.css': { exempt: [/\.pref-icon/, /\.keycap/, /input\[type='checkbox'\]\[role='switch'\]::after/], why: 'the coloured tiles and the two pictures of the panes, and the white thumb of a switch' },
   'annotate.css': { exempt: [/\.annotate-text/], why: 'the text typed over a screenshot is drawn over a picture, not over the interface' },
@@ -30,24 +31,26 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'sessions.css': {},
   'sync-settings.css': {},
   'work-views.css': {},
+  'community-import.css': {},
   'cookies.css': {},
   'read-later.css': {},
   'file-library.css': {},
   'manage-panels.css': {},
   'site-data.css': {},
   'qr.css': {},
+  // The size suggestion at the bottom centre of the page area (§ 19.5).
+  'suggestion.css': {},
   'json.css': {},
   // The JSON viewer laid in the page of a JSON document (the main process puts tokens.css before it): roles only.
   'json-view.css': {},
   'auto-reload.css': {},
   'translate.css': {},
-  'arc-dialog.css': {},
-  'auth-panel.css': {},
   'prompt-panel.css': {},
   'tab-cycle.css': {},
   'import-sheet.css': {},
   'find-replace.css': {},
   'extension-review.css': {},
+  'extensions-popover.css': {},
   'extensions-page.css': {},
   'insight.css': {},
   'shields.css': {},
@@ -65,8 +68,11 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'space-menu.css': {},
   'tidy-panel.css': {},
   'dead-tabs.css': {},
+  'certificate.css': {},
   'restore-sheet.css': {},
   'sync-conflict.css': {},
+  // The bar over each pane of a split view (SPEC § 18.5).
+  'pane-bar.css': {},
   'toolbar.css': { exempt: [/html\.private/], why: "the bar of a private window is the colour of its theme, in stripes: an identity, not a role" },
   // The spaces: the new-space sheet, "Personnaliser l'espace", "Gérer les espaces", the icon picker, the drawing of the sidebar and the theme panel.
   'spacecreate.css': {},
@@ -75,13 +81,11 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'icon-picker.css': {},
   'sidebar-thumb.css': {},
   'theme-editor.css': {},
-  'settings-illustrations.css': {},
   // « Régler en quelques questions » (GuideSettings.tsx): the card, the questions and the list of what changes.
   'settings-guide.css': {},
   // The presets of the Settings (PresetSettings.tsx): the buttons or the menu, the line of the option, the notice of a choice.
   'settings-presets.css': {},
   // The launch sheets: the question of a page that holds the navigation, the welcome of the first launch, the news of an update.
-  'leave-sheet.css': {},
   // « Partager avec … »: the picker of what a page may share (a display, a window), with pictures, a search and the keyboard.
   'share-picker.css': {},
   'welcome-sheet.css': {},
@@ -98,6 +102,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'problem-report.css': {},
   // « Notifications récentes »: the notices of the window, in the same card as the news.
   'notices.css': {},
+  // « Lucium {version} est disponible » (§ 14): the points of the news.
+  'update-offer.css': {},
   'first-launch.css': { exempt: [/\.color-chip/], why: 'the palette of the first-launch guide is intentionally fixed to a few brand colours' },
   // The Tweak editor: once a light panel with fixed colours, now on the tokens like the other editors.
   'boosts-editor.css': {},
@@ -111,11 +117,16 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'media-player.css': {},
   // The bar of Lucium's floating video window: over a video, in every theme, so on the fixed palette like the media player.
   'floating-video.css': {},
+  // The view of the menu of a page drawn by Lucium: a transparent cover, the menu's look is ui/ui.css.
+  'drawn-menu.css': {},
+  'messages.css': {},
   'call-window.css': {},
+  // The place of a page whose call is in the mini window: the empty state of the new interface and the notes under it.
+  'call-away.css': {},
+  // The window whose space has no tab open (§ 11, § 4.13): its actions and the keycap of « Nouvel onglet ».
+  'empty-window.css': {},
   'find-peek.css': {},
   'split-drop.css': {},
-  // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).
-  'resource-panel.css': {},
   // Small sheets that never had a colour of the old names to move: listed so that one written in them tomorrow is refused like anywhere else.
   'space-image.css': {},
   'window.css': {},
@@ -124,6 +135,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'private.css': {},
   'host-text.css': {},
   'extension-settings.css': {},
+  // The card « Aperçu en direct » of the Settings: a schematic window drawn with the tokens (the space colour included), never a colour of its own.
+  'live-preview.css': {},
   // Forced colours: system colour keywords only, inside `@media (forced-colors: active)` (forced-colors.test.ts).
   'forced-colors.css': {}
 }
@@ -132,7 +145,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
 const OUTSIDE_THE_LIST = ['palette.css', 'split-bar.css', 'tokens.css']
 
 /** Custom properties that the TypeScript sets on an element (inline), so that no stylesheet declares them. */
-const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right'])
+const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right', '--phone-width', '--pv-scale', '--pv-border', '--pv-opacity', '--pv-bar-width', '--pv-bar-height'])
 
 const COLOUR = /#[0-9a-f]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)/gi
 
@@ -153,7 +166,7 @@ function writtenColours(sheet: string, exempt: readonly RegExp[]): string[] {
 const declared = (sheet: string): Set<string> => new Set([...code(sheet).matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1]!))
 const used = (sheet: string): string[] => [...code(sheet).matchAll(/var\((--[a-z0-9-]+)/g)].map((match) => match[1]!)
 
-const everySheet = { ...sheets, ...templateSheets }
+const everySheet = { ...sheets, ...templateSheets, ...uiSheets }
 const everyDeclared = new Set([...Object.values(everySheet).flatMap((sheet) => [...declared(sheet)])])
 
 describe('the migrated stylesheets', () => {
@@ -177,13 +190,9 @@ describe('the migrated stylesheets', () => {
   })
 
   it('do not force the dark scheme: the window follows the system, or what View > Appearance forces (decision R6b)', () => {
-    // Three cards are drawn on a fill computed dark from the page behind them (cardSurface, popoverSurface): their text must read the dark tokens, so they say so
-    // (dark-glass-scheme.test.ts checks those rules). The dark Glance card (find-peek.css) is the same case: it is dark when the page behind it is.
-    // Nothing else in a migrated sheet does.
+    // The dark Glance card (find-peek.css) is dark when the page behind it is. Nothing else in a migrated sheet does: the cards drawn over a page
+    // (cardSurface, popoverSurface) get their scheme from their component (card-scheme.test.ts).
     const darkGlass: Record<string, RegExp> = {
-      'site-panel.css': /^body\.overlay \.scc$/,
-      'popovers.css': /^\.dlpop$/,
-      'command-bar.css': /^body\.overlay \.palette:not\(\.cb-little\)$/,
       'find-peek.css': /^\.pk-card\.dark$/
     }
     for (const name of Object.keys(MIGRATED)) {
@@ -267,7 +276,8 @@ describe('the sheets of the templates', () => {
   })
 
   it('refer only to tokens or to their own properties', () => {
-    const tokens = declared(tokensCss)
+    // The panels of a list read the tokens of the new interface (their root carries `lu`): ui-tokens.css counts as a sheet of tokens.
+    const tokens = new Set([...declared(tokensCss), ...declared(uiSheets['./ui/ui-tokens.css']!)])
     for (const [name, sheet] of Object.entries(templateSheets)) {
       const own = declared(sheet)
       expect(used(sheet).filter((property) => !tokens.has(property) && !own.has(property)), name).toEqual([])
@@ -280,6 +290,88 @@ describe('the sheets of the templates', () => {
       const rule = new RegExp(`${selector.replace('.', '\\.')}\\s*\\{[^}]*\\}`).exec(code(primitives))?.[0] ?? ''
       expect(rule, selector).toMatch(/(min-)?height:\s*var\(--target\)/)
     }
+  })
+})
+
+describe('the sheets of the new interface (ui/)', () => {
+  // ui-tokens.css holds the colours of the new interface, as tokens.css holds those of today: it is the one sheet of ui/ that writes any.
+  const drawing = Object.entries(uiSheets).filter(([name]) => name !== './ui/ui-tokens.css')
+
+  it('write no colour at all', () => {
+    expect(drawing.map(([name]) => name)).toContain('./ui/ui.css')
+    for (const [name, sheet] of drawing) expect(writtenColours(sheet, []), name).toEqual([])
+  })
+
+  it('refer only to tokens or to their own properties', () => {
+    const tokens = new Set([...declared(tokensCss), ...declared(uiSheets['./ui/ui-tokens.css']!)])
+    for (const [name, sheet] of drawing) {
+      const own = declared(sheet)
+      expect(used(sheet).filter((property) => !tokens.has(property) && !own.has(property)), name).toEqual([])
+    }
+  })
+
+  it('draw the bare glyphs of the shared sheets and bubbles as lines, but leave the QR code filled (carte 1751)', () => {
+    const sheet = uiSheets['./ui/ui.css']!
+    const rule = [...code(sheet).matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((r) => /\.tk-glyph svg/.test(r[1]!) && /\.sh svg/.test(r[1]!))
+    expect(rule, 'a stroke rule for the glyphs of .lu-sheet and .lu-popover').toBeDefined()
+    expect(rule![1]).toMatch(/\.lu-sheet/)
+    expect(rule![1]).toMatch(/\.lu-popover/)
+    expect(rule![1]).toMatch(/:not\(:where\(\.qr-code\)\)/)
+    expect(rule![2]).toMatch(/fill:\s*none/)
+    expect(rule![2]).toMatch(/stroke:\s*currentColor/)
+    expect(rule![2]).toMatch(/stroke-width:\s*var\(--icon-stroke\)/)
+  })
+
+  it('speak the new names only: an old one would keep a colour of the old interface', () => {
+    const old = /var\(--(?:text|muted|hover|active|line|line-strong|tile|tile-hover|tile-active|overlay|scrim|surface-3|on-accent|accent-soft|accent-text|ok|warn|shadow|shadow-s|dur|font|hue)\b/
+    for (const [name, sheet] of drawing) expect(old.exec(code(sheet))?.[0], name).toBeUndefined()
+  })
+})
+
+describe('the layers that dim the page behind a sheet or a dialog', () => {
+  const ui = code(uiSheets['./ui/ui.css']!)
+  const uiTokens = code(uiSheets['./ui/ui-tokens.css']!)
+  const ruleOf = (css: string, selector: string): string => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\>]/g, '\\$&')
+    return new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+  }
+  const layers: Array<[string, string]> = [
+    ['.lu-scrim', ui],
+    ['.dialog-backdrop', code(sheets['./settings.css']!)]
+  ]
+  /** The highest z-index the Settings page and the drawn components give to something that can sit on the page under a sheet (rows, lists, toast). */
+  const highestOfThePage = (): number => {
+    const own = new Set(layers.map(([selector]) => selector))
+    const levels: number[] = []
+    for (const css of [ui, code(sheets['./settings.css']!)])
+      for (const rule of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        if (own.has(rule[1]!.trim())) continue
+        const level = /(?:^|;)\s*z-index:\s*(-?\d+)/.exec(rule[2]!)?.[1]
+        if (level !== undefined) levels.push(Number(level))
+      }
+    return Math.max(...levels)
+  }
+
+  it('are fixed over the window and above everything the page positions: a row of Settings drawn after the sheet must not paint over it (carte 1740)', () => {
+    const page = highestOfThePage()
+    expect(page).toBeGreaterThan(0)
+    for (const [selector, css] of layers) {
+      const rule = ruleOf(css, selector)
+      expect(rule, selector).toMatch(/position:\s*fixed/)
+      expect(rule, selector).toMatch(/inset:\s*0/)
+      const level = Number(/(?:^|;)\s*z-index:\s*(-?\d+)/.exec(rule)?.[1])
+      expect(level, `${selector} has a z-index`).toBeGreaterThan(page)
+    }
+  })
+
+  it('dim the page behind with a token of the veil', () => {
+    for (const [selector, css] of layers) expect(ruleOf(css, selector), selector).toMatch(/background:\s*var\(--(?:voile|scrim)\)/)
+  })
+
+  it('give the sheet and the dialog an opaque ground: --surface, never a colour with an alpha channel', () => {
+    for (const selector of ['.lu-sheet', '.lu-dialog']) expect(ruleOf(ui, selector), selector).toMatch(/background:\s*var\(--surface\)/)
+    const surface = /\.lu\s*\{[^}]*--surface:\s*var\(--theme-surface,\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)\)/.exec(uiTokens)
+    expect(surface, '--surface of .lu is two plain hex colours').not.toBeNull()
   })
 })
 
@@ -385,7 +477,7 @@ describe('the syntax of every sheet', () => {
   }
 
   it('closes every brace of every sheet and ends each one after a closed rule', () => {
-    const all = Object.entries({ ...sheets, ...templateSheets })
+    const all = Object.entries(everySheet)
     expect(all.length).toBeGreaterThan(40)
     const broken = all.filter(([, css]) => {
       const { depth, minDepth, dangling } = balance(css)

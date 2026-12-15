@@ -7,6 +7,7 @@ import { profileLabel } from '@shared/profiles'
 import { WEB_STORE_UPDATE_LABELS } from '@shared/web-store'
 import { api } from './api'
 import { Check, Row, type DrawsRows } from './settings-parts'
+import { Select } from './ui/Select'
 import './extension-settings.css'
 import { getLanguage, t } from '@shared/i18n'
 import { actionName } from './action-name'
@@ -32,19 +33,14 @@ export function ExtensionRows({ snapshot, update }: { snapshot: UiSnapshot; upda
         onChange={(webStoreInstall) => update({ webStoreInstall })}
       />
       <Row settingKey="webStoreUpdates" label={t('extension-settings.mises-a-jour-des-extensions-du-web-store')} hint={t('extension-settings.par-defaut-seulement-a-votre-demande-une')} more={t('extension-settings.par-defaut-jamais-sans-votre-demande-avec')}>
-        <select
-          className="field pop"
-          aria-label={t('extension-settings.mises-a-jour-des-extensions-du-web-store')}
+        <Select<WebStoreUpdates>
+          className="pop"
+          label={t('extension-settings.mises-a-jour-des-extensions-du-web-store')}
           value={settings.webStoreUpdates}
           disabled={!settings.webStoreInstall}
-          onChange={(e) => update({ webStoreUpdates: e.target.value as WebStoreUpdates })}
-        >
-          {WEB_STORE_UPDATES.map((mode) => (
-            <option key={mode} value={mode}>
-              {WEB_STORE_UPDATE_LABELS[mode]}
-            </option>
-          ))}
-        </select>
+          options={WEB_STORE_UPDATES.map((mode) => ({ value: mode, label: WEB_STORE_UPDATE_LABELS[mode] }))}
+          onChange={(webStoreUpdates) => update({ webStoreUpdates })}
+        />
         <button className="button" disabled={!settings.webStoreInstall} onClick={() => act.extensionUpdates()}>
           {t('extension-settings.rechercher-maintenant')}
         </button>

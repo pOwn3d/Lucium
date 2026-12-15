@@ -17,7 +17,7 @@ export const PAGE_SHORTCUT = 'Alt+CmdOrCtrl+P'
 export const PAGE_CLEAR_PRESS = '⌥⌘⌫'
 export const PAGE_CLEAR_ALL_PRESS = '⇧⌥⌘⌫'
 /**
- * The shortcut that starts and stops the annotation of the page (⌥⌘M). It is the accelerator of File › Annoter cette page, heard while Lucium is
+ * The shortcut that starts and stops the annotation of the page (⌥⌘M). It is the accelerator of Page › Annoter cette page, heard while Lucium is
  * in front (a system-wide ⌥⌘M took « Réduire toutes les fenêtres » from every application). Only with the
  * setting `annotateGlobalShortcut` on is it held system-wide (main/shell/page-annotate.ts), and the menu then shows it without binding it, so
  * that one press never starts the annotation twice. Not ⌥⌘P, which switches the mode of a running annotation.
@@ -45,7 +45,7 @@ export const PAGE_EDITS = ['undo', 'redo', 'clear', 'clear-all'] as const
 export type PageEdit = (typeof PAGE_EDITS)[number]
 
 /** Why the layer is not on the page on screen: the address takes none, or the page refused it, or the shortcut is held by another application. */
-export type PageNote = 'refused' | 'shortcut' | 'shortcut-own' | null
+export type PageNote = 'refused' | 'shortcut' | 'shortcut-own' | 'shortcut-wayland' | null
 
 /** What the command window shows: whether the annotation is on, the mode, the brush, and the note. */
 export interface PageAnnotateState {

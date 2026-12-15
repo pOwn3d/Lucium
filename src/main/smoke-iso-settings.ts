@@ -6,6 +6,7 @@
 // Called from the engine smoke test: `await smokeIsoSettings(ctx, check)`. `runIsoSettingsSmoke` is the same with its own report, for
 // LUCIUM_SMOKE_ONLY=iso-settings (quick loop). LUCIUM_ISOS_VERBOSE=1 prints every check as it goes.
 
+import { autoUpdateKey } from '@shared/platform'
 import { BrowserWindow as ElectronWindow, Menu, globalShortcut, type WebContents } from 'electron'
 import { AutoUpdater } from './shell/auto-update'
 import { LittleShortcut } from './shell/little-shortcut'
@@ -13,7 +14,7 @@ import { SETTINGS_PAGES, type SettingsAnchor, type SettingsPage } from '@shared/
 import { defaultSettings, type Settings } from '@shared/model'
 import { littleForms } from '@shared/little-name'
 import type { SmokeContext } from './smoke'
-import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, dropDownValueOf, noteCheck, OPEN_MORE_SETTINGS, primaryModifier, skippedBecause, sleep, waiterOf, checkWhere, FACTS, onMac, SYSTEM } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -100,19 +101,21 @@ const pressKey = async (wc: WebContents, keyCode: string, modifiers: Array<'shif
   await sleep(200)
 }
 
-/** Sets an input or a select the way React notices (the native setter, then the event it listens to). */
+/** Sets an input the way React notices (the native setter, then the event it listens to). */
 const setValue = (wc: WebContents, selector: string, value: string): Promise<unknown> =>
   evaluate(
     wc,
     `(() => {
       const el = document.querySelector(${JSON.stringify(selector)})
       if (!el) return 'missing'
-      const select = el instanceof HTMLSelectElement
-      Object.getOwnPropertyDescriptor(select ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(value)})
-      el.dispatchEvent(new Event(select ? 'change' : 'input', { bubbles: true }))
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(value)})
+      el.dispatchEvent(new Event('input', { bubbles: true }))
       return 'ok'
     })()`
   )
+
+/** Chooses an entry of a drop-down of the window (ui/Select.tsx) as a click on it does; answers 'ok', or what stopped it (smoke-kit.ts, chooseInDropDown). */
+const chooseIn = (wc: WebContents, selector: string, value: string): Promise<string> => evaluate<string>(wc, chooseInDropDown(selector, value))
 
 /** Whether `inner` lies inside `outer` (nothing clipped), give or take `slack` px. */
 const inside = (inner: Rect | null | undefined, outer: Rect | null | undefined, slack = 1) =>
@@ -228,10 +231,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const wc = await openPane('about', 'icon', false)
     const w = settingsWindows()[0]!
     const [cw, ch] = w.getContentSize()
-    check('it can be resized but not zoomed, and keeps its title for the window list', w.isResizable() && !w.isMaximizable() && w.getTitle() === 'Réglages')
+    check('it can be resized but not zoomed, and keeps its title for the window list', w.isResizable() && (SYSTEM === 'linux' || !w.isMaximizable()) && w.getTitle() === 'Réglages')
+    // Electron cannot say it on Linux (`isMaximizable` always answers true there): that part of the check above is not made.
+    if (SYSTEM === 'linux') check('the window of Settings cannot be zoomed', true, skippedBecause('Linux: isMaximizable always answers true'))
     check('its title bar says “Réglages”, whatever the page', (await textOf(wc, '.settings-title')) === 'Réglages')
-    check('the head of the page names it once, with its blurb under the name', (await textOf(wc, '#pane-heading')) === 'À propos et mises à jour' && (await textOf(wc, '.settings-pane-head .settings-blurb')) === 'Version, mises à jour, icône du Dock, état de Lucium.', await textOf(wc, '.settings-pane-head'))
-    check('opened at the group “icon”, the page is scrolled to the icon of the application', await waitFor(() => nearTopOfContent(wc, '#icon'), 3000))
+    check('the head of the page names it once, with its blurb under the name', (await textOf(wc, '#pane-heading')) === 'À propos et mises à jour' && (await textOf(wc, '.settings-pane-head .settings-blurb')) === onMac('Version, mises à jour, icône du Dock, état de Lucium.', 'Version, mises à jour, icône de l’application, état de Lucium.'), await textOf(wc, '.settings-pane-head'))
+    checkWhere(check, FACTS.dock, 'no Dock: the group of the icons is not offered')('opened at the group “icon”, the page is scrolled to the icon of the application', await waitFor(() => nearTopOfContent(wc, '#icon'), 3000))
 
     const entries = () =>
       evaluate<Array<{ id: string; name: string; x: number; y: number; current: boolean; glyphs: number }>>(
@@ -273,7 +278,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('no level to choose any more: the head of the page holds its name and its blurb only', (await count(wc, '.settings-level')) === 0)
     check('“Rétablir les valeurs par défaut” closes the page, under its fold', (await evaluate<boolean>(wc, `document.querySelector('.settings-content')?.lastElementChild?.classList.contains('reset-bar') === true`)) && (await textOf(wc, '.reset-bar .button')) === 'Rétablir les valeurs par défaut')
 
-    await pressKey(wc, 'W', ['meta'])
+    await pressKey(wc, 'W', [primaryModifier()])
     check('⌘W closes the window of Settings, not a tab behind it', await waitFor(() => settingsWindows().length === 0, 3000))
   })
 
@@ -289,20 +294,24 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('a switch that is on is not the colour of one that is off', switchColours.on !== null && switchColours.off !== null && switchColours.on !== switchColours.off, JSON.stringify(switchColours))
     // The launch is a preset whose menu writes the windows of the last session and the loading of the tabs: « Une seule fenêtre », then back.
     remember('restoreWindows', 'loadAllTabsAtLaunch')
-    const launchMenu = '.settings-content [data-mirror] select[aria-label="Quand vous ouvrez Lucium"]'
-    await setValue(wc, launchMenu, 'une-fenetre')
+    const launchMenu = '.settings-content [data-mirror] [role="combobox"][aria-label="Quand vous ouvrez Lucium"]'
+    await chooseIn(wc, launchMenu, 'une-fenetre')
     const oneWindow = await waitFor(() => settings().restoreWindows === false && settings().loadAllTabsAtLaunch === false, 3000)
-    await setValue(wc, launchMenu, 'affiches')
+    await chooseIn(wc, launchMenu, 'affiches')
     check('the mirror of « Quand vous ouvrez Lucium » changes the very settings, and back', oneWindow && (await waitFor(() => settings().restoreWindows === true, 3000)), JSON.stringify({ restoreWindows: settings().restoreWindows, loadAllTabsAtLaunch: settings().loadAllTabsAtLaunch }))
     // The text as the window draws it, with the non-breaking spaces inside the quotation marks (french-typography.ts).
     await clickOn(wc, '.settings-content .home-open', frenchSpaces('Ouvrir « Vie privée et sécurité »'))
     check('« Ouvrir « Vie privée et sécurité » » leads to its category', await waitFor(() => isShown(wc, 'protection'), 3000), JSON.stringify(await shownPane(wc)))
 
     const about = await openPane('about')
-    check('« À propos et mises à jour » starts with the automatic updates', (await labelsOf(about, '.settings-content')).indexOf('Rechercher les mises à jour automatiquement') === 0, (await labelsOf(about, '.settings-content')).slice(0, 3).join('|'))
+    // On Linux a copy run from the sources has no update path: a sentence takes the place of the switch (GeneralSettings.tsx, `updatesByHand`).
+    const byHand = SYSTEM === 'linux'
+    const autoKey = autoUpdateKey(process.platform)
+    const switchCheck = checkWhere(check, !byHand, 'a Linux copy run from the sources has no switch for the automatic update')
+    check('« À propos et mises à jour » starts with the automatic updates', byHand ? await evaluate<boolean>(about, `document.querySelector('.settings-content .pref-section .pref-row')?.getAttribute('data-role') === 'updates-by-hand'`) : (await labelsOf(about, '.settings-content')).indexOf('Rechercher les mises à jour automatiquement') === 0, (await labelsOf(about, '.settings-content')).slice(0, 3).join('|'))
     // One line under the switch, the whole text (the request, what the server sees) behind « En savoir plus ».
-    check('the “automatic update” row explains itself in one line, and the rest behind « En savoir plus »', (await evaluate<string>(about, `(() => { const row = document.querySelector('[data-setting="autoUpdate"]'); return (row?.querySelector('.pref-hint')?.textContent ?? '') + ' | ' + (row?.querySelector('.pref-more-text')?.textContent ?? '') })()`)).match(/chaque jour.* \| .*une fois par jour/) !== null)
-    check('the “automatic update” switch changes the setting', await flips(about, 'Rechercher les mises à jour automatiquement', 'autoUpdate'))
+    switchCheck('the “automatic update” row explains itself in one line, and the rest behind « En savoir plus »', (await evaluate<string>(about, `(() => { const row = document.querySelector('[data-setting="${autoKey}"]'); return (row?.querySelector('.pref-hint')?.textContent ?? '') + ' | ' + (row?.querySelector('.pref-more-text')?.textContent ?? '') })()`)).match(/chaque jour.* \| .*une fois par jour/) !== null)
+    switchCheck('the “automatic update” switch changes the setting', !byHand && (await flips(about, 'Rechercher les mises à jour automatiquement', autoKey)))
     const tabs = await openPane('tabs')
     check('“Avertir avant de quitter”, beside the warning before closing a window, changes the setting', await flips(tabs, 'Avertir avant de quitter', 'warnBeforeQuitting'))
   })
@@ -318,7 +327,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // At the top, the preset « Liens venus d’autres applications »; in the fold, the mini window, the Peek, then the rest of « Liens », whose first row
     // is the switch the preset stands for.
     // The row of the subpage of the routes is at the top, under the preset.
-    const order = ['Liens venus d’autres applications', 'Diriger les liens de certains sites vers un espace', `La ${little.s} est une fenêtre`, `Fermer et archiver les ${little.p} oubliées`, 'Le Coup d’œil affiche', 'Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil pour les liens vers d’autres sites', `Ouvrir les liens d’autres applications dans une ${little.s}`]
+    const order = ['Liens venus d’autres applications', 'Diriger les liens de certains sites vers un espace', `La ${little.s} est une fenêtre`, `Fermer et archiver les ${little.p} oubliées`, 'Le Coup d’œil affiche', onMac('Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil avec Maj-clic sur un lien'), 'Coup d’œil pour les liens vers d’autres sites', `Ouvrir les liens d’autres applications dans une ${little.s}`]
     // Each text is looked for after the one before it: a hint may quote the label of a later row (the mini window's links row names « Coup d’œil pour les liens vers d’autres sites »).
     const positions: number[] = []
     for (const label of order) positions.push(text.indexOf(label, positions.length === 0 ? 0 : positions.at(-1)! + 1))
@@ -327,10 +336,10 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('a line separates the Peek from the mini window', (await count(wc, '.pane-links .pref-sep')) === 1)
 
     check('“Ouvrir les liens d’autres applications…” changes the setting', await flips(wc, `Ouvrir les liens d’autres applications dans une ${little.s}`, 'externalLinksInLittleArc'))
-    check('the first peek switch changes the setting', await flips(wc, 'Coup d’œil avec ⇧-clic sur un lien', 'peekWithShift'))
+    check('the first peek switch changes the setting', await flips(wc, onMac('Coup d’œil avec ⇧-clic sur un lien', 'Coup d’œil avec Maj-clic sur un lien'), 'peekWithShift'))
     check('the second peek switch changes the setting', await flips(wc, 'Coup d’œil pour les liens vers d’autres sites', 'peekOnExternalLinks'))
     remember('littleArcArchiveHours')
-    await setValue(wc, `select[aria-label="Fermer et archiver les ${little.p} oubliées"]`, '24')
+    await chooseIn(wc, `[role="combobox"][aria-label="Fermer et archiver les ${little.p} oubliées"]`, '24')
     check('the delay menu changes how long mini-windows are kept', await waitFor(() => settings().littleArcArchiveHours === 24, 3000), String(settings().littleArcArchiveHours))
 
     // Link routing, on its subpage « Diriger les liens de certains sites vers un espace ».
@@ -343,7 +352,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('a rule cannot be added without a site and a space', await addDisabled())
     await clickOn(wc, `${routes} input[aria-label="Site"]`)
     await typeKeys(wc, 'smoke-route.example')
-    await setValue(wc, `${routes} select[aria-label="Espace"]`, space.id)
+    await chooseIn(wc, `${routes} [role="combobox"][aria-label="Espace"]`, space.id)
     check('with both, it can', await waitFor(async () => !(await addDisabled()), 3000))
     await clickOn(wc, `${routes} .pref-form .button`, 'Ajouter')
     check('adding it routes the site to the space', await waitFor(() => settings().linkRoutes.some((r) => r.host === 'smoke-route.example' && r.spaceId === space.id), 3000), JSON.stringify(settings().linkRoutes))
@@ -360,7 +369,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     patch({ keyBindings: { ...settings().keyBindings, newLittleArc: '' } })
     check('without a shortcut for the command, the row says so and its switch is off the table', await waitFor(async () => (await evaluate<boolean>(keyboard, `(() => { const row = document.querySelector('.settings-content [data-setting="littleArcShortcut"]'); return !!row && row.querySelector('input[role=switch]').disabled && row.textContent.includes('n’a pas de raccourci') && row.textContent.includes('donnez-lui-en un') })()`)), 3000))
     patch({ keyBindings: { ...settings().keyBindings, newLittleArc: 'CmdOrCtrl+Alt+L' } })
-    check('with another shortcut, the hint of the row shows it', await waitFor(async () => (await textOf(keyboard, '.settings-content [data-setting="littleArcShortcut"]')).includes(`⌥⌘L ouvre une ${little.s}`), 3000))
+    check('with another shortcut, the hint of the row shows it', await waitFor(async () => (await textOf(keyboard, '.settings-content [data-setting="littleArcShortcut"]')).includes(`${onMac('⌥⌘L', 'Ctrl+Alt+L')} ouvre une ${little.s}`), 3000))
     patch({ keyBindings: original.keyBindings ?? {} })
   })
 
@@ -410,17 +419,17 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const labelOf = (id: string) => evaluate<string>(wc, `[...document.querySelectorAll('.shortcut-row')].find((r) => r.querySelector('.shortcut-label').textContent === ${JSON.stringify(id)})?.querySelector('.shortcut-key').textContent ?? ''`)
     await setValue(wc, search, 'Épingler / désépingler')
     await waitFor(async () => (await count(wc, '.shortcut-row')) === 1, 3000)
-    check('a command shows the shortcut it has (⌘D for the pin)', (await labelOf('Épingler / désépingler l’onglet')) === '⌘D', await labelOf('Épingler / désépingler l’onglet'))
+    check('a command shows the shortcut it has (⌘D for the pin)', (await labelOf('Épingler / désépingler l’onglet')) === onMac('⌘D', 'Ctrl+D'), await labelOf('Épingler / désépingler l’onglet'))
     await clickOn(wc, '.shortcut-key')
     check('a click on the pill makes it listen', (await textOf(wc, '.shortcut-key.recording')) === 'Appuyez…')
     await pressKey(wc, 'Escape')
-    check('Escape stops listening and keeps the shortcut', (await labelOf('Épingler / désépingler l’onglet')) === '⌘D' && (await count(wc, '.shortcut-key.recording')) === 0 && settings().keyBindings['pin'] === undefined)
+    check('Escape stops listening and keeps the shortcut', (await labelOf('Épingler / désépingler l’onglet')) === onMac('⌘D', 'Ctrl+D') && (await count(wc, '.shortcut-key.recording')) === 0 && settings().keyBindings['pin'] === undefined)
     await clickOn(wc, '.shortcut-key')
     await pressKey(wc, 'Shift')
     check('a modifier alone is not a shortcut: the pill keeps listening', (await count(wc, '.shortcut-key.recording')) === 1)
-    await pressKey(wc, '9', ['meta', 'alt', 'shift'])
+    await pressKey(wc, '9', [primaryModifier(), 'alt', 'shift'])
     check('a combination is recorded', await waitFor(() => settings().keyBindings['pin'] === 'CmdOrCtrl+Alt+Shift+9', 3000), JSON.stringify(settings().keyBindings))
-    check('the row shows it, under “Raccourcis personnalisés”, with “Réinitialiser”', await waitFor(async () => (await textOf(wc, 'section[aria-label="Raccourcis personnalisés"]')).includes('⌥⇧⌘9') && (await textOf(wc, 'section[aria-label="Raccourcis personnalisés"]')).includes('Réinitialiser'), 3000))
+    check('the row shows it, under “Raccourcis personnalisés”, with “Réinitialiser”', await waitFor(async () => (await textOf(wc, 'section[aria-label="Raccourcis personnalisés"]')).includes(onMac('⌥⇧⌘9', 'Ctrl+Alt+Maj+9')) && (await textOf(wc, 'section[aria-label="Raccourcis personnalisés"]')).includes('Réinitialiser'), 3000))
     check('and the menu bar follows', Menu.getApplicationMenu()?.items.some((m) => m.submenu?.items.some((i) => i.accelerator === 'CmdOrCtrl+Alt+Shift+9')) === true)
     await clickOn(wc, '.shortcut-reset')
     check('“Réinitialiser” gives the command its shortcut back', await waitFor(() => settings().keyBindings['pin'] === undefined, 3000))
@@ -447,6 +456,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
 
   // ======================= Icon (À propos et mises à jour) =======================
   await section('the icon of the application', async () => {
+    if (!FACTS.dock) {
+      const skip = skippedBecause('no Dock: the group of the icons is not offered')
+      check('eight icons (the fan logo in eight colours), one radio each, the current one marked', true, skip)
+      check('a click on another icon picks it for the Dock', true, skip)
+      return
+    }
     remember('appIcon')
     const wc = await openPane('about', 'icon')
     check('eight icons (the fan logo in eight colours), one radio each, the current one marked', (await count(wc, '#icon [role=radio]')) === 8 && (await count(wc, '#icon [role=radio][aria-checked=true]')) === 1 && (await textOf(wc, '#icon .icon-current')) === 'Icône actuelle')
@@ -506,20 +521,20 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
 
     check('“Inclure les suggestions de recherche” changes the setting', await flips(wc, 'Inclure les suggestions de recherche', 'searchSuggestions'))
     remember('searchUrlTemplate')
-    await setValue(wc, '.profile-details select[aria-label="Moteur de recherche"]', 'Google')
+    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Moteur de recherche"]', 'Google')
     check('the search engine menu changes the engine of the default profile', await waitFor(() => settings().searchUrlTemplate.includes('google.'), 3000), settings().searchUrlTemplate)
     // "Personnalisé" leads to the address of an engine of one's own; the settings keep it only once it can search (a half-typed one would be put back to the old engine).
-    await setValue(wc, '.profile-details select[aria-label="Moteur de recherche"]', '__custom__')
+    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Moteur de recherche"]', '__custom__')
     check('“Personnalisé” opens the search dialog with the address of the engine', (await waitRect(wc, '.dialog')) !== null && (await textOf(wc, '.dialog h2')) === 'Réglages de la recherche' && (await count(wc, '.dialog input[aria-label="Adresse de recherche"]')) === 1)
     await clickOn(wc, '.dialog input[aria-label="Adresse de recherche"]')
     await typeKeys(wc, 'https://moteur.example/?q=')
     check('a half-typed address is not kept and is flagged: the engine stays', settings().searchUrlTemplate.includes('google.') && (await count(wc, '.dialog [role=alert]')) === 1, settings().searchUrlTemplate)
     await typeKeys(wc, '%s')
     check('once it can search, the address is the engine of the profile', await waitFor(() => settings().searchUrlTemplate === 'https://moteur.example/?q=%s', 3000), settings().searchUrlTemplate)
-    check('…and the engine menu says “Personnalisé”', (await evaluate<string>(wc, `document.querySelector('.profile-details select[aria-label="Moteur de recherche"]').value`)) === '__custom__')
+    check('…and the engine menu says “Personnalisé”', (await evaluate<string | null>(wc, dropDownValueOf('.profile-details [role="combobox"][aria-label="Moteur de recherche"]'))) === '__custom__')
     await pressKey(wc, 'Escape')
     await waitFor(async () => (await count(wc, '.dialog')) === 0, 3000)
-    await setValue(wc, '.profile-details select[aria-label="Archiver les onglets du jour inactifs"]', '24')
+    await chooseIn(wc, '.profile-details [role="combobox"][aria-label="Archiver les onglets du jour inactifs"]', '24')
     check('“Archiver les onglets du jour inactifs” changes the delay', await waitFor(() => settings().autoArchiveHours === 24, 3000), String(settings().autoArchiveHours))
     check('and says what it does', (await waitFor(async () => (await textOf(wc, '.profile-details .pref-message')).includes('après 1 jour'), 3000)), await textOf(wc, '.profile-details .pref-message'))
     patch({ autoArchiveHours: 12 })
@@ -530,19 +545,19 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const clearedSentence = frenchSpaces('Données du profil « Profil par défaut » effacées.')
     const statuses = () => evaluate<string[]>(wc, `[...document.querySelectorAll('.profile-details [role=status]')].map((el) => el.textContent.trim())`)
     const saysCleared = async () => (await statuses()).includes(clearedSentence)
-    const boxAndRow = async () => JSON.stringify({ boxes: await count(wc, '.adlg'), statuses: await statuses() })
+    const boxAndRow = async () => JSON.stringify({ boxes: await count(wc, '[data-dialog=confirm]'), statuses: await statuses() })
     await clickOn(wc, clear, 'Effacer')
-    check('“Effacer les données de navigation” asks first, in the standard box',(await waitRect(wc, '.adlg')) !== null && (await textOf(wc, '.adlg-title')) === frenchSpaces('Effacer les données de navigation ?') && (await count(wc, '.adlg[role=alertdialog]')) === 1)
+    check('“Effacer les données de navigation” asks first, in the standard box',(await waitRect(wc, '[data-dialog=confirm]')) !== null && (await textOf(wc, '[data-dialog=confirm] h2')) === frenchSpaces('Effacer les données de navigation ?') && (await count(wc, '[data-dialog=confirm][role=alertdialog]')) === 1)
     await pressKey(wc, 'Escape')
-    check('Escape cancels it', (await waitFor(async () => (await count(wc, '.adlg')) === 0, 3000)) && !(await saysCleared()), await boxAndRow())
+    check('Escape cancels it', (await waitFor(async () => (await count(wc, '[data-dialog=confirm]')) === 0, 3000)) && !(await saysCleared()), await boxAndRow())
     await clickOn(wc, clear, 'Effacer')
-    await waitRect(wc, '.adlg')
-    check('“Annuler” has the focus when the box opens (it is the default button of a box that erases)', await evaluate<boolean>(wc, `document.activeElement === document.querySelector('.adlg-cancel')`))
+    await waitRect(wc, '[data-dialog=confirm]')
+    check('“Annuler” has the focus when the box opens (it is the default button of a box that erases)', await evaluate<boolean>(wc, `document.activeElement === document.querySelector('[data-dialog=confirm] [data-action=cancel]')`))
     await pressKey(wc, 'Return')
-    check('Return presses “Annuler”, not the red button: the box goes and nothing is erased', (await waitFor(async () => (await count(wc, '.adlg')) === 0, 3000)) && !(await saysCleared()), await boxAndRow())
+    check('Return presses “Annuler”, not the red button: the box goes and nothing is erased', (await waitFor(async () => (await count(wc, '[data-dialog=confirm]')) === 0, 3000)) && !(await saysCleared()), await boxAndRow())
     await clickOn(wc, clear, 'Effacer')
-    await waitRect(wc, '.adlg')
-    await clickOn(wc, '.adlg-danger')
+    await waitRect(wc, '[data-dialog=confirm]')
+    await clickOn(wc, '[data-dialog=confirm] [data-action=confirm]')
     check('the red button clears the profile’s data and the category says so', await waitFor(saysCleared, 6000), await boxAndRow())
 
     // The standard box, on the deletion of a profile nobody uses.
@@ -551,17 +566,14 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await clickOn(wc, '.profile-list button', 'À supprimer')
     check('a profile no space uses can be deleted: the “−” button is on', await waitFor(async () => !(await evaluate<boolean>(wc, `[...document.querySelectorAll('.profile-box-foot button')][1].disabled`)), 3000))
     await clickOn(wc, '.profile-box-foot button', 'Supprimer le profil')
-    const dialog = await waitRect(wc, '.adlg')
-    check('the box names the profile to delete', !!dialog && (await textOf(wc, '.adlg-title')) === frenchSpaces('Supprimer le profil « À supprimer » ?'))
-    const parts = await evaluate<Record<string, Rect>>(wc, `(() => { const g = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }; return { icon: g('.adlg-icon'), title: g('.adlg-title'), cancel: g('.adlg-cancel'), confirm: g('.adlg-btn:not(.adlg-cancel)') } })()`)
-    const apart = (a: Rect, b: Rect) => a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1
-    check('the icon, the title and both buttons are inside the box, and the two buttons do not overlap', !!dialog && ['icon', 'title', 'cancel', 'confirm'].every((part) => inside(parts[part], dialog)) && apart(parts['cancel']!, parts['confirm']!), JSON.stringify({ dialog, parts }))
-    check('Cancel has its key (Escape) written on it, the red confirmation none (Return does not erase)', (await textOf(wc, '.adlg-cancel kbd')) === 'ESC' && (await count(wc, '.adlg-danger')) === 1 && (await count(wc, '.adlg-danger kbd')) === 0)
+    const dialog = await waitRect(wc, '[data-dialog=confirm]')
+    check('the box names the profile to delete', !!dialog && (await textOf(wc, '[data-dialog=confirm] h2')) === frenchSpaces('Supprimer le profil « À supprimer » ?'))
+    check('the dialog has its two buttons, Cancel and the red confirmation, and no key drawn on them', !!dialog && (await count(wc, '[data-dialog=confirm] [data-action=cancel]')) === 1 && (await count(wc, '[data-dialog=confirm] [data-action=confirm]')) === 1 && (await count(wc, '[data-dialog=confirm] kbd')) === 0)
     await pressKey(wc, 'Escape')
-    check('Escape leaves the profile alone', (await waitFor(async () => (await count(wc, '.adlg')) === 0, 3000)) && settings().profileNames['smoke-del'] === 'À supprimer')
+    check('Escape leaves the profile alone', (await waitFor(async () => (await count(wc, '[data-dialog=confirm]')) === 0, 3000)) && settings().profileNames['smoke-del'] === 'À supprimer')
     await clickOn(wc, '.profile-box-foot button', 'Supprimer le profil')
-    await waitRect(wc, '.adlg')
-    await clickOn(wc, '.adlg-danger')
+    await waitRect(wc, '[data-dialog=confirm]')
+    await clickOn(wc, '[data-dialog=confirm] [data-action=confirm]')
     check('the red button deletes it', await waitFor(() => settings().profileNames['smoke-del'] === undefined, 6000), JSON.stringify(settings().profileNames))
     check('the default profile cannot be deleted: its “−” is off and says why', (await waitFor(async () => (await textOf(wc, '.profile-list button.current')).includes('Profil par défaut'), 3000)) && (await evaluate<boolean>(wc, `[...document.querySelectorAll('.profile-box-foot button')][1].disabled && [...document.querySelectorAll('.profile-box-foot button')][1].title.includes('ne peut pas être supprimé')`)))
     patch({ profileNames: original.profileNames ?? {}, profiles: original.profiles ?? {} })
@@ -592,26 +604,14 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
       check(`the “${label}” button makes the theme ${mode}`, await waitFor(() => themeOf().appearance === mode, 3000), themeOf().appearance)
     }
 
-    // A named colour, the hue and the strength.
+    // A named colour (the strength and the gradient settings are gone with the flat window, § 18.3).
     await clickOn(ui, '.tp-swatch[aria-label="Corail"]')
     check('a click on a named colour gives it to the theme', await waitFor(() => themeOf().baseColors[0] === '#e05d5d', 3000), themeOf().baseColors[0])
-    await setValue(ui, '.tp-sliders label:nth-child(2) input', '30')
-    check('the strength slider sets the intensity', await waitFor(() => Math.abs(themeOf().intensity - 0.3) < 0.01, 3000), String(themeOf().intensity))
-
-    // Advanced controls: the pad, + and −, the codes.
+    // Advanced controls: the pad and the codes.
     await evaluate(ui, `document.querySelector('.theme-advanced').open = true`)
     await sleep(200)
     const padBox = await rectIn(ui, '.color-pad')
     check('the colour pad is shown inside the disclosure', !!padBox && padBox.width > 0 && padBox.height > 0 && inside(padBox, await rectIn(ui, '.theme-advanced')), JSON.stringify(padBox))
-    const minus = '.pad-count button[aria-label="Retirer une couleur"]'
-    const plus = '.pad-count button[aria-label="Ajouter une couleur"]'
-    await clickOn(ui, plus)
-    check('+ adds a third colour, and is off at three', (await waitFor(() => themeOf().baseColors.length === 3, 3000)) && (await evaluate<boolean>(ui, `document.querySelector('${plus}').disabled`)))
-    await clickOn(ui, minus)
-    await clickOn(ui, minus)
-    check('− removes them down to one', await waitFor(() => themeOf().baseColors.length === 1, 3000) && (await evaluate<boolean>(ui, `document.querySelector('${minus}').disabled`)))
-    await clickOn(ui, plus)
-    await waitFor(() => themeOf().baseColors.length === 2, 3000)
     const pad = (await rectIn(ui, '.color-pad'))!
     const before = themeOf().baseColors[0]
     mouse(ui, 'mouseMove', pad.x + pad.width * 0.3, pad.y + pad.height * 0.5)
@@ -626,9 +626,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await evaluate(ui, `document.querySelector('.theme-advanced label input.tk-field').select()`)
     await typeKeys(ui, '#336699')
     check('a colour code typed in the field is the first colour', await waitFor(() => themeOf().baseColors[0] === '#336699', 3000), themeOf().baseColors[0])
-    await clickOn(ui, '.segmented button', 'Monochrome')
-    check('a harmony button changes the harmony', await waitFor(() => themeOf().harmony === 'monochrome', 3000))
-    check('the gradient’s direction, the amount of texture and the two other options are there', (await textOf(ui, '.theme-advanced')).includes('Direction du dégradé') && (await textOf(ui, '.theme-advanced')).includes('Quantité de texture') && (await textOf(ui, '.theme-advanced')).includes('Couleurs vives') && (await textOf(ui, '.theme-advanced')).includes('Translucidité'))
+    const advancedText = await textOf(ui, '.theme-advanced')
+    check('the amount of texture and the two other options are there, the gradient settings are not', advancedText.includes('Quantité de texture') && advancedText.includes('Couleurs vives') && advancedText.includes('Translucidité') && !advancedText.includes('Direction du dégradé') && (await count(ui, '.pad-count, .theme-pop .swatches')) === 0)
     const siteColourClicked = await clickOn(ui, '.tp-foot .tk-btn', 'Couleur du site')
     const siteColourSaid = await waitFor(async () => (await textOf(ui, '.tp-note.warning')).includes('ne déclare pas de couleur'), 3000)
     check('there is no site colour to take on this page: the panel says so', siteColourClicked && siteColourSaid, JSON.stringify({ clicked: siteColourClicked, note: await textOf(ui, '.tp-note'), tab: store.get().tabs.find((t) => t.id === store.get().activeTabBySpace[store.get().activeSpaceId])?.url, colours: themeOf().baseColors }))
@@ -654,13 +653,13 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await waitRect(ui, '.spacecreate')
     const sheet = await rectIn(ui, '.sh.spacecreate')
     check('the sheet is a small editor of the templates, shown', !!sheet && sheet.width > 0 && sheet.height > 0, JSON.stringify(sheet))
-    check('its main button is off while the name is empty, and the foot says why', (await evaluate<boolean>(ui, `document.querySelector('.spacecreate .tk-btn.primary').disabled`)) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Donnez un nom pour créer')
+    check('its main button is off while the name is empty, and the foot says why', (await evaluate<boolean>(ui, `document.querySelector('.spacecreate .lu-btn.primary').getAttribute('aria-disabled') === 'true'`)) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Donnez un nom pour créer')
     check('it proposes eight icons and ten named colours', (await count(ui, '.spacecreate .sc-emoji button')) === 8 && (await count(ui, '.spacecreate .spacecreate-swatch')) === 10)
     await clickOn(ui, '.spacecreate input.tk-field')
     await typeKeys(ui, 'vacances')
     check('a name that says something brings its icons first: “vacances” gives 🏖️', await waitFor(async () => (await textOf(ui, '.spacecreate-icon')) === '🏖️', 3000), await textOf(ui, '.spacecreate-icon'))
-    check('…and turns the main button on', await waitFor(() => evaluate<boolean>(ui, `!document.querySelector('.spacecreate .tk-btn.primary').disabled`), 3000))
-    await clickOn(ui, '.spacecreate .tk-btn', 'Annuler')
+    check('…and turns the main button on', await waitFor(() => evaluate<boolean>(ui, `document.querySelector('.spacecreate .lu-btn.primary').getAttribute('aria-disabled') !== 'true'`), 3000))
+    await clickOn(ui, '.spacecreate .lu-btn', 'Annuler')
     check('“Annuler” closes the sheet and creates nothing', await waitFor(() => browser.currentPanel() === null, 3000))
 
     // The space manager.
@@ -729,12 +728,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     browser.openOverlay({ panel: 'tab', tabId: tab.id, focus: 'icon' })
     await waitRect(ui, '.tab-editor .emoji')
     await clickOn(ui, '.tab-editor .emoji', '🔥')
-    await clickOn(ui, '.tab-editor .tk-btn.primary', 'Enregistrer')
+    await clickOn(ui, '.tab-editor .lu-btn.primary', 'Enregistrer')
     check('an emoji picked and saved gives the tab that icon', await waitFor(() => store.get().tabs.find((t) => t.id === tab.id)?.icon === '🔥', 3000))
     browser.openOverlay({ panel: 'tab', tabId: tab.id, focus: 'icon' })
     await waitRect(ui, '.tab-editor .emoji')
     await clickOn(ui, '.tab-editor .tk-btn', 'Reprendre l’icône du site')
-    await clickOn(ui, '.tab-editor .tk-btn.primary', 'Enregistrer')
+    await clickOn(ui, '.tab-editor .lu-btn.primary', 'Enregistrer')
     check('“Reprendre l’icône du site” takes it back', await waitFor(() => !store.get().tabs.find((t) => t.id === tab.id)?.icon, 3000))
     browser.closeOverlay()
     browser.dispatch({ type: 'tab/close', id: tab.id })
@@ -796,9 +795,9 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     let looked = 0
     let on = true
     const updater = new AutoUpdater({
-      settings: () => ({ ...defaultSettings(), autoUpdate: on, updateFeedUrl: 'https://example.org/latest' }),
+      settings: () => ({ ...defaultSettings(), [autoUpdateKey(process.platform)]: on, updateFeedUrl: 'https://example.org/latest' }),
       version: '0.1.0',
-      feed: (settings) => (settings.autoUpdate ? settings.updateFeedUrl : null),
+      feed: (settings) => (settings[autoUpdateKey(process.platform)] ? settings.updateFeedUrl : null),
       fetchFeed: async () => {
         looked++
         return { ok: true, json: offer }

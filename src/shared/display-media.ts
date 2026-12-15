@@ -132,6 +132,14 @@ export function sharePickerKind(platform: string, sessionType: string | undefine
   return platform === 'linux' && sessionType === 'wayland' ? 'menu' : 'sheet'
 }
 
+/**
+ * Linux under Wayland: `globalShortcut.register` can answer yes while the keys never reach the application (the portal refuses or is missing, with no
+ * error), so a system-wide shortcut that is held is still not a promise. A caution, not a measure: nothing detects the delivery.
+ */
+export function globalShortcutUncertain(platform: string, sessionType: string | undefined): boolean {
+  return platform === 'linux' && sessionType === 'wayland'
+}
+
 /** The host of a page for the title of the picker: never a path or a query, bounded (a host name is at most 253 characters). */
 export function shareSiteOf(url: string): string {
   if (!URL.canParse(url)) return ''

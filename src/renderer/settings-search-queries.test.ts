@@ -17,6 +17,7 @@ import { SETTINGS_SYNONYMS } from '@shared/settings-synonyms'
 import { createInitialState } from '@shared/sidebar'
 import { SettingsView } from './SettingsWindow'
 import { applySearch, BEST_ATTRIBUTE, collectUnits, wordRanges, type Unit } from './settings-filter'
+import { Select } from './ui/Select'
 
 /** The results of a search as the window draws them before it filters them: every row of every category, in a document. */
 function drawResults(language: Language, patch: Partial<Settings> = {}): HTMLElement {
@@ -376,6 +377,20 @@ describe('the filter in the window', () => {
     expect(painted(['id'])).toEqual(['ID'])
     expect(painted(['onglet'])).toEqual(['onglet'])
     expect(painted(['rap'])).toEqual(['rap'])
+  })
+
+  it('reads the options of a drop-down as its choices, and neither the value it shows nor its list as the text of the row', () => {
+    const root = document.createElement('div')
+    const select = createElement(Select<number>, { label: 'Délai', options: [{ value: 5, label: '5 minutes' }, { value: 30, label: '30 minutes (conseillé)' }], value: 30, onChange: () => undefined })
+    root.innerHTML = `<div class="pref-row" data-setting="delay"><div class="pref-label">Délai</div><div class="pref-control">${renderToStaticMarkup(select)}</div></div>`
+    document.body.append(root)
+    const [unit] = collectUnits(root)
+    expect(unit!.fields.label).toBe('Délai')
+    expect(unit!.fields.options).toBe('5 minutes 30 minutes  ')
+    expect(unit!.fields.more).not.toMatch(/minutes/)
+    expect(unit!.fields.more).toMatch(/\(conseillé\)/)
+    expect(wordRanges(unit!.el, ['minutes'])).toEqual([])
+    root.remove()
   })
 
   it('collects every row once, with the parts it is read by', () => {

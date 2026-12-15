@@ -2,7 +2,7 @@
 // jour »), and in Apparence the accessibility (`AccessibilitySettings`) and the display (`DisplaySettings`: the previews of the tabs, light or dark, the
 // zoom mark). A row that « Pour commencer » draws again is a component of its own here, drawn in both places.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP } from '@shared/ui-scale'
@@ -12,6 +12,7 @@ import { FeatureSwitch } from './FeaturesSettings'
 import { MIN_FONT_SIZES } from '@shared/min-font-size'
 import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, type DrawsRows } from './settings-parts'
 import { t } from '@shared/i18n'
+import { Select } from './ui/Select'
 
 interface PaneProps {
   snapshot: UiSnapshot
@@ -142,9 +143,13 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
   )
 }
 
-/** The size of the interface: in Apparence › Accessibilité, and again on « Pour commencer » (`mirror`). */
+/** The notches the slider of the interface size shows (SPEC § 8.3): the steps in between stay reachable, as they always were. */
+export const UI_SCALE_NOTCHES = [100, 110, 125, 150] as const
+
+/** The size of the interface: in Apparence › Accessibilité, and again on « Pour commencer » (`mirror`). A slider of 220 px with its value at its right. */
 export function UiScaleRow({ snapshot, update, mirror }: PaneProps & { mirror?: boolean }) {
   const { settings } = snapshot.state
+  const notches = useId()
   return (
     <Row settingKey="uiScale" mirror={mirror} label={t('settings.taille-de-l-interface')} hint={t('settings.agrandit-la-barre-laterale-la-barre-d-outils')} more={t('settings.agrandit-la-barre-laterale-la-barre-d')}>
       <input
@@ -154,9 +159,15 @@ export function UiScaleRow({ snapshot, update, mirror }: PaneProps & { mirror?: 
         min={UI_SCALE_MIN}
         max={UI_SCALE_MAX}
         step={UI_SCALE_STEP}
+        list={notches}
         value={settings.uiScale}
         onChange={(e) => update({ uiScale: Number(e.target.value) })}
       />
+      <datalist id={notches}>
+        {UI_SCALE_NOTCHES.map((notch) => (
+          <option key={notch} value={notch} />
+        ))}
+      </datalist>
       <span className="ui-scale-value" aria-live="polite">
         {t('resources.pourcent', { n: settings.uiScale })}
       </span>
@@ -170,11 +181,17 @@ export function InterfaceAppearanceRow({ snapshot, update, mirror }: PaneProps &
   const { settings } = snapshot.state
   return (
     <Row settingKey="interfaceAppearance" mirror={mirror} label={t('settings.apparence')} hint={t('settings.clair-sombre-ou-comme-le-mac-pour-les')} more={t('settings.clair-sombre-ou-celle-du-systeme-pour-les')}>
-      <select className="field pop" aria-label={t('settings.apparence')} value={settings.interfaceAppearance} onChange={(e) => update({ interfaceAppearance: e.target.value as Settings['interfaceAppearance'] })}>
-        <option value="auto">{t('menu.automatique')}</option>
-        <option value="light">{t('menu.clair')}</option>
-        <option value="dark">{t('menu.sombre')}</option>
-      </select>
+      <Select<Settings['interfaceAppearance']>
+        className="pop"
+        label={t('settings.apparence')}
+        value={settings.interfaceAppearance}
+        options={[
+          { value: 'auto', label: t('menu.automatique') },
+          { value: 'light', label: t('menu.clair') },
+          { value: 'dark', label: t('menu.sombre') }
+        ]}
+        onChange={(interfaceAppearance) => update({ interfaceAppearance })}
+      />
     </Row>
   )
 }
@@ -268,13 +285,6 @@ export function DisplaySettings({ snapshot, update }: PaneProps) {
         more={t('settings.reglage-de-la-fenetre-principale')}
         checked={settings.fullUrlInToolbar}
         onChange={(fullUrlInToolbar) => update({ fullUrlInToolbar })}
-      />
-      <Check
-        settingKey="readableToolbarButton"
-        label={t('settings.bouton-contraste-de-la-page-dans-la-barre-d-outils')}
-        hint={t('settings.un-clic-sur-ce-bouton-passe-la-page-en-mode')} more={t('settings.un-bouton-a-cote-de-infos-et-reglages-du-site')}
-        checked={settings.readableToolbarButton}
-        onChange={(readableToolbarButton) => update({ readableToolbarButton })}
       />
     </Group>
   )

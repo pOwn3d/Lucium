@@ -12,7 +12,7 @@ import { activeTab } from '@shared/sidebar'
 import type { SmokeContext } from './smoke'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { closeLeftoverPanels, inSpace, recorderOf, sleep, waiterOf, focusForMenu, onMac } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -205,7 +205,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   check('...and the command bar is really drawn there', !!overlayOfNew && (await waitFor(async () => (await overlayOfNew.executeJavaScript(`!!document.querySelector('input')`).catch(() => false)) === true)))
   // The system lists the windows of an application by their title (the Dock): a window with no name is titled by the page it shows.
   ordered.browser.dispatch({ type: 'tab/open', url: `${base}/plain/titled` })
-  check('a window without a name is titled by the page it shows (what the Dock lists)', await waitFor(() => ordered.win.getTitle() === 'plain /plain/titled'), ordered.win.getTitle())
+  check('a window without a name is titled by the page it shows (what the Dock lists)', await waitFor(() => ordered.win.getTitle() === inSpace(ordered, 'plain /plain/titled')), ordered.win.getTitle())
   const newEntry2 = menuItem('Nouvelle fenêtre')
   const windowsBefore = manager.extraWindows().length
   newEntry2?.click()
@@ -286,7 +286,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
       header: document.querySelector('.space-header-name')?.textContent ?? '',
       dark: !!document.querySelector('.shell.dark'),
       background: getComputedStyle(document.querySelector('.shell')).backgroundImage,
-      switcher: getComputedStyle(document.querySelector('.footer .spaces')).display,
+      switcher: document.querySelector('.footer .spaces') ? getComputedStyle(document.querySelector('.footer .spaces')).display : 'none',
       actionList: !!customElements.get('browser-action-list'),
       privateClass: document.documentElement.classList.contains('private')
     })`
@@ -384,7 +384,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   const privateEntry = menuItem('Nouvelle fenêtre privée')
   const blankEntry = menuItem('Fenêtre vierge')
   const newEntry = menuItem('Nouvelle fenêtre')
-  check('File has New Window ⌘N, Blank Window ⌃⌘N and New Private Window ⇧⌘N', newEntry?.accelerator === 'CmdOrCtrl+N' && blankEntry?.accelerator === 'Ctrl+CmdOrCtrl+N' && privateEntry?.accelerator === 'CmdOrCtrl+Shift+N', JSON.stringify([newEntry?.accelerator, blankEntry?.accelerator, privateEntry?.accelerator]))
+  check('File has New Window ⌘N, Blank Window ⌃⌘N and New Private Window ⇧⌘N', newEntry?.accelerator === 'CmdOrCtrl+N' && onMac(blankEntry?.accelerator === 'Ctrl+CmdOrCtrl+N', !!blankEntry && !blankEntry.accelerator) && privateEntry?.accelerator === 'CmdOrCtrl+Shift+N', JSON.stringify([newEntry?.accelerator, blankEntry?.accelerator, privateEntry?.accelerator]))
   opened.browser.closeOverlay()
   menuItem('Nouvel onglet…')?.click()
   check('"New tab" from the menu opens the command bar of the focused (private) window only', opened.browser.currentPanel() === 'commandbar' && browser.currentPanel() === null)
@@ -408,8 +408,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   await sleep(500)
   mainWin.emit('blur')
   priv.emit('focus')
-  if (BrowserWindow.getFocusedWindow() && BrowserWindow.getFocusedWindow() !== priv) priv.focus()
-  menuItem('Fermer la fenêtre')?.click()
+  if (await focusForMenu(priv, () => BrowserWindow.getFocusedWindow(), waitFor)) menuItem('Fermer la fenêtre')?.click()
   check('File › Close Window closes the focused (private) window', await waitFor(() => manager.privateWindows().length === 0 && priv.isDestroyed()))
   await manager.settled()
   await waitFor(() => engine.pageCount() === baseline.pages && allWebContents.getAllWebContents().length === baseline.contents)

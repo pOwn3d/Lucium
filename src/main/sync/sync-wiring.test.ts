@@ -49,3 +49,27 @@ describe('createSyncService', () => {
     expect(service.status().listening).toBe(false)
   })
 })
+
+describe('createMacFolderSync', () => {
+  it('makes a folder that is OFF, reads nothing and writes nothing at the launch, and shares sync.json with the service', async () => {
+    const { createMacFolderSync, createSyncService, MAC_FOLDER_MARKS, SYNC_FILES } = await import('./sync-wiring')
+    const { SyncStore } = await import('./sync-store')
+    const { existsSync, readdirSync, readFileSync } = await import('node:fs')
+    const { stateOf } = await import('./session-rig.test-support')
+    const dir = tempDir('lucium-sync-wiring-')
+    const store = new SyncStore(join(dir, SYNC_FILES.config))
+    const service = createSyncService({ userData: dir, isLocked: () => false, store })
+    const subscribe = vi.fn(() => () => undefined)
+    const folder = createMacFolderSync({ userData: dir, store, host: { state: () => stateOf({}), apply: () => undefined, isSpaceLocked: () => false, isAppLocked: () => false }, subscribe })
+    folder.start()
+    expect(await folder.readNow()).toMatchObject({ state: 'off' })
+    expect(subscribe).not.toHaveBeenCalled()
+    expect(readdirSync(dir)).toEqual([])
+    expect(existsSync(join(dir, MAC_FOLDER_MARKS))).toBe(false)
+    // One store for both: what one turns on, the other does not write over.
+    folder.setEnabled(true)
+    await service.setEnabled(true)
+    expect(JSON.parse(readFileSync(join(dir, SYNC_FILES.config), 'utf8'))).toMatchObject({ enabled: true, macFolder: { enabled: true } })
+    folder.dispose()
+  })
+})

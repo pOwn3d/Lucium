@@ -5758,13 +5758,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A locked space cannot be deleted: unlock it first."
+            "value": "Unlock this space first: it cannot be deleted or change profile while it is locked."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un espace verrouillé ne se supprime pas : déverrouillez-le d’abord."
+            "value": "Déverrouillez d’abord cet espace : verrouillé, il ne se supprime pas et ne change pas de profil."
           }
         }
       }
@@ -5929,18 +5929,34 @@
         }
       }
     },
-    "spaces.form.profile.explain": {
+    "spaces.form.profile.change": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The profile cannot be changed afterwards: it holds the cookies of the tabs of the space."
+            "value": "With another profile, the tabs of the space reload with its cookies: you may be signed out of their sites."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le profil ne se change pas ensuite : il porte les cookies des onglets de l’espace."
+            "value": "Avec un autre profil, les onglets de l’espace se rechargent avec ses cookies : vous pourrez être déconnecté de leurs sites."
+          }
+        }
+      }
+    },
+    "spaces.form.profile.explain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The profile holds the cookies of the tabs of the space."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le profil porte les cookies des onglets de l’espace."
           }
         }
       }

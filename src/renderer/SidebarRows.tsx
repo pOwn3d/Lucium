@@ -7,13 +7,12 @@ import { tabName, type Folder, type RuntimeState, type TabItem } from '@shared/m
 import type { Container } from '@shared/containers'
 import type { ProxyMarkReason } from '@shared/proxy-mark'
 import type { Located } from '@shared/dnd'
-import { compactAddress } from '@shared/compact'
 import type { TreeRow } from '@shared/tab-tree'
 import { rowsContextKey, sameSplitRow, sameTabRow } from '@shared/row-equality'
-import { CONNECTION_MARKS, connectionState } from '@shared/url'
 import { isDeveloperUrl } from '@shared/developer-mode'
 import { tabStateClasses, tabStateLabel, tabStates } from '@shared/tab-state'
 import { splitCloseActions, tabCloseAction } from '@shared/tab-close'
+import { opensMenu } from '@shared/menu-key'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
@@ -50,7 +49,7 @@ export interface SidebarUi {
   /** Setting `tabStateBadges`: the rows say what their page is doing (loading, asleep, frozen, sound, failed). Off: the rows are the default ones, nothing is computed for the badges. */
   badges: boolean
   clickRow(tab: TabItem, event: Pick<MouseEvent, 'metaKey' | 'ctrlKey' | 'shiftKey'>): void
-  menuRow(tab: TabItem, event: MouseEvent): void
+  menuRow(tab: TabItem, event: Pick<MouseEvent, 'preventDefault' | 'stopPropagation' | 'currentTarget'>): void
   /** `together`: the tabs of the split view the row is, which go with it. */
   dragStartRow(tab: TabItem, event: DragEvent<HTMLElement>, together?: readonly string[]): void
   dragStartFolder(folder: Folder, event: DragEvent<HTMLElement>): void
@@ -63,8 +62,6 @@ export interface SidebarUi {
   hoverEnd(): void
   /** The tab tree is on: the rows say whether they are pinned (a drop on a pinned tab never means "under it"). Absent: the rows are the default ones. */
   tree?: boolean
-  /** Mode compact, in the floating sidebar: the tab on screen shows its address in place of its title, and a click on it edits the address. Absent: the rows are the default ones. */
-  compact?: { fullUrl: boolean; edit(tab: TabItem): void; siteInfo(): void }
 }
 
 export const SidebarUiContext = createContext<SidebarUi | null>(null)
@@ -107,8 +104,7 @@ export function useStableUi(next: SidebarUi): SidebarUi {
       ...(now.proxyMarks ? { proxyMarks: now.proxyMarks } : {}),
       badges: now.badges,
       ...calls.current!,
-      ...(now.tree ? { tree: true } : {}),
-      ...(now.compact ? { compact: { fullUrl: now.compact.fullUrl, edit: (tab: TabItem) => latest.current.compact?.edit(tab), siteInfo: () => latest.current.compact?.siteInfo() } } : {})
+      ...(now.tree ? { tree: true } : {})
     }
     // The key is the content of everything but the functions.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the key is the content of everything but the functions
@@ -132,11 +128,19 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
   return <FaviconIcon className="favicon favicon-icon-fallback" />
 }
 
-/** The icon of a tab: its picture or its emoji when the user chose one, else its favicon (TabPicture.tsx); a developer tab wears a badge. */
-function TabIcon({ tab, developer, container, proxy, failed = false }: { tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean }) {
+/**
+ * The icon of a tab: its picture or its emoji when the user chose one, else its favicon (TabPicture.tsx); a developer tab wears a badge. A tab that sleeps
+ * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css).
+ */
+function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false }: { tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean }) {
   return (
-    <span className="tab-icon">
+    <span className="tab-icon" title={asleep ? t('sidebar.en-veille-info-bulle') : undefined}>
       <TabMark tab={tab} />
+      {asleep && (
+        <span className="tab-moon" aria-hidden="true">
+          <MoonGlyph size={9} />
+        </span>
+      )}
       {developer && <DeveloperBadge />}
       {tab.private && <PrivateBadge />}
       {container && <ContainerBadge name={container.name} color={container.color} />}
@@ -238,10 +242,8 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   // A frozen page can run again from its row (« Dégeler l'onglet »), without being shown or reloaded.
   const frozen = info?.frozen === true
   // With a speaker, a "back" or a thaw button on the row, the cross keeps its place (hidden) so nothing moves under the pointer when it arrives.
-  const aux = !!(info?.audible || info?.muted) || info?.capturedBy !== undefined || away || frozen
-  // Compact mode: the tab on screen is the address (its title is a click away in the menu: Renommer…).
-  const address = active ? ui.compact : undefined
-  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', address && 'address', aux && 'has-aux', tab.private && 'private-tab tk-dark', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
+  const aux = !!(info?.audible || info?.muted) || info?.capturedBy !== undefined || away || frozen || info?.floating === true || info?.callOut !== undefined
+  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
   // « Actualiser tous les onglets » marks the rows it covers: to come (a quiet ring), under way (the loading ring, from the start of its turn), and
   // « Actualisé » a moment after (a sleeping tab is asleep again by then: the mark is what says it was reloaded). Not on a page still loading or that failed.
   const reloadMark = runtime.reloadMarks?.[tab.id]
@@ -251,6 +253,8 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   // The words of the states join the name of the row (a page that failed, one that sleeps, its turn in a reload): the loading ring and the sound button have names of their own.
   const spoken = states.filter((state) => state === 'error' || state === 'asleep' || state === 'frozen')
   const said = [...spoken.map(tabStateLabel), ...reloadMarkWords(markSaid)]
+  // A sleeping row wears its moon whatever the setting of the badges: its description says what it means (with the badges on, the words of the state are in its name).
+  const moon = dimmed && !active
   const rowName = said.length > 0 ? [tabName(tab), ...said].join(', ') : tabName(tab)
 
   // The keys of the row's button, the one stop of the Tab key on it (the way a list of tabs does). Return and Space click the button, as any button does
@@ -276,11 +280,14 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
       e.preventDefault()
       ui.hoverEnd()
       setEditing(true)
+    } else if (opensMenu(e)) {
+      // The menu key, as a right click on the row (the same menu, the same group when the row is selected).
+      ui.menuRow(tab, e)
     }
   }
   const icon = (
     <>
-      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} />
+      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} />
       {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}>⫼</span>}
     </>
   )
@@ -295,15 +302,8 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
       data-pinned={ui.tree ? String(tab.pinned) : undefined}
       onDragStart={(e) => ui.dragStartRow(tab, e)}
       onDragEnd={ui.dragEnd}
-      onClick={(e) => {
-        // The tab on screen is the address: a plain click edits it (the command bar, on the address); with a modifier it is a row like the others.
-        if (address && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-          ui.hoverEnd()
-          address.edit(tab)
-        } else ui.clickRow(tab, e)
-      }}
+      onClick={(e) => ui.clickRow(tab, e)}
       onDoubleClick={(e) => {
-        if (address) return
         if ((e.target as HTMLElement).closest('.tab-button')) return
         e.preventDefault()
         ui.hoverEnd()
@@ -323,9 +323,9 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           <RenameField tab={tab} onDone={() => setEditing(false)} />
         </>
       ) : (
-        <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-current={active ? 'true' : undefined} onKeyDown={onKey}>
+        <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined} aria-current={active ? 'true' : undefined} onKeyDown={onKey}>
           {icon}
-          <span className="tab-title">{address ? compactAddress(tab.url, address.fullUrl) : tabName(tab)}</span>
+          <span className="tab-title">{tabName(tab)}</span>
         </button>
       )}
       {tab.autoReload && <AutoReloadMark tabId={tab.id} autoReload={tab.autoReload} reloadAt={info?.reloadAt} />}
@@ -342,19 +342,6 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
         >
           <ChevronGlyph folded={tree.folded} />
           {tree.folded && <span className="tree-count">{tree.below}</span>}
-        </button>
-      )}
-      {address && (
-        <button
-          className="tab-button site-info"
-          title={t('toolbar.infos-et-reglages-du-site')}
-          aria-label={t('toolbar.infos-et-reglages-du-site')}
-          onClick={(e) => {
-            e.stopPropagation()
-            address.siteInfo()
-          }}
-        >
-          {CONNECTION_MARKS[connectionState(tab.url, info?.untrustedCertificate === true)]}
         </button>
       )}
       {(info?.loading || reloading) && (
@@ -410,11 +397,42 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           </span>
         </button>
       )}
+      {/* An extension captures the sound of this tab: the mark says who, and a click stops the capture. */}
+      {info?.capturedBy !== undefined && (
+        <button
+          type="button"
+          className="tab-button tab-captured"
+          title={t('tab-capture.arreter-la-capture-du-son-par-name', { name: info.capturedBy })}
+          aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: info.capturedBy })}
+          aria-description={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: info.capturedBy })}
+          onClick={(e) => {
+            e.stopPropagation()
+            act.stopTabCapture(tab.id)
+          }}
+        >
+          <CapturedGlyph />
+        </button>
+      )}
+      {/* The buttons that end a row have a fixed order (spec § 5.3): the floating video, the sound, the cross. The one before them (back to the pinned address) is
+          not one of the three. At rest only the sound shows: it is the state and the button; the others come with the pointer, the focus and the row on screen. */}
+      {away && (
+        <button
+          className="tab-button hover-only"
+          title={t('sidebar.revenir-a-l-adresse-epinglee')}
+          aria-label={t('sidebar.revenir-a-l-adresse-epinglee')}
+          onClick={(e) => {
+            e.stopPropagation()
+            void act.dispatch({ type: 'tab/back-to-anchor', id: tab.id })
+          }}
+        >
+          <BackToPinGlyph />
+        </button>
+      )}
       {/* Its video floats in Lucium's window: the mark brings that window to the front (the place of its page offers to bring the video back). */}
       {(info?.floating === true || info?.callOut !== undefined) && (
         <button
           type="button"
-          className="tab-button tab-floating"
+          className="tab-button tab-floating hover-only"
           title={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
           aria-label={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
           onClick={(e) => {
@@ -423,21 +441,6 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           }}
         >
           <FloatingVideoGlyph />
-        </button>
-      )}
-      {/* An extension captures the sound of this tab: the mark says who, and a click stops the capture. */}
-      {info?.capturedBy !== undefined && (
-        <button
-          type="button"
-          className="tab-button tab-captured"
-          title={t('tab-capture.name-capte-le-son-de-cet-onglet', { name: info.capturedBy })}
-          aria-label={t('tab-capture.arreter-la-capture-du-son-par-name', { name: info.capturedBy })}
-          onClick={(e) => {
-            e.stopPropagation()
-            act.stopTabCapture(tab.id)
-          }}
-        >
-          <CapturedGlyph />
         </button>
       )}
       {(info?.audible || info?.muted) && (
@@ -454,19 +457,6 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           }}
         >
           <SpeakerGlyph muted={!!info.muted} />
-        </button>
-      )}
-      {away && (
-        <button
-          className="tab-button hover-only"
-          title={t('sidebar.revenir-a-l-adresse-epinglee')}
-          aria-label={t('sidebar.revenir-a-l-adresse-epinglee')}
-          onClick={(e) => {
-            e.stopPropagation()
-            void act.dispatch({ type: 'tab/back-to-anchor', id: tab.id })
-          }}
-        >
-          <BackToPinGlyph />
         </button>
       )}
       <button
@@ -573,8 +563,14 @@ function SplitRowView({ tabs, anchor, activeId, runtime, view }: { tabs: TabItem
               ui.hoverEnd()
               act.showMenu({ kind: 'tab', id: tab.id, anchor: rectOf(e.currentTarget) })
             }}
+            onKeyDown={(e) => {
+              if (!opensMenu(e)) return
+              e.preventDefault()
+              ui.hoverEnd()
+              act.showMenu({ kind: 'tab', id: tab.id, anchor: rectOf(e.currentTarget) })
+            }}
           >
-            <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} />
+            <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} asleep={runtime.tabs[tab.id]?.awake === false && tab.id !== activeId} />
             <span className="tab-title">{tabName(tab)}</span>
           </button>
         </Fragment>
@@ -659,7 +655,7 @@ function FolderField({ name, onCommit }: { name: string; onCommit: (name: string
  * What stands at the start of a folder's row: the emoji the user chose for it, else the folder drawing, open or closed. The emoji is decoration (the row is
  * named by the folder's name, and `aria-expanded` says whether it is open).
  */
-function FolderMark({ folder }: { folder: Folder }) {
+function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whose last look failed: the `!` badge of an error (design handoff § 5.2 and § 13). */ failed?: boolean }) {
   return (
     <span className="folder-icon">
       {folder.icon !== undefined ? (
@@ -669,15 +665,25 @@ function FolderMark({ folder }: { folder: Folder }) {
       ) : (
         <FolderIcon open={!folder.collapsed} />
       )}
+      {failed && (
+        <span className="folder-error-dot" aria-hidden="true">
+          !
+        </span>
+      )}
     </span>
   )
 }
 
 /** A folder: its row (the state is the icon, no chevron), then its tabs and the folders inside it, 16 px deeper. */
-export function FolderBlock({ folder, first, side, children }: { folder: Folder; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; children: ReactNode }) {
+export function FolderBlock({ folder, first, side, count, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
+  useEffect(() => {
+    if (!autoEdit) return
+    setEditing(true)
+    onAutoEdited?.()
+  }, [autoEdit, onAutoEdited])
   const commit = (name: string | null) => {
     setEditing(false)
     if (name !== null && name.trim() && name !== folder.name) void act.dispatch({ type: 'folder/rename', id: folder.id, name })
@@ -702,8 +708,13 @@ export function FolderBlock({ folder, first, side, children }: { folder: Folder;
           aria-expanded={!folder.collapsed}
           onClick={() => void act.dispatch({ type: 'folder/toggle', id: folder.id })}
           onDoubleClick={() => setEditing(true)}
-          // F2 renames it too, from the keyboard (the double-click and the menu are the pointer's and the menu's).
+          // F2 renames it too, from the keyboard (the double-click and the menu are the pointer's and the menu's); the Menu key and Shift+F10 open the menu.
           onKeyDown={(e) => {
+            if (opensMenu(e)) {
+              e.preventDefault()
+              act.showMenu({ kind: 'folder', id: folder.id })
+              return
+            }
             if (e.key !== 'F2') return
             e.preventDefault()
             setEditing(true)
@@ -716,13 +727,28 @@ export function FolderBlock({ folder, first, side, children }: { folder: Folder;
             act.showMenu({ kind: 'folder', id: folder.id })
           }}
         >
-          <FolderMark folder={folder} />
+          <FolderMark folder={folder} failed={failure !== undefined} />
           <span className="folder-name">{folder.name}</span>
+          {/* The word and the badge say it together, never colour alone; the cause is the tooltip and the name read by a screen reader. */}
+          {failure !== undefined && (
+            <span className="folder-error" role="img" title={t('live-rows.lecture-impossible-error', { error: failure })} aria-label={t('live-rows.erreur-cause', { cause: failure })}>
+              {t('live-rows.erreur')}
+            </span>
+          )}
           {/* A folder whose tabs are never woken by themselves (the menu's tick): a moon at the end of its row. */}
           {folder.noWake === true && (
             <span className="folder-asleep" role="img" title={t('sidebar.dossier-endormi')} aria-label={t('sidebar.dossier-endormi')}>
               <MoonGlyph size={13} />
             </span>
+          )}
+          {/* The number is drawn small and dimmed; a screen reader hears the sentence (« 3 liens ») after the name, not a bare digit. */}
+          {count !== undefined && count > 0 && (
+            <>
+              <span className="folder-count" aria-hidden="true">
+                {count}
+              </span>
+              <span className="folder-count-words">{tp('sidebar.dossier-liens-count', count)}</span>
+            </>
           )}
         </button>
       )}

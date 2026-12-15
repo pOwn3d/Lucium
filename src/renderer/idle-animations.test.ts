@@ -10,7 +10,7 @@ import mediaPlayerCss from './media-player.css?raw'
 import toolbarCss from './toolbar.css?raw'
 
 /** The rules that may animate for ever, each while something is under way. */
-const UNDER_WAY = new Set(['.sidebar .spinner svg', '.sidebar .dlc-arc.unknown', '.tb-progress::before', '.sidebar .sidebar-reload-all.busy svg', ".tb-translate[data-state='working'] .tb-tint-lang"])
+const UNDER_WAY = new Set(['.sidebar .spinner svg', '.sidebar .dlc-segment.unknown', '.tb-progress::before', '.sidebar .sidebar-reload-all.busy svg'])
 
 /** The selectors of the rules (the innermost ones, inside a media query too) that animate without end. */
 function endless(css: string): string[] {
@@ -28,9 +28,8 @@ describe('the animations of the window at rest', () => {
     }
   })
 
-  it('still animate the badge, the equalizer and the notes, a few times', () => {
+  it('still animate the badge and the notes, a few times', () => {
     expect(sidebarStatesCss).toMatch(/\.sidebar \.tab-message-badge \{ animation: tab-badge-pulse 2s ease-in-out 2; \}/)
-    expect(sidebarCss).toMatch(/\.sidebar \.equalizer \.bar \{[^}]*animation: sidebar-equalizer 0\.9s ease-in-out 2\.5;/)
     expect(mediaPlayerCss).toMatch(/\.mp-note \{ animation: mp-note-fly 2\.6s ease-out 3; \}/)
   })
 
@@ -40,7 +39,6 @@ describe('the animations of the window at rest', () => {
     expect(reduced).toMatch(/\.sidebar \.sidebar-reload-all\.busy svg \{ animation: none; \}/)
     expect(reduced).toMatch(/\.sidebar \.spinner svg \{ animation: none; \}/)
     expect(reduced).toMatch(/\.sidebar \.tab-reload-mark\.reloaded \{ animation: none; \}/)
-    expect(reduced).toMatch(/\.sidebar \.toast-progress::before \{ transition: none; \}/)
     // What still says that the run goes on, without moving: the pressed button and its bar, drawn outside any media query.
     expect(sidebarCss).toMatch(/\.sidebar \.sidebar-reload-all\.busy \{ background: var\(--tile-active\);/)
     expect(sidebarCss).toMatch(/\.sidebar \.sidebar-reload-all\.busy::after \{[^}]*var\(--reload-progress, 0\)/)

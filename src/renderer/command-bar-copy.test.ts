@@ -19,7 +19,7 @@ import { CommandBar } from './CommandBar'
 import { CommandPreview } from './CommandPreview'
 
 beforeAll(() => {
-  vi.stubGlobal('window', { lucium: {}, matchMedia: () => ({ matches: false }) })
+  vi.stubGlobal('window', { innerWidth: 2400, lucium: {}, matchMedia: () => ({ matches: false }) })
   vi.stubGlobal('requestAnimationFrame', () => 0)
 })
 afterAll(() => vi.unstubAllGlobals())
@@ -106,10 +106,11 @@ describe('a line of an open tab in the command bar', () => {
     expect(asked('submitUrl')).toEqual([])
   })
 
-  it('shows both keys in the foot and in the preview column, whose entries are buttons', () => {
+  it('shows both keys in the preview column, whose entries are buttons, and ⌘↵ among the three reminders of the foot (SPEC § 7)', () => {
     const { tree, markup } = draw()
-    expect(markup).toContain('<kbd>⌘↵</kbd> ouvrir ici')
-    expect(markup).toContain('<kbd>⇧⌘C</kbd> copier l’adresse')
+    const foot = /<div class="cb-foot">([\s\S]*?)<\/div>/.exec(markup)![1]!
+    expect(foot).toContain('<kbd>⌘↵</kbd> ouvrir ici')
+    expect(foot.match(/<kbd>/g)!.length).toBeLessThanOrEqual(3)
     expect(markup).toMatch(/<kbd>⌘↵<\/kbd>[\s\S]*?<button[^>]*>Ouvrir une copie ici<\/button>/)
     expect(markup).toMatch(/<kbd>⇧⌘C<\/kbd>[\s\S]*?<button[^>]*>Copier l’adresse<\/button>/)
     const preview = elementsOf(tree).find((element) => element.type === CommandPreview)!
@@ -127,7 +128,7 @@ describe('a line of an open tab in the command bar', () => {
       expect(asked('submitUrl')).toEqual([])
       expect(asked('dispatch').map((call) => (call[1] as { type: string }).type)).toContain('tab/select')
       const { markup } = draw(undefined, 'exemple', url)
-      expect(markup).toContain('<kbd>⇧⌘C</kbd> copier l’adresse')
+      expect(markup).toMatch(/<kbd>⇧⌘C<\/kbd>[\s\S]*?<button[^>]*>Copier l’adresse<\/button>/)
       expect(markup).not.toContain('<kbd>⌘↵</kbd>')
       expect(markup).not.toContain('Ouvrir une copie ici')
     }

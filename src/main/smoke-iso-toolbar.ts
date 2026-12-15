@@ -10,10 +10,10 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { clipboard, Menu, type MenuItemConstructorOptions, type WebContentsView } from 'electron'
 import { menuItems } from './shell/context-menus'
-import { FLOATING_INSET, TRAFFIC_LIGHTS } from '@shared/ipc'
+import { FLOATING_INSET, PANE_BAR_HEIGHT, TRAFFIC_LIGHTS } from '@shared/ipc'
 import { SPLIT_GAP, SPLIT_RING } from '@shared/split'
 import type { SmokeContext } from './smoke'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, checkWhere, FACTS, onMac } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -143,8 +143,11 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     browser.dispatch({ type: 'tab/open', url: `${base}/m1`, spaceId, background: true })
     const only = spaceTabs()[0]!
     const alone = menuOf({ kind: 'tab', id: only.id })
+    // « Partager » is the share sheet of macOS: elsewhere the menus do not have it.
+    const sharing = FACTS.shareSheet ? ['Partager'] : []
+    const opening = ['Ouvrir', 'Ajouter une vue scindée', 'Dupliquer', 'Copier le lien', ...sharing, 'Ouvrir dans un autre navigateur…', 'Personnaliser']
     // The entries are all there, set in blocks: the blocks come in one order, the archiving and closing one last, and "Archive Tabs Below" is greyed out.
-    check('tab menu, one tab: the blocks Ouvrir, Personnaliser, Organiser, Veille, Archiver et fermer; "Archive Tabs Below" greyed out', JSON.stringify(alone.filter((i) => i.type === 'header').map((i) => i.label)) === JSON.stringify(['Ouvrir', 'Personnaliser', 'Organiser', 'Veille', 'Archiver et fermer']) && JSON.stringify(labelsOf(alone).slice(0, 7)) === JSON.stringify(['Ouvrir', 'Ajouter une vue scindée', 'Dupliquer', 'Copier le lien', 'Partager', 'Ouvrir dans un autre navigateur…', 'Personnaliser']) && JSON.stringify(labelsOf(alone).slice(labelsOf(alone).indexOf('Archiver l’onglet'), labelsOf(alone).indexOf('Archiver l’onglet') + 2)) === JSON.stringify(['Archiver l’onglet', 'Archiver les onglets en dessous']) && itemOf(alone, 'Archiver les onglets en dessous')?.enabled === false, labelsOf(alone).join(' | '))
+    check('tab menu, one tab: the blocks Ouvrir, Personnaliser, Organiser, Veille, Archiver et fermer; "Archive Tabs Below" greyed out', JSON.stringify(alone.filter((i) => i.type === 'header').map((i) => i.label)) === JSON.stringify(['Ouvrir', 'Personnaliser', 'Organiser', 'Veille', 'Archiver et fermer']) && JSON.stringify(labelsOf(alone).slice(0, opening.length)) === JSON.stringify(opening) && JSON.stringify(labelsOf(alone).slice(labelsOf(alone).indexOf('Archiver l’onglet'), labelsOf(alone).indexOf('Archiver l’onglet') + 2)) === JSON.stringify(['Archiver l’onglet', 'Archiver les onglets en dessous']) && itemOf(alone, 'Archiver les onglets en dessous')?.enabled === false, labelsOf(alone).join(' | '))
     check('… with no "Archive Other Tabs" and no "Archive Tabs Above" while there is nothing to archive', !itemOf(alone, 'Archiver les autres onglets') && !itemOf(alone, 'Archiver les onglets au-dessus'))
     // A page that is loaded and silent: Mute is greyed out; once the tab is muted, the entry offers to give the sound back.
     browser.dispatch({ type: 'tab/open', url: `${base}/live`, spaceId })
@@ -159,7 +162,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     browser.toggleMute(live.id)
     await sleep(200)
     const share = itemOf(alone, 'Partager')
-    check('tab menu: "Partager" is the system\'s share submenu for the page\'s address', share?.role === 'shareMenu' && JSON.stringify(share.sharingItem?.urls) === JSON.stringify([only.url]), JSON.stringify(share))
+    checkWhere(check, FACTS.shareSheet, 'this system has no share sheet')('tab menu: "Partager" is the system\'s share submenu for the page\'s address', share?.role === 'shareMenu' && JSON.stringify(share.sharingItem?.urls) === JSON.stringify([only.url]), JSON.stringify(share))
     check('tab menu: "Couper le son" is greyed out for a page that makes no sound', itemOf(alone, 'Couper le son')?.enabled === false)
     for (const n of ['m2', 'm3']) browser.dispatch({ type: 'tab/open', url: `${base}/${n}`, spaceId, background: true })
     const all = spaceTabs()
@@ -172,7 +175,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     // The space menu gets "Manage Spaces…" in front of the deletion.
     const spaceMenu = menuOf({ kind: 'space', id: spaceId })
     const spaceLabels = labelsOf(spaceMenu)
-    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, name, profile), Thème, Organiser (… Manage Spaces…), Supprimer (Clear Today, Delete)', spaceLabels.filter((l) => l !== '——').slice(0, 4).join('|') === 'Personnaliser|Personnaliser l’espace…|Renommer l’espace…|Définir le profil' && spaceLabels.slice(-3).join('|') === 'Supprimer|Vider les onglets du jour|Supprimer l’espace…' && spaceLabels.includes('Gérer les espaces…'), spaceLabels.join(' | '))
+    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, profile), Thème, Organiser (… Manage Spaces…), Supprimer (Clear Today, Delete)', spaceLabels.filter((l) => l !== '——').slice(0, 3).join('|') === 'Personnaliser|Personnaliser l’espace…|Définir le profil' && spaceLabels.slice(-3).join('|') === 'Supprimer|Vider les onglets du jour|Supprimer l’espace…' && spaceLabels.includes('Gérer les espaces…'), spaceLabels.join(' | '))
     press(spaceMenu, 'Gérer les espaces…')
     check('… and "Gérer les espaces…" opens the spaces panel', (browser.currentOverlay() as { panel?: string } | null)?.panel === 'spaces')
     browser.closeOverlay()
@@ -203,7 +206,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     browser.dispatch({ type: 'space/select', id: spaceId })
     browser.dispatch({ type: 'tab/select', id: last!.id })
     const favMenu = menuOf({ kind: 'favorite', id: favorite.id })
-    check('favourite menu, in blocks: open (beside, mini window), copy and share, customise (rename, mute greyed out, edit the pinned page ▸), organise (move up, down, to ▸, remove), remove from the favourites', JSON.stringify(labelsOf(favMenu)) === JSON.stringify(['Ouvrir', 'Ouvrir en vue scindée', 'Ouvrir dans une mini-fenêtre', 'Copier le lien', 'Partager', 'Personnaliser', 'Renommer…', 'Modifier la page épinglée', 'Couper le son', 'Organiser', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers', 'Retirer', 'Retirer des favoris']) && itemOf(favMenu, 'Couper le son')?.enabled === false, labelsOf(favMenu).join(' | '))
+    check('favourite menu, in blocks: open (beside, mini window), copy and share, customise (rename, mute greyed out, edit the pinned page ▸), organise (move up, down, to ▸, remove), remove from the favourites', JSON.stringify(labelsOf(favMenu)) === JSON.stringify(['Ouvrir', 'Ouvrir en vue scindée', 'Ouvrir dans une mini-fenêtre', 'Copier le lien', ...sharing, 'Personnaliser', 'Renommer…', 'Modifier la page épinglée', 'Couper le son', 'Organiser', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Déplacer vers', 'Retirer', 'Retirer des favoris']) && itemOf(favMenu, 'Couper le son')?.enabled === false, labelsOf(favMenu).join(' | '))
     const pinnedPage = (itemOf(favMenu, 'Modifier la page épinglée')?.submenu ?? []) as MenuItemConstructorOptions[]
     check('favourite menu: "Edit the pinned page" offers going back to the pinned address and replacing it with the current page', JSON.stringify(labelsOf(pinnedPage)) === JSON.stringify(['Revenir à l’adresse épinglée', 'Remplacer l’adresse épinglée par la page actuelle']), labelsOf(pinnedPage).join(' | '))
     press(pinnedPage, 'Remplacer l’adresse épinglée par la page actuelle')
@@ -240,11 +243,11 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
       return opened[0] ?? null
     }
     const tabClick = await rightClick('.tab')
-    check('a real right click on a tab row opens the tab menu (copy, share …)', !!tabClick && tabClick.includes('Copier le lien') && tabClick.includes('Partager') && tabClick.includes('Archiver l’onglet'), JSON.stringify(tabClick))
+    check('a real right click on a tab row opens the tab menu (copy, share …)', !!tabClick && tabClick.includes('Copier le lien') && tabClick.includes('Partager') === FACTS.shareSheet && tabClick.includes('Archiver l’onglet'), JSON.stringify(tabClick))
     const folderClick = await rightClick('.folder-title')
     check('a real right click on a folder row opens the folder menu', !!folderClick && folderClick.includes('Nouveau sous-dossier') && folderClick.some((l) => l.startsWith('Transformer')), JSON.stringify(folderClick))
     const favClick = await rightClick('.favorite')
-    check('a real right click on a favourite tile opens the favourite menu', !!favClick && favClick.includes('Copier le lien') && favClick.includes('Partager') && favClick.includes('Retirer des favoris'), JSON.stringify(favClick))
+    check('a real right click on a favourite tile opens the favourite menu', !!favClick && favClick.includes('Copier le lien') && favClick.includes('Partager') === FACTS.shareSheet && favClick.includes('Retirer des favoris'), JSON.stringify(favClick))
     for (const f of store.get().favorites.filter((x) => x.url.endsWith('/rc'))) browser.dispatch({ type: 'favorite/remove', id: f.id })
 
     // Clean up: the spaces made here go, and the space that was open comes back.
@@ -256,9 +259,6 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   // View › Appearance › Dark (the application keeps nativeTheme in step with this setting: setting nativeTheme itself would be undone).
   const appearanceBefore = store.get().settings.interfaceAppearance
   browser.dispatch({ type: 'settings/update', patch: { interfaceAppearance: 'dark' } })
-  // The « Contraste de la page » button widens the right group of every web page and crowds the address: it is put away for this run.
-  const readableButtonBefore = store.get().settings.readableToolbarButton
-  browser.dispatch({ type: 'settings/update', patch: { readableToolbarButton: false } })
   win.setSize(1680, 888)
   win.showInactive()
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true, showToolbar: true, fullUrlInToolbar: false } })
@@ -278,8 +278,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const reload = await rectByLabel('Actualiser')
   check('toolbar: back, forward and reload are in the bar, in this order, without overlapping', inside(back, bar) && inside(forward, bar) && inside(reload, bar) && leftOf(back, forward) && leftOf(forward, reload), `${fmt(back)} | ${fmt(forward)} | ${fmt(reload)}`)
   const control = await rectByLabel('Infos et réglages du site')
-  const splitButton = await rectByLabel('Ajouter une vue scindée')
-  check('toolbar: the control centre and the split button are in the bar, in this order, without overlapping', inside(control, bar) && inside(splitButton, bar) && leftOf(control, splitButton), `${fmt(control)} | ${fmt(splitButton)}`)
+  check('toolbar: the control centre is in the bar (the page actions are tiles of its panel, not buttons of the bar)', inside(control, bar), fmt(control))
   const link = await rectByLabel('Copier l’adresse')
   const urlText = await rectOf('.tb-host')
   check('toolbar: the link glyph comes right before the address text, both inside the bar', inside(link, bar) && inside(urlText, bar) && leftOf(link, urlText), `${fmt(link)} | ${fmt(urlText)}`)
@@ -287,19 +286,20 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const enabled = await styleOf('.page-toolbar [aria-label="Actualiser"]', ['color'])
   check('toolbar: a button that cannot act is drawn in the muted glyph colour (--tb-icon-off), an active one in the normal glyph colour (--tb-icon)', disabled?.['color'] === (await barToken('--tb-icon-off', 'color')) && enabled?.['color'] === (await barToken('--tb-icon', 'color')), JSON.stringify({ disabled, enabled, off: await barToken('--tb-icon-off', 'color'), on: await barToken('--tb-icon', 'color') }))
 
-  // ---- 2. the bar takes the colour a page DECLARES, and only that ----
+  // ---- 2. the bar keeps the colour of the theme, whatever the page DECLARES (card 1754) ----
   check('white page opened', await open('/white', 'white'))
+  const themeBar = await pageToken('--surface-3')
   const whiteBar = await barColor()
   const whiteGlyph = await styleOf('.page-toolbar [aria-label="Actualiser"]', ['color'])
-  check('a page with theme-color #ffffff: a white bar, with glyphs darker than the bar', whiteBar === 'rgb(255, 255, 255)' && !!whiteGlyph && brightness(whiteGlyph['color']) < brightness(whiteBar), JSON.stringify({ whiteBar, whiteGlyph }))
+  check('a page with theme-color #ffffff: the bar keeps the colour of the theme (not white), glyphs lighter than the bar', whiteBar === themeBar && !!whiteGlyph && brightness(whiteGlyph['color']) > brightness(whiteBar), JSON.stringify({ whiteBar, themeBar, whiteGlyph }))
   const whiteToolbar = await rectOf('.page-toolbar')
   const whiteStage = pageViews().find((p) => p.view.webContents.getURL().endsWith('/white'))?.bounds ?? null
-  check('… and the page is not covered by the bar or its line', !!whiteToolbar && !!whiteStage && whiteStage.y >= whiteToolbar.y + whiteToolbar.height - 1, `${fmt(whiteToolbar)} | ${fmt(whiteStage)}`)
+  check('… and the page is not covered by the bar', !!whiteToolbar && !!whiteStage && whiteStage.y >= whiteToolbar.y + whiteToolbar.height - 1, `${fmt(whiteToolbar)} | ${fmt(whiteStage)}`)
   check('red page opened', await open('/color', 'color'))
   const redGlyph = await styleOf('.page-toolbar [aria-label="Actualiser"]', ['color'])
-  check('a page with theme-color #c8102e: a red bar, with glyphs lighter than the bar', (await barColor()) === 'rgb(200, 16, 46)' && !!redGlyph && brightness(redGlyph['color']) > brightness('rgb(200, 16, 46)'), JSON.stringify({ redGlyph }))
-  check('a white page that declares no colour keeps the default dark bar (--surface-3 above a white page)', (await open('/whitebody', 'whitebody')) && (await barColor()) === (await pageToken('--surface-3')), `${await barColor()} ${JSON.stringify(Object.entries(browser.snapshot().runtime.tabs).map(([id, t]) => [id.slice(0, 4), t.color]))} active ${activeTabId().slice(0, 4)}`)
-  check('two theme-color tags, one per colour scheme: the one of the window\'s scheme wins (dark: navy)', (await open('/scheme', 'scheme')) && (await waitFor(async () => (await barColor()) === 'rgb(0, 0, 128)', 2000)), await barColor())
+  check('a page with theme-color #c8102e: the bar keeps the colour of the theme (not red), the glyphs stay as readable', (await barColor()) === themeBar && !!redGlyph && whiteGlyph?.['color'] === redGlyph['color'], JSON.stringify({ redGlyph, whiteGlyph }))
+  check('a white page that declares no colour keeps the same bar (--surface-3 above a white page)', (await open('/whitebody', 'whitebody')) && (await barColor()) === themeBar, `${await barColor()} ${JSON.stringify(Object.entries(browser.snapshot().runtime.tabs).map(([id, t]) => [id.slice(0, 4), t.color]))} active ${activeTabId().slice(0, 4)}`)
+  check('two theme-color tags, one per colour scheme: the bar is still the one of the theme (not navy)', (await open('/scheme', 'scheme')) && (await barColor()) === themeBar, await barColor())
 
   // ---- 2b. narrower windows: the sidebar keeps its width, the card gives way, and the address gives way to the buttons ----
   await open('/plain', 'plain')
@@ -458,17 +458,18 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   browser.dispatch({ type: 'split/create', tabId: first.id, withTabId: second.id })
   await waitFor(() => store.get().splits.length === 1)
   await sleep(1000)
-  const bars = await rectsOf('.page-toolbar')
+  const bars = await rectsOf('.pane-bar')
   const [contentWidth = 0, contentHeight = 0] = win.getContentSize()
-  check('split view: two bars side by side in one row, with room for the divider between them', bars.length === 2 && Math.abs(bars[0]!.y - bars[1]!.y) <= 0.5 && leftOf(bars[0], bars[1], SPLIT_GAP), JSON.stringify(bars))
+  check('split view: two bars of 28 px side by side in one row, with room for the divider between them (spec 18.5)', bars.length === 2 && bars.every((b) => b.height === PANE_BAR_HEIGHT) && Math.abs(bars[0]!.y - bars[1]!.y) <= 0.5 && leftOf(bars[0], bars[1], SPLIT_GAP), JSON.stringify(bars))
   const visibleRings = () => evaluate<Rect[]>(`[...document.querySelectorAll('.pane-ring')].filter((el) => el.style.visibility === 'visible').map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const rings = await visibleRings()
-  const ringStyle = await styleOf('.pane-ring', ['border-top-color'])
-  check('split view: one ring, wrapping the focused pane\'s bar and page and no other bar, in the focus colour (--focus)', rings.length === 1 && bars.filter((b) => inside(b, rings[0])).length === 1 && ringStyle?.['border-top-color'] === (await pageToken('--focus', 'color')), JSON.stringify({ rings, ringStyle }))
-  // The handle in the gap between two panes is visible at rest, not a thin grip too small to see.
-  const gripStyle = await styleOf('.divider', ['background-color'], 0, '::after')
+  const ringStyle = await styleOf('.pane-ring', ['border-top-color', 'border-top-width'])
+  check('split view: one ring, wrapping the focused pane\'s bar and page and no other bar, 1.5 px of --line-strong (no accent, spec 18.5)', rings.length === 1 && bars.filter((b) => inside(b, rings[0])).length === 1 && ringStyle?.['border-top-color'] === (await pageToken('--line-strong', 'color')) && ringStyle?.['border-top-width'] === '1.5px', JSON.stringify({ rings, ringStyle }))
+  // The divider between two panes is a 1 px line of --line; its 4 x 24 handle shows under the pointer and with the keyboard only (spec 18.5).
+  const lineStyle = await styleOf('.divider', ['background-color', 'width'], 0, '::before')
+  const gripStyle = await styleOf('.divider', ['background-color', 'opacity', 'width', 'height'], 0, '::after')
   const gripBox = await rectOf('.divider')
-  check('split view: the handle between the panes is visible at rest (not transparent, not the old #37393c)', !!gripStyle && !!gripBox && gripStyle['background-color'] !== 'rgb(55, 57, 60)' && gripStyle['background-color'] !== 'rgba(0, 0, 0, 0)', JSON.stringify({ gripStyle, gripBox }))
+  check('split view: the divider is a 1 px line of --line and its 4 x 24 handle of --line-strong is hidden at rest', !!lineStyle && !!gripStyle && !!gripBox && lineStyle['background-color'] === (await pageToken('--line', 'background-color')) && lineStyle.width === '1px' && gripStyle['background-color'] === (await pageToken('--line-strong', 'background-color')) && gripStyle.opacity === '0' && gripStyle.width === '4px' && gripStyle.height === '24px', JSON.stringify({ lineStyle, gripStyle, gripBox }))
   const barBox = await rectOf('.split-bar')
   const barButtons = await evaluate<string[]>(`[...document.querySelectorAll('.split-bar button')].map((b) => b.textContent.trim())`)
   check('split view: the layout bar is inside the window, with 30 / 70, 50 / 50, 70 / 30 and Échanger (no "Défilement synchronisé" while the setting is off)', inside(barBox, { x: 0, y: 0, width: contentWidth, height: contentHeight }) && barButtons.join('|') === '30 / 70|50 / 50|70 / 30|Échanger', JSON.stringify({ barBox, barButtons }))
@@ -478,19 +479,23 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   check('split view: the focused page is inset by the ring (by its width on the sides and at the bottom) so that it shows around the page, and starts right under its bar', !!focusedView && focusedView.x === ringed.x + SPLIT_RING && focusedView.width === ringed.width - SPLIT_RING * 2 && focusedView.y === bars[0]!.y + bars[0]!.height && focusedView.y + focusedView.height === ringed.y + ringed.height - SPLIT_RING, JSON.stringify({ ringed, views }))
   const unfocused = views.find((v) => v !== focusedView)
   check('split view: the other page fills its pane under its bar and ends above the layout bar', !!unfocused && !!barBox && unfocused.y === bars[0]!.y + bars[0]!.height && unfocused.y + unfocused.height <= barBox.y + 1, JSON.stringify({ views, barBox }))
-  const barColors = await evaluate<string[]>(`[...document.querySelectorAll('.page-toolbar')].map((el) => getComputedStyle(el).backgroundColor)`)
-  const dark = await pageToken('--surface-3')
-  check('split view: the strips are dark whatever the page (--surface-3): a page declaring white does not turn them white', barColors.every((c) => c === dark), JSON.stringify({ barColors, dark }))
-  const strips = await evaluate<string[][]>(`[...document.querySelectorAll('.page-toolbar')].map((el) => [...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))`)
-  const focusedStrip = strips.findIndex((labels) => labels.includes('Infos et réglages du site'))
+  // The bar of a pane follows the window, whatever the page declares: the plain surface for the focused pane, the ground of the window for the other (spec 18.5).
+  const barColors = await evaluate<{ focused: boolean; color: string }[]>(`[...document.querySelectorAll('.pane-bar')].map((el) => ({ focused: el.classList.contains('focused'), color: getComputedStyle(el).backgroundColor }))`)
+  const ground = await pageToken('--fenetre', 'background-color')
+  check('split view: the bar of the pane at rest is the ground of the window (--fenetre), the focused one another surface, whatever the page declares', barColors.length === 2 && barColors.some((b) => b.focused && b.color !== ground) && barColors.some((b) => !b.focused && b.color === ground), JSON.stringify({ barColors, ground }))
+  // Each bar: the domain, « Agrandir ce volet », « Plus d'actions », « Fermer ce volet ». Everything else of the strip a pane had is in « Plus ».
+  const strips = await evaluate<string[][]>(`[...document.querySelectorAll('.pane-bar')].map((el) => [...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label')))`)
+  const focusedStrip = await evaluate<number>(`[...document.querySelectorAll('.pane-bar')].findIndex((el) => el.classList.contains('focused'))`)
   const otherStrip = focusedStrip === 0 ? 1 : 0
-  check('split view: the focused strip carries the control centre and the split options; the other one the address and ✕ only (both have back, forward, reload)', focusedStrip >= 0 && strips[focusedStrip]!.includes('Options de la vue scindée') && !strips[otherStrip]!.includes('Options de la vue scindée') && !strips[otherStrip]!.includes('Infos et réglages du site') && strips[otherStrip]!.includes('Précédent') && strips[otherStrip]!.includes('Fermer ce volet'), JSON.stringify(strips))
+  check('split view: each bar has the domain, Agrandir, Plus and Fermer, and nothing more', strips.length === 2 && strips.every((labels) => labels.length === 4 && labels[0]!.startsWith('Modifier l’adresse') && labels.slice(1).join('|') === 'Agrandir ce volet|Plus d’actions|Fermer ce volet'), JSON.stringify(strips))
+  const buttonBoxes = await rectsOf('.pane-bar .pb-button')
+  check('split view: the buttons of a bar are 22 px', buttonBoxes.length === 6 && buttonBoxes.every((r) => r.width === 22 && r.height === 22), JSON.stringify(buttonBoxes))
 
   // Stacked instead of side by side: each pane has its bar right above its own page.
   const splitId = store.get().splits[0]!.id
   browser.dispatch({ type: 'split/orientation', id: splitId, orientation: 'vertical' })
   await sleep(1000)
-  const stackedBars = (await rectsOf('.page-toolbar')).sort((a, b) => a.y - b.y)
+  const stackedBars = (await rectsOf('.pane-bar')).sort((a, b) => a.y - b.y)
   const stackedPages = pageViews().map((p) => p.bounds).sort((a, b) => a.y - b.y)
   const stackedLayoutBar = await rectOf('.split-bar')
   check('split view, stacked: two bars of the same width, and each page right under its own bar, clear of the next bar', stackedBars.length === 2 && stackedPages.length === 2 && Math.abs(stackedBars[0]!.width - stackedBars[1]!.width) <= 1 && stackedPages[0]!.y === stackedBars[0]!.y + stackedBars[0]!.height && stackedPages[1]!.y === stackedBars[1]!.y + stackedBars[1]!.height && stackedBars[1]!.y >= stackedPages[0]!.y + stackedPages[0]!.height + SPLIT_GAP, JSON.stringify({ stackedBars, stackedPages }))
@@ -503,8 +508,8 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const focusBefore = activeTabId()
   await click(otherBar.x + otherBar.width / 2, otherBar.y + 4)
   check('split view: a click on the other strip focuses its pane', await waitFor(() => activeTabId() !== focusBefore), activeTabId())
-  const closeRects = await rectsOf('.page-toolbar [aria-label="Fermer ce volet"]')
-  const barsNow = await rectsOf('.page-toolbar')
+  const closeRects = await rectsOf('.pane-bar [aria-label="Fermer ce volet"]')
+  const barsNow = await rectsOf('.pane-bar')
   check('split view: ✕ sits inside each strip', closeRects.length === 2 && barsNow.length === 2 && closeRects.every((r) => barsNow.some((b) => inside(r, b))), JSON.stringify({ closeRects, barsNow }))
   await clickRect(closeRects[1]!)
   check('split view: a click on ✕ closes that pane and leaves a single page', await waitFor(() => store.get().splits.length === 0), JSON.stringify(store.get().splits))
@@ -524,7 +529,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   check('tooltip: the "Actualiser" button and the window of the capsule are there, for the checks of its text and its place', !!tip && !!reloadAgain)
   if (tip && reloadAgain) {
     const tipText = await tip.webContents.executeJavaScript(`document.getElementById('text').textContent + '|' + [...document.querySelectorAll('.key')].map((k) => k.textContent).join('')`)
-    check('tooltip: it names the action and shows the shortcut as keycaps', tipText === 'Actualiser la page|⌘R', String(tipText))
+    check('tooltip: it names the action and shows the shortcut as keycaps', tipText === onMac('Actualiser la page|⌘R', 'Actualiser la page|CtrlR'), String(tipText))
     const content = win.getContentBounds()
     const tipBounds = tip.getBounds()
     const capsuleBox = await tip.webContents.executeJavaScript(`(() => { const r = document.getElementById('tip').getBoundingClientRect(); return { x: r.x, y: r.y } })()`)
@@ -548,7 +553,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   await smokeMenus()
 
   server.close()
-  browser.dispatch({ type: 'settings/update', patch: { interfaceAppearance: appearanceBefore, readableToolbarButton: readableButtonBefore } })
+  browser.dispatch({ type: 'settings/update', patch: { interfaceAppearance: appearanceBefore } })
   await sleep(400)
 }
 

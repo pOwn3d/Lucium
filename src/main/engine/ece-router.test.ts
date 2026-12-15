@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { ActiveTabGrants } from '@shared/extension-access'
-import { LIBRARY_NATIVE_MESSAGING, NO_TAB, addActionMenuItems, extendActionMenu, extensionMenuItems, extensionOfSender, keepActionIcon, restrictLibraryApis, revokeHandlers, routerOf, updateContextMenuItem, windowFocusOf, wrapHandler, type EceHandler, type EceListener, type EceRouter, type LibraryGuard } from './ece-router'
+import { LIBRARY_NATIVE_MESSAGING, NO_TAB, addActionMenuItems, extendActionMenu, extensionMenuGroups, extensionMenuItems, extensionOfSender, keepActionIcon, restrictLibraryApis, revokeHandlers, routerOf, updateContextMenuItem, windowFocusOf, wrapHandler, type EceHandler, type EceListener, type EceRouter, type LibraryGuard } from './ece-router'
 
 const handlers = (names: string[]): Map<string, EceHandler> => new Map(names.map((name) => [name, { callback: () => name }]))
 
@@ -274,6 +274,12 @@ describe('extensionMenuItems', () => {
     const warn = vi.fn()
     expect(extensionMenuItems({ api: {} } as never, {} as never, {} as never, warn)).toEqual([])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('changed its internals'))
+  })
+
+  it('gives the entries one list per extension, for the menu drawn by Lucium, and no list for an extension that has none here', () => {
+    const { extensions } = fakeLibrary({ ext1: ['open'], ext2: [], ext3: ['open', 'save'] })
+    const groups = extensionMenuGroups<{ label: string }>(extensions, {} as never, {} as never, vi.fn())
+    expect(groups.map((group) => group.map((item) => item.label))).toEqual([['ext1:open'], ['ext3:open', 'ext3:save']])
   })
 })
 

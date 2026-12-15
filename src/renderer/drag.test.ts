@@ -60,4 +60,14 @@ describe('a drag', () => {
     vi.advanceTimersByTime(50)
     expect(seen).toEqual([10, 25])
   })
+
+  it.each(['pointerup', 'pointercancel', 'blur'])('says once that it is over after « %s », after the last position', (ending) => {
+    const order: string[] = []
+    startDrag(() => void order.push('move'), () => void order.push('end'))
+    vi.advanceTimersByTime(20)
+    moveTo(10)
+    fire(ending)
+    fire('pointerup')
+    expect(order).toEqual(['move', 'end'])
+  })
 })

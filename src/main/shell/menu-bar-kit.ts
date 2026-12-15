@@ -19,8 +19,6 @@ export interface MenuActions {
   importDialog: () => void
   /** Aide › Premier lancement…: the first-launch guide sheet. */
   showFirstLaunch: () => void
-  /** Welcome sheet on first launch. */
-  showWelcome: () => void
   /** Aide › Nouveautés: what the version changed, from the changelog shipped with the application. */
   showWhatsNew: () => void
   /** Lucium › Exporter les signets (HTML)…: the bookmarks file of the pinned tabs, folders and favourites. */
@@ -29,7 +27,7 @@ export interface MenuActions {
   exportHistory: () => void
   loadExtension: () => void
   clearHistory: () => void
-  /** Archive › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
+  /** Outils › Tout effacer… and Nouvelle identité…: the question, then the erasure (clear-everything.ts). */
   clearEverything: () => void
   newIdentity: () => void
   setDefaultBrowser: () => void
@@ -50,9 +48,9 @@ export interface MenuActions {
   privateWindow: () => void
   /** File › New Guest Window (the setting « Profil invité »). */
   guestWindow: () => void
-  /** File › Share an Annotated Window (on by default; LUCIUM_ANNOTATE=0 turns it off): the entry exists only when this is given. */
+  /** Page › Share an Annotated Window (on by default; LUCIUM_ANNOTATE=0 turns it off): the entry exists only when this is given. */
   shareWindow?: () => void
-  /** File › Annotate This Page (on by default; LUCIUM_ANNOTATE=0 turns it off; see shell/page-annotate.ts): starts or ends the annotation; checked while it runs. */
+  /** Page › Annotate This Page (on by default; LUCIUM_ANNOTATE=0 turns it off; see shell/page-annotate.ts): starts or ends the annotation; checked while it runs. */
   annotatePage?: () => void
   annotatingPage?: () => boolean
   /** File › Close Window: the window that has the focus (a private window, a Settings window…). */
@@ -63,10 +61,15 @@ export interface MenuActions {
   checkForUpdates: () => void
   /** Lucium › Privacy Policy */
   showPrivacyPolicy: () => void
+  /** Lucium › Quitter et garder les fenêtres (⌥⌘Q): a quit after which the next launch brings the windows back, whatever the setting (shell/keep-windows-once.ts). */
+  quitKeepingWindows: () => void
   /** Espaces › Verrouiller maintenant: set only while the lock is on (the settings of « Verrouillage »). */
   lockNow?: () => void
   /** Help › Restore Data… */
   restoreData: () => void
+  /** Help › Export for Another Mac… and Help › Merge from File…: a file passed by hand between two Macs (shell/mac-sync-menu.ts). */
+  exportForAnotherMac: () => void
+  mergeFromMacFile: () => void
   /** Help › Troubleshooting › Record Trace: starts a recording, or stops the one under way and saves it. */
   recordTrace: () => void
   isRecordingTrace: () => boolean

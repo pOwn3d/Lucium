@@ -1,4 +1,4 @@
-// IPC of the quick notes (File › Notes…, File › Nouvelle note, the command bar, the shortcuts): the panel's requests, and the command bar's; and a
+// IPC of the quick notes (Outils › Notes…, Outils › Nouvelle note, the command bar, the shortcuts): the panel's requests, and the command bar's; and a
 // note's way out of the panel and in (`handleNoteFileRequest`: a .md file saved where the user says, the clipboard, the share sheet of the Mac, a .md
 // file imported as a new note, a mail link opened in the mail application). Registered for each window with the window's own scoped IPC and guard (see
 // registerFeatureIpc). Refused as a whole in a private window (nothing is read, nothing is written) and while the function is off (the file is not even

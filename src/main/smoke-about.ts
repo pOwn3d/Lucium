@@ -9,7 +9,7 @@
 
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { app, BrowserWindow as ElectronWindow, ipcMain, Menu, shell, type WebContents } from 'electron'
 import {
   ABOUT_LICENSE,
@@ -33,7 +33,7 @@ import { appliedAboutPanel } from './shell/about'
 import { graphicsState } from './shell/rendering-watch'
 import type { SmokeContext } from './smoke'
 import { isBuiltApp } from './runtime'
-import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf, FACTS, onMac, SYSTEM } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -187,10 +187,10 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       await waitFor(async () => (await titlesOf()).includes('Rapport'))
       const titles = await titlesOf()
       const about = titles.indexOf('À propos')
-      check('the group “À propos” is in Réglages › À propos et mises à jour, right after its settings (the icon of the application) and right before the state of Lucium', about > 0 && titles[about - 1] === 'Icône de l’application' && titles[about + 1] === 'État de Lucium', titles.join('|'))
+      check('the group “À propos” is in Réglages › À propos et mises à jour, right after its settings (the icon of the application) and right before the state of Lucium', about > 0 && titles[about - 1] === (FACTS.dock ? 'Icône de l’application' : 'Mises à jour') && titles[about + 1] === 'État de Lucium', titles.join('|'))
       check('the state of Lucium, its journal and its report close the pane after it', JSON.stringify(titles.slice(about + 1)) === JSON.stringify(engineTitles), titles.join('|'))
       check('it is a section at the top of the page, found by the anchor of the menu (#about), and only the state of Lucium follows it, in « Plus de réglages »', await evaluate<boolean>(wc, `(() => { const section = document.querySelector('.about-group')?.closest('.pref-section'); if (!section || section.parentElement !== document.querySelector('.settings-content') || !section.matches('section#about') || section.querySelector(':scope > .pref-group.about-group') === null) return false; const sections = [...document.querySelectorAll('.settings-content .pref-section')]; const after = sections.slice(sections.indexOf(section) + 1); return after.length > 0 && after.every((next) => next.closest('.more-settings-body') !== null && ${JSON.stringify(engineTitles)}.includes(next.querySelector('h3 .pref-title')?.textContent ?? '')) })()`))
-      check('the page’s own settings come first and are intact: the updates open it, the icon comes before the group, nothing of the group before it', titles[0] === 'Mises à jour' && titles[1] === 'Icône de l’application' && (await evaluate<boolean>(wc, `(() => { const sections = [...document.querySelectorAll('.settings-content .pref-section')]; const index = sections.findIndex((s) => s.querySelector('.about-group')); return index >= 2 && sections.slice(0, index).every((s) => !s.querySelector('.about-group, .about-link')) })()`)), titles.join('|'))
+      check('the page’s own settings come first and are intact: the updates open it, the icon comes before the group, nothing of the group before it', titles[0] === 'Mises à jour' && titles[1] === (FACTS.dock ? 'Icône de l’application' : 'À propos') && (await evaluate<boolean>(wc, `(() => { const sections = [...document.querySelectorAll('.settings-content .pref-section')]; const index = sections.findIndex((s) => s.querySelector('.about-group')); return index >= ${onMac(2, 1)} && sections.slice(0, index).every((s) => !s.querySelector('.about-group, .about-link')) })()`)), titles.join('|'))
       // macOS: the engine's news reach the watch in the real application, and its reading agrees with the engine (shell/rendering-watch.ts). The fall into
       // software itself is not provoked here: it would last for the rest of the run.
       if (process.platform === 'darwin') {
@@ -211,20 +211,21 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       check('each shows where it leads: consilioweb.fr, the repository, its issues, its releases, the licences file', JSON.stringify(rows.slice(2).map((r) => r.control)) === JSON.stringify(['consilioweb.fr', displayAddress(REPOSITORY_URL), displayAddress(ISSUES_URL), displayAddress(RELEASES_URL), LICENSES_DOC]), JSON.stringify(rows.slice(2).map((r) => r.control)))
       check('its note says nothing is sent to ConsilioWeb', (await evaluate<string>(wc, `document.querySelector('.about-group').parentElement.querySelector('.pref-note')?.textContent ?? ''`)) === aboutFootnote())
 
+      const updatesText = SYSTEM === 'linux' ? 'Cette version ne se met pas à jour toute seule' : 'Rechercher les mises à jour automatiquement'
       // A card like the others of the pane: same fill, same border, same radius, same column. The others are the card of the icon, just above it, and the one of
       // the automatic updates, the neighbour that is always there (the group of the ad blocker it was compared with is in Protection now).
       const look = await evaluate<{ bg: string; border: string; radius: string; icon: string; updates: string }>(
         wc,
-        `(() => { const read = (el) => { if (!el) return ''; const c = getComputedStyle(el); return [c.backgroundColor, c.borderTopColor, c.borderTopLeftRadius].join('|') }; const mine = getComputedStyle(document.querySelector('.about-group')); const updates = [...document.querySelectorAll('.pref-group')].find((g) => !g.classList.contains('about-group') && g.textContent.includes('Rechercher les mises à jour automatiquement')); return { bg: mine.backgroundColor, border: mine.borderTopColor, radius: mine.borderTopLeftRadius, icon: read(document.getElementById('icon')?.querySelector('.pref-group')), updates: read(updates) } })()`
+        `(() => { const read = (el) => { if (!el) return ''; const c = getComputedStyle(el); return [c.backgroundColor, c.borderTopColor, c.borderTopLeftRadius].join('|') }; const mine = getComputedStyle(document.querySelector('.about-group')); const updates = [...document.querySelectorAll('.pref-group')].find((g) => !g.classList.contains('about-group') && g.textContent.includes('${updatesText}')); return { bg: mine.backgroundColor, border: mine.borderTopColor, radius: mine.borderTopLeftRadius, icon: read(document.getElementById('icon')?.querySelector('.pref-group')), updates: read(updates) } })()`
       )
       // The colours are the tokens of the Settings window (they follow the appearance): the card is drawn (a fill, a border) and is drawn as the others.
       const mine = `${look.bg}|${look.border}|${look.radius}`
-      check('the card has a fill, a border and rounded corners, the same as the other groups of the pane', look.bg !== '' && look.bg !== 'rgba(0, 0, 0, 0)' && look.border !== '' && look.radius !== '0px' && look.icon === mine && look.updates === mine, JSON.stringify(look))
+      check('the card has a fill, a border and rounded corners, the same as the other groups of the pane', look.bg !== '' && look.bg !== 'rgba(0, 0, 0, 0)' && look.border !== '' && look.radius !== '0px' && look.icon === (FACTS.dock ? mine : '') && look.updates === mine, JSON.stringify(look))
       await evaluate(wc, `document.querySelector('.settings-content').scrollTop = 1e6`)
       await sleep(120)
       const card = await rectOf(wc, '.about-group')
-      const column = await evaluate<{ x: number; width: number; height: number } | null>(wc, `(() => { const other = document.getElementById('icon')?.querySelector('.pref-group'); if (!other) return null; const r = other.getBoundingClientRect(); return { x: r.x, width: r.width, height: innerHeight } })()`)
-      const neighbour = await rectOf(wc, '.pref-group', 'Rechercher les mises à jour automatiquement')
+      const column = await evaluate<{ x: number; width: number; height: number } | null>(wc, `(() => { const other = ${FACTS.dock ? `document.getElementById('icon')?.querySelector('.pref-group')` : `[...document.querySelectorAll('.pref-group')].find((g) => g.textContent.includes('${updatesText}'))`}; if (!other) return null; const r = other.getBoundingClientRect(); return { x: r.x, width: r.width, height: innerHeight } })()`)
+      const neighbour = await rectOf(wc, '.pref-group', updatesText)
       check('it is in the column of the other groups (same left edge and width), and can be scrolled fully into the window', !!card && !!column && !!neighbour && within(card.x, column.x, 0.6) && within(card.width, column.width, 0.6) && within(card.x, neighbour.x, 0.6) && within(card.width, neighbour.width, 0.6) && card.y >= 0 && card.y + card.height <= column.height, JSON.stringify({ card, column, neighbour }))
       const rowHeights = await evaluate<number[]>(wc, `[...document.querySelectorAll('.about-group > .pref-row')].map((r) => r.getBoundingClientRect().height)`)
       const minRow = await evaluate<number>(wc, `parseFloat(getComputedStyle(document.querySelector('.about-group > .pref-row')).minHeight)`)
@@ -274,7 +275,7 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       const countBefore = tabs().length
       const askedBefore = asked.length
       check('“Licences des composants” …', await clickOn(wc, '.about-link', 'Licences des composants'))
-      check('…opens the folder of the documentation, the way Aide › Documentation does', await waitFor(() => openedPaths.length === 1) && openedPaths[0]!.endsWith('/docs') && openedPaths[0] === (isBuiltApp() ? join(process.resourcesPath, 'docs') : join(app.getAppPath(), 'docs')), JSON.stringify(openedPaths))
+      check('…opens the folder of the documentation, the way Aide › Documentation does', await waitFor(() => openedPaths.length === 1) && openedPaths[0]!.endsWith(`${sep}docs`) && openedPaths[0] === (isBuiltApp() ? join(process.resourcesPath, 'docs') : join(app.getAppPath(), 'docs')), JSON.stringify(openedPaths))
       check('…and opens no tab', tabs().length === countBefore && asked.length === askedBefore)
       // The system refusing to open the folder is reported in the log, with where it happened (Aide › Documentation shows a dialog for a refusal it can read).
       failOpening = true

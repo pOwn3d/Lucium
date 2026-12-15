@@ -24,8 +24,10 @@ import { SpaceMediaPanel } from './SpaceMediaPanel'
 import { measureBackgroundFile } from './background-probe'
 import { SpaceMark } from './SpaceMark'
 import { Sheet } from './templates'
+import { Select } from './ui/Select'
 import './space-customize.css'
 import { useTransient } from './transient'
+import { SizedIcon } from './ui/SizedIcon'
 
 const NEW_PROFILE = '__new__'
 /** How long the sheet says that the changes were undone. */
@@ -192,16 +194,12 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
       hue={themeHue(space.theme)}
       onCancel={finish}
       cancelLabel={null}
-      primary={{ label: t('templates.termine') }}
+      primary={{ label: t('templates.termine'), title: t('space-customize.termine-echap') }}
       onSubmit={finish}
       footStart={
         <span className="sc-foot">
           <span className="sc-hint" role="status" aria-live="polite">
-            {said || (
-              <>
-                <kbd className="tk-kbd">{t('space-create.touche-echap')}</kbd> {t('space-create.hint-fermer')}
-              </>
-            )}
+            {said}
           </span>
           {changed && (
             <button type="button" className="tk-btn quiet" onClick={revert}>
@@ -226,9 +224,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
         >
           <SpaceMark space={space} className="header" />
           <span className="sc-badge" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="11" height="11" focusable="false">
-              <path d="M10.5 2.5a1.4 1.4 0 0 1 2 2L5 12l-2.5.5L3 10z" />
-            </svg>
+            <SizedIcon name="rename" size={11} />
           </span>
         </button>
         <input
@@ -371,19 +367,12 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
         </Details>
 
         <Details title={t('space-create.profil')} status={`${profileLabel(state.settings, space.profileId)} · ${tp('space-customize.onglets', tabCount)}`} open={open.profile} onToggle={toggle('profile')}>
-          <select
-            className="tk-field"
-            aria-label={t('space-create.profil')}
+          <Select
+            label={t('space-create.profil')}
             value={profileValue}
-            onChange={(event) => chooseProfile(event.target.value)}
-          >
-            {profiles.map((id) => (
-              <option key={id} value={id}>
-                {profileLabel(state.settings, id)}
-              </option>
-            ))}
-            <option value={NEW_PROFILE}>{t('ctx.nouveau-profil')}</option>
-          </select>
+            onChange={chooseProfile}
+            options={[...profiles.map((id) => ({ value: id, label: profileLabel(state.settings, id) })), { value: NEW_PROFILE, label: t('ctx.nouveau-profil') }]}
+          />
           {profileValue === NEW_PROFILE && (
             <>
               <div className="sc-inline">
@@ -473,9 +462,7 @@ function Details({ title, status, open, onToggle, children }: { title: string; s
   return (
     <details className="sc-sec" open={open} onToggle={onToggle}>
       <summary>
-        <svg className="sc-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
-          <path d="m6 3.5 4.5 4.5L6 12.500" />
-        </svg>
+        <SizedIcon name="chevron-right" size={14} className="sc-chev" />
         {title}
         <span className="sc-status">{status}</span>
       </summary>

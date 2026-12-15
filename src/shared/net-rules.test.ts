@@ -17,6 +17,7 @@ import {
   REGEX_URL_MAX,
   REGEX_URL_MIN,
   redirectTarget,
+  redirectedAnswer,
   ruleCovers,
   RuleIndex,
   type NetRequest,
@@ -77,8 +78,102 @@ describe('reading a rule', () => {
     for (const raw of refused) expect(readNetRule(raw), JSON.stringify(raw)).toBe('malformed')
   })
 
-  it('leaves out, and says so, a rule with a condition on the headers of the answer: it is not applied here', () => {
-    expect(readNetRule({ id: 1, action: { type: 'block' }, condition: { responseHeaders: [{ header: 'content-type' }] } })).toBe('unsupported')
+  it('reads a condition on the headers of the answer, and leaves out, and says so, the one that cannot be judged: upgradeScheme, allowAllRequests, too many conditions, another shape', () => {
+    const read = readNetRule({ id: 1, action: { type: 'block' }, condition: { responseHeaders: [{ header: 'Content-Type', values: ['text/*'] }], excludedResponseHeaders: [{ header: 'x-ok' }] } }) as NetRule
+    expect(read.answer?.include?.[0]?.header).toBe('content-type')
+    expect(read.answer?.exclude?.[0]?.header).toBe('x-ok')
+    expect(readNetRule({ id: 1, action: { type: 'upgradeScheme' }, condition: { responseHeaders: [{ header: 'x' }] } })).toBe('unsupported')
+    expect(readNetRule({ id: 1, action: { type: 'allowAllRequests' }, condition: { resourceTypes: ['main_frame'], responseHeaders: [{ header: 'x' }] } })).toBe('unsupported')
+    expect(readNetRule({ id: 1, action: { type: 'block' }, condition: { responseHeaders: Array.from({ length: 33 }, () => ({ header: 'x' })) } })).toBe('unsupported')
+    expect(readNetRule({ id: 1, action: { type: 'block' }, condition: { responseHeaders: [{ header: 'x', values: ['a'.repeat(300)] }] } })).toBe('unsupported')
+    expect(readNetRule({ id: 1, action: { type: 'block' }, condition: { responseHeaders: 'content-type' } })).toBe('unsupported')
+    expect(readNetRule({ id: 1, action: { type: 'block' }, condition: { responseHeaders: [{ header: 'bad header' }] } })).toBe('unsupported')
+  })
+})
+
+describe('a condition on the headers of the answer', () => {
+  const answered = (condition: Record<string, unknown>, headers: Record<string, string | string[]>, more: Record<string, unknown> = {}) => {
+    const covering = rule({ condition, ...more })
+    return ruleCovers(covering, ask('https://a.example/x', { answer: headers }))
+  }
+
+  it('covers no request before its answer is known, however well the rest of the rule fits', () => {
+    const waiting = rule({ condition: { urlFilter: '/x', responseHeaders: [{ header: 'content-type' }] } })
+    expect(ruleCovers(waiting, ask('https://a.example/x'))).toBe(false)
+    expect(ruleCovers(waiting, ask('https://a.example/x', { answer: { 'Content-Type': ['text/html'] } }))).toBe(true)
+    // The rest of the rule still counts once the answer is there.
+    expect(ruleCovers(waiting, ask('https://a.example/y', { answer: { 'Content-Type': ['text/html'] } }))).toBe(false)
+  })
+
+  it('is met by a header of that name whatever its case, with no value asked for', () => {
+    expect(answered({ responseHeaders: [{ header: 'X-Frame-Options' }] }, { 'x-frame-options': ['DENY'] })).toBe(true)
+    expect(answered({ responseHeaders: [{ header: 'x-frame-options' }] }, { 'content-type': ['text/html'] })).toBe(false)
+  })
+
+  it('compares the value as a pattern, ignoring case: `*` any run, `?` zero or one character, `\\*` itself', () => {
+    const value = (pattern: string, header: string) => answered({ responseHeaders: [{ header: 'x', values: [pattern] }] }, { X: [header] })
+    expect(value('text/*', 'Text/HTML; charset=utf-8')).toBe(true)
+    expect(value('text/*', 'application/json')).toBe(false)
+    expect(value('*html*', 'text/html;x')).toBe(true)
+    // `?` is a wildcard for zero or one character, not a mark that makes the letter before it optional: the `u` of the pattern is still asked for.
+    expect(value('colou?r', 'color')).toBe(false)
+    expect(value('colou?r', 'colour')).toBe(true)
+    expect(value('colou?r', 'colouur')).toBe(true)
+    expect(value('colou?r', 'colouuur')).toBe(false)
+    expect(value('a*b*c', 'a--b--c')).toBe(true)
+    expect(value('a*b*c', 'a--c--b')).toBe(false)
+    expect(value('exact', 'exact')).toBe(true)
+    expect(value('exact', 'exactly')).toBe(false)
+    expect(value('a\\*b', 'a*b')).toBe(true)
+    expect(value('a\\*b', 'axb')).toBe(false)
+    expect(value('*', '')).toBe(true)
+  })
+
+  it('is not met when the value fits `excludedValues`, and any line of a header that comes several times may meet it', () => {
+    const cookie = { responseHeaders: [{ header: 'set-cookie', values: ['*'], excludedValues: ['*secure*'] }] }
+    expect(answered(cookie, { 'Set-Cookie': ['a=1; Secure'] })).toBe(false)
+    expect(answered(cookie, { 'Set-Cookie': ['a=1; Secure', 'b=2'] })).toBe(true)
+    expect(answered({ responseHeaders: [{ header: 'set-cookie', excludedValues: ['*secure*'] }] }, {})).toBe(false)
+  })
+
+  it('is met when any condition of `responseHeaders` holds, and never when one of `excludedResponseHeaders` does', () => {
+    const either = { responseHeaders: [{ header: 'a' }, { header: 'b' }] }
+    expect(answered(either, { B: ['1'] })).toBe(true)
+    expect(answered(either, { C: ['1'] })).toBe(false)
+    const barred = { responseHeaders: [{ header: 'a' }], excludedResponseHeaders: [{ header: 'b', values: ['no'] }] }
+    expect(answered(barred, { A: ['1'], B: ['yes'] })).toBe(true)
+    expect(answered(barred, { A: ['1'], B: ['No'] })).toBe(false)
+    // With only an exclusion, every answer that is not excluded meets it.
+    expect(answered({ excludedResponseHeaders: [{ header: 'b' }] }, { A: ['1'] })).toBe(true)
+    expect(answered({ excludedResponseHeaders: [{ header: 'b' }] }, { B: ['1'] })).toBe(false)
+  })
+
+  it('judges a value in bounded time whatever the wildcards, and a value too long, or a rule out of steps, is no match', () => {
+    const slow = { responseHeaders: [{ header: 'x', values: ['*a*a*a*a*a*a*a*a*a*a*b'] }] }
+    const started = Date.now()
+    expect(answered(slow, { X: ['a'.repeat(3000)] })).toBe(false)
+    expect(Date.now() - started).toBeLessThan(2000)
+    expect(answered({ responseHeaders: [{ header: 'x', values: ['*'] }] }, { X: ['a'.repeat(5000)] })).toBe(false)
+    // The same text, within the bound, is judged the same way.
+    expect(answered({ responseHeaders: [{ header: 'x', values: ['*'] }] }, { X: ['a'.repeat(4000)] })).toBe(true)
+    // 31 patterns that cost a long text a lot each, then one that would match: the rule runs out of steps before it, and so covers nothing.
+    const many = { responseHeaders: [{ header: 'x', values: [...Array.from({ length: 31 }, () => `${'?'.repeat(200)}z`), '*'] }] }
+    expect(answered(many, { X: ['a'.repeat(4000)] })).toBe(false)
+    expect(answered(many, { X: ['a'.repeat(100)] })).toBe(true)
+    // Out of steps on the side that excludes: the exclusion could not be judged, so the rule does not cover the answer either (it never covers one it did not finish judging).
+    const exclusion = { excludedResponseHeaders: [{ header: 'x', values: [...Array.from({ length: 31 }, () => `${'?'.repeat(200)}z`), 'nothing like it'] }] }
+    expect(answered(exclusion, { X: ['a'.repeat(4000)] })).toBe(false)
+    expect(answered(exclusion, { X: ['a'.repeat(100)] })).toBe(true)
+  })
+
+  it('tells the session it needs the headers of the answer, whatever the rule does with them', () => {
+    expect(new RuleIndex([rule({ condition: { responseHeaders: [{ header: 'x' }] } })]).responseHeaders).toBe(true)
+    expect(new RuleIndex([rule({ condition: { urlFilter: '/x' } })]).responseHeaders).toBe(false)
+  })
+
+  it('a redirect once the answer is there is a 302 to the target, in place of the server\'s own Location', () => {
+    const made = redirectedAnswer({ 'content-type': ['text/html'], location: ['https://old.example/'] }, 'https://new.example/')
+    expect(made).toEqual({ headers: { 'content-type': ['text/html'], Location: ['https://new.example/'] }, statusLine: 'HTTP/1.1 302 Found' })
   })
 })
 

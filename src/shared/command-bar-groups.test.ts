@@ -110,8 +110,8 @@ describe('grouping', () => {
   it('titles the genres, and says "recent" and "frequent" while nothing is typed', () => {
     expect(groupTitle('tabs', '')).toBe('Onglets récents')
     expect(groupTitle('tabs', 'doc')).toBe('Onglets ouverts')
-    expect(groupTitle('commands', '')).toBe('Commandes fréquentes')
-    expect(groupTitle('commands', 'doc')).toBe('Commandes')
+    expect(groupTitle('commands', '')).toBe('Actions fréquentes')
+    expect(groupTitle('commands', 'doc')).toBe('Actions')
     expect(groupTitle('web', 'doc')).toBe('Rechercher sur le web')
     expect(groupTitle('bookmarks', 'x')).toBe('Signets')
   })

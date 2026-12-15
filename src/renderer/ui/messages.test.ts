@@ -1,0 +1,188 @@
+// @vitest-environment happy-dom
+// The messages (§ 4.9), mounted: the roles, the time that stops under the pointer, the action and the cross, and where the stack sits.
+
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import ui from './ui.css?raw'
+import { Messages } from './Messages'
+import type { Message } from '@shared/message-queue'
+
+vi.mock('../api', () => ({ api: () => ({ tooltip: () => undefined }) }))
+
+let host: HTMLElement
+let root: Root
+const dismiss = vi.fn<(id: number) => void>()
+const action = vi.fn<(id: number, second?: boolean) => void>()
+const held = vi.fn<(id: number, held: boolean) => void>()
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  dismiss.mockReset()
+  action.mockReset()
+  held.mockReset()
+  host = document.body.appendChild(document.createElement('div'))
+  root = createRoot(host)
+})
+afterEach(() => {
+  act(() => root.unmount())
+  host.remove()
+  vi.useRealTimers()
+})
+
+const show = (messages: Message[]): void => act(() => root.render(createElement(Messages, { messages, onDismiss: dismiss, onAction: action, closeLabel: 'Fermer' })))
+/** The notice of the window: its clock is the shell's, the rows only say when they are held (renderer/messages.tsx). */
+const showKept = (messages: Message[]): void => act(() => root.render(createElement(Messages, { messages, onDismiss: dismiss, onAction: action, onHold: held, closeLabel: 'Fermer' })))
+const wait = (ms: number): void => act(() => void vi.advanceTimersByTime(ms))
+const rows = (): HTMLElement[] => [...host.querySelectorAll<HTMLElement>('.lu-message')]
+
+describe('the messages', () => {
+  it('say their text, announce a failure at once and the others politely', () => {
+    show([{ id: 1, text: 'Onglet archivé' }, { id: 2, text: 'Échec de la copie', failure: true }])
+    expect(rows().map((one) => one.getAttribute('role'))).toEqual(['status', 'alert'])
+    expect(rows()[0]!.textContent).toContain('Onglet archivé')
+  })
+
+  it('leave after five seconds, eight with an action', () => {
+    show([{ id: 1, text: 'Copié' }, { id: 2, text: 'Onglet archivé', action: 'Annuler' }])
+    wait(4999)
+    expect(dismiss).not.toHaveBeenCalled()
+    wait(1)
+    expect(dismiss.mock.calls).toEqual([[1]])
+    wait(3000)
+    expect(dismiss.mock.calls).toEqual([[1], [2]])
+  })
+
+  it('wait while the pointer is on them, and go on with the time they had left', () => {
+    show([{ id: 1, text: 'Copié' }])
+    wait(3000)
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+    wait(0)
+    // The pointer left: two seconds are left, not five.
+    wait(1999)
+    expect(dismiss).not.toHaveBeenCalled()
+    wait(1)
+    expect(dismiss).toHaveBeenCalledWith(1)
+  })
+
+  // The time must really stop (§ 4.9): a pointer that only passes through changes nothing, so these let the clock run while it is held. Without the hold
+  // on the row (`{...hold}` of Messages.tsx) the message would be gone after five seconds, under the pointer or the focus.
+  it('stay as long as the pointer is on them, whatever time passes, then leave after the time they had left', () => {
+    show([{ id: 1, text: 'Copié' }])
+    wait(3000)
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    wait(60_000)
+    expect(dismiss).not.toHaveBeenCalled()
+    expect(rows()).toHaveLength(1)
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+    wait(1999)
+    expect(dismiss).not.toHaveBeenCalled()
+    wait(1)
+    expect(dismiss.mock.calls).toEqual([[1]])
+  })
+
+  it('stay as long as the focus is on them, whatever time passes, then leave after the time they had left', () => {
+    show([{ id: 2, text: 'Copié' }])
+    wait(4000)
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
+    wait(60_000)
+    expect(dismiss).not.toHaveBeenCalled()
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })))
+    wait(999)
+    expect(dismiss).not.toHaveBeenCalled()
+    wait(1)
+    expect(dismiss.mock.calls).toEqual([[2]])
+  })
+
+  it('wait for the pointer and the focus both to be gone', () => {
+    show([{ id: 3, text: 'Copié' }])
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+    wait(60_000)
+    expect(dismiss).not.toHaveBeenCalled()
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })))
+    wait(5000)
+    expect(dismiss.mock.calls).toEqual([[3]])
+  })
+
+  it('answer the button, and the cross by the name it was given', () => {
+    show([{ id: 7, text: 'Onglet archivé', action: 'Annuler' }])
+    act(() => rows()[0]!.querySelector<HTMLButtonElement>('.lu-message-action')!.click())
+    expect(action).toHaveBeenCalledWith(7)
+    const cross = rows()[0]!.querySelector<HTMLButtonElement>('.lu-message-close')!
+    expect(cross.getAttribute('aria-label')).toBe('Fermer')
+    act(() => cross.click())
+    expect(dismiss).toHaveBeenCalledWith(7)
+  })
+
+  it('close on Escape', () => {
+    show([{ id: 3, text: 'Copié' }])
+    act(() => void rows()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(dismiss).toHaveBeenCalledWith(3)
+  })
+})
+
+describe('the notice of the window, whose clock is the shell\'s', () => {
+  it('runs no clock of its own: it stays as long as the shell keeps it', () => {
+    showKept([{ id: 1, text: 'Onglet archivé', action: 'Annuler' }])
+    wait(60_000)
+    expect(dismiss).not.toHaveBeenCalled()
+    expect(rows()).toHaveLength(1)
+  })
+
+  it('tells the shell when the pointer, then the focus, hold it and let it go, the two apart', () => {
+    showKept([{ id: 7, text: 'Copié' }])
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    expect(held).toHaveBeenLastCalledWith(7, true)
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
+    act(() => void rows()[0]!.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+    expect(held).toHaveBeenCalledTimes(1)
+    act(() => void rows()[0]!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })))
+    expect(held).toHaveBeenLastCalledWith(7, false)
+  })
+
+  it('draws both buttons, and answers the second one with `second`', () => {
+    showKept([{ id: 7, text: 'Lu plus tard', action: 'Annuler', second: 'Ouvrir la liste' }])
+    const buttons = [...rows()[0]!.querySelectorAll<HTMLButtonElement>('.lu-message-action')]
+    expect(buttons.map((one) => one.textContent)).toEqual(['Annuler', 'Ouvrir la liste'])
+    act(() => buttons[1]!.click())
+    expect(action).toHaveBeenCalledWith(7, true)
+  })
+
+  it('draws the second action as the cross when the notice says so: one button, the cross named by its words, answering with the second action', () => {
+    showKept([{ id: 8, text: 'Rendu sans carte graphique', action: 'Relancer', second: 'Ne plus me le dire', secondAsCross: true }])
+    expect([...rows()[0]!.querySelectorAll('.lu-message-action')].map((one) => one.textContent)).toEqual(['Relancer'])
+    const cross = rows()[0]!.querySelector<HTMLButtonElement>('.lu-message-close')!
+    expect(cross.getAttribute('aria-label')).toBe('Ne plus me le dire')
+    act(() => cross.click())
+    expect(action).toHaveBeenCalledWith(8, true)
+    expect(dismiss).not.toHaveBeenCalled()
+  })
+
+  it('says how far a job is by a line under the words, and names the row by the whole sentence when the line was cut', () => {
+    showKept([{ id: 9, text: 'Actualisation des onglets…', full: 'Actualisation des onglets en cours dans tous les espaces de cette fenêtre', progress: { done: 1, total: 4 } }])
+    expect(rows()[0]!.querySelector<HTMLElement>('.lu-message-progress')!.style.getPropertyValue('--lu-progress')).toBe('0.25')
+    expect(rows()[0]!.getAttribute('aria-label')).toBe('Actualisation des onglets en cours dans tous les espaces de cette fenêtre')
+  })
+})
+
+describe('the place of the stack', () => {
+  const rule = (selector: string): string => new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(ui.replace(/\/\*[\s\S]*?\*\//g, ''))![1]!
+
+  it('is the bottom left of the page area, 12 px from the edge, never over the sidebar', () => {
+    const body = rule('.lu-messages')
+    expect(body).toMatch(/left:\s*calc\(var\(--page-l, 0px\) \+ 12px\)/)
+    expect(body).toMatch(/bottom:\s*12px/)
+  })
+
+  it('is a 40 px line on the inverted ground, which never wraps', () => {
+    const body = rule('.lu-message')
+    expect(body).toMatch(/height:\s*40px/)
+    expect(body).toMatch(/background:\s*var\(--inverse\)/)
+    expect(body).toMatch(/color:\s*var\(--texte-inverse\)/)
+    expect(rule('.lu-message-text')).toMatch(/white-space:\s*nowrap/)
+  })
+})

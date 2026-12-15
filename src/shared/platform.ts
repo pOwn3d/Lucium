@@ -149,7 +149,7 @@ export const PLATFORM_FACTS: Readonly<Record<PlatformId, PlatformFacts>> = {
 
 /**
  * Whether an update of Lucium is made by hand in this run: macOS and Windows have an update installer that runs after the user's click (Squirrel.Mac, the NSIS
- * installer of the signed feed: main/shell/windows-update.ts). Linux has one only for a copy installed as an AppImage (it replaces itself) or as a .deb (it is told
+ * installer of the signed feed: main/shell/windows-update.ts). Linux has one only for a copy installed as an AppImage (it replaces itself) or as a .deb or a .rpm (it is told
  * the command: shared/linux-install.ts, `packaging`); a copy that is neither (a run from the sources, an unpacked build) has nothing to read or to install over,
  * so the menu says where to download the latest version and the Settings show no switch for a check that cannot act. `platform` is a `process.platform` value (any
  * Unix other than macOS counts as Linux, as in `platformOf`); anything that is not a string (a stand-in snapshot with no platform) is not a system and gets the
@@ -175,6 +175,11 @@ export function autoUpdateKey(platform: unknown): 'autoUpdate' | 'windowsAutoUpd
 export const autoUpdateOn = (settings: Pick<Settings, 'autoUpdate' | 'windowsAutoUpdate'>, platform: unknown): boolean => settings[autoUpdateKey(platform)] === true
 
 // ---- words ----
+
+/** "Move to Trash" under another name: Windows calls it the Recycle Bin, Linux keeps the freedesktop word. */
+export function trashLabel(platform: PlatformId = 'darwin'): string {
+  return platform === 'win32' ? t('ctx.mettre-a-la-corbeille-windows') : t('ctx.mettre-a-la-corbeille')
+}
 
 /** "Show in the Finder" under another name: what shows a file in its folder is not called the same on each system. */
 export function revealLabel(platform: PlatformId = 'darwin'): string {
@@ -222,9 +227,14 @@ export function isClosedToOthers(mode: number, platform: PlatformId = 'darwin'):
 
 // ---- paths and command lines ----
 
-/** The entries of an environment variable holding a list of paths (`LUCIUM_EXTENSIONS`): Windows paths contain a colon, so they are separated by a semicolon. */
+/**
+ * The entries of an environment variable holding a list of paths (`LUCIUM_EXTENSIONS`): Windows paths contain a colon, so they are separated by a semicolon.
+ * On Windows a colon right before another drive letter separates too: the scripts of package.json join their lists with `:`, and the bash of Git hands them
+ * over as `D:\a:D:\b`. No Windows path holds `:X:\` or `:X:/`.
+ */
 export function splitPathList(value: string, platform: PlatformId = 'darwin'): string[] {
-  return value.split(PLATFORM_FACTS[platform].pathDelimiter).filter(Boolean)
+  const separator = platform === 'win32' ? /;|:(?=[A-Za-z]:[\\/])/ : PLATFORM_FACTS[platform].pathDelimiter
+  return value.split(separator).filter(Boolean)
 }
 
 /** Whether a path from a file (the manifest of a native messaging host) is absolute on this system. */
@@ -379,14 +389,6 @@ export function commandPress(key: string, platform: PlatformId): string {
 /** The `aria-keyshortcuts` of a press of the main modifier and one key: « Meta+Z » on macOS, « Control+Z » elsewhere. */
 export function ariaKeyShortcut(key: string, platform: PlatformId): string {
   return `${platform === 'darwin' ? 'Meta' : 'Control'}+${key}`
-}
-
-/**
- * The key caps a drawing shows for the modifiers: the symbols of macOS, the words of the other systems (where the Command key does not exist and Ctrl takes
- * its place). `mac` says which of the two, for a drawing that places its caps by hand (a word is wider than a symbol).
- */
-export function modifierCaps(platform: PlatformId | null): { ctrl: string; alt: string; cmd: string; tab: string; mac: boolean } {
-  return platform === 'darwin' ? { ctrl: '⌃', alt: '⌥', cmd: '⌘', tab: '⇥', mac: true } : { ctrl: 'Ctrl', alt: 'Alt', cmd: 'Ctrl', tab: 'Tab', mac: false }
 }
 
 /** Whether an accelerator holds Ctrl and Alt together: where that is AltGr, it fires while a character is being typed. */

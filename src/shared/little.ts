@@ -1,5 +1,7 @@
 import { t } from './i18n'
 import type { Rect } from './peek'
+import { themeVars, type ResolvedAppearance, type SpaceTheme } from './theme'
+import { spaceColorVars } from './theme-roles'
 
 // Mini windows are meant to be short-lived: left without activity past a delay they are closed and archived, unless the pin "Garder ouvert" is on.
 
@@ -45,4 +47,12 @@ export function littleStripText(strip: LittleStrip): string {
 /** "12 h", "1 j", "7 j": the delay as the banner writes it (whole days from 24 h on, when it is a whole number of them). */
 export function littleDelayParts(hours: number): { unit: 'hours' | 'days'; n: number } {
   return hours >= 24 && hours % 24 === 0 ? { unit: 'days', n: hours / 24 } : { unit: 'hours', n: hours }
+}
+
+/**
+ * The custom properties of a mini window drawn over a space: the inks measured on its colour (themeVars), and `--espace`, the flat colour the
+ * window paints under its header (SPEC § 18.3), the same one the main window gets (App.tsx).
+ */
+export function littleWindowVars(theme: SpaceTheme, appearance: ResolvedAppearance): Record<string, string> {
+  return { ...themeVars(theme, appearance), ...spaceColorVars(theme, appearance) }
 }

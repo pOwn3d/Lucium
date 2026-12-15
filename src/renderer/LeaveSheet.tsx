@@ -3,24 +3,19 @@
 // Escape and a click outside stay too; ⌘↩ leaves. The page waits behind the sheet, and nothing else is frozen. The answer goes to the main process, which
 // starts the navigation again on "Quitter" (main/engine/unload-guard.ts).
 
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import type { LeaveRequest } from '@shared/leave-sheet'
 import { api } from './api'
 import { usePlatform } from './use-platform'
 import { commandHeld } from '@shared/keybindings'
 import { commandPress } from '@shared/platform'
 import { t } from '@shared/i18n'
-import './leave-sheet.css'
+import { Dialog } from './ui/surfaces'
 
 export function LeaveSheet({ request }: { request: LeaveRequest }) {
   const act = api()
   const platform = usePlatform()
-  const stay = useRef<HTMLButtonElement>(null)
   const answer = (leave: boolean) => act.answerLeave(request.id, leave)
-
-  useEffect(() => {
-    stay.current?.focus()
-  }, [])
 
   // Escape stays and ⌘↩ (Ctrl+Enter away from macOS) leaves, wherever the focus is while the sheet is open.
   useEffect(() => {
@@ -35,28 +30,31 @@ export function LeaveSheet({ request }: { request: LeaveRequest }) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [act, request.id, platform])
 
+  // "Rester" is the confirm side (the default, focused, on the right); "Quitter" is the other button. Escape and a click outside stay (the listener above).
   return (
-    <div className="leave-scrim" onMouseDown={(e) => e.target === e.currentTarget && answer(false)}>
-      <div className="leave" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-text">
-        <div className="leave-site">
-          <span className="leave-fav" aria-hidden="true">
-            {request.site.charAt(0).toUpperCase()}
-          </span>
-          <span className="leave-host">{request.site}</span>
-        </div>
-        <h2 id="leave-title">{t('engine.quitter-ce-site')}</h2>
-        <p id="leave-text">{t('leave.ce-site-demande-une-confirmation-les-modifications')}</p>
-        <div className="leave-actions">
-          <button ref={stay} type="button" className="button primary" onClick={() => answer(false)}>
+    <div onMouseDown={(e) => (e.target as HTMLElement).classList.contains('lu-scrim') && answer(false)}>
+      <Dialog
+        name="leave"
+        gravity="attention"
+        from={request.site}
+        title={t('engine.quitter-ce-site')}
+        cancelLabel={
+          <>
+            {t('engine.quitter')}
+            <kbd>{commandPress('↩', platform)}</kbd>
+          </>
+        }
+        confirmLabel={
+          <>
             {t('engine.rester')}
             <kbd>↩</kbd>
-          </button>
-          <button type="button" className="button" onClick={() => answer(true)}>
-            {t('app.quitter')}
-            <kbd>{commandPress('↩', platform)}</kbd>
-          </button>
-        </div>
-      </div>
+          </>
+        }
+        onCancel={() => answer(true)}
+        onConfirm={() => answer(false)}
+      >
+        <p>{t('leave.ce-site-demande-une-confirmation-les-modifications')}</p>
+      </Dialog>
     </div>
   )
 }

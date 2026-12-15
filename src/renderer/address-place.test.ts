@@ -23,7 +23,7 @@ const FORGED = 'accounts.example.com'
 const LONG = 'https://accounts.example.com.session-check.evil.example/login'
 
 const tabOn = (url: string, title = 'Page'): TabItem => ({ id: 't', spaceId: 's', url, title, pinned: false, createdAt: 1, lastActiveAt: 2 })
-const bar = (tab: TabItem, fullUrl = false): string => renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl, draggable: false, canSplit: false }))
+const bar = (tab: TabItem, fullUrl = false, zoomMark?: string): string => renderToStaticMarkup(createElement(Toolbar, { space: { profileId: 'default' } as never, current: tab, runtime, sidebarVisible: true, fullUrl, draggable: false, ...(zoomMark ? { zoomMark } : {}) }))
 /** The button of the address in the toolbar: its name and what it draws. */
 const addressOf = (markup: string): string => /<button class="tb-url"[\s\S]*?<\/button>/.exec(markup)?.[0] ?? ''
 
@@ -80,6 +80,18 @@ describe('the place of the address', () => {
     expect(source).toContain('const host = state ? webHost || addressLabel(state.url) : \'\'')
     expect(source).toContain('<HostText host={webHost} className="la-host" />')
     expect(source).not.toMatch(/hostOf\(state\.url\) \|\| state\.title/)
+  })
+
+  it('starts the field with the mark of the connection (the padlock of https, the warning of a page that is not secure), and ends it with the zoom and the copy button', () => {
+    const https = bar(tabOn('https://exemple.fr/'), false, '125 %')
+    expect(https).toContain('<span class="tb-conn lock" aria-hidden="true">')
+    expect(https.indexOf('class="tb-conn lock"')).toBeLessThan(https.indexOf('class="tb-url"'))
+    // The zoom is in the field, before the copy button, and no more in the group of the buttons after the field.
+    expect(https.indexOf('class="tb-zoom"')).toBeGreaterThan(https.indexOf('class="tb-url"'))
+    expect(https.indexOf('class="tb-zoom"')).toBeLessThan(https.indexOf('class="tb-link"'))
+    expect(https.indexOf('class="tb-link"')).toBeLessThan(https.indexOf('class="tb-right"'))
+    expect(bar(tabOn('http://nas.local/'))).toContain('<span class="tb-conn warning" aria-hidden="true">')
+    for (const url of ['about:blank', 'file:///Users/moi/page.html', 'http://localhost:3000/']) expect(bar(tabOn(url)), url).not.toContain('tb-conn')
   })
 
   it('says « Non sécurisé » in words in the toolbar for a page that came over http, and for no other', () => {

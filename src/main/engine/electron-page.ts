@@ -8,10 +8,10 @@ import { pageLanguageOf } from '@shared/page-language'
 import { translateEntryLabel } from '@shared/translate-quick'
 import { urlWithHighlight } from '@shared/copy-url'
 import { getLanguage } from '@shared/i18n'
-import { BrowserWindow, Menu, MenuItem, shell, WebContentsView, type HandlerDetails, type MenuItemConstructorOptions, type WebContents, type WindowOpenHandlerResponse } from 'electron'
+import { app, BrowserWindow, Menu, MenuItem, shell, WebContentsView, type HandlerDetails, type MenuItemConstructorOptions, type WebContents, type WindowOpenHandlerResponse } from 'electron'
 import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { PAGE_RADIUS } from '@shared/split'
-import { extensionMenuItems } from './ece-router'
+import { extensionMenuGroups } from './ece-router'
 import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages'
 import { GESTURE_WINDOW_MS, OPEN_GESTURE_WINDOW_MS, APP_SCHEME_MAX, appLinkOf, clickedFrameOpens, externalLinkOf, frameLinkClick, linkAsker, originOfFrame, isPageOpenUrl, isSavableImageUrl, schemeOf, type FocusedFrame, type LinkAsker } from '@shared/external-links'
 import { PageErrors } from './error-pages'
@@ -25,6 +25,8 @@ import type { DocumentPipWindows } from './document-pip-windows'
 import { UnsavedRequests } from './download-staging'
 import { ReaderMode } from './reader-mode'
 import { NO_MENU_OPTIONS } from './types'
+import { assemblePageMenu, editShortcut, extensionBlock, SPELLING_SUGGESTIONS_MAX, toDrawnEntries, type MenuSource } from '@shared/page-menu'
+import { platformOf } from '@shared/platform'
 import { TRANSLATE_WORLD, sampleScript } from '@shared/translate-page-script'
 import { MarkdownPicker } from './markdown-picker'
 import { MainNavigation, mayAskLogin, mayTakeListenerLogin } from './http-login'
@@ -50,6 +52,13 @@ const DOCUMENT_PIP_REFUSALS: Readonly<Record<DocumentPipRefusal, string>> = {
 
 /** `net::ERR_HTTP_RESPONSE_CODE_FAILURE`: Chromium's code for an error status (403, 404...) that came with no body. */
 const HTTP_RESPONSE_CODE_FAILURE = -379
+
+/** The icon the extensions library put on an entry of the page's menu (16 px), as an address the drawn menu can show; nothing for an entry without one. */
+export function extensionIcon(item: Pick<MenuItemConstructorOptions, 'icon'>): { iconUrl?: string } {
+  const icon = item.icon
+  if (!icon || typeof icon === 'string' || icon.isEmpty()) return {}
+  return { iconUrl: icon.toDataURL() }
+}
 
 export class ElectronPage extends ElectronPageLifecycle implements Page {
   constructor(
@@ -209,6 +218,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // HTML full screen: Electron makes the window full screen but does not move the page's view, so the shell is told (`PageEvents.fullscreen`).
     wc.on('enter-html-full-screen', () => events.fullscreen?.(true))
     wc.on('leave-html-full-screen', () => events.fullscreen?.(false))
+    // The link under the pointer ('' when it leaves it): the shell shows its address in a bubble at the foot of the page (SPEC § 6.2).
+    wc.on('update-target-url', (_e, url) => events.hoverLink?.(url))
     wc.on('media-paused', () => events.mediaChanged?.())
     // A real click, not the `focus` event: Chromium also focuses a freshly attached view without any user action. `input-event` only hears the frames the
     // page's own process draws: a click in a frame of another site says nothing here (the commands then ask `hasFocus`, see shared/split.ts `commandPane`).
@@ -280,7 +291,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         const handler = this.getToggleBlockHandler(this.id)
         if (handler) handler(url)
       },
-      openMini: (url) => this.getMiniOpener()?.(url, this.id),
+      openMini: (url) => {
+        if (!events.keptPrivate?.(url)) this.getMiniOpener()?.(url, this.id)
+      },
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       developerSite: (url) => events.developerSite?.(url) === true,
@@ -812,7 +825,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     }
     if (params.isEditable) {
       if (params.misspelledWord) {
-        for (const suggestion of params.dictionarySuggestions.slice(0, 5)) {
+        for (const suggestion of params.dictionarySuggestions.slice(0, SPELLING_SUGGESTIONS_MAX)) {
           items.push({ label: suggestion, click: () => wc.replaceMisspelling(suggestion) })
         }
         separator()
@@ -829,6 +842,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     } else if (params.selectionText.trim()) {
       const text = params.selectionText.trim()
       const preview = text.length > SELECTION_PREVIEW_CHARS ? `${text.slice(0, SELECTION_PREVIEW_CHARS)}…` : text
+      // The dictionary of macOS (SPEC § 18.8): one of the twelve, at the head of the Copy group.
+      if (process.platform === 'darwin') items.push({ label: t('menu.chercher-dans-le-dictionnaire', { preview }), click: () => wc.showDefinitionForSelection() })
       items.push({ role: 'copy', label: t('menu.copier') })
       if (events.copyAsMarkdown) items.push({ label: t('engine.copier-en-markdown'), click: () => events.copyAsMarkdown?.() })
       // The main frame of a web page only: a text fragment is looked for in the document of the address, never in a frame of it.
@@ -852,11 +867,10 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       }
       separator()
     } else if (!params.linkURL && params.mediaType !== 'image') {
-      items.push(
-        { label: t('toolbar.precedent'), enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
-        { label: t('toolbar.suivant'), enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
-        { label: t('sidebar.recharger'), click: () => wc.reload() }
-      )
+      // Hidden, not greyed, when there is no page to go to (MENUS.md § 2.1).
+      if (wc.navigationHistory.canGoBack()) items.push({ label: t('toolbar.precedent'), click: () => wc.navigationHistory.goBack() })
+      if (wc.navigationHistory.canGoForward()) items.push({ label: t('toolbar.suivant'), click: () => wc.navigationHistory.goForward() })
+      items.push({ label: t('sidebar.recharger'), click: () => wc.reload() })
       // Only on the page itself (not on a link or an image), where the extension this comes from puts its right-click entry.
       if (events.clearSiteData) items.push({ label: t('cmd.effacer-les-donnees-du-site'), click: () => events.clearSiteData?.() })
       if (events.createShortcut) items.push({ label: t('menu.raccourci-pour-ce-site'), click: () => events.createShortcut?.() })
@@ -877,7 +891,8 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // What the extensions of this page's own profile put in the menu (contextMenus), before the inspector. None on the Extensions page: it is the browser's own,
     // and a click on such an entry would tell the extension the address of the page (`pageUrl`) that it may not be told.
     const library = isInternalPageUrl(wc.getURL()) ? undefined : ElectronChromeExtensions.fromSession(wc.session)
-    const fromExtensions = library ? extensionMenuItems<MenuItem>(library, wc, params, (message) => console.warn(message)) : []
+    const extensionGroups = library ? extensionMenuGroups<MenuItem>(library, wc, params, (message) => console.warn(message)) : []
+    const fromExtensions = extensionGroups.flat()
     if (fromExtensions.length > 0) {
       separator()
       items.push(...fromExtensions)
@@ -890,6 +905,83 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       items.push({ label: translateLabel, click: () => events.translatePage?.() })
     }
     items.push({ label: t('engine.inspecter-l-element'), click: () => void this.inspectAt(params) })
-    Menu.buildFromTemplate(items).popup({ window: this.win })
+    if (this.drawContextMenu(params, events, items, extensionGroups)) return
+    Menu.buildFromTemplate(items).popup({ window: this.win, ...(params.frame ? { frame: params.frame } : {}) })
+  }
+
+  /**
+   * The menu drawn by Lucium (docs/refonte/SPEC.md § 4.5, § 18.8): Lucium's entries cut to twelve, then the extensions', then the system's. The editing
+   * entries go through the page's own commands. False when the shell draws no menu: the system's menu is shown instead, with the same entries.
+   */
+  private drawContextMenu(params: Electron.ContextMenuParams, events: PageEvents, items: ReadonlyArray<MenuItemConstructorOptions | MenuItem>, extensionGroups: readonly MenuItem[][]): boolean {
+    if (!events.drawMenu) return false
+    const fromExtensions = extensionGroups.flat()
+    const wc = this.webContents
+    const mac = process.platform === 'darwin'
+    const system: MenuSource[] = []
+    if (mac && params.isEditable && app.isEmojiPanelSupported()) system.push({ label: t('menu.emoji-et-symboles'), run: () => app.showEmojiPanel() })
+    // What macOS adds to a menu of its own (AutoFill, Services, Writing Tools) cannot be drawn: its menu stays one entry away, last.
+    if (mac && (params.isEditable || params.selectionText.trim())) system.push({ label: t('menu.menu-du-systeme'), run: () => this.popupSystemMenu(params) })
+    let count = 0
+    const nextId = (): string => `e${count++}`
+    const actions = new Map<string, () => void>()
+    const own = items.filter((item) => !fromExtensions.includes(item as MenuItem)).map((item) => this.menuSource(item))
+    const entries = assemblePageMenu(
+      {
+        own: toDrawnEntries(own, nextId, actions),
+        extensions: extensionBlock(
+          // Each extension's entry comes with the extension's 16 px icon, as the library gives it (SPEC § 18.8).
+          extensionGroups.map((group) => toDrawnEntries(group.map((item) => ({ ...this.menuSource(item), ...extensionIcon(item) })), nextId, actions)),
+          t('menu.extensions')
+        ),
+        system: toDrawnEntries(system, nextId, actions)
+      },
+      t('menu.plus')
+    )
+    const bounds = this.view.getBounds()
+    return events.drawMenu({
+      entries,
+      at: { x: bounds.x + params.x, y: bounds.y + params.y },
+      label: t('menu.menu-de-la-page'),
+      choose: (id) => {
+        const run = actions.get(id)
+        if (!run) return console.warn(`[engine] the menu of page ${this.id} has no entry ${id}: nothing done`)
+        // The page has the keyboard back first: a paste goes into its field, a copy takes its selection.
+        if (!this.gone) wc.focus()
+        run()
+      },
+      dismissed: () => {
+        if (!this.gone) wc.focus()
+      }
+    })
+  }
+
+  /** An entry of the menu as the drawn menu takes it: the editing roles become the page's own commands. */
+  private menuSource(item: MenuItemConstructorOptions | MenuItem): MenuSource {
+    const wc = this.webContents
+    const roles: Partial<Record<string, () => void>> = { cut: () => wc.cut(), copy: () => wc.copy(), paste: () => wc.paste(), selectAll: () => wc.selectAll() }
+    const click = item.click as ((...args: unknown[]) => void) | undefined
+    const sub = item.submenu
+    const submenu = sub === undefined || sub === null ? undefined : Array.isArray(sub) ? sub : (sub as Menu).items
+    const run = (item.role ? roles[item.role] : undefined) ?? (click ? () => click({}, this.win, wc) : undefined)
+    const shortcut = editShortcut(item.role, platformOf(process.platform))
+    return {
+      ...(item.type ? { type: item.type } : {}),
+      ...(item.label ? { label: item.label } : {}),
+      ...(shortcut ? { shortcut } : {}),
+      ...(item.enabled === false ? { enabled: false } : {}),
+      ...(item.checked !== undefined ? { checked: item.checked } : {}),
+      ...(submenu ? { submenu: submenu.map((child) => this.menuSource(child)) } : {}),
+      ...(run ? { run } : {})
+    }
+  }
+
+  /** « Menu du système… »: the system's own menu for the field or the selection, given its frame so that macOS adds what it knows of it (AutoFill, Services, Writing Tools). */
+  private popupSystemMenu(params: Electron.ContextMenuParams): void {
+    if (this.gone) return
+    const editing: MenuItemConstructorOptions[] = params.isEditable
+      ? [{ role: 'cut', label: t('menu.couper') }, { role: 'copy', label: t('menu.copier') }, { role: 'paste', label: t('menu.coller') }, { role: 'selectAll', label: t('menu.tout-selectionner') }]
+      : [{ role: 'copy', label: t('menu.copier') }]
+    Menu.buildFromTemplate(editing).popup({ window: this.win, ...(params.frame ? { frame: params.frame } : {}) })
   }
 }

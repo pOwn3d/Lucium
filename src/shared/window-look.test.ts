@@ -23,16 +23,16 @@ describe('the window keeps its defaults unless asked otherwise', () => {
 
   it('gives it only what differs from the default window', () => {
     expect(windowLookVars({ ...defaultSettings(), windowBorder: 0 })).toEqual({ '--window-border': '0px' })
-    expect(windowLookVars({ ...defaultSettings(), windowVibrancy: 'sidebar', sidebarOpacity: 60 })).toEqual({ '--window-alpha': '0.6' })
-    expect(windowLookVars({ ...defaultSettings(), sidebarOpacity: 60 })).toEqual({})
+    expect(windowLookVars({ ...defaultSettings(), windowVibrancy: 'sidebar', sidebarOpacity: 90 })).toEqual({ '--window-alpha': '0.9' })
+    expect(windowLookVars({ ...defaultSettings(), sidebarOpacity: 90 })).toEqual({})
     expect(windowLookVars({ ...defaultSettings(), cardOutline: true })).toEqual({ '--card-outline': 'rgb(255 255 255 / 0.16)' })
   })
 })
 
 describe('opacity', () => {
   it('only counts while a material is behind the window: without one it would only darken the window', () => {
-    expect(windowOpacity({ windowVibrancy: 'none', sidebarOpacity: 50 })).toBe(1)
-    expect(windowOpacity({ windowVibrancy: 'sidebar', sidebarOpacity: 50 })).toBe(0.5)
+    expect(windowOpacity({ windowVibrancy: 'none', sidebarOpacity: 90 })).toBe(1)
+    expect(windowOpacity({ windowVibrancy: 'sidebar', sidebarOpacity: 90 })).toBe(0.9)
     expect(isTranslucent({ windowVibrancy: 'hud', sidebarOpacity: 100 })).toBe(false)
     expect(isTranslucent({ windowVibrancy: 'hud', sidebarOpacity: 99 })).toBe(true)
   })
@@ -48,13 +48,15 @@ describe('opacity', () => {
 
 describe('the settings of a saved file', () => {
   it('keep every value in its range and every word in its list', () => {
-    expect(cleanWindowLook({ windowVibrancy: 'sidebar', sidebarOpacity: 70.4, windowBorder: 4.6, cardOutline: true })).toEqual({ windowVibrancy: 'sidebar', sidebarOpacity: 70, windowBorder: 5, cardOutline: true })
+    expect(cleanWindowLook({ windowVibrancy: 'sidebar', sidebarOpacity: 90.4, windowBorder: 4.6, cardOutline: true })).toEqual({ windowVibrancy: 'sidebar', sidebarOpacity: 90, windowBorder: 5, cardOutline: true })
     expect(cleanWindowLook({ windowVibrancy: 'ultra-thin-material', sidebarOpacity: 3, windowBorder: 999, cardOutline: 'yes' })).toEqual({
       windowVibrancy: 'none',
       sidebarOpacity: SIDEBAR_OPACITY_MIN,
       windowBorder: WINDOW_BORDER_MAX,
       cardOutline: false
     })
+    expect(SIDEBAR_OPACITY_MIN).toBe(85)
+    expect(cleanWindowLook({ windowVibrancy: 'sidebar', sidebarOpacity: 70 })).toMatchObject({ sidebarOpacity: 85 })
     expect(cleanWindowLook({ sidebarOpacity: NaN, windowBorder: -4 })).toMatchObject({ sidebarOpacity: 100, windowBorder: 0 })
     expect(cleanWindowLook({ windowBorder: '12' })).toMatchObject({ windowBorder: 10 })
   })

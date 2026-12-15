@@ -10,7 +10,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import { activeProfileId } from '@shared/profiles'
 import { createInitialState } from '@shared/sidebar'
 import { HistorySettings } from './PrivacyExtraSettings'
-import { click, installBridge, mount, settle, type Mounted } from './dom.test-support'
+import { choose as chooseIn, click, dropDownIn, installBridge, mount, type Mounted } from './dom.test-support'
 
 const state = createInitialState({ now: 0, newId: () => 'x' })
 const snapshot = { state: { ...state, settings: { ...defaultSettings(), ...state.settings } } } as unknown as UiSnapshot
@@ -25,13 +25,8 @@ function draw(forgetHistoryRange: (...args: unknown[]) => Promise<number>) {
   installBridge({ forgetHistoryRange })
   mounted = mount(createElement(HistorySettings, { snapshot, update }))
   const container = mounted.container
-  const selects = (): HTMLSelectElement[] => [...container.querySelectorAll('select')]
-  const named = (label: string): HTMLSelectElement => selects().find((one) => one.getAttribute('aria-label') === label)!
-  const choose = (select: HTMLSelectElement, value: string) =>
-    settle(() => {
-      select.value = value
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+  const named = (label: string): HTMLButtonElement => dropDownIn(container, label)
+  const choose = (label: string, value: string) => chooseIn(container, label, value)
   const status = (): string => container.querySelector('[role="status"]')?.textContent ?? ''
   return { container, update, named, choose, status }
 }
@@ -40,16 +35,16 @@ describe('the history rows of the Settings', () => {
   it('writes the delay « Garder l’historique » is given, and shows « Toujours » by default', async () => {
     const { update, named, choose } = draw(async () => 0)
     const keep = named(t('history-days.garder-l-historique'))
-    expect(keep.value).toBe('0')
-    expect(keep.selectedOptions[0]?.textContent).toBe(t('history-days.garder-toujours'))
-    await choose(keep, '90')
+    expect(keep.getAttribute('data-value')).toBe('0')
+    expect(keep.querySelector('.lu-select-value')?.textContent).toBe(t('history-days.garder-toujours'))
+    await choose(t('history-days.garder-l-historique'), '90')
     expect(update).toHaveBeenCalledWith({ historyKeepDays: 90 })
   })
 
   it('clears nothing on the choice alone, and the span chosen, in the profile on screen, when the button is pressed', async () => {
     const forget = vi.fn(async (..._args: unknown[]) => 12)
-    const { container, named, choose, status } = draw(forget)
-    await choose(named(t('history-days.effacer-periode-reglages')), 'week')
+    const { container, choose, status } = draw(forget)
+    await choose(t('history-days.effacer-periode-reglages'), 'week')
     expect(forget).not.toHaveBeenCalled()
     await click([...container.querySelectorAll('button')].find((b) => b.textContent === t('history-days.effacer-periode-bouton'))!)
     expect(forget).toHaveBeenCalledWith('week', activeProfileId(state))

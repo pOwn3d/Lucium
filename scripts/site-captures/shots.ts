@@ -28,7 +28,7 @@ export interface Size {
 /** Logical points; the capture is made at the scale of the screen (2× on a Retina screen). */
 export const MAIN_SIZE: Size = { width: 1440, height: 900 }
 /** The size the Settings window opens at (SETTINGS_WINDOW_OPTIONS of src/main/shell/settings-window.ts). */
-export const SETTINGS_SIZE: Size = { width: 780, height: 760 }
+export const SETTINGS_SIZE: Size = { width: 920, height: 760 }
 /** The largest a mini window opens at (LITTLE_SIZE_MAX of src/shared/little-window.ts). */
 export const LITTLE_SIZE: Size = { width: 900, height: 650 }
 /** The size the task manager opens at (the TaskManager of src/main/index.ts). */
@@ -78,8 +78,6 @@ export interface Scene {
   commandBar?: { text: Localized<string>; expect: 'calc' | 'open-tab' | 'rows' | 'extension'; openTab?: string; pick?: Localized<string> }
   /** Glance: a Shift-click on this link of the page of `tab`. */
   peek?: { link: string }
-  /** The resource panel of the foot of the sidebar, open; `asleep`: just after « Tout mettre en veille sauf l’onglet affiché ». */
-  resourcePanel?: 'open' | 'asleep'
   /**
    * The import sheet reading the bookmarks file of the demonstration (demo.ts `bookmarksFile`, the answer of the file chooser; never the data of
    * this Mac). `preview`: what it would bring, nothing imported yet. `done`: confirmed, the sheet closed, the new space on screen.
@@ -102,11 +100,6 @@ export interface Scene {
    * its icon) is loaded the way a person does it (« Charger une extension non empaquetée »). It is no longer a window of its own.
    */
   extension?: true
-  /**
-   * The panel of the site (« Infos et réglages du site »), its section of the extensions unfolded, once the same extension is loaded: its row ends with the
-   * puzzle-piece button that opens the Extensions page. The section is folded again afterwards.
-   */
-  siteExtensions?: true
   /**
    * « Personnaliser l'espace » of the space on screen, a video wider than the sidebar put in it (demo.ts `FRAMING_VIDEO`, through the panel's file field as a
    * person adds theirs), its frame moved to the right with the arrow keys `moves` times (`POSITION_STEP` of src/shared/space-media.ts, 5 % each): the frame
@@ -277,15 +270,6 @@ export const SHOTS: readonly Shot[] = [
     scene: { space: 'work', tab: 'notes', peek: { link: '#peek-link' } }
   },
   {
-    id: 'resource-panel',
-    description: 'Panneau des ressources ouvert au pied de la barre latérale : la mémoire et les onglets qui en consomment le plus.',
-    session: 'demo',
-    window: 'main',
-    size: MAIN_SIZE,
-    ...all,
-    scene: { space: 'work', tab: 'board', resourcePanel: 'open' }
-  },
-  {
     id: 'space-switch',
     description: 'Changement d’espace : l’espace Maison, ses couleurs et ses onglets, les recettes de saison à l’écran.',
     session: 'demo',
@@ -415,15 +399,6 @@ export const SHOTS: readonly Shot[] = [
     scene: { space: 'work', tab: 'notes', importBookmarks: 'done' },
     developmentOnly: FILE_CHOOSER,
     noBrowserNames: true
-  },
-  {
-    id: 'resource-panel-asleep',
-    description: 'Panneau des ressources juste après « Tout mettre en veille sauf l’onglet affiché » : la notice des onglets mis en veille, les icônes pâlies, la mémoire plus basse.',
-    session: 'demo',
-    window: 'main',
-    size: MAIN_SIZE,
-    ...all,
-    scene: { space: 'work', tab: 'board', resourcePanel: 'asleep' }
   },
   {
     id: 'little-window',

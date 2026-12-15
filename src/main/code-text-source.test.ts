@@ -102,3 +102,20 @@ describe('the pages of the interface', () => {
     expect(pageTexts('<title>Réglages</title><style>p{content:"Non"}</style><nav aria-label="Outils">x</nav><!-- Commentaire -->')).toEqual(['Réglages', 'Outils'])
   })
 })
+
+describe('the buttons of a native box', () => {
+  // The scan above only reads what looks French: « OK » is the same in the three languages and still belongs to the catalogue (AGENTS.md § 3).
+  const literalButtons = (source: string): string[] =>
+    [...source.matchAll(/\bbuttons:\s*\[([^\]]*)\]/g)].map((found) => found[1]!.replace(/\bt\([^)]*\)/g, '')).filter((rest) => /['"`]/.test(rest))
+
+  it('are looked up in the catalogues, never written in the code', () => {
+    const found = files.filter((file) => file.startsWith('src/main/')).filter((file) => literalButtons(readFileSync(join(ROOT, file), 'utf8')).length > 0)
+    expect(found, `Boutons écrits en dur (utiliser t('…')) :\n${found.join('\n')}`).toEqual([])
+  })
+
+  it('are read the way a person reads them', () => {
+    expect(literalButtons("{ buttons: ['OK'] }")).toHaveLength(1)
+    expect(literalButtons("{ buttons: ['OK', t('menu-actions.ouvrir-le-readme')] }")).toHaveLength(1)
+    expect(literalButtons("{ buttons: [t('page-dialog.ok'), t('confirm-box.annuler')] }")).toEqual([])
+  })
+})

@@ -189,7 +189,7 @@ test.describe('functions of the bar', () => {
     await setSettings(running.page, { shortcutHelp: true })
     await expect.poll(() => menuEntryState(running.app, 'CmdOrCtrl+/')).toBe('enabled')
     await chooseMenuEntry(running.app, 'CmdOrCtrl+/')
-    const overlay = await waitForPanel(running.app, '.sk.tk-panel')
+    const overlay = await waitForPanel(running.app, '[data-sheet="shortcuts"]')
     await overlay.keyboard.press('Escape')
     await expect.poll(() => overlayShown(running.app)).toBe(false)
 

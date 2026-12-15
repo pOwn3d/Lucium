@@ -1,17 +1,20 @@
-/* The strip of a local site, in the room under the page card (shared/local-site.ts: 32 px, the shell keeps the pages off it). It rides on the colours of the space. */
+/* The strip of a local site, in the room under the page card (shared/local-site.ts: 28 px, the shell keeps the pages off it). Design handoff § 18.7:
+   `--surface-2`, a line on top, 12 px text; `lu` on the element gives the tokens of the new interface. */
 .local-strip {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 2px;
-  padding: 0 var(--sp-1) 0 var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-s); background: var(--tile); color: var(--text-on-tile-2);
+  position: absolute; left: 0; right: 0; bottom: 0; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: var(--e-1);
+  padding: 0 var(--e-1) 0 var(--e-3); border-top: 1px solid var(--ligne); background: var(--surface-2); color: var(--texte-2); font-size: var(--t-aide);
 }
-.ls-address { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-s) var(--mono); user-select: text; }
+.ls-label { flex: none; white-space: nowrap; }
+.ls-address { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--police-code); user-select: text; }
 .ls-button {
-  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--target); height: var(--target); padding: 0 var(--sp-1);
-  border: 0; border-radius: var(--r-s); background: transparent; color: inherit; font: var(--w-semibold) var(--t-s) var(--font);
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--cible); height: var(--cible); padding: 0;
+  border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2); font: var(--g-fort) var(--t-aide) var(--police);
 }
-.ls-button:hover, .ls-button.asking { background: var(--tile-hover); color: var(--text-on-tile-hover); }
-.ls-button.asking { padding: 0 var(--sp-2); }
-.ls-button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: -2px; }
+.ls-button:hover { background: var(--survol); color: var(--texte); }
+.ls-button:active { background: var(--presse); }
+.ls-button.asking { padding: 0 var(--e-2); background: var(--danger-doux); color: var(--danger); }
+.ls-button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 @media (prefers-contrast: more) {
-  .local-strip { border-color: var(--text); }
+  .local-strip { border-top-color: var(--texte); }
 }
-:root[data-contrast='more'] .local-strip { border-color: var(--text); }
+:root[data-contrast='more'] .local-strip { border-top-color: var(--texte); }

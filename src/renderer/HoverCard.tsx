@@ -5,6 +5,7 @@ import { TAB_STATE_ORDER, tabStateLabel, tabStateNotes, tabStates, type TabState
 import { FrozenGlyph } from './sidebar-icons'
 import { api } from './api'
 import { t } from '@shared/i18n'
+import { SizedIcon } from './ui/SizedIcon'
 
 /** How long the pointer rests on a tab before its card appears (1.5 s). */
 export const HOVER_DELAY_MS = 1500
@@ -138,9 +139,7 @@ function LegendMark({ state }: { state: TabStateId }) {
       return <span className="lg-frozen" aria-hidden="true"><FrozenGlyph /></span>
     case 'sound':
       return (
-        <svg className="lg-sound" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 6h2l3-3v10l-3-3H3zM10.500 6a3 3 0 0 1 0 4" />
-        </svg>
+        <SizedIcon name="sound" size={11} className="lg-sound" />
       )
     case 'error':
       return <span className="lg-dot" aria-hidden="true" />

@@ -10,6 +10,7 @@ import { VIBRANCY_LABELS } from '@shared/window-look'
 import type { UiSnapshot } from '@shared/ipc'
 import { api } from './api'
 import { Check, Choice, Group, Row, Subpage, SubpageEntry } from './settings-parts'
+import { Select } from './ui/Select'
 import { SiteForm } from './SitePrivacySettings'
 import { PanelSizeRows } from './PanelSizeSettings'
 import { t } from '@shared/i18n'
@@ -20,7 +21,7 @@ interface Props {
 }
 
 // Built when the pane draws (not when the module loads): the texts follow the language chosen.
-const opacityChoices = (): Array<[number, string]> => [100, 90, 80, 70, 60, 50, SIDEBAR_OPACITY_MIN].map((percent) => [percent, percent === 100 ? t('appearance-settings.100-opaque') : t('appearance-settings.percent', { percent })])
+const opacityChoices = (): Array<[number, string]> => [100, 95, 90, SIDEBAR_OPACITY_MIN].map((percent) => [percent, percent === 100 ? t('appearance-settings.100-opaque') : t('appearance-settings.percent', { percent })])
 const borderChoices = (): Array<[number, string]> => [0, 2, 4, 6, 8, WINDOW_BORDER_DEFAULT, 12, 16, WINDOW_BORDER_MAX].map((px) => [px, px === WINDOW_BORDER_DEFAULT ? t('appearance-settings.px-par-defaut', { px }) : px === 0 ? t('appearance-settings.aucune') : `${px} px`])
 
 export function AppearanceSettings({ snapshot, update }: Props) {
@@ -34,20 +35,20 @@ export function AppearanceSettings({ snapshot, update }: Props) {
     <>
       <Group title={t('appearance-settings.apparence-des-sites')} footnote={t('appearance-settings.les-images-et-les-videos-gardent-leurs')} more={t('appearance-settings.les-images-les-videos-et-les-lecteurs')}>
         <Row settingKey="websiteAppearance" label={t('settings.apparence-demandee-aux-sites')} hint={t('settings.le-theme-clair-ou-sombre-que-les-sites')} more={t('settings.apparence-demandee-aux-sites-hint')}>
-          <select className="field pop" aria-label={t('settings.apparence-demandee-aux-sites')} value={settings.websiteAppearance} onChange={(e) => update({ websiteAppearance: e.target.value as Settings['websiteAppearance'] })}>
-            <option value="auto">{t('menu.automatique')}</option>
-            <option value="light">{t('menu.clair')}</option>
-            <option value="dark">{t('menu.sombre')}</option>
-          </select>
+          <Select<Settings['websiteAppearance']>
+            className="pop"
+            label={t('settings.apparence-demandee-aux-sites')}
+            value={settings.websiteAppearance}
+            options={[
+              { value: 'auto', label: t('menu.automatique') },
+              { value: 'light', label: t('menu.clair') },
+              { value: 'dark', label: t('menu.sombre') }
+            ]}
+            onChange={(websiteAppearance) => update({ websiteAppearance })}
+          />
         </Row>
         <Row settingKey="readableMode" label={t('appearance-settings.contraste-de-la-page-pour-tous-les-sites')} hint={READABLE_LABELS[settings.readableMode].hint}>
-          <select className="field pop" aria-label={t('appearance-settings.contraste-de-la-page-pour-tous-les-sites')} value={settings.readableMode} onChange={(e) => update({ readableMode: e.target.value as ReadableDefault })}>
-            {READABLE_DEFAULTS.map((value) => (
-              <option key={value} value={value}>
-                {READABLE_LABELS[value].name}
-              </option>
-            ))}
-          </select>
+          <Select<ReadableDefault> className="pop" label={t('appearance-settings.contraste-de-la-page-pour-tous-les-sites')} value={settings.readableMode} options={READABLE_DEFAULTS.map((value) => ({ value, label: READABLE_LABELS[value].name }))} onChange={(readableMode) => update({ readableMode })} />
         </Row>
         <SubpageEntry id="contrast" snapshot={snapshot} />
       </Group>
@@ -61,13 +62,7 @@ export function AppearanceSettings({ snapshot, update }: Props) {
         )}
         {sites.map(([host, own]) => (
           <Row key={host} label={<code>{host}</code>}>
-            <select className="field narrow" aria-label={t('appearance-settings.contraste-de-la-page-sur-host', { host })} value={own} onChange={(e) => choose(host, e.target.value as ReadableMode)}>
-              {READABLE_MODES.map((value) => (
-                <option key={value} value={value}>
-                  {READABLE_LABELS[value].name}
-                </option>
-              ))}
-            </select>
+            <Select<ReadableMode> className="narrow" label={t('appearance-settings.contraste-de-la-page-sur-host', { host })} value={own} options={READABLE_MODES.map((value) => ({ value, label: READABLE_LABELS[value].name }))} onChange={(mode) => choose(host, mode)} />
             <button className="link-button" onClick={() => choose(host, null)} aria-label={t('settings.retirer-name', { name: host })}>
               {t('settings.retirer')}
             </button>
@@ -86,13 +81,7 @@ export function AppearanceSettings({ snapshot, update }: Props) {
         {glass && (
           <>
             <Row settingKey="windowVibrancy" label={t('appearance-settings.effet-de-verre-de-la-fenetre')} hint={t('appearance-settings.un-verre-depoli-derriere-la-barre-laterale')} more={t('appearance-settings.un-effet-de-verre-depoli-de-macos-derriere')}>
-              <select className="field pop" aria-label={t('appearance-settings.effet-de-verre-de-la-fenetre')} value={settings.windowVibrancy} onChange={(e) => update({ windowVibrancy: e.target.value as WindowVibrancy })}>
-                {WINDOW_VIBRANCIES.map((value) => (
-                  <option key={value} value={value}>
-                    {VIBRANCY_LABELS[value]}
-                  </option>
-                ))}
-              </select>
+              <Select<WindowVibrancy> className="pop" label={t('appearance-settings.effet-de-verre-de-la-fenetre')} value={settings.windowVibrancy} options={WINDOW_VIBRANCIES.map((value) => ({ value, label: VIBRANCY_LABELS[value] }))} onChange={(windowVibrancy) => update({ windowVibrancy })} />
             </Row>
             <Row settingKey="sidebarOpacity" label={t('appearance-settings.opacite-de-la-barre-laterale')} hint={t('appearance-settings.laisse-voir-l-effet-de-verre-a-travers-les')}>
               <Choice className="pop" label={t('appearance-settings.opacite-de-la-barre-laterale')} value={settings.sidebarOpacity} choices={opacityChoices()} disabled={settings.windowVibrancy === 'none'} onChange={(sidebarOpacity) => update({ sidebarOpacity })} />

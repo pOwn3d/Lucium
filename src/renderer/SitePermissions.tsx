@@ -5,10 +5,11 @@
 import type { PermissionDecision } from '@shared/model'
 import { decisionOfChoice, permissionName, type SitePermissionRow } from '@shared/permissions'
 import { t } from '@shared/i18n'
+import { Icon } from './ui/Icon'
+import { Select } from './ui/Select'
 
-const GLYPH = { viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 /** The disc of the row: a check for an answer that lets the site, a cross for one that does not, a camera while the question is still to be asked. */
-const PATHS = { allow: 'm5 10.500 3.200 3.200L15 6.800', deny: 'm6 6 8 8M14 6l-8 8', ask: 'M3 6.500h9v7H3zM12 9l5-2.500v7L12 11z' } as const
+const ICON_OF = { allow: 'check', deny: 'close', ask: 'video' } as const
 
 const choiceOf = (decision: PermissionDecision | undefined): 'allow' | 'deny' | 'ask' => decision ?? 'ask'
 const decisionName = (decision: PermissionDecision): string => (decision === 'allow' ? t('site-panel.autorise') : t('site-panel.refuse'))
@@ -22,9 +23,7 @@ export function SitePermissionRows({ rows, onDecide }: { rows: readonly SitePerm
         return (
           <div key={row.permission} className="scc-perm">
             <span className={`scc-badge ${effective === 'allow' ? 'on' : ''}`}>
-              <svg {...GLYPH} width="16" height="16">
-                <path d={PATHS[effective ?? 'ask']} />
-              </svg>
+              <Icon name={ICON_OF[effective ?? 'ask']} />
             </span>
             <span className="scc-setting-text">
               <strong>{name}</strong>
@@ -40,11 +39,17 @@ export function SitePermissionRows({ rows, onDecide }: { rows: readonly SitePerm
                 )}
               </span>
             </span>
-            <select className="scc-perm-choice" aria-label={t('site-panel.reponse-pour-ce-site-name', { name })} value={choiceOf(row.own)} onChange={(e) => onDecide(row.permission, decisionOfChoice(e.target.value))}>
-              <option value="ask">{row.everywhere !== undefined ? t('site-panel.comme-partout') : t('site-panel.demander')}</option>
-              <option value="allow">{t('site-panel.autoriser')}</option>
-              <option value="deny">{t('site-panel.bloquer')}</option>
-            </select>
+            <Select<'allow' | 'deny' | 'ask'>
+              className="scc-perm-choice"
+              label={t('site-panel.reponse-pour-ce-site-name', { name })}
+              value={choiceOf(row.own)}
+              onChange={(choice) => onDecide(row.permission, decisionOfChoice(choice))}
+              options={[
+                { value: 'ask', label: row.everywhere !== undefined ? t('site-panel.comme-partout') : t('site-panel.demander') },
+                { value: 'allow', label: t('site-panel.autoriser') },
+                { value: 'deny', label: t('site-panel.bloquer') }
+              ]}
+            />
           </div>
         )
       })}

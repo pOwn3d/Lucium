@@ -1,22 +1,18 @@
-import { Fragment, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, useId, useMemo, useState, type ReactNode } from 'react'
 import { t } from '@shared/i18n'
 import { shortcutSheet, type HelpContext } from '@shared/shortcut-help'
-import { isLeaveKey } from '@shared/panel-keys'
 import { platformOf } from '@shared/platform'
 import { privateEntryButtons } from '@shared/private-window'
 import { api, useSnapshot } from './api'
-import { SearchGlyph, activeSpaceHue, hueProps, useFocusScope } from './templates'
+import { Button, SearchField } from './ui/controls'
+import { Icon } from './ui/Icon'
+import { EmptyState, Sheet } from './ui/surfaces'
+import './templates/primitives.css'
 import './shortcut-help.css'
 import { settingsPath } from '@shared/settings-path'
 
-/** The small picture before the title of a context, in the family of the panel templates (a 1.5 px stroke on a 16 grid). */
-const GLYPH: Record<HelpContext, ReactNode> = {
-  tabs: <path d="M2.500 4.500h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1ZM1.500 7h13" />,
-  spaces: <><rect x="2" y="2" width="5" height="5" rx="1.200" /><rect x="9" y="2" width="5" height="5" rx="1.200" /><rect x="2" y="9" width="5" height="5" rx="1.200" /><rect x="9" y="9" width="5" height="5" rx="1.200" /></>,
-  page: <path d="M4 2h5l3 3v9H4zM9 2v3h3M6 8h4M6 11h4" />,
-  window: <path d="M2 3.500h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1ZM1 6.500h14" />,
-  bar: <path d="m4 6 3 2-3 2M8 11h4" />
-}
+/** The icon before the title of a context, from the family of the interface (src/renderer/ui/icons). */
+const CONTEXT_ICON: Record<HelpContext, string> = { tabs: 'tab', spaces: 'space', page: 'document', window: 'window', bar: 'bolt' }
 
 /** Highlights the part of a label the search matched (case and accents ignored), without ever writing the label as HTML. */
 function marked(label: string, query: string): ReactNode {
@@ -37,16 +33,15 @@ function marked(label: string, query: string): ReactNode {
 }
 
 /**
- * The sheet of the shortcuts (⌘/): the thirty or so keys worth knowing, by context, with a search. A key the user changed in Réglages is marked with
+ * The sheet of the shortcuts (⌘/), the sheet of the redesign (design handoff § 9): 720 px, the icon `keyboard`, a search in the header, « Modifier… » on the left
+ * of the foot and « Fermer » on the right. It lists the thirty or so keys worth knowing, by context. A key the user changed in Réglages is marked with
  * a dot and its default crossed out (the colour is never the only sign); a key whose function is switched off says so. The list is read from the bindings
  * in force (`shared/shortcut-help.ts`), so it cannot give a key that is no longer the one.
  */
 export function ShortcutHelp() {
   const snapshot = useSnapshot()
   const [query, setQuery] = useState('')
-  const root = useRef<HTMLDivElement>(null)
-  const titleId = useId()
-  useFocusScope(root, { trap: true })
+  const listId = useId()
   const settings = snapshot?.state.settings
   const platform = platformOf(snapshot?.platform)
   const privateWindow = snapshot?.private === true
@@ -55,46 +50,40 @@ export function ShortcutHelp() {
     [settings, privateWindow, platform, query]
   )
   if (!snapshot || !sheet) return null
-  const { className: hueClass, style } = hueProps(activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId))
 
   const leave = (): void => api().closeOverlay()
-  // Escape empties the search first, then closes the sheet; the sheet owns the key (the host must not close it a second time).
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (!isLeaveKey(e.nativeEvent)) return
-    e.stopPropagation()
-    if (query) setQuery('')
-    else leave()
-  }
   const edit = (): void => {
     api().closeOverlay()
     api().openOverlay({ panel: 'settings', pane: 'keyboard', anchor: 'shortcuts' })
   }
 
   return (
-    <div ref={root} className={`sk tk-panel ${hueClass}`.trim()} style={style} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
-      <header className="sk-head">
-        <h2 id={titleId}>{t('shortcut-help.raccourcis-clavier')}</h2>
-        <div className="tk-search sk-search">
-          <SearchGlyph />
-          <input className="tk-field" type="search" data-autofocus value={query} placeholder={t('shortcut-help.rechercher-un-raccourci')} aria-label={t('shortcut-help.rechercher-un-raccourci-2')} autoComplete="off" spellCheck={false} onChange={(e) => setQuery(e.target.value)} />
-        </div>
-        <button type="button" className="tk-btn" onClick={edit}>
+    <Sheet
+      width={720}
+      name="shortcuts"
+      icon="keyboard"
+      title={t('shortcut-help.raccourcis-clavier')}
+      tools={<SearchField label={t('shortcut-help.rechercher-un-raccourci-2')} value={query} onChange={setQuery} autoFocus />}
+      footStart={
+        <Button variant="text" onClick={edit}>
           {t('shortcut-help.modifier')}
-        </button>
-        <button type="button" className="tk-btn quiet icon" aria-label={t('shortcut-help.fermer-echap')} title={t('shortcut-help.fermer-echap')} onClick={leave}>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        </button>
-      </header>
+        </Button>
+      }
+      actions={
+        // Not the submit button of the form: Return in the search must not close the sheet.
+        <Button variant="secondary" onClick={leave}>
+          {t('templates.fermer')}
+        </Button>
+      }
+      // Escape empties the search first, then closes the sheet.
+      onCancel={() => (query ? setQuery('') : leave())}
+    >
       {/* One stop of Tab for the whole list, which the arrows then scroll: a row does nothing, so it is not a stop. */}
-      <div className="sk-cols" tabIndex={0} role="group" aria-labelledby={titleId}>
+      <div className="sk-cols" tabIndex={0} role="group" aria-label={t('shortcut-help.raccourcis-clavier')}>
         {sheet.groups.map((group) => (
-          <section key={group.context} className="sk-group" aria-labelledby={`${titleId}-${group.context}`}>
-            <h3 id={`${titleId}-${group.context}`}>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                {GLYPH[group.context]}
-              </svg>
+          <section key={group.context} className="sk-group" aria-labelledby={`${listId}-${group.context}`}>
+            <h3 id={`${listId}-${group.context}`}>
+              <Icon name={CONTEXT_ICON[group.context]} />
               {group.title}
             </h3>
             <ul>
@@ -132,25 +121,28 @@ export function ShortcutHelp() {
           </section>
         ))}
         {sheet.shown === 0 && (
-          <div className="tk-empty sk-empty">
-            <b>{t('shortcut-help.aucun-raccourci-pour', { query: query.trim() })}</b>
-            <p>{t('shortcut-help.essayez-un-autre-mot')}</p>
-            <button type="button" className="tk-btn" onClick={edit}>
-              {t('shortcut-help.voir-les-n-raccourcis', { count: sheet.total })}
-            </button>
+          <div className="sk-empty">
+            <EmptyState
+              icon="search"
+              title={t('shortcut-help.aucun-raccourci-pour', { query: query.trim() })}
+              action={
+                <Button onClick={edit}>
+                  {t('shortcut-help.voir-les-n-raccourcis', { count: sheet.total })}
+                </Button>
+              }
+            >
+              {t('shortcut-help.essayez-un-autre-mot')}
+            </EmptyState>
           </div>
         )}
       </div>
-      <footer className="sk-foot">
+      {/* What the dot and the triangle mean: it was the foot of the sheet, whose foot now holds the actions. */}
+      <p className="sk-legends">
         <span className="sk-legend">
           <i className="sk-dot" aria-hidden="true" /> {t('shortcut-help.modifie-dans-reglages', { settingsPath: settingsPath('shortcuts') })}
         </span>
         <span className="sk-legend off">{t('shortcut-help.depend-d-un-reglage')}</span>
-        <span className="sk-spacer" />
-        <span>
-          <kbd className="tk-kbd">{t('cmd.echap')}</kbd> {t('shortcut-help.fermer')}
-        </span>
-      </footer>
-    </div>
+      </p>
+    </Sheet>
   )
 }

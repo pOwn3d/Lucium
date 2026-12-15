@@ -88,7 +88,7 @@ describe('the notes panel', () => {
     const markup = view({ scope: 'all', hidden: new Set(['s']), undo: { message: frenchSpaces('Note supprimée : Ordre du jour'), onUndo: noop } })
     expect(markup).not.toContain('>Ordre du jour<')
     expect(markup).toContain('<span class="lp-count">2</span>')
-    expect(markup).toMatch(/class="lp-undo" role="status"><span>Note supprimée\u00a0: Ordre du jour<\/span>/)
+    expect(markup).toMatch(/class="lp-undo lu" role="status"><span>Note supprimée\u00a0: Ordre du jour<\/span>/)
   })
 
   it('writes a note in a labelled rich text field, with its hint and its count, and the link as a group of choices', () => {
@@ -133,9 +133,17 @@ describe('the notes panel', () => {
     expect(view({ notes: null })).toContain('aria-busy="true"')
   })
 
+  it('has « Nouvelle note » as the one main button, in the foot after « Fermer », and not in the header (handoff § 9)', () => {
+    const markup = view()
+    const foot = markup.slice(markup.indexOf('<footer'))
+    expect(foot).toContain('>Fermer</button><button type="button" class="lu lu-btn primary">Nouvelle note</button>')
+    expect(markup.slice(0, markup.indexOf('<footer'))).not.toContain('lu-btn primary')
+    expect((markup.match(/lu-btn primary/g) ?? []).length).toBe(1)
+  })
+
   it('puts the focus on writing the first note rather than in the search when there is none, and leaves it in the search otherwise', () => {
     // The search is drawn first (and focused as the panel opens); the button that comes with the empty list takes the focus after it.
-    expect(view({ notes: [] })).toMatch(/<button type="button" class="tk-btn primary" autofocus="">Nouvelle note<\/button>/)
+    expect(view({ notes: [] })).toMatch(/<button type="button" class="tk-btn" autofocus="">Nouvelle note<\/button>/)
     expect(view()).not.toMatch(/<button[^>]*autofocus/)
     // A note being deleted still counts as gone: the list is empty, the button is there.
     expect(view({ notes: [NOTES[2]!], hidden: new Set(['o']) })).toMatch(/<button[^>]*autofocus="">Nouvelle note/)

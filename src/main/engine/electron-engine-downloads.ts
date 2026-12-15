@@ -204,8 +204,10 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       const namer = scope ? scope.namer : this.downloadNamer
       const listeners = scope ? scope.downloadListeners : this.downloadListeners
       const policy = scope ? scope.downloadPolicy : this.downloadPolicy
+      // The page as the shell names it: without the mark of its context.
+      const pageId = !scope ? sourcePageId : sourcePageId?.startsWith(scope.prefix) ? sourcePageId.slice(scope.prefix.length) : undefined
       // A private context or a container is of no profile: the page the download started from says which tab, hence which space, it is for.
-      const folder = scope ? this.downloadFolder(profileId, scope.dirResolver, sourcePageId?.startsWith(scope.prefix) ? sourcePageId.slice(scope.prefix.length) : undefined) : this.downloadFolder(profileId)
+      const folder = scope ? this.downloadFolder(profileId, scope.dirResolver, pageId) : this.downloadFolder(profileId)
       // An extension that started this download chose the file name; its folders are created inside the downloads folder. Only a download
       // no page started can be one (see RequestedDownloads.take): the user's own download of the same address stays the user's.
       const requested = scope || resumed ? undefined : this.pendingDownloads.take(ses, sourceContents, [item.getURL(), ...item.getURLChain()], id)
@@ -261,13 +263,16 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       // The user refused the place (or the question failed): the download is cancelled, even when Chromium finished it first (see stagedOutcome).
       let placeRefused = false
       const downloadPath = (): string => chosen ?? path
+      // The mark of the system (download-quarantine.ts). On Windows it names the site the file came from, never for a private context or a container.
+      const source = { url: item.getURL(), private: scope !== undefined }
+      const mark = (file: string) => quarantineDownload(file, { source })
       const entry: ActiveDownload = { item, refresh: () => emit(item.getState() === 'interrupted' ? 'interrupted' : 'progressing', true) }
       this.downloads.set(id, entry)
       const startedAt = resumed ? Math.round(resumed.startTime * 1000) : Date.now()
       let lastEmit = 0
       let lastState: DownloadInfo['state'] | null = null
       let finished = false
-      // The finished file could not be marked as downloaded from the Internet (macOS): the row says so (see download-quarantine.ts).
+      // The finished file could not be marked as downloaded from the Internet (macOS, Windows): the row says so (see download-quarantine.ts).
       let unmarked = false
       const emit = (state: DownloadInfo['state'], force: boolean) => {
         const now = Date.now()
@@ -318,7 +323,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       const answered: Promise<void> =
         ask || warn
           ? Promise.resolve()
-              .then(() => (warn && confirmExecutable ? confirmExecutable({ filename: basename(proposed), host: hostOfUrl(item.getURL()) }) : true))
+              .then(() => (warn && confirmExecutable ? confirmExecutable({ filename: basename(proposed), host: hostOfUrl(item.getURL()), pageId }) : true))
               .then(async (go) => {
                 if (!go) {
                   placeRefused = true
@@ -333,7 +338,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
                   if (!finished) emit(item.getState() === 'interrupted' ? 'interrupted' : 'progressing', true)
                   return
                 }
-                const answer = await ask({ filename: suggestedFileName(proposed, { platform: currentPlatform().id, folder }), folder, url: item.getURL() } satisfies SaveRequest)
+                const answer = await ask({ filename: suggestedFileName(proposed, { platform: currentPlatform().id, folder }), folder, url: item.getURL(), pageId } satisfies SaveRequest)
                 if (answer === null) {
                   placeRefused = true
                   return item.cancel()
@@ -355,7 +360,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
           : Promise.resolve()
       // A change of state (a drop of the connection) is always told: it would be the last word of an interrupted download.
       // The file carries the mark of the system while it is still being written, not only once it is whole (download-quarantine.ts, `earlyQuarantine`).
-      const markEarly = earlyQuarantine(() => path)
+      const markEarly = earlyQuarantine(() => path, mark)
       item.on('updated', (_ev, state) => {
         markEarly(item.getReceivedBytes())
         const next = state === 'interrupted' ? 'interrupted' : 'progressing'
@@ -393,7 +398,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
           }
           // A file that arrived whole carries the mark of the system before anyone can open it (Electron does not put it there itself).
           if (outcome === 'completed') {
-            const marked = await quarantineDownload(downloadPath())
+            const marked = await mark(downloadPath())
             if (!marked.ok) {
               unmarked = true
               console.error(`[downloads] cannot mark ${id} (${basename(downloadPath())}) as downloaded from the Internet: ${marked.reason}`)

@@ -5,7 +5,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { FINGERPRINT_LEVELS, type FingerprintConfig } from '@shared/fingerprint'
 import { frameGuardSource, workerGuardSource, type InnerTable } from '@shared/inner-guard'
-import { InnerGuard, innerGuardFor, innerGuardOf } from './inner-guard'
+import { InnerGuard, innerGuardFor, innerGuardOf, PAGE_FIRST_MS } from './inner-guard'
+import { ProcessLocales } from './generic-locale'
 import { OwnSession } from './own-session'
 import { fakeDebugger, settle, type FakeDebugger } from './protocol.test-support'
 
@@ -373,5 +374,277 @@ describe('the protection of the frames and the workers of a page', () => {
     expect(innerGuardFor(owner, make)).toBe(guard)
     expect(make).toHaveBeenCalledTimes(1)
     expect(innerGuardOf(owner)).toBe(guard)
+  })
+})
+
+const EMULATION = ['Emulation.setTimezoneOverride', 'Emulation.setLocaleOverride', 'Emulation.setUserAgentOverride']
+const REFUSAL = 'Another locale override is already in effect'
+
+/** A page whose guard asks for the generic time zone and language, in a process the test moves, with the coordinator it shares with others. */
+function localeSetup(coordinator = new ProcessLocales(), dbg: FakeDebugger = fakeDebugger()) {
+  const session = new OwnSession(dbg)
+  const warn = vi.fn()
+  let process: string | null = '7'
+  const guard = new InnerGuard({ debugger: dbg, session, guardText: GUARD, alive: () => true, warn, locales: { coordinator, processOf: () => process } })
+  const emulation = (sessionId?: string) => dbg.sent.filter((c) => c.sessionId === sessionId && c.method.startsWith('Emulation.')).map((c) => [c.method, c.params])
+  const methods = (sessionId?: string): string[] => dbg.sent.filter((c) => c.sessionId === sessionId).map((c) => c.method)
+  const attach = (type: string, sessionId: string, parent = ''): void => dbg.emit('Target.attachedToTarget', { sessionId, targetInfo: { type }, waitingForDebugger: true }, parent)
+  return { dbg, session, guard, warn, coordinator, emulation, methods, attach, moveTo: (to: string | null) => void (process = to) }
+}
+
+/** The locale command of `sessionId` (undefined: the page's) is refused, as in a process another session holds. */
+const refuseLocaleOf = (dbg: FakeDebugger, sessionId: string | undefined): void => {
+  const before = dbg.answer
+  dbg.answer = (command) => {
+    if (command.method === 'Emulation.setLocaleOverride' && command.sessionId === sessionId) throw new Error(REFUSAL)
+    return before(command)
+  }
+}
+
+describe('the generic time zone and language of the strict mode, over the same session', () => {
+  it('asks nothing of a page whose engine gives no coordinator, nor of a page that is not protected', async () => {
+    const plain = setup()
+    plain.guard.set(NEWS)
+    plain.guard.setGenericLocale(true)
+    await settle()
+    expect(plain.dbg.sent.some((c) => c.method.startsWith('Emulation.'))).toBe(false)
+
+    const off = localeSetup()
+    off.guard.setGenericLocale(true)
+    await settle()
+    expect(off.dbg.sent).toEqual([])
+    expect(off.coordinator.size).toBe(0)
+  })
+
+  it('does not remember a request made while the page is not protected: protected later, it is asked nothing until it asks again', async () => {
+    const { guard, dbg, coordinator } = localeSetup()
+    guard.setGenericLocale(true)
+    guard.set(NEWS)
+    await settle()
+    expect(dbg.sent.some((c) => c.method.startsWith('Emulation.'))).toBe(false)
+    expect(coordinator.size).toBe(0)
+    guard.setGenericLocale(true)
+    await settle()
+    expect(dbg.sent.filter((c) => c.method.startsWith('Emulation.'))).toHaveLength(3)
+  })
+
+  it('gives the generic values to frames and dedicated workers only: a service worker that slipped through, or an unknown target, is let go with none', async () => {
+    const { guard, emulation, methods, coordinator, attach } = localeSetup()
+    guard.set(NEWS)
+    guard.setGenericLocale(true)
+    await settle()
+    attach('service_worker', 'S1')
+    attach('other', 'O1', 'F9')
+    await settle()
+    await settle()
+    expect(emulation('S1')).toEqual([])
+    expect(emulation('O1')).toEqual([])
+    expect(methods('S1')).toEqual(['Runtime.runIfWaitingForDebugger'])
+    expect(methods('O1')).toEqual(['Runtime.runIfWaitingForDebugger'])
+    // Only the page is in the coordinator: a session that is detached at once must never be asked to hold a process.
+    expect(coordinator.size).toBe(1)
+  })
+
+  it('asks the page for UTC and en-US once, and holds its process; the same document again asks nothing more', async () => {
+    const { guard, emulation, coordinator, warn } = localeSetup()
+    guard.set(NEWS)
+    guard.setGenericLocale(true)
+    await settle()
+    expect(emulation(undefined)).toEqual([
+      ['Emulation.setTimezoneOverride', { timezoneId: 'UTC' }],
+      ['Emulation.setLocaleOverride', { locale: 'en-US' }],
+      ['Emulation.setUserAgentOverride', { userAgent: '', acceptLanguage: 'en-US,en' }]
+    ])
+    guard.set({ ...NEWS })
+    guard.setGenericLocale(true)
+    await settle()
+    expect(emulation(undefined)).toHaveLength(3)
+    expect(coordinator.size).toBe(1)
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('asks again when the page starts a document in another process, and the old process is asked again by whoever is left in it', async () => {
+    const coordinator = new ProcessLocales()
+    const a = localeSetup(coordinator)
+    const b = localeSetup(coordinator)
+    a.guard.set(NEWS)
+    a.guard.setGenericLocale(true)
+    await settle()
+    refuseLocaleOf(b.dbg, undefined)
+    b.guard.set(NEWS)
+    b.guard.setGenericLocale(true)
+    await settle()
+    expect(b.emulation(undefined)).toHaveLength(3)
+    b.dbg.answer = () => ({})
+    a.moveTo('8')
+    a.guard.setGenericLocale(true)
+    await settle()
+    expect(a.emulation(undefined)).toHaveLength(6)
+    // Page b, left alone in process 7 with the real values, takes it.
+    expect(b.emulation(undefined)).toHaveLength(6)
+  })
+
+  it('takes the commands before anything inside the page: a guard that engages late sends them before it asks for the frames and the workers', async () => {
+    const { dbg, guard, methods } = localeSetup()
+    dbg.attachForeign()
+    guard.set(NEWS)
+    guard.setGenericLocale(true)
+    expect(dbg.sent).toEqual([])
+    dbg.lose()
+    guard.refresh()
+    await settle()
+    expect(methods(undefined).slice(0, 5)).toEqual([...EMULATION, 'Target.setAutoAttach', 'Page.enable'])
+  })
+
+  it('asks a frame and a worker before letting them go, after the page answered', async () => {
+    const { dbg, guard, methods, attach } = localeSetup()
+    let answerPage: (value: unknown) => void = () => {}
+    const before = dbg.answer
+    dbg.answer = (command) => (command.method === 'Emulation.setLocaleOverride' && command.sessionId === undefined ? new Promise((resolve) => (answerPage = resolve)) : before(command))
+    guard.set(NEWS)
+    guard.setGenericLocale(true)
+    attach('worker', 'W1')
+    attach('iframe', 'F1')
+    await settle()
+    // The page has not answered: the worker and the frame wait, unasked.
+    expect([methods('W1'), methods('F1')]).toEqual([['Runtime.evaluate', 'Target.setAutoAttach'], ['Page.enable', 'Page.addScriptToEvaluateOnNewDocument', 'Target.setAutoAttach']])
+    answerPage({})
+    await settle()
+    expect(methods('W1')).toEqual(['Runtime.evaluate', 'Target.setAutoAttach', ...EMULATION, 'Runtime.runIfWaitingForDebugger'])
+    expect(methods('F1').slice(-4)).toEqual([...EMULATION, 'Runtime.runIfWaitingForDebugger'])
+  })
+
+  it('never keeps a frame or a worker waiting on a page that does not answer', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const { dbg, guard, methods, attach } = localeSetup()
+      const before = dbg.answer
+      dbg.answer = (command) => (command.sessionId === undefined && command.method.startsWith('Emulation.') ? new Promise(() => {}) : before(command))
+      guard.set(NEWS)
+      guard.setGenericLocale(true)
+      attach('worker', 'W1')
+      await settle()
+      expect(methods('W1')).not.toContain('Runtime.runIfWaitingForDebugger')
+      vi.advanceTimersByTime(PAGE_FIRST_MS)
+      await settle()
+      expect(methods('W1')).toEqual(['Runtime.evaluate', 'Target.setAutoAttach', ...EMULATION, 'Runtime.runIfWaitingForDebugger'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('puts a worker in the process of the page, and a frame of another site and its workers in an unknown one', async () => {
+    const { guard, attach, coordinator } = localeSetup()
+    const join = vi.spyOn(coordinator, 'join')
+    guard.set(NEWS)
+    guard.setGenericLocale(true)
+    attach('worker', 'W1')
+    attach('iframe', 'F1')
+    attach('worker', 'FW1', 'F1')
+    await settle()
+    await settle()
+    expect(join.mock.calls.map(([id, member]) => [id.replace(/^page\d+:/, ''), member.process, member.page])).toEqual([
+      ['', '7', true],
+      ['W1', '7', false],
+      ['F1', null, false],
+      ['FW1', null, false]
+    ])
+  })
+
+  it('asks the others again when the frame that held a process goes, and when the page loses its session (the holder left: the real values came back)', async () => {
+    const coordinator = new ProcessLocales()
+    const a = localeSetup(coordinator)
+    const b = localeSetup(coordinator)
+    a.guard.set(NEWS)
+    a.guard.setGenericLocale(true)
+    a.attach('iframe', 'F1')
+    await settle()
+    await settle()
+    // Page b shares process 7 with page a, which holds it: b is refused, as long as a is there.
+    refuseLocaleOf(b.dbg, undefined)
+    b.guard.set(NEWS)
+    b.guard.setGenericLocale(true)
+    await settle()
+    expect(b.emulation(undefined)).toHaveLength(3)
+    // The frame of another site held its own process: when it goes, page b may be in it and is asked; page a holds 7 and is not.
+    a.dbg.emit('Target.detachedFromTarget', { sessionId: 'F1' })
+    await settle()
+    expect([a.emulation(undefined).length, b.emulation(undefined).length]).toEqual([3, 6])
+    // The session of page a is detached from outside (DevTools, an extension): page b is asked, and takes process 7.
+    b.dbg.answer = () => ({})
+    a.dbg.lose()
+    await settle()
+    expect(b.emulation(undefined)).toHaveLength(9)
+    expect(coordinator.size).toBe(1)
+  })
+
+  it('gives the values back on the way to a site left out, and asks again on the way back', async () => {
+    const { guard, emulation, coordinator } = localeSetup()
+    guard.set(NEWS)
+    guard.setGenericLocale(true)
+    await settle()
+    guard.setGenericLocale(false)
+    await settle()
+    expect(emulation(undefined).slice(3)).toEqual([
+      ['Emulation.setTimezoneOverride', { timezoneId: '' }],
+      ['Emulation.setLocaleOverride', {}],
+      ['Emulation.setUserAgentOverride', { userAgent: '', acceptLanguage: '' }]
+    ])
+    expect(coordinator.size).toBe(0)
+    guard.setGenericLocale(false)
+    guard.setGenericLocale(true)
+    await settle()
+    expect(emulation(undefined)).toHaveLength(9)
+  })
+
+  it('takes them back by hand from a session it shares with the colour scheme when the protection goes, and with the session when it is its own', async () => {
+    const shared = localeSetup()
+    shared.session.acquire('color-scheme')
+    shared.guard.set(NEWS)
+    shared.guard.setGenericLocale(true)
+    await settle()
+    shared.guard.set(null)
+    await settle()
+    expect(shared.emulation(undefined).slice(3).map(([method]) => method)).toEqual(EMULATION)
+    expect(shared.coordinator.size).toBe(0)
+
+    const alone = localeSetup()
+    alone.guard.set(NEWS)
+    alone.guard.setGenericLocale(true)
+    await settle()
+    alone.guard.set(null)
+    expect(alone.dbg.calls).toEqual(['attach', 'detach'])
+    expect(alone.coordinator.size).toBe(0)
+  })
+
+  it('says nothing of a locale refused because another session holds the process, and tells any other failure', async () => {
+    const refused = localeSetup()
+    refuseLocaleOf(refused.dbg, undefined)
+    refused.guard.set(NEWS)
+    refused.guard.setGenericLocale(true)
+    await settle()
+    expect(refused.warn).not.toHaveBeenCalled()
+
+    const broken = localeSetup()
+    broken.dbg.answer = (command) => {
+      if (command.method === 'Emulation.setTimezoneOverride') throw new Error('bad')
+      return {}
+    }
+    broken.guard.set(NEWS)
+    broken.guard.setGenericLocale(true)
+    await settle()
+    expect(broken.warn).toHaveBeenCalledWith('the command Emulation.setTimezoneOverride failed', expect.any(Error))
+  })
+
+  it('leaves the coordinator with the page when the page is gone', async () => {
+    const { guard, coordinator, attach } = localeSetup()
+    guard.set(NEWS)
+    guard.setGenericLocale(true)
+    attach('worker', 'W1')
+    await settle()
+    await settle()
+    expect(coordinator.size).toBe(2)
+    guard.gone()
+    expect(coordinator.size).toBe(0)
   })
 })

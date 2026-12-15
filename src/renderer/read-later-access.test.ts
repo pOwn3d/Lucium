@@ -10,6 +10,8 @@ import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
 import { readLaterNotice } from '@shared/read-later'
+import { toastMessage } from '@shared/message-queue'
+import { Messages } from './ui/Messages'
 
 /** What the sidebar asked of the bridge. */
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, asked: [] as unknown[][] }))
@@ -146,22 +148,21 @@ describe('the notice of saving a page for later', () => {
     expect(ran).toEqual(['second', 'first'])
   })
 
-  it('draws its second button in the sidebar, which asks the shell for the second action', () => {
-    const state = createInitialState({ now: 1, newId: () => 'id' })
+  it('draws its second button in the message over the page, which asks the shell for the second action', () => {
     const toast = { id: 4, message: readLaterNotice('saved'), durationMs: 8000, action: t('menu.annuler'), secondAction: t('read-later.ouvrir-la-liste') }
-    const snapshot = { state, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast, platform: 'darwin', private: false } as unknown as UiSnapshot
+    const asked: unknown[][] = []
+    const view = (): ReactElement => createElement(Messages, { messages: [toastMessage(toast)], onDismiss: () => undefined, onAction: (...args: unknown[]) => void asked.push(args), onHold: () => undefined, closeLabel: 'Fermer' })
     let buttons: ReactElement<Record<string, unknown>>[] = []
     const Probe = (): null => {
-      buttons = expanded(createElement(Sidebar, { snapshot, space: state.spaces[0]! })).filter((element) => element.type === 'button' && element.props['className'] === 'toast-action')
+      buttons = expanded(view()).filter((element) => element.type === 'button' && element.props['className'] === 'lu-message-action')
       return null
     }
     renderToStaticMarkup(createElement(Probe))
-    expect(renderToStaticMarkup(createElement(Sidebar, { snapshot, space: state.spaces[0]! }))).toMatch(/<div class="toast has-second"[\s\S]*?<button class="toast-action">Annuler<\/button><button class="toast-action">Ouvrir la liste<\/button>/)
+    expect(renderToStaticMarkup(view())).toMatch(/<button type="button" class="lu-message-action">Annuler<\/button><button type="button" class="lu-message-action">Ouvrir la liste<\/button>/)
     expect(buttons).toHaveLength(2)
-    holder.asked.length = 0
     ;(buttons[1]!.props['onClick'] as () => void)()
     ;(buttons[0]!.props['onClick'] as () => void)()
-    expect(holder.asked).toEqual([['toastAction', 4, true], ['toastAction', 4]])
+    expect(asked).toEqual([[4, true], [4]])
   })
 })
 

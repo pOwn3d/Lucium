@@ -19,6 +19,7 @@ function world(files: Record<string, unknown> = {}) {
   const saved = new Map<string, string>()
   const warnings: string[] = []
   const sent: Sent[] = []
+  const badges: string[] = []
   let changes = 0
   const givenUp: Array<{ extensionId: string; ruleId: number; why: string; addressLength: number; limit: number }> = []
   const host: ExtensionNetHost = {
@@ -32,9 +33,10 @@ function world(files: Record<string, unknown> = {}) {
     changed: () => void changes++,
     send: (extensionId, event, details, wake, contexts, ask) => void sent.push({ extensionId, event, details, wake, contexts, ...(ask !== undefined ? { ask } : {}) }),
     warn: (message) => void warnings.push(message),
-    ruleGivenUp: (extensionId, ruleId, why, addressLength, limit) => void givenUp.push({ extensionId, ruleId, why, addressLength, limit })
+    ruleGivenUp: (extensionId, ruleId, why, addressLength, limit) => void givenUp.push({ extensionId, ruleId, why, addressLength, limit }),
+    badge: (extensionId, tabId, text) => void badges.push(`${extensionId}:${tabId}:${text}`)
   }
-  return { net: new ExtensionNet(host), host, saved, warnings, sent, givenUp, changes: () => changes }
+  return { net: new ExtensionNet(host), host, saved, warnings, sent, givenUp, badges, changes: () => changes }
 }
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
@@ -172,11 +174,12 @@ describe('the dynamic and session rules of an extension', () => {
     expect(net.beforeRequest(request(`https://x.example/rule-${NET_LIMITS.sessionRules + 1}/`))).toEqual({ action: 'none' })
   })
 
-  it('says in the journal that rules with a condition on the headers of the answer are left out', () => {
+  it('says in the journal that rules with a condition on the headers of the answer that cannot be judged are left out, and keeps the others', () => {
     const { net, warnings } = world()
     net.add('a', '/ext/a', manifest())
-    net.mirror('a', { session: [{ id: 1, action: { type: 'block' }, condition: { responseHeaders: [{ header: 'x' }] } }], dynamic: [] })
+    net.mirror('a', { session: [{ id: 1, action: { type: 'upgradeScheme' }, condition: { responseHeaders: [{ header: 'x' }] } }, { id: 2, action: { type: 'block' }, condition: { urlFilter: '/ads/', responseHeaders: [{ header: 'x' }] } }], dynamic: [] })
     expect(warnings.join('\n')).toContain('1 rule(s) of a use a condition on the headers of the answer')
+    expect(net.afterHeaders(request('https://x.example/ads/a'), { X: ['1'] })).toEqual({ action: 'block' })
   })
 
   it('says in the journal which rules are left out for a regular expression that could take forever, and applies the others', async () => {
@@ -299,6 +302,19 @@ describe('the listeners of chrome.webRequest', () => {
     // The same details go to the contexts of the extension: the shims of each strip what its listeners did not ask for (src/preload/extension-shims.ts).
     net.heard('onCompleted', posted)
     expect(sent.slice(1).every((each) => each.details['requestBody'] === undefined)).toBe(true)
+  })
+
+  it('hands a form to the listener that asked as formData, the file of a multipart form by its name only', () => {
+    const { net, sent } = listening(['https://x.example/*'])
+    net.listen('a', 'worker:1', 'onBeforeRequest', { urls: ['<all_urls>'] }, ['requestBody'], true)
+    const text = (value: string) => ({ bytes: new TextEncoder().encode(value) })
+    const urlencoded = request('https://x.example/a', { method: 'POST', initiator: 'https://x.example', upload: [text('user=jane+doe&tag=a&tag=b')] })
+    net.heard('onBeforeRequest', urlencoded)
+    expect(sent[0]!.details['requestBody']).toEqual({ formData: { user: ['jane doe'], tag: ['a', 'b'] } })
+    const multipart = request('https://x.example/a', { method: 'POST', initiator: 'https://x.example', upload: [text('--B\r\nContent-Disposition: form-data; name="doc"; filename="report.pdf"\r\n\r\n'), { file: '/Users/jane/report.pdf' }, text('\r\n--B--\r\n')] })
+    net.heard('onBeforeRequest', multipart)
+    expect(sent[1]!.details['requestBody']).toEqual({ formData: { doc: ['report.pdf'] } })
+    expect(JSON.stringify(sent[1]!.details)).not.toContain('/Users')
   })
 
   it('tells nothing of a body to an extension none of whose listeners asked for it', () => {
@@ -682,6 +698,201 @@ describe('getMatchedRules: the rules that decided a request', () => {
     const { net } = world()
     net.add('a', '/ext/a', manifest())
     expect(() => net.matchedRules('a', { tabId: 'x' })).toThrow('Invalid value')
+  })
+})
+
+describe('rules with a condition on the headers of the answer', () => {
+  const when = { responseHeaders: [{ header: 'content-type', values: ['application/pdf*'] }] }
+  const rules = (...dynamic: unknown[]) => {
+    const made = world()
+    made.net.add('a', '/ext/a', manifest())
+    made.net.mirror('a', { session: [], dynamic })
+    return made
+  }
+  const pdf = { 'Content-Type': ['application/pdf'] }
+  const html = { 'Content-Type': ['text/html'] }
+
+  it('do nothing before the request leaves, and block the answer whose headers meet them', () => {
+    const { net } = rules({ id: 5, action: { type: 'block' }, condition: { urlFilter: '/doc/', ...when } })
+    const asked = request('https://x.example/doc/a')
+    expect(net.beforeRequest(asked)).toEqual({ action: 'none' })
+    expect(net.matchedRules('a', {})).toEqual({ rulesMatchedInfo: [] })
+    expect(net.afterHeaders(asked, html)).toEqual({ action: 'none' })
+    expect(net.afterHeaders(asked, pdf)).toEqual({ action: 'block' })
+    expect(net.matchedRules('a', {})).toEqual({ rulesMatchedInfo: [{ rule: { ruleId: 5, rulesetId: '_dynamic' }, tabId: 4, timeStamp: 1 }] })
+  })
+
+  it('are asked for the headers of the answer from the session: it needs the hook, though no rule changes a header', () => {
+    expect(rules({ id: 5, action: { type: 'block' }, condition: { urlFilter: '/doc/', ...when } }).net.needs().responseHeaders).toBe(true)
+    expect(rules(block(5, '/doc/')).net.needs().responseHeaders).toBe(false)
+  })
+
+  it('leave the rules without such a condition to the request, as before', () => {
+    const { net } = rules(block(5, '/doc/'))
+    expect(net.afterHeaders(request('https://x.example/doc/a'), pdf)).toEqual({ action: 'none' })
+  })
+
+  it('send the answer elsewhere, but never to the files of the extension, which Chromium finds unsafe from a 302', () => {
+    const web = rules({ id: 5, action: { type: 'redirect', redirect: { url: 'https://y.example/moved' } }, condition: { urlFilter: '/doc/', ...when } })
+    expect(web.net.afterHeaders(request('https://x.example/doc/a'), pdf)).toEqual({ action: 'redirect', url: 'https://y.example/moved' })
+    const own = rules({ id: 5, action: { type: 'redirect', redirect: { extensionPath: '/blocked.html' } }, condition: { urlFilter: '/doc/', ...when } })
+    expect(own.net.afterHeaders(request('https://x.example/doc/a'), pdf)).toEqual({ action: 'none' })
+    expect(own.net.afterHeaders(request('https://x.example/doc/a'), pdf)).toEqual({ action: 'none' })
+    expect(own.warnings.filter((line) => line.includes('rule 5'))).toHaveLength(1)
+  })
+
+  it('an allow rule of a higher priority stands against the block, and a lower one does not', () => {
+    const asked = request('https://x.example/doc/a')
+    const higher = rules({ id: 5, priority: 1, action: { type: 'block' }, condition: { urlFilter: '/doc/', ...when } }, { id: 6, priority: 2, action: { type: 'allow' }, condition: { urlFilter: '/doc/', ...when } })
+    expect(higher.net.afterHeaders(asked, pdf)).toEqual({ action: 'none' })
+    const lower = rules({ id: 5, priority: 2, action: { type: 'block' }, condition: { urlFilter: '/doc/', ...when } }, { id: 6, priority: 1, action: { type: 'allow' }, condition: { urlFilter: '/doc/', ...when } })
+    expect(lower.net.afterHeaders(asked, pdf)).toEqual({ action: 'block' })
+  })
+
+  it('a rule that stopped the request before it left is not judged again at the answer', () => {
+    const { net } = rules(block(5, '/doc/'), { id: 6, action: { type: 'block' }, condition: { urlFilter: '/other/', ...when } })
+    expect(net.beforeRequest(request('https://x.example/doc/a'))).toEqual({ action: 'block' })
+    expect(net.afterHeaders(request('https://x.example/doc/a'), pdf)).toEqual({ action: 'none' })
+    expect(net.afterHeaders(request('https://x.example/other/a'), html)).toEqual({ action: 'none' })
+  })
+
+  it('change the headers of the answer only when its headers meet them', () => {
+    const { net } = rules({ id: 5, action: { type: 'modifyHeaders', responseHeaders: [{ header: 'x-seen', operation: 'set', value: '1' }] }, condition: { urlFilter: '/doc/', ...when } })
+    const asked = request('https://x.example/doc/a')
+    expect(net.headers(asked, pdf, 'response')).toEqual({ 'Content-Type': ['application/pdf'], 'x-seen': ['1'] })
+    expect(net.headers(asked, html, 'response')).toBe(html)
+    // Never at the request: its answer is not there.
+    const sent = { accept: '*/*' }
+    expect(net.headers(asked, sent, 'request')).toBe(sent)
+  })
+
+  it('an extension that holds only the host-access permission still needs the host of the request and of its page', () => {
+    const made = world()
+    made.net.add('a', '/ext/a', { manifest_version: 3, permissions: ['declarativeNetRequestWithHostAccess'], host_permissions: ['https://other.example/*'] })
+    made.net.mirror('a', { session: [], dynamic: [{ id: 5, action: { type: 'redirect', redirect: { url: 'https://y.example/m' } }, condition: { urlFilter: '/doc/', ...when } }] })
+    expect(made.net.afterHeaders(request('https://x.example/doc/a'), pdf)).toEqual({ action: 'none' })
+  })
+})
+
+describe('the action count on the button (setExtensionActionOptions)', () => {
+  const loaded = (more: Record<string, unknown> = {}) => {
+    const made = world()
+    made.net.add('a', '/ext/a', manifest(more))
+    made.net.mirror('a', {
+      session: [],
+      dynamic: [
+        block(1, '/ads/'),
+        { id: 2, priority: 2, action: { type: 'allow' }, condition: { urlFilter: '/ok/' } },
+        { id: 3, action: { type: 'modifyHeaders', responseHeaders: [{ header: 'x-a', operation: 'set', value: '1' }] }, condition: { urlFilter: '/tag/' } },
+        { id: 4, action: { type: 'redirect', redirect: { url: 'https://y.example/r' } }, condition: { urlFilter: '/move/' } }
+      ]
+    })
+    return made
+  }
+  const turnedOn = () => {
+    const made = loaded()
+    made.net.setActionOptions('a', { displayActionCountAsBadgeText: true })
+    return made
+  }
+
+  it('shows what the rules did on a tab as the text of the button: a block, a redirect, a header change, and not an allow', () => {
+    const { net, badges } = turnedOn()
+    net.beforeRequest(request('https://x.example/ads/1'))
+    net.beforeRequest(request('https://x.example/ok/1'))
+    net.beforeRequest(request('https://x.example/move/1'))
+    net.headers(request('https://x.example/tag/1'), {}, 'response')
+    expect(badges).toEqual(['a:4:1', 'a:4:2', 'a:4:3'])
+  })
+
+  it('counts by tab, and a request that belongs to no tab shows nowhere', () => {
+    const { net, badges } = turnedOn()
+    net.beforeRequest(request('https://x.example/ads/1', { tabId: 4 }))
+    net.beforeRequest(request('https://x.example/ads/2', { tabId: 9 }))
+    net.beforeRequest(request('https://x.example/ads/3', { tabId: -1 }))
+    expect(badges).toEqual(['a:4:1', 'a:9:1'])
+  })
+
+  it('counts a request the rules stop at the answer too, once it is blocked there', () => {
+    const made = world()
+    made.net.add('a', '/ext/a', manifest())
+    made.net.mirror('a', { session: [], dynamic: [{ id: 5, action: { type: 'block' }, condition: { urlFilter: '/doc/', responseHeaders: [{ header: 'content-type' }] } }] })
+    made.net.setActionOptions('a', { displayActionCountAsBadgeText: true })
+    made.net.afterHeaders(request('https://x.example/doc/a'), { 'Content-Type': ['application/pdf'] })
+    expect(made.badges).toEqual(['a:4:1'])
+  })
+
+  it('shows nothing until the extension asks, and keeps the count meanwhile', () => {
+    const { net, badges } = loaded()
+    net.beforeRequest(request('https://x.example/ads/1'))
+    expect(badges).toEqual([])
+    net.setActionOptions('a', { displayActionCountAsBadgeText: true })
+    expect(badges).toEqual(['a:4:1'])
+  })
+
+  it('starts again with the navigation of the tab, and the button is emptied', () => {
+    const { net, badges } = turnedOn()
+    net.beforeRequest(request('https://x.example/ads/1'))
+    net.beforeRequest(request('https://x.example/ads/2'))
+    net.beforeRequest(request('https://x.example/', { type: 'main_frame', initiator: null }))
+    net.beforeRequest(request('https://x.example/ads/3'))
+    expect(badges).toEqual(['a:4:1', 'a:4:2', 'a:4:', 'a:4:1'])
+    // The navigation of a tab that had no count says nothing.
+    net.beforeRequest(request('https://x.example/', { type: 'main_frame', initiator: null, tabId: 12 }))
+    expect(badges).toHaveLength(4)
+  })
+
+  it('adds to the count of a tab with tabUpdate, never below nothing, and writes 999+ past three digits', () => {
+    const { net, badges } = turnedOn()
+    net.setActionOptions('a', { tabUpdate: { tabId: 4, increment: 5 } })
+    net.setActionOptions('a', { tabUpdate: { tabId: 4, increment: -9 } })
+    net.setActionOptions('a', { tabUpdate: { tabId: 4, increment: 1500 } })
+    expect(badges).toEqual(['a:4:5', 'a:4:', 'a:4:999+'])
+  })
+
+  it('sheds the counts from the buttons when switched off, and shows nothing more', () => {
+    const { net, badges } = turnedOn()
+    net.beforeRequest(request('https://x.example/ads/1'))
+    net.setActionOptions('a', { displayActionCountAsBadgeText: false })
+    net.beforeRequest(request('https://x.example/ads/2'))
+    expect(badges).toEqual(['a:4:1', 'a:4:'])
+  })
+
+  it('keeps the choice from one launch to the next, and a launch without it shows nothing', () => {
+    const first = turnedOn()
+    expect(first.saved.get('a')).toContain('"countAsBadge":true')
+    const again = world()
+    again.saved.set('a', first.saved.get('a')!)
+    again.net.add('a', '/ext/a', manifest())
+    again.net.mirror('a', { session: [], dynamic: [block(1, '/ads/')] })
+    again.net.beforeRequest(request('https://x.example/ads/1'))
+    expect(again.badges).toEqual(['a:4:1'])
+    first.net.setActionOptions('a', { displayActionCountAsBadgeText: false })
+    expect(first.saved.get('a')).not.toContain('countAsBadge')
+  })
+
+  it('refuses options that are not the platform\'s, in its words', () => {
+    const { net } = loaded()
+    for (const options of [undefined, 'yes', { displayActionCountAsBadgeText: 'yes' }, { tabUpdate: { tabId: 'x', increment: 1 } }, { tabUpdate: { tabId: 1, increment: 1.5 } }, { tabUpdate: 3 }]) {
+      expect(() => net.setActionOptions('a', options), JSON.stringify(options)).toThrow('Invalid value for argument 1')
+    }
+  })
+
+  it('keeps the counts of a bounded number of tabs, the oldest forgotten', () => {
+    const { net, badges } = turnedOn()
+    for (let tab = 1; tab <= NET_LIMITS.actionCountsKept + 1; tab++) net.beforeRequest(request('https://x.example/ads/1', { tabId: tab }))
+    badges.length = 0
+    // Tab 1 was forgotten: its next action is its first again.
+    net.beforeRequest(request('https://x.example/ads/2', { tabId: 1 }))
+    expect(badges).toEqual(['a:1:1'])
+  })
+
+  it('a button that cannot be written to costs a word in the journal, never the request', () => {
+    const made = turnedOn()
+    made.host.badge = () => {
+      throw new Error('no such handler')
+    }
+    expect(made.net.beforeRequest(request('https://x.example/ads/1'))).toEqual({ action: 'block' })
+    expect(made.warnings.join('\n')).toContain('could not be shown on its button: no such handler')
   })
 })
 

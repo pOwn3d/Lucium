@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Folder } from './model'
 import { FOLDERS_MAX, cleanFolders } from './state-clean'
-import { FOLDER_MAX_DEPTH, canMoveFolder, folderAncestors, folderChildren, folderDepth, folderHeight, folderPlacement, folderRows, folderSubtreeIds, foldersToReveal, normalizeFolders } from './folders'
+import { FOLDER_MAX_DEPTH, canMoveFolder, folderAncestors, folderChildren, folderDepth, folderHeight, folderLinkCount, folderPlacement, folderRows, folderSubtreeIds, foldersToReveal, normalizeFolders } from './folders'
 
 const folder = (id: string, parentId?: string, spaceId = 's', collapsed = false): Folder => ({ id, spaceId, name: id, collapsed, ...(parentId ? { parentId } : {}) })
 const spaces = new Set(['s', 't'])
@@ -37,6 +37,28 @@ describe('folder tree walks', () => {
     expect(folderChildren(tree, 'a').map((f) => f.id)).toEqual(['b', 'd'])
     expect(folderChildren(tree, undefined).map((f) => f.id)).toEqual(['a', 'e'])
     expect(folderChildren([...tree, folder('z', undefined, 't')], undefined, 't').map((f) => f.id)).toEqual(['z'])
+  })
+})
+
+describe('the number of links of a folder', () => {
+  const tree = [folder('a'), folder('b', 'a'), folder('c', 'b'), folder('e')]
+  const tabs = [{ folderId: 'a' }, { folderId: 'a' }, { folderId: 'b' }, { folderId: 'c' }, { folderId: 'e' }, {}, { folderId: 'gone' }]
+
+  it('counts the tabs of the folder and of every folder below it', () => {
+    expect(folderLinkCount(tree, tabs, 'a')).toBe(4)
+    expect(folderLinkCount(tree, tabs, 'b')).toBe(2)
+    expect(folderLinkCount(tree, tabs, 'c')).toBe(1)
+  })
+
+  it('does not count a tab that sits outside the folder, in no folder or in one that does not exist', () => {
+    expect(folderLinkCount(tree, tabs, 'e')).toBe(1)
+    expect(folderLinkCount(tree, [{}, { folderId: 'gone' }], 'a')).toBe(0)
+  })
+
+  it('is 0 for an empty folder and for a folder that does not exist, and stops on a loop', () => {
+    expect(folderLinkCount(tree, [], 'a')).toBe(0)
+    expect(folderLinkCount(tree, tabs, 'nope')).toBe(0)
+    expect(folderLinkCount([folder('x', 'y'), folder('y', 'x')], [{ folderId: 'x' }, { folderId: 'y' }], 'x')).toBe(2)
   })
 })
 

@@ -74,16 +74,44 @@ export function fullPageClip(size: { width: number; height: number }): { x: 0; y
  * Run in the page before a full-page capture. A page often scrolls in a container of its own (the document is as tall as the window): the
  * size of the document says nothing then. This finds the main scroller (the document, or the widest and tallest element that scrolls
  * and is bigger than the window), walks it from top to bottom one window at a time so that lazy images load and endless pages show how far
- * they go (never past `maxHeight`), puts it back where it was, and answers how tall the window must be for the whole of it to show.
+ * they go (never past `maxHeight`), and answers how tall the window must be for the whole of it to show. A block of its own is left at its top,
+ * for the picture, with what puts it back kept until `RELEASE_CAPTURE_SCRIPT`; a document is put back at once, as its picture does not depend
+ * on where it is.
  */
 export function prepareFullCaptureScript(maxHeight: number): string {
   return `(async () => {
     const walk = await ${scrollWalkSource(maxHeight)}
     const height = walk.view.height + walk.extra()
-    walk.restore()
+    if (walk.inner) {
+      walk.jump(0)
+      globalThis.luciumCapture = walk
+    } else walk.restore()
     return { width: walk.view.width, height, inner: walk.inner }
   })()`
 }
+
+/** The isolated world of the three capture scripts: what they keep between two calls is out of the page's reach. */
+export const CAPTURE_WORLD = 4_200_041
+/**
+ * The window, what the block of the prepared capture holds and its height, as they now are; the block is put back at its top. It first lets the
+ * page draw two frames: what is drawn on demand (`content-visibility: auto`) is blank in a picture taken before them. A page that draws nothing
+ * is not waited for longer than half a second.
+ */
+export const CAPTURE_MEASURE_SCRIPT = `(async () => {
+  await new Promise((done) => {
+    setTimeout(done, 500)
+    requestAnimationFrame(() => requestAnimationFrame(done))
+  })
+  const walk = globalThis.luciumCapture
+  if (!walk) return null
+  walk.jump(0)
+  return { window: innerHeight, ...walk.size() }
+})()`
+/** Gives the reader their place back, once the picture is made. */
+export const RELEASE_CAPTURE_SCRIPT = `(() => {
+  globalThis.luciumCapture?.restore()
+  delete globalThis.luciumCapture
+})()`
 
 /** What the preparation script answered, read field by field: a page can run scripts of its own, so nothing is taken as the type it should have. */
 export function readCaptureSize(raw: unknown): { width: number; height: number; inner: boolean } | null {

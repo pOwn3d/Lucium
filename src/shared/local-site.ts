@@ -8,7 +8,7 @@ import { isDeveloperUrl } from './developer-mode'
 import type { Settings, SplitView, TabItem, TabRuntime } from './model'
 
 /** Height of the strip and the space between the page card and it, in CSS pixels of the interface. */
-export const LOCAL_STRIP_HEIGHT = 32
+export const LOCAL_STRIP_HEIGHT = 28
 export const LOCAL_STRIP_GAP = 6
 
 /** The address of a page as a URL, when it is a web page (`http` or `https`). */

@@ -44,9 +44,9 @@ async function open(hash: string, patch: Partial<Settings> = {}, query = ''): Pr
   return mounted.container
 }
 
-/** Whether a person sees `el` at the opening: no ancestor is hidden, and no <details> around it is closed. */
-function shown(el: Element): boolean {
-  for (let at: Element | null = el; at; at = at.parentElement) {
+/** Whether a person sees `el` at the opening: no ancestor is hidden, and no <details> around it is closed (up to `stop`, left out, when given). */
+function shown(el: Element, stop: Element | null = null): boolean {
+  for (let at: Element | null = el; at && at !== stop; at = at.parentElement) {
     if ((at as HTMLElement).hidden) return false
     if (at !== el && at.tagName === 'DETAILS' && !(at as HTMLDetailsElement).open && !at.querySelector(':scope > summary')?.contains(el)) return false
   }
@@ -66,7 +66,13 @@ function hiddenWithoutMention(page: Element): string[] {
     const line = fold?.querySelector('.more-settings-what')?.textContent ?? ''
     // In the fold, under a section its line names, the setting is said; anywhere else it is hidden without a word.
     const said = fold !== null && section !== '' && line.includes(section) && shown(fold.querySelector('.more-settings-toggle')!)
-    if (!said) for (const key of (holder.dataset['setting'] ?? '').split(' ')) hidden.push(`${key} (${section || 'sans titre'})`)
+    // A theme of « Fonctions en option » (SPEC § 18.10) folds its features under a head that draws its title: a setting the closed fold alone hides,
+    // under a head on screen that names the theme, is said.
+    const theme = holder.closest('details.feature-fold')
+    const head = theme?.querySelector(':scope > summary') ?? null
+    const title = head?.querySelector('.pref-title')?.textContent?.trim() ?? ''
+    const named = theme !== null && head !== null && title !== '' && shown(head) && shown(holder, theme)
+    if (!said && !named) for (const key of (holder.dataset['setting'] ?? '').split(' ')) hidden.push(`${key} (${section || title || 'sans titre'})`)
   }
   return hidden
 }
@@ -96,8 +102,11 @@ describe('the measure: a setting hidden without the page saying so', () => {
         <section class="pref-section"><h3><span class="pref-title">Dit</span></h3><label class="pref-row" data-setting="d"></label></section>
         <section class="pref-section"><h3><span class="pref-title">Tu</span></h3><label class="pref-row" data-setting="e"></label></section>
         <section class="pref-section"><label class="pref-row" data-setting="f"></label></section>
-      </div></div>`
-    expect(hiddenWithoutMention(page)).toEqual(['b (Caché)', 'c (Replié)', 'e (Tu)', 'f (sans titre)'])
+      </div></div>
+      <details class="feature-fold"><summary><h3><span class="pref-title">Thème</span></h3></summary><div><label class="pref-row" data-setting="g"></label><div hidden><label class="pref-row" data-setting="h"></label></div></div></details>
+      <details class="feature-fold"><summary><h3><span class="pref-title"></span></h3></summary><div><label class="pref-row" data-setting="i"></label></div></details>
+      <div hidden><details class="feature-fold"><summary><h3><span class="pref-title">Hors écran</span></h3></summary><div><label class="pref-row" data-setting="j"></label></div></details></div>`
+    expect(hiddenWithoutMention(page)).toEqual(['b (Caché)', 'c (Replié)', 'e (Tu)', 'f (sans titre)', 'h (Thème)', 'i (sans titre)', 'j (Hors écran)'])
   })
 
   it('is 0 on every page at its opening, « Plus de réglages » closed, with the defaults and with every switch on', async () => {

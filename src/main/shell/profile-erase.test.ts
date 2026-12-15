@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
+import { frenchSpaces } from '@shared/french-typography'
 import { eraseBrowsingHistory, eraseProfile, eraseProfiles, type BrowsingHistoryDeps, type ProfileEraseDeps } from './profile-erase'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { sessionTranslations } from '../translate/memory'
@@ -229,11 +230,11 @@ describe('cleaning the unused profiles', () => {
     await expect(eraseProfiles(erase, ['a', 'b', 'c', 'd'])).rejects.toThrow('Impossible de nettoyer les profils b, d.')
     expect(seen).toEqual(['a', 'b', 'c', 'd'])
     expect(error).toHaveBeenCalledTimes(2)
-    await expect(eraseProfiles(async () => Promise.reject(new Error('x')), ['solo'])).rejects.toThrow('Impossible de nettoyer le profil solo.')
+    await expect(eraseProfiles(async () => Promise.reject(new Error('x')), ['solo'])).rejects.toThrow(frenchSpaces('Impossible de nettoyer 1 profil : solo.'))
   })
 })
 
-describe('erasing the browsing history (Archive › Effacer l’historique de navigation…)', () => {
+describe('erasing the browsing history (Historique › Effacer l’historique de navigation…)', () => {
   const history = (over: Partial<BrowsingHistoryDeps> & { recents?: string[]; offered?: string[] } = {}): BrowsingHistoryDeps & { calls: string[]; recents: string[]; offered: string[] } => {
     const calls: string[] = []
     const recents = over.recents ?? ['bank.example', 'mail.example']

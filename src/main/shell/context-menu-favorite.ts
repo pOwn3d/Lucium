@@ -22,12 +22,16 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
   const otherSpaces = state.spaces
   // Where the page on screen could replace this favourite's address: a page that can be opened and that no other favourite of the profile has.
   const replaceable = !!active && isNavigableUrl(active.url) && active.url !== favorite.url && !favoritesOf(state, favoriteProfile(favorite)).some((f) => f.url === active.url)
-  // The favourites of its profile, in the order the sidebar shows them: the reordering is one place up or down among them (favorite/move).
-  const sameProfile = favoritesOf(state, favoriteProfile(favorite))
-  const favoriteAt = sameProfile.indexOf(favorite)
   const copyLink = () => writeClipboard(browser, browser.copyable(favorite.url), () => undefined)
-  // The menu of a favourite. A favourite here is a tile that opens its address: it has no page of its own
-  // (nothing to mute, nothing to duplicate: two favourites of a profile never share an address) and no icon to change.
+  // The pages this favourite has open (one per space, at most), the sleeping ones left out: they have no sound to cut. A page of a favourite has no row
+  // in the sidebar, hence no tab menu: the tile is where it is muted.
+  const live = new Set(browser.livePageIds())
+  const pages = state.tabs.filter((tab) => tab.favoriteId === favorite.id && live.has(tab.id)).map((tab) => tab.id)
+  const isMuted = (id: string): boolean => browser.snapshot().runtime.tabs[id]?.muted === true
+  const muted = pages.length > 0 && pages.every(isMuted)
+  // The menu of a favourite (MENUS.md § 1.7). There is nothing to duplicate (two favourites of a profile never share an address) and no icon to change. Moving a tile
+  // up or down is left to the drag and drop; « Revenir à l'adresse épinglée » and « Remplacer… » are there only while they serve, « Couper le son » while a page plays.
+  const playing = pages.some((id) => browser.snapshot().runtime.tabs[id]?.audible === true)
   return template(
     [
       block(t('ctx.bloc-ouvrir'), [
@@ -43,26 +47,12 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
             if (beside && opened) browser.dispatch({ type: 'split/create', tabId: beside.id, withTabId: opened.id })
           }
         }),
-        entry('mini', { label: t('ctx.ouvrir-dans-une-mini-fenetre'), click: () => browser.openLittle(favorite.url) }),
-        entry('copy', { label: t('ctx.copier-le-lien'), click: copyLink }),
-        ...(hasShareMenu() ? [entry('share', shareItem(favorite.url))] : [])
+        entry('mini', { label: t('ctx.ouvrir-dans-une-mini-fenetre'), click: () => browser.openLittle(favorite.url) })
       ]),
-      block(t('ctx.bloc-personnaliser'), [
-        entry('rename', { label: t('ctx.renommer'), enabled: !browser.isPrivate(), click: () => browser.openOverlay({ panel: 'favorite', favoriteId: favorite.id, ...(isPlusAnchor(target.anchor) ? { anchor: target.anchor } : {}) }) }),
-        entry('link', {
-          label: t('ctx.modifier-la-page-epinglee'),
-          submenu: [
-            { label: t('sidebar.revenir-a-l-adresse-epinglee'), enabled: !!active && active.url !== favorite.url, click: () => browser.submitUrl(favorite.url, 'current') },
-            { label: t('ctx.remplacer-l-adresse-epinglee-par-la-page'), enabled: replaceable, click: act({ type: 'favorite/edit', id: favorite.id, patch: { url: active?.url } }) }
-          ]
-        }),
-        entry('mute', { label: t('ctx.couper-le-son'), enabled: false })
-      ]),
+      block(t('ctx.bloc-copier-et-partager'), [entry('copy', { label: t('ctx.copier-le-lien'), click: copyLink }), ...(hasShareMenu() ? [entry('share', shareItem(favorite.url))] : [])]),
       block(t('ctx.bloc-organiser'), [
-        entry('up', { label: t('ctx.deplacer-vers-le-haut'), enabled: favoriteAt > 0, click: act({ type: 'favorite/move', id: favorite.id, direction: -1 }) }),
-        entry('down', { label: t('ctx.deplacer-vers-le-bas'), enabled: favoriteAt >= 0 && favoriteAt < sameProfile.length - 1, click: act({ type: 'favorite/move', id: favorite.id, direction: 1 }) }),
         entry('move', {
-          label: t('ctx.deplacer-vers'),
+          label: t('ctx.deplacer-vers-l-espace'),
           enabled: otherSpaces.length > 0,
           submenu: otherSpaces.map((sp) => ({
             label: `${spaceGlyph(sp)} ${sp.name}`,
@@ -78,6 +68,14 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
             }
           }))
         })
+      ]),
+      block(t('ctx.bloc-personnaliser'), [
+        entry('rename', { label: t('ctx.renommer'), enabled: !browser.isPrivate(), click: () => browser.openOverlay({ panel: 'favorite', favoriteId: favorite.id, ...(isPlusAnchor(target.anchor) ? { anchor: target.anchor } : {}) }) }),
+        ...(!!active && active.url !== favorite.url ? [entry('link', { label: t('sidebar.revenir-a-l-adresse-epinglee'), click: () => browser.submitUrl(favorite.url, 'current') })] : []),
+        ...(replaceable ? [entry('link', { label: t('ctx.remplacer-l-adresse-epinglee-par-la-page'), click: act({ type: 'favorite/edit', id: favorite.id, patch: { url: active?.url } }) })] : []),
+        ...(pages.length > 0 && (muted || playing)
+          ? [entry('mute', { label: muted ? t('ctx.retablir-le-son') : t('ctx.couper-le-son'), click: () => pages.filter((id) => isMuted(id) === muted).forEach((id) => browser.toggleMute(id)) })]
+          : [])
       ]),
       block(t('ctx.bloc-retirer'), [entry('star', { label: t('sidebar.retirer-des-favoris'), click: act({ type: 'favorite/remove', id: favorite.id }) }, true)], true)
     ],

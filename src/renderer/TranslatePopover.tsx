@@ -5,6 +5,7 @@
 // so the popover follows a translation that ends while it is open.
 
 import { useId, useRef, useState } from 'react'
+import { MenuButton } from './ui/MenuButton'
 import { getLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { PlusAnchor } from '@shared/plus-menu'
@@ -16,6 +17,7 @@ import { AnchoredBubble } from './templates/AnchoredBubble'
 import { useFocusScope } from './templates/useFocusScope'
 import './templates/primitives.css'
 import './translate.css'
+import { SizedIcon } from './ui/SizedIcon'
 
 /** What the popover shows for the window's snapshot: the page's offer, its sentence, the two switches (none where nothing may be written), the other languages. */
 export interface PopoverModel {
@@ -54,9 +56,7 @@ export function popoverModel(snapshot: Pick<UiSnapshot, 'state' | 'runtime' | 'p
 
 /** The glyph of the header: the 文 and the A of the toolbar button, without its colour. */
 const Glyph = () => (
-  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-    <path d="M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c0 2-2 5-5 6M11 17l3.5-8L18 17M12.2 14.5h4.6" />
-  </svg>
+  <SizedIcon name="translate" size={18} />
 )
 
 export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {
@@ -115,21 +115,9 @@ export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {
           </label>
         )}
         {model.offer && (
-          <select
-            className="tk-field tp-other"
-            aria-label={t('translate.quick-other-label')}
-            value=""
-            onChange={(e) => {
-              if (e.target.value !== '') void ask({ action: 'quick', to: e.target.value })
-            }}
-          >
-            <option value="">{t('translate.quick-other')}</option>
-            {model.others.map((code) => (
-              <option key={code} value={code}>
-                {languageName(code)}
-              </option>
-            ))}
-          </select>
+          <MenuButton className="tp-other" label={t('translate.quick-other-label')} entries={model.others.map((code) => ({ id: code, label: languageName(code) }))} onChoose={(code) => void ask({ action: 'quick', to: code })}>
+            {t('translate.quick-other')}
+          </MenuButton>
         )}
         <button type="button" className="tk-btn quiet tp-more" onClick={() => api().openOverlay({ panel: 'translate' })}>
           {t('translate.quick-more')}

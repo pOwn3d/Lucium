@@ -12,8 +12,8 @@ export const SCROLL_WALK_STEP_MS = 120
 /**
  * An expression for the page: it finds the main scroller (the document, or the widest and tallest element that scrolls and is bigger than the
  * window), walks it one window at a time (at most `SCROLL_WALK_MAX_STEPS` steps, never past `maxHeight`), leaves it at the bottom, and resolves
- * with `{ view, inner, extra, restore }`: the size of the window, whether the scroller is an element of its own, how far the scroller can go, and
- * the function that puts it back where it was. The caller restores it, once it has read what the walk loaded.
+ * with `{ view, inner, extra, size, jump, restore }`: the size of the window, whether the scroller is an element of its own, how far it can go, what it holds and its height,
+ * the functions that move it at once and put it back where it was. The caller restores it, once it has read what the walk loaded.
  */
 export function scrollWalkSource(maxHeight: number): string {
   return `(async () => {
@@ -24,10 +24,13 @@ export function scrollWalkSource(maxHeight: number): string {
     }
     const root = document.scrollingElement || document.documentElement
     let scroller = root
-    if (root.scrollHeight <= view.height + 1) {
-      let best = 0
+    // A document that overflows by a little (a margin, a footer under a block as tall as the window) still scrolls mostly inside that block.
+    const rootRoom = Math.max(0, root.scrollHeight - view.height)
+    if (rootRoom <= view.height * 0.25) {
+      let best = rootRoom
       for (const el of document.body ? document.body.querySelectorAll('*') : []) {
-        if (!scrolls(el)) continue
+        // In a document that scrolls too, only a block that takes most of the window: a small box in the page is not the page.
+        if (!scrolls(el) || (rootRoom > 1 && el.clientHeight < view.height * 0.75)) continue
         const room = el.scrollHeight - el.clientHeight
         if (room > best) { best = room; scroller = el }
       }
@@ -44,6 +47,9 @@ export function scrollWalkSource(maxHeight: number): string {
     }
     scroller.scrollTop = extra()
     await new Promise((done) => setTimeout(done, 150))
-    return { view, inner: scroller !== root, extra, restore: () => { scroller.scrollTop = start } }
+    // At once, whatever \`scroll-behavior\` the page asks: a picture taken during a smooth scroll shows the wrong part.
+    const jump = (top) => scroller.scrollTo({ top, behavior: 'instant' })
+    const size = () => ({ content: scroller.scrollHeight, block: scroller.clientHeight })
+    return { view, inner: scroller !== root, extra, size, jump, restore: () => jump(start) }
   })()`
 }

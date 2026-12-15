@@ -38,11 +38,17 @@ export const REGEX_ERROR_DETAILS: Record<RegexFindError, string> = {
   get unsupported() { return t('regex-find.cette-version-du-moteur-ne-peut-pas-surligner') }
 }
 
-/** The text of the counter: "3/12", with a "+" when the count stopped at a limit, or the reason there is no count. */
+/** The text of the counter: "3 sur 12", with a "+" when the count stopped at a limit; "Aucun résultat" when nothing matches; the reason when there is no count. */
 export function findCounterText(find: Pick<FindState, 'matches' | 'ordinal' | 'error' | 'more'> | null | undefined): string {
   if (find?.error) return REGEX_ERROR_LABELS[find.error]
-  return `${find?.ordinal ?? 0}/${find?.matches ?? 0}${find?.more ? '+' : ''}`
+  // No answer yet is not "no result": the bar must not claim a miss while the search is still under way.
+  if (!find) return ''
+  if (find.matches === 0) return t('regex-find.aucun-resultat')
+  return `${t('regex-find.n-sur-total', { n: find.ordinal, total: find.matches })}${find.more ? '+' : ''}`
 }
+
+/** A search that was answered with nothing found (not an error, not a search still under way): the field takes the contour of the danger. */
+export const findHasNoMatch = (find: Pick<FindState, 'matches' | 'error'> | null | undefined): boolean => find != null && find.error === undefined && find.matches === 0
 
 /** What the find bar sent, checked: booleans only, nothing else kept. */
 export function parseFindOptions(raw: unknown): FindOptions {

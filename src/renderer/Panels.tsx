@@ -1,11 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type HTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type HTMLAttributes } from 'react'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
 import { commandPress, platformOf, revealLabel } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent } from '@shared/peek'
-import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
+import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findHasNoMatch, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
 import { activeTab } from '@shared/sidebar'
+import { opensMenu } from '@shared/menu-key'
 import { spaceGlyph } from '@shared/space-icon'
 import { resolveAppearance, themeHue } from '@shared/theme'
 import { hostnameOf } from '@shared/url'
@@ -13,19 +14,25 @@ import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayR
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
 import { canPauseDownload, downloadProgress, downloadStatus, fileExtension, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
+import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
-import { AnchoredBubble, ArchiveGlyph, BellGlyph, CameraGlyph, InfoGlyph, Invite, ListGroup, ListPanel, ListRow, PinGlyph, activeSpaceHue, useSpaceHue, type InviteTone } from './templates'
+import { ListEmpty, ListGroup, ListPanel, ListRow } from './templates'
+import { Icon as UiIcon } from './ui/Icon'
+import { Button, Checkbox, Field } from './ui/controls'
+import { isLeaveKey } from '@shared/panel-keys'
+import { archiveDelayLabel, profileArchiveHours } from '@shared/profiles'
 import { authText, type AuthRequest } from '@shared/http-auth'
 import { PROMPT_VALUE_MAX, promptTitle, safeDialogsMessage, type DialogRequest } from '@shared/page-dialog'
+// The tokens of the new interface, for the find bar and the Glance (`.lu`).
+import './ui/ui.css'
 import './find-peek.css'
 import './find-bar.css'
-import './arc-dialog.css'
-import './auth-panel.css'
 import './prompt-panel.css'
 import { COPIED_MS, useTransient } from './transient'
 import { useSystemDark } from './system-dark'
 import { HostText } from './HostText'
+import { Banner, Dialog, EmptyState, Popover } from './ui/surfaces'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
 import { settingsPath } from '@shared/settings-path'
 import { zoneKey, type Zone } from '@shared/capture-zone'
@@ -35,7 +42,6 @@ const spaceGlyphOf = (space: Space | undefined): string => (space ? spaceGlyph(s
 
 // ---------- Find in page ----------
 
-const GLYPH = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 /** What the whole-words button shows: two letters, underlined, whatever the language. */
 const WORD_FACE = 'ab'
@@ -60,6 +66,8 @@ export function FindBar() {
   const find = snapshot?.find
   const searching = text !== ''
   const matches = find?.matches ?? 0
+  const noMatch = findHasNoMatch(find)
+  const counter = findCounterText(find)
   // The buttons (case, whole words, accents, ".*") exist only when Settings ask for them; the panel otherwise keeps its default layout.
   const available = snapshot?.state.settings.findRegex === true
   const panel = findPanelFor({ findRegex: available })
@@ -83,7 +91,7 @@ export function FindBar() {
   return (
     <div className="fb-host">
       <div
-        className="fb"
+        className="fb lu"
         role="search"
         aria-label={t('cmd.rechercher-dans-la-page')}
         style={{ '--fb-shadow': `${panel.shadow}px`, width: panel.width, height: panel.height } as React.CSSProperties}
@@ -94,30 +102,31 @@ export function FindBar() {
           }
         }}
       >
-        <span className="fb-icon">
-          <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH}>
-            <circle cx="7" cy="7" r="5" />
-            <path d="m11 11 3.500 3.500" />
-          </svg>
+        {/* The field of § 4.2, 28 px: a miss gives it the contour of the danger, and the words « Aucun résultat » say it too (never the colour alone). */}
+        <span className={searching && noMatch ? 'fb-field none' : 'fb-field'}>
+          <span className="fb-icon">
+            <UiIcon name="search" />
+          </span>
+          <input
+            ref={input}
+            className="fb-input"
+            value={text}
+            placeholder={t('panels.rechercher-dans-la-page')}
+            aria-label={t('cmd.rechercher-dans-la-page')}
+            aria-invalid={searching && noMatch ? true : undefined}
+            spellCheck={false}
+            onChange={(e) => {
+              typed.current = true
+              setText(e.target.value)
+              api().find(e.target.value, optionsFor({}))
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return
+              e.preventDefault()
+              if (searching) step(!e.shiftKey)
+            }}
+          />
         </span>
-        <input
-          ref={input}
-          className="fb-input"
-          value={text}
-          placeholder={t('panels.rechercher-dans-la-page')}
-          aria-label={t('cmd.rechercher-dans-la-page')}
-          spellCheck={false}
-          onChange={(e) => {
-            typed.current = true
-            setText(e.target.value)
-            api().find(e.target.value, optionsFor({}))
-          }}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
-            e.preventDefault()
-            if (searching) step(!e.shiftKey)
-          }}
-        />
         {available &&
           FIND_BUTTONS.map(({ key, label, face }) => (
             <button key={key} className="fb-toggle" data-find-toggle={key} title={label} aria-label={label} aria-pressed={toggles[key]} onMouseDown={keepFocus} onClick={() => toggle(key)}>
@@ -126,27 +135,25 @@ export function FindBar() {
           ))}
         {searching && (
           <>
-            <span className={find?.error ? 'fb-count fb-error' : 'fb-count'} aria-live="polite" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
-              {findCounterText(find)}
+            {/* The counter is drawn; the line under it is the one a screen reader hears (a region that stays in the page, so that its change is announced). */}
+            <span className={find?.error ? 'fb-count fb-error' : noMatch ? 'fb-count fb-none' : 'fb-count'} aria-hidden="true" title={find?.error ? REGEX_ERROR_DETAILS[find.error] : undefined}>
+              {counter}
             </span>
-            <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('menu.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
-              <svg viewBox="0 0 12 12" width="11" height="11" {...GLYPH}>
-                <path d="m2.500 7.500 3.500-3.500 3.500 3.500" />
-              </svg>
+            <button className="fb-btn fb-prev" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(false)}>
+              <UiIcon name="arrow-up" />
             </button>
-            <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('menu.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
-              <svg viewBox="0 0 12 12" width="11" height="11" {...GLYPH}>
-                <path d="m2.500 4.500 3.500 3.500 3.500-3.500" />
-              </svg>
+            <button className="fb-btn fb-next" title={t('panels.occurrence-suivante')} aria-label={t('panels.occurrence-suivante')} disabled={matches === 0} onMouseDown={keepFocus} onClick={() => step(true)}>
+              <UiIcon name="arrow-down" />
             </button>
             <span className="fb-sep" />
           </>
         )}
-        <button className="fb-btn fb-close" title={t('cmd.fermer-echap')} aria-label={t('panels.fermer-la-recherche')} onClick={() => api().closeOverlay()}>
-          <svg viewBox="0 0 12 12" width="10" height="10" {...GLYPH}>
-            <path d="m2.500 2.500 7 7m0-7-7 7" />
-          </svg>
+        <button className="fb-btn fb-close" title={t('panels.fermer-la-recherche-echap')} aria-label={t('panels.fermer-la-recherche-echap')} onClick={() => api().closeOverlay()}>
+          <UiIcon name="close" />
         </button>
+        <span className="lu-sr fb-status" role="status">
+          {searching ? counter : ''}
+        </span>
       </div>
     </div>
   )
@@ -154,8 +161,7 @@ export function FindBar() {
 
 // ---------- Downloads ----------
 
-const ICON_PROPS = { viewBox: '0 0 20 20', width: 16, height: 16, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
-/** Pause and resume of a download are the play and pause of the media player (media-glyphs.tsx), at the height of these 16 px icons' strokes. */
+/** Pause and resume of a download are the play and pause of the media player (media-glyphs.tsx), at the height of the strokes of the 16 px icons. */
 const DOWNLOAD_GLYPH_HEIGHT = 10
 
 /** A sheet of paper with the file's extension on it. */
@@ -179,6 +185,7 @@ const NO_DOWNLOADS: DownloadInfo[] = []
 
 /** The downloads tray: a popover above the downloads button of the sidebar, one row per file. */
 export function DownloadsPanel() {
+  const scheme = useCardScheme()
   const snapshot = useSnapshot()
   const card = useRef<HTMLDivElement>(null)
   const act = api()
@@ -197,25 +204,35 @@ export function DownloadsPanel() {
   const buttons = { pause: snapshot?.state.settings.downloadPause === true, resumeRecorded: snapshot?.state.settings.downloadResume === true }
   const pausable = buttons.pause
   const reveal = revealLabel(platformOf(snapshot?.platform ?? 'darwin'))
-  // The same dark glass as the site control center, over the page behind.
+  // The same glass as the site control center, over the page behind.
   const tab = snapshot ? activeTab(snapshot.state) : undefined
-  const surface = popoverSurface(pageColorBehind(tab ? (snapshot?.runtime.tabs[tab.id]?.color ?? null) : undefined))
+  const surface = popoverSurface(pageColorBehind(tab ? (snapshot?.runtime.tabs[tab.id]?.color ?? null) : undefined), scheme)
   return (
-    <div ref={card} tabIndex={-1} className="dlpop" role="dialog" aria-label={t('sidebar.telechargements')} style={{ '--scc-fill': surface.fill } as React.CSSProperties}>
+    <div ref={card} tabIndex={-1} className="dlpop" role="dialog" aria-label={t('sidebar.telechargements')} style={{ colorScheme: scheme, '--scc-fill': surface.fill } as React.CSSProperties}>
+      {/* The header of a popover (§ 4.7): the title, then the links on the right, « Bibliothèque » (the file library) last. */}
       <div className="dlpop-head">
-        <strong>{t('sidebar.telechargements')}</strong>
-        {finished.length > 0 && (
-          <button className="link-button" onClick={() => finished.forEach((d) => act.downloadAction(d.id, 'clear'))}>
-            {t('panels.tout-effacer')}
-          </button>
-        )}
+        <h2>{t('sidebar.telechargements')}</h2>
+        <span className="dlpop-links">
+          {finished.length > 0 && (
+            <button className="link-button" onClick={() => finished.forEach((d) => act.downloadAction(d.id, 'clear'))}>
+              {t('panels.tout-effacer')}
+            </button>
+          )}
+          {snapshot?.private !== true && (
+            <button className="link-button dlpop-library" onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
+              {t('file-library.titre')}
+            </button>
+          )}
+        </span>
       </div>
-      {snapshot?.private !== true && (
-        <button className="link-button dlpop-library" onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
-          {t('file-library.titre')}
-        </button>
+      {/* The empty state of § 4.13, kept in the width of the popover. */}
+      {downloads.length === 0 && (
+        <div className="dlpop-empty">
+          <EmptyState icon="download" title={t('empty.downloads.title')}>
+            {t('empty.downloads.text')}
+          </EmptyState>
+        </div>
       )}
-      {downloads.length === 0 && <p className="dlpop-empty">{t('panels.aucun-telechargement-depuis-le-lancement-de-lucium')}</p>}
       <ul className="dlpop-list">
         {downloads.map((raw) => {
           // Without the settings the popover is the default one: a download is running or it is not (a pause that outlived the setting is lifted by the main process).
@@ -238,6 +255,12 @@ export function DownloadsPanel() {
                 e.preventDefault()
                 act.showMenu({ kind: 'download', id: d.id })
               }}
+              // The row takes no focus itself: the key is the one of a button of the row (reveal, open, cancel), which reaches here.
+              onKeyDown={(e) => {
+                if (!opensMenu(e)) return
+                e.preventDefault()
+                act.showMenu({ kind: 'download', id: d.id })
+              }}
             >
               <FileIcon filename={d.filename} {...drag} />
               <div className="dlpop-main" {...drag}>
@@ -251,15 +274,10 @@ export function DownloadsPanel() {
                 {d.state === 'completed' && (
                   <>
                     <button className="dlpop-button" title={reveal} aria-label={reveal} onClick={() => act.downloadAction(d.id, 'reveal')}>
-                      <svg {...ICON_PROPS}>
-                        <circle cx="9" cy="9" r="5" />
-                        <path d="m13 13 4 4" />
-                      </svg>
+                      <UiIcon name="folder-open" />
                     </button>
                     <button className="dlpop-button" title={t('panels.ouvrir')} aria-label={t('panels.ouvrir')} onClick={() => act.downloadAction(d.id, 'open')}>
-                      <svg {...ICON_PROPS}>
-                        <path d="M7 13 13 7M8 6h5v5" />
-                      </svg>
+                      <UiIcon name="external" />
                     </button>
                   </>
                 )}
@@ -279,9 +297,7 @@ export function DownloadsPanel() {
                   aria-label={d.state === 'progressing' ? t('ctx.annuler-le-telechargement') : t('ctx.retirer-de-la-liste')}
                   onClick={() => act.downloadAction(d.id, d.state === 'progressing' ? 'cancel' : 'clear')}
                 >
-                  <svg {...ICON_PROPS}>
-                    <path d="m6 6 8 8M14 6l-8 8" />
-                  </svg>
+                  <UiIcon name="close" />
                 </button>
               </div>
             </li>
@@ -294,19 +310,36 @@ export function DownloadsPanel() {
 
 // ---------- Permission prompt ----------
 
-/** The pastille and the second sentence of the bubble for the permissions that have one; every other permission has the plain look. */
-/** Stands for the site in the sentence of a permission while it is cut in two around it: no site name holds this character. */
-const SITE_MARK = '\u0000'
+/** The icon of a request (§ 10: 18 px, in the header of the popover): what the site asks for, at a glance. The others have the plain `info`. */
+const PERMISSION_ICON: Record<string, string> = { geolocation: 'location', media: 'video', notifications: 'bell', 'display-capture': 'screen-share', openExternal: 'external' }
 
-const PERMISSION_LOOKS: Record<string, { tone: InviteTone; glyph: () => ReactNode; lead?: () => string }> = {
-  geolocation: { tone: 'info', glyph: PinGlyph, lead: () => t('permissions.explication-position') },
-  media: { tone: 'accent', glyph: CameraGlyph, lead: () => t('permissions.explication-camera-micro') },
-  notifications: { tone: 'warn', glyph: BellGlyph, lead: () => t('permissions.explication-notifications') }
+/** The sentence under the title for the permissions that have one; every other permission has the title alone. */
+const PERMISSION_LEAD: Record<string, () => string> = {
+  geolocation: () => t('permissions.explication-position'),
+  media: () => t('permissions.explication-camera-micro'),
+  notifications: () => t('permissions.explication-notifications')
+}
+
+/** Escape belongs to a request while it is open, wherever the focus is: the page behind must not get it. The same for a permission and a sign-in. */
+function useLeaveKey(leave: () => void): void {
+  const latest = useRef(leave)
+  latest.current = leave
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isLeaveKey({ key: e.key })) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      latest.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
 }
 
 /**
- * A site asks for a permission: a bubble under the toolbar with an arrow to the address, the page left visible behind it. The site is named in
- * bold, the box "Se souvenir pour ce site" is never ticked for the person (and not offered when the answer cannot be kept), "Refuser" comes first.
+ * A site asks for a permission (§ 10): a popover under the address, the page left visible beside it. The title says « {site} veut… » with the icon
+ * of what it asks for, one line of help when there is one, the box "Se souvenir pour ce site" (never ticked for the person, and not offered when the
+ * answer cannot be kept), then "Refuser" and "Autoriser". "Refuser" has the focus; Escape and a click outside refuse.
  * The prompt does not take the keyboard from the page; once the person clicks in it, Escape refuses.
  */
 export function PermissionPrompt({ request }: { request: PermissionRequest }) {
@@ -316,9 +349,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
   const canRemember = request.ephemeral !== true && mayRemember(request.origin, request.permission)
   const rememberLabel = appLinkSchemeOf(request.permission) !== null ? t('permissions.toujours-ouvrir-les-liens-de-ce-type-depuis-ce-site') : t('permissions.se-souvenir-pour-ce-site')
   const [remember, setRemember] = useState(false)
-  const hue = useSpaceHue()
   const act = api()
-  const look = PERMISSION_LOOKS[request.permission] ?? { tone: 'accent' as const, glyph: InfoGlyph }
   // « Autoriser » answers once this very question has been on screen for PERMISSION_ARM_MS: a click that lands on it as it is drawn is not an answer.
   // The wait is counted for each question (a second one that takes the place of the first starts its own).
   const [armedFor, setArmedFor] = useState<string | null>(null)
@@ -331,46 +362,40 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
     if (allow && !armed) return
     act.answerPermission(request.id, allow, canRemember && remember)
   }
-  // One whole sentence from the catalogue, so that a language puts the site where its grammar wants it; the site alone is drawn in bold.
   const site = request.origin.replace(/^https?:\/\//, '')
-  const [before, after = ''] = t('permissions.site-souhaite', { site: SITE_MARK, what: permissionPhrase(request.permission, request.detail) }).split(SITE_MARK)
+  const lead = PERMISSION_LEAD[request.permission]?.()
   return (
-    <AnchoredBubble anchor={PERMISSION_ANCHOR} side="bottom" align="center">
-      <Invite
-        scrim={false}
-        className="iv-bubble"
-        tone={look.tone}
-        glyph={look.glyph()}
-        hue={hue}
-        title={
-          <>
-            {before}
-            <strong>{site}</strong>
-            {after}
-          </>
-        }
-        lead={look.lead?.()}
-        remember={canRemember ? { label: rememberLabel, checked: remember, onChange: setRemember } : undefined}
-        dismiss={{ label: t('permissions.refuser'), onClick: () => answer(false) }}
-        accept={{ label: allowLabel(canRemember, remember), onClick: () => answer(true), disabled: !armed }}
-      />
-    </AnchoredBubble>
+    <Popover
+      anchor={PERMISSION_ANCHOR}
+      side="bottom"
+      align="center"
+      wide
+      icon={appLinkSchemeOf(request.permission) !== null ? 'external' : (PERMISSION_ICON[request.permission] ?? 'info')}
+      title={t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) })}
+      onClose={() => answer(false)}
+      foot={
+        <>
+          <Button autoFocus onClick={() => answer(false)}>
+            {t('permissions.refuser')}
+          </Button>
+          <Button variant="primary" disabled={!armed} onClick={() => answer(true)}>
+            {allowLabel(canRemember, remember)}
+          </Button>
+        </>
+      }
+    >
+      {lead && <p className="lu-popover-help">{lead}</p>}
+      {canRemember && <Checkbox label={rememberLabel} checked={remember} onChange={setRemember} />}
+    </Popover>
   )
 }
 
 // ---------- Sign-in (HTTP authentication) ----------
 
-const KEY_ICON = (
-  <svg viewBox="0 0 34 34" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="22" r="6" />
-    <path d="m16.500 17.500 11-11M23 11l3.500 3.500M26 8l3 3" />
-  </svg>
-)
-
 /**
- * A server (401) or a proxy (407) asks for a login. The standard box with two fields: Escape or "Annuler" refuses the request,
- * Return or "Se connecter" answers it. What is typed lives in this component and goes to the engine through `answerAuth`:
- * nothing is kept, logged or stored.
+ * A server (401) or a proxy (407) asks for a login: the same popover as a permission (§ 10), with the two fields. Escape, a click outside or "Annuler"
+ * refuses the request, Return in a field or "Se connecter" answers it. What is typed lives in this component and goes to the engine through
+ * `answerAuth`: nothing is kept, logged or stored.
  */
 export function AuthPrompt({ request }: { request: AuthRequest }) {
   const [username, setUsername] = useState('')
@@ -378,100 +403,62 @@ export function AuthPrompt({ request }: { request: AuthRequest }) {
   const act = api()
   const text = authText(request)
   const cancel = () => act.answerAuth(request.id, null)
-
-  // Escape belongs to the box while it is open, wherever the focus is.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      act.answerAuth(request.id, null)
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [act, request.id])
-
+  const submit = () => act.answerAuth(request.id, { username, password })
+  useLeaveKey(cancel)
+  // Return in a field answers, as in the other boxes; a key that confirms a composition (an accent, a kana) is not an answer.
+  const onEnter = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    e.preventDefault()
+    submit()
+  }
+  // A proxy is not a site: its own title. A site is named as in every request.
+  const title = request.isProxy ? text.title : t('permissions.site-veut', { site: request.host, what: t('http-auth.vous-demander-un-identifiant') })
   return (
-    <div className="adlg-scrim" onMouseDown={(e) => e.stopPropagation()}>
-      <form
-        className="adlg adlg-auth"
-        role="alertdialog"
-        aria-modal="true"
-        aria-label={text.title}
-        aria-describedby="adlg-auth-message"
-        onSubmit={(e) => {
-          e.preventDefault()
-          act.answerAuth(request.id, { username, password })
-        }}
-        onKeyDown={(e) => {
-          // Return in a field answers, as in the other boxes; on a button it presses that button.
-          if (e.key !== 'Enter' || (e.target as HTMLElement).tagName === 'BUTTON') return
-          e.preventDefault()
-          act.answerAuth(request.id, { username, password })
-        }}
-      >
-        <div className="adlg-icon">{KEY_ICON}</div>
-        <h2 className="adlg-title">{text.title}</h2>
-        <p className="adlg-message" id="adlg-auth-message">
-          {text.message}
-        </p>
-        <div className="adlg-fields">
-          <input className="adlg-field" name="username" aria-label={t('panels.nom-d-utilisateur')} placeholder={t('panels.nom-d-utilisateur')} autoFocus autoComplete="off" spellCheck={false} value={username} maxLength={512} onChange={(e) => setUsername(e.target.value)} />
-          <input className="adlg-field" name="password" type="password" aria-label={t('panels.mot-de-passe')} placeholder={t('panels.mot-de-passe')} autoComplete="off" value={password} maxLength={512} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        {text.warning && (
-          <p className="adlg-warning" role="note">
-            {text.warning}
-          </p>
-        )}
-        <div className="adlg-actions">
-          <button type="button" className="adlg-btn adlg-cancel" onClick={cancel}>
-            {t('confirm-box.annuler')}
-            <kbd>ESC</kbd>
-          </button>
-          <button type="submit" className="adlg-btn adlg-confirm">
+    <Popover
+      anchor={PERMISSION_ANCHOR}
+      side="bottom"
+      align="center"
+      wide
+      icon="key"
+      title={title}
+      onClose={cancel}
+      foot={
+        <>
+          <Button onClick={cancel}>{t('confirm-box.annuler')}</Button>
+          <Button variant="primary" onClick={submit}>
             {t('panels.se-connecter')}
-            <kbd>↩</kbd>
-          </button>
-        </div>
-      </form>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      <p className="lu-popover-help">{text.message}</p>
+      <Field label={t('panels.nom-d-utilisateur')} name="username" data-autofocus="" autoComplete="off" spellCheck={false} value={username} maxLength={512} onChange={setUsername} onKeyDown={onEnter} />
+      <Field label={t('panels.mot-de-passe')} name="password" type="password" autoComplete="off" value={password} maxLength={512} onChange={setPassword} onKeyDown={onEnter} />
+      {text.warning && <Banner gravity="attention">{text.warning}</Banner>}
+    </Popover>
   )
 }
 
-// ---------- Box of a page's prompt() ----------
-
-const BUBBLE_ICON = (
-  <svg viewBox="0 0 34 34" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M7 8.500A2.500 2.500 0 0 1 9.500 6h15A2.500 2.500 0 0 1 27 8.500v11a2.500 2.500 0 0 1-2.500 2.500H15l-5.500 5v-5h0A2.500 2.500 0 0 1 7 19.500z" />
-    <path d="M12.500 12h9M12.500 16h5.500" />
-  </svg>
-)
+// ---------- Box of a page's alert(), confirm() and prompt() ----------
 
 /**
- * The box of a page's `alert()`, `confirm()` or `prompt()`: who asks (the host, from the address the browser holds, never the page's text), the
- * message as plain text, for `prompt()` a field with the default value, and the answers. Return or "OK" answers (with the value for `prompt()`),
- * Escape or "Annuler" cancels. `alert()` has "OK" alone, which has the focus; Escape closes it too (the page gets nothing back either way).
- * `confirm()` opens with the focus on "OK", as the box of any browser. Once a page keeps asking, a box offers to stop it; ticked, it counts for
- * either answer. What is typed goes to the page and is kept nowhere. Closing the panel gives the keyboard back to the page (browser-overlay.ts).
+ * The box of a page's `alert()`, `confirm()` or `prompt()` (§ 4.8): the dialog of the interface, « {site} demande : » above the text of the page, who asks
+ * being the host from the address the browser holds, never the page's text. The text is shown as plain text, for `prompt()` a field with the default
+ * value, then the answers, with the words of the web (« OK », « Annuler »). Return or "OK" answers (with the value for `prompt()`), Escape or
+ * "Annuler" cancels. `alert()` has "OK" alone, which has the focus; Escape closes it too (the page gets nothing back either way). `confirm()` opens
+ * with the focus on "OK", as the box of any browser. Once a page keeps asking, a box offers to stop it; ticked, it counts for either answer. What
+ * is typed goes to the page and is kept nowhere. Closing the panel gives the keyboard back to the page (browser-overlay.ts).
  */
 export function PromptDialog({ request }: { request: DialogRequest }) {
   const withField = request.kind === 'prompt'
   const [value, setValue] = useState(request.defaultValue)
   const [suppress, setSuppress] = useState(false)
-  const field = useRef<HTMLInputElement>(null)
-  const ok = useRef<HTMLButtonElement>(null)
   // The default value is selected the moment the field takes the focus, not after: a key pressed right away replaces it.
   const selected = useRef(false)
   const act = api()
   const answer = (typed: string | null) => act.answerDialog(request.id, { value: typed, suppress: request.offerSuppress && suppress })
   // OK: the text of the field for prompt(); for the two others, any string (only null is a cancel).
   const accept = () => answer(withField ? value : '')
-
-  // As in the box of any browser, typing replaces the default value and an arrow key edits it; without a field, Return presses OK.
-  useEffect(() => {
-    ;(withField ? field.current : ok.current)?.focus()
-  }, [withField])
 
   // Escape belongs to the box while it is open, wherever the focus is.
   useEffect(() => {
@@ -485,67 +472,45 @@ export function PromptDialog({ request }: { request: DialogRequest }) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [act, request.id, request.offerSuppress, suppress])
 
+  const from = promptTitle(request.host)
   return (
-    <div className="adlg-scrim" onMouseDown={(e) => e.stopPropagation()}>
-      <form
-        className="adlg adlg-prompt"
-        data-kind={request.kind}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="adlg-prompt-title"
-        aria-describedby={request.message ? 'adlg-prompt-message' : undefined}
-        onSubmit={(e) => {
-          e.preventDefault()
-          accept()
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter') return
-          // A key held down since before the box opened (the Return that sent a form of the page, say) repeats into it: only a new press answers.
-          // Taken from the key itself, the repeat presses no button either (a button is pressed on the character that follows the key).
-          if (e.repeat) return e.preventDefault()
-          // Return in the field answers; on a button it presses that button. A key that confirms a composition (an accent, a kana) is not an answer.
-          if (e.nativeEvent.isComposing || (e.target as HTMLElement).tagName === 'BUTTON') return
-          e.preventDefault()
-          accept()
-        }}
-      >
-        <div className="adlg-icon">{BUBBLE_ICON}</div>
-        <h2 className="adlg-title" id="adlg-prompt-title">
-          {promptTitle(request.host, request.kind)}
-        </h2>
-        {request.message && (
-          <p className="adlg-message" id="adlg-prompt-message">
-            {request.message}
-          </p>
-        )}
+    <div
+      className="page-dialog"
+      data-page-dialog={request.kind}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return
+        // A key held down since before the box opened (the Return that sent a form of the page, say) repeats into it: only a new press answers.
+        // Taken from the key itself, the repeat presses no button either (a button is pressed on the character that follows the key).
+        if (e.repeat) return e.preventDefault()
+        // Return in the field answers; on a button it presses that button. A key that confirms a composition (an accent, a kana) is not an answer.
+        if (e.nativeEvent.isComposing || (e.target as HTMLElement).tagName === 'BUTTON') return
+        e.preventDefault()
+        accept()
+      }}
+    >
+      {/* The text of the page is the question, and is the title; with no text (an `alert()` of nothing) the line of who asks stands in its place. */}
+      <Dialog gravity="info" from={request.message ? from : undefined} title={request.message || from} cancelLabel={request.kind === 'alert' ? undefined : t('confirm-box.annuler')} confirmLabel={t('page-dialog.ok')} onCancel={() => answer(null)} onConfirm={accept}>
         {withField && (
-          <div className="adlg-fields">
-            <input ref={field} className="adlg-field" name="value" type="text" aria-labelledby={request.message ? 'adlg-prompt-message' : 'adlg-prompt-title'} autoFocus autoComplete="off" spellCheck={false} value={value} maxLength={PROMPT_VALUE_MAX} onFocus={(e) => {
-                if (selected.current) return
-                selected.current = true
-                e.currentTarget.select()
-              }} onChange={(e) => setValue(e.target.value)} />
-          </div>
+          <Field
+            label={request.message || from}
+            hideLabel
+            name="value"
+            type="text"
+            data-autofocus=""
+            autoComplete="off"
+            spellCheck={false}
+            value={value}
+            maxLength={PROMPT_VALUE_MAX}
+            onFocus={(e) => {
+              if (selected.current) return
+              selected.current = true
+              e.currentTarget.select()
+            }}
+            onChange={setValue}
+          />
         )}
-        {request.offerSuppress && (
-          <label className="adlg-suppress">
-            <input type="checkbox" checked={suppress} onChange={(e) => setSuppress(e.target.checked)} />
-            {safeDialogsMessage()}
-          </label>
-        )}
-        <div className="adlg-actions">
-          {request.kind !== 'alert' && (
-            <button type="button" className="adlg-btn adlg-cancel" onClick={() => answer(null)}>
-              {t('confirm-box.annuler')}
-              <kbd>ESC</kbd>
-            </button>
-          )}
-          <button ref={ok} type="submit" className="adlg-btn adlg-confirm" autoFocus={!withField}>
-            {t('page-dialog.ok')}
-            <kbd>↩</kbd>
-          </button>
-        </div>
-      </form>
+        {request.offerSuppress && <Checkbox label={safeDialogsMessage()} checked={suppress} onChange={setSuppress} />}
+      </Dialog>
     </div>
   )
 }
@@ -554,37 +519,25 @@ export function PromptDialog({ request }: { request: DialogRequest }) {
 
 // The editor lives in BoostEditor.tsx; the overlay host imports it from here with the other panels.
 export { BoostEditor } from './BoostEditor'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'
+import { SizedIcon } from './ui/SizedIcon'
 
 // ---------- Glance ----------
 
 type Rect = { x: number; y: number; width: number; height: number }
 
 /** The glyphs of the header's buttons (16 px grid, 1.5 px stroke). */
-const PEEK_ICON = {
-  back: 'M10 3 5 8l5 5',
-  forward: 'm6 3 5 5-5 5',
-  reload: 'M13 8a5 5 0 1 1-1.500-3.500M13 2.500v3h-3',
-  stop: 'M4 4h8v8H4z',
-  link: 'M7 9a3 3 0 0 0 4.200 0l2-2A3 3 0 0 0 9 2.800l-.800.800M9 7a3 3 0 0 0-4.200 0l-2 2A3 3 0 0 0 7 13.200l.800-.800',
-  copy: 'M5.500 5.500V3.500a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M3.500 5.500h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z',
-  done: 'm3 8.500 3.200 3.200L13 4.800',
-  split: 'M3.500 3h9a1.500 1.500 0 0 1 1.500 1.500v7a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 2 11.500v-7A1.500 1.500 0 0 1 3.500 3ZM8 3v10'
-} as const
+const PEEK_ICON = { back: 'back', forward: 'forward', reload: 'reload', stop: 'close', copy: 'copy', done: 'check', split: 'split' } as const
 
-function PeekIcon({ path, size = 14 }: { path: string; size?: number }) {
-  return (
-    <svg viewBox="0 0 16 16" width={size} height={size} {...GLYPH} strokeWidth={1.5}>
-      <path d={path} />
-    </svg>
-  )
+function PeekIcon({ name, size = 14 }: { name: string; size?: number }) {
+  return <SizedIcon name={name} size={size} />
 }
 
 /**
  * Glance: the page under the card is dimmed (44 % black, sidebar left alone) and the card has a 40 px header, in the colours of the
  * window's appearance and with an edge of the colour of the space: back, forward and reload (stop while it loads), the page's icon, title and
- * address, then the actions written out: "Ouvrir dans un onglet ⌘↩", "Vue scindée", "Fermer Échap". The previewed page itself is a native view
+ * address, then the actions written out: "Ouvrir en onglet ⌘↩", "Vue scindée", "Fermer Échap". The previewed page itself is a native view
  * placed right below the header, inside the edge, over this layer.
  */
 export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
@@ -635,7 +588,7 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
     <div className="pk-host" onMouseDown={(e) => e.target === e.currentTarget && act.peekAction('close')}>
       <div className="pk-scrim" style={scrim} />
       <div
-        className={`pk-card ${dark ? 'dark' : 'light'}`}
+        className={`pk-card lu ${dark ? 'dark' : 'light'}`}
         role="dialog"
         aria-modal="true"
         aria-label={t('peek.coup-d-oeil-title', { title: title || address })}
@@ -645,13 +598,13 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
           {navigable && (
             <div className="pk-nav">
               <button className="pk-nav-btn" title={t('toolbar.precedent')} aria-label={t('toolbar.precedent')} disabled={!peek?.canGoBack} onClick={() => act.peekAction('back')}>
-                <PeekIcon path={PEEK_ICON.back} />
+                <PeekIcon name={PEEK_ICON.back} />
               </button>
               <button className="pk-nav-btn" title={t('toolbar.suivant')} aria-label={t('toolbar.suivant')} disabled={!peek?.canGoForward} onClick={() => act.peekAction('forward')}>
-                <PeekIcon path={PEEK_ICON.forward} />
+                <PeekIcon name={PEEK_ICON.forward} />
               </button>
               <button className="pk-nav-btn" title={reloadLabel} aria-label={reloadLabel} onClick={() => act.peekAction(stopOrReload)}>
-                <PeekIcon path={PEEK_ICON[stopOrReload]} />
+                <PeekIcon name={PEEK_ICON[stopOrReload]} />
               </button>
             </div>
           )}
@@ -665,16 +618,16 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
                 <span className="pk-rest">{site.rest}</span>
               </span>
             </span>
-            <button className="pk-copy" title={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} aria-label={t('panels.copier-l-adresse')} onClick={copy}>
-              <PeekIcon path={copied ? PEEK_ICON.done : PEEK_ICON.copy} />
+            <button className="pk-copy" title={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} aria-label={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} onClick={copy}>
+              <PeekIcon name={copied ? PEEK_ICON.done : PEEK_ICON.copy} />
             </button>
           </div>
           <button className="pk-btn primary" onClick={() => act.peekAction('open-in-tab')}>
-            {t('littlearc.ouvrir-dans-un-onglet')}
+            {t('peek.ouvrir-en-onglet')}
             <kbd>{commandPress('↩', platform)}</kbd>
           </button>
           <button className="pk-btn split" title={t('ctx.ouvrir-en-vue-scindee')} aria-label={t('ctx.ouvrir-en-vue-scindee')} onClick={() => act.peekAction('open-in-split')}>
-            <PeekIcon path={PEEK_ICON.split} />
+            <PeekIcon name={PEEK_ICON.split} />
             <span className="pk-btn-label">{t('peek.vue-scindee')}</span>
           </button>
           <button className="pk-btn quiet" aria-label={t('panels.fermer-l-apercu-echap')} onClick={() => act.peekAction('close')}>
@@ -697,6 +650,8 @@ export function ArchivePanel() {
   const snapshot = useSnapshot()
   const [filter, setFilter] = useState('')
   const [source, setSource] = useState<ArchiveSource | 'all'>('all')
+  // « Vider l'archive… » asks once more, on the spot of the foot it stood on: « Annuler » takes its place (the second click of a double click lands on it).
+  const [confirmClear, setConfirmClear] = useState(false)
   const act = api()
   if (!snapshot) return null
   const { archive, spaces, activeSpaceId } = snapshot.state
@@ -704,6 +659,8 @@ export function ArchivePanel() {
   const bySource = source === 'all' ? archive : archive.filter((a) => (a.source ?? 'auto') === source)
   const shown = needle ? bySource.filter((a) => a.title.toLowerCase().includes(needle) || a.url.toLowerCase().includes(needle)) : bySource
   const buckets = archiveBuckets(shown, Date.now())
+  // How long a tab of Today waits before it arrives here: the delay of the profile of the space on screen.
+  const delayHours = profileArchiveHours(snapshot.state.settings, spaces.find((space) => space.id === activeSpaceId)?.profileId ?? 'default')
   const restore = (id: string) => {
     void act.dispatch({ type: 'archive/restore', id })
     act.closeOverlay()
@@ -712,18 +669,51 @@ export function ArchivePanel() {
   return (
     <ListPanel
       title={t('menu.archive')}
-      icon={<ArchiveGlyph />}
-      hue={activeSpaceHue(spaces, activeSpaceId)}
-      search={{ value: filter, onChange: setFilter, label: t('panels.filtrer-l-archive'), placeholder: t('panels.filtrer-l-archive'), onSubmit: () => shown[0] && restore(shown[0].id) }}
+      icon="archive"
+      count={archive.length}
+      search={{ value: filter, onChange: setFilter, label: t('panels.filtrer-l-archive'), onSubmit: () => shown[0] && restore(shown[0].id) }}
+      // One origin at a time (handoff § 9): a segmented selector, which the arrows move and choose.
+      filtersRole="radiogroup"
+      filtersLabel={t('panels.origine-de-l-archive')}
       filters={archiveSources().map(([id, label]) => (
-        <button key={id} type="button" className="tk-chip" aria-pressed={source === id} onClick={() => setSource(id)}>
+        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={source === id} tabIndex={source === id ? 0 : -1} onClick={() => setSource(id)}>
           {label}
         </button>
       ))}
-      doneLabel={t('extpage.fermer')}
+      footStart={
+        archive.length === 0 ? undefined : confirmClear ? (
+          <span className="archive-foot-start">
+            <Button variant="text" dataAction="clear-cancel" onClick={() => setConfirmClear(false)}>
+              {t('confirm-box.annuler')}
+            </Button>
+            <Button
+              variant="danger"
+              dataAction="clear-confirm"
+              onClick={() => {
+                setConfirmClear(false)
+                void act.dispatch({ type: 'archive/clear' })
+              }}
+            >
+              {t('sidebar.vider')}
+            </Button>
+          </span>
+        ) : (
+          <Button variant="text-danger" dataAction="clear" onClick={() => setConfirmClear(true)}>
+            {t('panels.vider-l-archive')}
+          </Button>
+        )
+      }
       onDone={() => act.closeOverlay()}
     >
-      {archive.length === 0 && <p className="tk-status">{t('panels.rien-d-archive', { settingsPath: settingsPath('archive') })}</p>}
+      {confirmClear && <p className="tk-status" role="alert">{tp('app.onglets-archives-seront-oublies', archive.length)}</p>}
+      {archive.length === 0 && (
+        <ListEmpty
+          icon={<UiIcon name="archive" size={20} />}
+          title={t('empty.archive.title')}
+          hint={delayHours > 0 ? t('empty.archive.text', { delay: archiveDelayLabel(delayHours) }) : t('panels.rien-d-archive', { settingsPath: settingsPath('archive') })}
+        />
+      )}
+      {archive.length > 0 && shown.length === 0 && <ListEmpty icon={<UiIcon name="search" size={20} />} title={t('manage-panels.aucun-resultat')} />}
       {buckets.map((bucket) => (
         <ListGroup key={bucket.id} title={bucket.label}>
           {bucket.items.map((item) => (

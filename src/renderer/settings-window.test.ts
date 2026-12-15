@@ -5,7 +5,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { FEATURES } from '@shared/features'
 import { setLanguage } from '@shared/i18n'
 import { SETTINGS_PAGES, type UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -15,6 +14,7 @@ import { settingsHash } from '@shared/settings-target'
 import { SITE_DATA_SETTINGS_REQUEST } from '@shared/site-data-sheet'
 import { SettingsView } from './SettingsWindow'
 import settingsCss from './settings.css?raw'
+import { dropDown } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
 const ctx = { now: 1, newId: () => 'id' }
@@ -23,10 +23,10 @@ const snapshotWith = (patch: Partial<Settings> = {}): UiSnapshot => {
   return { state: { ...state, settings: { ...state.settings, ...patch } }, extensions: [], downloads: [] } as unknown as UiSnapshot
 }
 
-/** The window drawn at an address (`#protection/permissions`), with a search or a card already open. */
-function draw(hash: string, patch: Partial<Settings> = {}, options: { query?: string; open?: string } = {}): string {
+/** The window drawn at an address (`#protection/permissions`), with a search already made. */
+function draw(hash: string, patch: Partial<Settings> = {}, options: { query?: string } = {}): string {
   vi.stubGlobal('location', { hash })
-  return renderToStaticMarkup(createElement(SettingsView, { snapshot: snapshotWith(patch), initialQuery: options.query ?? '', initialOpen: (options.open as never) ?? null }))
+  return renderToStaticMarkup(createElement(SettingsView, { snapshot: snapshotWith(patch), initialQuery: options.query ?? '' }))
 }
 
 beforeAll(() => {
@@ -115,12 +115,25 @@ describe('the sidebar', () => {
     expect(draw('#appearance', { uiScale: 120 })).toContain('<span class="ui-scale-value" aria-live="polite">120%</span>')
   })
 
-  it('puts a dot on a category that holds a setting not at its default, and tells a screen reader how many', () => {
+  it('draws the size of the interface as a slider of 220 px with the notches 100, 110, 125 and 150 %, its value at the right (SPEC § 8.3)', () => {
+    const markup = draw('#appearance', { uiScale: 120 })
+    const list = /class="ui-scale-slider"[^>]*list="([^"]+)"/.exec(markup)![1]!
+    const notches = new RegExp(`<datalist id="${list.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}">([\\s\\S]*?)</datalist>`).exec(markup)![1]!
+    expect([...notches.matchAll(/value="(\d+)"/g)].map((match) => match[1])).toEqual(['100', '110', '125', '150'])
+    // Every step between them stays reachable: nothing of what the slider offered is taken away.
+    expect(markup).toMatch(/class="ui-scale-slider"[^>]*min="100"[^>]*max="200"[^>]*step="5"/)
+    expect(settingsCss).toMatch(/\.ui-scale-slider \{ width: 220px;/)
+    expect(settingsCss).toMatch(/\.ui-scale-value \{[^}]*font-size: var\(--t-m\)/)
+  })
+
+  it('draws no dot on a category (SPEC § 8.1): one that holds a setting not at its default tells a screen reader how many, in words', () => {
     const markup = draw('#home', { sleepMode: 'freeze', uiScale: 120 })
-    expect(markup.match(/class="pref-changed settings-cat-changed"/g)).toHaveLength(2)
-    expect(markup).toContain('<span class="sr-only">1 réglage modifié</span>')
+    expect(markup.match(/class="settings-cat-changed sr-only"/g)).toHaveLength(2)
+    expect(markup).toContain('<span class="settings-cat-changed sr-only">1 réglage modifié</span>')
+    expect(markup).not.toMatch(/class="pref-changed settings-cat-changed"/)
     expect(draw('#home')).not.toContain('settings-cat-changed')
   })
+
 
   it('has a search field above them, named for a screen reader with its two keys', () => {
     expect(draw('#home')).toMatch(/<input[^>]*type="search"[^>]*placeholder="Rechercher"[^>]*aria-label="Rechercher un réglage \(⌘F ou \/\)"/)
@@ -178,19 +191,29 @@ describe('the category shown', () => {
   })
 
   it('draws the rows each profile keeps on its own in the category of what they do, for the profile on screen, and again in Profils for the one picked', () => {
-    expect(draw('#navigation')).toMatch(/data-setting="searchUrlTemplate"[^>]*>[\s\S]*?<span class="pref-profile" title="[^"]+">profil «\u00a0Profil par défaut\u00a0»<\/span>/)
+    // No mark on the row any more (the old « profil « … » » under its label): the page says it once, at its head (SPEC § 8.3).
+    expect(draw('#navigation')).not.toMatch(/data-setting="searchUrlTemplate"[^>]*>[\s\S]*?<span class="pref-profile" title="[^"]+">profil «\u00a0Profil par défaut\u00a0»<\/span>/)
+    const navigation = draw('#navigation')
+    expect(navigation).toMatch(/<p class="pref-profile" title="[^"]+"><span>Pour le profil\s« Profil par défaut »<\/span><button type="button" class="pref-profile-change">Gérer les profils<\/button><\/p>/)
+    expect(navigation.match(/class="pref-profile"/g)).toHaveLength(1)
+    expect(navigation).toMatch(/data-setting="searchUrlTemplate"[^>]*data-profile="Profil par défaut"/)
+    expect(navigation.indexOf('class="pref-profile"')).toBeLessThan(navigation.indexOf('data-setting="searchUrlTemplate"'))
+    expect(draw('#appearance')).not.toContain('class="pref-profile"')
+    expect(draw('#tabs')).toContain('class="pref-profile"')
     expect(draw('#tabs')).toContain('data-setting="autoArchiveHours"')
     expect(draw('#files')).toContain('data-search="downloadFolder"')
     expect(draw('#protection')).toContain('data-search="clearProfileData"')
     const profiles = draw('#profiles')
     expect(profiles).toMatch(/data-setting="searchUrlTemplate" data-placement="page" data-mirror=""/)
     expect(profiles).not.toContain('class="pref-profile"')
+    expect(profiles).not.toContain('data-profile=')
   })
 
   it('says no cost under the blurb of a page: the cost of a feature is said on its line of « Fonctions en option » only', () => {
     for (const pane of ['about', 'protection', 'tabs', 'features']) {
       expect(draw(`#${pane}`), pane).not.toContain('legend-cost')
-      expect(draw(`#${pane}`), pane).not.toContain('<details')
+      // The sections of « Fonctions en option » fold (SPEC § 18.10): that `<details>` is theirs, and the only one a page may draw here.
+      expect(draw(`#${pane}`).replace(/<details class="feature-fold"/g, ''), pane).not.toContain('<details')
     }
   })
 
@@ -203,10 +226,11 @@ describe('the category shown', () => {
   it('has "Rétablir" under its rows: asleep while nothing moved, awake with the count when something did, with the lists it leaves alone told in its tooltip', () => {
     const quiet = draw('#tabs')
     expect(quiet).toContain('Rien n’a été modifié dans cette catégorie.')
-    expect(quiet).toMatch(/<button class="button" type="button" disabled=""[^>]*>Rétablir les valeurs par défaut<\/button>/)
+    // Nothing to put back, no button (SPEC § 19.12).
+    expect(quiet).not.toContain('Rétablir les valeurs par défaut')
     const moved = draw('#tabs', { sleepMode: 'freeze', sleepNotify: true })
     expect(moved).toContain('2 réglages modifiés dans cette catégorie.')
-    expect(moved).not.toMatch(/disabled=""[^>]*>Rétablir/)
+    expect(moved).toMatch(/<button class="button" type="button" aria-describedby="reset-info"[^>]*>Rétablir les valeurs par défaut<\/button>/)
     expect(moved).toContain(frenchSpaces('title="Ne sont pas touchés : les listes de sites, les règles, les raccourcis, ce que vous avez saisi, le verrouillage, les conteneurs et ce que chaque profil règle à part."'))
     expect(draw('#tabs', { sleepMode: 'freeze' })).toContain('1 réglage modifié dans cette catégorie.')
   })
@@ -224,12 +248,6 @@ describe('the category shown', () => {
     expect(keyboard).toMatch(/<main[^>]*lang="en"/)
     expect(keyboard).toContain('<div id="shortcuts" class="shortcuts-area">')
     expect(draw('#profiles')).not.toMatch(/Comment voulez-vous|Comme le défaut|Nettoyer/)
-  })
-
-  it('opens the card of the row it is told to, under it (one at a time)', () => {
-    const markup = draw('#features', {}, { open: 'tabTree' })
-    expect([...markup.matchAll(/data-illu="([^"]+)"/g)].map((match) => match[1])).toEqual(['tabTree'])
-    expect(markup).toContain(frenchSpaces(`aria-label="Effet de « ${FEATURES.find((f) => f.id === 'tab-tree')!.label} »"`))
   })
 })
 
@@ -324,7 +342,8 @@ describe('the list of categories', () => {
 
 // The scale of the sheet: the title 22 px, the groups 17 px with a rule and a count, the hints 12 px; tokens only, so that the dark scheme follows.
 describe('the sheet', () => {
-  const rule = (selector: string): string => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(settingsCss)?.[1] ?? ''
+  // The rule of a selector as written on its own (not the one of a descendant or a state of it: `.a[x] .b {}` is no rule of `.b`).
+  const rule = (selector: string): string => new RegExp(`(?:^|\\n|\\})\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(settingsCss)?.[1] ?? ''
 
   it('sets the name of a category at 22 px, the title of a group at 17 px with a rule, the hints at 12 px, from the tokens', () => {
     expect(rule('.settings-pane-title')).toContain('font-size: var(--t-2xl)')
@@ -339,8 +358,8 @@ describe('the sheet', () => {
     expect(settingsCss).toContain('@media (prefers-reduced-motion: reduce) { .more-settings-toggle::after { transition: none; } }')
   })
 
-  it('puts the sidebar at the left, 204 px wide, the page in the rest; the page shown as a soft accent with the accent as text', () => {
-    expect(rule('.settings-body')).toContain('grid-template-columns: 204px minmax(0, 1fr)')
+  it('puts the sidebar at the left, 200 px wide, the page in the rest; the page shown as a soft accent with the accent as text', () => {
+    expect(rule('.settings-body')).toContain('grid-template-columns: 200px minmax(0, 1fr)')
     expect(rule('.settings-nav')).toContain('border-right: 1px solid var(--line)')
     expect(rule('.settings-cats')).toContain('flex-direction: column')
     expect(rule(".settings-cat[aria-current='page']")).toContain('background: var(--accent-soft)')
@@ -351,8 +370,14 @@ describe('the sheet', () => {
     expect(rule('.settings-cat-name')).not.toContain('nowrap')
   })
 
+  it('writes the count of « Réglages modifiés » as plain text, not as a pill (SPEC § 8.1)', () => {
+    const count = rule('.settings-changed-count')
+    expect(count).not.toMatch(/background|border-radius/)
+    expect(count).toContain('color: var(--text-3)')
+  })
+
   it('paints the words found with the Custom Highlight API, from the accent, and lights a row a result led to', () => {
-    expect(settingsCss).toContain('::highlight(settings-hit) { background: color-mix(in srgb, var(--accent) 22%, transparent)')
+    expect(settingsCss).toContain('::highlight(settings-hit) { background: var(--accent-doux)')
     expect(rule('.pref-flash')).toContain('animation: pref-flash')
     expect(settingsCss).toContain('@media (prefers-reduced-motion: reduce) { .pref-flash { animation: none;')
   })
@@ -367,8 +392,8 @@ describe('the sheet', () => {
 
 // The Settings can be set dark or light: the appearance was only in the menu bar (Affichage › Apparence). It is in Apparence now.
 describe('the appearances, in Apparence', () => {
-  const select = (markup: string, label: string) => new RegExp(`<select[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)<\\/select>`).exec(markup)?.[1] ?? ''
-  const options = (markup: string, label: string) => [...select(markup, label).matchAll(/<option value="([a-z]+)"[^>]*>([^<]*)</g)].map((m) => `${m[1]}:${m[2]}`)
+  const options = (markup: string, label: string) => dropDown(markup, label)?.options.map((o) => `${o.value}:${o.label}`) ?? []
+  const chosen = (markup: string, label: string) => dropDown(markup, label)?.options.filter((o) => o.selected).map((o) => `${o.value}:${o.label}`)
 
   it('are two rows with a name of their own, each with automatic, light and dark: Lucium’s, and the one asked of the websites', () => {
     const markup = draw('#appearance')
@@ -380,13 +405,13 @@ describe('the appearances, in Apparence', () => {
 
   it('show the choice that is made, each for its own setting', () => {
     for (const [value, label] of [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']] as const) {
-      expect(select(draw('#appearance', { interfaceAppearance: value }), 'Apparence de Lucium')).toMatch(new RegExp(`<option value="${value}" selected=""[^>]*>${label}<`))
-      expect(select(draw('#appearance', { websiteAppearance: value }), 'Apparence demandée aux sites')).toMatch(new RegExp(`<option value="${value}" selected=""[^>]*>${label}<`))
+      expect(chosen(draw('#appearance', { interfaceAppearance: value }), 'Apparence de Lucium')).toEqual([`${value}:${label}`])
+      expect(chosen(draw('#appearance', { websiteAppearance: value }), 'Apparence demandée aux sites')).toEqual([`${value}:${label}`])
     }
     // One row does not show the other's value.
     const markup = draw('#appearance', { interfaceAppearance: 'auto', websiteAppearance: 'dark' })
-    expect(select(markup, 'Apparence de Lucium')).toMatch(/<option value="auto" selected=""/)
-    expect(select(markup, 'Apparence demandée aux sites')).toMatch(/<option value="dark" selected=""/)
+    expect(chosen(markup, 'Apparence de Lucium')).toEqual(['auto:Automatique'])
+    expect(chosen(markup, 'Apparence demandée aux sites')).toEqual(['dark:Sombre'])
   })
 })
 

@@ -1,4 +1,4 @@
-// `Browser.omniboxInput`: who is told what is typed after a keyword, and from where.
+// `Browser.omniboxInput` and `Browser.omniboxEnter`: who is told what is typed after a keyword, and from where.
 
 import { describe, expect, it, vi } from 'vitest'
 import { activeProfileId } from '@shared/profiles'
@@ -18,7 +18,8 @@ function rig(options: { privateWindow?: boolean; privateTab?: boolean } = {}) {
   const engine = { deliverToWorker: deliver, listExtensions: () => [{ id: EXT, name: 'Probe', version: '1', profileId: activeProfileId(state), enabled: true, omniboxKeyword: 'kxp' }] }
   const fake = fakeBrowser({ store: { get: () => state }, engine, isPrivate: () => options.privateWindow === true, windowId: () => 1 })
   const ask = (): Promise<unknown> => methodsOf(BrowserCommands.prototype)['omniboxInput']!.call(fake.self, { extensionId: EXT, text: 'secret' }) as Promise<unknown>
-  return { ask, deliver }
+  const enter = (): void => void methodsOf(BrowserCommands.prototype)['omniboxEnter']!.call(fake.self, { extensionId: EXT, text: 'secret', disposition: 'currentTab' })
+  return { ask, enter, deliver }
 }
 
 describe('what is typed after a keyword', () => {
@@ -36,6 +37,21 @@ describe('what is typed after a keyword', () => {
     const r = rig(where)
     await expect(r.ask()).resolves.toEqual({ suggestions: [] })
     expect(r.deliver).not.toHaveBeenCalled()
+  })
+
+  it('is handed to the extension with ↩ from an ordinary window on an ordinary tab', async () => {
+    const r = rig()
+    r.enter()
+    await vi.waitFor(() => expect(r.deliver).toHaveBeenCalledWith(EXT, expect.any(String), 'omnibox', 'onInputEntered', ['secret', 'currentTab']))
+  })
+
+  it.each([{ privateWindow: true }, { privateTab: true }])('is handed to no extension with ↩ with %o', (where) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const r = rig(where)
+    r.enter()
+    expect(r.deliver).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('private'))
+    warn.mockRestore()
   })
 
   it('is answered by an extension that declared a keyword only', () => {

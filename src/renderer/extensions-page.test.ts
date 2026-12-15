@@ -12,6 +12,7 @@ import { setLanguage } from '@shared/i18n'
 import type { ExtensionInfo } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import stylesheet from './extensions-page.css?raw'
+import dropDownStylesheet from './ui/ui.css?raw'
 import pageSource from './ExtensionsPage.tsx?raw'
 import entrySource from './extensions.tsx?raw'
 import rootSource from './root.tsx?raw'
@@ -22,6 +23,7 @@ const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
 vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => holder.snapshot }))
 
 import { DetailRows, ExtensionCard, ExtensionsPage } from './ExtensionsPage'
+import { dropDown, dropDowns } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
 const PROBE = 'a'.repeat(32)
@@ -58,7 +60,7 @@ describe('the list', () => {
     expect(markup.match(/<article/g)).toHaveLength(3)
     expect(markup).toContain('class="xp-grid"')
     expect(markup).toContain('placeholder="Rechercher dans les extensions"')
-    expect(markup).toMatch(/aria-label="Menu principal" aria-expanded="false"/)
+    expect(markup).toMatch(/aria-label="Menu principal" title="Menu principal" aria-expanded="false"/)
     expect(markup).toMatch(/<nav[^>]*hidden=""[^>]*>.*Mes extensions.*Raccourcis clavier.*Chrome Web Store.*Réglages des extensions…/)
     for (const name of ['Sonde API', 'Lecteur de flux', 'Dictionnaire']) expect(markup).toContain(frenchSpaces(`aria-label="Activer « ${name} »"`))
     expect(markup.match(/>Détails</g)).toHaveLength(3)
@@ -87,10 +89,11 @@ describe('the list', () => {
   })
 
   it('shows the menu of the profiles only when the extensions are in more than one', () => {
-    expect(show(infos)).not.toContain('<select')
+    expect(dropDowns(show(infos))).toHaveLength(0)
     const two = show([...infos, extension({ profileId: 'work' })])
-    expect(two).toContain('<select')
-    expect(two).toContain('3 extensions')
+    const menu = dropDown(two, 'Profil')
+    expect(menu?.options.map((option) => option.value)).toEqual(['default', 'work'])
+    expect(menu?.options.find((option) => option.selected)?.label).toContain('3 extensions')
   })
 
   it('says there is nothing, and not an empty page', () => {
@@ -312,8 +315,9 @@ describe('"Effacer" of the journal at the foot of the list', () => {
 })
 
 describe('the stylesheet', () => {
-  it('keeps the profile menu, the developer switch and the icon buttons at 28 px or more: they take their height from --target', () => {
-    expect(stylesheet).toMatch(/\.xp-profile\s*\{[^}]*min-height:\s*var\(--target\)/)
+  it('keeps the profile menu, the developer switch and the icon buttons at 28 px or more: the menu is the drop-down of ui/Select (28 px), the others take their height from --target', () => {
+    expect(pageSource).toContain("import { Select } from './ui/Select'")
+    expect(dropDownStylesheet).toMatch(/\.lu-select-btn\s*\{[^}]*\bheight:\s*28px/)
     expect(stylesheet).toMatch(/\.xp-dev\s*\{[^}]*min-height:\s*var\(--target\)/)
     expect(stylesheet).toMatch(/\.xp-icon\s*\{[^}]*width:\s*var\(--target\)/)
   })

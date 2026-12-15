@@ -31,14 +31,12 @@ export const Channel = {
   find: 'lucium:find',
   searchHistory: 'lucium:search-history',
   forgetHistory: 'lucium:forget-history',
-  forgetHistoryDay: 'lucium:forget-history-day',
   forgetHistoryRange: 'lucium:forget-history-range',
   searchPageContent: 'lucium:search-page-content',
   clearPageIndex: 'lucium:clear-page-index',
   putBackHistory: 'lucium:put-back-history',
   showMenu: 'lucium:show-menu',
   showAppMenu: 'lucium:show-app-menu',
-  toggleReadable: 'lucium:toggle-readable',
   togglePhonePreview: 'lucium:toggle-phone-preview',
   downloadAction: 'lucium:download-action',
   /** A finished download dragged out of the window: its id, never a path. */
@@ -72,10 +70,13 @@ export const Channel = {
   floatingVideoState: 'lucium:floating-video-state',
   /** The window of a tab asks about the floating video of that tab: bring its window to the front, or the video back to the tab. */
   floatingVideoTab: 'lucium:floating-video-tab',
+  /** The menu of a page drawn by Lucium (shell/drawn-menu.ts): the main process shows it in its view; the view sends back the entry chosen, or asks to close it. */
+  drawnMenuShow: 'lucium:drawn-menu-show',
+  drawnMenuChoose: 'lucium:drawn-menu-choose',
+  drawnMenuClose: 'lucium:drawn-menu-close',
   /** The band of the call mini window (shell/call-window.ts) asks it something; its state comes back on the next channel. */
   callWindowAction: 'lucium:call-window-action',
   callWindowState: 'lucium:call-window-state',
-  clearSiteData: 'lucium:clear-site-data',
   siteCookieCount: 'lucium:site-cookie-count',
   clearSites: 'lucium:clear-sites',
   clearSiteNow: 'lucium:clear-site-now',
@@ -97,6 +98,8 @@ export const Channel = {
   toastAction: 'lucium:toast-action',
   toastDismiss: 'lucium:toast-dismiss',
   toastHold: 'lucium:toast-hold',
+  /** The view of the messages (shell/browser-layout.ts) tells how big its stack is, so that the main process lays it no bigger (shared/message-view.ts). */
+  messagesSize: 'lucium:messages-size',
   whatsNewDismiss: 'lucium:whats-new-dismiss',
   listProcesses: 'lucium:list-processes',
   killProcess: 'lucium:kill-process',
@@ -132,7 +135,7 @@ export const Channel = {
   importUndo: 'lucium:import-undo',
   openDiskAccessSettings: 'lucium:open-disk-access-settings',
   findReplace: 'lucium:find-replace',
-  /** Local page translation (File › Traduire cette page…): one request of the panel, one view back (see shared/translate-local.ts). */
+  /** Local page translation (Page › Traduire cette page…): one request of the panel, one view back (see shared/translate-local.ts). */
   translate: 'lucium:translate',
   tooltip: 'lucium:tooltip',
   copyUrl: 'lucium:copy-url',
@@ -159,6 +162,8 @@ export const Channel = {
   backUpNow: 'lucium:back-up-now',
   asideSpace: 'lucium:aside-space',
   answerExtensionReview: 'lucium:answer-extension-review',
+  revealNewerDataCopy: 'lucium:reveal-newer-data-copy',
+  answerUpdateOffer: 'lucium:answer-update-offer',
   openWebStore: 'lucium:open-web-store',
   openLocalFiles: 'lucium:open-local-files',
   openDroppedLinks: 'lucium:open-dropped-links',
@@ -172,6 +177,8 @@ export const Channel = {
   passwords: 'lucium:passwords',
   /** The file library: list, open, show (shell/file-library.ts). Ids only, never a path of the interface's own. */
   fileLibrary: 'lucium:file-library',
+  /** The certificate of the page on screen, for the sheet of the site panel (shell/certificate-ipc.ts). No argument: the main process reads the active page. */
+  pageCertificate: 'lucium:page-certificate',
   cookieSites: 'lucium:cookie-sites',
   cookieNames: 'lucium:cookie-names',
   cookieRemoveSite: 'lucium:cookie-remove-site',

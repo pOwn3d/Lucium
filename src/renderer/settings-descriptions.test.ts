@@ -6,6 +6,7 @@ import { createElement, Fragment, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Check, Choice, InfoTip, Row, describedControls } from './settings-parts'
+import { Select } from './ui/Select'
 import settingsCss from './settings.css?raw'
 
 const noop = (): void => undefined
@@ -52,12 +53,13 @@ describe('the controls of a row', () => {
   const row = (children: ReactNode, props: { hint?: string; info?: string } = { hint: 'Appliqué au prochain lancement.' }) => html(createElement(Row, { label: 'Langue', ...props }, children))
   const controlPart = (markup: string): string => markup.slice(markup.indexOf('pref-control'))
 
-  it('take the hint for description: a menu, a button, a field, a menu drawn with Choice', () => {
+  it('take the hint for description: a menu, a button, a field, a menu drawn with Choice or Select', () => {
     for (const [tag, control] of [
       ['select', createElement('select', { 'aria-label': 'Langue' })],
       ['button', createElement('button', null, 'Choisir…')],
       ['input', createElement('input', { type: 'text', readOnly: true, value: '' })],
-      ['select', createElement(Choice, { value: 1, choices: [[1, 'Un']], onChange: noop, label: 'Langue' })]
+      ['button', createElement(Choice, { value: 1, choices: [[1, 'Un']], onChange: noop, label: 'Langue' })],
+      ['button', createElement(Select<string>, { value: 'fr', options: [{ value: 'fr', label: 'Français' }], onChange: noop, label: 'Langue' })]
     ] as const) {
       const markup = row(control)
       const ids = describedBy(tagOf(controlPart(markup), tag))

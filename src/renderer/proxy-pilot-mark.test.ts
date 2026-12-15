@@ -1,5 +1,6 @@
 // The banner of the proxy a VPN extension holds a profile to, and the icon it folds to: one of the two is always there while a proxy is set.
 
+import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -56,5 +57,25 @@ describe('the choice to fold', () => {
     expect(folded['default']!.proxyPilot).toBe(routed['default']!.proxyPilot)
     // Stopped, nothing of the proxy is left, the folded mark included.
     expect(withProxyPilot(folded, 'default', VPN, LONG, false)).toEqual({})
+  })
+})
+
+describe('the style of the banner of the proxy', () => {
+  const css = readFileSync(new URL('./sidebar.css', import.meta.url), 'utf8')
+  const rule = (selector: string) => css.split('\n').find((line) => line.startsWith(`${selector} {`)) ?? ''
+
+  it('exists, sits on the margins of the foot and centres its parts in one row', () => {
+    // The rules were once lost with a migration and the banner went flush left and high: every class the component draws needs its rule.
+    for (const cls of ['sb-proxy', 'sb-proxy-words', 'sb-proxy-stop', 'sb-proxy-fold']) expect(banner(routed), cls).toContain(cls)
+    const box = rule('.sidebar .sb-proxy')
+    expect(box).toContain('margin: 0 var(--sp-2)')
+    expect(box).toContain('display: flex')
+    expect(box).toContain('align-items: center')
+    expect(box).toContain('min-height: 32px')
+  })
+
+  it('keeps a target of 24 px for « Arrêter » and the fold button', () => {
+    expect(rule('.sidebar .sb-proxy-stop')).toContain('min-height: 24px')
+    expect(rule('.sidebar .sb-proxy-fold')).toMatch(/width: 24px; height: 24px/)
   })
 })

@@ -1,10 +1,17 @@
-// The "downloaded from the Internet" mark of macOS (the `com.apple.quarantine` attribute). A browser on the Mac puts it on every file it downloads; Electron's
-// downloads come out without it (measured on Electron 45: a downloaded file carries only `com.apple.provenance`), so Gatekeeper never checks an application,
-// an installer or a script that was downloaded, and the system never says "downloaded from the Internet" when it is first opened. The mark is put on here,
-// in the format of the attribute (`flags;time in hexadecimal;application;identifier`), with the system's own `xattr` (there is no call for it in Node or Electron).
+// The "downloaded from the Internet" mark of a download.
+//
+// macOS (the `com.apple.quarantine` attribute): a browser on the Mac puts it on every file it downloads; Electron's downloads come out without it (measured on
+// Electron 45: a downloaded file carries only `com.apple.provenance`), so Gatekeeper never checks an application, an installer or a script that was
+// downloaded, and the system never says "downloaded from the Internet" when it is first opened. The mark is put on here, in the format of the attribute
+// (`flags;time in hexadecimal;application;identifier`), with the system's own `xattr` (there is no call for it in Node or Electron).
+//
+// Windows (the `Zone.Identifier` stream of NTFS): written here as well, over whatever is already there, so that what it holds is decided by Lucium and not
+// by the engine: the zone, and at most the scheme and host of the address (a path, a query or a user name can carry a token), nothing at all of a private one.
 
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { stat, writeFile } from 'node:fs/promises'
+import { posix, win32 } from 'node:path'
 
 /** What the mark says it comes from: the name the system shows beside it. */
 export const QUARANTINE_AGENT = 'Lucium'
@@ -24,7 +31,32 @@ const runProgram: RunProgram = (program, args) =>
     execFile(program, [...args], { timeout: XATTR_TIMEOUT_MS }, (error, _stdout, stderr) => (error ? reject(new Error(stderr.trim() || error.message)) : resolve()))
   })
 
+/** Where a download comes from, as far as the mark of Windows is concerned. */
+export interface DownloadSource {
+  url: string
+  /** Downloaded in a private window or tab, or in a container: the mark names no address. */
+  private: boolean
+}
+
+/** The content of the `Zone.Identifier` stream of Windows: the Internet zone (3), and the scheme and host of a web address that is not a private one. */
+export function zoneIdentifier(source?: DownloadSource): string {
+  const lines = ['[ZoneTransfer]', 'ZoneId=3']
+  if (source && !source.private && URL.canParse(source.url)) {
+    const { protocol, host } = new URL(source.url)
+    if (protocol === 'https:' || protocol === 'http:') lines.push(`HostUrl=${protocol}//${host}/`)
+  }
+  return lines.map((line) => `${line}\r\n`).join('')
+}
+
+const writeZoneStream = async (path: string, content: string): Promise<void> => {
+  // Writing a stream creates its file when it is not there: a cancelled download must not come back as an empty file.
+  await stat(path)
+  await writeFile(`${path}:Zone.Identifier`, content)
+}
+
 export interface QuarantinePorts {
+  /** Read on Windows only. */
+  source?: DownloadSource
   platform?: NodeJS.Platform
   now?: () => number
   uuid?: () => string
@@ -34,15 +66,17 @@ export interface QuarantinePorts {
 export type QuarantineOutcome = { ok: true } | { ok: false; reason: string }
 
 /**
- * Marks the file as downloaded from the Internet. Only on macOS (nothing is run elsewhere); never throws: a file that could not be marked is the outcome, and the
- * caller says so to the user. The path is passed as an argument, never to a shell, and must be absolute (it is the engine's own, but a file name starting with a
- * dash must not be taken for an option).
+ * Marks the file as downloaded from the Internet. On macOS and Windows (nothing is done elsewhere); never throws: a file that could not be marked (a volume that
+ * holds no attribute, such as FAT) is the outcome, and the caller says so to the user. The path must be absolute (it is the engine's own, but a file name
+ * starting with a dash must not be taken for an option of `xattr`, which gets it as an argument, never through a shell).
  */
 export async function quarantineDownload(path: string, ports: QuarantinePorts = {}): Promise<QuarantineOutcome> {
-  if ((ports.platform ?? process.platform) !== 'darwin') return { ok: true }
-  if (!path.startsWith('/')) return { ok: false, reason: 'the path of the file is not absolute' }
+  const platform = ports.platform ?? process.platform
+  if (platform !== 'darwin' && platform !== 'win32') return { ok: true }
+  if (!(platform === 'win32' ? win32 : posix).isAbsolute(path)) return { ok: false, reason: 'the path of the file is not absolute' }
   try {
-    await (ports.run ?? runProgram)(XATTR, ['-w', 'com.apple.quarantine', quarantineValue((ports.now ?? Date.now)(), (ports.uuid ?? randomUUID)().toUpperCase()), path])
+    if (platform === 'win32') await writeZoneStream(path, zoneIdentifier(ports.source))
+    else await (ports.run ?? runProgram)(XATTR, ['-w', 'com.apple.quarantine', quarantineValue((ports.now ?? Date.now)(), (ports.uuid ?? randomUUID)().toUpperCase()), path])
     return { ok: true }
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) }

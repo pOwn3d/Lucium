@@ -316,6 +316,17 @@ extension BrowserState {
         return favorite
     }
 
+    /// A tab is the page of a favourite only while that favourite is one its space lists and the tab is not pinned (the Mac's `pruneFavoriteTabs`).
+    /// Else no list would show it: it becomes an ordinary row again. A tab of a space this build does not show is left as it was.
+    public mutating func pruneFavoriteTabs() {
+        guard tabs.contains(where: { $0.favoriteId != nil }) else { return }
+        let listed = Dictionary(spaces.map { ($0.id, Set(favorites(inSpace: $0.id).map(\.id))) }, uniquingKeysWith: { first, _ in first })
+        for index in tabs.indices {
+            guard let favoriteId = tabs[index].favoriteId, let here = listed[tabs[index].spaceId], tabs[index].pinned || !here.contains(favoriteId) else { continue }
+            tabs[index].favoriteId = nil
+        }
+    }
+
     /// Removes a favourite (`favorite/remove`); the tab that was its page becomes an ordinary Today tab.
     public mutating func removeFavorite(id: String) {
         guard favorites.contains(where: { $0.id == id }) else { return }

@@ -58,7 +58,7 @@ import { reportPersistenceNotice } from './persistence-notices'
 import { OfflineCopies, followReadLater, setOfflineCopies } from './offline-copies'
 import { copyBeforeRestore, lastSetAsideAt } from './persist'
 import { initScrollMemory } from './scroll-memory-store'
-import { scheduleLaunchSheet, showLaunchSheet } from './shell/launch-sheets'
+import { scheduleLaunchSheet, showLaunchSheet, watchFirstLoad } from './shell/launch-sheets'
 import { noteCleanExit, noteLaunch } from './shell/clean-exit'
 import { shownState } from './shell/lock-state'
 import { offerableTabCount } from '@shared/session-restore'
@@ -71,11 +71,14 @@ import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './loc
 import { LockStore } from './lock-store'
 import { STATE_VERSION } from '@shared/model'
 import { setSyncService } from './sync/registry'
-import { createSyncService } from './sync/sync-wiring'
+import { createMacFolderSync, createSyncService, SYNC_FILES } from './sync/sync-wiring'
+import { SyncStore } from './sync/sync-store'
+import type { SessionHost } from './sync/apply-snapshot'
 import { restoreRefusal } from '@shared/lock'
 import { createBlockHandlerFollower } from './block-handlers'
 import { lastWindowClosedStep } from './window-lifecycle'
 import { installQuitFlow, prepareQuitForUpdate } from './shell/quit-flow'
+import { KEEP_WINDOWS_MARKER, keepWindowsAsked, takeKeepWindows } from './shell/keep-windows-once'
 import { RenderingWatch, setRenderingWatch } from './shell/rendering-watch'
 import { installSoftwareRendering, SoftwareRestart } from './shell/software-rendering'
 import { noExtensionsFromArgv } from '@shared/launch-flags'
@@ -99,6 +102,7 @@ import { settingsPath } from '@shared/settings-path'
 import { selectionOf } from '@shared/window-selection'
 import { TRAFFIC_LIGHTS } from '@shared/ipc'
 import { localFileUrl } from '@shared/local-documents'
+import { openedCommunityFile } from './shell/community-open'
 
 // The built application starts with none of the switches that hand the profile to the command line (the engine test, the DevTools protocol, the
 // ones that weaken TLS or the keychain: runtime.ts): the launch says which one and ends here, before the instance lock and before anything is read.
@@ -114,6 +118,8 @@ const smoke = isSmokeRun(process.argv)
 // The built application ignores LUCIUM_ANNOTATE, LUCIUM_UPDATE_FEED and the variables of the tests: they are taken out of the environment before anything reads them.
 dropDevelopmentEnv()
 const platform = currentPlatform()
+// Windows shows a notification under the application whose shortcut carries the identifier of the process: said before anything can raise one.
+platform.declareAppUserModelId(app)
 // Outside the engine test (which must fail on it), a promise nobody handled is written to the log instead of opening Electron's alert.
 if (!smoke) logUnhandledRejections()
 // The same for an exception nothing caught; the policy (go on, write it, tell once) is in rejection-log.ts. The notice needs a window: main() sets it.
@@ -168,6 +174,8 @@ app.on('open-url', (event, url) => {
 // the way of the links, as a `file:` address. Like 'open-url', this has to be heard before the application is ready.
 app.on('open-file', (event, path) => {
   event.preventDefault()
+  // A Tweak file opens the import sheet of the settings (never a tab, and nothing is switched on): shell/community-open.ts.
+  if (openedCommunityFile.offer(path)) return
   const url = localFileUrl(path)
   if (url === null) return console.warn(`[links] ignored a file Lucium does not open: ${path.split('/').pop() ?? ''}`)
   if (openExternalUrl) openExternalUrl(url)
@@ -213,6 +221,16 @@ function floatingSidebar(webPreferences: WebPreferences, query?: Record<string, 
     // The panel is inset from the window's edge and has a shadow: what is around it is the window, not a rectangle of colour.
     view.setBackgroundColor('#00000000')
     load(view.webContents, { page: 'index', hash: 'float', ...(query ? { query } : {}) })
+    return view
+  })
+}
+
+/** The view of the notice of a window (§ 4.9), made while a notice shows and let go a few minutes after (shell/on-demand-view.ts); transparent, as big as its stack. */
+function messageView(webPreferences: WebPreferences, query?: Record<string, string>): OnDemandView<WebContentsView> {
+  return new OnDemandView(() => {
+    const view = new WebContentsView({ webPreferences })
+    view.setBackgroundColor('#00000000')
+    load(view.webContents, { page: 'messages', ...(query ? { query } : {}) })
     return view
   })
 }
@@ -280,7 +298,10 @@ async function main(): Promise<void> {
   // Settings › Onglets et fenêtres: the windows come back where they were. The first one is placed here, the others once the browser is running.
   const sessionPath = join(app.getPath('userData'), 'windows.json')
   const session = readSession(sessionPath, screen.getAllDisplays().map((display) => display.workArea), sharedStore.get())
-  const restoreWindows = !smoke && sharedStore.get().settings.restoreWindows
+  // « Quitter et garder les fenêtres » (⌥⌘Q) asks for it once, whatever the setting says (shell/keep-windows-once.ts); read first so that the marker goes at every launch.
+  const keepWindowsMarker = join(app.getPath('userData'), KEEP_WINDOWS_MARKER)
+  const keptByQuit = !smoke && takeKeepWindows(keepWindowsMarker)
+  const restoreWindows = !smoke && (sharedStore.get().settings.restoreWindows || keptByQuit)
   const win = new BrowserWindow({
     width: 1360,
     height: 860,
@@ -298,6 +319,8 @@ async function main(): Promise<void> {
   overlay.setBackgroundColor('#00000000')
   // The sidebar again, slid over the page when the sidebar is hidden and the pointer touches the left edge: made only while the sidebar is hidden.
   const floating = floatingSidebar(webPreferences)
+  // The notice of the window, laid over the page at its bottom left while one shows.
+  const messages = messageView(webPreferences)
 
   // Every window the engine can attach pages to: the main one and the mini windows.
   const windows = new Map<string, BrowserWindow>([['main', win]])
@@ -321,6 +344,8 @@ async function main(): Promise<void> {
   const browser = new Browser(win, overlay, floating, engine, store, history)
   const trusted = new Set([win.webContents.id, overlay.webContents.id])
   floating.trust(trusted)
+  messages.trust(trusted)
+  browser.setMessageView(messages)
   registerIpc(browser, store, win, trusted)
 
   // One handler per tab, registered once when the tab appears and forgotten when it is closed (not re-registered on every state change).
@@ -342,7 +367,7 @@ async function main(): Promise<void> {
   const { annotateShare, pageAnnotate } = installAnnotation({ sharedStore, load, preloadDir: join(__dirname, '../preload'), windowManager: () => windowManager, refreshMenu: () => refreshMenu() })
 
   // Every window that shows a browser: the main one, and the private ones opened from it (File › New Private Window); made in shell/windows-wiring.ts.
-  const windowManager = createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, settings, little })
+  const windowManager = createWindowManager({ engine, sharedStore, views, history, windows, webPreferences, platform, load, floatingSidebar, messageView, settings, little })
   windowManager.registerMain(win, browser, store)
   // The picker of what to share never offers a private window of Lucium (read each time a share is asked, the windows come and go).
   engine.setShareExclusions(() => privateWindowNumbers(windowManager.privateWindows().map(({ win: privateWin }) => privateWin)))
@@ -369,12 +394,17 @@ async function main(): Promise<void> {
   app.on('will-quit', () => lock.stop())
   // Settings › Téléchargements et fichiers › Synchronisation: the service holds a switch that is OFF and opens nothing until the person turns it on. Switched on and with an
   // iPhone paired, the Mac listens for as long as Lucium is unlocked (docs/synchronisation.md §6.1): a lock closes the door and an unlock opens it; the quit closes it.
+  // One store of sync.json for the iPhone and for the folder of the Macs: two would each write over what the other changed.
+  const syncStore = new SyncStore(join(app.getPath('userData'), SYNC_FILES.config))
+  // The state of the normal windows, written through the browser (the action `sync/apply` of the reducer) so that what it closes or opens follows.
+  const syncHost: SessionHost = { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() }
   const sync = createSyncService({
     userData: app.getPath('userData'),
     isLocked: () => lock.isAppLocked(),
-    // The exchange of the data (docs/synchronisation.md §8): the state of the normal windows, written through the browser so that what it closes or opens follows.
+    store: syncStore,
+    // The exchange of the data (docs/synchronisation.md §8).
     session: {
-      host: { state: () => sharedStore.get(), apply: (patch) => browser.dispatch({ type: 'sync/apply', patch }), isSpaceLocked: (spaceId) => lock.isSpaceLocked(spaceId), isAppLocked: () => lock.isAppLocked() },
+      host: syncHost,
       subscribe: (listener) => sharedStore.subscribe(() => listener()),
       appVersion: app.getVersion(),
       stateVersion: STATE_VERSION
@@ -384,6 +414,12 @@ async function main(): Promise<void> {
   sync.start()
   lock.subscribe(() => void sync.lockChanged().catch((error: unknown) => console.error('[sync] the door could not be set as it should be when the application locked or unlocked:', error)))
   app.on('will-quit', () => void sync.dispose().catch((error: unknown) => console.error('[sync] the door could not be closed at the quit:', error)))
+  // The folder shared by the Macs of the person (docs/etude-synchro-mac.md §5): OFF by default, and while it is off, without a folder or without a passphrase, it reads and writes
+  // nothing. The passphrase is in memory only: forgotten at the lock and at the quit.
+  const macFolder = createMacFolderSync({ userData: app.getPath('userData'), store: syncStore, host: syncHost, subscribe: (listener) => sharedStore.subscribe(() => listener()) })
+  macFolder.start()
+  lock.subscribe(() => macFolder.lockChanged(lock.isAppLocked()))
+  app.on('will-quit', () => macFolder.dispose())
   // What costs something while it runs (timers, listeners, requests) is tied to its setting by these gates and stops with it (docs/fonctions.md).
   const gates = new FeatureGates(store)
   // Settings › Vie privée et sécurité › Mots de passe: the vault, its Touch ID, the gate of the page bridge, and what closes it (shell/password-wiring.ts). Its will-quit handler is installed here.
@@ -560,7 +596,7 @@ async function main(): Promise<void> {
     mainWindow: win,
     // As the gate above: windows.json is written only while the windows are remembered.
     saveWindows: () => {
-      if (sharedStore.get().settings.restoreWindows) sessionWriter.flush()
+      if (sharedStore.get().settings.restoreWindows || keepWindowsAsked(keepWindowsMarker)) sessionWriter.flush()
     },
     saveScrollPositions: () => scrollPositions.flush(),
     copyOnExit: () => void backups.backUp('quit'),
@@ -615,7 +651,7 @@ async function main(): Promise<void> {
           : null
         : createUpdateInstaller(installFeed, prepareQuit, sendsGpc, prepareForUpdate)
   )
-  setDebAdviser(process.platform === 'linux' && linuxInstall.packaging === 'deb' ? createDebAdviser(sendsGpc) : null)
+  setDebAdviser(process.platform === 'linux' && (linuxInstall.packaging === 'deb' || linuxInstall.packaging === 'rpm') ? createDebAdviser(linuxInstall.packaging, sendsGpc) : null)
   // The AppImage this run replaced is kept as `.previous` until the new one runs: this is the new one, and it is running.
   if (linuxInstall.packaging === 'appimage') void removePreviousAppImage(linuxInstall.file, (line) => console.warn(line))
   // An update downloaded in this run is installed by Squirrel as Lucium ends: the feed is read once more before (shell/update-quit-check.ts),
@@ -648,6 +684,8 @@ async function main(): Promise<void> {
   // before any tab is restored (browser.start below): the first navigations of the launch wait for them, two seconds at most.
   engine.learnClientHints(win.webContents)
   load(win.webContents, { page: 'index' })
+  // Watched from before its load: the sheet of the launch waits for this page, which can be drawn before the window is ready to show.
+  const whenOverlayLoaded = watchFirstLoad(overlay.webContents)
   load(overlay.webContents, { page: 'overlay' })
   win.once('ready-to-show', () => {
     // The site-icon checks drive no mouse or key and read the sidebar from the page: their window is transparent and never takes the focus.
@@ -659,16 +697,16 @@ async function main(): Promise<void> {
     } else win.show()
     if (measuring) console.log(formatMarker({ kind: 'shown', uptimeMs: process.uptime() * 1000 }))
     // A file that could not be read or written at start-up (or since) is told in a dialog on this window; the engine test has no one to answer it.
-    if (!smoke) announcePersistenceNotices(win, () => newestCopyAt(backups.list()))
-    // The welcome of the first launch, or the news of an update, once the overlay has drawn its first page (a request sent before that is lost).
+    // The state of a more recent version is told in a sheet of the layer of the panels (§ 14), shown once that layer has drawn its first page.
+    if (!smoke) announcePersistenceNotices(win, () => newestCopyAt(backups.list()), { whenReady: (show) => scheduleLaunchSheet({ windowGone: () => win.isDestroyed() || overlay.webContents.isDestroyed(), whenLayerLoaded: whenOverlayLoaded }, show), open: (request) => (browser.openOverlay(request), browser.currentPanel() === request.panel) })
+    // The welcome of the first launch, or the news of an update, once the overlay has drawn its first page: it listens for requests by then (renderer/overlay-requests.ts).
     if (!smoke) {
       scheduleLaunchSheet(
         {
           windowGone: () => win.isDestroyed() || overlay.webContents.isDestroyed(),
-          layerLoading: () => overlay.webContents.isLoading(),
-          onceLayerLoaded: (listener) => void overlay.webContents.once('did-finish-load', listener)
+          whenLayerLoaded: whenOverlayLoaded
         },
-        () => void showLaunchSheet({ newProfile: loadedState.fresh, settings: () => store.get().settings, update: (patch) => browser.dispatch({ type: 'settings/update', patch }), open: (request) => browser.openOverlay(request), recovery: { abnormal: lastRun.abnormal, offerable: () => offerableTabCount(shownState(store.get(), lock.view())), appLocked: () => lock.isAppLocked() } }, app.getVersion())
+        () => void showLaunchSheet({ newProfile: loadedState.fresh, settings: () => store.get().settings, update: (patch) => browser.dispatch({ type: 'settings/update', patch }), open: (request) => browser.openOverlay(request), shown: (request) => browser.currentPanel() === request.panel, recovery: { abnormal: lastRun.abnormal, offerable: () => offerableTabCount(shownState(store.get(), lock.view())), appLocked: () => lock.isAppLocked() } }, app.getVersion())
       )
     }
   })
@@ -697,6 +735,8 @@ async function main(): Promise<void> {
   browser.setSystemDark(nativeTheme.shouldUseDarkColors)
   nativeTheme.on('updated', () => {
     for (const { browser: each } of windowManager.list()) each.setSystemDark(nativeTheme.shouldUseDarkColors)
+    // « Réduire la transparence » / « Augmenter le contraste » of the system: the window turns opaque (or clear again) at once.
+    for (const { browser: each } of windowManager.list()) each.refreshSystemLook()
   })
   // Before any page exists (a page would create a missing profile's storage again): spaces whose profile lost its data go back to the default one.
   // The state file is still the one that was read: it is copied first, so that a folder of profiles that comes back does not leave every space to be put back by hand.

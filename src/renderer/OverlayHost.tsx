@@ -5,6 +5,7 @@ import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
 import { api, followSnapshots, useSnapshot } from './api'
 import { followRequests } from './overlay-requests'
+import { useWindowScheme } from './card-scheme'
 import { CommandBar } from './CommandBar'
 import { ShortcutHelp } from './ShortcutHelp'
 import { TabSearch } from './TabSearch'
@@ -24,6 +25,9 @@ import { HistoryPanel, SpacesPanel, TabEditor } from './ManagePanels'
 import { PassphrasePrompt } from './PassphrasePrompt'
 import { PlusMenu } from './PlusMenu'
 import { SpaceMenu } from './SpaceMenu'
+import { SpaceList } from './SpaceList'
+import { ExtensionsPopover } from './ExtensionsPopover'
+import { MediaPopover } from './MediaPlayer'
 import { TidyPanel } from './TidyPanel'
 import { DeadTabsSheet } from './DeadTabsSheet'
 import { FavoriteEditor } from './FavoriteEditor'
@@ -33,17 +37,21 @@ import { Bookmarks } from './Bookmarks'
 import { LiveFolderSheet } from './LiveFolderSheet'
 import { FolderIconSheet } from './FolderIconSheet'
 import { ExtensionReview } from './ExtensionReview'
+import { NewerDataSheet } from './NewerDataSheet'
+import { UpdateOfferSheet } from './UpdateOfferSheet'
 import { Sessions } from './Sessions'
 import { WindowName } from './WindowName'
 import { SiteData } from './SiteData'
 import { CookieManager } from './CookieManager'
 import { SpaceCreate } from './SpaceCreate'
 import { SplitDrop } from './SplitDrop'
+import { SplitRatios } from './SplitRatios'
 import { TabCycle } from './TabCycle'
 import { TabGrid } from './TabGrid'
 import { AutoReloadPanel } from './AutoReloadPanel'
 import { QrPanel } from './QrPanel'
 import { JsonPanel } from './JsonPanel'
+import { CertificateSheet } from './CertificateSheet'
 import { AnnotateSheet } from './AnnotateSheet'
 import { TranslatePanel } from './TranslatePanel'
 import { TranslateSelection } from './TranslateSelection'
@@ -63,13 +71,13 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'notes', 'workview', 'tabgrid', 'share', 'json'])
+const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'tabgrid', 'share', 'json', 'certificate'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
-const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host' }
+const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host', spacelist: 'plus-host', mediaplayer: 'plus-host' }
 
 /** Small editors that hang from the element that opened them when the request carries it: their layer is not dimmed, and a click on it closes them. */
-const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'translatepop', 'translateselection', 'workview'])
+const BUBBLE_PANELS = new Set<OverlayRequest['panel']>(['tab', 'favorite', 'autoreload', 'windowname', 'extmenu', 'translatepop', 'translateselection', 'workview'])
 
 /**
  * The backdrop of a popover that hangs from the toolbar (the site control centre) or from the downloads button of the sidebar's footer. With
@@ -127,6 +135,8 @@ export function OverlayHost() {
   // The layer is a page apart, and the language of its texts is set by the views that draw the state. Many panels draw none (they are given all
   // they show): the layer draws it itself, so that every panel is in the language of the interface from its first opening.
   useSnapshot()
+  // Everything this layer draws is of the window's appearance (its space's, else the application's): SPEC § 20.1.
+  useWindowScheme()
 
   // The closing of the site popover that is waiting for its fold to end. It closes whatever panel is shown when it fires, so it is given up as
   // soon as the layer is told anything else (another panel opened meanwhile, or the popover was closed by the main process).
@@ -153,6 +163,14 @@ export function OverlayHost() {
       unfollow()
     }
   }, [])
+
+  // A sheet or a dialog is centred on the page area: the main process gives what the page card leaves of the window at each side, and the style of the
+  // shared surfaces (ui/ui.css) reads it. Without a request, or for a panel that is not centred on the page, both are 0.
+  useEffect(() => {
+    const root = document.documentElement.style
+    root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)
+    root.setProperty('--page-r', `${request?.page?.right ?? 0}px`)
+  }, [request])
 
   // A panel with no field leaves the focus on nothing, and then Escape and Tab reach no one: the panel itself (a dialog or a menu) takes the focus.
   // Some panels draw nothing until the first snapshot has arrived, and a row that is removed takes the focus away with it: the panel is watched
@@ -198,7 +216,7 @@ export function OverlayHost() {
     switch (request.panel) {
       case 'commandbar':
         // ⌘⇧A: the same card, over the open tabs of every space.
-        return request.mode === 'tabs' ? <TabSearch key={version} /> : <CommandBar key={version} mode={request.mode} initial={request.initial} />
+        return request.mode === 'tabs' ? <TabSearch key={version} /> : <CommandBar key={version} mode={request.mode} initial={request.initial} page={request.page} />
       case 'shortcuts':
         return <ShortcutHelp key={version} />
       case 'find':
@@ -219,6 +237,14 @@ export function OverlayHost() {
         return <PlusMenu key={version} anchor={request.anchor} />
       case 'spacemenu':
         return <SpaceMenu key={version} spaceId={request.spaceId} anchor={request.anchor} />
+      case 'spacelist':
+        return <SpaceList key={version} anchor={request.anchor} />
+      case 'mediaplayer':
+        return <MediaPopover key={version} anchor={request.anchor} />
+      case 'extmenu':
+        return <ExtensionsPopover key={version} anchor={request.anchor} />
+      case 'splitratios':
+        return <SplitRatios key={version} splitId={request.splitId} anchor={request.anchor} />
       case 'tidy':
         return <TidyPanel key={version} spaceId={request.spaceId} />
       case 'deadtabs':
@@ -238,7 +264,7 @@ export function OverlayHost() {
       case 'workview':
         return <WorkViewSheet key={version} splitId={request.splitId} viewId={request.viewId} full={request.full} anchor={request.anchor} />
       case 'history':
-        return <HistoryPanel key={version} />
+        return <HistoryPanel key={version} clearRange={request.clearRange === true} />
       case 'spaces':
         return <SpacesPanel key={version} />
       case 'capture':
@@ -296,12 +322,18 @@ export function OverlayHost() {
         return <ProblemReport key={version} />
       case 'notices':
         return <NoticesPanel key={version} items={request.items ?? []} />
+      case 'newerdata':
+        return <NewerDataSheet key={version} writer={request.writer} running={request.running} />
+      case 'updateoffer':
+        return <UpdateOfferSheet key={version} version={request.version} current={request.current} size={request.size} points={request.points} />
       case 'passphrase':
         return <PassphrasePrompt key={version} request={request.request} />
       case 'qr':
         return <QrPanel key={version} text={request.text} />
       case 'json':
         return <JsonPanel key={version} />
+      case 'certificate':
+        return <CertificateSheet key={version} />
       case 'shortcut':
         return <ShortcutSheet key={version} url={request.url} title={request.title} />
       case 'translate':
@@ -330,7 +362,8 @@ export function OverlayHost() {
   const className = `backdrop ${POPOVER_CLASS[request.panel] ?? ''}${bubble ? ' bubble-host' : ''}`
   const onKeyDown = (e: React.KeyboardEvent) =>
     e.key === 'Escape' && !popover && !overlayHeld() && !panelIsBusy(e.currentTarget) && api().closeOverlay()
-  const onMouseDown = (e: React.MouseEvent) => e.target === e.currentTarget && !panelIsBusy(e.currentTarget) && dismiss()
+  // The sheets of the new interface (ui/surfaces.tsx) draw their own dimming layer over the backdrop: a click on that layer is a click outside.
+  const onMouseDown = (e: React.MouseEvent) => (e.target === e.currentTarget || (e.target instanceof Element && e.target.classList.contains('lu-scrim'))) && !panelIsBusy(e.currentTarget) && dismiss()
   if (request.panel === 'site' || request.panel === 'downloads') {
     return (
       <SideBackdrop backdrop={backdrop} className={className} onKeyDown={onKeyDown} onMouseDown={onMouseDown} strip={request.panel === 'site' ? request.anchor : undefined}>

@@ -17,7 +17,7 @@ describe('the command bar', () => {
 
   it('offers the export when it is asked for, with a web page on screen', () => {
     for (const query of ['markdown', 'exporter', 'export page', 'Exporter la page en Markdown']) {
-      expect(asked(query, 'https://example.com/a'), query).toMatchObject([{ label: 'Exporter la page en Markdown', detail: 'Action' }])
+      expect(asked(query, 'https://example.com/a'), query).toMatchObject([{ label: 'Exporter la page en Markdown', detail: '' }])
     }
   })
 
@@ -35,7 +35,7 @@ describe('the command bar', () => {
   it('offers the one-click save of the whole page next to the export, for a web page only', () => {
     const saves = (query: string, url: string) => rankCandidates(query, stateOn(url)).filter((c) => c.kind === 'action' && c.action === 'save-markdown')
     for (const query of ['markdown', 'enregistrer la page', 'Enregistrer la page en Markdown']) {
-      expect(saves(query, 'https://example.com/a'), query).toMatchObject([{ label: 'Enregistrer la page en Markdown', detail: 'Action' }])
+      expect(saves(query, 'https://example.com/a'), query).toMatchObject([{ label: 'Enregistrer la page en Markdown', detail: '' }])
     }
     expect(saves('markdown', 'about:blank')).toEqual([])
     expect(saves('', 'https://example.com/a')).toEqual([])
@@ -45,13 +45,13 @@ describe('the command bar', () => {
 describe('the shortcuts', () => {
   it('lists the export, with no shortcut of its own until the user gives it one', () => {
     const command = COMMANDS.find((c) => c.id === 'exportMarkdown')
-    expect(command).toMatchObject({ label: 'Exporter la page en Markdown…', group: 'Fichier', accelerator: '' })
+    expect(command).toMatchObject({ label: 'Exporter la page en Markdown…', group: 'Page', accelerator: '' })
     expect(effectiveAccelerator('exportMarkdown', undefined)).toBeUndefined()
     expect(effectiveAccelerator('exportMarkdown', { exportMarkdown: 'CmdOrCtrl+Alt+M' })).toBe('CmdOrCtrl+Alt+M')
   })
 
   it('lists the save of the whole page, with no shortcut of its own either', () => {
-    expect(COMMANDS.find((c) => c.id === 'saveMarkdown')).toMatchObject({ label: 'Enregistrer la page en Markdown…', group: 'Fichier', accelerator: '' })
+    expect(COMMANDS.find((c) => c.id === 'saveMarkdown')).toMatchObject({ label: 'Enregistrer la page en Markdown…', group: 'Page', accelerator: '' })
     expect(effectiveAccelerator('saveMarkdown', undefined)).toBeUndefined()
   })
 })

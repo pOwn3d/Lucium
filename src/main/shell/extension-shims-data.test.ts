@@ -75,9 +75,11 @@ function rig(settings: Record<string, unknown> = { extensionDataApis: true }) {
   }
   const forgotPages: Array<{ profile: string; host: string; subdomains: boolean }> = []
   const browser = { forgetClosedPages: (profile: string, site: { host: string; subdomains: boolean }) => void forgotPages.push({ profile, ...site }) }
-  const shims = new ExtensionShims(browser as never, engine as never, { get: () => state, subscribe: () => () => {} } as never, history as never)
+  /** What the shims read of the state of the browser: a refusal that reads it has looked at the person. */
+  const store = { get: vi.fn(() => state), subscribe: () => () => {} }
+  const shims = new ExtensionShims(browser as never, engine as never, store as never, history as never)
   const call = (api: string, method: string, args: unknown[] = [], profileId = 'default') => shims.handle({ extensionId: EXT, profileId, context: 'worker:1', api, method, args })
-  return { call, engine, erased, removedSites, forgotPages, behaviour, historyCalls }
+  return { call, engine, erased, removedSites, forgotPages, behaviour, historyCalls, store }
 }
 
 describe('chrome.history', () => {
@@ -232,18 +234,20 @@ describe('the setting that gives these APIs to extensions', () => {
   it('refuses every method of every API while it is off, and reads nothing', async () => {
     const r = rig({ extensionDataApis: false })
     for (const [api, methods] of Object.entries(DATA_API_METHODS)) {
-      for (const method of methods) await expect(r.call(api, method, [{ origins: ['https://a.example'] }, { cookies: true }]), `${api}.${method}`).rejects.toThrow('switched off')
+      for (const method of methods) await expect(r.call(api, method, [{ origins: ['https://a.example'] }, { cookies: true }]), `${api}.${method}`).rejects.toThrow('désactivé dans Lucium')
     }
     expect(r.engine.clearSiteData).not.toHaveBeenCalled()
     expect(r.removedSites).toEqual([])
   })
 
-  it('says so in English, as the chrome.* APIs do, and names the place of the switch as the interface shows it', async () => {
+  it('says so in the language of the interface, in one sentence, and names the place of the switch as the interface shows it', async () => {
     const r = rig({ extensionDataApis: false })
-    await expect(r.call('history', 'search', [{ text: '' }])).rejects.toThrow('chrome.history is switched off in Lucium (Réglages › Extensions et outils).')
+    await expect(r.call('history', 'search', [{ text: '' }])).rejects.toThrow('chrome.history est désactivé dans Lucium (Réglages › Extensions et outils).')
     try {
       setLanguage('en')
       await expect(r.call('history', 'search', [{ text: '' }])).rejects.toThrow('chrome.history is switched off in Lucium (Settings › Extensions and tools).')
+      setLanguage('es')
+      await expect(r.call('readingList', 'query', [{}])).rejects.toThrow('chrome.readingList está desactivado en Lucium (Ajustes › Extensiones y herramientas).')
     } finally {
       setLanguage('fr')
     }
@@ -252,6 +256,26 @@ describe('the setting that gives these APIs to extensions', () => {
   it('does not stand between an extension and the other APIs while it is off', async () => {
     const r = rig({ extensionDataApis: false })
     await expect(r.call('identity', 'getAuthToken')).rejects.toThrow('not supported in Lucium')
+  })
+
+  it('refuses the account methods of chrome.identity with the reason, and any other unknown one plainly', async () => {
+    const r = rig({})
+    for (const method of ['getAuthToken', 'getProfileUserInfo', 'getAccounts', 'clearAllCachedAuthTokens', 'removeCachedAuthToken']) {
+      await expect(r.call('identity', method), method).rejects.toThrow(`chrome.identity.${method} is not supported in Lucium: it has no browser account`)
+    }
+    await expect(r.call('identity', 'somethingElse')).rejects.toThrow('chrome.identity.somethingElse is not supported in Lucium.')
+  })
+
+  it('decides the refusal of an account method first, and reads nothing of the person for it (no state, no history, no site data)', async () => {
+    const r = rig({})
+    r.store.get.mockClear()
+    for (const method of ['getAuthToken', 'getProfileUserInfo', 'getAccounts', 'clearAllCachedAuthTokens', 'removeCachedAuthToken']) {
+      // Arguments that would be acted on by a method that answers: a refusal does not look at them either.
+      await expect(r.call('identity', method, [{ interactive: true, token: 'x', url: 'https://accounts.example/auth' }]), method).rejects.toThrow('not supported in Lucium')
+    }
+    expect(r.store.get).not.toHaveBeenCalled()
+    expect(r.historyCalls).toEqual([])
+    expect(r.engine.clearSiteData).not.toHaveBeenCalled()
   })
 })
 

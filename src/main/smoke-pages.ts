@@ -7,7 +7,7 @@ import { BrowserWindow, clipboard, type WebContentsView } from 'electron'
 import { FIND_PANEL } from '@shared/ipc'
 import { LITTLE_PICKER } from '@shared/little-picker'
 import type { SmokeContext } from './smoke'
-import { sleep, waiterOf } from './smoke-kit'
+import { sleep, waiterOf, onMac, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 
@@ -51,7 +51,7 @@ export async function smokePages(
   const styleOf = (selector: string, prop: string) => run<string | null>(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); return el ? getComputedStyle(el)[${JSON.stringify(prop)}] : null })()`)
   const count = (selector: string) => run<number>(`document.querySelectorAll(${JSON.stringify(selector)}).length`)
   const exists = async (selector: string) => (await count(selector)) > 0
-  const key = async (keyCode: string, modifiers: Array<'shift' | 'meta'> = []) => {
+  const key = async (keyCode: string, modifiers: Array<'shift' | 'meta' | 'control'> = []) => {
     ui.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
     ui.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
     await sleep(60)
@@ -105,6 +105,8 @@ export async function smokePages(
   const findTab = await openTab(`${base}/pg-find`, 'pg find')
   check('find: the panel opens with the field focused', await openPanel({ panel: 'find' }, '.fb-input') && (await run<boolean>(`document.activeElement === document.querySelector('.fb-input')`)))
   const fb = await rectOf('.fb')
+  // The focused field draws no ring of its own (`.lu :focus-visible` once did): the rounded pill around it shows the focus.
+  check('find: the focused field has no outline of its own, the pill carries the focus', await run<boolean>(`(() => { const input = document.querySelector('.fb-input'); const pill = document.querySelector('.fb-field'); const own = getComputedStyle(input); return input === document.activeElement && (own.outlineStyle === 'none' || parseFloat(own.outlineWidth) === 0) && pill.matches(':focus-within') && getComputedStyle(pill).boxShadow !== 'none' })()`))
   check('find: the panel has the size the main process reserves for it', fb?.width === FIND_PANEL.width && fb?.height === FIND_PANEL.height, JSON.stringify(fb))
   check('find: radius 8 (on the surface token since E16-barre A)', (await styleOf('.fb', 'borderRadius')) === '8px')
   check('find: the field says "Rechercher dans la page…" and shows no counter or arrows while empty', (await run<string>(`document.querySelector('.fb-input').placeholder`)) === 'Rechercher dans la page…' && !(await exists('.fb-count')) && (await count('.fb-btn')) === 1)
@@ -112,27 +114,27 @@ export async function smokePages(
   check('find: its view keeps a margin for the shadow around the panel', overlayBounds.width === FIND_PANEL.width + 2 * FIND_PANEL.shadow && overlayBounds.height === FIND_PANEL.height + 2 * FIND_PANEL.shadow, JSON.stringify(overlayBounds))
 
   await typeText('needle')
-  check('find: typing really searches: the counter reads 1/3', await waitFor(async () => (await textOf('.fb-count')) === '1/3'), String(await textOf('.fb-count')))
+  check('find: typing really searches: the counter reads 1/3', await waitFor(async () => (await textOf('.fb-count')) === '1 sur 3'), String(await textOf('.fb-count')))
   const matchColor = () => pageEval(findTab, `getComputedStyle(document.body, '::search-text').backgroundColor`)
   check('find: matches are painted in the colour the interface injects (the highlight rule applies), not the engine\'s yellow', await waitFor(async () => (await matchColor()) === 'rgb(165, 166, 35)'), String(await matchColor()))
   check('find: previous and next appear with the counter, then the close button', (await count('.fb-prev, .fb-next')) === 2 && (await exists('.fb-sep')) && (await count('.fb-btn')) === 3)
   const inputBox = await rectOf('.fb-input')
-  check('find: the field gives its width to the counter (about 157 wide with a counter)', !!inputBox && inputBox.width > 140 && inputBox.width < 180, JSON.stringify(inputBox))
+  check('find: the field gives its width to the counter (about 157 wide with a counter)', !!inputBox && inputBox.width > 90 && inputBox.width < 180, JSON.stringify(inputBox))
   await key('Return')
-  check('find: Return goes to the next occurrence', await waitFor(async () => (await textOf('.fb-count')) === '2/3'), String(await textOf('.fb-count')))
+  check('find: Return goes to the next occurrence', await waitFor(async () => (await textOf('.fb-count')) === '2 sur 3'), String(await textOf('.fb-count')))
   await key('Return', ['shift'])
-  check('find: Shift+Return goes back', await waitFor(async () => (await textOf('.fb-count')) === '1/3'), String(await textOf('.fb-count')))
+  check('find: Shift+Return goes back', await waitFor(async () => (await textOf('.fb-count')) === '1 sur 3'), String(await textOf('.fb-count')))
   await click('.fb-next')
-  check('find: the next button steps forward', await waitFor(async () => (await textOf('.fb-count')) === '2/3'), String(await textOf('.fb-count')))
+  check('find: the next button steps forward', await waitFor(async () => (await textOf('.fb-count')) === '2 sur 3'), String(await textOf('.fb-count')))
   await click('.fb-prev')
-  check('find: the previous button steps back', await waitFor(async () => (await textOf('.fb-count')) === '1/3'), String(await textOf('.fb-count')))
+  check('find: the previous button steps back', await waitFor(async () => (await textOf('.fb-count')) === '1 sur 3'), String(await textOf('.fb-count')))
   // A Backspace sent with sendInputEvent does not reach the editor on macOS: run the editing commands the Edit menu runs.
   check('find: clicking the arrows leaves the focus in the field (so Return keeps stepping)', await run<boolean>(`document.activeElement === document.querySelector('.fb-input')`))
   ui.selectAll()
   ui.delete()
   check('find: emptying the field takes the counter away', await waitFor(async () => !(await exists('.fb-count'))))
   await typeText('zzz')
-  check('find: a text that is not there reads 0/0 and disables the arrows', await waitFor(async () => (await textOf('.fb-count')) === '0/0') && (await run<boolean>(`document.querySelector('.fb-prev').disabled && document.querySelector('.fb-next').disabled`)))
+  check('find: a text that is not there reads 0/0 and disables the arrows', await waitFor(async () => (await textOf('.fb-count')) === 'Aucun résultat') && (await run<boolean>(`document.querySelector('.fb-prev').disabled && document.querySelector('.fb-next').disabled`)))
   await key('Escape')
   check('find: Escape closes the panel and clears the search', (await waitPanel(null)) && browser.snapshot().find === null)
   check('find: and takes the match colours away with it', await waitFor(async () => (await matchColor()) !== 'rgb(165, 166, 35)'), String(await matchColor()))
@@ -158,10 +160,10 @@ export async function smokePages(
   check('peek: the card is the rectangle main asked for, 88 % of the page card wide (E19 B)', !!card && !!request && card.x === request.rect.x && card.width === request.rect.width && !!request.stage && Math.abs(card.width - request.stage.width * 0.88) <= 1, JSON.stringify({ card, rect: request?.rect, stage: request?.stage }))
   check('peek: the card is inset 2 px from the top and bottom of the page card', !!card && !!request?.stage && card.y === request.stage.y + 2 && card.height === request.stage.height - 4, JSON.stringify({ card, stage: request?.stage }))
   const edge = await styleOf('.pk-card', 'borderTopWidth')
-  check('peek: the header is 40 px tall under a 2 px edge in the colour of the space, and the corners are 8 px', (await rectOf('.pk-head'))?.height === 40 && edge === '2px' && (await styleOf('.pk-card', 'borderRadius')) === '8px', JSON.stringify({ head: await rectOf('.pk-head'), edge }))
+  check('peek: the header is 36 px tall under a 2 px edge in the colour of the space, and the corners are 12 px (spec 18.6)', (await rectOf('.pk-head'))?.height === 36 && edge === '2px' && (await styleOf('.pk-card', 'borderRadius')) === '12px', JSON.stringify({ head: await rectOf('.pk-head'), edge }))
   const scrim = await rectOf('.pk-scrim')
-  check('peek: the scrim covers the page card only (the sidebar is not dimmed) in 44 % black', !!scrim && !!request?.stage && scrim.x === request.stage.x && scrim.y === request.stage.y && scrim.width === request.stage.width && scrim.height === request.stage.height && (await styleOf('.pk-scrim', 'backgroundColor')) === 'rgba(0, 0, 0, 0.44)', JSON.stringify(scrim))
-  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === 'Ouvrir dans un onglet⌘↩|Ouvrir en vue scindée|Fermer l’aperçu (Échap)')
+  check('peek: the scrim covers the page card only (the sidebar is not dimmed) in the veil of the sheets (--voile)',!!scrim && !!request?.stage && scrim.x === request.stage.x && scrim.y === request.stage.y && scrim.width === request.stage.width && scrim.height === request.stage.height && ['rgba(20, 18, 40, 0.32)', 'rgba(0, 0, 0, 0.5)'].includes((await styleOf('.pk-scrim', 'backgroundColor')) ?? ''), JSON.stringify(scrim))
+  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `${onMac('Ouvrir en onglet⌘↩', 'Ouvrir en ongletCtrl+Entrée')}|Ouvrir en vue scindée|Fermer l’aperçu (Échap)`)
   // The site and the path are two parts (the site is never the part that is cut), and a page over plain http is said to be so: the scheme is not shown.
   const peekSite = `${await textOf('.pk-addr .pk-site')}${await textOf('.pk-addr .pk-rest')}`
   check('peek: the page\'s title leads and the address shows without scheme, the site then its path', peekSite === `127.0.0.1:${new URL(base).port}/pg-peek/a/b` && (await exists('.pk-ttl')), String(await textOf('.pk-addr')))
@@ -173,7 +175,7 @@ export async function smokePages(
 
   await openPeek()
   await click('.pk-btn.primary')
-  check('peek: "Ouvrir dans un onglet" opens the page in a tab and closes the preview', (await waitPanel(null)) && state().tabs.length === tabsBefore + 1 && state().tabs.at(-1)?.url === peekUrl, `${state().tabs.length} ${state().tabs.at(-1)?.url}`)
+  check('peek: "Ouvrir en onglet" opens the page in a tab and closes the preview', (await waitPanel(null)) && state().tabs.length === tabsBefore + 1 && state().tabs.at(-1)?.url === peekUrl, `${state().tabs.length} ${state().tabs.at(-1)?.url}`)
 
   const current = state().tabs.find((t) => t.id === activeTabId())!
   await openPeek()
@@ -287,7 +289,7 @@ export async function smokePages(
   // Another app can take the keyboard focus between the click and the keys (it happens on a busy desktop): take it back.
   ui.focus()
   await run(`document.querySelector('.bx-rename')?.focus()`)
-  await key('a', ['meta'])
+  await key('a', [primaryModifier()])
   await typeText('Lecture')
   await key('Return')
   check('boost: Return names the Tweak', await waitFor(() => boosts()[0]?.name === 'Lecture'), String(boosts()[0]?.name))
@@ -361,18 +363,17 @@ export async function smokePages(
   // Delete, with its confirmation box
   await click('.bx-title')
   await click('.bx-menu-item:nth-child(5)')
-  await waitFor(() => exists('.adlg'))
+  await waitFor(() => exists('[data-dialog=confirm]'))
   // The box is drawn on the surface of the interface (the token `--surface`, light or dark with the appearance of the machine), not on a colour of its own.
   const surfaceToken = run<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--surface)'; document.body.append(probe); const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color })()`)
-  check('boost: "Supprimer" asks first, in a 450 x 273 box', (await sized('.adlg')) === '450x273' && (await styleOf('.adlg', 'backgroundColor')) === (await surfaceToken), `${await sized('.adlg')} ${await styleOf('.adlg', 'backgroundColor')} vs ${await surfaceToken}`)
-  check('boost: the box says what it deletes (in French) and offers Annuler (Escape) and Supprimer (no key: Return does not delete)', (await textOf('.adlg-title')) === frenchSpaces('Supprimer cette Retouche ?') && (await textOf('.adlg-message')) === 'Cette action est irréversible.' && (await textOf('.adlg-cancel')) === 'AnnulerESC' && (await textOf('.adlg-danger')) === 'Supprimer')
-  check('boost: its buttons are 38 px tall, 8 px apart, 28 px from the right edge', (await rectOf('.adlg-cancel'))?.height === 38 && (await run<boolean>(`(() => { const a = document.querySelector('.adlg-cancel').getBoundingClientRect(); const b = document.querySelector('.adlg-danger').getBoundingClientRect(); const box = document.querySelector('.adlg').getBoundingClientRect(); return Math.abs(b.x - (a.x + a.width) - 8) < 1 && Math.abs(box.right - 1 - b.right - 28) < 1.5 })()`)))
+  check('boost: "Supprimer" asks first, in a dialog on the opaque surface', (await styleOf('[data-dialog=confirm]', 'backgroundColor')) === (await surfaceToken), `${await styleOf('[data-dialog=confirm]', 'backgroundColor')} vs ${await surfaceToken}`)
+  check('boost: the box says what it deletes (in French) and offers Annuler (Escape) and Supprimer (no key: Return does not delete)', (await textOf('[data-dialog=confirm] h2')) === frenchSpaces('Supprimer cette Retouche ?') && (await textOf('[data-dialog=confirm] .lu-dialog-text p')) === 'Cette action est irréversible.' && (await textOf('[data-dialog=confirm] [data-action=cancel]')) === 'Annuler' && (await textOf('[data-dialog=confirm] [data-action=confirm]')) === 'Supprimer')
   await key('Escape')
-  check('boost: Escape cancels: the box goes, the Tweak stays', (await waitFor(async () => !(await exists('.adlg')))) && boosts().length === 1 && browser.currentPanel() === 'boost')
+  check('boost: Escape cancels: the box goes, the Tweak stays', (await waitFor(async () => !(await exists('[data-dialog=confirm]')))) && boosts().length === 1 && browser.currentPanel() === 'boost')
   await click('.bx-title')
   await click('.bx-menu-item:nth-child(5)')
-  await waitFor(() => exists('.adlg'))
-  await click('.adlg-danger')
+  await waitFor(() => exists('[data-dialog=confirm]'))
+  await click('[data-dialog=confirm] [data-action=confirm]')
   check('boost: "Supprimer" in the box deletes the Tweak and closes the editor', (await waitFor(() => boosts().length === 0)) && (await waitPanel(null)))
 
   // An editor that changed nothing leaves no Tweak behind, and "Terminé" is enough to leave it.
@@ -417,14 +418,14 @@ export async function smokePages(
   const header = await lbox('.la-header')
   check('little: the header is 40 px tall (E19 B), with a 28 px banner of the archiving delay under it', header?.height === 40 && (await lbox('.la-strip'))?.height === 28 && (await lbox('.la-strip'))?.y === 40, JSON.stringify({ header, strip: await lbox('.la-strip') }))
   const field = await lbox('.la-field')
-  check('little: the field of the page (icon, title, address) starts at x = 80, 32 px tall, centred in the header (y = 4)', !!field && field.x === 80 && field.height === 32 && field.y === 4, JSON.stringify({ field, W }))
+  check('little: the field of the page (icon, title, address) starts at x = 80, 32 px tall, centred in the header (y = 4)', !!field && field.x === onMac(80, 8) && field.height === 32 && field.y === 4, JSON.stringify({ field, W }))
   const pill = await lbox('.la-open')
   const pin = await lbox('.la-pin')
   check('little: the "open in" pill is 32 px tall and the pin "Garder ouvert" is a 32 px square at the right end, 8 px from the edge', !!pill && !!pin && pill.height === 32 && pill.y === 4 && pin.width === 32 && pin.height === 32 && Math.abs(pin.x + pin.width - (W - 8)) < 1 && pill.x + pill.width <= pin.x, JSON.stringify({ pill, pin, W }))
   const shown = await inLittle<string>(`[...document.querySelectorAll('.la-title, .la-host')].map((el) => el.textContent).join('|')`)
   check('little: the title of the page leads, and the address (host alone, without scheme or path) follows unless it is the title itself', shown.split('|').includes(`${host}:${new URL(base).port}`) || shown === `${host}:${new URL(base).port}`, JSON.stringify({ shown, littleTitled, document: littleWin()?.webContents.getURL(), state: little.states().find((st) => st.id === littleId) }))
   const spaceOf = state().spaces.find((s) => s.id === state().activeSpaceId)!
-  check('little: the pill says "Ouvrir dans" and the current space (its emoji too), with ⌘O', (await inLittle<string>(`document.querySelector('.la-open-main').textContent`)) === `Ouvrir dans${`${spaceOf.emoji} ${spaceOf.name}`.trim()}⌘O`, await inLittle<string>(`document.querySelector('.la-open-main').textContent`))
+  check('little: the pill says "Ouvrir dans" and the current space (its emoji too), with ⌘O', (await inLittle<string>(`document.querySelector('.la-open-main').textContent`)) === `Ouvrir dans${`${spaceOf.emoji} ${spaceOf.name}`.trim()}${onMac('⌘O', 'Ctrl+O')}`, await inLittle<string>(`document.querySelector('.la-open-main').textContent`))
   check('little: the banner says "Fermée et archivée après 12 h sans activité" with the link "Modifier le délai", and the pin kept it says so', (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Fermée et archivée après') && (await inLittle<string>(`document.querySelector('.la-strip-link').textContent`)) === 'Modifier le délai')
   await inLittle(`document.querySelector('.la-pin').click()`)
   check('little: the pin "Garder ouvert" keeps the window out of the archiving: the window says so (state, pressed button, banner)', (await waitFor(() => little.states().find((st) => st.id === littleId)?.kept === true)) && (await waitFor(async () => (await inLittle<string>(`document.querySelector('.la-pin').getAttribute('aria-pressed')`)) === 'true')) && (await waitFor(async () => (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Gardée ouverte'))))

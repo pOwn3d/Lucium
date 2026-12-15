@@ -2,8 +2,8 @@
 // A key that names one of them has a `.hors-mac` twin (i18n.ts), or is listed here as never drawn away from macOS.
 
 import { afterEach, describe, expect, it } from 'vitest'
-import { CATALOGUES, OFF_MAC_SUFFIX, createTranslator, placeholdersOf, setKeyPlatform, type MessageKey } from './i18n'
-import type { PlatformId } from './platform'
+import { CATALOGUES, OFF_MAC_SUFFIX, createTranslator, placeholdersOf, setKeyPlatform, setLanguage, type MessageKey } from './i18n'
+import { trashLabel, type PlatformId } from './platform'
 
 afterEach(() => setKeyPlatform(undefined))
 
@@ -18,6 +18,8 @@ const NEVER_OFF_MAC = new Set([
   'import-sheet.ouvrir-reglages-systeme', 'import.liste-de-proprietes-illisible',
   // The Finder's own name: shared/platform.ts `revealLabel` picks another key elsewhere.
   'panels.afficher-dans-le-finder',
+  // The same for the copy of the sheet « données d'une version plus récente »: renderer/NewerDataSheet.tsx `revealCopyKey` picks the Explorer or the folder elsewhere.
+  'newer-data.afficher-finder',
   // Notes of shortcuts that are only made on macOS (shared/shortcut-view.ts).
   'settings-shortcuts.note-macos', 'settings-shortcuts.note-mission-control',
   // The picture of an icon missing from the Dock: no Dock elsewhere (main/shell/app-icon.ts).
@@ -30,13 +32,17 @@ const NEVER_OFF_MAC = new Set([
   'pwd-touch.phrase-pour-activer', 'pwd-touch.activer', 'pwd-touch.desactiver', 'pwd-touch.pas-maintenant', 'pwd-touch.pas-maintenant-court',
   // Touch ID once it can be turned on or was asked: never offered elsewhere (main/platform/index.ts NO_TOUCH_ID).
   'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',
-  'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue',
+  'lock-settings.la-phrase-reste-le-recours-si-touch-id-echoue', 'lock-screen.deverrouiller-avec-touch-id',
   // « Touch ID à chaque remplissage »: its row, its refusal and its line of the security check exist only where the system has Touch ID.
-  'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on'
+  'passwords-settings.touch-id-a-chaque-remplissage', 'passwords-settings.touch-id-a-chaque-remplissage-aide', 'pwd-touch.remplissage-sans-touch-id', 'security-check.vault-touch-on',
+  // The file passed by hand between two Macs: its two entries of the Help menu exist on macOS only (main/shell/menu-bar-app.ts), and nothing else reaches it.
+  'menu.exporter-pour-un-autre-mac'
 ])
 const NEVER_OFF_MAC_FAMILIES = [
   // The translation of macOS, in the panel that has found it.
-  /^translate\.(engine-name-system-macos|system-|msg-system-|models-other-engine|traduit-sur-ce-mac|settings-system-hint)/
+  /^translate\.(engine-name-system-macos|system-|msg-system-|models-other-engine|traduit-sur-ce-mac|settings-system-hint)/,
+  // What the export and the merge of the file between two Macs say: only main/shell/mac-sync-menu.ts reads them, from the Help menu of macOS.
+  /^mac-sync\./
 ]
 
 // Variants whose very purpose is to say that the thing exists on macOS only.
@@ -95,6 +101,26 @@ describe('the sentences read away from macOS', () => {
         // A variable may be dropped with the part of the sentence that is a Mac's, never added: the caller would not give it.
         expect(placeholdersOf(catalogue[key]!).filter((name) => !placeholdersOf(base!).includes(name)), key).toEqual([])
       }
+    }
+  })
+})
+
+// Windows calls its trash the Recycle Bin, and neither Windows nor Linux has a keychain the person knows by that name. Linux keeps « Trash » (freedesktop).
+const FOREIGN_WORDS = { linux: /keychain|trousseau|llavero/i, win32: /\bTrash\b|keychain|trousseau|llavero/i } as const
+
+describe('the trash and the secure storage, away from macOS', () => {
+  afterEach(() => setLanguage('fr'))
+
+  it.each(['linux', 'win32'] as const)('are called by their names on %s, in the three languages', (platform) => {
+    setKeyPlatform(platform)
+    for (const language of ['fr', 'en', 'es'] as const) {
+      setLanguage(language)
+      const read = createTranslator(language)
+      const named = Object.keys(CATALOGUES['fr']!)
+        .filter((key) => !key.endsWith(OFF_MAC_SUFFIX) && !SAYS_MACOS_ONLY.has(key) && (hasVariant(key) || !neverDrawn(key)))
+        // The entry of the trash is picked by `trashLabel`: what it says is read, not the key that Windows never asks for.
+        .filter((key) => FOREIGN_WORDS[platform].test(key === 'ctx.mettre-a-la-corbeille' ? trashLabel(platform) : read(key as MessageKey)))
+      expect(named, language).toEqual([])
     }
   })
 })

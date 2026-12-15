@@ -5,7 +5,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage, t, tp } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { SETTINGS_PAGES, type SettingsPane, type UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
@@ -60,13 +60,12 @@ afterAll(() => vi.unstubAllGlobals())
 describe('the one entry of the guide, on « Pour commencer »', () => {
   it('is at the top of « Pour commencer », before the rows, with the number of the questions it asks now, and on no other page', () => {
     const markup = draw('#home')
-    const asked = askedQuestions(guideQuestionsOf('all'), settingsWith(), {}).length
     expect(markup).toContain('>Régler en quelques questions</b>')
-    expect(markup).toContain(tp('guide.recherche-aide', asked))
+    // One sentence, with no count (SPEC § 19.12), and the glyph `sparkle` in place of the glowing dot.
+    expect(markup).toContain(t('guide.recherche-aide'))
+    expect(markup).not.toMatch(/guide-card-mark" aria-hidden="true"><\/span>/)
     expect(markup.indexOf('class="guide-card"')).toBeLessThan(markup.indexOf('class="pref-section'))
     for (const pane of SETTINGS_PAGES.filter((one) => one !== 'home')) expect(draw(`#${pane}`), pane).not.toContain('class="guide-card"')
-    // The questions it asks now: without the sleep, fewer.
-    expect(draw('#home', { sleepAfterMinutes: 0 })).toContain(tp('guide.recherche-aide', askedQuestions(guideQuestionsOf('all'), settingsWith({ sleepAfterMinutes: 0 }), {}).length))
   })
 
   it('draws no question while it is closed', () => {
@@ -112,7 +111,7 @@ describe('the questions of a category', () => {
     const settings = settingsWith({ profiles: { work: { autoArchiveHours: 6 } }, profileNames: { work: 'Travail' } })
     const markup = renderToStaticMarkup(createElement(GuideFlow, { scope: 'tabs', settings, onApply: () => undefined, onClose: () => undefined, initialAt: 2 }))
     expect(markup).toContain(t('guide.archivage'))
-    expect(markup).toContain(frenchSpaces('Le profil « Travail » garde son propre réglage (Réglages › Profils).'))
+    expect(markup).toContain(frenchSpaces('1 profil garde son propre réglage : « Travail » (Réglages › Profils).'))
   })
 })
 
@@ -163,7 +162,7 @@ describe('the complete configuration', () => {
   it('is found by the search, under its words and under the ones people use for it', () => {
     const markup = draw('#home', {}, { query: 'configuration rapide' })
     expect(markup).toMatch(/data-search="guidedSetup"[\s\S]*?>Commencer<\/button>/)
-    const text = `${t('guide.configuration-rapide')} ${tp('guide.recherche-aide', 34)} ${t('guide.titre')}`
+    const text = `${t('guide.configuration-rapide')} ${t('guide.recherche-aide')} ${t('guide.titre')}`
     // The row of the guide answers every word of each query, by its words or by the synonyms of its search id.
     const answers = (query: string) => rankUnits([{ fields: { label: text }, ownKeys: ['guidedSetup'] }], query)[0]?.matched === queryWords(query).length
     for (const query of ['configuration rapide', 'réglage guidé', 'quick setup']) expect(answers(query), query).toBe(true)

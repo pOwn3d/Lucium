@@ -323,7 +323,7 @@ describe('the ways into the notes in the window', () => {
     expect(on.opened).toEqual([{ panel: 'notes' }])
     expect(notesEntry(false).item).toMatchObject({ visible: false, enabled: false })
     expect(notesEntry(true, { private: true }).item).toMatchObject({ visible: false, enabled: false })
-    // File › Nouvelle note, just under Notes…, with ⌥⌘E: the panel on a new note. Hidden and dead with the function, and in a private window.
+    // Outils › Nouvelle note, just under Notes…, with ⌥⌘E: the panel on a new note. Hidden and dead with the function, and in a private window.
     const fresh = notesEntry(true, {}, 'Nouvelle note')
     expect(fresh.items.indexOf(fresh.item)).toBe(fresh.items.findIndex((i) => i.label === 'Notes…') + 1)
     expect(fresh.item).toMatchObject({ visible: true, enabled: true, accelerator: 'CmdOrCtrl+Alt+E' })
@@ -515,7 +515,7 @@ describe('the files of a note', () => {
   it('open a mail link in the mail application, and nothing else', async () => {
     const t = fileSetup()
     expect(await t.ask({ kind: 'mail', url: 'mailto:loic@example.org' })).toEqual({ ok: true })
-    for (const url of ['https://example.org/', 'tel:+33100000000', 'javascript:alert(1)', 'mailto://host/x', ' mailto:a@b.c']) expect(await t.ask({ kind: 'mail', url }), url).toEqual({ ok: false, message: 'Cette adresse mail ne peut pas être ouverte.' })
+    for (const url of ['https://example.org/', 'tel:+33100000000', 'javascript:alert(1)', 'mailto://host/x', ' mailto:a@b.c']) expect(await t.ask({ kind: 'mail', url }), url).toEqual({ ok: false, message: 'Cette adresse e-mail ne peut pas être ouverte.' })
     expect(t.done.mailed).toEqual(['mailto:loic@example.org'])
   })
 })

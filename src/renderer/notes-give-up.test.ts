@@ -34,7 +34,7 @@ async function panel(): Promise<HTMLElement> {
 const field = (container: HTMLElement): HTMLTextAreaElement | null => container.querySelector('[data-field="note"]')
 const escape = (target: Element): void => act(() => void target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })))
 const notice = (container: HTMLElement): HTMLElement | null => container.querySelector('.lp-undo')
-const done = (container: HTMLElement): HTMLButtonElement => [...container.querySelectorAll<HTMLButtonElement>('.lp-foot button')].at(-1)!
+const done = (container: HTMLElement): HTMLButtonElement => [...container.querySelectorAll<HTMLButtonElement>('.lp-foot button')].find((one) => one.textContent === 'Fermer')!
 /** Opens the saved note and types `text` in place of its own. */
 async function edit(container: HTMLElement, text: string): Promise<void> {
   await click(container.querySelector('.lp-main')!)

@@ -1,0 +1,138 @@
+light texte           sur fenetre         15.72:1 (min 4.5) OK
+light texte           sur surface         17.22:1 (min 4.5) OK
+light texte-2         sur fenetre          8.23:1 (min 4.5) OK
+light texte-2         sur surface          9.01:1 (min 4.5) OK
+light texte-2         sur surface-2        7.81:1 (min 4.5) OK
+light texte-3         sur fenetre          5.14:1 (min 4.5) OK
+light texte-3         sur surface          5.63:1 (min 4.5) OK
+light texte-inverse   sur inverse         14.77:1 (min 4.5) OK
+light accent          sur surface          8.55:1 (min 4.5) OK
+light accent          sur fenetre          7.81:1 (min 4.5) OK
+light sur-accent      sur accent           8.55:1 (min 4.5) OK
+light texte           sur accent-doux     14.44:1 (min 4.5) OK
+light accent          sur accent-doux      7.18:1 (min 4.5) OK
+light focus           sur surface          8.62:1 (min 3.0) OK
+light focus           sur fenetre          7.87:1 (min 3.0) OK
+light ligne-forte     sur surface          3.35:1 (min 3.0) OK
+light danger          sur surface          6.54:1 (min 4.5) OK
+light danger          sur danger-doux      5.38:1 (min 4.5) OK
+light sur-danger      sur danger           6.54:1 (min 4.5) OK
+light attention       sur surface          6.33:1 (min 4.5) OK
+light attention       sur attention-doux   5.41:1 (min 4.5) OK
+light succes          sur surface          6.15:1 (min 4.5) OK
+light succes          sur succes-doux      5.27:1 (min 4.5) OK
+light info            sur surface          6.66:1 (min 4.5) OK
+light info            sur info-doux        5.46:1 (min 4.5) OK
+light texte           sur danger-doux     14.18:1 (min 4.5) OK
+light texte           sur attention-doux  14.72:1 (min 4.5) OK
+light texte           sur info-doux       14.10:1 (min 4.5) OK
+light texte           sur succes-doux     14.77:1 (min 4.5) OK
+dark  texte           sur fenetre         14.84:1 (min 4.5) OK
+dark  texte           sur surface         12.73:1 (min 4.5) OK
+dark  texte-2         sur fenetre         10.57:1 (min 4.5) OK
+dark  texte-2         sur surface          9.07:1 (min 4.5) OK
+dark  texte-2         sur surface-2        7.85:1 (min 4.5) OK
+dark  texte-3         sur fenetre          7.02:1 (min 4.5) OK
+dark  texte-3         sur surface          6.02:1 (min 4.5) OK
+dark  texte-inverse   sur inverse         15.42:1 (min 4.5) OK
+dark  accent          sur surface          5.44:1 (min 4.5) OK
+dark  accent          sur fenetre          6.35:1 (min 4.5) OK
+dark  sur-accent      sur accent           6.97:1 (min 4.5) OK
+dark  texte           sur accent-doux     11.89:1 (min 4.5) OK
+dark  accent          sur accent-doux      5.08:1 (min 4.5) OK
+dark  focus           sur surface          6.93:1 (min 3.0) OK
+dark  focus           sur fenetre          8.08:1 (min 3.0) OK
+dark  ligne-forte     sur surface          3.40:1 (min 3.0) OK
+dark  danger          sur surface          6.45:1 (min 4.5) OK
+dark  danger          sur danger-doux      5.74:1 (min 4.5) OK
+dark  sur-danger      sur danger           8.17:1 (min 4.5) OK
+dark  attention       sur surface          8.47:1 (min 4.5) OK
+dark  attention       sur attention-doux   6.47:1 (min 4.5) OK
+dark  succes          sur surface          9.24:1 (min 4.5) OK
+dark  succes          sur succes-doux      7.76:1 (min 4.5) OK
+dark  info            sur surface          7.63:1 (min 4.5) OK
+dark  info            sur info-doux        7.19:1 (min 4.5) OK
+dark  texte           sur danger-doux     11.32:1 (min 4.5) OK
+dark  texte           sur attention-doux   9.72:1 (min 4.5) OK
+dark  texte           sur info-doux       11.99:1 (min 4.5) OK
+dark  texte           sur succes-doux     10.69:1 (min 4.5) OK
+light espace sable      texte sur la barre         15.59:1 (min 4.5) OK
+light espace sable      texte-2 sur la barre        8.16:1 (min 4.5) OK
+light espace sable      glyphe d'espace             3.02:1 (min 3.0) OK
+light espace sable      icône sur l'espace actif   13.99:1 (min 3.0) OK
+dark  espace sable      texte sur la barre          9.92:1 (min 4.5) OK
+dark  espace sable      texte-2 sur la barre        7.07:1 (min 4.5) OK
+dark  espace sable      glyphe d'espace             9.00:1 (min 3.0) OK
+dark  espace sable      icône sur l'espace actif   13.99:1 (min 3.0) OK
+light espace rose       texte sur la barre         14.22:1 (min 4.5) OK
+light espace rose       texte-2 sur la barre        7.45:1 (min 4.5) OK
+light espace rose       glyphe d'espace             3.01:1 (min 3.0) OK
+light espace rose       icône sur l'espace actif    9.09:1 (min 3.0) OK
+dark  espace rose       texte sur la barre         11.04:1 (min 4.5) OK
+dark  espace rose       texte-2 sur la barre        7.87:1 (min 4.5) OK
+dark  espace rose       glyphe d'espace             6.51:1 (min 3.0) OK
+dark  espace rose       icône sur l'espace actif    9.09:1 (min 3.0) OK
+light espace lavande    texte sur la barre         13.23:1 (min 4.5) OK
+light espace lavande    texte-2 sur la barre        6.93:1 (min 4.5) OK
+light espace lavande    glyphe d'espace             3.02:1 (min 3.0) OK
+light espace lavande    icône sur l'espace actif    6.13:1 (min 3.0) OK
+dark  espace lavande    texte sur la barre         11.97:1 (min 4.5) OK
+dark  espace lavande    texte-2 sur la barre        8.53:1 (min 4.5) OK
+dark  espace lavande    glyphe d'espace             4.76:1 (min 3.0) OK
+dark  espace lavande    icône sur l'espace actif    6.13:1 (min 3.0) OK
+light espace corail     texte sur la barre         12.45:1 (min 4.5) OK
+light espace corail     texte-2 sur la barre        6.52:1 (min 4.5) OK
+light espace corail     glyphe d'espace             3.10:1 (min 3.0) OK
+light espace corail     icône sur l'espace actif    3.56:1 (min 3.0) OK
+dark  espace corail     texte sur la barre         12.69:1 (min 4.5) OK
+dark  espace corail     texte-2 sur la barre        9.04:1 (min 4.5) OK
+dark  espace corail     glyphe d'espace             3.98:1 (min 3.0) OK
+dark  espace corail     icône sur l'espace actif    3.56:1 (min 3.0) OK
+light espace orange     texte sur la barre         13.73:1 (min 4.5) OK
+light espace orange     texte-2 sur la barre        7.19:1 (min 4.5) OK
+light espace orange     glyphe d'espace             3.02:1 (min 3.0) OK
+light espace orange     icône sur l'espace actif    7.92:1 (min 3.0) OK
+dark  espace orange     texte sur la barre         11.48:1 (min 4.5) OK
+dark  espace orange     texte-2 sur la barre        8.18:1 (min 4.5) OK
+dark  espace orange     glyphe d'espace             5.90:1 (min 3.0) OK
+dark  espace orange     icône sur l'espace actif    7.92:1 (min 3.0) OK
+light espace jaune      texte sur la barre         14.65:1 (min 4.5) OK
+light espace jaune      texte-2 sur la barre        7.67:1 (min 4.5) OK
+light espace jaune      glyphe d'espace             3.10:1 (min 3.0) OK
+light espace jaune      icône sur l'espace actif   10.80:1 (min 3.0) OK
+dark  espace jaune      texte sur la barre         10.69:1 (min 4.5) OK
+dark  espace jaune      texte-2 sur la barre        7.61:1 (min 4.5) OK
+dark  espace jaune      glyphe d'espace             7.49:1 (min 3.0) OK
+dark  espace jaune      icône sur l'espace actif   10.80:1 (min 3.0) OK
+light espace vert       texte sur la barre         13.67:1 (min 4.5) OK
+light espace vert       texte-2 sur la barre        7.16:1 (min 4.5) OK
+light espace vert       glyphe d'espace             3.01:1 (min 3.0) OK
+light espace vert       icône sur l'espace actif    7.46:1 (min 3.0) OK
+dark  espace vert       texte sur la barre         11.66:1 (min 4.5) OK
+dark  espace vert       texte-2 sur la barre        8.31:1 (min 4.5) OK
+dark  espace vert       glyphe d'espace             5.64:1 (min 3.0) OK
+dark  espace vert       icône sur l'espace actif    7.46:1 (min 3.0) OK
+light espace turquoise  texte sur la barre         13.54:1 (min 4.5) OK
+light espace turquoise  texte-2 sur la barre        7.09:1 (min 4.5) OK
+light espace turquoise  glyphe d'espace             3.05:1 (min 3.0) OK
+light espace turquoise  icône sur l'espace actif    7.30:1 (min 3.0) OK
+dark  espace turquoise  texte sur la barre         11.67:1 (min 4.5) OK
+dark  espace turquoise  texte-2 sur la barre        8.32:1 (min 4.5) OK
+dark  espace turquoise  glyphe d'espace             5.53:1 (min 3.0) OK
+dark  espace turquoise  icône sur l'espace actif    7.30:1 (min 3.0) OK
+light espace bleu       texte sur la barre         12.07:1 (min 4.5) OK
+light espace bleu       texte-2 sur la barre        6.32:1 (min 4.5) OK
+light espace bleu       glyphe d'espace             3.37:1 (min 3.0) OK
+light espace bleu       icône sur l'espace actif    4.80:1 (min 3.0) OK
+dark  espace bleu       texte sur la barre         13.13:1 (min 4.5) OK
+dark  espace bleu       texte-2 sur la barre        9.35:1 (min 4.5) OK
+dark  espace bleu       glyphe d'espace             3.05:1 (min 3.0) OK
+dark  espace bleu       icône sur l'espace actif    4.80:1 (min 3.0) OK
+light espace nuit       texte sur la barre         10.58:1 (min 4.5) OK
+light espace nuit       texte-2 sur la barre        5.54:1 (min 4.5) OK
+light espace nuit       glyphe d'espace             8.03:1 (min 3.0) OK
+light espace nuit       icône sur l'espace actif   13.06:1 (min 3.0) OK
+dark  espace nuit       texte sur la barre         14.91:1 (min 4.5) OK
+dark  espace nuit       texte-2 sur la barre       10.62:1 (min 4.5) OK
+dark  espace nuit       glyphe d'espace             3.08:1 (min 3.0) OK
+dark  espace nuit       icône sur l'espace actif   13.06:1 (min 3.0) OK

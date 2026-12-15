@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings } from './model'
-import { canShareAudio, initialChoice, SHARE_THUMBNAILS_MAX, sharePickerKind, thumbnailIds, SHARE_LABEL_MAX, SHARE_WINDOWS_MAX, searchChoices, shareChoices, shareRefusal, shareSiteOf, shareStreams, type ShareChoice } from './display-media'
+import { canShareAudio, initialChoice, SHARE_THUMBNAILS_MAX, sharePickerKind, globalShortcutUncertain, thumbnailIds, SHARE_LABEL_MAX, SHARE_WINDOWS_MAX, searchChoices, shareChoices, shareRefusal, shareSiteOf, shareStreams, type ShareChoice } from './display-media'
 
 describe('shareChoices', () => {
   it('lists the displays first, then the windows in the order the system gave them', () => {
@@ -212,6 +212,18 @@ describe('sharePickerKind', () => {
     expect(sharePickerKind('win32', undefined)).toBe('sheet')
     expect(sharePickerKind('linux', 'x11')).toBe('sheet')
     expect(sharePickerKind('linux', undefined)).toBe('sheet')
+  })
+})
+
+describe('globalShortcutUncertain', () => {
+  it.each([
+    ['linux', 'wayland', true],
+    ['linux', 'x11', false],
+    ['linux', undefined, false],
+    ['darwin', 'wayland', false],
+    ['win32', undefined, false]
+  ] as const)('%s with a %s session: %s', (platform, session, uncertain) => {
+    expect(globalShortcutUncertain(platform, session)).toBe(uncertain)
   })
 })
 

@@ -1,9 +1,9 @@
-// File › Notes… (setting `notes`; the command bar's "Ouvrir les notes", ⇧⌘E by default): the quick notes, on the template of the panels of a list. Under
+// Outils › Notes… (setting `notes`; the command bar's "Ouvrir les notes", ⇧⌘E by default): the quick notes, on the template of the panels of a list. Under
 // the header, what the list shows: « Cette page », « Cet espace » or « Toutes » (the notes of the page on screen first, then those of the space, then
 // all the others); it opens on the page when the page has notes, else on all of them. A search over the text and address of the notes shown; a note is
 // written in the editor at the top (⌘↩ saves it, Escape gives it up), with captures of the page on screen when wanted, opened by its row (the tab stays where it is), and deleted with eight seconds to
 // take it back (⌘Z), as in the other lists.
-// With no note yet, the focus is on the button that writes one rather than in the search. File › Nouvelle note (⌥⌘E by default, the command bar's
+// With no note yet, the focus is on the button that writes one rather than in the search. Outils › Nouvelle note (⌥⌘E by default, the command bar's
 // "Nouvelle note", the toolbar's button) opens the panel on a new note tied to the page on screen, the cursor in it; Escape on it while it is empty
 // closes the panel. The note is written in a visual editor with its toolbar (NoteTextEditor.tsx), Markdown underneath, kept as it was written: no text
 // of a note is ever read as HTML. « Partager » opens the share sheet of the Mac; « ⋯ » downloads the note as a .md file, copies it (as Markdown or as
@@ -25,16 +25,13 @@ import { commandPress, PLATFORM_FACTS } from '@shared/platform'
 import { NoteTextEditor } from './NoteTextEditor'
 import { useActionNotice } from './notice-hold'
 import { TAKES_FILES_ATTRIBUTE } from './surface'
-import { ListEmpty, ListGroup, ListPanel, ListRow, PlusGlyph, TrashGlyph, activeSpaceHue, useUndoQueue } from './templates'
+import { ListEmpty, ListGroup, ListPanel, ListRow, TrashGlyph, activeSpaceHue, useUndoQueue } from './templates'
+import { Button } from './ui/controls'
+import { Icon } from './ui/Icon'
 import './notes.css'
 
 /** The glyph of the panel: a sheet with its lines (the family of the templates: 1.5 px on a 16 grid). Decorative. */
-export const NoteGlyph = (): ReactNode => (
-  <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" focusable="false">
-    <path d="M4 2.5h5.5L12.5 5.5v8a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" />
-    <path d="M9.5 2.5v3h3M5.5 8.5h5M5.5 11h3.5" />
-  </svg>
-)
+export const NoteGlyph = (): ReactNode => <Icon name="document" />
 
 /** The note being written: a new one (`id` null) or one of the list. */
 export interface NoteDraft {
@@ -204,18 +201,10 @@ export function NoteMoreMenu({ items, onPick, defaultOpen = false }: { items: re
 }
 
 /** Three dots: more actions. Decorative. */
-const MoreGlyph = (): ReactNode => (
-  <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" focusable="false">
-    <path d="M3.5 8h.01M8 8h.01M12.5 8h.01" strokeWidth={2.5} strokeLinecap="round" />
-  </svg>
-)
+const MoreGlyph = (): ReactNode => <Icon name="more" />
 
 /** The share sheet's mark: a box with an arrow going up out of it. Decorative. */
-const ShareGlyph = (): ReactNode => (
-  <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" focusable="false">
-    <path d="M8 1.8v8.4M5.3 4.3 8 1.8l2.7 2.5M5.5 6.5H4a1 1 0 0 0-1 1v5.8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V7.5a1 1 0 0 0-1-1h-1.5" />
-  </svg>
-)
+const ShareGlyph = (): ReactNode => <Icon name="share" />
 
 interface EditorProps {
   draft: NoteDraft
@@ -478,7 +467,7 @@ export function NotesView(props: NotesViewProps) {
                 {t('notes.ouvrir-la-page')}
               </button>
             )}
-            <button type="button" className="tk-btn quiet icon danger" aria-label={t('notes.supprimer-la-note-title', { title })} title={t('notes.supprimer')} onClick={() => props.onRemove(note)}>
+            <button type="button" className="tk-btn quiet icon danger" aria-label={t('notes.supprimer-la-note-title', { title })} title={t('notes.supprimer-la-note-title', { title })} onClick={() => props.onRemove(note)}>
               <TrashGlyph />
             </button>
           </>
@@ -530,7 +519,7 @@ export function NotesView(props: NotesViewProps) {
     >
       <ListPanel
         className="notes-panel"
-        icon={<NoteGlyph />}
+        icon="document"
         title={t('notes.notes')}
         count={notes === null ? undefined : shownCount}
         hue={props.hue}
@@ -538,7 +527,6 @@ export function NotesView(props: NotesViewProps) {
           value: query,
           onChange: props.onQuery,
           label: t('notes.rechercher-dans-les-notes'),
-          placeholder: t('notes.rechercher'),
           // Return opens the first note found; with none, it starts a note with what was typed.
           onSubmit: () => {
             const first = sections.page[0] ?? sections.space[0] ?? sections.others[0]
@@ -546,10 +534,11 @@ export function NotesView(props: NotesViewProps) {
             else startNew(query.trim())
           }
         }}
-        action={
-          <button type="button" className="tk-btn" onClick={() => startNew()} disabled={notes === null}>
-            <PlusGlyph /> {t('notes.nouvelle-note')}
-          </button>
+        // The one main action of the panel (handoff § 9): in the foot, after « Fermer ».
+        primary={
+          <Button variant="primary" disabled={notes === null} onClick={() => startNew()}>
+            {t('notes.nouvelle-note')}
+          </Button>
         }
         // What the list shows, once there are notes to choose among: one choice at a time, the arrows move and choose.
         filters={
@@ -597,7 +586,7 @@ export function NotesView(props: NotesViewProps) {
             hint={t('notes.une-note-reste-sur-ce-mac')}
             action={
               // Nothing to look for yet: the focus leaves the search for the way to write the first note (Return or Space opens the editor).
-              <button type="button" className="tk-btn primary" autoFocus onClick={() => startNew()}>
+              <button type="button" className="tk-btn" autoFocus onClick={() => startNew()}>
                 {t('notes.nouvelle-note')}
               </button>
             }
@@ -643,7 +632,7 @@ function spaceGlyphOf(spaces: SpaceNames, id: string): string {
 }
 
 /**
- * The panel in the window: asks the main process for the notes, and for every change; what it answers is what is shown. `compose` (File › Nouvelle note):
+ * The panel in the window: asks the main process for the notes, and for every change; what it answers is what is shown. `compose` (Outils › Nouvelle note):
  * it opens on a new note tied to the page on screen, its field focused. `scope` (the toolbar's « Toutes les notes »): the list opens on « Toutes ».
  */
 export function NotesPanel({ compose = false, scope: requestedScope }: { compose?: boolean; scope?: 'all' }) {

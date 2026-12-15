@@ -4,15 +4,16 @@
 // address the user asked for, and their buttons are links the engine intercepts (see `parseErrorAction`).
 
 /** Scheme of the action links. The engine cancels the navigation and does the work; the scheme is never loaded. */
-import { ERROR_PAGE_STYLE, errorButton, errorFrame, escapeText, type ErrorTone } from './error-page-template'
+import { ERROR_PAGE_STYLE, errorButton, errorFrame, errorMore, escapeText, type ErrorTone } from './error-page-template'
+import { errorIcon } from './error-page-icons'
 import { formatLocale, getLanguage, t } from './i18n'
 import { formatClock } from './focus-mode'
 import type { SafeCategory } from './safe-browsing'
 
 export const ERROR_SCHEME = 'lucium-error:'
-export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue'
+export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue' | 'typo-similar'
 
-const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue']
+const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue', 'typo-similar']
 
 /** The address of a button. `nonce` is drawn for each page shown and only that page contains it: a site cannot forge a click on it. */
 export function errorActionUrl(action: ErrorAction, nonce: string): string {
@@ -383,7 +384,7 @@ export interface CertificateFacts {
 
 export type ErrorPageModel =
   /** `proxyExtension`: the extension that drives the proxy of the page's session, which a failure of the proxy is told of. */
-  | { kind: 'load'; url: string; name: string; nonce: string; proxyExtension?: string }
+  | { kind: 'load'; url: string; name: string; nonce: string; proxyExtension?: string; /** The blocked page offers « Retour » where there is a page to go back to. */ canGoBack?: boolean }
   /** `http`: the address was asked for in http and HTTPS first tried it over https; the page offers to go back to it (never by itself). */
   /** `strict`: the host asked for strict transport security (HSTS), so the page offers no « Continuer quand même », as in the other browsers. */
   | { kind: 'certificate'; url: string; name: string; nonce: string; canGoBack: boolean; certificate: CertificateFacts | null; http?: string; strict?: true }
@@ -414,29 +415,27 @@ export interface ErrorPage {
 
 export const escapeHtml = escapeText
 
-const ICON_OFFLINE = `<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h20l8 8v28H10z"/><path d="M30 6v8h8"/><path d="M19 24l10 10M29 24L19 34"/></svg>`
-const ICON_LOCK = `<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="21" width="28" height="20" rx="4"/><path d="M16 21v-5a8 8 0 0 1 16 0v5"/><path d="M24 28v6"/></svg>`
-const ICON_CRASH = `<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="5"/><path d="M17 20v2M31 20v2"/><path d="M17 33c2-4 12-4 14 0"/></svg>`
+/** Failures of the network of the person, not of the site: the page offers « Réessayer » and nothing else. */
+const NETWORK_DOWN: readonly string[] = ['ERR_INTERNET_DISCONNECTED', 'ERR_NETWORK_CHANGED']
 
-const ICON_HUNG = `<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 7h20M14 41h20"/><path d="M16 7v6a8 8 0 0 0 3.2 6.4L24 24l4.8-4.6A8 8 0 0 0 32 13V7"/><path d="M16 41v-6a8 8 0 0 1 3.2-6.4L24 24l4.8 4.6A8 8 0 0 1 32 35v6"/></svg>`
-
-const glyph = (inner: string): string => `<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`
-
-/** The family of a failed load: a colour, an icon and a title that say at first sight a site that does not answer, a wrong address, no network, or a block. */
+/**
+ * The family of a failed load: an icon and a title that say at first sight a site that cannot be found, one that refuses, no network, or a block.
+ * Only a block is tinted (attention): a site that does not answer is not an alarm, so the other families are neutral (design handoff § 10).
+ */
 export function loadFamily(name: string): { tone: ErrorTone; icon: string; title: string } {
+  const offline = errorIcon('offline')
   if (['ERR_NAME_NOT_RESOLVED', 'ERR_NAME_RESOLUTION_FAILED', 'ERR_INVALID_URL', 'ERR_UNKNOWN_URL_SCHEME', 'ERR_FILE_NOT_FOUND'].includes(name)) {
-    return { tone: 'warn', icon: glyph('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8.5 11h5M11 8.5v5" transform="rotate(45 11 11)"/>'), title: t('errpage.ce-site-est-introuvable') }
+    return { tone: 'neutral', icon: offline, title: t('errpage.ce-site-est-introuvable') }
   }
-  if (['ERR_INTERNET_DISCONNECTED', 'ERR_NETWORK_CHANGED'].includes(name)) {
-    return { tone: 'neutral', icon: glyph('<path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0"/><circle cx="12" cy="19" r="0.6"/><path d="m4 4 16 16"/>'), title: t('errpage.vous-etes-hors-ligne') }
+  if (NETWORK_DOWN.includes(name)) return { tone: 'neutral', icon: offline, title: t('errpage.vous-etes-hors-ligne') }
+  // The blocker's own page: the address the filter stopped (an extension's block is told the same way by Chromium).
+  if (name === 'ERR_BLOCKED_BY_CLIENT') return { tone: 'warn', icon: errorIcon('shield'), title: t('errpage.blocked-title') }
+  if (name === 'ERR_BLOCKED_BY_RESPONSE') return { tone: 'neutral', icon: errorIcon('shield'), title: t('errpage.page-bloquee') }
+  if (name === 'ERR_CONNECTION_REFUSED') return { tone: 'neutral', icon: offline, title: t('errpage.refused-title') }
+  if (['ERR_CONNECTION_TIMED_OUT', 'ERR_TIMED_OUT', 'ERR_CONNECTION_RESET', 'ERR_CONNECTION_CLOSED', 'ERR_CONNECTION_ABORTED', 'ERR_CONNECTION_FAILED', 'ERR_ADDRESS_UNREACHABLE', 'ERR_EMPTY_RESPONSE'].includes(name)) {
+    return { tone: 'neutral', icon: offline, title: t('errpage.ce-site-ne-repond-pas') }
   }
-  if (['ERR_BLOCKED_BY_CLIENT', 'ERR_BLOCKED_BY_RESPONSE'].includes(name)) {
-    return { tone: 'accent', icon: glyph('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>'), title: t('errpage.page-bloquee') }
-  }
-  if (['ERR_CONNECTION_REFUSED', 'ERR_CONNECTION_TIMED_OUT', 'ERR_TIMED_OUT', 'ERR_CONNECTION_RESET', 'ERR_CONNECTION_CLOSED', 'ERR_CONNECTION_ABORTED', 'ERR_CONNECTION_FAILED', 'ERR_ADDRESS_UNREACHABLE', 'ERR_EMPTY_RESPONSE'].includes(name)) {
-    return { tone: 'danger', icon: glyph('<path d="M4 7h16v10H4z"/><path d="M8 20h8M12 17v3"/><path d="m9.5 10 5 4m0-4-5 4"/>'), title: t('errpage.ce-site-ne-repond-pas') }
-  }
-  return { tone: 'neutral', icon: ICON_OFFLINE, title: t('errpage.impossible-d-acceder-a-ce-site') }
+  return { tone: 'neutral', icon: offline, title: t('errpage.impossible-d-acceder-a-ce-site') }
 }
 
 function document_(title: string, content: string): ErrorPage {
@@ -454,9 +453,15 @@ export function homeOf(url: string): string | null {
   return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? `${parsed.origin}/` : null
 }
 
-function button(action: ErrorAction, nonce: string, label: string, className: 'button' | 'proceed' | 'quiet' = 'button'): string {
+function button(action: ErrorAction, nonce: string, label: string, className: 'button' | 'proceed' | 'quiet' | 'link' = 'button'): string {
   return errorButton(errorActionUrl(action, nonce), label, className)
 }
+
+/** « Plus d'options » of a page: the links of lesser use, folded. */
+const more = (inner: string): string => errorMore(t('errpage.more-options'), inner)
+
+/** The main button of a page that leaves a risky address: the way back where there is one, otherwise « Réessayer »; `label` names the way back. */
+const backOrRetry = (model: { nonce: string; canGoBack: boolean }, label: string): string => (model.canGoBack ? button('back', model.nonce, label) : button('retry', model.nonce, t('errpage.reessayer')))
 
 function formatDate(seconds: number): string {
   return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toLocaleDateString(formatLocale('en-US'), { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
@@ -476,16 +481,24 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
     const local = isLocalNetworkFailure(model.name, model.url)
     const { reason, hints } = describeLoadError(model.name, host, local, model.proxyExtension)
     const family = loadFamily(model.name)
+    // « Désactiver le bloqueur pour ce site » is offered where the blocker is the cause, and only there: its page is the one of a blocked address.
+    const blocked = model.name === 'ERR_BLOCKED_BY_CLIENT'
+    const networkDown = NETWORK_DOWN.includes(model.name)
+    const sentence = blocked ? t('errpage.blocked-text') : reason
+    const shownHints = blocked ? [] : hints
+    const actions = blocked
+      ? `${button('toggle-blocker', model.nonce, t('errpage.desactiver-le-bloqueur-pour-ce-site'))}${model.canGoBack === true ? button('back', model.nonce, t('errpage.retour'), 'quiet') : button('retry', model.nonce, t('errpage.reessayer'), 'quiet')}`
+      : `${button('retry', model.nonce, t('errpage.reessayer'))}${local ? button('network-settings', model.nonce, t('errpage.ouvrir-les-reglages-reseau-local'), 'quiet') : ''}${networkDown ? '' : button('copy-address', model.nonce, t('errpage.copier-l-adresse'), 'quiet')}`
     return document_(
       site,
       errorFrame({
         tone: family.tone,
         icon: family.icon,
         title: family.title,
-        // The address that was asked for, in monospace; two or three hints; the name of the error is folded away.
-        content: `<p class="addr">${escapeHtml(model.url)}</p><p>${reason}</p>${hints.length > 0 ? `<ul>${hints.slice(0, 3).map((hint) => `<li>${escapeHtml(hint)}</li>`).join('')}</ul>` : ''}`,
-        actions: `${button('retry', model.nonce, t('errpage.reessayer'))}${local ? button('network-settings', model.nonce, t('errpage.ouvrir-les-reglages-reseau-local')) : ''}${button('copy-address', model.nonce, t('errpage.copier-l-adresse'), 'quiet')}${button('open-mini-window', model.nonce, t('errpage.ouvrir-dans-une-mini-fenetre'), 'quiet')}${button('toggle-blocker', model.nonce, t('errpage.desactiver-le-bloqueur-pour-ce-site'), 'quiet')}`,
-        after: `<details><summary>${escapeHtml(t('errpage.details-techniques'))}</summary><p class="code">${escapeHtml(model.name)}</p></details>`
+        // The address that was asked for, in monospace; one sentence and up to three hints; the name of the error is folded away.
+        content: `<p class="addr">${escapeHtml(model.url)}</p><p>${sentence}</p>${shownHints.length > 0 ? `<ul>${shownHints.slice(0, 3).map((hint) => `<li>${escapeHtml(hint)}</li>`).join('')}</ul>` : ''}`,
+        actions,
+        after: `${blocked || networkDown ? '' : more(button('open-mini-window', model.nonce, t('errpage.ouvrir-dans-une-mini-fenetre'), 'link'))}<details><summary>${escapeHtml(t('errpage.details-techniques'))}</summary><p class="code">${escapeHtml(model.name)}</p></details>`
       })
     )
   }
@@ -495,7 +508,7 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
       site,
       errorFrame({
         tone: 'accent',
-        icon: glyph('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="0.6"/>'),
+        icon: errorIcon('focus'),
         title: t('errpage.focus-title'),
         content: `<p class="addr">${escapeHtml(model.url)}</p><p>${t('errpage.focus-text', { site: host })}</p><p>${escapeHtml(t('errpage.focus-until', { time }))}</p>`,
         actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : ''}${button('end-focus', model.nonce, t('errpage.focus-pause'), 'quiet')}`
@@ -508,10 +521,12 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
       site,
       errorFrame({
         tone: 'danger',
-        icon: glyph('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/><path d="M12 8v5"/><circle cx="12" cy="16" r="0.6"/>'),
+        icon: errorIcon('danger'),
         title: model.category === 'phishing' ? t('errpage.unsafe-phishing-title') : t('errpage.unsafe-malware-title'),
         content: `<p class="addr">${escapeHtml(model.url)}</p><p>${text}</p><p>${escapeHtml(t('errpage.unsafe-local'))}</p>`,
-        actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : ''}${button('unsafe-continue', model.nonce, t('errpage.unsafe-continue'), 'proceed')}${button('unsafe-except', model.nonce, t('errpage.unsafe-except'), 'quiet')}`
+        // « Retour en lieu sûr » is the main button; « Continuer quand même… » is text in the colour of danger; the lasting exception is the lesser option.
+        actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.cert-back')) : ''}${button('unsafe-continue', model.nonce, t('errpage.unsafe-continue'), 'proceed')}`,
+        after: more(button('unsafe-except', model.nonce, t('errpage.unsafe-except'), 'link'))
       })
     )
   }
@@ -520,7 +535,7 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
       site,
       errorFrame({
         tone: 'warn',
-        icon: ICON_LOCK,
+        icon: errorIcon('lock'),
         title: t('errpage.https-only-title'),
         content: `<p class="addr">${escapeHtml(model.http)}</p><p>${t('errpage.https-only-text', { site: host })}</p><p>${escapeHtml(t('errpage.https-only-risk'))}</p>`,
         actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : button('retry', model.nonce, t('errpage.reessayer'))}${button('http', model.nonce, t('errpage.https-only-continue'), 'quiet')}`
@@ -532,10 +547,12 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
       site,
       errorFrame({
         tone: 'warn',
-        icon: ICON_LOCK,
+        icon: errorIcon('warning'),
         title: t('errpage.typo-title'),
         content: `<p class="addr">${escapeHtml(model.url)}</p><p>${t('errpage.typo-text', { site: host, similar: `<strong>${escapeHtml(model.similar)}</strong>` })}</p><p>${escapeHtml(t('errpage.typo-risk'))}</p>`,
-        actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : ''}${button('typo-continue', model.nonce, t('errpage.typo-continue'), 'quiet')}`
+        // The main button goes to the site the person knows; the typed one is the secondary; the way back is the lesser option.
+        actions: `${button('typo-similar', model.nonce, t('errpage.typo-go', { site: model.similar }))}${button('typo-continue', model.nonce, t('errpage.typo-continue-to', { site }), 'quiet')}`,
+        after: more(model.canGoBack ? button('back', model.nonce, t('errpage.retour'), 'link') : '')
       })
     )
   }
@@ -550,7 +567,9 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
       `<div class="ep-pill ${tone}"><span>${model.status}</span><small>${escapeHtml(kind)}</small></div><h1>${escapeHtml(title)}</h1>` +
         `<p class="ep-addr"><span class="ep-fav" aria-hidden="true">${escapeHtml(site.charAt(0).toUpperCase())}</span><span>${escapeHtml(model.url)}</span></p>` +
         `<p>${escapeHtml(text)}</p><ul>${hints.map((hint) => `<li>${escapeHtml(hint)}</li>`).join('')}</ul>` +
-        `<div class="actions">${button('retry', model.nonce, t('errpage.reessayer'))}${model.canGoBack ? button('back', model.nonce, t('errpage.page-precedente'), 'quiet') : ''}${home && home !== model.url ? button('home', model.nonce, t('errpage.accueil-du-site'), 'quiet') : ''}${button('copy-address', model.nonce, t('errpage.copier-l-adresse'), 'quiet')}${button('open-mini-window', model.nonce, t('errpage.ouvrir-dans-une-mini-fenetre'), 'quiet')}${button('toggle-blocker', model.nonce, t('errpage.desactiver-le-bloqueur-pour-ce-site'), 'quiet')}</div>` +
+        // The site answered: the blocker is not the cause, so « Désactiver le bloqueur » is not offered here.
+        `<div class="actions">${button('retry', model.nonce, t('errpage.reessayer'))}${model.canGoBack ? button('back', model.nonce, t('errpage.page-precedente'), 'quiet') : ''}${button('copy-address', model.nonce, t('errpage.copier-l-adresse'), 'quiet')}</div>` +
+        more(`${home && home !== model.url ? button('home', model.nonce, t('errpage.accueil-du-site'), 'link') : ''}${button('open-mini-window', model.nonce, t('errpage.ouvrir-dans-une-mini-fenetre'), 'link')}`) +
         `<details><summary>${t('errpage.details-techniques')}</summary><dl><dt>${t('errpage.statut')}</dt><dd>${escapeHtml(statusLine(model.status))}</dd><dt>${t('errpage.adresse')}</dt><dd>${escapeHtml(model.url)}</dd><dt>${t('errpage.heure')}</dt><dd>${escapeHtml(when)}</dd></dl></details>`
     )
   }
@@ -559,7 +578,7 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
       site,
       errorFrame({
         tone: 'neutral',
-        icon: ICON_CRASH,
+        icon: errorIcon('warning'),
         title: t('errpage.l-onglet-a-plante'),
         content:
           `<p>${t('errpage.site-ne-s-affiche-plus-reason', { site: host, reason: escapeHtml(describeCrash(model.reason)) })}</p>` +
@@ -573,10 +592,13 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
       site,
       errorFrame({
         tone: 'warn',
-        icon: ICON_HUNG,
+        icon: errorIcon('warning'),
         title: t('errpage.cette-page-ne-repond-plus'),
-        content: `<p>${t('errpage.site-ne-repond-plus-elle-est-peut-etre-occupee', { site: host })}</p><ul><li>${t('errpage.attendez-un-instant-si-elle-se-remet-a-repondre')}</li><li>${t('errpage.recharger-la-page-fait-perdre-ce-qui-etait-saisi')}</li></ul>`,
-        actions: `${button('reload', model.nonce, t('sidebar.recharger'))}${button('wait', model.nonce, t('errpage.attendre'), 'quiet')}`
+        // The frame of § 10: the address in monospace, one sentence and the two hints, « Recharger » as the main button and « Attendre » beside it,
+        // the name of the event (what Electron reports) folded under « Détails techniques ». Nothing else: the page has no « Plus d'options ».
+        content: `<p class="addr">${escapeHtml(model.url)}</p><p>${t('errpage.site-ne-repond-plus-elle-est-peut-etre-occupee', { site: host })}</p><ul><li>${t('errpage.attendez-un-instant-si-elle-se-remet-a-repondre')}</li><li>${t('errpage.recharger-la-page-fait-perdre-ce-qui-etait-saisi')}</li></ul>`,
+        actions: `${button('reload', model.nonce, t('sidebar.recharger'))}${button('wait', model.nonce, t('errpage.attendre'), 'quiet')}`,
+        after: `<details><summary>${escapeHtml(t('errpage.details-techniques'))}</summary><p class="code">unresponsive</p></details>`
       })
     )
   }
@@ -586,18 +608,22 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
   // page is said, for the developer who listed it. Never for a site of the internet, where this page is the one to heed.
   const developerHint = bypass && isOwnNetworkUrl(model.url) ? `<p>${escapeHtml(t('errpage.mode-developpeur-pour-un-site-local'))}</p>` : ''
   const facts = model.certificate
+  // « Détails du certificat » and the way to http are the lesser options of the page, under « Plus d'options ».
   const details = facts
     ? `<details><summary>${t('errpage.details-du-certificat')}</summary><dl><dt>${t('errpage.emis-pour')}</dt><dd>${escapeHtml(facts.subject || '—')}</dd><dt>${t('errpage.emis-par')}</dt><dd>${escapeHtml(facts.issuer || '—')}</dd>` +
       `<dt>${t('errpage.valable-du')}</dt><dd>${t('errpage.from-au-until', { from: escapeHtml(formatDate(facts.validFrom)), until: escapeHtml(formatDate(facts.validUntil)) })}</dd><dt>${t('errpage.empreinte')}</dt><dd>${escapeHtml(facts.fingerprint)}</dd></dl></details>`
     : ''
+  const http = model.http !== undefined ? button('http', model.nonce, t('errpage.ouvrir-en-http-non-securise'), 'link') : ''
   return document_(
     site,
     errorFrame({
       tone: 'danger',
-      icon: ICON_LOCK,
-      title: t('errpage.votre-connexion-n-est-pas-privee'),
-      content: `<p>${t('errpage.des-pirates-pourraient-tenter-de-derober-vos', { site: host })}</p><p>${escapeHtml(describeCertificateError(model.name))}</p><p class="code">${escapeHtml(model.name)}</p>${strictNote}${developerHint}${details}`,
-      actions: `${model.canGoBack ? button('back', model.nonce, t('errpage.retour')) : button('retry', model.nonce, t('errpage.reessayer'))}${bypass ? button('proceed', model.nonce, t('errpage.continuer-quand-meme-non-securise'), 'proceed') : ''}${model.http !== undefined ? button('http', model.nonce, t('errpage.ouvrir-en-http-non-securise'), 'quiet') : ''}`
+      icon: errorIcon('danger'),
+      title: t('errpage.cert-title'),
+      content: `<p class="addr">${escapeHtml(model.url)}</p><p>${escapeHtml(t('errpage.cert-text'))}</p><p>${escapeHtml(describeCertificateError(model.name))}</p>${strictNote}${developerHint}`,
+      // « Retour en lieu sûr » is the main button, « Continuer quand même… » text in the colour of danger, and only where the error may be clicked through.
+      actions: `${backOrRetry({ nonce: model.nonce, canGoBack: model.canGoBack }, t('errpage.cert-back'))}${bypass ? button('proceed', model.nonce, t('errpage.cert-continue'), 'proceed') : ''}`,
+      after: `${more(`${details}${http}`)}<details><summary>${escapeHtml(t('errpage.details-techniques'))}</summary><p class="code">${escapeHtml(model.name)}</p></details>`
     })
   )
 }

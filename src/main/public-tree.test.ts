@@ -107,7 +107,7 @@ describe('what marks a file as internal', () => {
     const real = ['/Users', 'christophe'].join('/')
     const server = ['/home', 'deploy'].join('/')
     expect(realHomes(`open ${real}/Dev/app and ${server}/site.`)).toEqual(['christophe', 'deploy'])
-    expect(realHomes('file:///Users/me/.ssh/id_ed25519, /Users/moi/Downloads/a.zip, /home/u, /Users/../etc/passwd, /Users/x.')).toEqual([])
+    expect(realHomes('file:///Users/me/.ssh/id_ed25519, /Users/moi/Downloads/a.zip, /Users/example/Dev, /Users/./a, /home/u, /Users/../etc/passwd, /Users/x.')).toEqual([])
     // Not a home folder: a folder of the sources named Users, and a pattern.
     expect(realHomes('src/Users/shared.ts and /Users/<name> and /Users/[^/]+')).toEqual([])
   })

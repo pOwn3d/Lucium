@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Boost, BoostInput, Folder, SidebarState, TabItem } from './model'
-import { BOOST_JS_MAX, SIDEBAR_WIDTH_LEGACY, STATE_REVISION, tabName } from './model'
+import { BOOST_JS_MAX, isSpaceHeaderShown, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_LEGACY, STATE_REVISION, tabName } from './model'
 import { activeTab, createInitialState, normalize, reduce, sidebarOrder, stepSpace, stepTab, visibleTabOrder, type Action, type Ctx } from './sidebar'
 import { FOLDER_MAX_DEPTH, folderDepth } from './folders'
 import { PERMISSIONS_PER_SITE_MAX, SITE_PERMISSIONS_MAX, cleanSitePermissions } from './state-clean'
@@ -355,12 +355,15 @@ describe('permissions and settings', () => {
     expect(run(ctx, base, { type: 'settings/update', patch: { sidebarWidth: 9999 } }).settings.sidebarWidth).toBe(420)
   })
 
-  it('gives the 323 px width to a file that still holds the old default width, and keeps any other width the user chose', () => {
+  it('gives the 280 px width (spec § 5.1) to a file that still holds the old default width, and keeps any other width the user chose, 323 px included', () => {
     const ctx = makeCtx()
     const { revision: _revision, ...base } = createInitialState(ctx)
-    expect(base.settings.sidebarWidth).toBe(323)
+    expect(base.settings.sidebarWidth).toBe(280)
+    expect(SIDEBAR_WIDTH_DEFAULT).toBe(280)
     // A file written before the revisions of the format: the width it holds is the old default.
-    expect(normalize({ ...base, settings: { ...base.settings, sidebarWidth: 264 } }).settings.sidebarWidth).toBe(323)
+    expect(normalize({ ...base, settings: { ...base.settings, sidebarWidth: 264 } }).settings.sidebarWidth).toBe(280)
+    // 323 px was the default of the builds before: a person who has it keeps it (the file has its revision, nothing says it was not their choice).
+    expect(normalize({ ...createInitialState(ctx), settings: { ...base.settings, sidebarWidth: 323 } }).settings.sidebarWidth).toBe(323)
     expect(normalize({ ...base, settings: { ...base.settings, sidebarWidth: 300 } }).settings.sidebarWidth).toBe(300)
   })
 
@@ -377,10 +380,10 @@ describe('permissions and settings', () => {
     // An old file is migrated once, and marked: the next load leaves the width alone.
     const { revision: _r, ...old } = { ...base, settings: { ...base.settings, sidebarWidth: SIDEBAR_WIDTH_LEGACY } }
     const migrated = normalize(old as typeof base)
-    expect([migrated.settings.sidebarWidth, migrated.revision]).toEqual([323, STATE_REVISION])
+    expect([migrated.settings.sidebarWidth, migrated.revision]).toEqual([SIDEBAR_WIDTH_DEFAULT, STATE_REVISION])
     // A revision this build does not know yet is kept: that file went through migrations a later build made, and must not go through them again there.
     expect(normalize({ ...base, revision: STATE_REVISION + 4 }).revision).toBe(STATE_REVISION + 4)
-    for (const junk of [0, -1, 1.5, '1', null, Number.NaN]) expect(normalize({ ...old, revision: junk } as unknown as typeof base).settings.sidebarWidth, String(junk)).toBe(323)
+    for (const junk of [0, -1, 1.5, '1', null, Number.NaN]) expect(normalize({ ...old, revision: junk } as unknown as typeof base).settings.sidebarWidth, String(junk)).toBe(SIDEBAR_WIDTH_DEFAULT)
   })
 
   it('fills settings and permissions missing from a state saved by an older build', () => {
@@ -390,7 +393,7 @@ describe('permissions and settings', () => {
     const old = { ...rest, settings: { searchUrlTemplate: 'https://x/?q=%s', sidebarVisible: true, autoArchiveHours: 1, sleepAfterMinutes: 5, extensionPaths: [] } }
     const fixed = normalize(old as unknown as SidebarState)
     expect(fixed.sitePermissions).toEqual({})
-    expect(fixed.settings.sidebarWidth).toBe(323)
+    expect(fixed.settings.sidebarWidth).toBe(SIDEBAR_WIDTH_DEFAULT)
     expect(fixed.settings.siteSearches.length).toBeGreaterThan(0)
     expect(fixed.settings.searchUrlTemplate).toBe('https://x/?q=%s')
     expect(fixed.settings.privateSearchUrlTemplate).toBe('')
@@ -1020,7 +1023,18 @@ describe('space header and folder copies', () => {
     expect(s.spaces.find((sp) => sp.id === one)?.hideHeader).toBe(true)
     expect(s.spaces.find((sp) => sp.id === two)).not.toHaveProperty('hideHeader')
     s = run(ctx, s, { type: 'space/header', id: one!, visible: true })
-    expect(s.spaces.find((sp) => sp.id === one)).not.toHaveProperty('hideHeader')
+    // Showing is written down: an absent value means « hidden » (§ 20.2), so only an explicit `false` brings the header back.
+    expect(s.spaces.find((sp) => sp.id === one)?.hideHeader).toBe(false)
+  })
+
+  it('hides the header of a space by default: only an explicit `false` shows it, and a saved value is kept', () => {
+    const ctx = makeCtx()
+    const s = run(ctx, createInitialState(ctx), { type: 'space/create', name: 'Deux', emoji: '2', hue: 10 })
+    const [one, two] = s.spaces
+    expect(one).not.toHaveProperty('hideHeader')
+    expect(isSpaceHeaderShown(one!)).toBe(false)
+    expect(isSpaceHeaderShown({ ...two!, hideHeader: true })).toBe(false)
+    expect(isSpaceHeaderShown({ ...two!, hideHeader: false })).toBe(true)
   })
 
   it('duplicates a folder with copies of its tabs, right after it, and leaves the original alone', () => {

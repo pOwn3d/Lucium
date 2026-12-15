@@ -123,7 +123,7 @@ describe('« Aperçu mobile » in the window', () => {
     const info = { loading: false, audible: false, muted: false, awake: true }
     Object.assign(w.own, { mediaPlayers: [], toast: null, find: null, runtimeOfGroup: () => ({ tabs: { [w.phone]: info } }), isWindowLocked: () => false, isPrivate: () => true })
     for (const name of ['withBackCloses', 'withReloadAt', 'withReloadMarks']) w.own[name] = (runtime: unknown) => runtime
-    expect(w.call<{ runtime: RuntimeState }>('snapshot').runtime.tabs[w.phone]).toEqual({ ...info, phonePreview: true })
+    expect(w.call<{ runtime: RuntimeState }>('snapshot').runtime.tabs[w.phone]).toEqual({ ...info, phonePreview: { zoom: 1 } })
   })
 
   it('refuses a tab that does not exist: nothing is kept for it', () => {
@@ -164,9 +164,13 @@ describe('« Aperçu mobile » in the window', () => {
     w.own['applyBoost'] = () => void (w.zoom.of = 1.5)
     for (const name of ['zoom', 'zoomPage']) w.own[name] = methodsOf(Browser.prototype)[name]
     w.call('togglePhonePreview', blank)
+    const publish = w.own['publish'] as ReturnType<typeof vi.fn>
+    publish.mockClear()
     w.call('zoom', 1)
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(w.shownAt(blank)).toMatchObject({ width: 585 })
+    // The note beside the phone is told the new width.
+    expect(publish).toHaveBeenCalledOnce()
   })
 
   it('checks the entry of the View menu for the tab on screen only', () => {
@@ -181,12 +185,13 @@ describe('« Aperçu mobile » in the window', () => {
     expect(w.call<{ phonePreview?: true }>('menuFacts').phonePreview).toBeUndefined()
   })
 
-  it('marks the tab in what the interface is given, and only that one', () => {
+  it('marks the tab in what the interface is given, with the zoom of its page, and only that one', () => {
     const w = twoTabs()
+    w.zoom.of = 1.5
     w.call('togglePhonePreview', w.phone)
     const info = { loading: false, audible: false, muted: false, awake: true }
     const marked = w.call<RuntimeState>('withPhoneMarks', { canGoBack: false, canGoForward: false, tabs: { [w.phone]: info, [w.other]: info } })
-    expect(marked.tabs[w.phone]).toEqual({ ...info, phonePreview: true })
+    expect(marked.tabs[w.phone]).toEqual({ ...info, phonePreview: { zoom: 1.5 } })
     expect(marked.tabs[w.other]).toEqual(info)
   })
 

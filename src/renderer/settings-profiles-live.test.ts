@@ -2,7 +2,7 @@
 // Parts of the Settings mounted in a document, for what a static render cannot show: where the focus goes when a box opens, what the list of the
 // profiles is for a screen reader, and what is said when a request of a row fails (a profile to create, a folder to choose, the icon to check).
 
-import { act, createElement } from 'react'
+import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
@@ -12,7 +12,7 @@ import { DownloadDirRow } from './CurrentProfileSettings'
 import { IconSettings } from './IconSettings'
 import { ProfilesPane } from './SettingsProfiles'
 import { dialogFirstFocus } from './settings-parts'
-import { button, click, mount, settle, type, type Mounted } from './dom.test-support'
+import { button, choose, click, mount, settle, type, type Mounted } from './dom.test-support'
 
 let mounted: Mounted | null = null
 let warn: ReturnType<typeof vi.spyOn>
@@ -27,12 +27,6 @@ function snapshotWith(settings: Partial<Settings> = {}): UiSnapshot {
 function bridge(own: Partial<LuciumApi>): void {
   ;(window as unknown as { lucium: unknown }).lucium = new Proxy(own, { get: (target, name: string) => (target as Record<string, unknown>)[name] ?? (name.startsWith('on') ? () => () => undefined : () => Promise.resolve(undefined)) })
 }
-
-const choose = (select: HTMLSelectElement, value: string): void =>
-  act(() => {
-    select.value = value
-    select.dispatchEvent(new Event('change', { bubbles: true }))
-  })
 
 beforeEach(() => {
   setLanguage('fr')
@@ -76,7 +70,7 @@ describe('the list of the profiles', () => {
     const container = pane()
     const list = container.querySelector('.profile-list')!
     expect(list.getAttribute('role')).toBe('group')
-    expect(container.querySelector('[role="listbox"], [role="option"]')).toBeNull()
+    expect(list.querySelector('[role="listbox"], [role="option"]')).toBeNull()
     const rows = [...list.querySelectorAll('button')]
     expect(rows.map((row) => row.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
     await click(rows[1]!)
@@ -169,12 +163,15 @@ describe('the history of a profile, said in the affirmative', () => {
 })
 
 describe('the folder of the downloads of a profile', () => {
+  /** The name of its drop-down, read when a test runs: the language is set before each one. */
+  const folder = (): string => t('settings-profiles.dossier-de-telechargement')
+
   it('says that the folder could not be chosen when its box cannot be opened, and writes the error', async () => {
     bridge({ chooseFolder: () => Promise.reject(new Error('no window')) })
     mounted = mount(createElement(DownloadDirRow, { snapshot: snapshotWith(), update: () => undefined, profileId: 'default', place: 'profiles' }))
     const { container } = mounted
     expect(container.querySelector('[role="alert"]')).toBeNull()
-    choose(container.querySelector('select')!, 'other')
+    await choose(container, folder(), 'other')
     await settle()
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(t('settings-profiles.dossier-non-choisi'))
     expect(warn).toHaveBeenCalledWith('[settings] the folder of the downloads could not be chosen:', expect.any(Error))
@@ -184,7 +181,7 @@ describe('the folder of the downloads of a profile', () => {
     const update = vi.fn()
     bridge({ chooseFolder: async () => '/Users/moi/Documents' })
     mounted = mount(createElement(DownloadDirRow, { snapshot: snapshotWith(), update, profileId: 'default', place: 'profiles' }))
-    choose(mounted.container.querySelector('select')!, 'other')
+    await choose(mounted.container, folder(), 'other')
     await settle()
     expect(update).toHaveBeenCalledWith({ profiles: { default: { downloadDir: '/Users/moi/Documents' } } })
     expect(mounted.container.querySelector('[role="alert"]')).toBeNull()

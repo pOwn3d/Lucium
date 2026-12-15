@@ -228,6 +228,24 @@ describe('the header rules of extensions in the header hooks', () => {
     expect(await answer(ses.hooks.onHeadersReceived, { ...details('https://other.example/a.js'), statusCode: 200, statusLine: 'HTTP/1.1 200 OK', responseHeaders: { 'Content-Type': ['text/javascript'] } })).toEqual({})
   })
 
+  it('judge a rule with a condition on the headers of the answer where they are known: it does not stop the request, it stops the answer', async () => {
+    const { ses, net } = profile()
+    const pdf = { 'Content-Type': ['application/pdf'] }
+    net.mirror('ext', { session: [{ id: 1, action: { type: 'block' }, condition: { urlFilter: '/doc/', responseHeaders: [{ header: 'content-type', values: ['application/pdf'] }] } }], dynamic: [] })
+    // The answer hook is on the session for it, though the rule changes no header.
+    expect(ses.hooks.onHeadersReceived.filter).toEqual({ urls: WEB })
+    expect(await answer(ses.hooks.onBeforeRequest, details('https://x.example/doc/a'))).toEqual({ cancel: false })
+    expect(await answer(ses.hooks.onHeadersReceived, { ...details('https://x.example/doc/a'), statusCode: 200, statusLine: 'HTTP/1.1 200 OK', responseHeaders: pdf })).toEqual({ cancel: true })
+    expect(await answer(ses.hooks.onHeadersReceived, { ...details('https://x.example/doc/a'), statusCode: 200, statusLine: 'HTTP/1.1 200 OK', responseHeaders: { 'Content-Type': ['text/html'] } })).toEqual({})
+  })
+
+  it('send an answer elsewhere as a 302 when a rule with a condition on its headers redirects it', async () => {
+    const { ses, net } = profile()
+    net.mirror('ext', { session: [{ id: 1, action: { type: 'redirect', redirect: { url: 'https://elsewhere.example/doc' } }, condition: { urlFilter: '/doc/', responseHeaders: [{ header: 'x-moved' }] } }], dynamic: [] })
+    const asked = await answer(ses.hooks.onHeadersReceived, { ...details('https://x.example/doc/a'), statusCode: 200, statusLine: 'HTTP/1.1 200 OK', responseHeaders: { 'X-Moved': ['1'], Location: ['https://old.example/'] } })
+    expect(asked).toEqual({ responseHeaders: { 'X-Moved': ['1'], Location: ['https://elsewhere.example/doc'] }, statusLine: 'HTTP/1.1 302 Found' })
+  })
+
   it('leave the headers as they are, with a line in the journal, when the rules fail', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { ses, net } = profile()

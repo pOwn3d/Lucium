@@ -3,7 +3,9 @@
 
 
 import { containerSessionKey } from '@shared/private-route'
-import { shell } from 'electron'
+import { screen, shell } from 'electron'
+import { linkBubbleText } from '@shared/link-bubble'
+import { LinkBubble } from './link-bubble'
 import type { ClosedHistory, SidebarState, TabItem } from '@shared/model'
 import { failedAfter } from '@shared/tab-state'
 import { sameData } from '@shared/row-equality'
@@ -42,6 +44,7 @@ import { FULLSCREEN_LEAVE_TIMEOUT_MS, MEMORY_MAX, pageRelays, type ProfileHistor
 import { BrowserTools } from './browser-tools'
 import { dayOf, visitOrigin } from '@shared/unused-permissions'
 import { getPageIndex } from '../page-index'
+import { drawnMenus } from './drawn-menu'
 import { PAGE_INDEX_SCRIPT, PAGE_INDEX_SETTLE_MS, indexableUrl } from '@shared/page-index'
 
 export abstract class BrowserPages extends BrowserTools {
@@ -179,6 +182,9 @@ export abstract class BrowserPages extends BrowserTools {
       fullscreen: (on) => {
         if (current()) this.htmlFullscreen(tab.id, on)
       },
+      hoverLink: (url) => {
+        if (current()) this.hoverLink(tab.id, url)
+      },
       // The page closed itself: the tab goes with it, as a window closes when its page calls window.close().
       closed: () => this.dispatch({ type: 'tab/close', id: tab.id }),
       httpsFallback: (host) => this.showToast(httpsFallbackNotice(host)),
@@ -227,6 +233,12 @@ export abstract class BrowserPages extends BrowserTools {
         if (where === 'little') this.littleOpener?.(url, { spaceId: (current ?? tab).spaceId, from: this.windowBounds() })
         else if (where === 'peek') this.openPeek(url, tab.id)
         else this.openTabFromPage(tab, url, disposition, byPage)
+      },
+      keptPrivate: (url) => {
+        const now = this.tabNow(tab)
+        if (!this.isPrivate() && now.private !== true) return false
+        if (/^https?:\/\//i.test(url)) this.openTabFromPage(now, url, 'foreground', false)
+        return true
       },
       openScriptWindow: (window, disposition) => {
         if (current()) this.openScriptWindow(this.tabNow(tab), window, disposition)
@@ -292,6 +304,8 @@ export abstract class BrowserPages extends BrowserTools {
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),
       menuOptions: () => this.menuOptionsFor(tab.id),
+      // The menu drawn by Lucium over this window; without it (the tests of the windows), the system's.
+      drawMenu: (menu) => drawnMenus()?.show(this.win, menu) ?? false,
       // The language of a page is read only while the translation is on: switched off, nothing runs in the pages for it.
       readsLanguage: () => this.store.get().settings.translateLocal,
       // The sites the user put in Developer Mode (⌃D): their invalid certificate goes through without a question, and the tab says « Non sécurisé ».
@@ -692,8 +706,26 @@ export abstract class BrowserPages extends BrowserTools {
     if (changed) this.publish()
   }
 
+  /** The address of a hovered link, in a bubble at the foot of its page (SPEC § 6.2; shared/link-bubble.ts). */
+  protected readonly linkBubble = new LinkBubble(this.win)
+
+  /**
+   * The link under the pointer of a tab's page changed (`url`, '' when the pointer left it): its address is shown at the foot of the page, out of the way of
+   * the pointer, for a page on screen only and never over a page in full screen; anything else takes the bubble off.
+   */
+  protected hoverLink(tabId: string, url: string): void {
+    const text = linkBubbleText(url)
+    const bounds = text !== null && this.visible.has(tabId) && this.fullscreenTab === null ? this.pages.get(tabId)?.shownBounds?.() : null
+    if (text === null || !bounds) return this.linkBubble.hide()
+    const cursor = screen.getCursorScreenPoint()
+    const content = this.win.getContentBounds()
+    void this.linkBubble.show(text, bounds, { x: cursor.x - content.x, y: cursor.y - content.y })
+  }
+
   /** A page went in or out of HTML full screen: while one holds the window it fills it (shared/html-fullscreen.ts). */
   private htmlFullscreen(tabId: string, on: boolean): void {
+    // A page that takes or gives back the window moves the foot of the page the bubble of a hovered link was drawn at: the next link shows it again.
+    this.linkBubble.hide()
     // A page lent to the call mini window has no window to fill: it is asked out at once (the window of its tab would go full screen without it).
     if (on && this.leader.callWindow?.tab() === tabId) return void this.leaveHtmlFullscreen(tabId)
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
@@ -728,7 +760,7 @@ export abstract class BrowserPages extends BrowserTools {
     }
   }
 
-  /** Reads the colour a page declares (its `theme-color`) once it has loaded: the toolbar above it takes that colour; a page that declares none keeps the default bar. */
+  /** Reads the colour a page declares (its `theme-color`) once it has loaded: the panels over the page follow it; the toolbar above does not (it keeps the colour of the theme). */
   protected async refreshPageColor(id: string): Promise<void> {
     const page = this.pages.get(id)
     if (!page) return

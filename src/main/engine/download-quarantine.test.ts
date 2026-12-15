@@ -1,10 +1,11 @@
 // The "downloaded from the Internet" mark of a finished download: what is written, where, and what happens when it cannot be.
 
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
-import { EARLY_MARK_TRIES, QUARANTINE_AGENT, earlyQuarantine, quarantineDownload, quarantineValue } from './download-quarantine'
+import { EARLY_MARK_TRIES, QUARANTINE_AGENT, earlyQuarantine, quarantineDownload, quarantineValue, zoneIdentifier } from './download-quarantine'
 
 const UUID = '0123abcd-0000-4000-8000-0123456789ab'
 
@@ -24,7 +25,7 @@ describe('quarantineDownload', () => {
 
   it('does nothing, and runs nothing, on the other systems', async () => {
     const run = vi.fn(async () => undefined)
-    for (const platform of ['linux', 'win32'] as const) await expect(quarantineDownload('/home/x/a.bin', { platform, run })).resolves.toEqual({ ok: true })
+    await expect(quarantineDownload('/home/x/a.bin', { platform: 'linux', run })).resolves.toEqual({ ok: true })
     expect(run).not.toHaveBeenCalled()
   })
 
@@ -56,6 +57,53 @@ describe('quarantineDownload', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('the mark of Windows (Zone.Identifier)', () => {
+  const bare = '[ZoneTransfer]\r\nZoneId=3\r\n'
+
+  it('names the Internet zone and the site only: no user name, password, path, query or fragment', () => {
+    expect(zoneIdentifier({ url: 'https://user:pa55@files.example:8443/dl/T0KEN/a.exe?sig=S3CRET#frag', private: false })).toBe(`${bare}HostUrl=https://files.example:8443/\r\n`)
+  })
+
+  it('names no address for a private download, an address that is not of the web, or none', () => {
+    expect(zoneIdentifier({ url: 'https://files.example/a.exe', private: true })).toBe(bare)
+    for (const url of ['data:text/plain;base64,c2VjcmV0', 'blob:https://files.example/0123', 'file:///C:/Users/x/a', 'not an address']) expect(zoneIdentifier({ url, private: false })).toBe(bare)
+    expect(zoneIdentifier()).toBe(bare)
+  })
+
+  // On Windows these are the streams of NTFS; elsewhere the same names are ordinary files, which shows what is written and where.
+  it('is written on the downloaded file, over the one already there, with no process started', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zone-'))
+    try {
+      const file = join(dir, 'a.exe')
+      writeFileSync(file, 'x')
+      writeFileSync(`${file}:Zone.Identifier`, `${bare}HostUrl=https://files.example/get?token=secret\r\n`)
+      const run = vi.fn(async () => undefined)
+      await expect(quarantineDownload(file, { platform: 'win32', run, source: { url: 'https://files.example/get?token=secret', private: false } })).resolves.toEqual({ ok: true })
+      expect(readFileSync(`${file}:Zone.Identifier`, 'utf8')).toBe(`${bare}HostUrl=https://files.example/\r\n`)
+      expect(readFileSync(file, 'utf8')).toBe('x')
+      expect(run).not.toHaveBeenCalled()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('says why when it cannot be written, and never creates the file that is gone', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zone-'))
+    try {
+      const gone = join(dir, 'cancelled.exe')
+      await expect(quarantineDownload(gone, { platform: 'win32' })).resolves.toEqual({ ok: false, reason: expect.stringContaining('ENOENT') })
+      expect(existsSync(gone)).toBe(false)
+      expect(existsSync(`${gone}:Zone.Identifier`)).toBe(false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('refuses a path that is not absolute', async () => {
+    await expect(quarantineDownload('a.exe', { platform: 'win32' })).resolves.toEqual({ ok: false, reason: 'the path of the file is not absolute' })
   })
 })
 
@@ -104,7 +152,7 @@ describe('the mark of a download that is still running', () => {
   // Only Electron runs a download; the call is read in the source, as for the rest of the wiring of the engine.
   it('is asked for at each sign of progress of a download, with the path it is written to', () => {
     const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'electron-engine-downloads.ts'), 'utf8')
-    expect(source).toContain('const markEarly = earlyQuarantine(() => path)')
+    expect(source).toContain('const markEarly = earlyQuarantine(() => path, mark)')
     const updated = source.slice(source.indexOf("item.on('updated'"))
     expect(updated.slice(0, 120)).toContain('markEarly(item.getReceivedBytes())')
   })

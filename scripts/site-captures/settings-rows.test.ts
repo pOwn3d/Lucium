@@ -92,7 +92,8 @@ function shownText(row: Element): string {
 function namesOf(target: Element): string[] {
   const rows = [...(target.matches('.pref-row') ? [target] : []), ...target.querySelectorAll('.pref-row')]
   return [
-    ...rows.map((row) => row.querySelector('.pref-label')?.firstChild?.textContent ?? ''),
+    // A line of « Fonctions en option » has its name in the head of the line, with its « i » and its cost tags beside it.
+    ...rows.map((row) => row.querySelector('.pref-feature-head > label')?.textContent ?? row.querySelector('.pref-label')?.firstChild?.textContent ?? ''),
     ...[...target.querySelectorAll('h3 .pref-title, button')].map((element) => element.textContent ?? '')
   ].map((name) => name.trim())
 }
@@ -138,7 +139,8 @@ describe('the rows of Réglages the images of the features page show', () => {
         if (quote !== undefined && !showsQuote(target.textContent ?? '', quote)) wrong.push(`${s.card} ${lang}: the text of the row does not hold « ${quote} »`)
         const choice = s.choice?.[lang]
         if (choice !== undefined) {
-          const chosen = target.querySelector('option[selected], [role="radio"][aria-checked="true"]')?.textContent ?? ''
+          // A drop-down is the drawn one of ui/Select.tsx (§ 8.3): its chosen row is the option marked selected.
+          const chosen = target.querySelector('option[selected], [role="option"][aria-selected="true"], [role="radio"][aria-checked="true"]')?.textContent ?? ''
           if (!sameText(chosen, choice)) wrong.push(`${s.card} ${lang}: the row is set to « ${chosen} », not « ${choice} »`)
         }
       }

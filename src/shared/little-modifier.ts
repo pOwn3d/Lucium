@@ -111,11 +111,13 @@ export type LinkWindowPrefs = Pick<Settings, 'littleArcModifier' | 'littleArcNew
 
 /**
  * Where a window a page (or the menu of a link) asked for goes: a mini window, a Glance or a tab. In this order: the menu's "Ouvrir dans une
- * mini-fenêtre"; ⌥⌘-clic; a Glance (Shift + clic, the menu's Glance, and "Coup d'œil pour les liens vers d'autres sites", which the user turned on and
- * so wins over the default below); a link that would open a new tab on another site; a tab.
+ * mini-fenêtre" (a tab for a private tab, and where no mini window can open); ⌥⌘-clic; a Glance (Shift + clic, the menu's Glance, and "Coup d'œil
+ * pour les liens vers d'autres sites", which the user turned on and so wins over the default below); a link that would open a new tab on another
+ * site; a tab.
  */
 export function linkWindowDestination(request: LinkWindowRequest, prefs: LinkWindowPrefs, sameSite: (url: string, pageUrl: string) => boolean): LinkDestination {
-  if (request.disposition === 'little') return 'little'
+  // Chosen by name, but never out of a private tab (a mini window browses normally), and a window without mini windows opens a tab instead of nothing.
+  if (request.disposition === 'little') return request.privateTab || !request.littleAvailable ? 'tab' : 'little'
   const { privateTab, url, byPage, chromium } = request
   if (request.littleAvailable && littleLinkOpens({ enabled: prefs.littleArcModifier, privateTab, url, byPage, chromium })) return 'little'
   // "Another site" has one meaning for the Glance of "Coup d'œil pour les liens vers d'autres sites" and for the mini window below: `sameSite`.

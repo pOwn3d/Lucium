@@ -19,7 +19,7 @@ The person you work for is using the machine. These commands start a real applic
 
 Never run one of them on your own initiative. Ask first, say what will open and for how long, and wait for the answer. Never quit, restart or reinstall the Lucium that is installed on the machine.
 
-What you may run freely opens nothing: `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest, pure logic). If a change can only be shown by a real application, write the check (`src/main/smoke-*.ts`, `tests/e2e/`), say that you did not run it, and leave the run to the person or to the scheduled workflows (the end-to-end tests every night, the engine chain every week).
+What you may run freely opens nothing: `pnpm typecheck`, `pnpm lint`, `pnpm test` (Vitest, pure logic). If a change can only be shown by a real application, write the check (`src/main/smoke-*.ts`, `tests/e2e/`), say that you did not run it, and leave the run to the person or to the scheduled workflows (the end-to-end tests every night, the engine chain every night on macOS and every week on Linux and Windows).
 
 ## 2. Prove every fix: a test, then a mutation
 
@@ -34,16 +34,16 @@ The same holds for every guard you add (a size limit, a URL filter, a permission
 
 No error is swallowed: a `catch` has a visible consequence (a message, a log line with its context, or the error passed on), and a test forces it.
 
-## 3. Every text of the interface in French and in English
+## 3. Every text of the interface in French, in English and in Spanish
 
-The interface is in both languages, read from two catalogues with exactly the same keys: `src/shared/i18n-fr.ts` and `src/shared/i18n-en.ts`.
+The interface is in three languages, read from three catalogues with exactly the same keys: `src/shared/i18n-fr.ts`, `src/shared/i18n-en.ts` and `src/shared/i18n-es.ts`.
 
-- A new text gets a key in **both** files, in the same commit, and is read with `t('area.key')`. Never write a visible text in the code.
+- A new text gets a key in **all three** files, in the same commit, and is read with `t('area.key')`. Never write a visible text in the code.
 - Write whole sentences. Do not build one from pieces whose order depends on grammar; a count is a pair `key.one` / `key.other`; no text in an image.
 - Translate the meaning, in plain words. French is not a copy of English, nor the reverse.
 - `src/shared/i18n.test.ts` fails when a key is in one catalogue only, when the `{variables}` differ, or when French is left in the English catalogue. See [docs/community/translations.md](docs/community/translations.md).
 
-Code comments are in English and say why, not what. The documents of `docs/` are in French, those of `docs/community/` and of the root in English. Documents that exist in both languages change together: `README`, `CONTRIBUTING`, `GOVERNANCE`, `TRADEMARKS`, `CHANGELOG`.
+Code comments are in English and say why, not what. The documents of `docs/` are in French, those of `docs/community/` and of the root in English. Documents that exist in both languages change together: `README`, `CONTRIBUTING`, `GOVERNANCE`, `TRADEMARKS`, `NOTICE-MEDIA`, `CHANGELOG`.
 
 A release note is one file per change, in both languages: `changelog.d/en/<name>.md` and `changelog.d/fr/<name>.md` ([changelog.d/README.md](changelog.d/README.md)). Do not add lines to `CHANGELOG.md` or `CHANGELOG.fr.md`: they are assembled at release time.
 
@@ -61,6 +61,7 @@ These are principles of the project ([GOVERNANCE.md](GOVERNANCE.md)). Do not add
 
 - **telemetry**, analytics, usage counters, or a crash report that sends data;
 - an **account**, a sign-in, or a synchronization that goes through a server;
+  One decision of the project lead (15 December 2026) is the only opening, for a future synchronization between the Macs of one person (**planned, not built**: [the study](docs/etude-synchro-mac.md)). Each Mac writes a sealed file into a folder the person chooses; what copies that folder is not Lucium's business. Three conditions hold: Lucium names no service and has no code that talks to one, and the folder is the person's choice; the settings page and the README say plainly what is written; the switch is off by default (nothing is written or read while it is off). It changes nothing for the iPhone, and nothing else on this list.
 - an **online AI service**: no call to a hosted model, no new provider, no assistant, chat or agent in the browser;
 - a paid tier, advertising or an affiliate link.
 
@@ -82,9 +83,9 @@ More generally, nothing leaves the machine without the user's explicit choice. A
 - Every change reaches `main` through a pull request. Never push to `main`, force-push, or rewrite a published history.
 - **The `Signed-off-by` line is the person's statement, not yours.** It certifies the [Developer Certificate of Origin](https://developercertificate.org): only the person who submits the work can make it. Do not add it for them unless they ask, and add no line that credits a tool as an author.
 - **Never build, sign, notarize or publish a version.** That is the maintainer's, on their Mac ([docs/community/release-process.md](docs/community/release-process.md)): do not run `scripts/build-drm-release.sh`, `scripts/make-dmg.mjs`, `scripts/publish-update.mjs` or `scripts/electron-upgrade.mjs`, and do not add a secret or a signing step to a workflow. This holds for every assistant and every contributor, with one exception.
-- **The one exception: the maintainer's own assistant, one version at a time.** The assistant that works for the maintainer (the orchestrator, the one that received the go), on the maintainer's Mac, may build, sign, notarize, tag and publish a version (the test channel, the GitHub Release, the Homebrew cask and the pages of the site) only after the maintainer wrote **in the conversation** a go for **that** version, naming it (for example « go 1.1.17 »). The go is for that version and no other: the next version asks for a new one. Nothing outside the list above is covered (the iOS archive and App Store Connect stay the maintainer's own). The conditions are in [the release process](docs/community/release-process.md#the-maintainers-assistant-and-the-go-for-a-version); the ones an assistant must not forget:
-  - **Before anything is built**: the version commit is merged into `main`; CI, Smoke (macOS) and E2E are green on that very commit; an independent verifier (not the assistant that builds) has checked the list of what goes out and said ok.
-  - **Two gestures stay the maintainer's own**: trying Netflix and Touch ID on the updated copy (the attestation), and the explicit « stable: oui » before the stable channel. A go for a version is not that answer. After « stable: oui » for that version, the assistant runs step 16 (the stable channel), then steps 17 to 19.
+- **The one exception: the maintainer's own assistant, one version at a time.** The assistant that works for the maintainer (the orchestrator, the one that received the go), on the maintainer's Mac, may build, sign, notarize, tag and publish a version (the test channel, the GitHub Release, the Homebrew cask and the pages of the site; for Windows and Linux, their builds on the tag, their **test** update feeds, the upload of their files and their download pages) only after the maintainer wrote **in the conversation** a go for **that** version, naming it (for example « go 1.1.17 »). The go is for that version and no other: the next version asks for a new one. Nothing outside the list above is covered (the iOS archive and App Store Connect, and the signing of Windows files, stay the maintainer's own). The conditions are in [the release process](docs/community/release-process.md#the-maintainers-assistant-and-the-go-for-a-version); the ones an assistant must not forget:
+  - **Before anything is built**: the version commit is merged into `main`; CI, Smoke (macOS) and E2E are green on that very commit; an independent verifier (not the assistant that builds) has checked the list of what goes out and said ok. For Windows and Linux built from a `winlinux-X.Y.Z` tag, the green checks and the verifier's ok are read on the commit of that tag.
+  - **Two gestures stay the maintainer's own**: trying Netflix and Touch ID on the updated copy (the attestation), and the explicit « stable: oui » before the stable channel. A go for a version is not that answer. For Windows and Linux, the trial on a real machine and the attestation are the maintainer's too. After « stable: oui » for that version, the assistant runs step 16 (the stable channel), then steps 17 to 19, and publishes the stable feed of a Linux package the maintainer has attested (Windows has none; the first Linux one is still a decision of the maintainer).
   - **Secrets**: never read, print or copy the value of one: the scripts read the keychain and the keys themselves. No token of the npm registry in `~/.npmrc`.
   - **History**: no force-push and no tag moved. A version that must stop being offered is taken back with `--withdraw`, and nothing else.
   - **Trace**: every step is written on the card and in the journal of the publications.

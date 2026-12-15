@@ -7,6 +7,7 @@ import { setLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { ALL_SITES, decisionOfChoice, permissionName } from '@shared/permissions'
 import { createInitialState } from '@shared/sidebar'
+import { Select } from './ui/Select'
 
 describe('the answers kept for the sites, in the settings', () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -53,9 +54,9 @@ describe('the answers kept for the sites, in the settings', () => {
 
   it('has its own menu for the notifications of every site, which writes the answer for every site, and "Demander" forgets it', async () => {
     const { elements, dispatched } = await protection({ [ALL_SITES]: { notifications: 'deny' } })
-    const menu = elements.find((element) => element.type === 'select' && element.props['aria-label'] === t('settings.notifications-des-sites'))
+    const menu = elements.find((element) => element.type === Select && element.props['label'] === t('settings.notifications-des-sites'))
     expect(menu?.props['value']).toBe('deny')
-    for (const value of ['allow', 'deny', 'ask']) (menu!.props['onChange'] as (e: { target: { value: string } }) => void)({ target: { value } })
+    for (const value of ['allow', 'deny', 'ask']) (menu!.props['onChange'] as (value: string) => void)(value)
     expect(dispatched).toEqual(['allow', 'deny', 'ask'].map((value) => ({ type: 'permission/set', origin: ALL_SITES, permission: 'notifications', decision: decisionOfChoice(value) })))
     expect(dispatched.map((action) => (action as { decision: unknown }).decision)).toEqual(['allow', 'deny', null])
   })

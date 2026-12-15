@@ -1,8 +1,8 @@
-// Export of a page as Markdown (File › Export the page as Markdown…, "Copy as Markdown" in the page menu, the command bar). The page side
+// Export of a page as Markdown (Page › Export the page as Markdown…, "Copy as Markdown" in the page menu, the command bar). The page side
 // (engine/markdown-picker.ts) lets the user choose what to keep and hands back a snapshot; shared/markdown-export.ts turns it into
 // Markdown; this file asks the user where it goes and puts it there: the clipboard, a .md file, or a .zip with the images of the page.
 // No state is kept anywhere: nothing here depends on the window being private. Copying writes nothing to disk, and saving writes the one
-// file the user chose, as File › Save Page As does; the images, if any, come with the session of the tab (a private window's own).
+// file the user chose, as Page › Save Page As does; the images, if any, come with the session of the tab (a private window's own).
 
 import { mkdir, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
@@ -41,7 +41,7 @@ const realUi: MarkdownUi = {
   async askImages(win, count) {
     const answer = await dialog.showMessageBox(win, {
       type: 'question',
-      message: count > 1 ? t('markdown-export.enregistrer-avec-les-images', { count }) : t('markdown-export.enregistrer-avec-l-image'),
+      message: tp('markdown-export.enregistrer-avec-les-images', count),
       detail: t('markdown-export.avec-ou-sans-les-images-detail'),
       buttons: [t('markdown-export.avec-les-images-zip'), t('markdown-export.texte-seul-md'), t('markdown-export.annuler')],
       defaultId: 0,
@@ -89,7 +89,7 @@ const notAWebPage = (): string => t('markdown-export.export-reserve-aux-pages-we
 /** What a copy tells the user about the parts it could not convert. */
 function copiedNotice(result: MdResult): string {
   if (result.warnings.length === 0) return t('markdown-export.markdown-copie')
-  return result.warnings.length === 1 ? t('markdown-export.markdown-copie-warning', { warning: result.warnings[0]! }) : t('markdown-export.markdown-copie-length-elements-non-convertis', { length: result.warnings.length })
+  return tp('markdown-export.markdown-copie-non-convertis', result.warnings.length, { warning: result.warnings[0]! })
 }
 
 /** The report of what an archive does not hold: images that stayed links, parts of the page that could not be converted. */
@@ -114,7 +114,7 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
       target.toast(t('browser.enregistre-name', { name: basename(path) }), { label: t('browser.afficher'), run: () => ui.reveal(path) })
       return
     }
-    target.toast(result.images.length > 1 ? t('markdown-export.telechargement-des-images', { count: result.images.length }) : t('markdown-export.telechargement-de-l-image'))
+    target.toast(tp('markdown-export.telechargement-des-images', result.images.length))
     const downloaded = await target.page.downloadImages(result.images, { referrer: target.url })
     const local = new Map(downloaded.files.map((file) => [file.reference, file.name]))
     const encoder = new TextEncoder()
@@ -123,11 +123,11 @@ async function save(target: MarkdownTarget, result: MdResult): Promise<void> {
     await writeFile(path, createZip(entries))
     noteExport(path, { private: target.private })
     const kept = downloaded.files.length
-    const saved = { name: basename(path), kept, total: result.images.length }
-    target.toast(result.images.length > 1 ? t('markdown-export.enregistre-name-images', saved) : t('markdown-export.enregistre-name-image', saved), { label: t('browser.afficher'), run: () => ui.reveal(path) })
+    const saved = { name: basename(path), kept }
+    target.toast(tp('markdown-export.enregistre-name-images', result.images.length, saved), { label: t('browser.afficher'), run: () => ui.reveal(path) })
   } catch (error) {
     console.error('[markdown] cannot save the export:', error)
-    ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${String((error as Error).message ?? error)}`)
+    ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${t('markdown-export.detail', { reason: String((error as Error).message ?? error) })}`)
   }
 }
 
@@ -143,14 +143,14 @@ async function finish(target: MarkdownTarget, pick: MdPick): Promise<void> {
       await clipboard.writeText(result.markdown)
     } catch (error) {
       console.error('[markdown] cannot write to the clipboard:', error)
-      return ui.fail(t('markdown-export.copie-impossible'), String((error as Error).message ?? error))
+      return ui.fail(t('markdown-export.copie-impossible'), t('markdown-export.detail', { reason: String((error as Error).message ?? error) }))
     }
     return target.toast(copiedNotice(result))
   }
   await save(target, result)
 }
 
-/** File › Export the page as Markdown… : the picker over the page, then the copy or the save the user asks for in its bar. */
+/** Page › Export the page as Markdown… : the picker over the page, then the copy or the save the user asks for in its bar. */
 export async function exportPage(target: MarkdownTarget): Promise<void> {
   if (!safeUrl(target.url, ['http:', 'https:'])) return target.toast(notAWebPage())
   // The keyboard goes to the page: Escape leaves the picker.
@@ -160,7 +160,7 @@ export async function exportPage(target: MarkdownTarget): Promise<void> {
   if (reply === null) return
   const pick = parsePick(reply)
   if (!pick) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.la-page-n-a-pas-renvoye-un-contenu-lisible-trop'))
-  if ('error' in pick) return ui.fail(t('boostshare.export-impossible'), pick.error)
+  if ('error' in pick) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.detail', { reason: pick.error }))
   await finish(target, pick)
 }
 
@@ -191,7 +191,7 @@ async function newImagesFolder(parent: string, wanted: string): Promise<string> 
 }
 
 /**
- * File › Save the page as Markdown… : the main content of the page, whole, no picker. A .md file with a folder `<name>-images/` beside it, the
+ * Page › Save the page as Markdown… : the main content of the page, whole, no picker. A .md file with a folder `<name>-images/` beside it, the
  * images linked by relative paths. A private tab is asked about first: the page would leave a trace on disk. The images come from the page's
  * own list, downloaded with the session of the tab, under the same caps as the archive; one that fails stays a link to its site.
  */
@@ -200,7 +200,7 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
   if (target.private === true && !(await ui.confirmPrivate(target.win))) return
   const pick = parsePick(await target.page.markdownPage())
   if (!pick) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.la-page-n-a-pas-renvoye-un-contenu-lisible-trop'))
-  if ('error' in pick) return ui.fail(t('boostshare.export-impossible'), pick.error)
+  if ('error' in pick) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.detail', { reason: pick.error }))
   const result = exportMarkdown(pick.snapshot, { url: target.url, title: target.title, withTitle: true, withSource: true })
   if (!result) return ui.fail(t('boostshare.export-impossible'), t('markdown-export.la-page-a-repondu-autre-chose-qu-un-contenu-a'))
   if (!result.markdown) return target.toast(t('markdown-export.rien-a-exporter-page'))
@@ -210,7 +210,7 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
     const local = new Map<string, string>()
     let kept = 0
     if (result.images.length > 0) {
-      target.toast(result.images.length > 1 ? t('markdown-export.telechargement-des-images', { count: result.images.length }) : t('markdown-export.telechargement-de-l-image'))
+      target.toast(tp('markdown-export.telechargement-des-images', result.images.length))
       const downloaded = await target.page.downloadImages(result.images, { referrer: target.url })
       if (downloaded.files.length > 0) {
         const folder = await newImagesFolder(dirname(path), imagesFolderName(basename(path)))
@@ -223,12 +223,12 @@ export async function savePage(target: MarkdownTarget): Promise<void> {
     }
     await writeFile(path, markdownWithImages(result, local), 'utf8')
     noteExport(path, { private: target.private })
-    const saved = { name: basename(path), kept, total: result.images.length }
-    const message = result.images.length === 0 ? t('browser.enregistre-name', { name: saved.name }) : result.images.length > 1 ? t('markdown-export.enregistre-name-images', saved) : t('markdown-export.enregistre-name-image', saved)
+    const saved = { name: basename(path), kept }
+    const message = result.images.length === 0 ? t('browser.enregistre-name', { name: saved.name }) : tp('markdown-export.enregistre-name-images', result.images.length, saved)
     // The images the walk of the page could not get an address for are not in the file: the user is told how many.
     target.toast(result.missingImages > 0 ? `${message}. ${tp('markdown-export.images-non-recuperees', result.missingImages)}` : message, { label: t('browser.afficher'), run: () => ui.reveal(path) })
   } catch (error) {
     console.error('[markdown] cannot save the page:', error)
-    ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${String((error as Error).message ?? error)}`)
+    ui.fail(t('browser.enregistrement-impossible'), `${path}\n\n${t('markdown-export.detail', { reason: String((error as Error).message ?? error) })}`)
   }
 }

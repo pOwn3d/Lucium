@@ -20,6 +20,8 @@ export interface TokenContext {
   contrast?: Preference
   /** "Reduce transparency", the same two ways. */
   transparency?: Preference
+  /** Other selectors that apply to the element measured: `.lu`, `.espace-rose`. */
+  scopes?: readonly string[]
 }
 
 // ---------- reading the stylesheet ----------
@@ -107,6 +109,7 @@ function applies(rule: Rule, context: TokenContext): boolean {
     if (!/^\(prefers-(contrast: more|reduced-transparency: reduce)\)$/.test(wanted)) return false
   }
   return rule.selectors.some((selector) => {
+    if (context.scopes?.includes(selector)) return true
     if (selector === ':root' || selector === '.tk-hue' || selector === '.shell' || selector === '.la') return true
     if (selector === ":root[data-contrast='more']") return context.contrast === 'forced'
     // The same variant written by a sheet for the shell of a window (sidebar.css), inside the root that carries the attribute.
@@ -347,6 +350,8 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
   text('text', 'tile', 'row at rest', 'surface'),
   text('text', 'tile-hover', 'row on hover', 'surface'),
   text('text', 'tile-active', 'pressed or selected tile', 'surface'),
+  text('text', 'surface-relief', 'title of the tab on screen'),
+  text('text-2', 'surface-relief', 'icon and secondary text of the tab on screen'),
   text('text-2', 'surface', 'secondary text'),
   text('text-2', 'surface-2', 'secondary text on a window background'),
   text('text-2', 'surface-3', 'secondary text on a hovered button'),
@@ -381,6 +386,8 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
   text('danger', 'surface-2', 'error text on a window background'),
   text('info', 'surface-2', 'information text on a window background'),
   ...(['ok', 'warn', 'danger', 'info'] as const).map((name): TokenPair => ({ fg: `var(--${name}-ink)`, bg: tint(name), min: AA_TEXT, use: `${name} chip` })),
+  // The quiet « danger » button on hover (templates/primitives.css): its text is `danger-ink`, not `danger`, which falls to 4.27:1 on this tint in the light scheme.
+  ...(['surface', 'surface-2'] as const).map((over): TokenPair => ({ fg: 'var(--danger-ink)', bg: 'color-mix(in srgb, var(--danger) 12%, transparent)', over: `var(--${over})`, min: AA_TEXT, use: `quiet danger button on hover, on ${over}` })),
   // controls and icons: the accent against what it sits on, the glyphs of meaning, the grey of a glyph
   control('accent', 'surface', 'switch on, focus ring, primary button edge'),
   control('accent', 'surface-2', 'switch on, focus ring on a window background'),
@@ -388,7 +395,11 @@ export const TOKEN_PAIRS: readonly TokenPair[] = [
   control('ok', 'surface', 'success icon'),
   control('warn', 'surface', 'warning icon'),
   control('info', 'surface', 'information icon'),
-  control('text-3', 'surface', 'icon of a button')
+  control('text-3', 'surface', 'icon of a button'),
+  // `text-3` as text stays on the surfaces. On a tile it is 4.88:1 (light) and 4.32:1 (dark) at rest, 4.48 and 3.64 on hover, 4.02 and 2.95 pressed: under 4.5, so
+  // text on a tile is `text-2` (text-3-on-tiles.test.ts reads the stylesheets for it). As a glyph it holds 3:1 at rest and on hover, not pressed.
+  control('text-3', 'tile', 'icon of a button on a row at rest'),
+  control('text-3', 'tile-hover', 'icon of a button on a row on hover')
 ]
 
 /** The contrast of a pair for the tokens of a context. */

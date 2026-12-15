@@ -49,6 +49,20 @@ describe('the warning page of a lookalike address', () => {
     expect(written(wc)).toContain('lucium-error:toggle-blocker')
   })
 
+  it('gives the ordinary page of a blocked address its « Retour » only where there is a page to go back to', () => {
+    const { wc, host } = page()
+    wc.fail('https://ads.example/x', BLOCKED, 'ERR_BLOCKED_BY_CLIENT')
+    expect(written(wc)).not.toContain('lucium-error:back')
+    wc.click('back')
+    expect(host.goBack).not.toHaveBeenCalled()
+    const other = page()
+    other.wc.canGoBack = true
+    other.wc.fail('https://ads.example/x', BLOCKED, 'ERR_BLOCKED_BY_CLIENT')
+    expect(written(other.wc)).toContain('lucium-error:back')
+    other.wc.click('back')
+    expect(other.host.goBack).toHaveBeenCalledTimes(1)
+  })
+
   it('does not take another error of a held address for the warning', () => {
     const { wc } = page()
     typed('https://gogle.com/', 'google.com')
@@ -65,6 +79,30 @@ describe('the warning page of a lookalike address', () => {
     expect(typoGate.warning('https://gogle.com/')).toBeNull()
     typoGate.expect('gogle.com', 'google.com')
     expect(typoGate.holds('https://gogle.com/')).toBe(false)
+  })
+
+  it('opens the site the address looks like, over https, on the main button', () => {
+    const { wc, host } = page()
+    typed('https://gogle.com/', 'google.com')
+    wc.fail('https://gogle.com/', BLOCKED, 'ERR_BLOCKED_BY_CLIENT')
+    expect(written(wc)).toContain('lucium-error:typo-similar')
+    wc.click('typo-similar')
+    expect(wc.loadURL).toHaveBeenCalledWith('https://google.com/')
+    // Nothing is let through for the typed address: the choice is the other site.
+    expect(host.reload).not.toHaveBeenCalled()
+    expect(typoGate.warning('https://gogle.com/')).toEqual({ similar: 'google.com' })
+  })
+
+  it('opens nothing for a site name that is not a plain host name, and ignores the button on another page', () => {
+    const { wc } = page()
+    typed('https://gogle.com/', 'google.com/evil?x=1')
+    wc.fail('https://gogle.com/', BLOCKED, 'ERR_BLOCKED_BY_CLIENT')
+    wc.click('typo-similar')
+    expect(wc.loadURL).not.toHaveBeenCalled()
+    const other = page()
+    other.wc.fail('https://absent.example/', -105, 'ERR_NAME_NOT_RESOLVED')
+    other.wc.click('typo-similar')
+    expect(other.wc.loadURL).not.toHaveBeenCalled()
   })
 
   it('ignores « Continuer » on a page that is not the warning', () => {

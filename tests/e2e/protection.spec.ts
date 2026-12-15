@@ -3,7 +3,7 @@
 
 import { expect, test } from '@playwright/test'
 import { launchLucium, type Running } from './launch'
-import { dispatch, openMoreSettings, openSettings, openSettingsPage, settingsOnDisk, waitForStateFile, waitForState } from './helpers'
+import { chooseEntry, dispatch, openMoreSettings, openSettings, openSettingsPage, settingsOnDisk, waitForStateFile, waitForState } from './helpers'
 
 const SITE = 'example.com'
 
@@ -36,9 +36,10 @@ test('the general blocking mode is a choice of the Protection category, and its 
   await openSettingsPage(settings, 'protection')
   // The mode waits in « Plus de réglages », at the foot of the page: opened, it shows it.
   await openMoreSettings(settings)
-  const select = settings.locator('.pref-row[data-setting="blockMode"] select').first()
-  await expect(select).toBeEnabled()
-  await select.selectOption('strict')
+  // The menu is a drop-down (src/renderer/ui/Select.tsx): a button of role combobox, greyed out with aria-disabled, and a list of entries it opens.
+  const menu = settings.locator('.pref-row[data-setting="blockMode"]').getByRole('combobox').first()
+  await expect(menu).toBeEnabled()
+  await chooseEntry(menu, 'strict')
   await waitForStateFile(running.dataDir)
   await expect.poll(() => settingsOnDisk(running.dataDir).blockMode).toBe('strict')
 })

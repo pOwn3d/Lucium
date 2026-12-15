@@ -113,9 +113,13 @@ asarUnpack:
   - out/preload/internal-extensions.js
 mac:
   category: public.app-category.productivity
+  # koffi's binary is one package per processor, and an Intel build needs both installed (arm64 for the tools, x64 for the application): each package
+  # takes its own and leaves the other out, never touching node_modules (scripts/after-pack.cjs stops a build where this did not hold).
+  files:
+    - '!**/node_modules/@koromix/koffi-darwin-!(${arch}){,/**/*}'
   # The Lucium icon (the default version of the fan logo, Clair), written by `pnpm icons:logo` from the drawing of scripts/logo/fan-logo.ts.
   icon: build/icon.icns
-  # `dir` is what `pnpm package` builds. The project targets Apple silicon only: building on arm64 must produce an arm64 app, not an x64 bundle.
+  # `dir` is what `pnpm package` builds: the Apple silicon app, so building on arm64 must produce an arm64 app, not an x64 bundle. The Intel build exists too, through `zip` and `dmg` below.
   # `zip` and `dmg` are for `electron-builder --mac`: one archive per processor, built side by side (docs/plateformes.md: why not `universal`).
   target:
     - target: dir
@@ -161,6 +165,9 @@ mac:
     # The permission "Réseau local" of macOS (System Settings › Privacy & Security): without this key the application is never offered it, and the pages of
     # the devices of the home (a box, a NAS, Home Assistant at homeassistant.local) fail with ERR_ADDRESS_UNREACHABLE while another browser opens them.
     NSLocalNetworkUsageDescription: Lucium ouvre les pages des appareils de votre réseau local (domotique, NAS, imprimante, serveur de la maison).
+    # The languages of the InfoPlist.strings that scripts/after-pack.cjs puts in the bundle, so that the sentence above is read in the language of the
+    # Mac. macOS still counts the *.lproj folders of Electron: this list adds to them, it does not narrow the languages of the application.
+    CFBundleLocalizations: [fr, en, es]
     # What makes the app selectable as default browser in System Settings.
     CFBundleURLTypes:
       - CFBundleURLName: Web site URL
@@ -184,22 +191,43 @@ mac:
         CFBundleTypeRole: Viewer
         LSHandlerRank: Alternate
         LSItemContentTypes: [public.png, public.jpeg, com.compuserve.gif, org.webmproject.webp, public.svg-image]
+      # The Tweak files (`.lucium-boost`, shared/boost-share.ts): a double-click or « Ouvrir avec » hands the path to the 'open-file' event, which opens the import
+      # sheet of the settings (main/shell/community-open.ts). Nothing is switched on by it. Declared by extension, with the type Lucium exports below: no other
+      # application is known to own this extension. Owner rank, as for a type only Lucium reads.
+      - CFBundleTypeName: Lucium Tweak
+        CFBundleTypeRole: Viewer
+        LSHandlerRank: Owner
+        LSItemContentTypes: [app.lucium.boost]
+        CFBundleTypeExtensions: [lucium-boost]
+    UTExportedTypeDeclarations:
+      - UTTypeIdentifier: app.lucium.boost
+        UTTypeDescription: Lucium Tweak
+        UTTypeConformsTo: [public.data]
+        UTTypeTagSpecification:
+          public.filename-extension: [lucium-boost]
     # The update installer (Squirrel.Mac, src/main/shell/app-update.ts) refuses a bundle whose CFBundleShortVersionString is lower than the running
     # one: a feed someone else controls could otherwise install an older build signed by the same team (fuses open, flaws fixed since). Read from
     # the Info.plist of the running application, which the signature seals.
     ElectronSquirrelPreventDowngrades: true
 
-# ---- Windows and Linux: PREPARED, NEVER RUN (docs/plateformes.md). Built by .github/workflows/build.yml; nothing is signed, nothing is published. ----
+# ---- Windows and Linux: built by CI as unsigned test builds (docs/plateformes.md, docs/community/release-process.md). Nothing is signed here; the maintainer publishes. ----
 
 win:
   # build/icon.ico: the layers 16, 24, 32, 48, 64, 128 and 256 of the same icon as build/icon.icns (taken from its pieces with iconutil, joined with ImageMagick: docs/plateformes.md).
   icon: build/icon.ico
+  # koffi's binary is one package per processor, as under `mac`: an arm64 build cross-made on an x64 machine needs both installed, and each installer
+  # takes its own and leaves the other out (scripts/after-pack.cjs stops a build where this did not hold).
+  files:
+    - '!**/node_modules/@koromix/koffi-win32-!(${arch}){,/**/*}'
   target:
     - target: nsis
-      arch: [x64]
+      arch: [x64, arm64]
   artifactName: Lucium-Setup-${version}-${arch}.${ext}
   # Unsigned: no certificate is configured, so SmartScreen will warn. Signing needs a certificate the project does not have.
 nsis:
+  # One installer per processor and no third one: by default electron-builder adds to them an installer that carries both (NsisTarget.finishBuild),
+  # twice the size, named without the processor.
+  buildUniversalInstaller: false
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
@@ -230,6 +258,8 @@ linux:
       arch: [x64]
     - target: deb
       arch: [x64]
+    - target: rpm
+      arch: [x64]
   category: Network;WebBrowser
   packageCategory: web
   # The first line of the Debian description (the .deb shows it in the software centre); without it the field is empty.
@@ -251,6 +281,8 @@ linux:
     - image/gif
     - image/webp
     - image/svg+xml
+    # The Tweak files (`.lucium-boost`): the type is defined by build/linux/lucium-boost.xml, which the .deb and the .rpm install (the AppImage cannot).
+    - application/x-lucium-boost
   artifactName: Lucium-${version}-linux-${arch}.${ext}
 
 # What apt installs with the .deb. This list REPLACES the one of electron-builder (nine names, which left a bare Ubuntu without libasound.so.2: apt
@@ -295,3 +327,57 @@ deb:
     # loaded at run time (dlopen), so absent from DT_NEEDED and unseen by ldd: without it, installed without the recommended packages, Lucium crashes
     # at start on Ubuntu 22.04 and Debian 12
     - libgl1
+  # The definition of the Tweak file type, where the system reads them (fpm takes "source=destination"); the post-install of the package refreshes the database.
+  fpm:
+    - build/linux/lucium-boost.xml=/usr/share/mime/packages/lucium-boost.xml
+
+# What dnf installs with the .rpm (Fedora): the same libraries as `deb.depends`, under Fedora's names. This list REPLACES the one of electron-builder, which
+# the test src/main/platform/build-files.test.ts holds it to. The "Fedora (x64)" job of .github/workflows/linux.yml installs the package on a bare Fedora.
+rpm:
+  depends:
+    # electron-builder's own list
+    - gtk3
+    - libnotify
+    - nss
+    - libXScrnSaver
+    - (libXtst or libXtst6)
+    - xdg-utils
+    - at-spi2-core
+    - (libuuid or libuuid1)
+    - libsecret
+    # what the binaries link against
+    - alsa-lib
+    - at-spi2-atk
+    - atk
+    - cairo
+    - cups-libs
+    - dbus-libs
+    - expat
+    - glib2
+    - libdrm
+    - libstdc++
+    - libX11
+    - libxcb
+    - libXcomposite
+    - libXdamage
+    - libXext
+    - libXfixes
+    - libxkbcommon
+    - libXrandr
+    - mesa-libgbm
+    - nspr
+    - pango
+    - systemd-libs
+    # libGL.so.1, loaded at run time (dlopen): unseen by ldd, as under `deb`
+    - libglvnd-glx
+  # On an upgrade, rpm runs the old package's removal script after the new one is installed: see the script.
+  afterRemove: build/linux/rpm-after-remove.tpl
+  # What tells a running copy it came from the .rpm, and not from the .deb (src/main/platform/linux-install.ts): both live in /opt/Lucium, and
+  # electron-builder writes no such mark without a `publish` block. fpm takes "source=destination" beside the folder of the application.
+  fpm:
+    # No /usr/lib/.build-id links: they are named after the binaries of Electron, so dnf would refuse this package beside another application built on the same
+    # engine ("file conflicts"), each owning the same link.
+    - --rpm-rpmbuild-define
+    - _build_id_links none
+    - build/linux/package-format-rpm=/opt/Lucium/resources/package-format
+    - build/linux/lucium-boost.xml=/usr/share/mime/packages/lucium-boost.xml

@@ -11,7 +11,7 @@ export const IMPORT_ROWS: Readonly<Record<'html' | 'other', Localized<string>>> 
 }
 
 /** The group of the command bar that lists its commands (`cmd.groupe-commandes`): a scene of features.ts chooses its first line, not the web search. */
-export const COMMAND_GROUP: Localized<string> = { fr: 'Commandes', en: 'Commands' }
+export const COMMAND_GROUP: Localized<string> = { fr: 'Actions', en: 'Actions' }
 
 /**
  * Whether a text on screen is the text of the catalogue looked for. The French catalogue is written with ordinary spaces, and the interface puts
@@ -20,22 +20,22 @@ export const COMMAND_GROUP: Localized<string> = { fr: 'Commandes', en: 'Commands
  */
 export const sameText = (shown: string, wanted: string): boolean => shown.replace(/[\u00a0\u202f]/g, ' ') === wanted.replace(/[\u00a0\u202f]/g, ' ')
 
+/** The sheet of the news is found by the name its Sheet gives (`data-sheet`, ui/surfaces.tsx), not by the class every sheet shares. */
+export const NEWS_SHEET_ROOT = '[data-sheet="whats-new"]'
+
 /**
- * The sheet of the news (src/renderer/WhatsNewSheet.tsx): the tabs of the headings, the list of points of the one shown, the title of a point,
- * and the part that scrolls.
+ * The sheet of the news (src/renderer/WhatsNewSheet.tsx, on the sheet of src/renderer/ui/surfaces.tsx): the segments of the headings, the list of points of the
+ * one shown, the title of a point, and the part that scrolls (the body of the sheet).
  */
 export const NEWS_SHEET = {
-  tabs: '.card.news [role="tab"]',
-  list: '.card.news .news-points',
+  tabs: `${NEWS_SHEET_ROOT} [role="radio"]`,
+  list: `${NEWS_SHEET_ROOT} .news-points`,
   title: 'b',
-  scroller: '.card.news .news-body'
+  scroller: `${NEWS_SHEET_ROOT} .lu-sheet-body`
 } as const
 
 /** The item of the menu Affichage that opens the reader mode (`menu.mode-lecture`), in both languages: the menu is in the language of the run. */
 export const READER_MENU: readonly string[] = ['Mode lecture', 'Reader Mode']
-
-/** The title of the section of the extensions in the panel of the site (`settings.extensions`, which `sectionTitle` of src/shared/site-sections.ts reads). */
-export const EXTENSIONS_SECTION: Localized<string> = { fr: 'Extensions', en: 'Extensions' }
 
 /** The address the Extensions page has in its tab (INTERNAL_ORIGIN of src/shared/internal-page.ts, and a slash). */
 export const EXTENSIONS_PAGE = 'lucium-ui://extensions/'

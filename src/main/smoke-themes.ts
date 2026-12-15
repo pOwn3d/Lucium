@@ -6,13 +6,13 @@
 
 import { app, clipboard, Menu, screen, type WebContents } from 'electron'
 import { join } from 'node:path'
-import { cleanTheme, hexToRgb, type SpaceTheme } from '@shared/theme'
+import { cleanTheme, hexToRgb, resolveAppearance, spaceGround, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode } from '@shared/theme-code'
 import { READY_THEMES } from '@shared/theme-presets'
 import type { SmokeContext } from './smoke'
 import { menuItems, showMenu } from './shell/context-menus'
 import { loadState } from './store'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, noteCheck, sleep, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -137,7 +137,7 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   const labels = menuOf(a)
     .filter((item) => item.type !== 'header' && item.type !== 'separator')
     .map((item) => item.label ?? '')
-  check('the space menu starts with "Personnaliser l’espace…", the name and the profile, and gains the theme entries in a block after them', labels.slice(0, 3).join('|') === 'Personnaliser l’espace…|Renommer l’espace…|Définir le profil' && labels.indexOf('Copier le thème') === 3 && labels[4] === 'Coller le thème' && labels[5] === 'Appliquer ce thème à tous les espaces', labels.join(' | '))
+  check('the space menu starts with "Personnaliser l’espace…" and the profile, and gains the theme entries in a block after them', labels.slice(0, 2).join('|') === 'Personnaliser l’espace…|Définir le profil' && labels.indexOf('Copier le thème') === 2 && labels[3] === 'Coller le thème' && labels[4] === 'Appliquer ce thème à tous les espaces', labels.join(' | '))
   check('and keeps its last ones (Gérer les espaces…, then the block that erases: Vider les onglets du jour, Supprimer l’espace…)', labels.at(-1) === 'Supprimer l’espace…' && labels.at(-3) === 'Gérer les espaces…', labels.join(' | '))
   check('"Coller le thème" is greyed when no clipboard text was given', entry(a, 'Coller le thème')?.enabled === false)
   check('"Appliquer ce thème à tous les espaces" is on with several spaces', entry(a, 'Appliquer ce thème à tous les espaces')?.enabled === true)
@@ -202,7 +202,9 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   press(a, 'Appliquer ce thème à tous les espaces')
   check('"Appliquer ce thème à tous les espaces" gives A’s theme to every space', await waitFor(() => state().spaces.every((s) => sameTheme(s.theme, aTheme))), state().spaces.map((s) => code(s.theme)).join(' '))
   check(`…and the toast says "Thème appliqué aux ${total} espaces" with an Annuler button`, toast()?.message === `Thème appliqué aux ${total} espaces` && toast()?.action === 'Annuler', JSON.stringify(toast()))
-  check('…the sidebar shows it (the gradient of the window is the one of A’s theme)', await waitFor(async () => (await evaluate<string>(chrome, `document.querySelector('[style*="--bg-gradient"]')?.style.getPropertyValue('--bg-gradient') ?? ''`)).startsWith('linear-gradient(90deg,')))
+  // The window paints the flat colour of the space (§ 18.3): the first colour of A’s theme, whatever its angle and its second colour.
+  const flatOfA = spaceGround(aTheme, resolveAppearance(aTheme, false))
+  check('…the sidebar shows it (the flat colour of the window is the one of A’s theme)', await waitFor(async () => (await evaluate<string>(chrome, `document.querySelector('[style*="--espace"]')?.style.getPropertyValue('--espace') ?? ''`)).toLowerCase() === flatOfA), flatOfA)
   check('the toast’s Annuler button is on screen', (await rect(chrome, '.toast-action')) !== null)
   check('a real click on Annuler puts back every space’s previous theme', (await click(chrome, '.toast-action')) && (await waitFor(() => before.every((p) => sameTheme(themeOf(p.id), p.theme)))), state().spaces.map((s) => code(s.theme)).join(' '))
 
@@ -227,7 +229,8 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   check('there is one primary button, "Terminé"', (await count(ui, '.theme-pop .tk-btn.primary')) === 1 && (await textOf(ui, '.theme-pop .tk-btn.primary')) === 'Terminé')
 
   // ---- the drawing takes the theme under the pointer, and gives it back; a click applies the theme ----
-  const thumbBackground = () => evaluate<string>(ui, `getComputedStyle(document.querySelector('.tp-thumb')).backgroundImage`)
+  // The drawing paints the flat colour of the theme (§ 18.3): its colour, and an image for a stylesheet that would still lay a gradient.
+  const thumbBackground = () => evaluate<string>(ui, `(() => { const s = getComputedStyle(document.querySelector('.tp-thumb')); return s.backgroundColor + ' ' + s.backgroundImage })()`)
   const themeButton = (name: string) => `[...document.querySelectorAll('.tp-theme')].find((el) => el.textContent.startsWith(${JSON.stringify(name)}))`
   const atRest = await thumbBackground()
   await evaluate(ui, `${themeButton('Dracula')}.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`)
@@ -239,14 +242,16 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   // ---- a ready theme, applied live ----
   check('a click on Dracula gives B the Dracula theme', (await evaluate<boolean>(ui, `(() => { const el = ${themeButton('Dracula')}; el?.click(); return !!el })()`)) && (await waitFor(() => sameTheme(themeOf(b), DRACULA.theme))), JSON.stringify(themeOf(b)))
   await sleep(400)
-  const gradient = await evaluate<string>(chrome, `document.querySelector('[style*="--bg-gradient"]')?.style.getPropertyValue('--bg-gradient') ?? ''`)
-  check('the sidebar behind the editor takes the palette’s own background (#282a36)', gradient === 'linear-gradient(155deg, #282a36, #282a36)', gradient)
+  // The flat colour of Dracula (§ 18.3): its base colour at 16 % over the dark ground, #272735, within three of each channel of the palette’s own #282a36.
+  const flatOfDracula = spaceGround(DRACULA.theme, resolveAppearance(DRACULA.theme, false))
+  const flat = await evaluate<string>(chrome, `document.querySelector('[style*="--espace"]')?.style.getPropertyValue('--espace') ?? ''`)
+  check('the sidebar behind the editor takes the flat colour of Dracula', flat.toLowerCase() === flatOfDracula, `${flat} ≠ ${flatOfDracula}`)
   // The pixels, not only the style: the colour of the sidebar between its left edge and its rows.
   const sidebar = await rect(chrome, '.sidebar')
   if (sidebar) {
     const image = await chrome.capturePage({ x: Math.round(sidebar.x + 3), y: Math.round(sidebar.y + sidebar.h / 2), width: 1, height: 1 })
     const [blue, green, red] = [...image.toBitmap()]
-    const want = hexToRgb(DRACULA.background)
+    const want = hexToRgb(flatOfDracula)
     check('and the pixel of the sidebar there is that colour (±4)', Math.abs((red ?? 0) - want.r) <= 4 && Math.abs((green ?? 0) - want.g) <= 4 && Math.abs((blue ?? 0) - want.b) <= 4, `rgb(${red},${green},${blue})`)
   } else check('the sidebar was found to read a pixel from', false)
   check('the theme is marked as the current one in the list', (await evaluate<string>(ui, `document.querySelector('.tp-theme[aria-pressed="true"] span')?.textContent ?? ''`)) === 'Dracula')
@@ -255,11 +260,9 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   await evaluate<boolean>(ui, `(() => { const el = ${themeButton('Dracula')}; el?.click(); return !!el })()`)
   await waitFor(() => sameTheme(themeOf(b), DRACULA.theme))
 
-  // ---- the named colours, the hue, the strength and the texture ----
+  // ---- the named colours, the hue and the texture ----
   check('the ten named colours are there, and a click on one gives the space that colour first', (await count(ui, '.tp-swatch')) === 10 && (await click(ui, '.tp-swatch', 3)) && (await waitFor(() => themeOf(b).baseColors[0] === '#e05d5d')), JSON.stringify(themeOf(b).baseColors))
-  await evaluate(ui, `(() => { const r = document.querySelector('.tp-sliders label:nth-child(2) input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(r, '40'); r.dispatchEvent(new Event('input', { bubbles: true })) })()`)
-  check('the strength slider sets the intensity', await waitFor(() => Math.abs(themeOf(b).intensity - 0.4) < 0.01), String(themeOf(b).intensity))
-  await evaluate(ui, `(() => { const r = document.querySelector('.tp-sliders select'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(r, 'fine'); r.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+  await evaluate(ui, chooseInDropDown('.tp-sliders [role="combobox"]', 'fine'))
   check('the texture select sets the texture, with an amount to see it', await waitFor(() => themeOf(b).overlay === 'fine' && themeOf(b).noise > 0), JSON.stringify([themeOf(b).overlay, themeOf(b).noise]))
   // « Réinitialiser » goes back to the theme the panel opened with (ThemeEditor.tsx, as Escape does), not to the last ready theme applied from the list: B is its
   // own again, and Dracula is picked once more for the checks of the state on disk and of the code fields that follow.

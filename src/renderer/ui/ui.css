@@ -1,0 +1,247 @@
+/* The components of the new interface (design handoff § 4). Colours, type, shape and motion are tokens (../tokens.css and ui-tokens.css); no colour is written here.
+   Sizes are those of the handoff. The menu of a page drawn by Lucium (../drawn-menu.tsx) is the first screen to use them. */
+
+@import './ui-tokens.css';
+
+.lu { box-sizing: border-box; font-family: var(--police); font-size: var(--t-texte); line-height: 1.45; color: var(--texte); }
+.lu *, .lu *::before, .lu *::after { box-sizing: border-box; }
+.lu h2, .lu h3, .lu p { margin: 0; }
+:where(.lu) button, button:where(.lu), :where(.lu) input { font: inherit; }
+/* The keyboard focus: 2 px, outside a button, inside a row. It is never the mark of a chosen state. */
+.lu:focus-visible, .lu :focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
+.lu-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lu-icon { display: inline-flex; flex: none; }
+/* The icons of 16 px follow `--icone`: 20 px once « Taille de l'interface » is above 125 % (ui-tokens.css). The 20 and 24 px ones, and the small ones set below, keep their size. */
+:where(.lu-icon[data-size='16']) svg { width: var(--icone); height: var(--icone); }
+/* The family drawn at the size of a small control (SizedIcon.tsx): the size is the control's, the stroke stays 1.5. A sheet of a control that sets its own size still wins. */
+:where(.lu-sized) { --glyph-size: 16px; display: inline-flex; flex: none; }
+:where(.lu-sized) svg { width: var(--glyph-size); height: var(--glyph-size); }
+
+/* 4.1 Buttons */
+.lu-btn, .lu-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); flex: none; border: 0; border-radius: var(--r-moyen); background: transparent; color: var(--texte); cursor: pointer; white-space: nowrap; transition: background-color var(--duree-courte) var(--courbe); }
+.lu-btn { height: 28px; padding: 0 var(--e-3); font-weight: 500; }
+.lu-btn.large { height: 32px; padding: 0 14px; }
+.lu-btn.primary { background: var(--accent); color: var(--sur-accent); font-weight: var(--g-fort); }
+.lu-btn.danger { background: var(--danger); color: var(--sur-danger); font-weight: var(--g-fort); }
+.lu-btn.secondary { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); }
+.lu-btn.text, .lu-btn.text-danger { height: 24px; padding: 0 6px; color: var(--texte-2); font-weight: var(--g-normal); }
+.lu-btn.text-danger { color: var(--danger); }
+/* Hover and press are washes laid over the ground of each variant. */
+.lu-btn:hover, .lu-icon-btn:hover { background-image: linear-gradient(var(--survol), var(--survol)); }
+.lu-btn:active, .lu-icon-btn:active { background-image: linear-gradient(var(--presse), var(--presse)); }
+.lu-icon-btn { width: var(--cible); height: var(--cible); padding: 0; border-radius: var(--r-petit); color: var(--texte-2); }
+.lu-icon-btn:not([aria-disabled='true']):hover { color: var(--texte); }
+.lu-btn[aria-disabled='true'], .lu-icon-btn[aria-disabled='true'], .lu-switch[aria-disabled='true'], .lu-menu-row[aria-disabled='true'], .lu-check:has(:disabled) { opacity: 0.45; cursor: default; background-image: none; }
+.lu-spinner { width: 14px; height: 14px; border: var(--trait) solid currentColor; border-right-color: transparent; border-radius: 50%; animation: lu-spin 0.8s linear infinite; }
+@keyframes lu-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lu-spinner { animation: none; } }
+:root[data-motion='reduce'] .lu-spinner { animation: none; }
+
+/* 4.2 Fields */
+.lu-field { display: flex; flex-direction: column; gap: var(--e-1); }
+.lu-field label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
+.lu-field input { height: 30px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
+.lu-field input:focus-visible { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
+.lu-field input[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }
+/* Wrong and focused: the red border stays, the ring of the focus stands off it. */
+.lu-field input[aria-invalid='true']:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lu-field-error { font-size: var(--t-aide); color: var(--danger); }
+.lu-search { display: inline-flex; align-items: center; gap: var(--e-1); width: 220px; min-width: 220px; height: 26px; padding: 0 var(--e-2); border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte-2); }
+.lu-search:focus-within { border-color: transparent; outline: 2px solid var(--accent); outline-offset: -1px; }
+.lu-search .lu-icon svg { width: 14px; height: 14px; }
+.lu-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--texte); }
+/* `.lu :focus-visible` (0,2,0) beats the `outline: 0` above (0,1,1) and drew a square ring inside the rounded container; this rule weighs 0,2,1.
+   The focus is shown by `.lu-search:focus-within`, whose outline also stays in forced-colours mode (the system recolours it). */
+.lu-search input:focus-visible { outline: 0; }
+.lu-passphrase { display: flex; flex-direction: column; gap: var(--e-2); }
+.lu-gauge { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--e-1); }
+.lu-gauge span { height: 4px; border-radius: 2px; background: var(--ligne); }
+.lu-gauge span.on { background: var(--succes); }
+.lu-rule { display: flex; align-items: center; gap: var(--e-1); min-height: 18px; font-size: var(--t-aide); color: var(--texte-3); }
+.lu-rule.met { color: var(--succes); }
+
+/* 4.3 Segmented selector: the chosen segment stands out; a contour stays the mark of the keyboard. */
+.lu-segmented { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-moyen); background: var(--surface-2); }
+.lu-segmented button { height: 26px; padding: 0 var(--e-3); border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2); cursor: pointer; white-space: nowrap; }
+.lu-segmented button[aria-checked='true'] { background: var(--surface); box-shadow: var(--ombre-petite); color: var(--texte); font-weight: var(--g-fort); }
+
+/* 4.4 Switch, checkbox, radio */
+.lu-switch { position: relative; flex: none; width: 36px; height: 22px; padding: 0; border: 0; border-radius: 11px; background: var(--ligne-forte); cursor: pointer; }
+.lu-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: var(--ombre-petite); transition: transform var(--duree-courte) var(--courbe); }
+.lu-switch[aria-checked='true'] { background: var(--accent); }
+.lu-switch[aria-checked='true']::after { transform: translateX(14px); background: var(--sur-accent); }
+.lu-check { display: flex; align-items: center; gap: var(--e-2); }
+.lu-check input { appearance: none; flex: none; position: relative; width: 16px; height: 16px; margin: 0; border: 1px solid var(--ligne-forte); border-radius: 4px; background: var(--surface); }
+.lu-check input[type='radio'] { border-radius: 50%; }
+.lu-check input[type='checkbox']:checked { border-color: var(--accent); background: var(--accent); }
+.lu-check input[type='checkbox']:checked::after { content: ''; position: absolute; top: 1px; left: 4px; width: 5px; height: 9px; border: solid var(--sur-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.lu-check input[type='radio']:checked { border: 5px solid var(--accent); }
+
+/* 4.5 Menu: opaque, no blur. The chosen entry is the one that has the focus, which the pointer moves too. */
+.lu-menu { position: relative; width: max-content; min-width: 200px; max-width: 320px; max-height: 100vh; overflow-y: auto; padding: 5px; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
+.lu-menu-row { display: flex; align-items: center; gap: var(--e-2); height: var(--ligne-menu); padding: 0 10px; border-radius: var(--r-petit); cursor: default; white-space: nowrap; }
+.lu .lu-menu-row:focus, .lu .lu-menu-row.active { outline: 0; background: var(--accent); color: var(--sur-accent); }
+.lu-menu-row.danger { color: var(--danger); }
+/* A menu opened by the pointer shows no line chosen until the pointer or a key touches it (`data-quiet`, ui/Menu.tsx; spec § 20.4). The first line has the focus all
+   the same, for the keyboard and for a screen reader: reached from the keyboard it wears the fill (`:focus-visible`), reached by a click it does not. */
+.lu .lu-menu[data-quiet] .lu-menu-row:focus:not(:focus-visible) { background: transparent; color: var(--texte); }
+.lu .lu-menu[data-quiet] .lu-menu-row.danger:focus:not(:focus-visible) { color: var(--danger); }
+.lu .lu-menu-row.danger:focus { background: var(--danger); color: var(--sur-danger); }
+.lu-menu-mark { display: inline-flex; flex: none; width: var(--icone); }
+.lu-menu-img { width: var(--icone); height: var(--icone); object-fit: contain; }
+.lu-menu-tick { display: inline-flex; flex: none; width: var(--icone); }
+.lu-menu-row.off .lu-menu-img { opacity: 0.45; }
+.lu-menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A line of text that names the entries below it (an entry of type `title`): quiet, not chosen, never focused. */
+.lu-menu-title { padding: var(--e-1) 10px var(--e-1); color: var(--texte-3); font-size: var(--t-etiquette); font-weight: var(--g-fort); cursor: default; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lu-menu-shortcut { font-size: var(--t-aide); color: var(--texte-3); }
+.lu-menu-row:focus .lu-menu-shortcut { color: inherit; }
+.lu-menu-sep { height: 1px; margin: var(--e-1) var(--e-2); background: var(--ligne); }
+
+/* 8.3 Drop-down (Select.tsx): a button of 28 px that shows the value, and under it (above it when the room is short) the list drawn as the menu of 4.5. */
+.lu-select { position: relative; display: inline-flex; min-width: 0; max-width: 100%; vertical-align: middle; }
+.lu-select-btn { display: inline-flex; align-items: center; gap: var(--e-2); min-width: 0; max-width: 340px; height: 28px; padding: 0 var(--e-2) 0 var(--e-3); border: 0; border-radius: var(--r-moyen); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte); font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer; transition: background-color var(--duree-courte) var(--courbe); }
+.lu-select-btn:hover { background-image: linear-gradient(var(--survol), var(--survol)); }
+.lu-select-btn:active { background-image: linear-gradient(var(--presse), var(--presse)); }
+.lu-select-btn > .lu-icon:last-child { color: var(--texte-2); }
+.lu-select-btn[aria-disabled='true'] { opacity: 0.45; cursor: default; background-image: none; }
+.lu-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lu-select-list { position: absolute; z-index: 20; top: calc(100% + var(--e-1)); left: 0; width: max-content; min-width: max(220px, 100%); }
+.lu-select-list.above { top: auto; bottom: calc(100% + var(--e-1)); }
+.lu-select-list.end { left: auto; right: 0; }
+.lu-select-list .lu-menu-row { cursor: pointer; }
+/* A button that opens a menu of actions (MenuButton.tsx): the menu of 4.5 under it, or above it in the foot of a sheet. */
+.lu-menu-button { position: relative; display: inline-flex; }
+.lu-menu-button > .lu-menu { position: absolute; z-index: 20; top: calc(100% + var(--e-1)); left: 0; }
+.lu-menu-button.above > .lu-menu { top: auto; bottom: calc(100% + var(--e-1)); }
+/* A submenu is drawn beside its menu, at the place placeSubmenu gives it (ui/Menu.tsx): out of the flow, over the page. After the rules of the menu button,
+   whose menu is placed under its button. */
+.lu-menu.nested, .lu-menu-button .lu-menu.nested, .lu-menu-button.above .lu-menu.nested { position: fixed; z-index: 1; right: auto; bottom: auto; margin: 0; }
+@keyframes lu-appear { from { opacity: 0; transform: translateY(-4px); } }
+
+/* 4.6 Sheet, 4.8 Dialogue */
+/* The scrim sits above everything the page positions (rows of Settings, sticky heads, drop-down lists at 20, the toast at 30): without a z-index of its own, a
+   positioned element drawn after the sheet in the document paints over it and the page shows through. */
+/* --page-l and --page-r are what the page card leaves of the window at each side: 0 by default, set inline on the root by the overlay layer. A sheet is centred on the page area, not on the window. */
+:root { --page-l: 0px; --page-r: 0px; }
+.lu-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); background: var(--voile); }
+/* In the overlay layer the host's backdrop already dims the window and closes the panel on a click beside it: the sheet sits straight in it, its own scrim gives way. */
+.backdrop > .lu-scrim { display: contents; }
+/* In the overlay layer, the backdrop (styles.css) already dims and centres: a sheet that brings its own scrim takes that role: the backdrop wears the veil of the sheets (--voile), so the page is dimmed once and by the same veil for every sheet (SPEC § 19.6).
+   The backdrop of the old panels is aligned to the top (`flex-start`, with a margin of 12vh); a sheet or a dialog is centred, as its own scrim centred it. */
+.backdrop:has(> .lu-scrim) { align-items: center; background: var(--voile); padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); }
+.lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); max-height: 80vh; border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
+/* 300 for « Traduire la page », 420 for the phrase of the lock, 440 for the first launch (§ 11 to § 13). */
+.lu-sheet[data-width='300'] { width: 300px; }
+.lu-sheet[data-width='400'] { width: 400px; }
+.lu-sheet[data-width='420'] { width: 420px; }
+.lu-sheet[data-width='440'] { width: 440px; }
+.lu-sheet[data-width='460'] { width: 460px; }
+.lu-sheet[data-width='560'] { width: 560px; }
+.lu-sheet[data-width='720'] { width: 720px; }
+@keyframes lu-sheet-in { from { opacity: 0; transform: scale(0.98); } }
+/* The header, the foot and the foot of a dialogue or a popover may wrap: at a large size of the interface (150 %) the window is few CSS pixels wide, and a long
+   title or three buttons must go to a second line rather than be cut (handoff § 16). The minimum heights keep the usual look. */
+.lu-sheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); min-height: 52px; padding: var(--e-2) var(--e-4); color: var(--texte-2); }
+/* The glyphs the interface draws as bare <svg> (the header glyph of a sheet or a bubble, the icons of an editor body) are lines, not fills: the rule that
+   .tk-panel gave them no longer reaches the shared surfaces. The QR code is a filled picture and keeps its own fill. */
+:is(.lu-sheet, .lu-popover) .tk-glyph svg, :is(.lu-sheet, .lu-popover).sh svg:not(:where(.qr-code)) { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+/* What a sheet header says is being edited stays on one line: a long domain is cut with an ellipsis. */
+.lu-sheet-head .lu-counter { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lu-sheet-head h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); color: var(--texte); }
+.lu-sheet-tools { display: flex; align-items: center; gap: var(--e-2); margin-left: auto; }
+.lu-sheet-filters { margin: 10px var(--e-4); }
+.lu-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--e-1) 0; }
+.lu-sheet-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); min-height: 52px; padding: var(--e-2) var(--e-4); border-top: 1px solid var(--ligne); }
+.lu-foot-start { margin-right: auto; }
+/* The body of a sheet that holds fields and sentences, not rows: the rows go edge to edge, this keeps the margin of § 4.6 around what is typed or read. */
+.lu-sheet-form { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-1) var(--e-4) var(--e-2); }
+.lu-sheet-form p { margin: 0; font-size: var(--t-texte); line-height: 1.45; color: var(--texte-2); }
+.lu-sheet-form .lu-help { font-size: var(--t-aide); color: var(--texte-3); }
+.lu-dialog { display: flex; flex-direction: column; gap: var(--e-3); width: 400px; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); padding: var(--e-5); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
+.lu-dialog h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
+.lu-dialog-text { color: var(--texte-2); }
+/* "{site} asks:" sits close to the text it introduces: the gap of the dialog is taken back. */
+.lu-dialog-from { margin: 0 0 calc(-1 * var(--e-2)); font-size: var(--t-aide); color: var(--texte-3); overflow-wrap: anywhere; }
+.lu-dialog-items { margin: 0; padding: 0; list-style: none; max-height: 100px; overflow-y: auto; color: var(--texte); }
+.lu-dialog-items li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lu-dialog-items li::before { content: "•"; margin-right: var(--e-2); color: var(--texte-2); }
+.lu-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); }
+
+/* 4.7 Popover: under its trigger, no arrow, follows the theme. */
+.ab:has(> .lu-popover) > .ab-arrow { display: none; }
+/* 6 px from the trigger: the shared bubble keeps 8, the room of its arrow. */
+.ab-bottom:has(> .lu-popover) { margin-top: -2px; }
+.ab-top:has(> .lu-popover) { margin-top: 2px; }
+.ab-right:has(> .lu-popover) { margin-left: -2px; }
+.ab-left:has(> .lu-popover) { margin-left: 2px; }
+.lu-popover { display: flex; flex-direction: column; width: 320px; max-width: calc(100vw - var(--e-4)); max-height: 60vh; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
+/* A request of a site: 340 px. Its layer is no taller than the request (shared/permissions.ts), so 60 % of the window would cut it: it is as tall as the layer. */
+.lu-popover.wide { width: 340px; max-height: calc(100vh - var(--e-4)); }
+.lu-popover.narrow { width: 240px; }
+.lu-popover-head { display: flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); }
+.lu-popover-head h2 { flex: 1; min-width: 0; font-size: var(--t-texte); font-weight: var(--g-fort); overflow-wrap: anywhere; }
+/* The icon of a request (§ 10): 18 px, the stroke of the family kept. */
+.lu-popover-head > .lu-icon { color: var(--texte-2); }
+.lu-popover-head > .lu-icon svg { width: 18px; height: 18px; }
+.lu-popover-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--e-3); padding: 0 var(--e-3) var(--e-3); }
+.lu-popover-help { margin: 0; color: var(--texte-2); line-height: 1.45; overflow-wrap: anywhere; }
+.lu-popover-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); padding: var(--e-3); border-top: 1px solid var(--ligne); }
+
+/* 4.11 Banner */
+.lu-gravity { display: inline-flex; flex: none; }
+.lu-gravity.info { color: var(--info); }
+.lu-gravity.attention { color: var(--attention); }
+.lu-gravity.danger { color: var(--danger); }
+.lu-gravity.succes { color: var(--succes); }
+.lu-banner { display: flex; align-items: flex-start; gap: var(--e-2); padding: 10px var(--e-3); border-radius: 10px; }
+.lu-banner.info { background: var(--info-doux); }
+.lu-banner.attention { background: var(--attention-doux); }
+.lu-banner.danger { background: var(--danger-doux); }
+.lu-banner.succes { background: var(--succes-doux); }
+
+/* 4.12 List row */
+.lu-row { display: flex; align-items: center; gap: var(--e-2); min-height: var(--ligne-liste); padding: 0 var(--e-4); }
+.lu-row:hover, .lu-row.selected { background: var(--survol); }
+.lu-row-main { display: flex; flex: 1; align-items: center; gap: var(--e-2); min-width: 0; align-self: stretch; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.lu .lu-row-main:focus-visible { outline-offset: -2px; }
+.lu-row-icon { display: inline-flex; flex: none; width: 18px; height: 18px; overflow: hidden; border-radius: 5px; }
+.lu-row-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.lu-row-title, .lu-row-sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lu-row-sub, .lu-row-meta { font-size: var(--t-aide); color: var(--texte-3); }
+/* The wash of a hovered or chosen row takes contrast from the faintest ink. */
+.lu-row:hover .lu-row-sub, .lu-row:hover .lu-row-meta, .lu-row.selected .lu-row-sub, .lu-row.selected .lu-row-meta { color: var(--texte-2); }
+
+/* 4.13 Empty state */
+.lu-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-2); height: 100%; padding: var(--e-6); text-align: center; }
+.lu-empty-tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-grand); background: var(--surface-2); color: var(--texte-2); }
+.lu-empty h3 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
+.lu-empty p { max-width: 300px; color: var(--texte-2); }
+
+/* 4.9 Messages: bottom left of the page area (never over the sidebar), 12 px from the edge, one line each, the newest at the bottom. */
+.lu-messages { position: fixed; z-index: 40; left: calc(var(--page-l, 0px) + 12px); bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - 24px); pointer-events: none; }
+.lu-message { --lu-progress: 0; position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--e-2); height: 40px; max-width: 100%; padding: 0 var(--e-2) 0 var(--e-3); border-radius: 10px; background: var(--inverse); color: var(--texte-inverse); box-shadow: var(--ombre); pointer-events: auto; animation: lu-appear var(--duree) var(--courbe); }
+.lu-message-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lu-message-action, .lu-message-close { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 26px; border: 0; border-radius: var(--r-petit); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
+.lu-message-action { padding: 0 var(--e-2); font-weight: var(--g-fort); }
+.lu-message-close { width: 26px; }
+.lu-message-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor; opacity: .55; transform-origin: left; transform: scaleX(var(--lu-progress, 0)); transition: transform var(--duree) var(--courbe); }
+.lu-message-action:hover, .lu-message-close:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.lu-message :focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
+
+/* 4.14 Labels and counters */
+.lu-tag { padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--texte-2); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
+.lu-tag.accent { background: var(--accent-doux); color: var(--accent); }
+.lu-tag.info { background: var(--info-doux); color: var(--info); }
+.lu-tag.attention { background: var(--attention-doux); color: var(--attention); }
+.lu-tag.danger { background: var(--danger-doux); color: var(--danger); }
+.lu-tag.succes { background: var(--succes-doux); color: var(--succes); }
+.lu-counter { font-size: var(--t-aide); color: var(--texte-3); }
+
+/* "Reduce motion" (the system's, or data-motion="reduce"): what appears (menu, popover, message, sheet, dialog) fades in without moving. Last in the sheet, because the
+   `animation` shorthand of each surface above would reset a name set before it. */
+@keyframes lu-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message { animation-name: lu-fade; }
+}
+:root[data-motion='reduce'] :is(.lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message) { animation-name: lu-fade; }

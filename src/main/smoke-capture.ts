@@ -25,7 +25,7 @@ import type { SmokeContext } from './smoke'
 import { captureActivePage, captureActivePagePortrait } from './shell/capture'
 import { getAutomation } from './shell/automation'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, waiterOf, skippedBecause, FACTS } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -227,7 +227,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     const tools = await evaluate<string[]>(ui, `[...document.querySelectorAll('[aria-label="Outil"] button')].map((b) => b.textContent.trim())`)
     check('sheet: five tools, in French', JSON.stringify(tools) === JSON.stringify(Object.values(ANNOTATE_TOOL_LABELS)), JSON.stringify(tools))
     const actions = await evaluate<string[]>(ui, `[...document.querySelectorAll('.annotate-actions button')].map((b) => b.textContent.trim())`)
-    check('sheet: Abandonner, Copier, Partager…, Ouvrir avec Aperçu and Enregistrer', JSON.stringify(actions) === JSON.stringify(['Abandonner', 'Copier', 'Partager…', 'Ouvrir avec Aperçu', 'Enregistrer']), JSON.stringify(actions))
+    check('sheet: Abandonner, Copier, Partager…, Ouvrir avec Aperçu and Enregistrer', JSON.stringify(actions) === JSON.stringify(['Abandonner', 'Copier', ...(FACTS.shareSheet ? ['Partager…'] : []), 'Ouvrir avec Aperçu', 'Enregistrer']), JSON.stringify(actions))
     const W = box!.width
     const H = box!.height
     const corner = await sheetPixels(Math.floor(W * 0.8), Math.floor(H * 0.8), 6, 6)
@@ -363,11 +363,18 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     check('save: one file ending in -annote.png, the size of the capture', annotated.length === 1 && pngSize(readFileSync(join(folder(), annotated[0]!))).width === W && pngSize(readFileSync(join(folder(), annotated[0]!))).height === H, JSON.stringify(files()))
     check('save: the clipboard was not touched', (await clipboard.readText()) === sentinel)
 
-    // Partager…: saved first, then the menu opens on the file.
-    shareCalls = 0
-    check('share: a new capture opens the sheet again', (await shoot(() => captureActivePage(browser, false))) === null && (await waitSheet()))
-    check('share: Partager… closes the sheet and opens the share menu', (await press('.annotate-actions button', 'Partager…')) && (await waitFor(() => browser.currentPanel() === null && shareCalls === 1, 8000)), String(shareCalls))
-    check('share: the picture was saved for it', files().filter(isAnnotated).length === 2, JSON.stringify(files()))
+    if (FACTS.shareSheet) {
+      // Partager…: saved first, then the menu opens on the file.
+      shareCalls = 0
+      check('share: a new capture opens the sheet again', (await shoot(() => captureActivePage(browser, false))) === null && (await waitSheet()))
+      check('share: Partager… closes the sheet and opens the share menu', (await press('.annotate-actions button', 'Partager…')) && (await waitFor(() => browser.currentPanel() === null && shareCalls === 1, 8000)), String(shareCalls))
+      check('share: the picture was saved for it', files().filter(isAnnotated).length === 2, JSON.stringify(files()))
+    } else {
+      const skip = skippedBecause('this system has no share sheet: the sheet has no « Partager… »')
+      check('share: a new capture opens the sheet again', true, skip)
+      check('share: Partager… closes the sheet and opens the share menu', true, skip)
+      check('share: the picture was saved for it', true, skip)
+    }
 
     // Abandonner without work: nothing saved, nothing held.
     const filesBefore = files().length

@@ -1,5 +1,5 @@
-// Every menu of choice (the drop-down lists of the Settings window, one row each) is changed to another entry with the keyboard-independent
-// selection of a user, and the new entry must reach the state file (persistence); then it goes back to the entry it had. One test per
+// Every menu of choice (the drop-downs of the Settings window, one row each) is changed to another entry with the keyboard-independent
+// selection of a user (a click on the menu, then a click on the entry), and the new entry must reach the state file (persistence); then it goes back to the entry it had. One test per
 // category. Numeric fields and text fields are not in this loop: their rows are listed in the report, not covered here.
 // No menu leaves the loop in silence: one that is not changed is either declared below with its reason (SKIPPED, GREYED_OUT) or has no setting
 // of its own, and each is written in the report of the test; a menu greyed out that nothing declares fails the test.
@@ -9,7 +9,7 @@ import { launchLucium, type Running } from './launch'
 import { CATALOGUES } from '../../src/shared/i18n'
 import { defaultSettings, SEARCH_ENGINES, type Settings } from '../../src/shared/model'
 import { PRESETS, presetOf } from '../../src/shared/settings-presets'
-import { leaveSubpage, openMoreSettings, openSettings, openSettingsPage, openSubpage, SETTINGS_PAGE_IDS, settingsOnDisk, subpagesOf, waitForStateFile } from './helpers'
+import { chooseEntry, dropDownEntries, leaveSubpage, openMoreSettings, openSettings, openSettingsPage, openSubpage, SETTINGS_PAGE_IDS, settingsOnDisk, subpagesOf, waitForStateFile } from './helpers'
 
 const CATEGORIES = SETTINGS_PAGE_IDS
 
@@ -76,6 +76,9 @@ test.afterEach(async () => {
   await running.close()
 })
 
+/** The menus of the page shown: the buttons of the drop-downs, in the order of the page. */
+const MENUS = 'main.settings-content [role="combobox"]'
+
 /** What the loop did on one view of the window (a page with its fold open, or one of its subpages). */
 interface Pass {
   failures: string[]
@@ -86,13 +89,14 @@ interface Pass {
 
 /** Changes every menu the view shows to another entry, and back, each checked in the state file. */
 async function changeAll(settings: Page, where: string): Promise<Pass> {
-  // Every menu of the view, with the setting it keeps: the key of its row, or else the first key of its group (the menu of the language has no
-  // row of its own), or else the one KEYED_BY_NAME gives its name. A menu with none (a folder, the notifications of the sites: kept per origin or per
-  // folder) is not checked against the settings. In Profils, the menus are the rows that mirror a setting of another category.
-  const found = await settings.locator('main.settings-content select').evaluateAll((selects) =>
-    selects.map((select) => ({
-      key: select.closest('.pref-row')?.getAttribute('data-setting') || select.closest('section')?.getAttribute('data-setting')?.split(' ')[0] || '',
-      name: select.getAttribute('aria-label') ?? ''
+  // Every menu of the view (a drop-down, src/renderer/ui/Select.tsx: a button of role combobox), with the setting it keeps: the key of its row, or else the first
+  // key of its group (the menu of the language has no row of its own), or else the one KEYED_BY_NAME gives its name. A menu with none (a folder, the notifications of
+  // the sites: kept per origin or per folder) is not checked against the settings. In Profils, the menus are the rows that mirror a setting of another category.
+  const found = await settings.locator(MENUS).evaluateAll((menus) =>
+    menus.map((menu) => ({
+      key: menu.closest('.pref-row')?.getAttribute('data-setting') || menu.closest('section')?.getAttribute('data-setting')?.split(' ')[0] || '',
+      // The name is the label of the menu, or the text of the visible label that names it.
+      name: menu.getAttribute('aria-label') ?? document.getElementById(menu.getAttribute('aria-labelledby') ?? '')?.textContent ?? ''
     }))
   )
   const menus = found.map((menu) => menu.key || KEYED_BY_NAME[menu.name] || '')
@@ -106,29 +110,32 @@ async function changeAll(settings: Page, where: string): Promise<Pass> {
       pass.left.push(`${key}: ${SKIPPED[key]}`)
       continue
     }
-    const select = settings.locator('main.settings-content select').nth(index)
-    if (await select.isDisabled()) {
+    const menu = settings.locator(MENUS).nth(index)
+    // A drop-down that is off keeps its button reachable and says so with aria-disabled (which is what isDisabled reads).
+    if (await menu.isDisabled()) {
       // A menu greyed out by mistake would leave the loop untested: only the ones declared may be.
       if (GREYED_OUT[key]) pass.left.push(`${key}: greyed out, ${GREYED_OUT[key]}`)
       else pass.failures.push(`${where} › ${key}: greyed out, and nothing in GREYED_OUT says it should be`)
       continue
     }
     try {
-      const original = await select.inputValue()
+      const original = await menu.getAttribute('data-value')
       // Only an entry the user can choose: a disabled entry is greyed out.
-      const other = await select.locator('option').evaluateAll(
-        (options, current) => options.map((o) => o as unknown as { value: string; disabled: boolean }).find((o) => o.value !== current && !o.disabled)?.value ?? null,
-        original
-      )
+      const entries = await dropDownEntries(menu)
+      const other = entries.find((entry) => entry.value !== original && !entry.disabled)?.value ?? null
       if (other === null) {
         pass.failures.push(`${where} › ${key}: no other entry can be chosen (a menu of one choice is declared in SKIPPED, with its reason)`)
         continue
       }
-      await select.selectOption(other)
+      if (original === null || !entries.some((entry) => entry.value === original)) {
+        pass.failures.push(`${where} › ${key}: the menu shows "${original}", which is none of its entries: it cannot be put back`)
+        continue
+      }
+      await chooseEntry(menu, other)
       await waitForStateFile(running.dataDir)
       await expect.poll(() => isSaved(key, other, settingsOnDisk(running.dataDir)), { message: `${key} saved`, timeout: 5_000 }).toBe(true)
 
-      await select.selectOption(original)
+      await chooseEntry(menu, original)
       await waitForStateFile(running.dataDir)
       await expect.poll(() => isSaved(key, original, settingsOnDisk(running.dataDir)), { message: `${key} saved back`, timeout: 5_000 }).toBe(true)
       pass.changed++

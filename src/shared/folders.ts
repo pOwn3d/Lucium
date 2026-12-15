@@ -38,6 +38,12 @@ export function folderSubtreeIds(folders: Folder[], id: string): string[] {
   return out
 }
 
+/** The links (tabs) inside a folder, the ones in the folders below it included: the number its row writes, open or closed. */
+export function folderLinkCount(folders: Folder[], tabs: ReadonlyArray<{ folderId?: string }>, id: string): number {
+  const inside = new Set(folderSubtreeIds(folders, id))
+  return tabs.filter((tab) => tab.folderId !== undefined && inside.has(tab.folderId)).length
+}
+
 /** Levels from a folder down to the deepest folder inside it, the folder itself counting for 1 (0 when it does not exist). */
 export function folderHeight(folders: Folder[], id: string): number {
   const seen = new Set<string>()

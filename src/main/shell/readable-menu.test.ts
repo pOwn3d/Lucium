@@ -1,6 +1,6 @@
-// The menu of the toolbar's button « Contraste de la page » (context-menus.ts, kind `readable`) and the builder it shares with View › Appearance › Contraste de la page
+// The contrast entries of the split pane menu (context-menu-split.ts) and the builder it shares with View › Appearance › Contraste de la page
 // pour ce site (readable-menu.ts): the three modes with the one the page has ticked, « Comme les autres sites (…) » only for a site that has a mode of its
-// own, the same action and the same notice as the View menu, and no menu at all where the button is not drawn. Same harness as menu-readable.test.ts and
+// own, and the same action and the same notice as the View menu. Same harness as menu-readable.test.ts and
 // context-menus.test.ts: the real menus, `Menu` replaced by a function that hands the template back.
 
 import { describe, expect, it, vi } from 'vitest'
@@ -17,7 +17,7 @@ vi.mock('electron', () => {
   return new Proxy(target, { get: (t, prop: string) => (prop in t ? t[prop] : inert(prop) ? undefined : stub) })
 })
 
-import { menuItems } from './context-menus'
+import { readableSiteItems } from './readable-menu'
 import { buildMenu } from './menu'
 import { setReadableSite } from './page-commands'
 
@@ -48,10 +48,11 @@ function fakeBrowser(options: { private?: boolean; systemDark?: boolean } = {}) 
   return { browser, dispatched, toasts }
 }
 
-/** The menu of the toolbar's button for tab `id` (the first tab by default). */
+/** The contrast entries the split pane menu offers for tab `id` (the first tab by default), as context-menu-split.ts builds them. */
 function toolbarMenu(state: SidebarState, options: { private?: boolean; systemDark?: boolean; id?: string } = {}) {
   const { browser, dispatched, toasts } = fakeBrowser(options)
-  const items = menuItems({ kind: 'readable', id: options.id ?? state.tabs[0]!.id }, browser as never, { get: () => state } as never, {} as never) as Item[]
+  const tab = state.tabs.find((candidate) => candidate.id === (options.id ?? state.tabs[0]!.id))!
+  const items = readableSiteItems('toolbar', { settings: state.settings, url: tab.url, systemDark: options.systemDark === true }, (mode) => setReadableSite(browser as never, { get: () => state } as never, mode, tab)) as Item[]
   return { items, dispatched, toasts }
 }
 
@@ -74,7 +75,7 @@ function viewMenu(state: SidebarState) {
 const labels = (items: Item[]): string[] => items.filter((i) => i.type !== 'separator').map((i) => i.label!)
 const ticked = (items: Item[]): string[] => items.filter((i) => i.checked).map((i) => i.label!)
 
-describe('the menu of the button « Contraste de la page »', () => {
+describe('the contrast entries of the split pane menu', () => {
   it('lists Original, Sombre and Clair as radio entries, with the mode of the page ticked', () => {
     const { items } = toolbarMenu(onPage('https://example.org/'))
     expect(labels(items)).toEqual(['Original', 'Sombre', 'Clair'])
@@ -167,29 +168,7 @@ describe('the menu of the button « Contraste de la page »', () => {
   })
 })
 
-describe('where the menu of the button gives nothing', () => {
-  it('has no entry for a page that takes no mode: not a web page, a PDF', () => {
-    for (const url of ['about:blank', 'file:///tmp/a.html', 'view-source:https://example.org/', 'https://example.org/rapport.pdf']) {
-      expect(toolbarMenu(onPage(url)).items, url).toEqual([])
-    }
-  })
-
-  it('has no entry for a private tab', () => {
-    const priv = onPage('https://example.org/', { type: 'tab/open', url: 'https://secret.example/', private: true })
-    expect(priv.tabs.at(-1)?.private).toBe(true)
-    expect(toolbarMenu(priv, { id: priv.tabs.at(-1)!.id }).items).toEqual([])
-    // The normal tab of the same window still has its menu.
-    expect(toolbarMenu(priv, { id: priv.tabs[0]!.id }).items.length).toBeGreaterThan(0)
-  })
-
-  it('has no entry in a private window', () => {
-    expect(toolbarMenu(onPage('https://example.org/'), { private: true }).items).toEqual([])
-  })
-
-  it('has no entry for a tab that does not exist: nothing is set for an identifier made up', () => {
-    expect(toolbarMenu(onPage('https://example.org/'), { id: 'nope' }).items).toEqual([])
-  })
-
+describe('where nothing is set', () => {
   it('sets nothing for a private tab it is given, even while the tab on screen is a normal one (the choice is never written for a private tab)', () => {
     const state = onPage('https://example.org/', { type: 'tab/open', url: 'https://secret.example/', private: true, background: true })
     const priv = state.tabs.find((tab) => tab.private === true)!

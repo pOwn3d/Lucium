@@ -4,6 +4,7 @@
 // of the sheets cannot be undone from outside, so "Follow the system" is the off state and nothing forces the opposite.
 
 import type { Settings } from './model'
+import { cleanUiScale } from './ui-scale'
 
 export type AccessibilitySettings = Pick<Settings, 'forceHighContrast' | 'forceReduceMotion' | 'forceReduceTransparency'>
 
@@ -18,6 +19,21 @@ export const ACCESSIBILITY_ATTRIBUTES = {
 export interface AttributeHost {
   setAttribute(name: string, value: string): void
   removeAttribute(name: string): void
+}
+
+/** « Taille de l’interface » above this (in %): the icons of 16 px are drawn at 20 px (SPEC § 2, `--icone` in ui-tokens.css). At or under it they keep 16 px. */
+export const LARGE_ICONS_ABOVE = 125
+/** The attribute of the root that says so, and its value. */
+export const LARGE_ICONS_ATTRIBUTE = ['data-icons', 'large'] as const
+
+/**
+ * Puts `data-icons="large"` on the root while the size of the interface is above 125 %, and takes it off otherwise. The interface is zoomed as a whole
+ * (shared/ui-scale.ts), so the icons already grow with it; this is the step the spec adds to the drawing, from 16 to 20 px. Idempotent: a snapshot calls it each time.
+ */
+export function applyIconSize(root: AttributeHost, uiScale: unknown): void {
+  const [name, value] = LARGE_ICONS_ATTRIBUTE
+  if (cleanUiScale(uiScale) > LARGE_ICONS_ABOVE) root.setAttribute(name, value)
+  else root.removeAttribute(name)
 }
 
 /** Puts on the root the attributes of the forced preferences, and takes off those of a preference that is no longer forced. Idempotent: a snapshot calls it each time. */

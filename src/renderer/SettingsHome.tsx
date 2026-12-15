@@ -16,6 +16,7 @@ import { DownloadAskWhereRow } from './DownloadSettings'
 import { catalogueFeatures, featuresOn } from './FeaturesPage'
 import { DefaultBrowserRow, InterfaceAppearanceRow, UiScaleRow } from './GeneralSettings'
 import { LanguageSettings } from './LanguageSettings'
+import { LivePreview } from './LivePreview'
 import { PasswordManagerRow } from './PasswordsSettings'
 import { LaunchRow, LinksPresetRow, ProtectionLevelRow } from './CategoryRows'
 import { SidebarSideRow } from './SpacesSettings'
@@ -41,6 +42,7 @@ export function HomePage({ snapshot, update, goTo }: HomeProps) {
   const profileId = activeProfileId(snapshot.state)
   return (
     <>
+      <LivePreview settings={snapshot.state.settings} />
       <Group title={t('settings.home-section-navigateur')}>
         <DefaultBrowserRow />
         <Row label={t('import-sheet.importer-depuis-un-autre-navigateur')} hint={t('settings.home-importer-aide')}>

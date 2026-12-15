@@ -82,16 +82,22 @@ extension BrowserModel {
         }
     }
 
-    func updateSpace(_ id: String, name: String, emoji: String, hue: Double?, ready: ReadyTheme? = nil) -> Result<Void, SpaceFailure> {
+    /// Changes a space. With another profile, its awake tabs are put to sleep: they wake on the new data store, at the page they were on. All of it
+    /// is done, or nothing (a locked space keeps its profile).
+    func updateSpace(_ id: String, name: String, emoji: String, hue: Double?, ready: ReadyTheme? = nil, profileId: String? = nil) -> Result<Void, SpaceFailure> {
         var next = state
+        var moved: [String] = []
         do throws(BrowserState.SpaceError) {
             try next.updateSpace(id, name: name, emoji: emoji, hue: hue, ready: ready)
-            state = next
-            scheduleSave()
-            return .success(())
+            if let profileId { moved = try next.changeProfile(of: id, to: profileId, locked: lock?.covers(space: id) == true) }
         } catch {
-            return .failure(.invalid(error))
+            return .failure(error == .lockedSpace ? .locked : .invalid(error))
         }
+        let shown = activeTab?.id
+        for tabId in moved { putToSleep(tabId) }
+        state = next
+        if let shown, moved.contains(shown) { arrive() } else { scheduleSave() }
+        return .success(())
     }
 
     /// Deletes a space with its tabs: their web views, pictures and page states go too. Its profile stays, with its cookies.

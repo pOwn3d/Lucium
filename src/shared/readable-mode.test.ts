@@ -16,8 +16,6 @@ import {
   readableFromForcedDark,
   readableInUse,
   readableModeFor,
-  readableToggle,
-  READABLE_NEXT,
   siteReadableOf,
   takesReadableMode,
   withSiteReadable,
@@ -26,6 +24,7 @@ import {
 } from './readable-mode'
 import { categoryResetPlan, isResettable } from './settings-catalog'
 import { createInitialState, normalize, reduce, type Ctx } from './sidebar'
+import { foreignFieldsOf, MIGRATED_SETTINGS } from './state-clean'
 import { createPrivateState, inheritedSettings, privateAction } from './private-window'
 import type { SidebarState } from './model'
 
@@ -367,12 +366,8 @@ describe('the readable mode and the private window', () => {
 
 describe('the button « Contraste de la page » of the toolbar', () => {
   const page = { url: 'https://example.org/article' }
-  const settings = (readableMode: ReadableDefault, siteReadableMode: Record<string, ReadableMode> = {}, readableToolbarButton = true) => ({ readableMode, siteReadableMode, readableToolbarButton })
+  const settings = (readableMode: ReadableDefault, siteReadableMode: Record<string, ReadableMode> = {}) => ({ readableMode, siteReadableMode })
   const modeOf = (config: ReturnType<typeof settings>, tab: Parameters<typeof readableButtonMode>[1] = page, privateWindow = false, systemDark = true) => readableButtonMode(config, tab, privateWindow, systemDark)
-
-  it('is on by default', () => {
-    expect(defaultSettings().readableToolbarButton).toBe(true)
-  })
 
   it('shows the mode the page has: its site’s own choice over the default, the default of a site with none', () => {
     expect(modeOf(settings('original'))).toBe('original')
@@ -388,11 +383,6 @@ describe('the button « Contraste de la page » of the toolbar', () => {
     expect(modeOf(settings('auto'), page, false, true)).toBe('dark')
     expect(modeOf(settings('auto'), page, false, false)).toBe('original')
     expect(modeOf(settings('auto', { 'example.org': 'light' }), page, false, true)).toBe('light')
-  })
-
-  it('is hidden by its own setting, whatever the page and the modes', () => {
-    expect(modeOf(settings('dark', { 'example.org': 'light' }, false))).toBeNull()
-    expect(modeOf(settings('original', {}, false))).toBeNull()
   })
 
   it('is not there in a private window', () => {
@@ -424,77 +414,20 @@ describe('the button « Contraste de la page » of the toolbar', () => {
   })
 })
 
-describe('what a click on the toolbar button sets', () => {
-  const page = 'https://example.org/article'
-  /** The site entries are keyed by host. */
-  const toggle = (readableMode: ReadableDefault, siteReadableMode: Record<string, ReadableMode>, url = page, systemDark = false) => readableToggle(choice(readableMode, siteReadableMode), url, systemDark)
+describe('a saved file from before the retired gauge of the resources (card 1790)', () => {
+  const withGauge = (value: unknown): SidebarState => ({ ...createInitialState(ctx), settings: { ...createInitialState(ctx).settings, resourceGauge: value } }) as unknown as SidebarState
 
-  it('moves a page through the three modes in turn: Original, Dark, Light, then Original again', () => {
-    expect(READABLE_NEXT).toEqual({ original: 'dark', dark: 'light', light: 'original' })
-    expect(toggle('original', {})).toEqual({ mode: 'dark' })
-    expect(toggle('original', { 'example.org': 'dark' })).toEqual({ mode: 'light' })
-    expect(toggle('original', { 'example.org': 'light' })).toEqual({ mode: null })
-  })
-
-  it('takes the site’s own entry out, rather than writing what the default says', () => {
-    expect(toggle('original', { 'example.org': 'light' })).toEqual({ mode: null })
-    expect(toggle('dark', { 'example.org': 'original' })).toEqual({ mode: null })
-    expect(toggle('light', { 'example.org': 'dark' })).toEqual({ mode: null })
-    // Automatic is Original in a light interface and Dark in a dark one.
-    expect(toggle('auto', { 'example.org': 'light' }, page, false)).toEqual({ mode: null })
-    expect(toggle('auto', { 'example.org': 'original' }, page, true)).toEqual({ mode: null })
-    // Not when the default gives another mode: the site then gets its own.
-    expect(toggle('dark', { 'example.org': 'light' })).toEqual({ mode: 'original' })
-    expect(toggle('light', { 'example.org': 'original' })).toEqual({ mode: 'dark' })
-  })
-
-  it('starts from the default for a site with no entry, Automatic by the appearance of the interface', () => {
-    expect(toggle('dark', {})).toEqual({ mode: 'light' })
-    expect(toggle('light', {})).toEqual({ mode: 'original' })
-    expect(toggle('auto', {}, page, true)).toEqual({ mode: 'light' })
-    expect(toggle('auto', {}, page, false)).toEqual({ mode: 'dark' })
-  })
-
-  it('reads a site by its host as the entries are keyed: www and the case of the address do not matter', () => {
-    expect(toggle('original', { 'example.org': 'light' }, 'https://www.example.org/')).toEqual({ mode: null })
-    expect(toggle('original', { 'example.org': 'light' }, 'https://WWW.Example.ORG/Page')).toEqual({ mode: null })
-  })
-
-  it('does not take out the entry of a parent domain, which covers other sites: the subdomain gets a mode of its own', () => {
-    expect(toggle('original', { 'example.org': 'light' }, 'https://blog.example.org/')).toEqual({ mode: 'original' })
-    // Two entries cover it, its own and its parent’s: taking its own out would let the parent’s back in.
-    expect(toggle('original', { 'blog.example.org': 'light', 'example.org': 'dark' }, 'https://blog.example.org/')).toEqual({ mode: 'original' })
-    // An entry of a look-alike or of a child does not cover it.
-    expect(toggle('original', { 'blog.example.org': 'dark', 'xexample.org': 'light', 'example.org': 'light' }, page)).toEqual({ mode: null })
-    // A host that merely ends with the domain (“myexample.org” and “example.org”) is not under it: its own entry is the only one that covers it.
-    expect(toggle('original', { 'myexample.org': 'light', 'example.org': 'dark' }, 'https://myexample.org/')).toEqual({ mode: null })
-  })
-
-  it('does nothing for a page that takes no mode: not a web page, a PDF, garbage', () => {
-    for (const url of ['about:blank', 'file:///tmp/a.html', 'view-source:https://example.org/', 'https://example.org/rapport.pdf', 'not a url', '', null, undefined]) {
-      expect(readableToggle(choice('dark', { 'example.org': 'light' }), url, false), String(url)).toBeNull()
+  it('loads without the setting, whatever it held, and the rest of the settings is untouched', () => {
+    for (const value of [true, false, 'oui']) {
+      const loaded = normalize(withGauge(value))
+      expect(Object.keys(loaded.settings), String(value)).not.toContain('resourceGauge')
+      expect(loaded.settings.favoriteNames).toBe(createInitialState(ctx).settings.favoriteNames)
     }
   })
 
-  // What the click is for, whatever the settings: the page ends in the next mode, and the list holds no entry that only says what the default says.
-  it('always leaves the page in the next mode, with no entry the default says already', () => {
-    const entries: Array<Record<string, ReadableMode>> = [{}, { 'example.org': 'original' }, { 'example.org': 'dark' }, { 'example.org': 'light' }]
-    for (const readableMode of READABLE_DEFAULTS) {
-      for (const own of entries) {
-        for (const systemDark of [true, false]) {
-          const settings = choice(readableMode, own)
-          const expected = READABLE_NEXT[readableModeFor(settings, page, systemDark)]
-          const result = readableToggle(settings, page, systemDark)
-          const label = `${readableMode} + ${JSON.stringify(own)}, interface ${systemDark ? 'dark' : 'light'}`
-          expect(result, label).not.toBeNull()
-          const after = choice(readableMode, withSiteReadable(own, 'example.org', result!.mode))
-          expect(readableModeFor(after, page, systemDark), label).toBe(expected)
-          // No entry that equals the default: either the entry is gone, or it says something the default does not.
-          const byDefault = readableModeFor(choice(readableMode, {}), page, systemDark)
-          expect(after.siteReadableMode['example.org'], label).not.toBe(byDefault)
-          if (result!.mode === null) expect(byDefault, label).toBe(expected)
-        }
-      }
-    }
+  it('is not kept as a field of a later version: it is known as migrated, so it is not written back', () => {
+    expect(MIGRATED_SETTINGS.has('resourceGauge')).toBe(true)
+    const file = { settings: { resourceGauge: true, madeUpLater: 1 } }
+    expect(foreignFieldsOf(file, new Set(['settings']), new Set(Object.keys(defaultSettings())))?.settings).toEqual({ madeUpLater: 1 })
   })
 })

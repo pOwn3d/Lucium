@@ -44,6 +44,25 @@ describe('changing the lock (lock-configure)', () => {
     expect(window.guard).toHaveBeenCalledWith(window.sender, Channel.lockConfigure)
   })
 
+  it('sets a phrase only with its confirmation: a missing or different one is refused, and the service hears nothing', async () => {
+    const lock = service()
+    const window = windowLock()
+    expect(await window.ask(Channel.lockConfigure, { op: 'set-phrase', phrase: 'synthetic phrase one' })).toEqual({ ok: false, message: t('phrase-confirmation.confirmez-la-phrase-en-la-saisissant-une-seconde-fois'), reason: 'confirmation-missing' })
+    expect(await window.ask(Channel.lockConfigure, { op: 'set-phrase', phrase: 'synthetic phrase one', confirmation: '' })).toMatchObject({ ok: false, reason: 'confirmation-missing' })
+    expect(await window.ask(Channel.lockConfigure, { op: 'set-phrase', phrase: 'synthetic phrase one', current: 'old', confirmation: 'synthetic phrase tow' })).toEqual({ ok: false, message: t('passwords-panel.les-deux-phrases-ne-sont-pas-identiques'), reason: 'confirmation-different' })
+    expect(lock.configure).not.toHaveBeenCalled()
+  })
+
+  it('hands the service a confirmed phrase, a change with the current phrase included; the other changes ask for no confirmation', async () => {
+    const lock = service()
+    const window = windowLock()
+    expect(await window.ask(Channel.lockConfigure, { op: 'set-phrase', phrase: 'synthetic phrase one', confirmation: 'synthetic phrase one' })).toEqual({ ok: true })
+    expect(await window.ask(Channel.lockConfigure, { op: 'set-phrase', phrase: 'synthetic phrase two', current: 'synthetic phrase one', confirmation: 'synthetic phrase two' })).toEqual({ ok: true })
+    expect(await window.ask(Channel.lockConfigure, { op: 'disable', current: 'synthetic phrase two' })).toEqual({ ok: true })
+    expect(lock.configure).toHaveBeenCalledTimes(3)
+    expect(lock.configure).toHaveBeenNthCalledWith(2, { op: 'set-phrase', phrase: 'synthetic phrase two', current: 'synthetic phrase one', confirmation: 'synthetic phrase two' })
+  })
+
   it('is refused to a private window, whatever it asks: the service hears nothing', async () => {
     const lock = service()
     const window = windowLock({ private: true })

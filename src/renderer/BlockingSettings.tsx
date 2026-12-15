@@ -12,7 +12,8 @@ import type { BlockMode, Settings } from '@shared/model'
 import { adsBlockingOn } from '@shared/privacy-dashboard'
 import { api } from './api'
 import { ArcDialog } from './ArcDialog'
-import { Check, Group, MoreText, Row, Subpage } from './settings-parts'
+import { Check, Group, LearnMore, Row, Subpage } from './settings-parts'
+import { Select } from './ui/Select'
 import './shields.css'
 import { settingsPath } from '@shared/settings-path'
 
@@ -54,27 +55,28 @@ export function BlockingSettings({ snapshot, update }: Props) {
       <Group title={t('blocking-settings.mode-de-blocage')} keys={['blockMode']} footnote={t('blocking-settings.le-mode-ne-change-pas-le-masquage-des')} more={t('blocking-settings.le-masquage-des-elements-ne-change-pas-avec-le-mode')}>
         {/* The mode judges the requests of both kinds of lists (ads and cookie banners, see service.ts `judge`): it stays a working choice while either is on. */}
         <Row settingKey="blockMode" label={t('blocking-settings.mode-de-blocage')} hint={MODE_HINTS[settings.blockMode]} className={anyOn ? '' : 'shields-dim'}>
-          <select className="field pop" aria-label={t('blocking-settings.mode-de-blocage')} value={settings.blockMode} disabled={!anyOn} onChange={(e) => update({ blockMode: e.target.value as BlockMode })}>
-            {(Object.keys(MODE_NAMES) as BlockMode[]).map((mode) => (
-              <option key={mode} value={mode}>
-                {MODE_NAMES[mode]}
-              </option>
-            ))}
-          </select>
+          <Select<BlockMode>
+            className="pop"
+            label={t('blocking-settings.mode-de-blocage')}
+            value={settings.blockMode}
+            disabled={!anyOn}
+            options={(Object.keys(MODE_NAMES) as BlockMode[]).map((mode) => ({ value: mode, label: MODE_NAMES[mode] }))}
+            onChange={(blockMode) => update({ blockMode })}
+          />
         </Row>
       </Group>
 
       <Group title={t('blocking-settings.filtrage-cosmetique')} keys={['blockCosmetic']} footnote={t('blocking-settings.les-bannieres-de-cookies-sont-masquees')}>
         {/* The hiding rides on the ad blocking (see service.ts, `cosmeticCss`): with that off the switch changes nothing, so it says so and stays off the table. */}
-        {/* Its name alone is the label of the switch: « En savoir plus » and the text it unfolds never flip it (settings-parts.tsx, `MoreText`). */}
+        {/* Its name alone is the label of the switch: the « i » of « En savoir plus » and the popover it opens never flip it (settings-parts.tsx, `LearnMore`). */}
         <div className={`pref-row pref-check pref-check-split ${adsBlockingOn(settings) ? '' : 'shields-dim'}`} data-setting="blockCosmetic">
           <div className="pref-label">
             <label htmlFor={cosmeticId} id={`${cosmeticId}-name`}>
               {cosmeticLabel}
             </label>
+            <LearnMore more={t('blocking-settings.cache-ce-que-les-listes-designent')} name={`${cosmeticId}-name`} title={cosmeticLabel} />
             <div className="pref-hint">{t('blocking-settings.cache-aussi-les-emplacements-publicitaires')}</div>
             {!adsBlockingOn(settings) && <div className="pref-hint">{t('blocking-settings.demande-bloquer-les-publicites-et-les-traqueurs')}</div>}
-            <MoreText more={t('blocking-settings.cache-ce-que-les-listes-designent')} name={`${cosmeticId}-name`} />
           </div>
           <input id={cosmeticId} type="checkbox" role="switch" aria-label={cosmeticLabel} checked={settings.blockCosmetic} disabled={!adsBlockingOn(settings)} onChange={(e) => update({ blockCosmetic: e.target.checked })} />
         </div>
@@ -334,14 +336,15 @@ export function FilterListsSettings({ snapshot, update }: Props) {
       <div className="pref-row" data-setting="filterUpdateDays">
         <div className="pref-label">{t('blocking-settings.rechercher-les-mises-a-jour')}</div>
         <div className="pref-control">
-          <select className="field" aria-label={t('blocking-settings.frequence-des-mises-a-jour')} value={settings.filterUpdateDays} onChange={(e) => update({ filterUpdateDays: Number(e.target.value) })}>
-            {!choices.some(([days]) => days === settings.filterUpdateDays) && <option value={settings.filterUpdateDays}>{t('blocking-settings.tous-les-filterupdatedays-jours', { filterUpdateDays: settings.filterUpdateDays })}</option>}
-            {choices.map(([days, label]) => (
-              <option key={days} value={days}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <Select<number>
+            label={t('blocking-settings.frequence-des-mises-a-jour')}
+            value={settings.filterUpdateDays}
+            options={[
+              ...(choices.some(([days]) => days === settings.filterUpdateDays) ? [] : [{ value: settings.filterUpdateDays, label: t('blocking-settings.tous-les-filterupdatedays-jours', { filterUpdateDays: settings.filterUpdateDays }) }]),
+              ...choices.map(([days, label]) => ({ value: days, label }))
+            ]}
+            onChange={(filterUpdateDays) => update({ filterUpdateDays })}
+          />
         </div>
       </div>
       <div className="pref-row">

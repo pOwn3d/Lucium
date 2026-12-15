@@ -7,13 +7,23 @@ import { getLanguage, t } from './i18n'
 
 /** The measures of the media player. Lengths in px, durations in ms. */
 export const MEDIA_PLAYER = {
-  /** One row of the bar: the header (title), the controls, the volume slider. A folded bar is the controls alone. */
-  row: 33,
-  /** Between the list of tabs and the bar, and between two bars. */
-  gap: 8,
+  /** The row of the bar (SPEC § 18.4): the thumbnail, the title and the site, previous, play or pause, next. A folded bar is this row alone. */
+  row: 40,
+  /** The rows that unfold under it (speed, picture in picture, volume, close; then the volume slider). */
+  extraRow: 32,
+  /** Under the bar (between the bar and the foot of the sidebar, and between two bars). */
+  gap: 6,
   /** The bar is inset by this much from both edges of the sidebar. */
   inset: 8,
-  radius: 12,
+  radius: 8,
+  /** The thumbnail of the site, its corners. */
+  thumbnail: 24,
+  thumbnailRadius: 4,
+  /** Below this much room for the list of tabs (three rows of 32 px and their gaps, about 100 px) the bar is a button of the second row of the foot, which opens it. To be checked in use (§ 18.4). */
+  minListHeight: 100,
+  /** The button that stands for the bar in a small window, and the width of the popover it opens. */
+  foldedButton: 26,
+  popoverWidth: 280,
   /** The buttons are squares in the middle of the row's height; their hover fill has rounded corners of `buttonRadius`. */
   button: 24,
   buttonRadius: 6,
@@ -32,6 +42,16 @@ export const MEDIA_PLAYER = {
   /** The info-bubbles of the bar show after this long on a button (the toolbar's are quicker). */
   tooltipDelayMs: 1500
 } as const
+
+/**
+ * Whether the bars fold into the button of the foot: the list of tabs, with the bars on screen, would have less than `minListHeight` left. `freeHeight` is the
+ * height of the list WITHOUT any bar (what it measures plus the room the bars take now), so that folding does not give the room back and bring them back the
+ * next moment.
+ */
+export function playersFoldToButton(freeHeight: number, players: number): boolean {
+  if (players <= 0) return false
+  return freeHeight - players * (MEDIA_PLAYER.row + MEDIA_PLAYER.gap) < MEDIA_PLAYER.minListHeight
+}
 
 /** The bubble of a button of the bar: its top left corner is the pointer + (5, 6), and it has 9 px of margin on each side of its label (the toolbar's: 9 and 10). */
 export const MEDIA_BUBBLE = { offsetX: 5, padding: 9 } as const

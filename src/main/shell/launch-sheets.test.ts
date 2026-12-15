@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OverlayRequest } from '@shared/ipc'
 import { defaultSettings } from '@shared/model'
-import { LAUNCH_SHEET_DELAY_MS, scheduleLaunchSheet, showLaunchSheet, whatsNewRequest } from './launch-sheets'
+import { isFirstSession, LAUNCH_SHEET_DELAY_MS, resetFirstSessionForTest, scheduleLaunchSheet, showLaunchSheet, watchFirstLoad, whatsNewRequest } from './launch-sheets'
 
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../../package.json', import.meta.url)), 'utf8')) as { version: string }
 
@@ -16,6 +16,20 @@ function launch(patch: Partial<ReturnType<typeof defaultSettings>>, version = '0
   const result = showLaunchSheet({ newProfile, settings: () => settings, update, open: (request) => opened.push(request) }, version)
   return { result, opened, update, settings: () => settings }
 }
+
+describe('the first session', () => {
+  beforeEach(() => resetFirstSessionForTest())
+  it('is the one that opened the first-launch guide or the welcome, and no other (SPEC § 19.5)', () => {
+    expect(isFirstSession()).toBe(false)
+    launch({}, '0.2.0', false)
+    expect(isFirstSession()).toBe(false)
+    launch({}, '0.2.0', true)
+    expect(isFirstSession()).toBe(true)
+    resetFirstSessionForTest()
+    launch({ welcomeDone: false, firstLaunchDone: true, lastSeenVersion: '' }, '0.2.0', true)
+    expect(isFirstSession()).toBe(true)
+  })
+})
 
 describe('the first launch', () => {
   it('opens the legacy welcome sheet for a fresh profile whose guide is already noted as shown', () => {
@@ -121,22 +135,81 @@ describe('an update', () => {
   })
 })
 
+// A sheet the layer did not take (a panel refused by the shell, a window locked or holding a page's dialog at that moment) is a sheet nobody saw: noting it as
+// seen would lose it for good, since the next launch of a profile that now has a state file is no first launch.
+describe('a sheet the layer did not take', () => {
+  function refused(patch: Partial<ReturnType<typeof defaultSettings>>, newProfile: boolean, version = '0.2.0') {
+    let settings = { ...defaultSettings(), ...patch }
+    const asked: OverlayRequest[] = []
+    const update = vi.fn((next: Partial<typeof settings>) => void (settings = { ...settings, ...next }))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const result = showLaunchSheet({ newProfile, settings: () => settings, update, open: (request) => void asked.push(request), shown: () => false }, version)
+    return { result, asked, update, warn, settings: () => settings }
+  }
+  afterEach(() => vi.restoreAllMocks())
+
+  it('leaves the first-launch guide to be shown: nothing is noted, and the refusal is logged with the sheet it was about', () => {
+    const run = refused({}, true)
+    expect(run.asked).toEqual([{ panel: 'firstlaunch' }])
+    expect(run.result).toBeNull()
+    expect(run.update).not.toHaveBeenCalled()
+    expect(run.settings()).toMatchObject({ firstLaunchDone: false, welcomeDone: false, lastSeenVersion: '' })
+    expect(run.warn).toHaveBeenCalledTimes(1)
+    expect(run.warn.mock.calls[0]?.[0]).toContain('firstlaunch')
+  })
+
+  it('leaves the welcome of a new profile whose guide is noted as shown, and the news of an update, to be shown', () => {
+    const welcome = refused({ firstLaunchDone: true }, true)
+    expect(welcome.result).toBeNull()
+    expect(welcome.settings()).toMatchObject({ welcomeDone: false, lastSeenVersion: '' })
+
+    const news = refused({ lastSeenVersion: '0.1.0' }, false)
+    expect(news.asked.map((request) => request.panel)).toEqual(['whatsnew'])
+    expect(news.result).toBeNull()
+    expect(news.settings().lastSeenVersion).toBe('0.1.0')
+  })
+
+  it('is no reason to note the version when there was nothing to show (the news that are only recorded)', () => {
+    const run = refused({ welcomeDone: false, firstLaunchDone: true, lastSeenVersion: '' }, false)
+    expect(run.asked).toEqual([])
+    expect(run.settings().lastSeenVersion).toBe('0.2.0')
+  })
+
+  it('notes the sheet as seen once the layer shows it', () => {
+    let settings = { ...defaultSettings() }
+    const update = vi.fn((next: Partial<typeof settings>) => void (settings = { ...settings, ...next }))
+    const shown: OverlayRequest[] = []
+    const result = showLaunchSheet({ newProfile: true, settings: () => settings, update, open: (request) => void shown.push(request), shown: (request) => shown.includes(request) }, '0.2.0')
+    expect(result).toBe('firstlaunch')
+    expect(settings).toMatchObject({ firstLaunchDone: true, welcomeDone: true, lastSeenVersion: '0.2.0' })
+  })
+})
+
 describe('the timer of the launch sheet', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  /** A window and the layer of its panels, as the timer reads them. `show` stands for the opening of the panel: on a destroyed window, Electron throws. */
-  function target(start: { loading: boolean }) {
-    const state = { gone: false, loading: start.loading, loaded: [] as Array<() => void> }
+  /** The contents of the layer: `did-finish-load` comes once, and they still answer that they load after it. */
+  function layer() {
+    const listeners: Array<() => void> = []
+    return { once: (_event: 'did-finish-load', listener: () => void) => void listeners.push(listener), isLoading: () => true, finishLoad: () => listeners.splice(0).forEach((listener) => listener()) }
+  }
+
+  /** A window and the layer of its panels, watched as index.ts does. `show` stands for the opening of the panel: on a destroyed window, Electron throws. */
+  function target(start: { loaded: boolean }) {
+    const state = { gone: false }
+    const contents = layer()
+    const whenLayerLoaded = watchFirstLoad(contents)
+    if (start.loaded) contents.finishLoad()
     const show = vi.fn(() => {
       if (state.gone) throw new TypeError('Object has been destroyed')
     })
-    scheduleLaunchSheet({ windowGone: () => state.gone, layerLoading: () => state.loading, onceLayerLoaded: (listener) => void state.loaded.push(listener) }, show)
-    return { state, show }
+    scheduleLaunchSheet({ windowGone: () => state.gone, whenLayerLoaded }, show)
+    return { state, show, contents }
   }
 
-  it('shows the sheet once the delay has passed, on a window that is still there', () => {
-    const { show } = target({ loading: false })
+  it('shows the sheet of a layer that had finished loading before the window was ready, once the delay has passed', () => {
+    const { show } = target({ loaded: true })
     vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS - 1)
     expect(show).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
@@ -144,23 +217,22 @@ describe('the timer of the launch sheet', () => {
   })
 
   it('opens nothing on a window destroyed before the delay has passed, and throws nothing', () => {
-    const { state, show } = target({ loading: false })
+    const { state, show } = target({ loaded: true })
     state.gone = true
     expect(() => vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)).not.toThrow()
     expect(show).not.toHaveBeenCalled()
   })
 
   it('waits for the layer of the panels to draw its first page, then for the delay; a window destroyed in between gets nothing', () => {
-    const waiting = target({ loading: true })
+    const waiting = target({ loaded: false })
     vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS * 10)
     expect(waiting.show).not.toHaveBeenCalled()
-    expect(waiting.state.loaded).toHaveLength(1)
-    waiting.state.loaded[0]!()
+    waiting.contents.finishLoad()
     vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)
     expect(waiting.show).toHaveBeenCalledTimes(1)
 
-    const closed = target({ loading: true })
-    closed.state.loaded[0]!()
+    const closed = target({ loaded: false })
+    closed.contents.finishLoad()
     closed.state.gone = true
     expect(() => vi.advanceTimersByTime(LAUNCH_SHEET_DELAY_MS)).not.toThrow()
     expect(closed.show).not.toHaveBeenCalled()

@@ -210,9 +210,9 @@ describe('the play and pause of Lucium', () => {
     expect(found, 'take PlayGlyph and PauseGlyph from renderer/media-glyphs.tsx').toEqual([])
   })
 
-  it('are taken from media-glyphs.tsx by every control that plays or pauses: the media player, the floating video, the video behind a space, a download, the card of a setting', () => {
+  it('are taken from media-glyphs.tsx by every control that plays or pauses: the media player, the floating video, the video behind a space, a download', () => {
     const users = files.filter(({ text }) => /<(?:Play|Pause)Glyph\b/.test(text)).map(({ file }) => file)
-    expect(users.sort()).toEqual(['renderer/BackgroundVideoControls.tsx', 'renderer/FloatingVideoBar.tsx', 'renderer/MediaPlayer.tsx', 'renderer/Panels.tsx', 'renderer/SettingIllustration.tsx'])
+    expect(users.sort()).toEqual(['renderer/BackgroundVideoControls.tsx', 'renderer/FloatingVideoBar.tsx', 'renderer/MediaPlayer.tsx', 'renderer/Panels.tsx'])
     for (const file of users) {
       const text = files.find((source) => source.file === file)?.text ?? ''
       expect(text, file).toMatch(/import \{ PauseGlyph, PlayGlyph \} from '\.\/media-glyphs'/)

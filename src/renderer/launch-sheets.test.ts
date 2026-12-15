@@ -19,6 +19,7 @@ import { CategoryContent } from './SettingsCategories'
 import { FoldPassContext } from './settings-context'
 import { WelcomeView } from './WelcomeSheet'
 import { WhatsNewView } from './WhatsNewSheet'
+import { dropDown } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
 afterEach(() => setLanguage('fr'))
@@ -35,11 +36,20 @@ describe('the welcome of the first launch', () => {
     const markup = view()
     expect(markup).toContain(frenchSpaces('Trouvés sur cet ordinateur : Arc, Safari.'))
     expect(markup).not.toContain('Brave')
-    expect(markup.match(/name="welcome-look"/g)).toHaveLength(3)
-    expect(markup).toMatch(/<input[^>]*checked=""[^>]*value="auto"|<input[^>]*value="auto"[^>]*checked=""/)
-    expect(markup.match(/checked=""/g)).toHaveLength(1)
+    // The look is the segmented selector of § 11: « Automatique », « Clair », « Sombre », the first one chosen here.
+    expect(markup.match(/role="radio"/g)).toHaveLength(3)
+    expect(markup).toMatch(/role="radio" aria-checked="true" tabindex="0">Automatique</)
+    expect(markup.match(/aria-checked="true"/g)).toHaveLength(1)
     expect(markup).toContain('Définir comme navigateur par défaut')
     expect(markup).toContain('Plus tard')
+  })
+
+  it('is the sheet of 440 px of the handoff: « Plus tard » at the left of the foot, the main button « C’est prêt » at the right', () => {
+    const markup = view({ onDiscover: noop })
+    expect(markup).toContain('data-width="440"')
+    expect(markup).toMatch(/lu-foot-start[^>]*><button[^>]*>Plus tard<\/button><\/span>/)
+    expect(markup).toMatch(/<button type="button" class="lu lu-btn primary"[^>]*>C’est prêt<\/button><\/footer>/)
+    expect((markup.match(/lu-btn primary/g) ?? []).length).toBe(1)
   })
 
   it('says so when no browser is found, and no longer offers the default browser once it is', () => {
@@ -62,16 +72,25 @@ describe('the news of an update', () => {
   })
   const view = (value: ReturnType<typeof sheet>) => renderToStaticMarkup(createElement(WhatsNewView, { sheet: value, onClose: noop, onNever: noop }))
 
-  it('has one tab per heading, named by the interface with its count, and lists every change of the first one under the summary', () => {
+  it('is the sheet of 720 px of the handoff § 9, with one segment per heading, named by the interface, and lists every change of the first one under the summary', () => {
     const markup = view(sheet())
     expect(markup).toContain('Nouveautés de Lucium 0.2.0')
     expect(markup).toContain('12 décembre 2026')
-    expect(markup.match(/role="tab"/g)).toHaveLength(2)
-    expect(markup).toMatch(/aria-selected="true"[^>]*tabindex="0"[^>]*>Ajouts<span class="news-count">6</)
-    expect(markup).toMatch(/aria-selected="false"[^>]*tabindex="-1"[^>]*>Sécurité<span class="news-count">2</)
+    expect(markup).toContain('data-width="720"')
+    expect(markup.match(/role="radio"/g)).toHaveLength(2)
+    expect(markup).toMatch(/role="radio" aria-checked="true" tabindex="0">Ajouts</)
+    expect(markup).toMatch(/role="radio" aria-checked="false" tabindex="-1">Sécurité</)
     expect(markup.match(/<li>/g)).toHaveLength(6)
     expect(markup).toContain('Le résumé.')
-    expect(markup).toMatch(/role="tabpanel" aria-labelledby="news-tab-0"/)
+    // The changes are a region named by the heading shown.
+    expect(markup).toMatch(/role="region" aria-label="Ajouts"/)
+  })
+
+  it('draws the headings as a drop-down beyond five, as the segmented selector holds five at most', () => {
+    const many = ['added', 'changed', 'deprecated', 'removed', 'fixed', 'security'] as const
+    const markup = view(sheet({ sections: many.map((kind) => ({ kind, name: kind, points: points(1) })) }))
+    expect(markup).not.toContain('role="radio"')
+    expect(dropDown(markup, 'Rubriques')?.options).toHaveLength(6)
   })
 
   it('names the tabs in the language of the interface, whatever the language of the notes, and keeps a heading it does not know', () => {
@@ -86,10 +105,10 @@ describe('the news of an update', () => {
     expect(view(sheet({ fromUpdate: false }))).not.toContain('Ne plus montrer')
   })
 
-  it('says it when the changelog holds nothing for the version, with no tab', () => {
+  it('says it when the changelog holds nothing for the version, with no segment', () => {
     const markup = view(sheet({ date: '', intro: '', sections: [] }))
     expect(markup).toContain('Le journal des changements ne dit rien de cette version.')
-    expect(markup).not.toContain('role="tab')
+    expect(markup).not.toContain('role="radio')
   })
 })
 
@@ -99,16 +118,23 @@ describe('"Quitter ce site ?"', () => {
     expect(markup).toContain('role="alertdialog"')
     expect(markup).toContain('exemple.fr')
     expect(markup).toContain(frenchSpaces('Quitter ce site ?'))
-    expect(markup).toMatch(/class="button primary"[^>]*>Rester<kbd>↩<\/kbd>/)
-    expect(markup).toMatch(/class="button"[^>]*>Quitter<kbd>⌘↩<\/kbd>/)
+    expect(markup).toMatch(/class="lu lu-btn primary"[^>]*data-action="confirm"[^>]*>Rester<kbd>↩<\/kbd>/)
+    expect(markup).toMatch(/class="lu lu-btn secondary"[^>]*data-action="cancel"[^>]*>Quitter<kbd>⌘↩<\/kbd>/)
     expect(markup).not.toContain('ne seront peut-être pas')
+  })
+
+  // In English, "Quit" means closing the application: the button of a site says "Leave".
+  it('says "Leave", not "Quit", in English', () => {
+    setLanguage('en')
+    const markup = renderToStaticMarkup(createElement(LeaveSheet, { request: { id: 'leave-1', site: 'example.com' } }))
+    expect(markup).toMatch(/data-action="cancel"[^>]*>Leave<kbd>/)
   })
 
   it('offers « Quitter » with Ctrl+Entrée where there is no Command key', () => {
     system.platform = 'linux'
     try {
       const markup = renderToStaticMarkup(createElement(LeaveSheet, { request: { id: 'leave-1', site: 'exemple.fr' } }))
-      expect(markup).toMatch(/class="button"[^>]*>Quitter<kbd>Ctrl\+Entrée<\/kbd>/)
+      expect(markup).toMatch(/data-action="cancel"[^>]*>Quitter<kbd>Ctrl\+Entrée<\/kbd>/)
       expect(markup).not.toContain('⌘')
     } finally {
       system.platform = 'darwin'

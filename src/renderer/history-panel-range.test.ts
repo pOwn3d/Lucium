@@ -33,12 +33,12 @@ async function panel(found: HistoryEntry[], forgetHistoryRange = vi.fn(async (..
   await settle()
   await settle(() => wait(200))
   const container = mounted.container
-  const menu = container.querySelector<HTMLSelectElement>('select')!
-  const pick = (range: string) =>
-    settle(() => {
-      menu.value = range
-      menu.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+  const menu = container.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!
+  // As the pointer does it: the button opens the menu of the spans, then the entry is clicked.
+  const pick = async (range: string) => {
+    await click(menu)
+    await click(container.querySelector(`[role="menu"] [data-entry="${range}"]`)!)
+  }
   return { container, menu, pick, forgetHistoryRange, searchHistory }
 }
 
@@ -50,9 +50,13 @@ const leave = (): Promise<void> =>
 const rows = (container: Element): string[] => [...container.querySelectorAll('.hist-pages .lp-main')].map((one) => one.textContent ?? '')
 
 describe('« Effacer une période… »', () => {
-  it('offers the five spans, named in words', async () => {
-    const { menu } = await panel([page('alpha', NOW)])
-    expect([...menu.options].map((option) => option.value)).toEqual(['', ...HISTORY_RANGES])
+  it('offers the five spans, named in words, in a menu of actions under a button that says what it does', async () => {
+    const { container, menu } = await panel([page('alpha', NOW)])
+    expect(menu.textContent).toBe(t('history-days.effacer-une-periode'))
+    await click(menu)
+    const entries = [...container.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')]
+    expect(entries.map((entry) => entry.dataset['entry'])).toEqual([...HISTORY_RANGES])
+    expect(entries.every((entry) => (entry.textContent ?? '').length > 0)).toBe(true)
   })
 
   it('asks the main process by the word of the span, in the profile listed, once the undo time is over, and not before', async () => {
@@ -66,7 +70,7 @@ describe('« Effacer une période… »', () => {
 
   it('takes the pages of the span out of the list at once, and leaves the older ones', async () => {
     const { container, pick } = await panel([page('alpha', NOW), page('gamma', NOW - 10 * 86_400_000)])
-    await click(container.querySelector('.hist-days button')!)
+    await click(container.querySelector<HTMLElement>('.lp-filters [role="radio"]:last-child')!)
     expect(rows(container).join(' ')).toContain('alpha')
     await pick('week')
     expect(rows(container).join(' ')).not.toContain('alpha')

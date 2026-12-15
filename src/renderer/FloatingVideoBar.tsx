@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEven
 import { t } from '@shared/i18n'
 import { api } from './api'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
+import { SizedIcon } from './ui/SizedIcon'
 import {
   BarVisibility,
   FLOATING_SEEK_SECONDS,
@@ -25,12 +26,7 @@ import {
 const GLYPH = { width: 18, height: 18, viewBox: '0 0 20 20', 'aria-hidden': true, focusable: false } as const
 const LINE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
-const SoundGlyph = ({ cut }: { cut: boolean }) => (
-  <svg {...GLYPH}>
-    <path d="M3.5 8h3l4-3.5v11l-4-3.5h-3z" fill="currentColor" />
-    {cut ? <path d="M13.5 7.5l5 5M18.5 7.5l-5 5" {...LINE} /> : <path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.5 6.5 0 0 1 0 9" {...LINE} />}
-  </svg>
-)
+const SoundGlyph = ({ cut }: { cut: boolean }) => <SizedIcon name={cut ? 'muted' : 'sound'} size={18} />
 const JumpGlyph = ({ forward }: { forward: boolean }) => (
   <svg {...GLYPH}>
     <path d={forward ? 'M15.5 10a5.5 5.5 0 1 1-2-4.2M15.5 4v3.5H12' : 'M4.5 10a5.5 5.5 0 1 0 2-4.2M4.5 4v3.5H8'} {...LINE} />
@@ -39,12 +35,7 @@ const JumpGlyph = ({ forward }: { forward: boolean }) => (
     </text>
   </svg>
 )
-const BackGlyph = () => (
-  <svg {...GLYPH}>
-    <rect x="3" y="4" width="14" height="12" rx="2" {...LINE} strokeWidth={1.5} />
-    <path d="M12.5 13.5 8 9M8 12.5V9h3.5" {...LINE} strokeWidth={1.5} />
-  </svg>
-)
+const BackGlyph = () => <SizedIcon name="back" size={18} />
 
 export interface FloatingVideoViewProps {
   state: FloatingVideoState | null

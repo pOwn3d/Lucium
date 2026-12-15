@@ -39,6 +39,8 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/index.ts', code: 'if (!smoke && stateTrusted) sweepBackgroundMedia(', doc: "balayage des fonds d'espace inutilisés" },
   { file: 'src/main/index.ts', code: "else if (!smoke) console.warn('[media] no background is deleted", doc: "balayage des fonds d'espace inutilisés" },
   { file: 'src/main/index.ts', code: 'profileRecordsHistory(sharedStore.get().settings, profileId), !smoke)', doc: "l'historique est écrit d'un bloc" },
+  // The marker left by « Quitter en gardant les fenêtres » is read only by a real launch: the suites never restore the windows of a previous run.
+  { file: 'src/main/index.ts', code: 'const keptByQuit = !smoke && takeKeepWindows(', doc: 'la restauration des fenêtres au lancement' },
   { file: 'src/main/index.ts', code: 'const restoreWindows = !smoke && ', doc: 'la restauration des fenêtres au lancement' },
   { file: 'src/main/index.ts', code: 'touchId: smoke ? NO_TOUCH_ID :', doc: 'Touch ID (pour le verrou' },
   { file: 'src/main/index.ts', code: '...smokeWindowOptions(smoke),', doc: "la fenêtre principale qui peut dépasser l'écran" },
@@ -66,7 +68,8 @@ const READINGS: readonly Reading[] = [
   { file: 'src/main/blocking/service.ts', code: "if (!argv.includes('--smoke')) throw new Error('useForTests", plumbing: 'a door of the suites, refused to the application' },
   { file: 'src/main/shell/favicon-service.ts', code: "if (!argv.includes('--smoke')) throw new Error('allowHostsForTest", plumbing: 'a door of the suites, refused to the application' },
   { file: 'src/main/shell/browser-base.ts', code: "slideEnabled = !process.argv.includes('--smoke')", doc: 'le glissement de la barre latérale' },
-  { file: 'src/main/shell/browser-overlay.ts', code: "if (!this.isPrivate() && !process.argv.includes('--smoke')) {\n      this.screenWatch = new ScreenWatch(", doc: "le suivi de l'écran de la fenêtre" }
+  { file: 'src/main/shell/browser-overlay.ts', code: "if (!this.isPrivate() && !process.argv.includes('--smoke')) {\n      this.screenWatch = new ScreenWatch(", doc: "le suivi de l'écran de la fenêtre" },
+  { file: 'src/main/shell/own-windows-wiring.ts', code: "if (!process.argv.includes('--smoke')) {\n    setDrawnMenus(", doc: "le menu d'une page dessiné par Lucium" }
 ]
 
 /** Files that name the switch without reading it for the application: its definition, and the checks that the built application refuses it. */

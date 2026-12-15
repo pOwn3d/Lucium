@@ -3,7 +3,7 @@
 // not a control: nothing in it can be reached, and it is hidden from assistive technology except for its name.
 
 import type { CSSProperties, ReactNode } from 'react'
-import { resolveAppearance, themeVars, type SpaceTheme } from '@shared/theme'
+import { resolveAppearance, spaceGround, themeVars, type SpaceTheme } from '@shared/theme'
 import { t } from '@shared/i18n'
 import './sidebar-thumb.css'
 
@@ -21,10 +21,11 @@ export interface SidebarThumbProps {
   className?: string
 }
 
-/** The custom properties a theme gives the drawing: the gradient and the ink, the tiles and the selected tile. */
+/** The custom properties a theme gives the drawing: the flat colour of the space (§ 18.3) and the ink, the tiles and the selected tile. */
 export function thumbStyle(theme: SpaceTheme, systemDark: boolean): CSSProperties {
-  const vars = themeVars(theme, resolveAppearance(theme, systemDark))
-  return { '--th-bg': vars['--bg-gradient'], '--th-ink': vars['--text'], '--th-tile': vars['--hover'], '--th-sel': vars['--active'] } as CSSProperties
+  const appearance = resolveAppearance(theme, systemDark)
+  const vars = themeVars(theme, appearance)
+  return { '--th-bg': spaceGround(theme, appearance), '--th-ink': vars['--text'], '--th-tile': vars['--hover'], '--th-sel': vars['--active'] } as CSSProperties
 }
 
 export function SidebarThumb({ theme, name, mark, footer, current = 0, caption, systemDark, className }: SidebarThumbProps) {

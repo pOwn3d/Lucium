@@ -17,11 +17,11 @@ const scene = (number: number, duration: number, extra: Partial<SceneSpec> = {})
 describe('the timeline of the film', () => {
   const timeline = buildTimeline(SCENES)
 
-  it('lays the fifteen scenes of the storyboard end to end, 88 seconds, 2640 frames', () => {
-    expect(timeline.scenes).toHaveLength(15)
-    expect(timeline.duration).toBe(88)
-    expect(framesOf(timeline.duration)).toBe(2640)
-    expect(timeline.scenes.map((s) => s.start)).toEqual([0, 4, 9, 14, 19, 25, 31, 36, 41, 48, 55, 62, 68, 74, 80])
+  it('lays the fourteen scenes of the storyboard end to end, 81 seconds, 2430 frames', () => {
+    expect(timeline.scenes).toHaveLength(14)
+    expect(timeline.duration).toBe(81)
+    expect(framesOf(timeline.duration)).toBe(2430)
+    expect(timeline.scenes.map((s) => s.start)).toEqual([0, 4, 9, 14, 19, 25, 31, 36, 41, 48, 55, 61, 67, 73])
   })
 
   it('has a text for every scene, in both languages', () => {
@@ -133,13 +133,13 @@ describe('the part of the film to render', () => {
 
   it('is the whole film by default', () => {
     const range = parseRange(timeline, undefined, undefined)
-    expect(range).toEqual({ first: 0, last: 14, startFrame: 0, endFrame: 2640 })
+    expect(range).toEqual({ first: 0, last: 13, startFrame: 0, endFrame: 2430 })
     expect(isFull(timeline, range)).toBe(true)
   })
 
   it('goes from the start of a scene to the end of another, by number or by name', () => {
     expect(parseRange(timeline, '1', '3')).toEqual({ first: 0, last: 2, startFrame: 0, endFrame: 420 })
-    expect(parseRange(timeline, 'privacy', 'mosaic')).toEqual({ first: 9, last: 10, startFrame: 1440, endFrame: 1860 })
+    expect(parseRange(timeline, 'privacy', 'mosaic')).toEqual({ first: 8, last: 9, startFrame: 1230, endFrame: 1650 })
     expect(isFull(timeline, parseRange(timeline, '1', '3'))).toBe(false)
   })
 
@@ -188,18 +188,18 @@ describe('the texts and their times', () => {
 
   it('makes a transcript per language, with the time of each text and the captions of the mosaic', () => {
     const fr = transcript(timeline, 'fr')
-    expect(fr).toContain('Durée : 1 min 28 s, sans voix.')
+    expect(fr).toContain('Durée : 1 min 21 s, sans voix.')
     expect(fr).toContain('00:04  Vos onglets à gauche. Le web à droite.')
     expect(fr).toContain('Mode lecture · PDF · Traduction sur ce Mac')
     const en = transcript(timeline, 'en')
-    expect(en).toContain('Length: 1 min 28 s, no voice-over.')
-    expect(en).toContain('01:20  Free. Open. For Mac. lucium.app Mac with Apple silicon')
+    expect(en).toContain('Length: 1 min 21 s, no voice-over.')
+    expect(en).toContain('01:13  Free. Open. For Mac. lucium.app Mac with Apple silicon')
   })
 
   it('makes a WebVTT track with one cue per scene, from its first text to its end', () => {
     const vtt = webvtt(timeline, 'en')
     expect(vtt.startsWith('WEBVTT\n\n1\n00:00:01.700 --> 00:00:04.000\nLucium\n')).toBe(true)
     expect(vtt).toContain('2\n00:00:04.500 --> 00:00:09.000\nYour tabs on the left. The web on the right.\n')
-    expect(vtt.match(/-->/g)).toHaveLength(15)
+    expect(vtt.match(/-->/g)).toHaveLength(14)
   })
 })

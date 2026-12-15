@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { canRunImport, canUndoImport, categoryLabel, defaultCategories, isImportPreview, type ImportCategory, type ImportReport, type ImportSourceInfo } from '@shared/import-sources'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
+import { t } from '@shared/i18n'
 import { api } from './api'
 import { holdOverlay } from './overlay-hold'
+import { Button } from './ui/controls'
+import { Select } from './ui/Select'
+import { Sheet } from './ui/surfaces'
 import './import-sheet.css'
 
 /**
@@ -101,10 +105,56 @@ export function ImportSheet() {
   /** The preview waits for the user's answer: nothing has been written. */
   const confirming = isImportPreview(report)
 
+  const actions = (
+    <>
+      {report?.needsDiskAccess && <Button onClick={() => act.openDiskAccessSettings()}>{t('import-sheet.ouvrir-reglages-systeme')}</Button>}
+      {(report?.needsDiskAccess || report?.canPick || (!report && source?.missing?.some((category) => ticked.includes(category)))) && (
+        <Button disabled={busy} onClick={() => void run(true)}>
+          {t('import-sheet.choisir-le-fichier')}
+        </Button>
+      )}
+      {confirming && (
+        <Button disabled={busy} onClick={() => setReport(null)}>
+          {t('import-sheet.retour')}
+        </Button>
+      )}
+      {canUndoImport(report) && (
+        <Button disabled={busy} onClick={() => void undo(report!.undoToken!)}>
+          {t('import-sheet.annuler-l-import')}
+        </Button>
+      )}
+      {canUndoImport(report) && (
+        <Button
+          disabled={busy}
+          onClick={() => {
+            act.closeOverlay()
+            act.openOverlay(GUIDED_SETUP_REQUEST)
+          }}
+        >
+          {t('import-sheet.configuration-rapide')}
+        </Button>
+      )}
+      <Button disabled={writing} onClick={leave}>
+        {report?.ok && !confirming ? t('settings.termine') : t('import-sheet.annuler')}
+      </Button>
+      {confirming ? (
+        <Button variant="primary" disabled={busy} onClick={() => void confirm(report!.token!)}>
+          {busy ? working : t('import-sheet.confirmer-l-import')}
+        </Button>
+      ) : (
+        !report?.ok && (
+          <Button variant="primary" disabled={!canRunImport(source, ticked, busy)} onClick={() => void run()}>
+            {busy ? working : t('import-sheet.importer')}
+          </Button>
+        )
+      )}
+    </>
+  )
+
   return (
-    <div className="card import" role="dialog" aria-label={t('import-sheet.importer-depuis-un-autre-navigateur')} onKeyDown={(e) => e.key === 'Escape' && leave()}>
-      <h3>{t('import-sheet.importer-depuis-votre-ancien-navigateur')}</h3>
-      <p className="muted import-intro">{t('import-sheet.intro')}</p>
+    <Sheet width={560} name="import" busy={writing} icon="download" title={t('import-sheet.importer-depuis-votre-ancien-navigateur')} actions={actions} onCancel={leave}>
+      <div className="import">
+      <p className="import-intro">{t('import-sheet.intro')}</p>
 
       {sources === null && <p className="muted">{t('import-sheet.recherche-des-navigateurs')}</p>}
       <ul className={`import-sources ${(sources?.length ?? 0) > 1 ? 'several' : ''}`} role="radiogroup" aria-label={t('import-sheet.navigateur')}>
@@ -124,16 +174,11 @@ export function ImportSheet() {
       {source && (
         <div className="import-options">
           {source.profiles.length > 1 && (
-            <label className="import-profile">
-              <span>{t('import-sheet.profil')}</span>
-              <select className="field" value={profile} disabled={busy} onChange={(e) => changeProfile(e.target.value)}>
-                {source.profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
+            <div className="import-profile">
+              <span id="import-profile-label">{t('import-sheet.profil')}</span>
+              <Select labelledBy="import-profile-label" value={profile ?? source.profiles[0]?.id ?? ''} disabled={busy} onChange={changeProfile} options={source.profiles.map((p) => ({ value: p.id, label: p.name }))} />
+            </div>
           )}
           {source.categories.map((category) => (
             <label key={category} className="import-category">
@@ -165,56 +210,7 @@ export function ImportSheet() {
         </>
       )}
 
-      <div className="row end">
-        {report?.needsDiskAccess && (
-          <button className="button" onClick={() => act.openDiskAccessSettings()}>
-            {t('import-sheet.ouvrir-reglages-systeme')}
-          </button>
-        )}
-        {(report?.needsDiskAccess || report?.canPick || (!report && source?.missing?.some((category) => ticked.includes(category)))) && (
-          <button className="button" disabled={busy} onClick={() => void run(true)}>
-            {t('import-sheet.choisir-le-fichier')}
-          </button>
-        )}
-        {confirming && (
-          <button className="button" disabled={busy} onClick={() => setReport(null)}>
-            {t('import-sheet.retour')}
-          </button>
-        )}
-        {canUndoImport(report) && (
-          <button className="button" disabled={busy} onClick={() => void undo(report!.undoToken!)}>
-            {t('import-sheet.annuler-l-import')}
-          </button>
-        )}
-        {canUndoImport(report) && (
-          <button
-            className="button"
-            disabled={busy}
-            onClick={() => {
-              act.closeOverlay()
-              act.openOverlay(GUIDED_SETUP_REQUEST)
-            }}
-          >
-            {t('import-sheet.configuration-rapide')}
-          </button>
-        )}
-        <button className="button" disabled={writing} onClick={leave}>
-          {report?.ok && !confirming ? t('settings.termine') : t('import-sheet.annuler')}
-        </button>
-        {confirming ? (
-          <button className="button primary" disabled={busy} onClick={() => void confirm(report!.token!)}>
-            {busy ? working : t('import-sheet.confirmer-l-import')}
-          </button>
-        ) : (
-          !report?.ok && (
-            <button className="button primary" disabled={!canRunImport(source, ticked, busy)} onClick={() => void run()}>
-              {busy ? working : t('import-sheet.importer')}
-            </button>
-          )
-        )}
       </div>
-    </div>
+    </Sheet>
   )
 }
-
-import { t } from '@shared/i18n'

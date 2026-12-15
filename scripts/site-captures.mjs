@@ -39,6 +39,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { crc32, deflateSync } from 'node:zlib'
+import { readBarRows } from './site-captures/bar-rows.ts'
 import * as capture from './site-captures/capture.ts'
 import * as community from './site-captures/community.ts'
 import * as demo from './site-captures/demo.ts'
@@ -84,7 +85,7 @@ Les images vont dans out-captures/<langue>/<thème>/ : <prise>.png (avec l’omb
   -h, --help            cette aide
 
 Avec --app, les prises qui demandent la build de développement (sélecteur de fichiers, menu, noms génériques des navigateurs) sont laissées de côté.
-Avec --features, --only prend des identifiants de cartes (fn-sleep,fn-qr-code), et --themes est sans effet (le site est en clair) ; --app est refusé.
+Avec --features, --only prend des identifiants de cartes (fn-auto-archive,fn-qr-code), et --themes est sans effet (le site est en clair) ; --app est refusé.
 Code de sortie : 0 toutes les prises faites, 1 une prise a échoué, 2 rien n’a pu être pris (outil manquant, autorisation, ligne de commande).
 Les fenêtres de Lucium s’ouvrent et prennent le focus, et le pointeur est déplacé au bord de l’écran : lancez-le quand personne n’utilise le Mac.
 Le terminal doit avoir l’autorisation d’enregistrer l’écran (Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l’audio système).`
@@ -649,17 +650,9 @@ const bridge = (page, method, ...args) => page.evaluate(([name, values]) => glob
 const dispatch = (page, action) => bridge(page, 'dispatch', action)
 const snapshotOf = (page) => bridge(page, 'getSnapshot')
 
-/** The lines of the command bar, with the title of the group each is listed under (tests/e2e/helpers.ts `barRows`). */
-const barRows = (overlay) =>
-  overlay.evaluate(() => {
-    const rows = []
-    let group = ''
-    for (const li of document.querySelectorAll('.results li')) {
-      if (li.classList.contains('group-title')) group = li.textContent ?? ''
-      else if (li.getAttribute('role') === 'option') rows.push({ label: li.querySelector('.label')?.textContent ?? '', group })
-    }
-    return rows
-  })
+/** The lines of the command bar, with the title of the group each is listed under and the chosen one (site-captures/bar-rows.ts, run on the real markup by its test). */
+const barRows = (overlay) => overlay.evaluate(readBarRows)
+const chosenRow = async (overlay) => (await barRows(overlay)).find((row) => row.selected)
 const OPEN_TABS_GROUP = /^(Onglets ouverts|Open tabs)$/
 
 /**
@@ -846,15 +839,15 @@ async function setScene(run, ctx, shot, cleanups) {
   if (scene.firstLaunch) {
     await run.focus('main', shell)
     const overlay = await overlayPage(run)
-    await overlay.locator('.card.first-launch').waitFor({ timeout: 20_000 })
+    await overlay.locator('[data-sheet="first-launch"]').waitFor({ timeout: 20_000 })
     if (scene.freshSpaceName) {
       const space = (await snapshotOf(shell)).state.spaces[0]
       if (space && space.name !== scene.freshSpaceName[lang]) await dispatch(shell, { type: 'space/update', id: space.id, patch: { name: scene.freshSpaceName[lang] } })
     }
-    await until(async () => (await overlay.locator('.first-launch-source').count()) >= 2, 'les navigateurs trouvés par la feuille du premier lancement')
+    await until(async () => (await overlay.locator('.fl-card').count()) >= 2, 'les navigateurs trouvés par la feuille du premier lancement')
     // The browser found (the one of macOS, which the guide always lists), chosen: what it would bring is listed. Nothing is read before the last step.
-    await overlay.locator('.first-launch-source').first().click()
-    await overlay.locator('.first-launch-check').first().waitFor()
+    await overlay.locator('.fl-card').first().click()
+    await overlay.locator('.fl-what .lu-check').first().waitFor()
     await overlay.mouse.move(1, 1)
     return { page: shell, readNames: [overlay, shell] }
   }
@@ -952,28 +945,18 @@ async function setScene(run, ctx, shot, cleanups) {
         return row !== undefined && row.label.startsWith(name) && row.label.includes(word)
       }
       await until(first, `la ligne de l’extension « ${name} » en tête de la barre de commandes`)
-      const selected = await overlay.evaluate(() => document.querySelector('.results li[role="option"][aria-selected="true"] .label')?.textContent ?? '')
+      const selected = (await chosenRow(overlay))?.label ?? ''
       if (!selected.startsWith(name)) throw new Error(`la ligne choisie de la barre de commandes est « ${selected} », pas celle de l’extension « ${name} »`)
     }
     else if (scene.commandBar.expect === 'rows') {
       // The first line is the web search, whose preview names the search engine: the first command is chosen with the arrows, as a person does.
       const commands = labels.COMMAND_GROUP[lang]
       await until(async () => (await barRows(overlay)).some((row) => row.group === commands), `les commandes que « ${text} » trouve`)
-      const chosenGroup = () =>
-        overlay.evaluate(() => {
-          let group = ''
-          for (const li of document.querySelectorAll('.results li')) {
-            if (li.classList.contains('group-title')) group = li.textContent ?? ''
-            else if (li.getAttribute('aria-selected') === 'true') return group
-          }
-          return ''
-        })
       // The line labelled `pick` (with the spaces French typography gives it on screen), or else the first command.
       const pick = scene.commandBar.pick?.[lang]
       const chosen = async () => {
-        const group = await chosenGroup()
-        const label = await overlay.evaluate(() => document.querySelector('.results li[role="option"][aria-selected="true"] .label')?.textContent ?? '')
-        return pick ? labels.sameText(label, pick) : group === commands
+        const row = await chosenRow(overlay)
+        return pick ? labels.sameText(row?.label ?? '', pick) : row?.group === commands
       }
       for (let step = 0; step < 12 && !(await chosen()); step++) await overlay.keyboard.press('ArrowDown')
       if (!(await chosen())) throw new Error(`la ligne « ${pick ?? commands} » n’a pas pu être choisie dans la barre de commandes`)
@@ -983,7 +966,7 @@ async function setScene(run, ctx, shot, cleanups) {
       await until(async () => (await barRows(overlay)).some((row) => OPEN_TABS_GROUP.test(row.group) && row.label.includes(title)), `l’onglet ouvert « ${title} »`)
       // The line of the tab is chosen with the arrows, as a person does: the preview shows the tab, not the first line (a search, whose preview
       // names the search engine, or an address).
-      const chosen = () => overlay.evaluate(() => document.querySelector('.results li[role="option"][aria-selected="true"] .label')?.textContent ?? '')
+      const chosen = async () => (await chosenRow(overlay))?.label ?? ''
       for (let step = 0; step < 8 && !(await chosen()).includes(title); step++) await overlay.keyboard.press('ArrowDown')
       if (!(await chosen()).includes(title)) ctx.warnings.push(`${shot.id} : la ligne de l’onglet « ${title} » n’a pas pu être choisie ; l’aperçu montre une autre ligne`)
     }
@@ -999,28 +982,6 @@ async function setScene(run, ctx, shot, cleanups) {
     // The pointer of the page (Playwright's, not the system's) leaves the link: no underline, no address of a hovered link.
     await tabPage.mouse.move(1, 1)
     cleanups.push(() => bridge(shell, 'peekAction', 'close'))
-  }
-
-  if (scene.resourcePanel) {
-    const gauge = shell.locator('.rg-gauge')
-    await gauge.waitFor({ timeout: 20_000 })
-    await gauge.click()
-    await shell.locator('.rp-head').waitFor()
-    await until(async () => (await shell.locator('.rp-rows li').count()) > 0, 'les onglets du panneau des ressources', 20_000).catch((error) => ctx.warnings.push(`${shot.id} : ${error.message}`))
-    if (scene.resourcePanel === 'asleep') {
-      // The button waits for a first reading of the tabs; the gauge follows the sleep at the next one (every 2 s).
-      const sleepAll = shell.locator('.rp-sleep-all:not(:disabled)')
-      await sleepAll.waitFor({ timeout: 20_000 })
-      const memory = await shell.locator('.rp-bar').getAttribute('aria-valuenow')
-      await sleepAll.click()
-      await shell.locator('.rp-notice').waitFor({ timeout: 10_000 })
-      await until(async () => (await shell.locator('.rp-bar').getAttribute('aria-valuenow')) !== memory, 'la jauge de mémoire après la mise en veille', 10_000).catch((error) => ctx.warnings.push(`${shot.id} : ${error.message}`))
-    }
-    await shell.mouse.move(1, 1)
-    cleanups.push(async () => {
-      if ((await shell.locator('.rg-gauge.open').count()) > 0) await shell.locator('.rg-gauge').click()
-      await shell.mouse.move(1, 1)
-    })
   }
 
   if (scene.importBookmarks === 'preview') {
@@ -1151,7 +1112,7 @@ async function setScene(run, ctx, shot, cleanups) {
     cleanups.push(() => bridge(shell, 'passwords', { kind: 'lock' }))
     await bridge(shell, 'openOverlay', { panel: 'passwords' })
     const overlay = await overlayPage(run)
-    await until(async () => (await overlay.locator('.card.passwords .passwords-list li.passwords-row').count()) >= demo.VAULT_LOGINS.length, 'les identifiants du coffre', 15_000)
+    await until(async () => (await overlay.locator('[data-sheet="passwords"] .passwords-list li.passwords-row').count()) >= demo.VAULT_LOGINS.length, 'les identifiants du coffre', 15_000)
     await overlay.mouse.move(1, 1)
     cleanups.push(() => bridge(shell, 'closeOverlay'))
   }
@@ -1171,30 +1132,6 @@ async function setScene(run, ctx, shot, cleanups) {
     cleanups.push(async () => {
       for (const tab of (await snapshotOf(shell)).state.tabs.filter((t) => t.url.startsWith(labels.EXTENSIONS_PAGE))) await dispatch(shell, { type: 'tab/close', id: tab.id })
     })
-  }
-
-  if (scene.siteExtensions) {
-    // The same extension, then the panel of the site with its section of the extensions unfolded (folded again after the shot: the choice is kept by the panel).
-    const name = demo.extensionManifest(lang).name
-    await loadExtensionFolder(run, ctx, name, ctx.extensions[lang], cleanups)
-    await bridge(shell, 'openOverlay', { panel: 'site' })
-    const overlay = await overlayPage(run)
-    await overlay.locator('.scc').waitFor({ timeout: 15_000 })
-    const section = overlay.locator('.scc-section').filter({ has: overlay.locator('.scc-section-title', { hasText: new RegExp(`^${labels.EXTENSIONS_SECTION[lang]}$`) }) })
-    const head = section.locator('.scc-section-head')
-    const unfolded = (await head.getAttribute('aria-expanded')) !== 'true'
-    if (unfolded) await head.click()
-    const row = section.locator('.scc-extensions')
-    await row.locator('.scc-ext').first().waitFor({ timeout: 15_000 })
-    // A tile draws the icon of the extension, or its initial when the picture fails to load: either way, no picture is still on its way.
-    await until(() => row.locator('.scc-ext .scc-tile').evaluateAll((tiles) => tiles.length > 0 && tiles.every((tile) => { const icon = tile.querySelector('img.scc-ext-icon'); return icon === null || (icon.complete && icon.naturalWidth > 0) })), 'l’icône de l’extension dans la rangée')
-    await row.scrollIntoViewIfNeeded()
-    await overlay.locator('.scc').evaluate((card) => Promise.allSettled(card.getAnimations({ subtree: true }).map((animation) => animation.finished)))
-    await overlay.evaluate(() => document.fonts?.ready.then(() => true))
-    await overlay.mouse.move(1, 1)
-    cleanups.push(() => bridge(shell, 'closeOverlay'))
-    // Run before the panel closes (the cleanups run backwards).
-    if (unfolded) cleanups.push(() => head.click())
   }
 
   if (scene.framing) {

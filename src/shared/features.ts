@@ -1,8 +1,8 @@
 // The optional features of Lucium: what a user may reasonably want to switch off, and what each one costs while it is on.
 //
 // One source of truth: the switch of a feature is an ordinary setting of `Settings` (model.ts), and the setting stays the key. This list only
-// describes it (label, group, cost) and links it to the interface: the features to add are listed in « Fonctions en option » with their cost said in
-// a sentence (`costSentence`), the others are switched in their category of the Settings (settings-catalog.ts). There is no second set of flags.
+// describes it (label, group, cost) and links it to the interface: the features to add are listed in « Fonctions en option » with their cost shown as
+// labels (settings-parts.tsx), the others are switched in their category of the Settings (settings-catalog.ts). There is no second set of flags.
 // Rule of design: a feature that is off costs nothing (no timer, listener, request, memory or code run at launch). Main-process code that
 // has a cost binds itself to its setting through `FeatureGates` (main/shell/feature-gate.ts), which starts it and stops it with the setting.
 //
@@ -13,7 +13,7 @@
 import { adsBlockingOn, adsBlockingPatch } from './blocker'
 import { interfaceMayDispatch } from './ipc-policy'
 import { defaultSettings, type Settings } from './model'
-import { getLanguage, t, type MessageKey } from './i18n'
+import { t, type MessageKey } from './i18n'
 import { settingsPath } from './settings-path'
 import { MIN_FONT_SIZE_ON } from './min-font-size'
 import { UNUSED_PERMISSION_DAYS_DEFAULT } from './unused-permissions'
@@ -527,15 +527,6 @@ export const FEATURES = [
     group: 'interface',
     get description() { return t('features.affiche-le-nom-court-de-chaque-favori-sous-son') },
     cost: ['none']
-  },
-  {
-    id: 'resource-gauge',
-    key: 'resourceGauge',
-    get label() { return t('features.jauge-des-ressources-au-pied-de-la-barre') },
-    group: 'interface',
-    get description() { return t('features.un-anneau-montre-la-part-de-la-memoire-du-mac') },
-    // The ring is read at the beat of the sleep sweep (app.getAppMetrics, and sysctl for the pressure of macOS); the 2 s refresh exists only while its panel is open.
-    cost: ['timer', 'process']
   },
   {
     id: 'video-load-pause',
@@ -1239,14 +1230,14 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   softwareNoticeMuted: 'mémoire du « Ne plus me le dire » de l’avis de rendu sans carte graphique (macOS) : la détection n’écoute que le moteur, sans minuterie répétée, et la ligne de « État de Lucium » reste ; on le reprend sur cette ligne',
   translateSystemNoticeSeen: 'mémoire de l’avis de la traduction de macOS déjà donné (Apple peut compter son usage), pas une fonction : il ne paraît qu’une fois, la première fois que macOS traduit une page en un clic ou une sélection',
   aiSummary: 'sous-réglage du résumé de page (Réglages › IA) : l’entrée de menu et le résumé s’éteignent avec lui, sans fonction propre',
-  annotateGlobalShortcut: 'option de l’annotation de la page : ⌥⌘M tenu pour tout le système au lieu du seul menu Fichier ; coupée par défaut, rien n’est tenu hors de Lucium',
+  annotateGlobalShortcut: 'option de l’annotation de la page : ⌥⌘M tenu pour tout le système au lieu du seul menu Page ; coupée par défaut, rien n’est tenu hors de Lucium',
   annotateAutoClear: 'option de l’annotation de la page : les traits d’une page s’effacent seuls après quelques secondes sans activité ; coupée par défaut, aucun minuteur ne tourne, et allumée, un minuteur par page annotée tant qu’elle a des traits',
   annotateLetterKeys: 'option de l’annotation de la page : les touches d’une seule lettre (les outils, E, X) agissent ; allumée par défaut, comme avant ; coupée, la barre n’en nomme aucune et la page garde ses lettres, sans que rien ne tourne de plus ou de moins',
   spaceImages: "deprecated: the picture of a space is now chosen in « Personnaliser l'espace » (Émoji / Lettre / Image); the key stays so that an older state file loads",
   reloadAllWakes: 'option de la commande « Actualiser tous les onglets » (menu Affichage, raccourci, barre de commande) : les boutons de la barre latérale réveillent toujours les onglets en veille ; sans effet seule',
-  notesListButton: 'option des notes rapides (`notes`) : le bouton « Toutes les notes » de la barre d’outils, qui ouvre le panneau sur « Toutes » même quand la page affichée a des notes (Fichier › Notes, ⇧⌘E, l’ouvre sur celles de la page quand elle en a) ; sans effet quand les notes sont coupées, absent d’une fenêtre privée',
+  notesListButton: 'option des notes rapides (`notes`) : la tuile « Toutes les notes » du panneau du bouclier, qui ouvre le panneau sur « Toutes » même quand la page affichée a des notes (Outils › Notes, ⇧⌘E, l’ouvre sur celles de la page quand elle en a) ; sans effet quand les notes sont coupées, absent d’une fenêtre privée',
   notesSiteReminder: 'option des notes rapides (`notes`) : un avis quand une page d’un site qui a des notes s’ouvre ; allumée par défaut, le fichier des notes est alors lu à la fin du chargement de la page affichée tant que le site n’a pas été rappelé ; coupée, ou les notes coupées, rien n’est lu',
-  readableToolbarButton: 'option du contraste de la page (réglages `readableMode`, `siteReadableMode`) : le bouton « Contraste de la page » de la barre d’outils, qui montre le mode du site affiché et ouvre le menu qui le change ; absent d’une page qui n’est pas web, d’un PDF, d’un onglet privé et d’une fenêtre privée',
+  readableToolbarButton: 'deprecated: the toolbar button « Contraste de la page » is gone (the contrast is a row of the site panel); nothing reads the key, which stays so that an older state file loads',
   autoplayPerSite: 'deprecated: « Un réglage pour chaque site » of the autoplay is gone, the choice of a site always applies and the site panel always offers it; nothing reads the key, which stays so that an older state file loads',
   siteDataClearOnQuit: 'option de « Effacer les données d’un site à la fermeture » (clear-on-close)',
   siteDataClearOnQuitAll: 'option de « Effacer les données d’un site à la fermeture » (clear-on-close) : tous les sites à la fermeture de Lucium',
@@ -1289,6 +1280,7 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   siteDataNotify: 'option de « Effacer les données du site » (Réglages › Vie privée et sécurité) : une notification après un effacement sans le panneau, rien ne tourne',
   welcomeDone: 'mémoire de l\'ancienne feuille de bienvenue, pas une fonction',
   fingerprintStrict: "option de la protection contre l'empreinte numérique (fingerprint) : chiffres plus stricts, sans effet quand celle-ci est désactivée",
+  fingerprintGenericLocale: "option du mode strict de la protection contre l'empreinte numérique (fingerprint) : fuseau UTC et langue en-US demandés au moteur par les sessions du protocole que la protection tient déjà sur les pages ; coupée par défaut, sans effet quand le mode strict est désactivé",
 }
 
 const BY_ID: ReadonlyMap<string, Feature> = new Map(FEATURES.map((feature) => [feature.id, feature]))
@@ -1375,29 +1367,6 @@ export function defaultFeaturesPatch(): Partial<Settings> {
   return patch
 }
 
-/** The costs in the order a sentence says them: what reaches out of the Mac first, then what it keeps, then what merely runs. */
-const COST_ORDER: ReadonlyArray<Exclude<FeatureCost, 'none'>> = ['network', 'memory', 'process', 'disk', 'timer', 'listeners']
-
-/** What each cost does while the feature is on, as the end of « Allumée : … » (a verb whose subject is the feature). */
-const COST_WORDS: Readonly<Record<Exclude<FeatureCost, 'none'>, MessageKey>> = {
-  network: 'features-settings.cout-network',
-  memory: 'features-settings.cout-memory',
-  process: 'features-settings.cout-process',
-  disk: 'features-settings.cout-disk',
-  timer: 'features-settings.cout-timer',
-  listeners: 'features-settings.cout-listeners'
-}
-
-/**
- * What a feature costs, said in one sentence (« Fonctions en option »): what it does while it is on, and nothing while it is off, which is the rule of
- * design of every feature (the header of this file); a feature that costs nothing even on says so.
- */
-export function costSentence(feature: Feature): string {
-  const costs = COST_ORDER.filter((cost) => feature.cost.includes(cost))
-  if (costs.length === 0) return t('features-settings.cout-rien')
-  return t('features-settings.cout-allumee', { costs: new Intl.ListFormat(getLanguage(), { type: 'conjunction' }).format(costs.map((cost) => t(COST_WORDS[cost]))) })
-}
-
 /**
  * The one line the Settings show for a feature whose description says more than a line: its row in a category, its line in « Fonctions en option ». The
  * whole description waits behind « En savoir plus » (FeaturesSettings.tsx), so nothing it says is lost.
@@ -1427,7 +1396,6 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   applescript: 'features.des-scripts-et-l-application-raccourcis',
   'compact-mode': 'features.une-commande-cache-d-un-coup-la-barre',
   'media-player': 'features.une-barre-au-pied-de-la-barre-laterale',
-  'resource-gauge': 'features.un-anneau-au-pied-de-la-barre-laterale',
   'video-load-pause': 'features.la-video-de-fond-s-arrete-pendant-un-appel',
   'tab-state-badges': 'features.chaque-onglet-montre-s-il-charge-dort-joue',
   'download-status-chip': 'features.l-avancement-d-un-telechargement-s-affiche',

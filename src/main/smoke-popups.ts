@@ -18,7 +18,7 @@ import { chromeUserAgent } from '@shared/user-agent'
 import type { SmokeContext } from './smoke'
 import { setLeaveAsker } from './engine/unload-guard'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, noteCheck, sleep, waiterOf, opensslCommand } from './smoke-kit'
+import { closeLeftoverPanels, noteCheck, sleep, waiterOf, opensslCommand, primaryModifier } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -191,10 +191,10 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
     await waitFor(() => !wc.isLoading() && wc.getURL() === url)
     return { id: tab.id, wc }
   }
-  const mouse = (wc: WebContents, type: 'mouseMove' | 'mouseDown' | 'mouseUp', x: number, y: number, modifiers: Array<'shift' | 'meta'> = []) =>
+  const mouse = (wc: WebContents, type: 'mouseMove' | 'mouseDown' | 'mouseUp', x: number, y: number, modifiers: Array<'shift' | 'meta' | 'control'> = []) =>
     wc.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1, modifiers } as Electron.MouseInputEvent)
   /** A real click: the pointer moves, goes down and up. */
-  const clickOn = async (wc: WebContents, selector: string, modifiers: Array<'shift' | 'meta'> = []): Promise<boolean> => {
+  const clickOn = async (wc: WebContents, selector: string, modifiers: Array<'shift' | 'meta' | 'control'> = []): Promise<boolean> => {
     const rect = await evaluate<Rect | null>(wc, `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
     if (!rect) return false
     const x = rect.x + rect.width / 2
@@ -467,7 +467,7 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
         await new Promise<void>((resolve) => secure.listen(0, '127.0.0.1', resolve))
         login.wc.loadURL(`https://127.0.0.1:${(secure.address() as AddressInfo).port}/`).catch(() => undefined)
         const certificateText = async () => (await evaluate<string>(login.wc, `document.body ? document.body.innerText : ''`).catch(() => '')) ?? ''
-        check('a popup on a certificate nobody vouches for is shown the page of a tab, not the site', (await waitFor(async () => (await certificateText()).includes('Votre connexion n’est pas privée'), 10_000)) && login.wc.getTitle() !== 'secure', (await certificateText()).slice(0, 160))
+        check('a popup on a certificate nobody vouches for is shown the page of a tab, not the site', (await waitFor(async () => (await certificateText()).includes('Connexion non sûre'), 10_000)) && login.wc.getTitle() !== 'secure', (await certificateText()).slice(0, 160))
         secure.close()
         secure.closeAllConnections()
       } else check('a popup on a certificate nobody vouches for is shown the page of a tab, not the site', false, 'openssl is not there')
@@ -503,9 +503,9 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
         return event.defaultPrevented
       }
       const tabsHere = tabs().length
-      check('a menu shortcut (⌘T) is kept from the popup, so that it cannot act on the tab behind', press('t', { meta: true }) === true && tabs().length === tabsHere)
-      check('...while typing and the editing commands are left to the page', press('a') === false && press('c', { meta: true }) === false)
-      check('⌘W closes the popup...', press('w', { meta: true }) === true && (await waitFor(() => popupWindows().length === 0)))
+      check('a menu shortcut (⌘T) is kept from the popup, so that it cannot act on the tab behind', press('t', { [primaryModifier()]: true }) === true && tabs().length === tabsHere)
+      check('...while typing and the editing commands are left to the page', press('a') === false && press('c', { [primaryModifier()]: true }) === false)
+      check('⌘W closes the popup...', press('w', { [primaryModifier()]: true }) === true && (await waitFor(() => popupWindows().length === 0)))
       check('...and the tab that opened it is still there', tabs().some((t) => t.id === opener.id) && tabs().length === tabsHere)
     } else check('a menu shortcut (⌘T) is kept from the popup', false, 'no popup')
     await settleTab(opener.id)
@@ -747,7 +747,7 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
     await sleep(300)
     tabCount = tabs().length
     await settleTab(tab2.id)
-    await clickOn(tab2.wc, '#blank', ['meta'])
+    await clickOn(tab2.wc, '#blank', [primaryModifier()])
     check('a ⌘-click on a link is still a tab, in the background', (await waitFor(() => tabs().length === tabCount + 1)) && popupWindows().length === 0, `${tabs().slice(tabCount).map((t) => t.url)}`)
     for (const tab of tabs().slice(tabCount)) mine.push(tab.id)
     await settleTab(tab2.id)

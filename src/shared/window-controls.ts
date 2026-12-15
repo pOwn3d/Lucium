@@ -8,7 +8,6 @@
 
 import { TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
 import type { Settings } from './model'
-import { contrastOf } from './theme'
 import { uiFactor } from './ui-scale'
 import { pageMargin } from './window-look'
 
@@ -37,10 +36,8 @@ export interface ControlsBackdrop {
   appearance: 'light' | 'dark'
   /** The toolbar is shown, above the page card: the buttons sit over it. Hidden, they sit over the window itself. */
   toolbar: boolean
-  /** A split view: its strips are always dark, whatever the page or the window. */
+  /** A split view: its strips follow the appearance of the window, whatever colour the page asked for. */
   split: boolean
-  /** The colour the page asked for its bar (`theme-color`), hex; none for a page that declares none. */
-  pageColor?: string
   /** A private window's bar, which has the colour of the private theme (a blue) when the page has none. */
   privateBar: boolean
 }
@@ -49,9 +46,7 @@ export interface ControlsBackdrop {
 export function controlsSymbolColor(back: ControlsBackdrop): string {
   const onScheme = (appearance: 'light' | 'dark'): string => (appearance === 'light' ? CONTROLS_SYMBOL.onLight : CONTROLS_SYMBOL.onDark)
   if (!back.toolbar) return onScheme(back.appearance)
-  if (back.split) return CONTROLS_SYMBOL.onDark
-  // Black or white, whichever reads more on the bar the page chose: the rule of the glyphs of the toolbar (shared/theme.ts, `toolbarTint`).
-  if (back.pageColor) return contrastOf(CONTROLS_SYMBOL.onLight, back.pageColor) >= contrastOf(CONTROLS_SYMBOL.onDark, back.pageColor) ? CONTROLS_SYMBOL.onLight : CONTROLS_SYMBOL.onDark
+  if (back.split) return onScheme(back.appearance)
   return back.privateBar ? CONTROLS_SYMBOL.onDark : onScheme(back.appearance)
 }
 
@@ -95,6 +90,12 @@ export function appMenuAnchor(value: unknown, window: { width: number; height: n
   if (x < 0 || y < 0 || x > window.width || y > window.height) return null
   return { x: Math.round(x), y: Math.round(y) }
 }
+
+/**
+ * Where the button ☰ stands (spec § 14, Windows): at the head of the sidebar whenever the full sidebar is on screen, or when there is no toolbar to hold it;
+ * in the toolbar (the strip at the window's top left in a split view) when the sidebar is hidden or folded into its column of icons.
+ */
+export const sidebarHoldsMenu = (o: { sidebarVisible: boolean; docked: boolean; showToolbar: boolean }): boolean => !o.showToolbar || (o.sidebarVisible && !o.docked)
 
 /** A strip of a split view, in the stage's coordinates (the strip of a pane is as wide as the pane and sits above it). */
 interface Strip {

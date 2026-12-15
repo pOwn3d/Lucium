@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { MenuButton } from './ui/MenuButton'
+import { Icon } from './ui/Icon'
+import { SizedIcon } from './ui/SizedIcon'
 import {
   BOOST_FONTS,
   boostIsModified,
@@ -66,7 +69,6 @@ const SAVE_DELAY_MS = 250
 /** The text on the Size button once it is orange or red: that ground is fixed (`sizeColor`) in both schemes, so its ink is too. */
 const SIZE_INK = '#1c1c1e'
 
-const ICON = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 type View = 'main' | 'css' | 'js' | 'zap'
 
@@ -311,9 +313,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
           <header className="bx-head">
             <button className="bx-done" title={t('settings.termine')} aria-label={t('settings.termine')} onClick={close}>
               <span>
-                <svg viewBox="0 0 12 12" width="9" height="9" {...ICON} strokeWidth={2}>
-                  <path d="m2.500 2.500 7 7m0-7-7 7" />
-                </svg>
+                <SizedIcon name="close" size={9} />
               </span>
             </button>
             {renaming ? (
@@ -340,9 +340,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
             ) : (
               <button ref={titleButton} className="bx-title" aria-haspopup="menu" aria-expanded={menu} title={t('boost-editor.menu-de-la-retouche')} onMouseDown={(e) => e.stopPropagation()} onClick={toggleMenu}>
                 <span>{draft.name}</span>
-                <svg viewBox="0 0 12 12" width="9" height="9" {...ICON} strokeWidth={1.8}>
-                  <path d="m2.500 4.500 3.500 3.500 3.500-3.500" />
-                </svg>
+                <SizedIcon name="chevron" size={9} />
               </button>
             )}
             <div className="bx-tabs" role="tablist" aria-label={t('boost-editor.onglets-de-l-editeur')} onKeyDown={tabListKeys}>
@@ -354,9 +352,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
               </button>
             </div>
             <button className="bx-undo" title={t('boost-editor.annuler-la-derniere-modification')} aria-label={t('boost-editor.annuler-la-derniere-modification')} disabled={past.length === 0} onClick={undo}>
-              <svg viewBox="0 0 16 16" width="16" height="16" {...ICON}>
-                <path d="M3 6.500h6.500a3.500 3.500 0 0 1 0 7H6M3 6.500 5.800 3.700M3 6.500l2.800 2.800" />
-              </svg>
+              <Icon name="back" />
             </button>
           </header>
 
@@ -409,9 +405,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                           </button>
                           {b.stored && (
                             <button type="button" className="bx-site-x" title={t('site-panel.supprimer-name', { name: b.name })} aria-label={t('site-panel.supprimer-name', { name: b.name })} onClick={() => setPendingDelete(b.id)}>
-                              <svg viewBox="0 0 12 12" width="8" height="8" {...ICON} strokeWidth={2}>
-                                <path d="m2.500 2.500 7 7m0-7-7 7" />
-                              </svg>
+                              <SizedIcon name="close" size={8} />
                             </button>
                           )}
                         </span>
@@ -432,9 +426,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
 
                   <div className="bx-tools">
                     <button className="bx-tool" title={t('boost-editor.inverser-la-luminosite')} aria-label={t('boost-editor.inverser-la-luminosite')} aria-pressed={draft.invert === true} onClick={() => edit({ invert: draft.invert === true ? undefined : true })}>
-                      <svg viewBox="0 0 20 20" width="17" height="17" {...ICON}>
-                        <path d="M7.500 14.500h5M8 17h4M10 2.500a5 5 0 0 0-3 9c.6.500 1 1.200 1 2h4c0-.8.400-1.500 1-2a5 5 0 0 0-3-9z" />
-                      </svg>
+                      <SizedIcon name="sun" size={17} />
                     </button>
                     <button
                       className="bx-tool bx-tool-adv"
@@ -444,9 +436,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                       onMouseDown={(e) => e.stopPropagation()}
                       onClick={toggleAdvanced}
                     >
-                      <svg viewBox="0 0 20 20" width="17" height="17" {...ICON}>
-                        <path d="M3 6h7m4 0h3M3 14h3m4 0h7M12 3.500v5M8 11.500v5" />
-                      </svg>
+                      <SizedIcon name="sliders" size={17} />
                     </button>
                     <button
                       className="bx-tool"
@@ -455,10 +445,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                       disabled={!colorsChanged}
                       onClick={() => edit({ tint: NEUTRAL_TINT, invert: undefined })}
                     >
-                      <svg viewBox="0 0 20 20" width="17" height="17" {...ICON}>
-                        <circle cx="10" cy="10" r="6.500" />
-                        <path d="m5.400 14.600 9.200-9.200" />
-                      </svg>
+                      <SizedIcon name="reload" size={17} />
                     </button>
                   </div>
                 </div>
@@ -500,9 +487,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                     onClick={zap ? () => act.openOverlay({ panel: 'boost', host: normalized, id: boostId }) : startZap}
                   >
                     <span>{draft.zap.length > 0 ? `${eraserName()} · ${draft.zap.length}` : eraserName()}</span>
-                    <svg viewBox="0 0 20 20" width="12" height="12" {...ICON} fill="currentColor" strokeWidth={1}>
-                      <path d="M11.500 1.500 4 11h5l-1 7.500L16 8.500h-5z" />
-                    </svg>
+                    <SizedIcon name="bolt" size={12} />
                   </button>
                 </div>
               </div>
@@ -514,8 +499,9 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
               <input type="checkbox" role="switch" checked={draft.enabled} aria-label={t('boost-editor.retouche-active-sur-host', { host: normalized })} onChange={() => edit({ enabled: !draft.enabled })} />
               {t('boost-editor.actif')}
             </label>
-            {sharing && (
-              <button className="bx-export" disabled={!stored.current && !modified} onClick={() => void share({ kind: 'export-file', boostId })}>
+            {/* Nothing to export yet: the button is left out, not greyed (SPEC § 20.10). */}
+            {sharing && (stored.current || modified) && (
+              <button className="bx-export" onClick={() => void share({ kind: 'export-file', boostId })}>
                 {t('boost-editor.exporter')}
               </button>
             )}
@@ -899,33 +885,25 @@ export function CodeView({ view, draft, savedJs, previewNote, onView, onEdit, on
       )}
 
       <footer className="bx-foot">
-        <button className="bx-foot-btn" title={t('boost-editor.pipette-inserer-une-couleur-de-l-ecran')} aria-label={t('boost-editor.pipette')} disabled={!canPick || view === 'zap'} onClick={() => void pick()}>
-          <svg viewBox="0 0 20 20" width="18" height="18" {...ICON}>
-            <path d="m12.500 4.500 3 3M4 16l.5-3 7.500-7.500 2.500 2.500L7 15.500zM11 4.500l1.500-1.500a1.400 1.400 0 0 1 2 0l2.500 2.500a1.400 1.400 0 0 1 0 2L15.500 9" />
-          </svg>
+        <button className="bx-foot-btn" title={t('boost-editor.pipette-inserer-une-couleur-de-l-ecran')} aria-label={t('boost-editor.pipette-inserer-une-couleur-de-l-ecran')} disabled={!canPick || view === 'zap'} onClick={() => void pick()}>
+          <SizedIcon name="brush" size={18} />
         </button>
         <button className="bx-foot-btn" title={t('menu.outils-de-developpement')} aria-label={t('menu.outils-de-developpement')} onClick={onDevTools}>
-          <svg viewBox="0 0 20 20" width="18" height="18" {...ICON}>
-            <path d="m11.500 4.500 4 4M3 17l6-6M12 3.500l4.500 4.500-2 2-4.500-4.500zM8 8l4 4" />
-          </svg>
+          <SizedIcon name="code" size={18} />
         </button>
         {view === 'css' && (
-          <select
+          <MenuButton
             className="bx-presets"
-            aria-label={t('boost-editor.prereglages')}
-            value=""
-            onChange={(e) => {
-              const preset = SAMPLE_PRESETS.find((p) => p.label === e.target.value)
+            label={t('boost-editor.prereglages')}
+            above
+            entries={SAMPLE_PRESETS.map((p) => ({ id: p.label, label: p.label }))}
+            onChoose={(id) => {
+              const preset = SAMPLE_PRESETS.find((p) => p.label === id)
               if (preset) onEdit((d) => ({ css: d.css.trim() ? `${d.css}\n${preset.css}` : preset.css }), 'preset')
             }}
           >
-            <option value="">{t('boost-editor.prereglages-2')}</option>
-            {SAMPLE_PRESETS.map((p) => (
-              <option key={p.label} value={p.label}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+            {t('boost-editor.prereglages-2')}
+          </MenuButton>
         )}
       </footer>
     </>

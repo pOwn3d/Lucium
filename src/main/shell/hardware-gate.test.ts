@@ -47,7 +47,7 @@ describe('the web hardware APIs, through their gate', () => {
     t.store.set({ webHardware: false })
     expect(t.calls).toEqual([true, false])
     expect(t.toasts).toHaveLength(1)
-    expect(t.toasts[0]).toContain('reste active jusqu’au rechargement')
+    expect(t.toasts[0]).toContain('reste active jusqu’à l’actualisation')
     expect(t.gates.running()).toEqual([])
   })
 

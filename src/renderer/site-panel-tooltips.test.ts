@@ -63,7 +63,7 @@ describe('the lines of the site panel whose name is written', () => {
   it('a tile, the row that opens the data of the site, the switch of a Tweak and « Oublier » have no tooltip, and keep their name', () => {
     const buttons = buttonsOf(panel())
     const tiles = withClass(buttons, 'scc-tile').filter((tile) => !(attribute(tile, 'class') ?? '').includes('small'))
-    expect(tiles.length).toBeGreaterThanOrEqual(4)
+    expect(tiles.length).toBeGreaterThanOrEqual(1)
     for (const tile of tiles) {
       expect(attribute(tile, 'title'), tile.text).toBeNull()
       expect(attribute(tile, 'aria-label'), 'the name of the tile is what it shows').toBe(tile.text)

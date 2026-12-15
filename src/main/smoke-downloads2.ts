@@ -12,7 +12,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, join, sep } from 'node:path'
 import { app, BrowserWindow as ElectronWindow, Menu, type MenuItem, type WebContents } from 'electron'
 import type { DownloadInfo, Settings } from '@shared/model'
 import { parseSavedState } from '@shared/sidebar'
@@ -22,7 +22,7 @@ import { menuItems } from './shell/context-menus'
 import { setDownloadUi } from './shell/download-ui'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -177,7 +177,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   /** What the person answers to the warning before a file that can run is saved (true: « Enregistrer »; false: « Annuler »). */
   let warnAnswer = false
   let saveAnswer: (request: SaveRequest) => string | null | Promise<string | null> = () => null
-  let chosenApplication: string | null = '/Applications/Preview.app'
+  let chosenApplication: string | null = applicationOf('Preview')
   const restoreUi = setDownloadUi({
     chooseSave: async (_win, request) => {
       calls.save.push(request)
@@ -369,6 +369,16 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       })()
       check('quarantine: a finished download carries the quarantine mark of macOS, written by Lucium', /^0083;[0-9a-f]+;Lucium;[0-9A-F-]{36}\n$/.test(mark), mark)
     }
+    if (process.platform === 'win32' && plainId !== null) {
+      const mark = (() => {
+        try {
+          return readFileSync(`${dlById(plainId)!.path}:Zone.Identifier`, 'utf8')
+        } catch (error) {
+          return `error: ${(error as Error).message}`
+        }
+      })()
+      check('quarantine: a finished download carries the mark of Windows, with the site only of its address', /^\[ZoneTransfer\]\r\nZoneId=3\r\nHostUrl=https?:\/\/[^/?#@]+\/\r\n$/.test(mark), mark)
+    }
 
     // ====================================================================================================================
     // a finished download dragged out of the popover: the interface names an id, the main process decides the file
@@ -408,7 +418,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     const askedId = await start('/doc.pdf')
     check('ask: with it on the box is asked once, with the clean name and the folder of the profile', askedId !== null && (await waitFor(() => calls.save.length === 1)) && calls.save[0]!.filename === 'doc.pdf' && calls.save[0]!.folder === profileFolder && calls.save[0]!.url.endsWith('/doc.pdf'), JSON.stringify(calls.save))
     check('ask: ...the file lands where the user put it (folders made), whole, under the name they gave', (await finished(askedId!)) && dlById(askedId!)?.state === 'completed' && dlById(askedId!)?.path === chosenPath && dlById(askedId!)?.filename === 'Mon document.pdf' && sha(readFileSync(chosenPath)) === sha(DOC), JSON.stringify(dlById(askedId!)))
-    check('ask: ...while they were asked it waited in the temporary folder, not in the downloads', seen.filter((d) => d.id === askedId).some((d) => d.path.startsWith(`${stagingRoot}/`)) && profileFiles() === filesAtStart)
+    check('ask: ...while they were asked it waited in the temporary folder, not in the downloads', seen.filter((d) => d.id === askedId).some((d) => d.path.startsWith(`${stagingRoot}${sep}`)) && profileFiles() === filesAtStart)
     check('ask: ...and nothing is left in the temporary folder', await waitFor(() => !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0, 3000))
 
     saveAnswer = () => null
@@ -446,7 +456,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     const traversal = await start('/traversal')
     await finished(traversal!)
     const stagedPaths = seen.filter((d) => d.id === traversal).map((d) => d.path)
-    check('ask: a name made of ../ is proposed as a plain name and never leaves the temporary folder on the way', stagedPaths.length > 0 && stagedPaths.some((p) => p.startsWith(`${stagingRoot}/`)) && !existsSync(join(stagingRoot, '..', 'escape-from-staging.txt')) && !calls.save.at(-1)!.filename.includes('/') && calls.save.at(-1)!.filename !== '..', JSON.stringify({ stagedPaths, proposed: calls.save.at(-1)?.filename }))
+    check('ask: a name made of ../ is proposed as a plain name and never leaves the temporary folder on the way', stagedPaths.length > 0 && stagedPaths.some((p) => p.startsWith(`${stagingRoot}${sep}`)) && !existsSync(join(stagingRoot, '..', 'escape-from-staging.txt')) && !calls.save.at(-1)!.filename.includes('/') && calls.save.at(-1)!.filename !== '..', JSON.stringify({ stagedPaths, proposed: calls.save.at(-1)?.filename }))
 
     patch({ downloadAskWhere: false })
     const askedBefore = calls.save.length
@@ -467,7 +477,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     const refused = await start('/warn.sh')
     check('warn: a file that can run asks first, with its name and the site it comes from', refused !== null && (await waitFor(() => calls.warn.length === warnsBefore + 1)) && calls.warn.at(-1)?.filename === 'warn.sh' && calls.warn.at(-1)?.host.startsWith('127.0.0.1') === true, JSON.stringify(calls.warn.at(-1)))
     check('warn: « Annuler » saves nothing: the download is cancelled and the downloads folder is as it was', (await finished(refused!)) && dlById(refused!)?.state === 'cancelled' && profileFiles() === beforeWarn && !existsSync(join(profileFolder, 'warn.sh')), JSON.stringify({ state: dlById(refused!)?.state, files: profileFiles() }))
-    check('warn: ...while it was asked the file waited in the temporary folder, and nothing is left there', seen.filter((d) => d.id === refused).every((d) => d.path.startsWith(`${stagingRoot}/`)) && (await waitFor(() => !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0, 3000)))
+    check('warn: ...while it was asked the file waited in the temporary folder, and nothing is left there', seen.filter((d) => d.id === refused).every((d) => d.path.startsWith(`${stagingRoot}${sep}`)) && (await waitFor(() => !existsSync(stagingRoot) || readdirSync(stagingRoot).length === 0, 3000)))
     warnAnswer = true
     const accepted = await start('/warn.sh')
     check('warn: « Enregistrer » keeps the file, whole, in the downloads folder', accepted !== null && (await finished(accepted)) && dlById(accepted)?.state === 'completed' && calls.warn.length === warnsBefore + 2 && existsSync(join(profileFolder, 'warn.sh')) && sha(readFileSync(join(profileFolder, 'warn.sh'))) === sha('#!/bin/sh\necho never run\n'), JSON.stringify({ state: dlById(accepted!)?.state, asked: calls.warn.length - warnsBefore }))
@@ -498,19 +508,19 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     const menu = await downloadMenu(plainId!)
     check('open-with: on, the menu offers "Ouvrir avec…" (enabled)', menu.labels.includes('Ouvrir avec…') && (menu.item('Ouvrir avec…') as { enabled?: boolean }).enabled === true, menu.labels.join(' | '))
     ;(menu.item('Ouvrir avec…')!.click as () => void)()
-    check('open-with: choosing opens the file with that application, and remembers it for .pdf', (await waitFor(() => calls.openWith.length === 1)) && calls.openWith[0]![0] === '/Applications/Preview.app' && calls.openWith[0]![1] === join(profileFolder, 'doc.pdf') && (await waitFor(() => settingsNow().openWithApps['pdf'] === '/Applications/Preview.app')), JSON.stringify({ calls, apps: settingsNow().openWithApps }))
+    check('open-with: choosing opens the file with that application, and remembers it for .pdf', (await waitFor(() => calls.openWith.length === 1)) && calls.openWith[0]![0] === applicationOf('Preview') && calls.openWith[0]![1] === join(profileFolder, 'doc.pdf') && (await waitFor(() => settingsNow().openWithApps['pdf'] === applicationOf('Preview'))), JSON.stringify({ calls, apps: settingsNow().openWithApps }))
     calls.openFile.length = 0
     await open(plainId!)
     check('open-with: afterwards "Ouvrir" uses the remembered application (not the system’s way)', await waitFor(() => calls.openWith.length === 2 && calls.openFile.length === 0), JSON.stringify(calls))
     const withForget = await downloadMenu(plainId!)
     check('open-with: the menu offers to forget it, naming the application', withForget.labels.includes('Ne plus ouvrir les fichiers .pdf avec Preview'), withForget.labels.join(' | '))
     // A damaged or edited list: an executable type or a path that is no application is never used or kept.
-    patch({ openWithApps: { pdf: '/Applications/Preview.app', sh: '/Applications/Terminal.app', txt: '/bin/sh' } })
-    check('open-with: the list is cleaned on its way in (no executable type, no path that is not an application)', JSON.stringify(settingsNow().openWithApps) === JSON.stringify({ pdf: '/Applications/Preview.app' }), JSON.stringify(settingsNow().openWithApps))
+    patch({ openWithApps: { pdf: applicationOf('Preview'), sh: applicationOf('Terminal'), txt: '/bin/sh' } })
+    check('open-with: the list is cleaned on its way in (no executable type, no path that is not an application)', JSON.stringify(settingsNow().openWithApps) === JSON.stringify({ pdf: applicationOf('Preview') }), JSON.stringify(settingsNow().openWithApps))
     // The interface can forget an application but cannot name one.
     // No wait after it: dispatch is a question, answered once the main process has handled (or refused) the action.
-    await win.webContents.executeJavaScript(`window.lucium.dispatch({ type: 'settings/update', patch: { openWithApps: { pdf: '/Applications/Preview.app', txt: '/Applications/Evil.app' } } })`)
-    check('open-with: the interface cannot add an application to the list (only the main process can, through the system’s box)', JSON.stringify(settingsNow().openWithApps) === JSON.stringify({ pdf: '/Applications/Preview.app' }), JSON.stringify(settingsNow().openWithApps))
+    await win.webContents.executeJavaScript(`window.lucium.dispatch({ type: 'settings/update', patch: { openWithApps: { pdf: ${JSON.stringify(applicationOf('Preview'))}, txt: ${JSON.stringify(applicationOf('Evil'))} } } })`)
+    check('open-with: the interface cannot add an application to the list (only the main process can, through the system’s box)', JSON.stringify(settingsNow().openWithApps) === JSON.stringify({ pdf: applicationOf('Preview') }), JSON.stringify(settingsNow().openWithApps))
     ;(withForget.item('Ne plus ouvrir les fichiers .pdf avec Preview')!.click as () => void)()
     check('open-with: forgetting empties the list', await waitFor(() => Object.keys(settingsNow().openWithApps).length === 0))
 
@@ -523,7 +533,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     check('open-with: a program (.sh) has "Ouvrir avec…" greyed out, and asking anyway opens no box and remembers nothing', (shMenu.item('Ouvrir avec…') as { enabled?: boolean }).enabled === false && calls.chooseApp.length === 0 && Object.keys(settingsNow().openWithApps).length === 0, JSON.stringify(calls.chooseApp))
     const jpgId = await start('/photo.jpg')
     await finished(jpgId!)
-    patch({ openWithApps: { jpg: '/Applications/Preview.app' } })
+    patch({ openWithApps: { jpg: applicationOf('Preview') } })
     calls.openFile.length = 0
     calls.openWith.length = 0
     await open(jpgId!)
@@ -565,7 +575,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     link.choose('Ouvrir sans l’enregistrer')
     const opened = await waitFor(() => calls.openFile.length === 1, 8000)
     const keptPath = calls.openFile[0] ?? ''
-    check('unsaved: the file is downloaded to the temporary folder of the application and handed to the system to open', opened && keptPath.startsWith(`${stagingRoot}/`) && sha(readFileSync(keptPath)) === sha(DOC), keptPath)
+    check('unsaved: the file is downloaded to the temporary folder of the application and handed to the system to open', opened && keptPath.startsWith(`${stagingRoot}${sep}`) && sha(readFileSync(keptPath)) === sha(DOC), keptPath)
     check('unsaved: ...nothing new is in the downloads folder', readdirSync(profileFolder).sort().join() === filesBefore)
     const tempRow = downloadsNow().find((d) => d.path === keptPath)
     check('unsaved: ...the popover lists it as opened without being kept', tempRow?.temporary === true && tempRow.state === 'completed')
@@ -588,7 +598,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     calls.openFile.length = 0
     link = await linkMenu(`${base}/traversal`)
     link.choose('Ouvrir sans l’enregistrer')
-    check('unsaved: a name made of ../ stays inside the temporary folder', (await waitFor(() => calls.openFile.length === 1, 8000)) && calls.openFile[0]!.startsWith(`${stagingRoot}/`) && !existsSync(join(stagingRoot, '..', 'escape-from-staging.txt')) && !existsSync(join(root, 'escape-from-staging.txt')), calls.openFile[0])
+    check('unsaved: a name made of ../ stays inside the temporary folder', (await waitFor(() => calls.openFile.length === 1, 8000)) && calls.openFile[0]!.startsWith(`${stagingRoot}${sep}`) && !existsSync(join(stagingRoot, '..', 'escape-from-staging.txt')) && !existsSync(join(root, 'escape-from-staging.txt')), calls.openFile[0])
     engine.sweepDownloadStaging()
 
     calls.openFile.length = 0
@@ -742,8 +752,9 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     check('folders: dragging a page onto the header of a folder puts it in the folder', (await dnd(rowSel(1), '.readlater-folder-head')) && (await waitFor(() => state().readLater.find((i) => i.id === idOf(1))?.folderId === folderId, 3000)), JSON.stringify(state().readLater.map((i) => [i.url.slice(-6), i.folderId])))
     check('folders: ...the row is now inside the folder’s own list', await waitFor(async () => (await countOf(ui, `.readlater-folder[data-folder="${folderId}"] .readlater-row`)) === 1, 3000))
     check('folders: the pages still counted are all there (nothing lost)', state().readLater.length === baseline + 3 && (await textOf(ui, '.readlater-count')) === String(baseline + 3))
-    const select = `${rowSel(2)} .readlater-folder-select`
-    const moved = await evaluate<boolean>(ui, `(() => { const s = document.querySelector(${JSON.stringify(select)}); if (!s) return false; const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; setter.call(s, ${JSON.stringify(folderId)}); s.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+    // The folder menu of a row is a drop-down (the button of role combobox inside .readlater-folder-select): chosen by a click on its option.
+    const folderMenu = `${rowSel(2)} .readlater-folder-select [role="combobox"]`
+    const moved = (await evaluate<string>(ui, chooseInDropDown(folderMenu, folderId))) === 'ok'
     check('folders: the menu of a row (the keyboard way) puts a page in a folder too', moved && (await waitFor(() => state().readLater.find((i) => i.id === idOf(2))?.folderId === folderId, 3000)))
     // The panel draws a moment after the state changes: what follows drops on rows as they are drawn, so wait for the drawing, not only the state.
     await waitFor(async () => (await countOf(ui, `.readlater-folder[data-folder="${folderId}"] .readlater-row`)) === 2, 3000)
@@ -780,7 +791,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     // Settings › Téléchargements et fichiers: the groups that hold the switches, and the list of remembered applications; the pause of the downloads,
     // « Ouvrir sans l’enregistrer » and the PDF with the address are features to add, lines of « Fonctions en option » › Fichiers
     // ====================================================================================================================
-    patch({ openWithMemory: true, openWithApps: { pdf: '/Applications/Preview.app', txt: '/Applications/TextEdit.app' } })
+    patch({ openWithMemory: true, openWithApps: { pdf: applicationOf('Preview'), txt: applicationOf('TextEdit') } })
     browser.openOverlay({ panel: 'settings', pane: 'features' })
     await waitFor(() => settingsWindows().length === 1)
     const settingsWc = settingsWindows()[0]!.webContents
@@ -814,7 +825,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     )
     check('settings: the remembered applications are listed by type, with their name', (await textOf(settingsWc, '.pref-section')).length > 0 && (await evaluate<string>(settingsWc, `document.body.innerText`)).includes('.pdf · Preview') && (await evaluate<string>(settingsWc, `document.body.innerText`)).includes('.txt · TextEdit'))
     calls.chooseApp.length = 0
-    chosenApplication = '/Applications/Skim.app'
+    chosenApplication = applicationOf('Skim')
     const changed = await evaluate<boolean>(settingsWc, `(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('.pdf · Preview')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent === 'Changer…'); if (!b) return false; b.scrollIntoView({ block: 'center' }); return true })()`)
     const changeRect = await evaluate<Rect | null>(settingsWc, `(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('.pdf · Preview')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent === 'Changer…'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
     if (changed && changeRect) {
@@ -823,7 +834,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       mouse(settingsWc, 'mouseDown', changeRect.x + changeRect.width / 2, changeRect.y + changeRect.height / 2)
       mouse(settingsWc, 'mouseUp', changeRect.x + changeRect.width / 2, changeRect.y + changeRect.height / 2)
     }
-    check('settings: "Changer…" opens the system’s box and replaces the application of the type', changed && (await waitFor(() => settingsNow().openWithApps['pdf'] === '/Applications/Skim.app', 4000)) && calls.chooseApp.includes('.pdf'), JSON.stringify({ apps: settingsNow().openWithApps, asked: calls.chooseApp }))
+    check('settings: "Changer…" opens the system’s box and replaces the application of the type', changed && (await waitFor(() => settingsNow().openWithApps['pdf'] === applicationOf('Skim'), 4000)) && calls.chooseApp.includes('.pdf'), JSON.stringify({ apps: settingsNow().openWithApps, asked: calls.chooseApp }))
     const forgetRect = await evaluate<Rect | null>(settingsWc, `(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('.txt · TextEdit')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent === 'Retirer'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
     await sleep(250)
     const forgetRect2 = await evaluate<Rect | null>(settingsWc, `(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('.txt · TextEdit')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent === 'Retirer'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
@@ -833,7 +844,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       mouse(settingsWc, 'mouseDown', forgetRect2.x + forgetRect2.width / 2, forgetRect2.y + forgetRect2.height / 2)
       mouse(settingsWc, 'mouseUp', forgetRect2.x + forgetRect2.width / 2, forgetRect2.y + forgetRect2.height / 2)
     }
-    check('settings: "Retirer" (the interface may forget an application) takes one type out of the list', await waitFor(() => JSON.stringify(settingsNow().openWithApps) === JSON.stringify({ pdf: '/Applications/Skim.app' }), 4000), JSON.stringify(settingsNow().openWithApps))
+    check('settings: "Retirer" (the interface may forget an application) takes one type out of the list', await waitFor(() => JSON.stringify(settingsNow().openWithApps) === JSON.stringify({ pdf: applicationOf('Skim') }), 4000), JSON.stringify(settingsNow().openWithApps))
     browser.closeOverlay()
     for (const w of settingsWindows()) w.close()
   } finally {

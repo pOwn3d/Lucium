@@ -198,3 +198,74 @@ describe('SyncStore: a file that is not one of ours', () => {
     log.mockRestore()
   })
 })
+
+describe('SyncStore: the shared folder of the Macs', () => {
+  it('is OFF with no folder, no identifier and no sequence by default, and keeps what is set across a restart', () => {
+    const { path } = fresh()
+    const store = new SyncStore(path)
+    expect(store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+    store.setMacFolderEnabled(true)
+    store.setMacFolderPath('/Users/example/Dossier partagé')
+    store.setMacFolderIdentity('c2VhbGVk')
+    store.recordMacFolderWritten(3)
+    store.recordMacFolderWritten(2)
+    store.recordMacFolderSeen('mac-b', 7)
+    store.recordMacFolderSeen('mac-b', 5)
+    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: '/Users/example/Dossier partagé', sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
+    // A new identifier starts its own sequence.
+    store.setMacFolderIdentity('YXV0cmU=')
+    expect(store.macFolder().sequence).toBe(0)
+  })
+
+  it.each(['relatif/dossier', '/Users/example/../autre', '/Users/./example', '/Users/example\nx', `/${'a'.repeat(1024)}`, '/Users/example\\..\\autre', 42])('refuses %j as a folder', (bad) => {
+    const store = new SyncStore(fresh().path)
+    expect(() => store.setMacFolderPath(bad as string)).toThrow('absolute path')
+    expect(store.macFolder().path).toBeNull()
+  })
+
+  // The dialog gives the absolute path of its system: a drive path on Windows (the unit tests of Windows run that side).
+  it('takes an absolute path of this system as a folder', () => {
+    const folder = process.platform === 'win32' ? 'C:\\Users\\example\\Dossier partagé' : '/Users/example/Dossier partagé'
+    const store = new SyncStore(fresh().path)
+    store.setMacFolderPath(folder)
+    expect(store.macFolder().path).toBe(folder)
+  })
+
+  it.each([
+    ['a folder that is not absolute', (written: Record<string, unknown>) => ({ ...written, path: '../ailleurs' })],
+    ['a switch that is a word', (written: Record<string, unknown>) => ({ ...written, enabled: 'oui' })],
+    ['a Mac seen with a name that is not one', (written: Record<string, unknown>) => ({ ...written, seen: { '../x': 1 } })],
+    ['a negative sequence', (written: Record<string, unknown>) => ({ ...written, sequence: -1 })],
+    ['an identifier that is not base64', (written: Record<string, unknown>) => ({ ...written, sealedId: 'pas du base64 !' })],
+    ['settings that are a list', () => []]
+  ])('moves the file aside and starts again OFF, and does not reset the settings of the folder on its own, for %s', (_name, damage) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { dir, path } = fresh()
+    const store = new SyncStore(path)
+    store.addPeer(peer(1))
+    store.setMacFolderEnabled(true)
+    store.setMacFolderIdentity('c2VhbGVk')
+    store.recordMacFolderSeen('mac-b', 7)
+    const written = JSON.parse(readFileSync(path, 'utf8')) as { macFolder: Record<string, unknown> }
+    const damaged = damage(written.macFolder)
+    writeFileSync(path, JSON.stringify({ ...written, macFolder: damaged }))
+    const again = new SyncStore(path)
+    expect(again.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
+    // Not silently: the file as it was (what it held of the identifier and of the Macs seen) is kept beside, and the log says why.
+    expect(existsSync(path)).toBe(false)
+    const aside = readdirSync(dir).filter((name) => name.startsWith('sync.json'))
+    expect(aside).toHaveLength(1)
+    expect(JSON.parse(readFileSync(join(dir, aside[0] as string), 'utf8'))).toMatchObject({ macFolder: damaged, peers: [expect.objectContaining({ id: 'iphone-1' })] })
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('[sync]'))
+    log.mockRestore()
+  })
+
+  it('remembers at most 16 other Macs, forgetting the one seen first', () => {
+    const store = new SyncStore(fresh().path)
+    for (let n = 0; n < 18; n++) store.recordMacFolderSeen(`mac-${n}`, n + 1)
+    const seen = store.macFolder().seen
+    expect(Object.keys(seen)).toHaveLength(16)
+    expect(seen['mac-0']).toBeUndefined()
+    expect(seen['mac-17']).toBe(18)
+  })
+})

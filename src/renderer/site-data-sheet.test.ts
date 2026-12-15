@@ -105,7 +105,7 @@ describe('the sheet as it opens', () => {
     expect(pill('Inclure HTTP')).toContain('checked=""')
     expect(pill('Sous-domaines')).not.toContain('checked=""')
     const toggle = (label: string) => markup.split(`<span>${label}</span>`)[0]!.split('<label class="sd-switch"').at(-1)!
-    expect(toggle('Recharger l’onglet')).toContain('checked=""')
+    expect(toggle('Actualiser l’onglet')).toContain('checked=""')
     expect(toggle('Fermeture auto')).toContain('checked=""')
     expect(sheet('https://example.com/').split('<span>Inclure HTTP</span>')[0]!.split('<label class="sd-scope"').at(-1)).not.toContain('checked=""')
   })
@@ -209,28 +209,29 @@ describe('what the sheet asks of the main process', () => {
     click(byClass(elements('https://example.com/', { siteDataConfirm: true }), 'sd-cta'))
     await settle()
     expect(runs()).toEqual([])
-    click(byClass(elements('https://example.com/', { siteDataConfirm: true }, { confirming: true }), 'sd-yes'))
+    click(elements('https://example.com/', { siteDataConfirm: true }, { confirming: true }).find((element) => element.props['dataAction'] === 'confirm'))
     await settle()
     expect(runs()).toHaveLength(1)
   })
 })
 
 describe('the confirmation', () => {
-  it('is a dialog over the sheet: the warning glyph, « Effacer les données ? », the domains as chips, Annuler first and Effacer in red', () => {
+  it('is the shared Dialog over the sheet: « Effacer les données ? », the domains in a list, Annuler first and focused, Effacer in red', () => {
     const markup = sheet('https://example.com/', { siteDataConfirm: true }, { confirming: true, draft: 'b.example' })
-    const dialog = markup.split('<div class="sd-dialog" role="alertdialog" aria-modal="true"')[1]!
-    expect(dialog).toContain('<h3 id="sd-confirm-title">Effacer les données\u202f?</h3>')
+    const dialog = markup.split('data-dialog="site-data-confirm"')[1]!
+    expect(dialog).toContain('role="alertdialog" aria-modal="true"')
+    expect(dialog).toContain(frenchSpaces('Effacer les données\u202f?'))
     expect(dialog).toContain(frenchSpaces('Suppression définitive de 7 types de données pour :'))
-    expect([...dialog.matchAll(/<li class="sd-chip" title="[^"]+">([^<]+)<\/li>/g)].map(([, host]) => host)).toEqual(['example.com', 'b.example'])
-    expect(dialog.indexOf('class="sd-no"')).toBeLessThan(dialog.indexOf('class="sd-yes"'))
-    expect(dialog).toMatch(/<button type="button" class="sd-no" autofocus="">Annuler<\/button>/)
-    expect(dialog).toContain('<button type="button" class="sd-yes">Effacer</button>')
+    expect([...dialog.matchAll(/<li title="[^"]+">([^<]+)<\/li>/g)].map(([, host]) => host)).toEqual(['example.com', 'b.example'])
+    expect(dialog.indexOf('data-action="cancel"')).toBeLessThan(dialog.indexOf('data-action="confirm"'))
+    expect(dialog).toMatch(/data-action="confirm"[^>]*>Effacer</)
+    expect(dialog).toContain('lu-btn danger')
   })
 
   it('goes away with Escape, and the sheet stays', () => {
     const tree = elements('https://example.com/', { siteDataConfirm: true }, { confirming: true })
     let stopped = false
-    ;(byClass(tree, 'sd-modal')!.props['onKeyDown'] as (e: unknown) => void)({ key: 'Escape', stopPropagation: () => (stopped = true) })
+    ;(byClass(tree, 'lu-dialog')!.props['onKeyDown'] as (e: unknown) => void)({ nativeEvent: { key: 'Escape', defaultPrevented: false }, preventDefault: () => undefined, stopPropagation: () => (stopped = true) })
     expect(stopped).toBe(true)
     expect(holder.asked).toEqual([])
   })
@@ -245,7 +246,7 @@ describe('the answer', () => {
   it('is a banner, then one card per domain with its score and a chip per type, the failures in words, and « Retour »', () => {
     const markup = sheet('https://example.com/', { siteDataAutoClose: false }, { results: answer })
     expect(markup).toContain('<div class="sd-banner is-error" role="status">')
-    expect(markup).toContain(frenchSpaces('<strong>Terminé avec 1 erreur</strong><span>Réussies : 3 · Échecs : 1 · onglet non rechargé</span>'))
+    expect(markup).toContain(frenchSpaces('<strong>Terminé avec 1 erreur</strong><span>Réussies : 3 · Échecs : 1 · onglet non actualisé</span>'))
     const cards = markup.split('<article').slice(1)
     expect(cards.map((card) => card.match(/class="sd-card-host" title="[^"]+">([^<]+)</)![1])).toEqual(['example.com', 'localhost:3000'])
     expect(cards.map((card) => card.match(/class="sd-score">(\d+)\/(\d+)</)!.slice(1).join('/'))).toEqual(['2/2', '1/2'])

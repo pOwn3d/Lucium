@@ -78,7 +78,7 @@ describe('the row of a split view', () => {
 })
 
 describe('the toolbar', () => {
-  const base = (): ToolbarInputs => ({ space: { profileId: 'default' }, current: tab('a'), runtime: runtime({ a: { ...awake, canGoBack: true }, b: awake }), sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true, zoomMark: null, sidebarRight: false, leading: 0 })
+  const base = (): ToolbarInputs => ({ space: { profileId: 'default' }, current: tab('a'), runtime: runtime({ a: { ...awake, canGoBack: true }, b: awake }), sidebarVisible: true, fullUrl: false, draggable: false, zoomMark: null, sidebarRight: false, leading: 0 })
 
   it('is not drawn again for a copy, nor when another tab loads or plays', () => {
     const before = base()
@@ -89,9 +89,6 @@ describe('the toolbar', () => {
   it.each([
     ['the address of the page', (r: ToolbarInputs) => ({ ...r, current: tab('a', { url: 'https://a.example/next' }) })],
     ['the page it shows', (r: ToolbarInputs) => ({ ...r, current: tab('b') })],
-    // Guard: the button « Annoter » appears when a page of the window shares it: the bar must render again. Without the field in the comparison,
-    // the bar kept the old picture and the button never showed.
-    ['the page annotation sharing this window', (r: ToolbarInputs) => ({ ...r, annotate: true })],
     ['no page', (r: ToolbarInputs) => ({ ...r, current: undefined })],
     ['what the page can do (back)', (r: ToolbarInputs) => ({ ...r, runtime: { ...r.runtime, canGoBack: true } })],
     ['what the page can do (forward)', (r: ToolbarInputs) => ({ ...r, runtime: { ...r.runtime, canGoForward: true } })],
@@ -101,23 +98,15 @@ describe('the toolbar', () => {
     ['the sidebar being shown', (r: ToolbarInputs) => ({ ...r, sidebarVisible: false })],
     ['the zoom mark', (r: ToolbarInputs) => ({ ...r, zoomMark: '125 %' })],
     ['room for the traffic lights', (r: ToolbarInputs) => ({ ...r, leading: 70 })],
-    ['the line of loading (tabStateBadges)', (r: ToolbarInputs) => ({ ...r, badges: true })],
-    ['becoming a pane', (r: ToolbarInputs) => ({ ...r, pane: { style: { left: 0 }, focused: true } })]
+    ['the line of loading (tabStateBadges)', (r: ToolbarInputs) => ({ ...r, badges: true })]
   ])('is drawn again when %s changes', (_what, change) => {
     const before = base()
     expect(sameToolbar(before, change(copy(before)))).toBe(false)
   })
-
-  it('tells the panes of a split view apart by their place and their focus', () => {
-    const pane = { ...base(), pane: { style: { left: 0, width: 400 }, focused: true } }
-    expect(sameToolbar(pane, copy(pane))).toBe(true)
-    expect(sameToolbar(pane, { ...copy(pane), pane: { style: { left: 0, width: 500 }, focused: true } })).toBe(false)
-    expect(sameToolbar(pane, { ...copy(pane), pane: { style: { left: 0, width: 400 }, focused: false } })).toBe(false)
-  })
 })
 
 describe('the context of the rows', () => {
-  const base = (): RowsContextData => ({ selected: new Set(['a', 'b']), dragging: new Set<string>(), mark: { at: 'tab:a', edge: 'before', target: { kind: 'tab', id: 'a' } }, developerHosts: ['localhost'], containers: [{ id: 'c1', name: 'Travail', color: '#fff' }], tree: false, compact: undefined })
+  const base = (): RowsContextData => ({ selected: new Set(['a', 'b']), dragging: new Set<string>(), mark: { at: 'tab:a', edge: 'before', target: { kind: 'tab', id: 'a' } }, developerHosts: ['localhost'], containers: [{ id: 'c1', name: 'Travail', color: '#fff' }], tree: false })
 
   it('is the same for a copy of the same content (the sidebar builds a new object at each render)', () => {
     const before = base()
@@ -142,9 +131,7 @@ describe('the context of the rows', () => {
     ['a container', (d: RowsContextData) => ({ ...d, containers: [{ id: 'c1', name: 'Perso', color: '#fff' }] })],
     ['the tab tree', (d: RowsContextData) => ({ ...d, tree: true })],
     ['the tabs that wear the mark of a profile’s proxy', (d: RowsContextData) => ({ ...d, proxyMarks: new Map([['a', 'container']]) })],
-    ['the state marks of the rows (tabStateBadges)', (d: RowsContextData) => ({ ...d, badges: true })],
-    ['the compact mode', (d: RowsContextData) => ({ ...d, compact: { fullUrl: false } })],
-    ['the compact mode showing the whole address', (d: RowsContextData) => ({ ...d, compact: { fullUrl: true } })]
+    ['the state marks of the rows (tabStateBadges)', (d: RowsContextData) => ({ ...d, badges: true })]
   ])('is another one when %s changes', (_what, change) => {
     expect(rowsContextKey(change(base()))).not.toBe(rowsContextKey(base()))
   })
@@ -153,9 +140,5 @@ describe('the context of the rows', () => {
     const before = { tab: tab('a'), active: false, inSplit: false, runtime: runtime({ a: awake }) }
     expect(sameTabRow(before, { ...copy(before), runtime: runtime({ a: { ...awake, awake: false, frozen: true } }) })).toBe(false)
     expect(sameTabRow(before, { ...copy(before), runtime: runtime({ a: { ...awake, failed: true } }) })).toBe(false)
-  })
-
-  it('tells the compact mode with and without the whole address apart', () => {
-    expect(rowsContextKey({ ...base(), compact: { fullUrl: true } })).not.toBe(rowsContextKey({ ...base(), compact: { fullUrl: false } }))
   })
 })

@@ -16,10 +16,11 @@ const FIRST = 'https://premier.example/page'
 const SECOND = 'https://second.example/autre'
 
 /** A page created while its tab was on `FIRST` in the first space; the tab has since gone to `SECOND` and been moved to another space. */
-function movedTab() {
+function movedTab({ privateWindow = false, privateTab = false, littleOpener = null as ((url: string) => void) | null } = {}) {
   let n = 0
   const ctx = { now: 1, newId: () => `id${++n}` }
   let state: SidebarState = reduce(createInitialState(ctx), { type: 'tab/open', url: FIRST }, ctx)
+  if (privateTab) state = { ...state, tabs: state.tabs.map((tab) => ({ ...tab, private: true })) }
   const created = state.tabs.find((tab) => tab.url === FIRST)!
   const dispatched: Action[] = []
   const opened: OverlayRequest[] = []
@@ -27,8 +28,9 @@ function movedTab() {
     store: { get: () => state },
     dispatch: (action: Action) => void dispatched.push(action),
     openOverlay: (request: OverlayRequest) => void opened.push(request),
-    isPrivate: () => false,
-    littleOpener: null,
+    isPrivate: () => privateWindow,
+    littleOpener,
+    windowBounds: () => undefined,
     visible: new Set([created.id]),
     blankTabs: { applyFromTab: (_id: string, _url: string, _byPage: boolean, open: () => void) => open(), closeOpenedBy: () => undefined },
     openedBy: (_who: string, open: () => void) => open(),
@@ -70,5 +72,39 @@ describe('what a page asks for after its tab moved on', () => {
     const w = movedTab()
     const gone = { ...w.created, id: 'tab-gone' }
     expect(shell['tabNow']!.call({ store: { get: () => ({ tabs: [] }) } }, gone)).toBe(gone)
+  })
+})
+
+// The button « Ouvrir en mini-fenêtre » of an error page asks this before it uses the mini window, which browses normally.
+describe('an address a private page asks to open in a mini window', () => {
+  it('opens in a tab of the private window, or in a private tab', () => {
+    for (const [options, flag] of [[{ privateWindow: true }, {}], [{ privateTab: true }, { private: true }]] as const) {
+      const w = movedTab(options)
+      expect(w.events.keptPrivate!('https://absent.example/')).toBe(true)
+      expect(w.dispatched).toHaveLength(1)
+      expect(w.dispatched[0]).toMatchObject({ type: 'tab/open', url: 'https://absent.example/', ...flag })
+    }
+  })
+
+  it('opens nothing for an address that is no web page, and leaves an ordinary page to its mini window', () => {
+    const secret = movedTab({ privateWindow: true })
+    expect(secret.events.keptPrivate!('file:///etc/hosts')).toBe(true)
+    expect(secret.dispatched).toEqual([])
+    const plain = movedTab()
+    expect(plain.events.keptPrivate!('https://absent.example/')).toBe(false)
+    expect(plain.dispatched).toEqual([])
+  })
+})
+
+describe('« Ouvrir dans une mini-fenêtre » in the menu of a link of a private page', () => {
+  it('opens a private tab, or a tab of the private window, and no mini window', () => {
+    for (const [options, flag] of [[{ privateWindow: true }, {}], [{ privateTab: true }, { private: true }]] as const) {
+      const littleOpener = vi.fn()
+      const w = movedTab({ ...options, littleOpener })
+      w.events.openWindow('https://lien.example/', 'little')
+      expect(littleOpener).not.toHaveBeenCalled()
+      expect(w.dispatched).toHaveLength(1)
+      expect(w.dispatched[0]).toMatchObject({ type: 'tab/open', url: 'https://lien.example/', background: false, ...flag })
+    }
   })
 })

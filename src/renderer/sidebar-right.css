@@ -8,7 +8,7 @@
 .shell.sidebar-right { flex-direction: row-reverse; }
 
 /* It slides out to the right when it is hidden (the slot gives its width to the card on the other side). */
-.shell.sidebar-right .sidebar-slot > .sidebar { transform: translateX(calc(var(--sidebar-width, 323px) + 10px)); }
+.shell.sidebar-right .sidebar-slot > .sidebar { transform: translateX(calc(var(--sidebar-width, 280px) + 10px)); }
 .shell.sidebar-right .sidebar-slot.open > .sidebar { transform: none; }
 .shell.sidebar-right:has(.sidebar-slot.sliding) .stage { transition: margin-right 0.11s cubic-bezier(0.25, 1, 0.5, 1); }
 @media (prefers-reduced-motion: reduce) {

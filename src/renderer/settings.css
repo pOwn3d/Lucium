@@ -30,10 +30,10 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-close { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); -webkit-app-region: no-drag; display: inline-flex; align-items: center; min-height: var(--target); padding: 0 12px; border: 0; border-radius: 6px; background: var(--s-button); color: var(--s-button-text); font-size: var(--t-m); font-weight: var(--w-semibold); }
 .settings-close:hover { background: color-mix(in srgb, var(--surface-3), var(--text) 8%); }
 .settings-close:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-/* The sidebar at the left, 204 px; the page takes the rest of the width (576 px in a window of 780) */
-.settings-body { display: grid; grid-template-columns: 204px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+/* The sidebar at the left, 200 px (SPEC § 8.1); the page takes the rest of the width (580 px in a window of 780) */
+.settings-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .settings-nav { display: flex; flex-direction: column; min-height: 0; padding: 10px; overflow-y: auto; overflow-x: hidden; border-right: 1px solid var(--line); background: var(--surface-2); }
-.settings-window .settings-nav input.field.settings-search { flex: none; height: 30px; margin: 0 0 10px; font-size: var(--t-s); }
+.settings-window .settings-nav input.field.settings-search { flex: none; height: 30px; margin: 0 0 10px; font-size: var(--t-m); }
 /* the pages, one under the other: a pictogram and a name that wraps rather than being cut when the text is larger */
 .settings-cats { flex: 1 0 auto; display: flex; flex-direction: column; gap: 1px; }
 .settings-cat { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text); text-align: left; font-size: var(--t-m); line-height: 16px; }
@@ -49,8 +49,9 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* the foot of the sidebar: « Réglages modifiés » */
 .settings-nav-foot { flex: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 
-/* ---- Content: a scrolling column of cards ---- */
+/* ---- Content: a scrolling column of cards, 720 px at most and at the left, next to the navigation (SPEC § 19.4) ---- */
 .settings-content { position: relative; overflow-y: auto; overflow-x: hidden; padding: 16px 20px 24px; scroll-padding-top: 8px; user-select: text; }
+.settings-content > * { max-width: 720px; }
 .settings-content::-webkit-scrollbar { width: 12px; }
 .settings-content::-webkit-scrollbar-track { background: var(--tile); border: 3px solid transparent; background-clip: padding-box; border-radius: 8px; }
 .settings-content::-webkit-scrollbar-thumb { border-radius: 8px; border: 3px solid transparent; border-right-width: 3px; background: var(--text-3); background-clip: padding-box; min-height: 40px; }
@@ -99,34 +100,53 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 @keyframes subpage-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .subpage-head, .subpage-head ~ .subpage-content { animation: none; } }
 
-/* what a row says of itself: it is not at its default (a dot after its name; the word is for a screen reader) */
-.pref-changed { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+/* what a row says of itself: it is not at its default (the tag « Modifié » after its name, SPEC § 8.2, written out: no dot to decode) */
+.pref-changed { display: inline-block; margin-left: 8px; vertical-align: 1px; }
+/* the fold « Plus de réglages » still says it by a dot after its title (its count is told to a screen reader) */
+.more-settings-toggle .pref-changed { width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+/* « En savoir plus »: the « i » of 20 px at the right of the name of a row or of a group, and the popover it opens (300 px, SPEC § 8.3) */
+.pref-learn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: -2px 0 -2px 6px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-2); vertical-align: middle; cursor: pointer; }
+.pref-learn:hover { background: var(--tile-hover); color: var(--text); }
+.pref-learn[aria-expanded='true'] { background: var(--tile-active); color: var(--text); }
+.pref-learn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.pref-section > h3 .pref-learn { align-self: center; margin-top: 0; margin-bottom: 0; }
+.settings-shell .lu-popover { width: 300px; }
+.pref-learn-body { color: var(--text-2); font-size: var(--t-m); line-height: 18px; }
+.pref-learn-body p { margin: 0; }
+.pref-learn-body p + p { margin-top: 8px; }
 .pref-check-split .pref-label { cursor: default; }
-.pref-label-fill { display: block; } /* the label of a row with « Voir l’effet »: the whole column flips the switch. Only it: elsewhere the dot and the « i » follow the label on its line */
 /* « Rétablir », on a row that is not at its default and on it only: a quiet link before the control */
 .pref-reset { flex: none; min-height: 22px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--accent-text); font-size: var(--t-s); cursor: pointer; }
 .pref-reset:hover { text-decoration: underline; }
+/* « Rétablir » beside the label: its place is kept while it is hidden, so the label and the control never move (SPEC § 8.2). */
+.pref-reset-slot { display: inline-flex; align-items: center; min-width: 64px; min-height: 22px; margin-left: var(--e-2); vertical-align: middle; }
+/* The value of the width slider: a cell of 56 px at the right of the slider, « Auto » or « 70 % ». */
+.ui-scale-value.bar-width-value { flex: none; width: 56px; min-width: 56px; }
 .pref-reset:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .pref-check > .pref-reset { margin-left: auto; }
-/* the dot of a page that holds a setting not at its default, at the end of its line */
-.settings-cat-changed { flex: none; margin: 0 0 0 auto; }
 /* « Réglages modifiés »: under the categories, with the count of what moved */
 .settings-changed-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font-size: var(--t-s); text-align: left; cursor: pointer; }
 .settings-changed-link:hover:not(:disabled) { background: var(--tile); color: var(--text); }
 .settings-changed-link:disabled { color: var(--text-3); cursor: default; }
 .settings-changed-link[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text); font-weight: var(--w-semibold); }
+.settings-changed-link[aria-current='page'] .settings-changed-count { color: inherit; }
 .settings-changed-link:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
-.settings-changed-count { min-width: 20px; margin-left: auto; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: var(--t-xs); line-height: 18px; font-weight: var(--w-semibold); text-align: center; font-variant-numeric: tabular-nums; }
-/* a row set for the profile of the space on screen: "profil « Perso »", a quiet caption under the label (not a badge in the row) */
-.pref-profile { display: block; margin: 2px 0 0; font-size: var(--t-xs); line-height: 14px; color: var(--text-3); }
+/* « Réglages modifiés  3 »: the count is plain text (SPEC § 8.1), no pill */
+.settings-changed-count { margin-left: auto; color: var(--text-3); font-size: var(--t-s); font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
+/* the one mention, at the head of a page whose rows are set for the profile of the space on screen: « Pour le profil « Perso » » (SPEC § 8.3) */
+.pref-profile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0 0; font-size: var(--t-s); line-height: 16px; color: var(--text-2); }
+.pref-profile-change { min-height: 22px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--accent-text); font: inherit; cursor: pointer; }
+.pref-profile-change:hover { text-decoration: underline; }
+.pref-profile-change:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 /* a row lit once a result led to it (settings-filter.ts: the window scrolls to it and gives it the focus) */
-.pref-flash { animation: pref-flash 1.6s ease-out; }
-@keyframes pref-flash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .pref-flash { animation: none; background: var(--accent-soft); } }
+.pref-flash { animation: pref-flash 1.5s ease-out; }
+@keyframes pref-flash { 0%, 40% { background: var(--accent-doux); } 100% { background: transparent; } }
+/* No movement, but the line stays lit for the same 1.5 s (FLASH_MS removes the class): the colour is not faded out. */
+@media (prefers-reduced-motion: reduce) { .pref-flash { animation: none; background: var(--accent-doux); } }
 /* a group a link led to (#protection/sitedata) is lit whole */
 .pref-section.pref-flash { border-radius: var(--r-s); }
 /* the words of a search, painted in the rows found (Custom Highlight API: nothing in the markup) */
-::highlight(settings-hit) { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; }
+::highlight(settings-hit) { background: var(--accent-doux); color: inherit; }
 
 /* "Rétablir" of the category, under its rows */
 .reset-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--text-3); }
@@ -170,26 +190,48 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* more air between two groups than inside one (the title of a group sits closer to its card than to the group before) */
 .pref-section:has(> h3) { margin-top: 34px; }
 .pref-section:first-child:has(> h3) { margin-top: 16px; }
-/* the title of a group: 17 px semibold, a rule, the count of its settings in a quiet size */
+/* the title of a group: 17 px semibold, a rule, and the « i » of its « En savoir plus » when it has one (no count: SPEC § 8.3) */
 .pref-section > h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--line); font-size: var(--t-xl); line-height: 22px; font-weight: var(--w-semibold); color: var(--text); scroll-margin-top: 60px; }
 /* The title a link lands on takes the focus (settings-anchor.ts `focusLanding`): no ring after a click, the ring for the keyboard. */
 .pref-section > h3:focus { outline: none; }
 .pref-section > h3:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.pref-count { font-size: var(--t-xs); font-weight: var(--w-regular); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .pref-group { border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-line); }
-.pref-note { margin: 6px 10px 0; font-size: var(--t-xs); line-height: 14px; color: var(--text-3); }
+.pref-note { margin: 6px 10px 0; font-size: var(--t-s); line-height: 16px; color: var(--text-3); }
 @media (prefers-contrast: more) { .pref-section > h3, .more-settings { border-color: var(--line-strong); } }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .pref-section > h3, :root[data-contrast='more'] .more-settings { border-color: var(--line-strong); }
 .pref-intro { margin: 0 0 19px; font-size: 13px; line-height: 16px; color: var(--text-2); }
 .pref-intro a { color: var(--accent-text); text-decoration: none; cursor: pointer; }
 /* The filter of « Fonctions en option » (FeaturesPage.tsx), under the count of the features that are on. */
-.features-filter { width: 288px; margin: -7px 0 0; }
+.features-filter { margin: 0; }
+.features-off-note { margin: -13px 0 12px; }
+.features-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); }
+.features-tools .lu-search { width: 200px; }
+/* The cost tags that filter the lines: pressed, the tag keeps the lines that carry it. */
+.features-costs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--sp-2); }
+.features-cost { min-height: 24px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
+.features-cost:hover { background: var(--tile-hover); color: var(--text); }
+.features-cost[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); font-weight: var(--w-semibold); }
+.features-cost:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.features-none { margin: var(--sp-2) 0; }
+/* A theme of « Fonctions en option » is a section that folds: a header of 36 px (title, how many are on, chevron) over its card. */
+.feature-fold { margin: 0 0 var(--sp-2); }
+.feature-fold-head { display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 0 4px; border-bottom: 1px solid var(--line); list-style: none; cursor: pointer; scroll-margin-top: 60px; }
+.feature-fold-head::-webkit-details-marker { display: none; }
+.feature-fold-head h3 { margin: 0; font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
+.feature-fold-count { margin-left: auto; font-size: var(--t-s); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.feature-fold-head .lu-icon { display: inline-flex; color: var(--text-2); transition: transform var(--dur); }
+.feature-fold:not([open]) > .feature-fold-head .lu-icon { transform: rotate(-90deg); }
+.feature-fold-head:hover { background: var(--tile-hover); }
+.feature-fold-head:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; border-radius: var(--r-s); }
+.feature-fold-body { padding-top: var(--sp-2); }
+.feature-fold-body > .pref-section { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .feature-fold-head .lu-icon { transition: none; } }
 .pref-intro a:hover { text-decoration: underline; }
 
 /* A row is 35 px tall (41 with a button or a menu in it), the line under it inset by 8 px. */
 .pref-row { position: relative; display: flex; align-items: center; gap: 16px; padding: 0 9px; min-height: 35px; }
-.pref-row:has(.button, select.field, input.field) { min-height: 41px; }
+.pref-row:has(.button, .lu-select, input.field) { min-height: 41px; }
 .pref-row + .pref-row { margin-top: 1px; }
 .pref-row + .pref-row::before { content: ''; position: absolute; left: 7px; right: 7px; top: -1px; height: 1px; background: var(--s-line); }
 .pref-label { flex: 1; min-width: 0; padding: 9px 0; color: var(--s-text); }
@@ -204,6 +246,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-row.pref-error, .pref-error { color: var(--s-danger); }
 .pref-info { position: relative; display: inline-block; width: 14px; height: 14px; margin: 0 0 -3px 6px; border-radius: 50%; color: var(--text-2); }
 .pref-info svg { display: block; width: 14px; height: 14px; }
+/* The family icon wraps its svg in two inline-flex spans: left inline they open a line box that moves the baseline, and the « i » 3 px up. Block keeps the old rectangle. */
+.pref-info .lu-sized, .pref-info .lu-icon { display: block; width: 14px; height: 14px; }
 /* Reached with Tab, the « i » shows its sentence under itself: the bubble of its `title` only comes to a pointer. */
 .pref-info:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 .pref-info:focus-visible::after {
@@ -214,37 +258,23 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-sep { height: 1px; margin: 25px 0 0; background: var(--line); }
 
 /* ---- Controls ---- */
-.settings-window .button,
-.settings-window select.field {
+.settings-window .button {
   box-sizing: border-box; height: 24px; padding: 0 12px; border-radius: 6px; background: var(--s-button); color: var(--s-button-text);
   font-size: 13px; line-height: 24px; white-space: nowrap; border: 0;
 }
-.settings-window .button:hover:not(:disabled), .settings-window select.field:hover { background: color-mix(in srgb, var(--surface-3), var(--text) 8%); }
+.settings-window .button:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3), var(--text) 8%); }
 .settings-window .button:active:not(:disabled) { background: color-mix(in srgb, var(--surface-3), var(--text) 14%); }
 .settings-window .button:disabled { opacity: 1; color: var(--text-3); background: var(--tile); }
 .settings-window .button.primary { background: var(--s-blue); color: var(--on-accent); }
 .settings-window .button.primary:hover:not(:disabled) { background: var(--accent-strong); }
 .settings-window .button.primary:disabled { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text-3); }
 
-/* A menu button: the label, then the two small chevrons of a macOS pop-up button. */
-.settings-window select.field {
-  -webkit-appearance: none; appearance: none; min-width: 120px; padding: 0 26px 0 12px; cursor: default;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12' fill='none' stroke='%234b5060' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 4.500 4 2l2.500 2.500M1.500 7.500 4 10l2.500-2.500'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 10px center;
-}
-/* The chevrons are a picture: drawn in the secondary text colour of each scheme (--text-2). */
-@media (prefers-color-scheme: dark) {
-  .settings-window select.field {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12' fill='none' stroke='%23c2c2c2' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 4.500 4 2l2.500 2.500M1.500 7.500 4 10l2.500-2.500'/%3E%3C/svg%3E");
-  }
-}
-.settings-window select.field:focus-visible, .settings-window .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.settings-window select.field option { background: var(--surface); color: var(--text); }
-/* A menu button is as wide as the value it shows, and never narrower than 154px so that the short ones line up: at a fixed width a long value
-   (« Automatique (langue du système) », « Téléchargements » beside its icon) was cut under the chevrons. The bound keeps the label of the row readable. */
-.settings-window select.field.pop { field-sizing: content; min-width: 154px; max-width: 340px; text-overflow: ellipsis; }
-.settings-window input.field { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--s-line); background: var(--surface-2); color: var(--s-text); font-size: 13px; }
-.settings-window input.field:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+.settings-window .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* A drop-down (ui/Select.tsx, § 8.3) is as wide as the value it shows, and never narrower than 154px so that the short ones line up; the bound keeps
+   the label of the row readable. */
+.settings-window .lu-select.pop .lu-select-btn { min-width: 154px; }
+.settings-window input.field { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--ligne-forte, var(--text-3)); background: var(--surface); color: var(--s-text); font-size: 13px; }
+.settings-window input.field:focus { border-color: transparent; outline: 2px solid var(--focus); outline-offset: -1px; } /* the ring replaces the contour of the field (SPEC § 19.3) */
 .settings-window input.field::placeholder { color: var(--text-3); }
 .settings-window input.field[aria-invalid='true'] { border-color: var(--s-danger); }
 .settings-window .field.wide { width: 100%; max-width: none; }
@@ -256,7 +286,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* Switch: 36 x 16, the light pill 21 x 14 sliding inside (on: #0b77ec track, #bddbfd pill). */
 .settings-window input[type='checkbox'][role='switch'] {
   -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 36px; height: 16px; margin: 0; border-radius: 8px;
-  background: var(--tile-active); transition: background 0.12s;
+  background: var(--ligne-forte, var(--text-3)); transition: background 0.12s; /* off: 3:1 on the surface (SPEC § 4.4); --tile-active was 1.4:1 in light, 1.9:1 in dark */
 }
 .settings-window input[type='checkbox'][role='switch']::after {
   content: ''; position: absolute; top: 1px; left: 1px; width: 21px; height: 14px; border-radius: 7px; background: #fff; transition: transform 0.12s, background 0.12s;
@@ -278,6 +308,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-icon.green { background: #30d158; }
 .pref-icon.red { background: #ff4245; }
 .pref-icon.purple { background: #db34f2; }
+/* A row of the page without a colour of its own: the glyph in the second text colour, as the other rows (SPEC § 19.12). */
+.pref-icon.neutral { background: transparent; color: var(--text-2); }
 /* « Augmenter le contraste » (the system's, or forced in General): the accessible variants of the same system colours, as macOS draws them then; the white glyph reads 4.4:1 or more. */
 @media (prefers-contrast: more) { .pref-icon.blue { background: #0040dd; } .pref-icon.green { background: #248a3d; } .pref-icon.red { background: #d70015; } .pref-icon.purple { background: #8944ab; } }
 :root[data-contrast='more'] .pref-icon.blue { background: #0040dd; }
@@ -325,11 +357,11 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .profile-details .pref-section { margin-bottom: 8px; }
 
 .profile-details .pref-row { min-height: 35px; }
-.profile-details .pref-row:has(.button, select.field, input.field) { min-height: 43.5px; }
+.profile-details .pref-row:has(.button, .lu-select, input.field) { min-height: 43.5px; }
 .profile-details .pref-label { padding: 9px 0; }
 .profile-details .pref-section:first-child .pref-row:nth-child(1) { min-height: 43px; }
 .profile-details .pref-section:first-child .pref-row:nth-child(2) { min-height: 44px; }
-.profile-details select.field.pop { min-width: 128px; }
+.profile-details .lu-select.pop .lu-select-btn { min-width: 128px; }
 .profile-details .pref-row { gap: 12px; }
 .nav-row { cursor: default; width: 100%; text-align: left; }
 .nav-arrow { flex: none; width: 16px; height: 16px; color: var(--accent-text); }
@@ -424,7 +456,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .task-summary { flex: none; display: flex; align-items: center; gap: 24px; padding: 10px 12px; border-bottom: 1px solid var(--s-toolbar-line); background: var(--s-toolbar); font-size: var(--t-xs); color: var(--text-2); }
 .task-summary > div { display: grid; }
 .task-summary b { font-size: var(--t-xl); font-weight: var(--w-semibold); color: var(--text); font-variant-numeric: tabular-nums; }
-.task-filter { margin-left: auto; width: 180px; min-height: var(--target); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-s); }
+.task-filter { margin-left: auto; width: 180px; min-height: var(--target); padding: 0 8px; border: 1px solid var(--ligne-forte, var(--text-3)); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-s); }
 .task-filter:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .task-group-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--t-s); color: var(--s-muted); }
 .task-group td { padding: 6px 12px 2px; font-size: 11px; font-weight: 600; color: var(--s-muted); background: var(--s-toolbar); }
@@ -435,7 +467,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .task-empty { margin: 0; padding: 16px 12px; color: var(--text-2); font-size: var(--t-s); }
 
 /* ---- Small modal box inside the window (new profile, "all profiles or only this one?", search settings…) ---- */
-.dialog-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--scrim); }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--scrim); }
 .dialog {
   width: min(420px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 20px 16px; border-radius: 12px;
   background: var(--surface); color: var(--s-text); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow);
@@ -452,13 +484,10 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .dialog .dialog-list { margin: 0 0 8px; border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-line); }
 .dialog .dialog-list .pref-row { min-height: 35px; }
-.dialog .dialog-list .pref-row:has(.button, select.field, input.field) { min-height: 41px; }
+.dialog .dialog-list .pref-row:has(.button, .lu-select, input.field) { min-height: 41px; }
 .settings-content > .dialog-backdrop { max-width: none; margin: 0; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.pop-with-icon { position: relative; display: inline-flex; align-items: center; }
-.pop-with-icon > svg { position: absolute; left: 10px; width: 12px; height: 12px; color: var(--accent-text); pointer-events: none; }
-.pop-with-icon > select.field { padding-left: 28px; }
 .pref-inherit { margin-right: 4px; }
 
 .pref-buttons { display: flex; justify-content: space-between; gap: 8px; margin: 11px 0 0; }
@@ -497,8 +526,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .us-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 
 /* Taille de l’interface: a slider and the value it sets. */
-.ui-scale-slider { width: 150px; accent-color: var(--s-switch); }
-.ui-scale-value { min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; color: var(--s-muted); }
+.ui-scale-slider { width: 220px; accent-color: var(--s-switch); }
+.ui-scale-value { min-width: 44px; text-align: right; font-size: var(--t-m); font-variant-numeric: tabular-nums; color: var(--text-2); }
 
 /*
  * Taille des fenêtres et des panneaux: five notches in a row, the preview of the Notes panel in a window to the scale of the screen, its slider, and the screens
@@ -546,7 +575,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .panel-screen-choice { color: var(--s-muted); font-variant-numeric: tabular-nums; }
 
 /* ---- « Fonctions en option »: a line a feature (its name is the label of its switch), what it costs in a sentence, the whole text behind a button ---- */
-.pref-cost { margin-top: 2px; font-size: var(--t-xs); line-height: 14px; color: var(--text-3); }
+.pref-feature-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; row-gap: 2px; }
+.pref-cost { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 0 4px; padding: 0; list-style: none; }
 .pref-more-toggle { display: block; margin: 2px 0 0; padding: 0; min-height: 20px; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--t-xs); line-height: 16px; text-align: left; cursor: pointer; }
 .pref-more-toggle:hover { text-decoration: underline; }
 .pref-more-toggle:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }

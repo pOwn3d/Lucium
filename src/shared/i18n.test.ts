@@ -156,14 +156,20 @@ describe('the catalogues', () => {
     expect(said('en', 'browser.donnees-de-conteneurs-supprimes-non-effacees', 2)).toBe('The data of 2 deleted containers couldn’t be cleared.')
     expect(said('fr', 'space-manage.espace-supprime', 1, { name: 'Travail' })).toBe('Espace « Travail » supprimé, 1 onglet fermé')
     expect(said('en', 'space-manage.espace-supprime', 5, { name: 'Work' })).toBe('Space “Work” deleted, 5 tabs closed')
+    // The counts that may be 0 or 1 (a log with one line, one visible tab) agree too, in both languages.
+    expect(said('fr', 'engine-status.journal-count-lignes-non-incluses', 1)).toBe('Journal : 1 ligne (non incluse)')
+    expect(said('fr', 'engine-status.journal-count-lignes-non-incluses', 0)).toBe('Journal : 0 ligne (non incluse)')
+    expect(said('en', 'engine-status.journal-count-lignes-non-incluses', 1)).toBe('Log: 1 line (not included)')
+    expect(said('en', 'engine-status.journal-copie-count-lignes', 1)).toContain('Log copied (1 line).')
+    expect(said('fr', 'engine-status.journal-copie-count-lignes', 2)).toContain('Journal copié (2 lignes).')
   })
 
   it('give one French text one English wording, whatever the key: only the case of the surface, an article or the final « … » may differ', () => {
     // A French word that says two things has two English words: « Annuler » undoes in a menu and cancels in a box, « Quitter » quits the
-    // application and leaves a mode. Any other French text that comes back under another key is the same thing, and reads the same.
+    // application and leaves a mode; « Mettre à la corbeille » is named after the system in English (Trash, Recycle Bin on Windows). Any other French text that comes back under another key is the same thing, and reads the same.
     const twoMeanings = new Set([
       'Quitter', 'Rechercher', 'Annuler', 'Supprimer', 'Ignorer', 'Actualiser', 'Page précédente', 'Affichage', 'Rétablir', 'Lecture à voix haute',
-      'Précédent', 'Suivant', 'Fine', 'Faible'
+      'Précédent', 'Suivant', 'Fine','Mettre à la corbeille'
     ])
     const loose = (text: string): string => text.toLowerCase().replace(/\b(the|a|an|this) /g, '').replace(/…$/, '')
     const keysOf = new Map<string, string[]>()
@@ -201,12 +207,7 @@ describe('the catalogues', () => {
     ]
     // Sentences that still end with the space of the sentence that follows them: to be assembled by the code, then taken off this list.
     const sentences = [
-      'menu-actions.vous-utilisez-lucium-current-cette-version-n', 'persistence-notices.cette-version-peut-ne-pas-connaitre',
-      'persistence-notices.le-fichier-file-est-illisible-reason-et', 'persistence-notices.le-fichier-file-est-illisible-reason-il-n-a-pas',
-      'persistence-notices.le-fichier-file-thing-a-ete-ecrit-par-une', 'persistence-notices.le-fichier-mis-de-cote-peut-etre-repare-a-la-main',
-      'persistence-notices.le-fichier-mis-de-cote-peut-etre-repare-aide', 'persistence-notices.lucium-n-arrive-pas-a-ecrire-une-copie-de',
-      'persistence-notices.pour-retrouver-ces-donnees-relancez-la-version',
-      'window-close.de-l-espace-space'
+      'menu-actions.vous-utilisez-lucium-current-cette-version-n', 'window-close.de-l-espace-space'
     ]
     const edged = (catalogue: Record<string, string>): string[] => Object.keys(catalogue).filter((key) => catalogue[key] !== catalogue[key]!.trim()).sort()
     expect(edged(fr)).toEqual([...joints, ...sentences].sort())

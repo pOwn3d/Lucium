@@ -9,10 +9,11 @@ import { PassphrasePrompt } from '../PassphrasePrompt'
 import { QrPanel } from '../QrPanel'
 import { ArchiveGlyph, Invite, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, activeSpaceHue, hueProps, type ListPanelProps } from '.'
 import { TemplatesDemo, errorPageDemo } from './TemplatesDemo'
-import { partHasFocus } from './useFocusScope'
+import { focusableIn, partHasFocus } from './useFocusScope'
 import { ERROR_TONES } from '@shared/error-page-template'
 import { defaultTheme, themeFromHue } from '@shared/theme'
 import primitivesCss from './primitives.css?raw'
+import listPanelCss from './list-panel.css?raw'
 
 const noop = (): void => undefined
 const html = (node: ReactNode): string => renderToStaticMarkup(node)
@@ -50,35 +51,42 @@ function reachesSvg(selector: string, classes: readonly string[]): boolean {
 describe('ListPanel', () => {
   it('is a dialog named by its title, with the count beside it', () => {
     const markup = list({ count: 12 })
-    expect(markup).toMatch(/<div class="lp tk-panel"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)
+    expect(markup).toMatch(/<div class="lp tk-panel lu"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)
     const id = /aria-labelledby="([^"]+)"/.exec(markup)![1]
     expect(markup).toContain(`<h2 id="${id}">Archive<span class="lp-count">12</span></h2>`)
   })
 
-  it('puts "Terminé" last in the foot, after the destructive action: the same place in every list', () => {
+  it('puts "Fermer" last in the foot, after the secondary action: the same place in every list', () => {
     const markup = list({ footStart: createElement('button', { className: 'tk-btn quiet danger' }, 'Vider l’archive'), footOption: createElement('span', null, 'option') })
     const foot = markup.slice(markup.indexOf('<footer'))
     expect(foot.indexOf('Vider l’archive')).toBeLessThan(foot.indexOf('option'))
-    expect(foot.indexOf('option')).toBeLessThan(foot.indexOf('Terminé'))
-    expect(foot).toContain('<button type="button" class="tk-btn primary">Terminé</button>')
+    expect(foot.indexOf('option')).toBeLessThan(foot.indexOf('Fermer'))
+    expect(foot).toContain('<button type="button" class="lu lu-btn secondary">Fermer</button>')
   })
 
-  it('writes the label of the done button it is given, and reads "Done" in English', async () => {
-    expect(list({ doneLabel: 'Fermer' })).toContain('>Fermer</button></footer>')
+  it('has one main button: with a main action of its own, "Fermer" is a plain button and the action stands after it', () => {
+    const foot = list({ primary: createElement('button', { className: 'lu lu-btn primary' }, 'Nouvelle note') }).split('<footer')[1]!
+    expect(foot).toContain('<button type="button" class="lu lu-btn secondary">Fermer</button><button class="lu lu-btn primary">Nouvelle note</button>')
+    expect((foot.match(/lu-btn primary/g) ?? []).length).toBe(1)
+  })
+
+  it('writes the label of the done button it is given, and reads "Close" in English', async () => {
+    expect(list({ doneLabel: 'Terminé' })).toContain('>Terminé</button></footer>')
     const { setLanguage } = await import('@shared/i18n')
     setLanguage('en')
     try {
-      expect(list()).toContain('>Done</button></footer>')
+      expect(list()).toContain('>Close</button></footer>')
     } finally {
       setLanguage('fr')
     }
   })
 
-  it('has a search field with its full name, and a short placeholder', () => {
-    const markup = list({ search: { value: 'sé', onChange: noop, label: 'Rechercher dans l’historique', placeholder: 'Titre ou adresse' } })
+  it('has a search field with its full name, and « Rechercher » alone as its placeholder (SPEC § 20.5)', () => {
+    const markup = list({ search: { value: 'sé', onChange: noop, label: 'Rechercher dans l’historique' } })
     expect(markup).toContain('type="search"')
     expect(markup).toContain('aria-label="Rechercher dans l’historique"')
-    expect(markup).toContain('placeholder="Titre ou adresse"')
+    expect(markup).toContain('placeholder="Rechercher"')
+    expect(markup).not.toContain('placeholder="Rechercher dans l’historique"')
     expect(markup).toContain('value="sé"')
     expect(list({ search: { value: '', onChange: noop, label: 'x' } })).toContain('placeholder="Rechercher"')
     expect(list()).not.toContain('type="search"')
@@ -87,7 +95,7 @@ describe('ListPanel', () => {
   it('shows the notice of a deletion that can be taken back, with ⌘Z, and only then', () => {
     setKeyPlatform('darwin')
     const markup = list({ undo: { message: 'Page oubliée', onUndo: noop } })
-    expect(markup).toContain('<div class="lp-undo" role="status"><span>Page oubliée</span>')
+    expect(markup).toContain('<div class="lp-undo lu" role="status"><span>Page oubliée</span>')
     expect(markup).toContain('Annuler <kbd class="tk-kbd">⌘Z</kbd>')
     expect(list({ undo: null })).not.toContain('lp-undo')
   })
@@ -117,9 +125,25 @@ describe('ListPanel', () => {
     expect(list({ state: 'error', statusText: 'Lecture impossible.' })).not.toContain('Réessayer')
   })
 
-  it('takes the hue of the space as its accent', () => {
-    expect(list({ hue: 140 })).toMatch(/class="lp tk-panel tk-hue"[^>]*style="--hue:140"/)
-    expect(list()).not.toContain('tk-hue')
+  it('keeps the accent of the interface whatever the space: it takes no hue of its own (handoff § 0)', () => {
+    expect(list({ hue: 140 })).not.toMatch(/tk-hue|--hue/)
+  })
+
+  it('is 560 wide for a list and 720 for a tool with a preview, and draws a plain icon, not a pastille', () => {
+    expect(list()).toContain('data-width="560"')
+    expect(list({ width: 720 })).toContain('data-width="720"')
+    expect(list({ icon: 'archive' })).toMatch(/<span class="lp-icon" aria-hidden="true"><span class="lu-icon" data-size="16">/)
+    expect(list()).not.toContain('tk-glyph')
+  })
+
+  it('is drawn on the tokens of the new interface: the sheet frame, a counter in plain text, group titles in normal case, rows of 40 px', () => {
+    const rule = (selector: string): string => listPanelCss.split('\n').find((line) => line.startsWith(`${selector} {`)) ?? ''
+    expect(rule('.lp.lu')).toContain('border-radius: var(--r-feuille)')
+    expect(rule('.lp-head h2 .lp-count')).toContain('color: var(--texte-3)')
+    expect(rule('.lp-group h3')).not.toMatch(/text-transform|letter-spacing/)
+    expect(rule('.lp-group h3')).toContain('font-weight: var(--g-fort)')
+    expect(rule('.lp-row')).toContain('min-height: var(--ligne-liste)')
+    expect(rule('.lp-undo')).toContain('background: var(--inverse)')
   })
 
   it('names its filters as a group, and its rows with a main button each', () => {
@@ -170,8 +194,8 @@ describe('Sheet', () => {
 
   it('is a modal form named by its title, with what is edited in grey beside it', () => {
     const markup = sheet({ context: 'agenda.local' })
-    expect(markup).toMatch(/<form class="sh tk-panel"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)
-    expect(markup).toContain('<span class="sh-ctx" title="agenda.local">agenda.local</span>')
+    expect(markup).toMatch(/<form class="lu lu-sheet sh"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)
+    expect(markup).toContain('<span class="lu-counter">agenda.local</span>')
   })
 
   it('orders the foot as the design says: the destructive action, "Annuler", then the main action as the submit button', () => {
@@ -179,15 +203,15 @@ describe('Sheet', () => {
     const foot = markup.slice(markup.indexOf('<footer'))
     expect(foot.indexOf('Retirer')).toBeLessThan(foot.indexOf('Annuler'))
     expect(foot.indexOf('Annuler')).toBeLessThan(foot.indexOf('Enregistrer'))
-    expect(foot).toContain('<button type="submit" class="tk-btn primary">Enregistrer</button>')
-    expect(foot).toContain('<button type="button" class="tk-btn">Annuler</button>')
+    expect(foot).toContain('<button type="submit" class="lu lu-btn primary">Enregistrer</button>')
+    expect(foot).toContain('<button type="button" class="lu lu-btn secondary">Annuler</button>')
   })
 
   it('has no "Annuler" when it only shows something, and greys the main action while it cannot be used', () => {
     expect(sheet({ cancelLabel: null, primary: { label: 'Fermer' } })).not.toContain('Annuler')
-    expect(sheet({ primary: { label: 'Enregistrer', disabled: true } })).toContain('class="tk-btn primary" disabled=""')
+    expect(sheet({ primary: { label: 'Enregistrer', disabled: true } })).toContain('class="lu lu-btn primary" aria-disabled="true"')
     expect(sheet({ primary: { label: 'Enregistrer', busy: true } })).toContain('aria-busy="true"')
-    expect(sheet({ primary: { label: 'Supprimer', danger: true } })).toContain('tk-btn primary danger')
+    expect(sheet({ primary: { label: 'Supprimer', danger: true } })).toContain('lu-btn danger')
   })
 
   it('ties a field to its label, and says the error before the person submits, read with the field', () => {
@@ -229,7 +253,7 @@ describe('Invite', () => {
   it('names who asks above the title, and says the risk with an icon and a role, not a colour alone', () => {
     const markup = invite({ kicker: 'Message de exemple.org', banner: { text: 'La connexion n’est pas chiffrée.', tone: 'danger', alert: true } })
     expect(markup).toContain('<span class="iv-kicker">Message de exemple.org</span>')
-    expect(markup).toMatch(/<p class="tk-banner iv-banner danger" role="alert"><svg[^>]*aria-hidden="true"/)
+    expect(markup).toMatch(/<p class="tk-banner iv-banner danger" role="alert"><span class="lu-icon" data-size="16"><svg[^>]*aria-hidden="true"/)
     expect(invite({ banner: { text: 'x' } })).toContain('role="note"')
   })
 
@@ -275,7 +299,7 @@ describe('the panels moved onto the templates', () => {
   it('QrPanel is a small editor with its own class, "Fermer" as the only action, and the code drawn from the encoder', () => {
     vi.stubGlobal('window', { lucium: {} })
     const markup = html(createElement(QrPanel, { text: 'https://exemple.org/' }))
-    expect(markup).toMatch(/<form class="sh tk-panel qr-panel"[^>]*role="dialog"/)
+    expect(markup).toMatch(/<form class="lu lu-sheet sh qr-panel"[^>]*role="dialog"/)
     expect(markup).toContain('<h2')
     expect(markup).toContain('Code QR')
     expect(markup).toMatch(/<svg class="qr-code"[^>]*role="img"[^>]*><rect[^>]*><\/rect><path d="M/)
@@ -324,7 +348,7 @@ describe('the panels moved onto the templates', () => {
   it('PassphrasePrompt says that the phrase was wrong, as an alert, when the main process says so', () => {
     vi.stubGlobal('window', { lucium: {} })
     const markup = html(createElement(PassphrasePrompt, { request: { id: 'r1', title: 'Phrase secrète', message: 'Cette sauvegarde est chiffrée.', problem: 'Phrase incorrecte.' } }))
-    expect(markup).toMatch(/<p class="tk-banner iv-banner warn" role="alert"><svg[^>]*>.*<\/svg><span>Phrase incorrecte\.<\/span><\/p>/)
+    expect(markup).toMatch(/<p class="tk-banner iv-banner warn" role="alert"><span class="lu-icon" data-size="16"><svg[^>]*>.*<\/svg><\/span><span>Phrase incorrecte\.<\/span><\/p>/)
   })
 })
 
@@ -332,7 +356,7 @@ describe('the demonstration page', () => {
   const demo = html(createElement(TemplatesDemo, { scheme: 'dark', hue: 140 }))
 
   it('shows each family: the list, the editor, the invites and the five tones of error page', () => {
-    for (const marker of ['class="lp tk-panel', 'class="sh tk-panel', 'class="iv tk-panel']) expect(demo, marker).toContain(marker)
+    for (const marker of ['class="lp tk-panel', 'class="lu lu-sheet sh', 'class="iv tk-panel']) expect(demo, marker).toContain(marker)
     expect(demo.match(/<iframe/g)).toHaveLength(ERROR_TONES.length)
   })
 
@@ -352,6 +376,15 @@ describe('the demonstration page', () => {
       expect(page).toContain(`class="ep-icon ${tone}"`)
       expect(page).toContain('<meta name="color-scheme" content="light dark">')
     }
+  })
+})
+
+describe('the stops of Tab in a panel (focusableIn)', () => {
+  const part = (attributes: Record<string, string>) => ({ hidden: false, getAttribute: (name: string) => attributes[name] ?? null }) as unknown as HTMLElement
+  it('leaves out a part of a roving list (tabindex -1): the arrows reach it, Tab does not', () => {
+    const stops = [part({ tabindex: '0' }), part({ tabindex: '-1' }), part({})]
+    const root = { querySelectorAll: () => stops } as unknown as HTMLElement
+    expect(focusableIn(root)).toEqual([stops[0], stops[2]])
   })
 })
 

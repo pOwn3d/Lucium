@@ -31,8 +31,39 @@ const ui: SidebarUi = {
   hoverEnd: () => undefined
 }
 
-const markup = (folder: Folder): string => renderToStaticMarkup(createElement(SidebarUiContext.Provider, { value: ui }, createElement(FolderBlock, { folder, first: true, children: null })))
+const markup = (folder: Folder, count?: number, failure?: string): string =>
+  renderToStaticMarkup(createElement(SidebarUiContext.Provider, { value: ui }, createElement(FolderBlock, { folder, first: true, children: null, ...(count === undefined ? {} : { count }), ...(failure === undefined ? {} : { failure }) })))
 const base: Folder = { id: 'f1', spaceId: 's1', name: 'Anciens sites', collapsed: true }
+
+describe('the number of links of a folder', () => {
+  it('is written at the end of the row, open or closed, as a bare digit for the eye and a sentence for a screen reader', () => {
+    for (const collapsed of [true, false]) {
+      const html = markup({ ...base, collapsed }, 12)
+      expect(html, String(collapsed)).toContain('<span class="folder-count" aria-hidden="true">12</span>')
+      expect(html, String(collapsed)).toContain('<span class="folder-count-words">12 liens</span>')
+      // After the name, so that the row reads « Anciens sites, 12 liens ».
+      expect(html.indexOf('folder-name'), String(collapsed)).toBeLessThan(html.indexOf('folder-count'))
+    }
+  })
+
+  it('is said in the singular for one link, and an empty folder writes no « 0 » (spec § 20.7)', () => {
+    expect(markup(base, 1)).toContain('<span class="folder-count-words">1 lien</span>')
+    expect(markup(base, 0)).not.toContain('folder-count')
+  })
+
+  it('is said in English and in Spanish, with the one / other forms of each', () => {
+    setLanguage('en')
+    expect(markup(base, 1)).toContain('<span class="folder-count-words">1 link</span>')
+    expect(markup(base, 3)).toContain('<span class="folder-count-words">3 links</span>')
+    setLanguage('es')
+    expect(markup(base, 1)).toContain('<span class="folder-count-words">1 enlace</span>')
+    expect(markup(base, 3)).toContain('<span class="folder-count-words">3 enlaces</span>')
+  })
+
+  it('is not written when the row is given no count', () => {
+    expect(markup(base)).not.toContain('folder-count')
+  })
+})
 
 describe('the row of a folder', () => {
   it('carries a moon with its words when the folder is never woken by itself', () => {
@@ -44,6 +75,31 @@ describe('the row of a folder', () => {
 
   it('carries none for an ordinary folder', () => {
     expect(markup(base)).not.toContain('folder-asleep')
+  })
+})
+
+describe('a live folder in error (§ 13)', () => {
+  it('wears the `!` badge on its icon and the word « Erreur » at the end of the row, the cause in the tooltip and the name of the word', () => {
+    const html = markup(base, 3, 'adresse non prise en charge')
+    expect(html).toContain('<span class="folder-error-dot" aria-hidden="true">!</span>')
+    expect(html).toContain(frenchSpaces('title="Lecture impossible : adresse non prise en charge"'))
+    expect(html).toContain(frenchSpaces('aria-label="Erreur : adresse non prise en charge"'))
+    expect(html).toContain('>Erreur</span>')
+    // After the name, before the count, so that the row reads « Anciens sites, Erreur, 3 liens ».
+    expect(html.indexOf('folder-name')).toBeLessThan(html.indexOf('class="folder-error"'))
+    expect(html.indexOf('class="folder-error"')).toBeLessThan(html.indexOf('class="folder-count"'))
+  })
+
+  it('is told in English and in Spanish', () => {
+    setLanguage('en')
+    expect(markup(base, undefined, 'x')).toContain('>Error</span>')
+    setLanguage('es')
+    expect(markup(base, undefined, 'x')).toContain('>Error</span>')
+  })
+
+  it('wears nothing when the last look worked', () => {
+    const html = markup(base, 3)
+    expect(html).not.toContain('folder-error')
   })
 })
 

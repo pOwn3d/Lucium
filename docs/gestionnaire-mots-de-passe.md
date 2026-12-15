@@ -65,7 +65,7 @@ zéro et la liste des entrées est abandonnée. Les écouteurs d'énergie et la 
 `127.0.0.1`, `[::1]` et `*.localhost`. Tout le reste (`file:`, `data:`, `about:`, `chrome-extension:`, http d'un site distant) ne reçoit pas de
 mot de passe, n'en offre pas et n'en enregistre pas.
 
-**Remplissage.** Uniquement sur **geste explicite** : Fichier › « Remplir l'identifiant et le mot de passe » (raccourci modifiable, aucun par
+**Remplissage.** Uniquement sur **geste explicite** : Outils › « Remplir l'identifiant et le mot de passe » (raccourci modifiable, aucun par
 défaut), la barre de commandes, ou le bouton « Remplir » du panneau. Les conditions, vérifiées dans cet ordre dans le processus principal
 puis revérifiées dans la page : fonction active, pas de fenêtre privée ni d'onglet privé, coffre déverrouillé, adresse de l'onglet admissible,
 **origine de l'entrée = origine de l'onglet**, document principal. Un formulaire de connexion est reconnu par ses champs (un champ mot de passe

@@ -2,7 +2,7 @@
 // question, and what the question says. The main process asks it (shell/close-guard.ts); nothing here touches Electron.
 
 import type { SidebarState } from './model'
-import { t } from './i18n'
+import { t, tp } from './i18n'
 
 /** What the rule needs to know about the window being closed and about the others. */
 export interface WindowCloseFacts {
@@ -47,7 +47,7 @@ export function closeWarning(facts: WindowCloseFacts): WindowCloseWarning | null
   }
   const others = facts.windows - 1
   if (facts.kind === 'main') {
-    const closing = others === 1 ? t('window-close.l-autre-fenetre-se-fermera-avec-elle') : t('window-close.les-others-autres-fenetres-se-fermeront-avec', { others })
+    const closing = tp('window-close.autres-fenetres-se-fermeront', others)
     return { message: t('window-close.fermer-la-fenetre-principale'), detail: t('window-close.closing-les-onglets-de-vos-espaces-reviendront', { closing }) }
   }
   const where = facts.space ? t('window-close.de-l-espace-space', { space: facts.space }) : ''

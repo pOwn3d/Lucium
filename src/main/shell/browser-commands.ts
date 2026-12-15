@@ -3,8 +3,11 @@
 
 
 import type { LittleOrigin } from '@shared/little'
+import type { CertificateReport } from '@shared/certificate-info'
 import { fakeFillPlan, generateIdentity } from '@shared/fake-fill'
-import { clipboard } from 'electron'
+import { clipboard, type WebContentsView } from 'electron'
+import { parseMessagesSize } from '@shared/message-view'
+import type { OnDemandView } from './on-demand-view'
 import type { NavCommand } from '@shared/ipc'
 import type { RuntimeState, TabItem } from '@shared/model'
 import type { NamedWindow } from '@shared/window-names'
@@ -83,6 +86,21 @@ export abstract class BrowserCommands extends BrowserOverlay {
     return isDeveloperUrl(activeTab(state)?.url, state.settings.developerHosts)
   }
 
+  /**
+   * What the page on screen came over, for the certificate sheet. The page is this window's active one: nothing the interface sends says which. A page that cannot
+   * say (gone, the protocol refused) is « unavailable », and the journal says why.
+   */
+  async activeCertificate(): Promise<CertificateReport> {
+    const page = this.activePage()
+    if (!page) return { state: 'none', reason: 'local' }
+    try {
+      return await page.certificate()
+    } catch (error) {
+      console.warn('[certificate] the certificate of the page on screen could not be read:', error instanceof Error ? error.message : String(error))
+      return { state: 'none', reason: 'unavailable' }
+    }
+  }
+
   /** Runs a script in the selected tab's page (the menu's page commands: transformations, jump to selection…). */
   evaluateInPage(js: string): Promise<unknown> {
     return this.activePage()?.evaluate(js) ?? Promise.resolve(undefined)
@@ -110,11 +128,26 @@ export abstract class BrowserCommands extends BrowserOverlay {
 
   // ---- toasts: short notices with an optional action ----
 
+  /** The view that draws the notice over the page (made by the window, trusted by its IPC); null in a window that has none. */
+  setMessageView(view: OnDemandView<WebContentsView> | null): void {
+    this.messagesView = view
+    // A zoom the page was last left at (Chromium remembers it for the file) is put right once it has loaded.
+    view?.onMade((made) => made.webContents.once('did-finish-load', () => this.syncUiZoom(true)))
+  }
+
+  /** What the stack of the notice measures in the view (CSS pixels, shadow band included), as the view says it: anything implausible is ignored. */
+  setMessagesSize(raw: unknown): void {
+    const size = parseMessagesSize(raw)
+    if (!size || (this.messagesSize?.width === size.width && this.messagesSize.height === size.height)) return
+    this.messagesSize = size
+    if (this.toast) this.layout()
+  }
+
   /**
    * Shows a notice at the foot of the sidebar; `action` runs when the user clicks its button. It stays 5 s, 8 s at least when it offers an action (shared/toast.ts), and
    * waits while the pointer or the focus is in it (`holdToast`).
    */
-  showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more: ToastMore = {}): void {
+  showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more: ToastMore = {}): void {
     if (this.toastTimer) clearTimeout(this.toastTimer)
     const stays = toastDurationMs(action !== undefined, durationMs)
     this.toast = {
@@ -122,7 +155,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
       message: this.guestWords(message),
       durationMs: stays,
       ...(action ? { action: action.label, run: action.run } : {}),
-      ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run } : {}),
+      ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run, ...(action.second.cross ? { secondAsCross: true } : {}) } : {}),
       ...(more.detail !== undefined ? { detail: this.guestWords(more.detail) } : {}),
       ...(more.progress ? { progress: { ...more.progress } } : {})
     }
@@ -130,6 +163,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.toastClock.start(stays, Date.now())
     this.toastTimer = setTimeout(() => this.dismissToast(), stays)
     this.publish()
+    this.layout()
   }
 
   /**
@@ -183,7 +217,9 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.toastTimer = null
     if (!this.toast) return
     this.toast = null
+    this.messagesSize = null
     this.publish()
+    this.layout()
   }
 
   /** The user clicked the toast's button (the second one when `second`). A stale click (the toast was replaced meanwhile) does nothing. */
@@ -259,8 +295,12 @@ export abstract class BrowserCommands extends BrowserOverlay {
     if (!host) {
       this.volatileZoom.set(tab.id, next)
       this.applyBoost(tab.id, false)
-      // Nothing of the state changed: the phone of « Aperçu mobile », which is as wide as the zoom asks, is placed again here.
-      if (this.leader.phoneTabs.has(tab.id)) this.layout()
+      // Nothing of the state changed: the phone of « Aperçu mobile », which is as wide as the zoom asks, is placed again here, and the
+      // note beside it is told the new zoom.
+      if (this.leader.phoneTabs.has(tab.id)) {
+        this.layout()
+        this.publish()
+      }
       return
     }
     this.dispatch({ type: 'settings/update', patch: { siteZoom: withSiteZoom(this.store.get().settings.siteZoom, host, next) } })
@@ -327,7 +367,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     this.showToast(t('browser.resultat-copie-text', { text }))
   }
 
-  /** File › Export the page as Markdown… (and the command bar): pick what to keep of the page, then copy it or save it (see shell/markdown-export.ts). */
+  /** Page › Export the page as Markdown… (and the command bar): pick what to keep of the page, then copy it or save it (see shell/markdown-export.ts). */
   async exportMarkdown(): Promise<void> {
     this.followPaneFocus()
     const tab = activeTab(this.store.get())
@@ -335,7 +375,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     if (tab && page) await exportPage(this.markdownTarget(tab, page))
   }
 
-  /** File › Save the page as Markdown… (and the command bar): the whole main content, a .md and its images folder, no picker (see shell/markdown-export.ts). */
+  /** Page › Save the page as Markdown… (and the command bar): the whole main content, a .md and its images folder, no picker (see shell/markdown-export.ts). */
   async saveMarkdownPage(): Promise<void> {
     this.followPaneFocus()
     const tab = activeTab(this.store.get())
@@ -373,14 +413,14 @@ export abstract class BrowserCommands extends BrowserOverlay {
     }
     // The worker first: a click on an idle worker is dropped (see wakeExtension in the engine).
     await this.engine.wakeExtension?.(extensionId)
-    // An icon that is in the « menu has no size: its popup opens under that button instead, as the library would anchor it under the icon.
+    // An icon that is not on the bar (unpinned, or too many) has no size: its popup opens under the » button (the popover of the extensions hangs from it too), else under the « Extensions » button.
     const found = await this.win.webContents.executeJavaScript(
       `(() => {
         const list = document.querySelector('browser-action-list')
         const b = list?.shadowRoot?.getElementById(${JSON.stringify(extensionId)})
         if (!b) return false
         if (b.getBoundingClientRect().width > 0) { b.click(); return true }
-        const anchor = (document.querySelector('.tb-overflow') ?? list).getBoundingClientRect()
+        const anchor = (document.querySelector('.tb-overflow') ?? document.querySelector('.tb-extensions') ?? list).getBoundingClientRect()
         window.browserAction.activate(b.partition || '_self', { eventType: 'click', extensionId: b.id, tabId: b.tab, alignment: b.alignment, anchorRect: { x: anchor.left, y: anchor.top, width: anchor.width, height: anchor.height } })
         return true
       })()`
@@ -413,12 +453,12 @@ export abstract class BrowserCommands extends BrowserOverlay {
   /**
    * The command bar hands the text typed after an extension's keyword to that extension (shared/omnibox.ts): its worker is started if it
    * had stopped, told that input started, then given the text and where to open what it finds. The extension must run in the profile of the
-   * space the user is in and have declared the keyword; a request for anything else is refused. When the worker does not take it, the user is told.
+   * space the user is in and have declared the keyword; a request for anything else is refused, as is one from a private window or over a private tab. When the worker does not take it, the user is told.
    */
   omniboxEnter(request: OmniboxRequest): void {
     const state = this.store.get()
     const profileId = activeProfileId(state)
-    const extension = omniboxTarget(state.settings.omniboxKeywords, this.isPrivate(), profileId, this.engine.listExtensions(), request)
+    const extension = omniboxTarget(state.settings.omniboxKeywords, typedStaysPrivate(state, this.isPrivate()), profileId, this.engine.listExtensions(), request)
     if (typeof extension === 'string') return void console.warn(`[omnibox] the text was not sent: ${extension}`)
     // Before the bar is closed: closing it would tell the extension that the typing was left.
     const started = omniboxSessionsOf(this.engine).entered(this.windowId(), extension.id, profileId)

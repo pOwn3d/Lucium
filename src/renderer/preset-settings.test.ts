@@ -15,7 +15,7 @@ import type { PresetId } from '@shared/settings-presets'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { PresetControl, PresetRow } from './PresetSettings'
 import { FLASH_MS } from './settings-anchor'
-import { button, click, mount, pointerOut, pointerOver, type Mounted } from './dom.test-support'
+import { button, choose, click, dropDownIn, mount, pointerOut, pointerOver, type Mounted } from './dom.test-support'
 import settingsCss from './settings.css?raw'
 
 let mounted: Mounted | null = null
@@ -51,6 +51,7 @@ afterEach(() => {
   mounted?.unmount()
   mounted = null
   vi.useRealTimers()
+  vi.unstubAllGlobals()
   document.body.replaceChildren()
 })
 
@@ -81,19 +82,28 @@ describe('a choice', () => {
     expect(root.querySelector('[role="radiogroup"]')!.getAttribute('aria-describedby')).toBe(root.querySelector('.preset-effect')!.id)
   })
 
-  it('is a menu for the launch, « Personnalisé » shown but not offered, and a choice writes its two settings', () => {
+  it('is a menu for the launch, « Personnalisé » shown but not offered, and a choice writes its two settings', async () => {
     const root = draw('lancement', clampSettings({ ...defaultSettings(), restoreWindows: false, loadAllTabsAtLaunch: true }))
-    const menu = root.querySelector<HTMLSelectElement>('select.preset-menu')!
-    expect(menu.value).toBe('custom')
-    expect(menu.querySelector('option[value="custom"]')!.hasAttribute('disabled')).toBe(true)
-    act(() => {
-      menu.value = 'tous'
-      menu.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    const menu = dropDownIn(root, 'Quand vous ouvrez Lucium')
+    expect(menu.closest('.preset-menu')).not.toBeNull()
+    expect(menu.getAttribute('data-value')).toBe('custom')
+    expect(menu.textContent).toBe('Personnalisé')
+    expect(root.querySelector('[role="option"][data-value="custom"]')!.getAttribute('aria-disabled')).toBe('true')
+    await choose(root, 'Quand vous ouvrez Lucium', 'tous')
     expect(written).toEqual([{ restoreWindows: true }])
     answer()
-    expect(menu.value).toBe('tous')
-    expect(menu.querySelector('option[value="custom"]')).toBeNull()
+    expect(menu.getAttribute('data-value')).toBe('tous')
+    expect(root.querySelector('[role="option"][data-value="custom"]')).toBeNull()
+  })
+
+  it('gives the focus back to the menu after « Annuler », as it does to the buttons', async () => {
+    // The button of the notice goes with the notice: without this the focus would fall on the page.
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => (run(0), 0))
+    const root = draw('lancement', defaultSettings())
+    await choose(root, 'Quand vous ouvrez Lucium', 'tous')
+    answer()
+    await click(button(root, 'Annuler'))
+    expect(document.activeElement).toBe(dropDownIn(root, 'Quand vous ouvrez Lucium'))
   })
 })
 

@@ -109,16 +109,60 @@ describe('the failure page', () => {
 
   it('gives each family its colour, icon and title, shows the address in monospace, and folds the name of the error under "Détails techniques"', () => {
     const body = (name: string) => renderErrorPage({ kind: 'load', url: 'https://exemple.fr/chemin?q=1', name, nonce: 'n' }).body
-    expect(body('ERR_CONNECTION_REFUSED')).toMatch(/ep-icon danger.*Ce site ne répond pas/)
-    expect(body('ERR_NAME_NOT_RESOLVED')).toMatch(/ep-icon warn.*Ce site est introuvable/)
+    // Only a block is tinted: a site that cannot be found, that refuses or that does not answer is not an alarm (design handoff § 10).
+    expect(body('ERR_CONNECTION_REFUSED')).toMatch(/ep-icon neutral.*Ce site refuse la connexion/)
+    expect(body('ERR_CONNECTION_TIMED_OUT')).toMatch(/ep-icon neutral.*Ce site ne répond pas/)
+    expect(body('ERR_NAME_NOT_RESOLVED')).toMatch(/ep-icon neutral.*Ce site est introuvable/)
     expect(body('ERR_INTERNET_DISCONNECTED')).toMatch(/ep-icon neutral.*Vous êtes hors ligne/)
-    expect(body('ERR_BLOCKED_BY_CLIENT')).toMatch(/ep-icon accent.*Page bloquée/)
+    expect(body('ERR_BLOCKED_BY_CLIENT')).toMatch(/ep-icon warn.*Bloqué par Lucium/)
+    expect(body('ERR_BLOCKED_BY_RESPONSE')).toMatch(/ep-icon neutral.*Page bloquée/)
     expect(body('ERR_SSL_PROTOCOL_ERROR')).toContain('Impossible d’accéder à ce site')
     const page = body('ERR_CONNECTION_REFUSED')
     expect(page).toContain('<p class="addr">https://exemple.fr/chemin?q=1</p>')
-    // The name of the error is not in the page's text any more: it sits in the folded details, after the buttons.
-    expect(page).toMatch(/<\/div><details><summary>Détails techniques<\/summary><p class="code">ERR_CONNECTION_REFUSED<\/p><\/details><\/main>$/)
-    expect(page.indexOf('class="actions"')).toBeLessThan(page.indexOf('<details>'))
+    // The name of the error is not in the page's text any more: it sits in the folded details, last, after the buttons and « Plus d'options ».
+    expect(page).toMatch(/<\/details><details><summary>Détails techniques<\/summary><p class="code">ERR_CONNECTION_REFUSED<\/p><\/details><\/main>$/)
+    expect(page.indexOf('class="actions"')).toBeLessThan(page.indexOf('<details'))
+  })
+
+  // The icon is the one of the family of the interface, 20 px, with its French `<title>` left out (the browser would show it as a tooltip).
+  it('draws a 20 px icon of the interface family, without the title of its file', () => {
+    const body = renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name: 'ERR_NAME_NOT_RESOLVED', nonce: 'n' }).body
+    expect(body).toMatch(/<div class="ep-icon neutral"><svg viewBox="0 0 16 16" width="20" height="20"[^>]*stroke-width="1.5"/)
+    expect(body).not.toContain('<title>')
+    expect(body).not.toContain('width="48"')
+  })
+
+  it('offers one main button, one secondary, and the mini-window under « Plus d’options », for a site that cannot be found or refuses', () => {
+    for (const name of ['ERR_NAME_NOT_RESOLVED', 'ERR_CONNECTION_REFUSED']) {
+      const page = renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name, nonce: 'n' }).body
+      const actions = page.slice(page.indexOf('class="actions"'), page.indexOf('</div>', page.indexOf('class="actions"')))
+      expect(actions, name).toContain(`<a class="button" href="${errorActionUrl('retry', 'n')}">Réessayer</a>`)
+      expect(actions, name).toContain(`<a class="quiet" href="${errorActionUrl('copy-address', 'n')}">Copier l’adresse</a>`)
+      expect(actions, name).not.toContain('open-mini-window')
+      expect(page, name).toMatch(/<details class="more"><summary>Plus d’options<\/summary><div><a class="link" href="[^"]*open-mini-window[^"]*">/)
+      expect(page, name).not.toContain('toggle-blocker')
+    }
+  })
+
+  it('offers « Désactiver le bloqueur pour ce site » on the page of a blocked address, as its main button, and nowhere else', () => {
+    const blocked = renderErrorPage({ kind: 'load', url: 'https://ads.example/x', name: 'ERR_BLOCKED_BY_CLIENT', nonce: 'n', canGoBack: true }).body
+    expect(blocked).toContain(`<a class="button" href="${errorActionUrl('toggle-blocker', 'n')}">Désactiver le bloqueur pour ce site</a>`)
+    expect(blocked).toContain(`<a class="quiet" href="${errorActionUrl('back', 'n')}">Retour</a>`)
+    expect(blocked).toContain('Le bloqueur a arrêté cette adresse.')
+    // With nothing to go back to, the secondary button tries again.
+    expect(renderErrorPage({ kind: 'load', url: 'https://ads.example/x', name: 'ERR_BLOCKED_BY_CLIENT', nonce: 'n' }).body).toContain(`<a class="quiet" href="${errorActionUrl('retry', 'n')}">`)
+    for (const name of ['ERR_NAME_NOT_RESOLVED', 'ERR_CONNECTION_REFUSED', 'ERR_INTERNET_DISCONNECTED', 'ERR_BLOCKED_BY_RESPONSE', 'ERR_FAILED']) {
+      expect(renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name, nonce: 'n' }).body, name).not.toContain('toggle-blocker')
+    }
+    expect(renderErrorPage({ kind: 'status', url: 'https://exemple.fr/', status: 404, nonce: 'n', canGoBack: false, at: 0 }).body).not.toContain('toggle-blocker')
+  })
+
+  it('offers « Réessayer » alone when the network is down', () => {
+    const page = renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name: 'ERR_INTERNET_DISCONNECTED', nonce: 'n' }).body
+    expect(page).toContain(errorActionUrl('retry', 'n'))
+    expect(page).not.toContain('copy-address')
+    expect(page).not.toContain('open-mini-window')
+    expect(page).not.toContain('Plus d’options')
   })
 
   it('escapes what comes from the address: a hostile address cannot inject markup', () => {
@@ -161,9 +205,13 @@ describe('the certificate page', () => {
 
   it('says the connection is not private and offers to go on, unsafely, with its details', () => {
     const page = renderErrorPage(base)
-    expect(page.body).toContain('Votre connexion n’est pas privée')
-    expect(page.body).toContain('Continuer quand même (non sécurisé)')
-    expect(page.body).toContain(`href="${errorActionUrl('proceed', 'c3rt')}"`)
+    expect(page.body).toContain('Connexion non sûre')
+    expect(page.body).toContain('Retour en lieu sûr')
+    // « Continuer quand même… » is text in the colour of danger (`proceed`), never the main button.
+    expect(page.body).toContain(`<a class="proceed" href="${errorActionUrl('proceed', 'c3rt')}">Continuer quand même…</a>`)
+    expect(page.body).toContain(`<a class="button" href="${errorActionUrl('back', 'c3rt')}">Retour en lieu sûr</a>`)
+    // The details of the certificate sit under « Plus d'options ».
+    expect(page.body).toMatch(/<details class="more"><summary>Plus d’options<\/summary><div><details><summary>Détails du certificat/)
     expect(page.body).toContain('sha256/AAAA')
     expect(page.body).toContain('Autorité &lt;test&gt;')
   })
@@ -235,16 +283,28 @@ describe('the page of a tab that does not answer', () => {
     expect(page.body).toContain('Cette page ne répond plus')
     expect(page.body).toContain('<strong>exemple.fr</strong> ne répond plus')
     expect(page.body).toContain('ce message disparaît de lui-même')
-    expect(page.body).toContain('Recharger la page fait perdre')
+    expect(page.body).toContain('Actualiser la page fait perdre')
     expect(page.body).toContain(`href="${errorActionUrl('reload', 'h4ng')}"`)
     expect(page.body).toContain(`href="${errorActionUrl('wait', 'h4ng')}"`)
     expect(page.title).toBe('exemple.fr')
+  })
+
+  // § 10: the frame of every error page: the address in monospace under the title, the main button first, the technical details folded and last.
+  it('follows the frame of the other error pages: the address, « Recharger » then « Attendre », the details folded at the end', () => {
+    const body = renderErrorPage(hung).body
+    expect(body).toContain('<p class="addr">https://exemple.fr/lourd</p>')
+    expect(body.indexOf('class="addr"')).toBeLessThan(body.indexOf('<ul>'))
+    expect(body.indexOf(errorActionUrl('reload', 'h4ng'))).toBeLessThan(body.indexOf(errorActionUrl('wait', 'h4ng')))
+    expect(body).toMatch(/<\/div><details><summary>Détails techniques<\/summary><p class="code">unresponsive<\/p><\/details><\/main>$/)
+    // The text is escaped: an address cannot bring markup into the page.
+    expect(renderErrorPage({ ...hung, url: 'https://exemple.fr/<b>x</b>' }).body).not.toContain('<b>x</b>')
   })
 
   it('is written in English too, with the same buttons', () => {
     setLanguage('en')
     try {
       const page = renderErrorPage(hung)
+      expect(page.body).toContain('Technical details')
       expect(page.body).toContain('This page is not responding')
       expect(page.body).toContain('<strong>exemple.fr</strong> is not responding')
       expect(page.body).toContain('Wait')

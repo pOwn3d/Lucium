@@ -44,3 +44,17 @@ Pour la protection (le niveau et ses quatre réglages), la valeur par défaut es
 ## Fonctions en option
 
 Ce que Lucium sait faire en plus : arbre d'onglets, conteneurs, notes rapides, code QR, lecture à voix haute… Une ligne par fonction, rangée par thème, avec son interrupteur, ce qu'elle fait en une phrase et ce qu'elle coûte quand elle est allumée. **Coupée, une fonction ne coûte rien.** « En savoir plus » donne le détail. Le détail technique de chaque fonction est dans [fonctions.md](fonctions.md) ; le clavier dans la fenêtre, dans [accessibilite.md](accessibilite.md).
+
+## Les Retouches reçues d'une autre personne
+
+Dans **Extensions et outils**, sous « Partage des retouches », une zone en pointillés reçoit un fichier `.lucium-boost` : déposez-le dessus, ou cliquez pour le choisir. Un double-clic sur le fichier, dans le Finder ou l'Explorateur, ou « Ouvrir avec Lucium » ouvre la même feuille : Lucium se met devant, sur cette page.
+
+La feuille montre tout avant que quoi que ce soit n'arrive : le nom, l'auteur (« par … », étiquette « Non vérifié »), la licence, un aperçu **Avant / Après**, ce que la Retouche change, le site visé et le CSS en entier à la demande. Une bannière prévient quand la Retouche vise une banque, une messagerie, la santé, l'administration ou un gestionnaire de mots de passe.
+
+- **Elle arrive désactivée.** L'interrupteur « Activer » de la feuille est coupé ; ouvrir un fichier ne l'allume jamais. Vous l'allumez, ou non, après avoir lu.
+- **Ce qu'un tel fichier peut contenir** : du CSS et des réglages, pour un seul site, jusqu'à 200 Ko. Un fichier avec du JavaScript, une adresse à charger (`url()`, `@import`, une police distante) ou plusieurs sites est refusé, avec la raison dite en une phrase.
+- **Rien ne sort de votre Mac.** Lucium lit le fichier sur le disque ; il ne contacte aucun serveur et il n'y a ni compte ni galerie en ligne.
+- Une Retouche importée est marquée dans la liste : « Importée le … · par …, non vérifié ». Elle se supprime depuis son menu.
+
+Selon le système, le double-clic dépend de ce que l'installation déclare : macOS (type de fichier de Lucium), Windows (entrée « Ouvrir avec » écrite par l'installeur) et Linux (types MIME du `.deb` et du `.rpm` ; l'AppImage ne déclare rien, le glisser-déposer y reste possible). Ces trois déclarations n'ont pas été essayées sur une vraie machine (voir `docs/plateformes.md`).
+

@@ -73,6 +73,30 @@ describe('error page: open in a mini window', () => {
   })
 })
 
+describe('error page: open in a mini window from a private page', () => {
+  it('leaves the address to the page’s own window when it keeps it private, and uses the mini window otherwise', async () => {
+    const world = await engineForPages({ ready: null })
+    const opener = vi.fn()
+    ;(ElectronEngine.prototype as unknown as Record<string, (this: unknown, opener: (url: string, pageId: string) => void) => void>)['setMiniWindowOpener']!.call(world.engine, opener)
+    const click = async (id: string, keeps: boolean): Promise<ReturnType<typeof vi.fn>> => {
+      const keptPrivate = vi.fn(() => keeps)
+      const { view } = world.create(id, undefined, false, { keptPrivate })
+      const wc = view.webContents
+      wc.url = 'https://absent.example/page'
+      wc.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', 'https://absent.example/page', true)
+      wc.emit('dom-ready')
+      await settle()
+      const written = wc.executeJavaScript.mock.calls.map(([code]) => String(code)).filter((code) => code.includes(ERROR_SCHEME)).at(-1) ?? ''
+      wc.emit('will-navigate', { preventDefault: () => undefined }, `${ERROR_SCHEME}open-mini-window?n=${nonceIn(written)}`)
+      return keptPrivate
+    }
+    expect(await click('secret', true)).toHaveBeenCalledExactlyOnceWith('https://absent.example/page')
+    expect(opener).not.toHaveBeenCalled()
+    await click('plain', false)
+    expect(opener).toHaveBeenCalledExactlyOnceWith('https://absent.example/page', 'plain')
+  })
+})
+
 describe('error page: a proxy an extension drives', () => {
   it('names that extension, with nothing of its name read as markup', async () => {
     const { routedBy } = await import('./proxy-pilot')

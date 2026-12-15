@@ -106,7 +106,8 @@ describe('the section', () => {
       const html = markup(settings)
       // « mistral » alone is the name of a model Ollama runs, not the provider.
       expect(html).not.toMatch(/OpenAI|OpenRouter|Anthropic|Claude|cloud|fournisseur|clé API/i)
-      expect(html).not.toMatch(/type="password"|<select/)
+      // A drop-down of the new interface is a button of role combobox (ui/Select.tsx): the old « <select » test would pass whatever it drew.
+      expect(html).not.toMatch(/type="password"|<select|role="combobox"/)
     }
   })
 })

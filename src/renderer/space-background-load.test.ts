@@ -103,10 +103,8 @@ describe('the background of a space in the sidebar', () => {
       const layers = elementsOf(createElement(Sidebar, { snapshot, space })).filter((element) => (element.type as { name?: string }).name === 'SpaceBackgroundLayer')
       const drawn = layers.filter((layer) => layer.props['enabled'] !== false)
       expect(drawn.map((layer) => [layer.props['className'], layer.props['forceReduceMotion']])).toEqual([['sidebar-background', force]])
-      // One button a space in the footer, its layer not drawn: its file is not read.
-      const footer = layers.filter((layer) => layer.props['enabled'] === false)
-      expect(footer).toHaveLength(2)
-      for (const layer of footer) expect(backgroundFileToRead((layer.props['space'] as Space).background, layer.props['enabled'] as boolean)).toBeNull()
+      // The buttons of the spaces in the footer draw no layer since the redesign of the footer (SPEC § 5.5): no file of another space is read.
+      expect(layers).toHaveLength(1)
     }
   })
 })
@@ -339,9 +337,20 @@ describe('the shape of the veil (« Forme du voile »)', () => {
   }
 
   it('draws the veil on the text side only when the space chose that shape and a veil colour', () => {
-    expect(sidebarWith({ ...video, veilColor: '#0b0c12', veilShape: 'text' })).toMatch(/class="sidebar-background video veil veil-text text-light"/)
+    // The classes of the layer, as a list: the slots of the classes left empty (no automatic veil here) leave more than one space between them.
+    const layerClasses = (html: string): string[] => (/class="(sidebar-background\b[^"]*)"/.exec(html)?.[1] ?? '').split(/\s+/).filter(Boolean)
+    expect(layerClasses(sidebarWith({ ...video, veilColor: '#0b0c12', veilShape: 'text' }))).toEqual(['sidebar-background', 'video', 'veil', 'veil-text', 'text-light'])
     expect(sidebarWith({ ...video, veilColor: '#0b0c12' })).not.toContain('veil-text')
     expect(sidebarWith({ ...video, veilShape: 'text' })).not.toContain('veil-text')
+  })
+
+  it('draws a picture, a GIF or a video with no look set by hand bare: no automatic veil over it (card 1763)', () => {
+    const layerClass = (html: string): string => /class="(sidebar-background\b[^"]*)"/.exec(html)?.[1] ?? ''
+    for (const background of [video, { type: 'image', value: 'fond.png' }, { type: 'gif', value: 'fond.gif', loop: true }] as const) {
+      const html = sidebarWith(background)
+      expect(layerClass(html), background.type).not.toMatch(/veil/)
+      expect(html, background.type).not.toContain('--veil-auto')
+    }
   })
 
   it('raises a veil too weak for its gradient to show under the text, and leaves a strong one or the default as it is', () => {

@@ -246,6 +246,11 @@ export function updateContextMenuItem(extensions: ElectronChromeExtensions, exte
  * costs the page its entries and is logged, not the whole menu.
  */
 export function extensionMenuItems<T>(extensions: ElectronChromeExtensions, contents: WebContents, params: ContextMenuParams, warn: (message: string) => void): T[] {
+  return extensionMenuGroups<T>(extensions, contents, params, warn).flat()
+}
+
+/** The same entries, one list per extension that has some (the menu drawn by Lucium puts more than three extensions under one submenu). */
+export function extensionMenuGroups<T>(extensions: ElectronChromeExtensions, contents: WebContents, params: ContextMenuParams, warn: (message: string) => void): T[][] {
   const api = (extensions as unknown as { api?: { contextMenus?: { menus?: unknown } } }).api?.contextMenus
   if (!api || !(api.menus instanceof Map)) {
     // A right-click must still open the menu of the page: the entries of the extensions are what is lost, and every profile's first menu says why.
@@ -253,12 +258,13 @@ export function extensionMenuItems<T>(extensions: ElectronChromeExtensions, cont
     return []
   }
   const all = api.menus as Map<string, unknown>
-  const items: T[] = []
+  const items: T[][] = []
   try {
     for (const [extensionId, own] of [...all]) {
       api.menus = new Map([[extensionId, own]])
       try {
-        items.push(...(extensions.getContextMenuItems(contents, params) as unknown as T[]))
+        const group = extensions.getContextMenuItems(contents, params) as unknown as T[]
+        if (group.length > 0) items.push(group)
       } catch (error) {
         warn(`[extensions] the entries of ${extensionId} could not be added to the menu of the page: ${(error as Error).message}`)
       }

@@ -53,8 +53,8 @@ function rig(refuseRestore = false, extensionDataApis = true) {
 describe('chrome.sessions in the main process', () => {
   it('is refused, like history, when the switch of the data APIs is off', async () => {
     const r = rig(false, false)
-    await expect(r.call('getRecentlyClosed')).rejects.toThrow('switched off')
-    await expect(r.call('restore', ['a1'])).rejects.toThrow('switched off')
+    await expect(r.call('getRecentlyClosed')).rejects.toThrow('chrome.sessions est désactivé dans Lucium')
+    await expect(r.call('restore', ['a1'])).rejects.toThrow('chrome.sessions est désactivé dans Lucium')
     expect(r.dispatch).not.toHaveBeenCalled()
   })
 

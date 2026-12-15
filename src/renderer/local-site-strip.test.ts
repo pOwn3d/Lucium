@@ -32,6 +32,16 @@ describe('the strip of a local site', () => {
     expect(mounted!.container.innerHTML).not.toContain('hunter2')
   })
 
+  it('says « Site local · » before the address, and draws its buttons with the icons of the new family (code, reload, trash, copy)', () => {
+    expect(mounted!.container.querySelector('.ls-label')!.textContent).toBe('Site local ·')
+    expect(mounted!.container.querySelector('.local-strip')!.classList.contains('lu')).toBe(true)
+    for (const button of mounted!.container.querySelectorAll('button')) expect(button.querySelector('.lu-icon svg'), button.getAttribute('aria-label') ?? '').not.toBeNull()
+  })
+
+  it('names the erasing button for what it does: the cache and the data of the site', () => {
+    expect(named('local-site.vider-le-cache-et-les-donnees-du-site')).toBe(erase())
+  })
+
   it('names its four buttons and sends each one with the tab it is under', () => {
     expect(mounted!.container.querySelectorAll('button')).toHaveLength(4)
     press(named('local-site.outils-de-developpement'))

@@ -144,7 +144,7 @@ describe('the commands that had no shortcut to give', () => {
   })
 
   it('are told in French, like the others', () => {
-    expect(COMMANDS.filter((c) => ADDED_COMMANDS.includes(c.id)).map((c) => c.label)).toEqual(expect.arrayContaining(['Dupliquer l’onglet', 'Couper / rétablir le son de l’onglet', 'Replier / déplier le dossier de l’onglet', 'Déplacer l’onglet vers l’espace suivant', 'Déplacer l’onglet vers l’espace précédent', 'Actualiser tous les onglets', 'Nommer la fenêtre…']))
+    expect(COMMANDS.filter((c) => ADDED_COMMANDS.includes(c.id)).map((c) => c.label)).toEqual(expect.arrayContaining(['Dupliquer l’onglet', 'Couper / réactiver le son de l’onglet', 'Replier / déplier le dossier de l’onglet', 'Déplacer l’onglet vers l’espace suivant', 'Déplacer l’onglet vers l’espace précédent', 'Actualiser tous les onglets', 'Nommer la fenêtre…']))
   })
 })
 

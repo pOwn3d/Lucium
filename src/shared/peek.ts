@@ -19,7 +19,7 @@ export const PEEK_VERTICAL_INSET = 2
 
 /** The edge of the card, in the colour of the space, and the corner radius of the card and of the page inside the edge. */
 export const PEEK_BORDER = 2
-export const PEEK_RADIUS = 8
+export const PEEK_RADIUS = 12
 export const PEEK_PAGE_RADIUS = PEEK_RADIUS - PEEK_BORDER
 
 /** The Glance card (header included) over a page card. */
@@ -55,7 +55,7 @@ export function peekOnAccent(hue: number, dark: boolean): string {
   return dark || (h >= 60 && h <= 170) ? '#0c0f1a' : '#ffffff'
 }
 
-/** ⌘↩ (Ctrl+Enter away from macOS), the key of "Ouvrir dans un onglet" (the header writes it on the button): the main modifier and Return alone, in the preview or in its header. */
+/** ⌘↩ (Ctrl+Enter away from macOS), the key of "Ouvrir en onglet" (the header writes it on the button): the main modifier and Return alone, in the preview or in its header. */
 export function isPeekOpenKey(input: { key: string; meta: boolean; shift: boolean; alt: boolean; control: boolean }, platform: PlatformId): boolean {
   const modifiers = platform === 'darwin' ? input.meta && !input.control : input.control && !input.meta
   return input.key === 'Enter' && modifiers && !input.shift && !input.alt

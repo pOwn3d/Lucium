@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { Group, Row, type DrawsRows } from './settings-parts'
+import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 
 /**
@@ -15,10 +16,16 @@ export function SidebarSideRow({ snapshot, update, mirror }: { snapshot: UiSnaps
   const label = t('spaces-settings.placer-la-barre-laterale-a-droite-de-la-fenetre')
   return (
     <Row settingKey="sidebarRight" mirror={mirror} label={label} hint={t('spaces-settings.la-barre-laterale-et-les-panneaux-passent-a')} more={t('spaces-settings.la-fenetre-est-inversee-barre-laterale')}>
-      <select className="field pop" aria-label={label} value={String(snapshot.state.settings.sidebarRight)} onChange={(e) => update({ sidebarRight: e.target.value === 'true' })}>
-        <option value="false">{t('guide.cote-barre-gauche')}</option>
-        <option value="true">{t('guide.cote-barre-droite')}</option>
-      </select>
+      <Select
+        className="pop"
+        label={label}
+        value={String(snapshot.state.settings.sidebarRight)}
+        options={[
+          { value: 'false', label: t('guide.cote-barre-gauche') },
+          { value: 'true', label: t('guide.cote-barre-droite') }
+        ]}
+        onChange={(side) => update({ sidebarRight: side === 'true' })}
+      />
     </Row>
   )
 }

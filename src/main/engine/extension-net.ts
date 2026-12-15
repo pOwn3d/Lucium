@@ -9,7 +9,7 @@
 // A listener of chrome.webRequest is told about a request. A blocking one (a Manifest V2 extension that holds webRequestBlocking, on one of the
 // four events that take an answer; any extension that holds webRequestAuthProvider, on onAuthRequired) is asked: the hook waits for the answers
 // of the contexts that hold one, `BLOCKING_WAIT_MS` at most (`AUTH_WAIT_MS` for a login), and they are combined as Chromium combines them
-// (shared/web-request-blocking.ts). Any other blocking listener (Manifest V3) is told only, and the journal says so once. chrome.declarativeNetRequest.getMatchedRules and onRuleMatchedDebug stay silent.
+// (shared/web-request-blocking.ts). Any other blocking listener (Manifest V3) is told only, and the journal says so once. chrome.declarativeNetRequest.onRuleMatchedDebug stays silent.
 
 import { accessOf, hasHostAccess, matchPattern } from '@shared/extension-access'
 import {
@@ -107,7 +107,7 @@ export type WebRequestEvent = (typeof WEB_REQUEST_EVENTS)[number]
 const EVENT_SET: ReadonlySet<string> = new Set(WEB_REQUEST_EVENTS)
 
 /** The limits of the extension platform, kept here too: an extension cannot make the application hold more than it could make Chrome hold. */
-export const NET_LIMITS = { sessionRules: 5000, dynamicRules: 30_000, staticRules: 330_000, disabledRules: 5000, rulesets: 100, enabledRulesets: 50, listenersPerContext: 64, rulesetBytes: 64 * 1024 * 1024, matchedRulesKept: 500 } as const
+export const NET_LIMITS = { sessionRules: 5000, dynamicRules: 30_000, staticRules: 330_000, disabledRules: 5000, rulesets: 100, enabledRulesets: 50, listenersPerContext: 64, rulesetBytes: 64 * 1024 * 1024, matchedRulesKept: 500, actionCountsKept: 256 } as const
 
 /** A document a request sits in: the frame that asks, then each frame above it. */
 export interface FrameDocument {
@@ -172,6 +172,11 @@ export interface ExtensionNetHost {
   ruleGivenUp(extensionId: string, ruleId: number, why: RuleGivenUp, addressLength: number, limit: number): void
   /** An extension put a listener that answers logins. */
   loginListener?(extensionId: string): void
+  /**
+   * The count of what the rules of an extension did on a tab is to be shown as the text of its toolbar button (`setExtensionActionOptions`): `text` is the count, or
+   * empty when there is none (a new page). Never called for an extension that did not ask for it.
+   */
+  badge?(extensionId: string, tabId: number, text: string): void
 }
 
 interface Ruleset {
@@ -241,6 +246,10 @@ interface Entry {
   toldIgnored: Set<string>
   /** The rules that decided a request, the latest `NET_LIMITS.matchedRulesKept` of them (`getMatchedRules`). */
   matched: MatchedRule[]
+  /** `setExtensionActionOptions({ displayActionCountAsBadgeText })`: the count of actions on a tab is the text of the toolbar button. Kept with the choices on rulesets. */
+  countAsBadge: boolean
+  /** What the rules did on the page each tab shows (blocked, redirected, headers changed; not what they let through): the action count. Starts again with a navigation of the tab. */
+  actions: Map<number, number>
 }
 
 /** One match, as `getMatchedRules` tells it. `timeStamp` is the request's. */
@@ -310,7 +319,9 @@ export class ExtensionNet {
       canBlock: mayBlockRequests(manifest),
       canAnswerLogins: mayAnswerLogins(manifest),
       toldIgnored: new Set(),
-      matched: []
+      matched: [],
+      countAsBadge: false,
+      actions: new Map()
     }
     this.entries.set(extensionId, entry)
     if (!withRules && !access.permissions.has('declarativeNetRequestWithHostAccess')) return
@@ -327,6 +338,7 @@ export class ExtensionNet {
       if (resource['enabled'] === true) byManifest.add(resource['id'])
     }
     const kept = this.kept(extensionId)
+    entry.countAsBadge = kept?.countAsBadge === true
     entry.enabled = new Set([...(kept?.enabled ?? byManifest)].filter((id) => entry.rulesets.has(id)).slice(0, NET_LIMITS.enabledRulesets))
     for (const [id, rules] of Object.entries(kept?.disabledRules ?? {})) if (entry.rulesets.has(id)) entry.disabledRules.set(id, new Set(rules))
     for (const id of entry.enabled) void this.loadRuleset(extensionId, entry, id)
@@ -353,7 +365,7 @@ export class ExtensionNet {
     return this.entries.has(extensionId)
   }
 
-  private kept(extensionId: string): { enabled: string[]; disabledRules: Record<string, number[]> } | null {
+  private kept(extensionId: string): { enabled: string[]; disabledRules: Record<string, number[]>; countAsBadge: boolean } | null {
     const text = this.host.saved(extensionId)
     if (text === undefined) return null
     try {
@@ -361,7 +373,7 @@ export class ExtensionNet {
       if (!isRecord(value) || !Array.isArray(value['enabled'])) throw new Error('not the expected shape')
       const disabledRules: Record<string, number[]> = {}
       if (isRecord(value['disabledRules'])) for (const [id, rules] of Object.entries(value['disabledRules'])) if (Array.isArray(rules)) disabledRules[id] = rules.filter((rule): rule is number => Number.isInteger(rule)).slice(0, NET_LIMITS.disabledRules)
-      return { enabled: value['enabled'].filter((id): id is string => typeof id === 'string'), disabledRules }
+      return { enabled: value['enabled'].filter((id): id is string => typeof id === 'string'), disabledRules, countAsBadge: value['countAsBadge'] === true }
     } catch (error) {
       this.host.warn(`what ${extensionId} had enabled of its rulesets cannot be read, so its manifest decides again: ${error instanceof Error ? error.message : String(error)}`)
       return null
@@ -370,7 +382,7 @@ export class ExtensionNet {
 
   private keep(extensionId: string, entry: Entry): void {
     const disabledRules = Object.fromEntries([...entry.disabledRules].filter(([, rules]) => rules.size > 0).map(([id, rules]) => [id, [...rules]]))
-    this.host.save(extensionId, JSON.stringify({ enabled: [...entry.enabled], disabledRules }))
+    this.host.save(extensionId, JSON.stringify({ enabled: [...entry.enabled], disabledRules, ...(entry.countAsBadge ? { countAsBadge: true } : {}) }))
   }
 
   private async loadRuleset(extensionId: string, entry: Entry, id: string): Promise<void> {
@@ -419,7 +431,7 @@ export class ExtensionNet {
     entry.session = new RuleIndex(this.read(entry, Array.isArray(copy['session']) ? copy['session'] : [], NET_LIMITS.sessionRules))
     // Only a session rule may name tabs.
     entry.dynamic = new RuleIndex(this.read(entry, Array.isArray(copy['dynamic']) ? copy['dynamic'] : [], NET_LIMITS.dynamicRules).filter((rule) => !rule.tabIds && !rule.excludedTabIds))
-    if (entry.refused.unsupported > 0) this.host.warn(`${entry.refused.unsupported} rule(s) of ${extensionId} use a condition on the headers of the answer, which is not applied here: they are left out`)
+    if (entry.refused.unsupported > 0) this.host.warn(`${entry.refused.unsupported} rule(s) of ${extensionId} use a condition on the headers of the answer that cannot be judged here (upgradeScheme or allowAllRequests with such a condition, or more conditions than a rule may hold): they are left out`)
     this.announce()
   }
 
@@ -485,6 +497,62 @@ export class ExtensionNet {
     if (rulesetId === null) return
     entry.matched.push({ ruleId: rule.id, rulesetId, tabId: request.tabId, timeStamp: request.timeStamp })
     if (entry.matched.length > NET_LIMITS.matchedRulesKept) entry.matched.splice(0, entry.matched.length - NET_LIMITS.matchedRulesKept)
+    // What a rule let through is not an action; anything else it did is counted for the tab it was done on.
+    if (rule.kind !== 'allow' && rule.kind !== 'allowAllRequests') this.countAction(entry, request.tabId, 1)
+  }
+
+  /** Adds to the action count of a tab (`increment` may be negative, the count stays at 0 or more), and shows it when the extension asked for that. */
+  private countAction(entry: Entry, tabId: number, increment: number): void {
+    // A request that belongs to no tab has no button to show it on.
+    if (tabId < 0) return
+    const count = Math.max(0, (entry.actions.get(tabId) ?? 0) + increment)
+    // Bounded: the tabs of a long session are not all kept (the oldest count goes first, as a Map keeps the order of insertion).
+    entry.actions.delete(tabId)
+    entry.actions.set(tabId, count)
+    if (entry.actions.size > NET_LIMITS.actionCountsKept) entry.actions.delete(entry.actions.keys().next().value as number)
+    if (entry.countAsBadge) this.showCount(entry, tabId, count)
+  }
+
+  /** The count as the text of the button: nothing for 0, and "999+" past 3 digits, as the badge of Chrome holds so few characters. */
+  private showCount(entry: Entry, tabId: number, count: number): void {
+    try {
+      this.host.badge?.(entry.owner.id, tabId, count === 0 ? '' : count > 999 ? '999+' : String(count))
+    } catch (error) {
+      // The button keeps what it showed; the count is still kept, and the next action shows it.
+      this.host.warn(`the action count of ${entry.owner.id} could not be shown on its button: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  /** A tab starts a new page: what the rules did on the one before is forgotten, and the button shows it. */
+  private newPage(tabId: number): void {
+    if (tabId < 0) return
+    for (const entry of this.entries.values()) {
+      if (!entry.actions.delete(tabId)) continue
+      if (entry.countAsBadge) this.showCount(entry, tabId, 0)
+    }
+  }
+
+  /**
+   * `chrome.declarativeNetRequest.setExtensionActionOptions(options)`: `displayActionCountAsBadgeText` shows the action count of each tab as the text of the
+   * button (the choice is kept from one launch to the next, as on the platform), and `tabUpdate` adds `increment` to the count of a tab.
+   */
+  setActionOptions(extensionId: string, options: unknown): void {
+    const entry = this.rulesEntry(extensionId)
+    const fail = (): never => {
+      throw new Error("Invalid value for argument 1. Property 'displayActionCountAsBadgeText' or 'tabUpdate': Expected a boolean, or an object with an integer 'tabId' and an integer 'increment'.")
+    }
+    if (!isRecord(options)) return fail()
+    const display = options['displayActionCountAsBadgeText']
+    const update = options['tabUpdate']
+    if (display !== undefined && typeof display !== 'boolean') return fail()
+    if (update !== undefined && (!isRecord(update) || !Number.isInteger(update['tabId']) || !Number.isInteger(update['increment']))) return fail()
+    if (typeof display === 'boolean' && display !== entry.countAsBadge) {
+      entry.countAsBadge = display
+      this.keep(extensionId, entry)
+      // The button shows the counts there are now, or sheds them.
+      for (const [tabId, count] of entry.actions) this.showCount(entry, tabId, display ? count : 0)
+    }
+    if (isRecord(update)) this.countAction(entry, update['tabId'] as number, update['increment'] as number)
   }
 
   /** `chrome.declarativeNetRequest.getMatchedRules(filter)`: the rules that decided a request of the extension, oldest first; `filter.tabId` and `filter.minTimeStamp` narrow them. */
@@ -647,8 +715,9 @@ export class ExtensionNet {
     return priority
   }
 
-  private prepared(request: HookRequest): PreparedRequest | null {
-    const prepared = prepareRequest(request, this.host.siteOf)
+  /** `answer`: the headers of the answer, when they are known (the rules with a condition on them are then judged too). */
+  private prepared(request: HookRequest, answer?: Record<string, string | string[]>): PreparedRequest | null {
+    const prepared = prepareRequest(answer ? { ...request, answer } : request, this.host.siteOf)
     // The rules are about the web: a request for anything else is none of theirs.
     return prepared && (prepared.web || /^wss?:/.test(prepared.lower)) ? prepared : null
   }
@@ -657,6 +726,8 @@ export class ExtensionNet {
   beforeRequest(request: HookRequest): Outcome {
     const prepared = this.prepared(request)
     if (!prepared) return { action: 'none' }
+    // The navigation of a tab starts a new page: the count of what the rules did on the one before is over.
+    if (request.type === 'main_frame') this.newPage(request.tabId)
     const outcomes: Outcome[] = []
     for (const entry of this.entries.values()) {
       if (!this.sees(entry, prepared)) continue
@@ -670,9 +741,40 @@ export class ExtensionNet {
     return combineOutcomes(outcomes)
   }
 
+  /**
+   * What the rules with a condition on the headers of the answer make of an answer whose headers are known: block it, send it elsewhere, or nothing. Only a rule
+   * of that kind decides here: the others were judged before the request left, and a request they stopped never got an answer. Such a rule that lets the answer
+   * through (allow) stands against a weaker one of its kind, and its priority holds the header rules back (`headers`).
+   */
+  afterHeaders(request: HookRequest, headers: Record<string, string | string[]>): Outcome {
+    const prepared = this.prepared(request, headers)
+    if (!prepared) return { action: 'none' }
+    const outcomes: Outcome[] = []
+    for (const entry of this.entries.values()) {
+      if (!this.sees(entry, prepared)) continue
+      const covering = this.covering(entry, prepared)
+      if (!covering.some((rule) => rule.answer !== undefined)) continue
+      const judged = judge(entry.owner, covering, prepared, this.framePriority(entry, request))
+      if (!judged.rule || judged.rule.answer === undefined) continue
+      // An answer of the web cannot be sent to the files of an extension (Chromium finds such a 302 unsafe), the same as for a listener of onHeadersReceived.
+      if (judged.outcome.action === 'redirect' && !/^https?:|^wss?:/i.test(judged.outcome.url)) {
+        const told = `answer:${judged.rule.id}`
+        if (!entry.toldIgnored.has(told)) {
+          entry.toldIgnored.add(told)
+          this.host.warn(`the rule ${judged.rule.id} of ${entry.owner.id} redirects an answer, once its headers are known, to the files of the extension: that is not applied, the answer goes through`)
+        }
+        continue
+      }
+      this.recordMatch(entry, judged.rule, request)
+      outcomes.push(judged.outcome)
+    }
+    return combineOutcomes(outcomes)
+  }
+
   /** The headers of a request or of an answer once the header rules of the extensions have spoken; the same object when none did. */
   headers<T extends Record<string, string | string[]>>(request: HookRequest, headers: T, side: 'request' | 'response'): T {
-    const prepared = this.prepared(request)
+    // The rules with a condition on the answer speak for its headers once they are known, and for nothing before.
+    const prepared = this.prepared(request, side === 'response' ? headers : undefined)
     if (!prepared) return headers
     const field = side === 'request' ? 'requestHeaders' : 'responseHeaders'
     const changes: HeaderChanges[] = []

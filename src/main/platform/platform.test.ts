@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PLATFORM_IDS } from '@shared/platform'
 import { NO_TOUCH_ID } from '../lock-service'
-import { createPlatform, currentPlatform, type TouchIdSource } from './index'
+import { APP_USER_MODEL_ID, createPlatform, currentPlatform, type TouchIdSource } from './index'
 import { browserDataDir, browserDataDirs, importAvailable } from './paths'
 
 // No program of the machine is ever started from here: the one test that goes down to `execFile` reads what it was asked.
@@ -22,7 +24,13 @@ describe('window frame', () => {
   })
 
   it('leaves the system title bar alone elsewhere, unless the buttons are asked for over the page', () => {
-    for (const id of ['win32', 'linux'] as const) expect(createPlatform(id).windowFrame(LIGHTS)).toEqual({})
+    expect(createPlatform('win32').windowFrame(LIGHTS)).toEqual({})
+    expect(createPlatform('linux').windowFrame(LIGHTS)).toEqual({ autoHideMenuBar: false })
+  })
+
+  it('keeps the menus in a bar of the window on Linux, shown for good (design handoff § 14, MENUS.md § 4)', () => {
+    expect(createPlatform('linux').windowFrame(LIGHTS).autoHideMenuBar).toBe(false)
+    expect(createPlatform('linux').windowFrame(LIGHTS, { color: '#17171c', symbolColor: '#fff', height: 40 }).autoHideMenuBar).toBe(false)
   })
 
   it('lays the three buttons of Windows over the page when they are asked for, in the colours and the height given', () => {
@@ -31,7 +39,37 @@ describe('window frame', () => {
   })
 
   it('keeps the system title bar on Linux even when the buttons are asked for: nobody has seen them there (the side of the buttons follows the desktop)', () => {
-    expect(createPlatform('linux').windowFrame(LIGHTS, { color: '#17171c', symbolColor: '#fff', height: 40 })).toEqual({})
+    expect(createPlatform('linux').windowFrame(LIGHTS, { color: '#17171c', symbolColor: '#fff', height: 40 })).toEqual({ autoHideMenuBar: false })
+  })
+})
+
+describe('the identifier Windows knows the application by', () => {
+  const read = (relative: string): string => readFileSync(fileURLToPath(new URL(`../../../${relative}`, import.meta.url)), 'utf8')
+
+  it('is declared once on Windows', () => {
+    const application = { setAppUserModelId: vi.fn() }
+    expect(createPlatform('win32').declareAppUserModelId(application)).toBe(true)
+    expect(application.setAppUserModelId).toHaveBeenCalledExactlyOnceWith('app.lucium.browser')
+  })
+
+  it('is never declared elsewhere', () => {
+    for (const id of ['darwin', 'linux'] as const) {
+      const application = { setAppUserModelId: vi.fn() }
+      expect(createPlatform(id).declareAppUserModelId(application)).toBe(false)
+      expect(application.setAppUserModelId).not.toHaveBeenCalled()
+    }
+  })
+
+  it('is the one the installer writes on the shortcuts', () => {
+    expect(/^appId: (\S+)$/m.exec(read('electron-builder.yml'))?.[1]).toBe(APP_USER_MODEL_ID)
+  })
+
+  // index.ts starts the application when it is imported: the place of the call can only be read in its text.
+  it('is declared by the start of the main process, at the top level, before anything waits for `ready`', () => {
+    const start = read('src/main/index.ts')
+    const call = start.search(/^platform\.declareAppUserModelId\(app\)$/m)
+    expect(call).toBeGreaterThan(-1)
+    expect(call).toBeLessThan(start.indexOf('app.whenReady()'))
   })
 })
 

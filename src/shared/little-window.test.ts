@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { centeredBounds, littleCenteredBounds, littleWindowBounds } from './little-window'
+import { LITTLE_HEADER_HEIGHT } from './ipc-layout'
+import { LITTLE_TRAFFIC_LIGHTS, centeredBounds, littleCenteredBounds, littleWindowBounds } from './little-window'
 
 describe('littleWindowBounds', () => {
   it('takes 55 % x 75 % of a mid-size screen and sits 20 px from its top right corner (the windows of the applications)', () => {
@@ -46,5 +47,12 @@ describe('littleCenteredBounds', () => {
 describe('centeredBounds', () => {
   it('cuts a size larger than the work area to it', () => {
     expect(centeredBounds({ width: 5000, height: 4000 }, { x: 10, y: 20, width: 800, height: 600 })).toEqual({ x: 10, y: 20, width: 800, height: 600 })
+  })
+})
+
+describe('the header of a mini window (SPEC § 18.6)', () => {
+  it('is 32 px tall, and its window buttons (14 px) sit in the middle of it', () => {
+    expect(LITTLE_HEADER_HEIGHT).toBe(32)
+    expect(LITTLE_TRAFFIC_LIGHTS).toEqual({ x: 12, y: 9 })
   })
 })

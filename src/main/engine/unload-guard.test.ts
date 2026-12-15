@@ -6,6 +6,7 @@ vi.mock('electron', () => ({ dialog: { showMessageBoxSync: (...args: unknown[]) 
 import type { BrowserWindow } from 'electron'
 import { GRANT_WINDOW_MS, INTENT_WINDOW_MS, LeaveGate, SETTLE_TIMEOUT_MS, askWithSheet, mayLeave, refusalAnswered, setLeaveAsker } from './unload-guard'
 import { frenchSpaces } from '@shared/french-typography'
+import { getLanguage, setLanguage } from '@shared/i18n'
 
 const window = (destroyed = false): BrowserWindow => ({ isDestroyed: () => destroyed }) as unknown as BrowserWindow
 
@@ -51,6 +52,20 @@ describe('the sheet', () => {
     expect(options.cancelId).toBe(1)
     expect(options.message).toBe(frenchSpaces('Quitter ce site ?'))
     expect(options.detail).toContain('example.com')
+  })
+
+  // In English, "Quit" means closing the application: the button of a site says "Leave".
+  it('says "Leave", not "Quit", in English', () => {
+    const before = getLanguage()
+    setLanguage('en')
+    try {
+      showMessageBoxSync.mockReturnValue(1)
+      askWithSheet(window(), 'example.com')
+      const [, options] = showMessageBoxSync.mock.calls[0] as [unknown, { buttons: string[] }]
+      expect(options.buttons).toEqual(['Leave', 'Stay'])
+    } finally {
+      setLanguage(before)
+    }
   })
 
   it('lets the page go only on the first button', () => {

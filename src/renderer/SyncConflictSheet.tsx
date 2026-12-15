@@ -3,6 +3,7 @@ import { getLanguage, quoted, t, tp, type MessageKey } from '@shared/i18n'
 import { formatWhen, renderText, viewOf, type ConflictView, type SettledChange, type SettledConflict, type SettledValue, type TextRef } from '@shared/sync-conflicts'
 import { AlertGlyph, Sheet } from './templates'
 import './sync-conflict.css'
+import { SizedIcon } from './ui/SizedIcon'
 
 const translate = (key: string, vars: Record<string, string>): string => t(key as MessageKey, vars)
 const say = (ref: TextRef): string => renderText(ref, translate)
@@ -22,9 +23,7 @@ function valueText(value: SettledValue): string {
 }
 
 const Check = () => (
-  <svg className="sc-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
-  </svg>
+  <SizedIcon name="check" size={14} className="sc-check" />
 )
 
 /** « Comparer » opens the line it is on and closes it when it is open: one line at a time. */

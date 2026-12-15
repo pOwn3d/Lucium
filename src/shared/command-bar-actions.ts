@@ -59,6 +59,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'archive':
     case 'create-shortcut':
     case 'site-info':
+    case 'copy-address':
     case 'capture':
     case 'capture-full':
     case 'capture-region':

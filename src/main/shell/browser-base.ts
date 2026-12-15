@@ -28,6 +28,7 @@ import { SidebarTrace, sidebarFacts, type SidebarFacts } from './sidebar-trace'
 import { blockingService } from '../blocking'
 import { BlockerCss } from './blocker-css'
 import type { ExtensionReviewRequest } from '@shared/extension-review'
+import type { UpdateChoice } from '@shared/update-sheet'
 import { ExtensionActions } from './extension-actions'
 import type { ExtensionFolderSync } from './extension-folders'
 import { visibleTabIds } from '@shared/window-selection'
@@ -65,6 +66,7 @@ import { ReopenLedger } from './reopen-ledger'
 import { SleptHistory } from './slept-history'
 import type { HistoryChange } from '../history'
 import { ToastClock } from '@shared/toast'
+import type { MessagesSize } from '@shared/message-view'
 import type { Browser } from './browser'
 
 /** The colour behind an opaque window (the one the windows are created with, in index.ts). */
@@ -427,6 +429,8 @@ export abstract class BrowserBase {
   protected readonly authAnswers = new Map<string, { pageId: string; resolve: (credentials: Credentials | null) => void }>()
   protected readonly authPages = new Map<string, { tail: Promise<void>; pending: number; refused: AuthRequest[] }>()
   protected authCounter = 0
+  /** What to do with the answer of the sheet « Lucium {version} est disponible » on screen (browser-dialogs.ts `offerUpdateSheet`): null when none is waiting for one. */
+  protected updateAnswer: ((choice: UpdateChoice) => void) | null = null
   /** Extension sheets (before an install or an update from the Web Store): shown one at a time, after what is on screen. */
   protected readonly reviewQueue: ExtensionReviewRequest[] = []
   protected readonly reviewAnswers = new Map<string, (allow: boolean) => void>()
@@ -484,6 +488,14 @@ export abstract class BrowserBase {
   protected toastTimer: ReturnType<typeof setTimeout> | null = null
   /** The time the notice on screen has left: it stops while the pointer or the focus holds it. */
   protected readonly toastClock = new ToastClock()
+  /**
+   * The view that draws the notice at the bottom left of the page area (shell/browser-layout.ts, renderer/messages.tsx), made while a notice shows; absent in a
+   * test. `messagesSize` is what its stack last said it measures (shared/message-view.ts), null until it does.
+   */
+  protected messagesView: OnDemandView<WebContentsView> | null = null
+  protected messagesSize: MessagesSize | null = null
+  /** Whether the view of the messages was sent a snapshot showing a notice at the last publish: it is sent the one that ends it too. */
+  protected messagesShown = false
   /** The questions "Quitter ce site ?" waiting for an answer, by id, with the page that asked (see `askLeave`). */
   protected readonly leaveAnswers = new Map<string, { pageId: string; resolve: (leave: boolean) => void }>()
   protected leaveCounter = 0
@@ -587,7 +599,7 @@ export abstract class BrowserBase {
   /** What the engine was last given as encrypted DNS and proxies (see `configureNetwork`); the starting values are "nothing configured". */
   protected dnsKey = JSON.stringify({ kind: 'default' })
   protected proxyKey = 'null'
-  /** The split views whose panes scroll together (File › Affichage; volatile: it lasts as long as the window). */
+  /** The split views whose panes scroll together (View › Split view; volatile: it lasts as long as the window). */
   protected readonly syncedSplits = new Set<string>()
   protected unsubscribeSaver: (() => void) | null = null
   protected unsubscribeScrollBars: (() => void) | null = null
@@ -813,6 +825,7 @@ export abstract class BrowserBase {
   abstract isWindowLocked(): boolean
   protected abstract k(): number
   protected abstract layout(): void
+  protected abstract syncUiZoom(force?: boolean): void
   /** Loads a folder of extension in every profile (browser-downloads.ts); the sentence of the first failure, or null when it loaded. */
   protected abstract loadExtensionFolder(folder: string): Promise<string | null>
   protected abstract noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void
@@ -827,7 +840,7 @@ export abstract class BrowserBase {
   abstract applySiteMutes(): void
   protected abstract sendMissedSnapshot(): void
   protected abstract requestFilter(): RequestBlocker | null
-  abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more?: ToastMore): void
+  abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more?: ToastMore): void
   abstract reviseToast(id: number, message: string, more?: ToastMore & { second?: { label: string; run: () => void } }): boolean
   abstract snapshot(): UiSnapshot
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
@@ -840,6 +853,7 @@ export abstract class BrowserBase {
   abstract stop(): void
   protected abstract sync(): void
   protected abstract toCss(b: Bounds): Bounds
+  protected abstract pageInsetsCss(): { left: number; right: number }
   protected abstract toolbarLine(): boolean
   protected abstract treeParent(openerId: string | undefined): { parentId?: string }
   protected abstract visibleIds(): string[]

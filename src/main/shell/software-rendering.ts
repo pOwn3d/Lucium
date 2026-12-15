@@ -98,7 +98,7 @@ export class SoftwareRestart {
 
 /** The part of a window the notice uses (`Browser.showToast`). */
 export interface NoticeHost {
-  showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void } }, durationMs?: number, more?: { detail?: string }): void
+  showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more?: { detail?: string }): void
 }
 
 export interface SoftwareNoticeDeps {
@@ -139,7 +139,8 @@ export class SoftwareNotice {
         run: () => {
           if (!this.deps.restart()) host.showToast(t('rendering.une-mise-a-jour-est-prete'))
         },
-        second: { label: t('rendering.ne-plus-me-le-dire'), run: () => this.deps.mute() }
+        // The cross of the notice is « Ne plus me le dire » (design handoff § 14): no second text button beside « Relancer ».
+        second: { label: t('rendering.ne-plus-me-le-dire'), run: () => this.deps.mute(), cross: true }
       },
       SOFTWARE_NOTICE_MS,
       this.deps.restoreWindows() ? undefined : { detail: t('rendering.seule-la-fenetre-principale-se-rouvrira') }

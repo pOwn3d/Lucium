@@ -8,6 +8,7 @@ import type { PasswordReply, PasswordRequest, PasswordsView } from '@shared/pass
 import { t } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
 import { fieldError } from './field-error'
+import { enterRuns } from './enter-key'
 
 interface Props {
   id: string
@@ -44,16 +45,12 @@ export function ContactSection({ id, contact, busy, ask }: Props) {
     if (reply?.ok) setDraft({ ...EMPTY_CONTACT })
   }
 
+  const save = () => {
+    if (checked?.ok) void ask({ kind: 'contact-set', details: checked.contact })
+  }
+
   return (
-    <form
-      id={id}
-      aria-label={t('contact.section')}
-      className="passwords-form"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (checked?.ok) void ask({ kind: 'contact-set', details: checked.contact })
-      }}
-    >
+    <div id={id} role="group" aria-label={t('contact.section')} className="passwords-form" onKeyDown={enterRuns(!busy && checked?.ok === true, save)}>
       <p className="muted">{contact.enabled ? t('contact.aide') : t('contact.reglage-eteint-ou', { settingsPath: settingsPath('passwords') })}</p>
       {contact.enabled && !contact.saved && <p className="muted">{t('contact.aucune')}</p>}
       {contact.enabled && draft === null && (reading ? <p className="muted">{t('contact.lecture')}</p> : (
@@ -100,11 +97,11 @@ export function ContactSection({ id, contact, busy, ask }: Props) {
             </button>
           ))}
         {contact.enabled && draft !== null && (
-          <button className="button primary" type="submit" disabled={busy || !checked?.ok}>
+          <button className="button primary" type="button" disabled={busy || !checked?.ok} onClick={save}>
             {t('contact.enregistrer')}
           </button>
         )}
       </div>
-    </form>
+    </div>
   )
 }

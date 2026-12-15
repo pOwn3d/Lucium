@@ -1,30 +1,31 @@
-@import './palette.css';
-/* The lock screen (LockScreen.tsx): the whole window while Lucium is locked, or the page card while the space on screen is. */
-.lock-app { position: fixed; inset: 0; display: grid; place-items: center; -webkit-app-region: drag; }
-.lock-stage { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: var(--fixed-000000-32); }
+/*
+ * The lock screen (LockScreen.tsx, design handoff § 12.1): the whole window while Lucium is locked, or the page card while the space on screen is.
+ * Tokens only. `--espace`, `--espace-plein` and `--sur-espace-plein` come from the colour class of the space (ui/ui-tokens.css) once the window
+ * carries it; until then the neutral roles stand in, so the screen is whole either way.
+ */
+.shell.lock-app { position: fixed; inset: 0; display: grid; place-items: center; background: var(--espace, var(--fenetre)); -webkit-app-region: drag; }
+.lock-stage { position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--r-grand); background: var(--voile); }
+/* 88 % of the surface over a blur of 20 px; opaque when the system or Lucium reduces the transparency. */
 .lock-card {
-  -webkit-app-region: no-drag; box-sizing: border-box; width: 340px; max-width: calc(100% - 32px); padding: 28px 24px 22px; border-radius: 16px;
-  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
-  background: var(--fixed-141622-86); color: var(--fixed-f1f1f5); box-shadow: 0 12px 40px var(--fixed-000000-35);
-  font: 500 14px/1.35 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-app-region: no-drag; width: 320px; max-width: calc(100% - 2 * var(--e-4)); padding: var(--e-6); border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: var(--e-2); text-align: center;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--ombre);
 }
-.lock-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 26px; background: var(--fixed-ffffff-10); }
-.lock-card h1 { margin: 4px 0 0; font-size: 16px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
-.lock-sub { margin: 0; font-size: 12px; line-height: 16px; color: var(--fixed-f1f1f5-62); }
-.lock-field {
-  box-sizing: border-box; width: 100%; height: 36px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--fixed-2c3345); border-radius: 9px;
-  background: var(--fixed-0d1322); color: var(--fixed-ffffff); font: 500 14px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; caret-color: var(--fixed-007bff); outline: 0;
-}
-.lock-field::placeholder { color: var(--fixed-7f8399); }
-.lock-field:focus { border-color: var(--fixed-4049d7); box-shadow: 0 0 0 2px var(--fixed-4049d7-50); }
-.lock-message { margin: 0; font-size: 12px; line-height: 16px; color: var(--fixed-f0b27a); }
-.lock-actions { display: flex; gap: 8px; width: 100%; margin-top: 6px; }
-.lock-button {
-  flex: 1; height: 34px; border: 0; border-radius: 9px; background: var(--fixed-ffffff-12); color: var(--fixed-ffffff);
-  font: 600 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; cursor: default;
-}
-.lock-button:hover:not(:disabled) { background: var(--fixed-ffffff-20); }
-.lock-button.primary { background: var(--fixed-4049d7); }
-.lock-button.primary:hover:not(:disabled) { background: var(--fixed-5058e6); }
-.lock-button:disabled { opacity: 0.5; }
-.lock-button:focus-visible { outline: 2px solid var(--fixed-ffffff-70); outline-offset: 2px; }
+@media (prefers-reduced-transparency: reduce) { .lock-card { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+:root[data-transparency='reduce'] .lock-card { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lock-tile { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-grand); background: var(--espace-plein, var(--accent)); color: var(--sur-espace-plein, var(--sur-accent)); }
+.lock-card h1 { margin: var(--e-1) 0 0; font-size: var(--t-section); line-height: 1.3; font-weight: var(--g-fort); overflow-wrap: anywhere; }
+.lock-sub { margin: 0 0 var(--e-2); font-size: var(--t-aide); line-height: 1.45; color: var(--texte-2); overflow-wrap: anywhere; }
+.lock-phrase { display: flex; flex-direction: column; gap: var(--e-1); width: 100%; text-align: left; }
+.lock-label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
+.lock-field { width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); outline: 0; }
+.lock-field:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.lock-field[aria-invalid='true'] { border-color: var(--danger); }
+/* A refused phrase: two shakes. Not with « Réduire les animations » (the system's, or the setting's `data-motion`). */
+.lock-field.shake { animation: lock-shake 0.3s var(--courbe) 2; }
+@keyframes lock-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .lock-field.shake { animation: none; } }
+:root[data-motion='reduce'] .lock-field.shake { animation: none; }
+.lock-message { margin: 0; width: 100%; font-size: var(--t-aide); line-height: 1.45; color: var(--danger); text-align: left; }
+.lock-button { width: 100%; }
+.lock-button:disabled { opacity: 0.45; cursor: default; background-image: none; }

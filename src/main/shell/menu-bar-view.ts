@@ -2,18 +2,16 @@
 // zoom, reader mode, the developer's entries, the site and full screen. Built from what menu-bar-kit.ts reads once for the whole bar.
 
 import type { MenuItemConstructorOptions } from 'electron'
-import { activeTab, splitFor, splitIsFull } from '@shared/sidebar'
+import { splitFor, splitIsFull } from '@shared/sidebar'
 import { compactLabel, isCompact } from '@shared/compact'
 import { developerModeLabel } from '@shared/developer-mode'
-import { toggledGrid, toggledRatios } from '@shared/split-expand'
-import { isGridCount } from '@shared/split'
-import { hostnameOf } from '@shared/url'
+import { expandPaneAction } from '@shared/split-expand'
 import type { Settings } from '@shared/model'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import { devToolsExtraAccelerator } from '@shared/devtools-request'
 import { t } from '@shared/i18n'
 import { autoReloadMenuItem } from './auto-reload-menu'
-import { webToolsViewItems } from './web-tools-menu'
+import { webToolsScrollSyncItems, webToolsViewItems } from './web-tools-menu'
 import { setReadableSite, toggleDeveloperMode, viewSource } from './page-commands'
 import { readableSiteItems } from './readable-menu'
 import type { MenuBarKit } from './menu-bar-kit'
@@ -75,7 +73,7 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
       { label: state().settings.sidebarVisible ? t('menu.masquer-la-barre-laterale') : t('menu.afficher-la-barre-laterale'), accelerator: acc('toggleSidebar'), click: () => browser.toggleSidebar() },
       // The sidebar of this window only (shared/window-sidebar.ts): docked to a column of icons (⌃⌘S), at the other side. The setting stays the side of the
       // new windows: the submenu. Each entry reads what is on screen when it is clicked (the menu is not rebuilt between two clicks).
-      ...windowSidebarViewItems(),
+      { label: t('menu.barre-laterale'), submenu: windowSidebarViewItems() },
       {
         label: state().settings.showToolbar ? t('menu.masquer-la-barre-d-outils') : t('menu.afficher-la-barre-d-outils'),
         accelerator: acc('toggleToolbar'),
@@ -93,33 +91,38 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
       // A panel of the window, beside the other things the window shows: not one of the reload commands below.
       { label: t('menu.notifications-recentes'), click: () => browser.openOverlay({ panel: 'notices' }) },
       { type: 'separator' },
-      { label: t('menu.arreter-le-chargement'), accelerator: acc('stop'), enabled: facts.loading, click: () => browser.nav('stop') },
       { label: t('menu.actualiser-la-page'), accelerator: acc('reload'), ...onTab, click: () => browser.nav('reload') },
       { label: t('menu.actualiser-tous-les-onglets'), accelerator: acc('reloadAll'), click: () => void browser.reloadAllTabs().catch(report('reload all tabs')) },
       { label: t('menu.actualisation-forcee'), accelerator: acc('hardReload'), ...onTab, click: () => browser.hardReload() },
-      { label: t('menu.effacer-les-cookies-et-actualiser'), accelerator: acc('clearCookies'), ...onTab, click: () => void browser.clearSiteData().catch(report('clear cookies')) },
-      { label: t('menu.effacer-le-cache-et-actualiser'), accelerator: acc('clearCache'), ...onTab, click: () => void browser.clearCacheAndReload().catch(report('clear cache')) },
-      // Optional: the cookies of the profile by site, the sites to keep, and the clean-up that spares them.
-      { label: t('menu.cookies-par-site'), accelerator: acc('cookieManager'), visible: options.private !== true && state().settings.cookieManager, click: () => browser.openOverlay({ panel: 'cookies' }) },
       autoReloadMenuItem(tabNow, browser),
-      { type: 'separator' },
-      { label: t('menu.ajouter-une-vue-scindee'), accelerator: acc('addSplit'), enabled: state().tabs.length > 0 && !splitIsFull(state()), click: () => browser.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' }) },
-      { label: t('menu.fermer-ce-volet-scinde'), accelerator: acc('closeSplitPane'), enabled: inSplit, click: archiveTab },
-      { label: t('menu.separer-la-page-de-la-vue-scindee'), accelerator: acc('separateSplit'), enabled: inSplit, click: withTab((tab) => browser.dispatch({ type: 'split/remove', tabId: tab.id })) },
+      // MENUS.md § 3: the rarer ways of reloading, and stopping, in one submenu.
       {
-        label: t('menu.agrandir-la-vue-scindee-actuelle'),
-        accelerator: acc('expandSplit'),
-        enabled: inSplit,
-        click: withTab((tab) => {
-          const current = splitFor(state(), tab.id)
-          if (!current) return
-          const index = current.tabIds.indexOf(tab.id)
-          // A grid grows the pane's column and row; a row or a column, its share.
-          if (current.grid && isGridCount(current.tabIds.length)) {
-            const { column, row } = toggledGrid(current.grid, current.tabIds.length, index)
-            browser.dispatch({ type: 'split/grid', id: current.id, column, row })
-          } else browser.dispatch({ type: 'split/ratios', id: current.id, ratios: toggledRatios(current.ratios, index) })
-        })
+        label: t('menu.plus-d-actualisation'),
+        submenu: [
+          { label: t('menu.effacer-les-cookies-et-actualiser'), accelerator: acc('clearCookies'), ...onTab, click: () => void browser.clearSiteData().catch(report('clear cookies')) },
+          { label: t('menu.effacer-le-cache-et-actualiser'), accelerator: acc('clearCache'), ...onTab, click: () => void browser.clearCacheAndReload().catch(report('clear cache')) },
+          { label: t('menu.arreter-le-chargement'), accelerator: acc('stop'), enabled: facts.loading, click: () => browser.nav('stop') }
+        ]
+      },
+      { type: 'separator' },
+      {
+        label: t('menu.vue-scindee'),
+        submenu: [
+          { label: t('menu.ajouter-une-vue-scindee'), accelerator: acc('addSplit'), enabled: state().tabs.length > 0 && !splitIsFull(state()), click: () => browser.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' }) },
+          { label: t('menu.fermer-ce-volet-scinde'), accelerator: acc('closeSplitPane'), enabled: inSplit, click: archiveTab },
+          { label: t('menu.separer-la-page-de-la-vue-scindee'), accelerator: acc('separateSplit'), enabled: inSplit, click: withTab((tab) => browser.dispatch({ type: 'split/remove', tabId: tab.id })) },
+          {
+            label: t('menu.agrandir-la-vue-scindee-actuelle'),
+            accelerator: acc('expandSplit'),
+            enabled: inSplit,
+            click: withTab((tab) => {
+              const current = splitFor(state(), tab.id)
+              const action = current ? expandPaneAction(current, tab.id) : null
+              if (action) browser.dispatch(action)
+            })
+          },
+            ...webToolsScrollSyncItems(toolsMenu)
+        ]
       },
       ...webToolsViewItems(toolsMenu),
       { type: 'separator' },
@@ -149,20 +152,6 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
           // The extensions window: reload an unpacked one, its error journal, its details.
           { label: t('menu.outils-d-extension'), click: () => browser.openOverlay({ panel: 'extensions' }) }
         ]
-      },
-      { type: 'separator' },
-      { label: t('menu.infos-et-reglages-du-site'), accelerator: acc('siteInfo'), ...onTab, click: () => browser.openOverlay({ panel: 'site' }) },
-      {
-        label: t('menu.retoucher-ce-site'),
-        accelerator: acc('boost'),
-        enabled: options.private !== true && tabNow !== undefined,
-        click: () => {
-          const host = hostnameOf(activeTab(state())?.url ?? '')
-          if (!host) return
-          // A site that already has Tweaks lists them (in the site panel); otherwise start a new one.
-          const has = state().boosts.some((b) => host === b.host || host.endsWith(`.${b.host}`))
-          browser.openOverlay(has ? { panel: 'site' } : { panel: 'boost', host })
-        }
       },
       { type: 'separator' },
       { role: 'togglefullscreen', label: t('menu.activer-le-mode-plein-ecran'), accelerator: acc('fullscreen') },

@@ -31,7 +31,9 @@ export const DROP_VEIL = {
   /** The reduced page keeps its own 8 px corners (PAGE_RADIUS). */
   gap: SPLIT_GAP,
   moveMs: 200,
-  easing: 'ease-out'
+  easing: 'ease-out',
+  /** The zone shows 150 ms after the pointer comes onto the page (SPEC § 13): a tab dragged across the page to somewhere else opens no box on its way. */
+  appearMs: 150
 } as const
 
 /**

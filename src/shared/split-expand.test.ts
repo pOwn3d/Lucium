@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SPLIT_MIN_RATIO } from './split'
-import { expandedRatios, isExpanded, toggledGrid, toggledRatios } from './split-expand'
+import { expandPaneAction, expandedRatios, isExpanded, toggledGrid, toggledRatios } from './split-expand'
 
 describe('expandedRatios', () => {
   it('gives the focused pane what the others’ minimum leaves, summing to one', () => {
@@ -47,5 +47,24 @@ describe('toggledGrid', () => {
     expect(toggledGrid({ column: 0.3, row: 0.5, span: 'bottom' }, 3, 2)).toEqual({ column: 0.3, row: SPLIT_MIN_RATIO, span: 'bottom' })
     expect(toggledGrid({ column: 0.3, row: 0.5, span: 'left' }, 3, 0)).toEqual({ column: max, row: 0.5, span: 'left' })
     expect(toggledGrid({ column: 0.5, row: 0.5 }, 4, 7)).toEqual({ column: 0.5, row: 0.5 })
+  })
+})
+
+describe('expandPaneAction', () => {
+  const two = { id: 'sv', tabIds: ['a', 'b'], ratios: [0.5, 0.5] }
+
+  it('expands the pane of the tab in a row or a column, then gives the shares back', () => {
+    const action = expandPaneAction(two, 'b')
+    expect(action).toEqual({ type: 'split/ratios', id: 'sv', ratios: [SPLIT_MIN_RATIO, 1 - SPLIT_MIN_RATIO] })
+    expect(expandPaneAction({ ...two, ratios: [SPLIT_MIN_RATIO, 1 - SPLIT_MIN_RATIO] }, 'b')).toEqual({ type: 'split/ratios', id: 'sv', ratios: [0.5, 0.5] })
+  })
+
+  it('grows the column and the row of the pane in a grid', () => {
+    const grid = { id: 'sv', tabIds: ['a', 'b', 'c', 'd'], ratios: [0.25, 0.25, 0.25, 0.25], grid: { column: 0.5, row: 0.5 } }
+    expect(expandPaneAction(grid, 'a')).toEqual({ type: 'split/grid', id: 'sv', column: 1 - SPLIT_MIN_RATIO, row: 1 - SPLIT_MIN_RATIO })
+  })
+
+  it('does nothing for a tab that is not in the split view', () => {
+    expect(expandPaneAction(two, 'z')).toBeNull()
   })
 })

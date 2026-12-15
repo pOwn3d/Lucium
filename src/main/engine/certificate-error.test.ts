@@ -9,6 +9,7 @@ const URL_OF_SITE = 'https://ha.exemple.fr:8123/lovelace'
 
 /** `developer`: the sites in Developer Mode (the setting `developerHosts`), the only ones whose invalid certificate goes through unasked. */
 function setup(allowed: boolean, pageUrl = URL_OF_SITE, developer: readonly string[] = [], strict: readonly string[] = []) {
+  const seen: Array<{ host: string; error: string; certificate: CertificateLike }> = []
   const exceptions = new CertificateExceptions()
   if (allowed) exceptions.allow(session, 'ha.exemple.fr', certificate.fingerprint)
   const refused: Array<{ host: string; facts: CertificateFacts }> = []
@@ -22,14 +23,24 @@ function setup(allowed: boolean, pageUrl = URL_OF_SITE, developer: readonly stri
     strictTransport: (host) => strict.includes(host),
     refused: (host, facts) => refused.push({ host, facts }),
     accepted: (host) => accepted.push(host),
+    seen: (host, error, seenCertificate) => seen.push({ host, error, certificate: seenCertificate }),
     defer: (run) => void queued.push(run)
   })
   const event = { preventDefault: vi.fn() }
   const callback = vi.fn()
-  return { listener, event, callback, refused, accepted, queued, exceptions }
+  return { listener, event, callback, refused, accepted, queued, exceptions, seen }
 }
 
 describe('certificate-error listener', () => {
+  it('hands every certificate over to the certificate sheet, with the name of the error, whether it is refused or let through', () => {
+    const refusedOne = setup(false)
+    refusedOne.listener(refusedOne.event, URL_OF_SITE, 'net::ERR_CERT_DATE_INVALID', certificate, refusedOne.callback, true)
+    expect(refusedOne.seen).toEqual([{ host: 'ha.exemple.fr', error: 'ERR_CERT_DATE_INVALID', certificate }])
+    const letThrough = setup(true)
+    letThrough.listener(letThrough.event, URL_OF_SITE, 'net::ERR_CERT_COMMON_NAME_INVALID', certificate, letThrough.callback, true)
+    expect(letThrough.seen).toEqual([{ host: 'ha.exemple.fr', error: 'ERR_CERT_COMMON_NAME_INVALID', certificate }])
+  })
+
   it('lets a certificate the user chose to trust through, and answers after the event is over', () => {
     const { listener, event, callback, queued } = setup(true)
     listener(event, URL_OF_SITE, 'net::ERR_CERT_COMMON_NAME_INVALID', certificate, callback, true)

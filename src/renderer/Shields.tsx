@@ -8,6 +8,7 @@ import { blockedLabel } from '@shared/filter-lists'
 import type { BlockMode } from '@shared/model'
 import { bypassExceptionsWith, bypassRowOf } from '@shared/redirect-bypass'
 import { api, useSnapshot } from './api'
+import { Select } from './ui/Select'
 import './shields.css'
 
 const COUNT_REFRESH_MS = 1000
@@ -113,14 +114,20 @@ export function Shields({ url, tabId }: { url: string; tabId: string }) {
       )}
       {/* The mode only judges the requests of a site that is blocked: it is offered only then. */}
       {blocking && active && (
-        <label className="shields-mode">
-          <span>{t('shields.mode-pour-ce-site')}</span>
-          <select className="field pop" value={siteMode ?? 'general'} onChange={(e) => changeMode(e.target.value)}>
-            <option value="general">{t('shields.mode-general')}</option>
-            <option value="standard">{t('blocking-settings.standard')}</option>
-            <option value="strict">{t('blocking-settings.strict')}</option>
-          </select>
-        </label>
+        // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
+        <div className="shields-mode">
+          <span id="shields-mode-label">{t('shields.mode-pour-ce-site')}</span>
+          <Select<string>
+            labelledBy="shields-mode-label"
+            value={siteMode ?? 'general'}
+            onChange={changeMode}
+            options={[
+              { value: 'general', label: t('shields.mode-general') },
+              { value: 'standard', label: t('blocking-settings.standard') },
+              { value: 'strict', label: t('blocking-settings.strict') }
+            ]}
+          />
+        </div>
       )}
       {changed && on && (
         <div className="shields-note" role="status">
@@ -142,9 +149,7 @@ export function Shields({ url, tabId }: { url: string; tabId: string }) {
 
 function LinkIcon() {
   return (
-    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8.500 11.500a3 3 0 0 0 4.200 0l2.300-2.300a3 3 0 0 0-4.200-4.200L9.700 6.100M11.500 8.500a3 3 0 0 0-4.200 0L5 10.800a3 3 0 0 0 4.200 4.200l1.100-1.100" />
-    </svg>
+    <Icon name="link" />
   )
 }
 
@@ -165,10 +170,9 @@ export function BlockedHostsList({ hosts }: { hosts: readonly BlockedHost[] }) {
 
 function ShieldIcon() {
   return (
-    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10 2.500 16 5v4.500c0 3.600-2.400 6.600-6 8-3.600-1.400-6-4.400-6-8V5l6-2.500Z" />
-    </svg>
+    <Icon name="shield" />
   )
 }
 
 import { t, tp } from '@shared/i18n'
+import { Icon } from './ui/Icon'

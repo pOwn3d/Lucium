@@ -58,7 +58,7 @@ import type { ProxyPlan } from '@shared/proxy'
 import { HttpsUpgrades } from './https-upgrade'
 import type { PrivacyOptions } from '@shared/privacy'
 import { PendingReads } from './local-file-guard'
-import { type ActionMenuEntry, type DownloadPolicy, type ExtensionLogEntry, type ExtensionMenuAction, type ExtensionReviewAsk, type ExtensionTabHooks, type InnerGuardProvider, type InsecureFormAsk, type PageGuardProvider, type PermissionPolicy, type RequestBlocker, type ResponsePolicy, type ShimHandler, type TabFacts, NO_DOWNLOAD_POLICY } from './types'
+import { type ActionMenuEntry, type DownloadPolicy, type ExtensionLogEntry, type ExtensionMenuAction, type ExtensionReviewAsk, type ExtensionTabHooks, type GenericLocaleProvider, type InnerGuardProvider, type InsecureFormAsk, type PageGuardProvider, type PermissionPolicy, type RequestBlocker, type ResponsePolicy, type ShimHandler, type TabFacts, NO_DOWNLOAD_POLICY } from './types'
 import { ElectronPage } from './electron-page'
 import { EphemeralScope } from './ephemeral-scope'
 import { refuseAlteredScripts, type PlainFs } from './unpacked-integrity'
@@ -169,6 +169,7 @@ export interface Scope {
   responsePolicy: ResponsePolicy | null
   guard: PageGuardProvider | null
   innerGuard: InnerGuardProvider | null
+  genericLocale: GenericLocaleProvider | null
   privacy: PrivacyOptions | null
   namer: ((filename: string, url: string) => string) | null
   dirResolver: ((profileId: string, sourcePageId?: string) => string | undefined) | null
@@ -301,6 +302,7 @@ export abstract class ElectronEngineBase {
   protected responsePolicy: ResponsePolicy | null = null
   protected guard: PageGuardProvider | null = null
   protected innerGuard: InnerGuardProvider | null = null
+  protected genericLocale: GenericLocaleProvider | null = null
   /** The web contents that were given a guard for their frames and workers (engine/inner-guard.ts), to take it away when the protection goes off. */
   protected readonly innerGuarded = new Set<WebContents>()
   /** The sessions whose service workers load the page guard now, with what listens to their starts. */
@@ -469,7 +471,7 @@ export abstract class ElectronEngineBase {
     // What a page reads of a permission nobody answered (src/preload/permission-state.ts): the page is waiting here too, and every message is answered.
     ipcMain.on(PERMISSION_STATE.undecided, (event: IpcMainEvent, raw: unknown) => this.permissionUndecided(event, raw))
     // Calls from extension *pages* (service workers are handled per worker, see installShims).
-    ipcMain.handle(SHIM_CALL_CHANNEL, (event, extensionId: string, api: string, method: string, args: unknown[]) => {
+    ipcMain.handle(SHIM_CALL_CHANNEL, (event, extensionId: unknown, api: unknown, method: unknown, args: unknown) => {
       const url = event.senderFrame?.url ?? ''
       if (!url.startsWith('chrome-extension://')) throw new Error('chrome.* shims are only available to extensions')
       const profileId = this.profileOfSession(event.sender.session)
@@ -609,7 +611,7 @@ export abstract class ElectronEngineBase {
   protected abstract answerGuardPlan(event: IpcMainEvent, claimed?: unknown): void
   protected abstract chooseHardware(request: HardwareChoice): Promise<string | null>
   protected abstract closePopupOnPageClick(popup: ClosablePopup & { parent?: BrowserWindow }): void
-  protected abstract dispatchShim(senderExtensionId: string, profileId: string, claimedId: string, api: string, method: string, args: unknown[], context: string, sender?: WebContents): Promise<unknown>
+  protected abstract dispatchShim(senderExtensionId: string, profileId: string, claimedId: unknown, api: unknown, method: unknown, args: unknown, context: string, sender?: WebContents): Promise<unknown>
   protected abstract ensureProfile(profileId: string): Profile
   protected abstract extensionLedger(): ExtensionLedger
   protected abstract followFocusedWindow(windowId: number): void

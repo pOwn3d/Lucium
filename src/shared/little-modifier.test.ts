@@ -134,6 +134,13 @@ describe('a link that would open a new tab', () => {
     expect(where({ littleAvailable: false })).toBe('tab')
   })
 
+  it('keeps « Ouvrir dans une mini-fenêtre » of a link private, and opens a tab where there is no mini window', () => {
+    const menu = { disposition: 'little', byPage: false, chromium: undefined } as const
+    expect(where(menu)).toBe('little')
+    expect(where({ ...menu, privateTab: true })).toBe('tab')
+    expect(where({ ...menu, littleAvailable: false })).toBe('tab')
+  })
+
   it('leaves the pages of Lucium and every address that is not a web page alone', () => {
     for (const pageUrl of ['about:blank', 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/panel.html', 'file:///Users/me/page.html', undefined]) expect(where({ pageUrl }), String(pageUrl)).toBe('tab')
     for (const url of ['about:blank', 'mailto:a@b.c', 'file:///etc/hosts']) expect(where({ url }), url).toBe('tab')

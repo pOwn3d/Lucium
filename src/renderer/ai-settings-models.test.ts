@@ -28,12 +28,12 @@ vi.mock('react', async (importOriginal) => {
   return { ...actual, useState, useEffect: runAtOnce(actual.useEffect), useLayoutEffect: runAtOnce(actual.useLayoutEffect), useInsertionEffect: runAtOnce(actual.useInsertionEffect) }
 })
 
-const calls = vi.hoisted(() => ({ ollamaModels: [] as string[], ollamaTest: [] as string[], testWorks: true, testRejects: false }))
+const calls = vi.hoisted(() => ({ ollamaModels: [] as string[], ollamaTest: [] as string[], installed: [] as string[], testWorks: true, testRejects: false }))
 vi.mock('./api', () => ({
   api: () => ({
     ollamaModels: (url: string) => {
       calls.ollamaModels.push(url)
-      return Promise.resolve({ ok: true, models: [] })
+      return Promise.resolve({ ok: true, models: calls.installed })
     },
     ollamaTest: (url: string) => {
       calls.ollamaTest.push(url)
@@ -45,11 +45,14 @@ vi.mock('./api', () => ({
 
 import { AISettings } from './AISettings'
 import { frenchSpaces } from '@shared/french-typography'
+import { dropDowns } from './render.test-support'
+import { Select } from './ui/Select'
 
 afterEach(() => {
   setLanguage('fr')
   calls.ollamaModels.length = 0
   calls.ollamaTest.length = 0
+  calls.installed = []
   calls.testWorks = true
   calls.testRejects = false
 })
@@ -64,7 +67,7 @@ describe('the model row of Ollama', () => {
     expect(markup).toContain('placeholder="par exemple llama3.2:3b"')
     expect(markup).toContain('Lire les modèles installés')
     // The old fixed list is gone: no model is offered that the server did not give.
-    expect(markup).not.toMatch(/<select[^>]*aria-label="Modèle"/)
+    expect(dropDowns(markup)).toEqual([])
     expect(markup).not.toContain('orca2')
   })
 
@@ -141,6 +144,22 @@ describe('the request for the list', () => {
     readButton(draw())()
     await settle()
     expect(calls.ollamaModels).toEqual([URL])
+  })
+
+  it('is drawn as a drop-down of the installed models once read, the current one kept and said when it is not installed', async () => {
+    calls.installed = ['gemma3:4b', 'llama3.2:3b']
+    readButton(draw({ model: 'phi4' }))()
+    await settle()
+    const list = draw({ model: 'phi4' }).find((element) => element.type === Select)
+    expect(list?.props['label']).toBe(t('ollama-settings.model-label'))
+    expect(list?.props['value']).toBe('phi4')
+    expect(list?.props['options']).toEqual([
+      { value: 'gemma3:4b', label: 'gemma3:4b' },
+      { value: 'llama3.2:3b', label: 'llama3.2:3b' },
+      { value: 'phi4', label: t('ollama-settings.model-not-installed', { model: 'phi4' }) }
+    ])
+    ;(list?.props['onChange'] as (value: string) => void)('gemma3:4b')
+    expect(update).toHaveBeenCalledWith({ ollamaConfig: expect.objectContaining({ model: 'gemma3:4b' }) })
   })
 
   it('is asked after a connection test that succeeds, and not after one that fails', async () => {

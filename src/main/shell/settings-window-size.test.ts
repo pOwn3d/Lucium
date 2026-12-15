@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { SETTINGS_WINDOW_OPTIONS } from './settings-window'
 
-// A window of 684 x 650, fixed, made almost every pane scroll.
+// SPEC § 19.4: 920 x 760 by default, 720 x 520 at the least, and a window one can resize.
 describe('the window of the Settings', () => {
-  it('opens larger than 684 x 650, so that a pane rarely needs a scroll bar', () => {
+  it('opens at 920 x 760 inside', () => {
     expect(SETTINGS_WINDOW_OPTIONS.useContentSize).toBe(true)
-    expect(SETTINGS_WINDOW_OPTIONS.width).toBeGreaterThanOrEqual(760)
-    expect(SETTINGS_WINDOW_OPTIONS.height).toBeGreaterThanOrEqual(740)
+    expect([SETTINGS_WINDOW_OPTIONS.width, SETTINGS_WINDOW_OPTIONS.height]).toEqual([920, 760])
   })
 
-  it('can be made smaller, down to 684 x 650, for a small screen', () => {
+  it('can be resized, down to 720 x 520 and not smaller', () => {
     expect(SETTINGS_WINDOW_OPTIONS.resizable).toBe(true)
-    expect(SETTINGS_WINDOW_OPTIONS.minWidth).toBeLessThanOrEqual(684)
-    expect(SETTINGS_WINDOW_OPTIONS.minHeight).toBeLessThanOrEqual(650)
+    expect([SETTINGS_WINDOW_OPTIONS.minWidth, SETTINGS_WINDOW_OPTIONS.minHeight]).toEqual([720, 520])
   })
 })

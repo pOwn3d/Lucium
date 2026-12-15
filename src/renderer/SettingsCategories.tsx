@@ -50,8 +50,10 @@ import { SleepSettings, TabsSettings } from './TabsSettings'
 import { TranslateSettings } from './TranslateSettings'
 import { MouseGesturesSettings, WebToolsSettings } from './WebToolsSettings'
 import { Check, Choice, Group, Place, ROW_ICONS, Row, RowIcon, Subpage, SubpageEntry } from './settings-parts'
+import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 import { actionName } from './action-name'
+import { LivePreview } from './LivePreview'
 import { settingsPath } from '@shared/settings-path'
 import { settingsPaneLabel } from '@shared/settings-catalog'
 
@@ -120,13 +122,14 @@ function AppearanceCategory({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   return (
     <>
+      {/* The live preview is the first card of the page (design handoff § 19.12), drawn once. */}
+      <LivePreview settings={settings} />
       <AccessibilitySettings snapshot={snapshot} update={update} />
       <DisplaySettings snapshot={snapshot} update={update} />
       <SpacesSettings snapshot={snapshot} update={update}>
         <FeatureSwitch id="compact-mode" snapshot={snapshot} update={update} />
         <FeatureSwitch id="media-player" snapshot={snapshot} update={update} />
         <FeatureSwitch id="favorite-names" snapshot={snapshot} update={update} />
-        <FeatureSwitch id="resource-gauge" snapshot={snapshot} update={update} />
         <FeatureSwitch id="video-load-pause" snapshot={snapshot} update={update} />
       </SpacesSettings>
       <AppearanceSettings snapshot={snapshot} update={update} />
@@ -233,16 +236,17 @@ function SitesCategory({ snapshot, update }: PaneProps) {
       <Group title={t('settings.autorisations-memorisees')} searchKey="sitePermissions">
         <Check settingKey="allowScreenShare" label={t('settings.autoriser-les-sites-a-demander-le-partage')} hint={t('settings.un-site-peut-demander-a-partager-votre-ecran')} more={t('settings.un-site-ne-peut-le-demander-qu-apres-un')} checked={settings.allowScreenShare} onChange={(allowScreenShare) => update({ allowScreenShare })} />
         <Row label={t('settings.notifications-des-sites')} hint={t('settings.repond-a-la-demande-de-notification-de-tous-les-sites')}>
-          <select
-            className="field pop"
-            aria-label={t('settings.notifications-des-sites')}
+          <Select<'ask' | 'allow' | 'deny'>
+            className="pop"
+            label={t('settings.notifications-des-sites')}
             value={forNotifications}
-            onChange={(e) => void api().dispatch({ type: 'permission/set', origin: ALL_SITES, permission: 'notifications', decision: decisionOfChoice(e.target.value) })}
-          >
-            <option value="ask">{t('settings.demander-a-chaque-site')}</option>
-            <option value="allow">{t('settings.autoriser-sur-tous-les-sites')}</option>
-            <option value="deny">{t('settings.bloquer-sur-tous-les-sites')}</option>
-          </select>
+            options={[
+              { value: 'ask', label: t('settings.demander-a-chaque-site') },
+              { value: 'allow', label: t('settings.autoriser-sur-tous-les-sites') },
+              { value: 'deny', label: t('settings.bloquer-sur-tous-les-sites') }
+            ]}
+            onChange={(choice) => void api().dispatch({ type: 'permission/set', origin: ALL_SITES, permission: 'notifications', decision: decisionOfChoice(choice) })}
+          />
         </Row>
         <SubpageEntry id="permissions" snapshot={snapshot} />
       </Group>
@@ -455,7 +459,7 @@ function ToolsCategory({ snapshot, update }: PaneProps) {
       <Group className="with-icons">
         <Check
           settingKey="boostsEnabled"
-          icon={<RowIcon color="purple">{ROW_ICONS.boost}</RowIcon>}
+          icon={<RowIcon color="neutral" glyph="brush" />}
           label={t('settings.activer-les-retouches-sur-les-sites-web-que')}
           info={t('settings.desactive-aucune-retouche-ne-s-applique')}
           checked={settings.boostsEnabled}
@@ -484,6 +488,7 @@ export function CategoryContent({ pane, snapshot, update, goTo }: CategoryProps 
     case 'tabs':
       return (
         <>
+          <LivePreview settings={snapshot.state.settings} />
           <LaunchGroup snapshot={snapshot} update={update} />
           <SleepSettings snapshot={snapshot} update={update} />
           <TabsSettings snapshot={snapshot} update={update} />

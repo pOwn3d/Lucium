@@ -1,0 +1,124 @@
+/* The view of the menu of a page drawn by Lucium (drawn-menu.tsx): a transparent cover over the whole window, the menu at the pointer. The menu's look is
+   the interface's (ui/ui.css, SPEC § 4.5); no colour is written here. */
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.drawn-menu-cover {
+  position: fixed;
+  inset: 0;
+}
+
+.drawn-menu-box {
+  position: fixed;
+}
+
+/* Never cut: a menu taller than the window scrolls inside it, under an arrow at the top and one at the bottom (SPEC § 4.5). The entry the keys reach is
+   kept clear of the arrows. */
+.drawn-menu-box .lu-menu {
+  max-height: calc(100vh - 8px);
+  scroll-padding-block: 18px;
+}
+
+/* `.lu` gives the arrows the surface of the menu; the box makes them win over its colour of text. */
+.drawn-menu-box .drawn-menu-arrow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--texte-2);
+}
+
+.drawn-menu-box .drawn-menu-arrow.up {
+  top: 0;
+  border-radius: var(--r-grand) var(--r-grand) 0 0;
+}
+
+.drawn-menu-box .drawn-menu-arrow.down {
+  bottom: 0;
+  border-radius: 0 0 var(--r-grand) var(--r-grand);
+}
+
+/* The menus Lucium draws wear the soft hover of its lists: the entry under the pointer or the keys takes a veil (--survol), never the filled accent of a menu of the
+   system. A menu that opens under the pointer shows no entry chosen until the pointer or a key touches it (`data-quiet`, ui/Menu.tsx), and the entry whose
+   submenu is open keeps the veil while the focus is in the submenu. In forced colours the rules of forced-colors.css stand. */
+@media not (forced-colors: active) {
+  .drawn-menu-box .lu-menu .lu-menu-row:focus {
+    background: transparent;
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row:not(.danger):focus {
+    color: var(--texte);
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row.danger:focus {
+    color: var(--danger);
+  }
+  .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row:focus,
+  .drawn-menu-box .lu-menu .lu-menu-row[aria-expanded='true'] {
+    background: var(--survol);
+  }
+  .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row:focus:active {
+    background: var(--presse);
+  }
+}
+
+/* The marks, the pictures and the checks share one column each, so that the names line up. The picture of an extension is a little larger than an icon of the
+   family, on a taller line; the check of a pinned extension is a quiet mark at the right, and the name of one that is off is the quieter one. */
+.drawn-menu-box .lu-menu-mark {
+  width: calc(var(--icone) + 4px);
+  justify-content: center;
+}
+
+.drawn-menu-box .lu-menu.pictures .lu-menu-row {
+  height: calc(var(--ligne-menu) + 6px);
+}
+
+.drawn-menu-box .lu-menu-img {
+  width: calc(var(--icone) + 4px);
+  height: calc(var(--icone) + 4px);
+  border-radius: var(--r-petit);
+}
+
+.drawn-menu-box .lu-menu-tick {
+  justify-content: flex-end;
+  color: var(--texte-2);
+}
+
+.drawn-menu-box .lu-menu-row.off .lu-menu-label {
+  color: var(--texte-2);
+}
+
+.drawn-menu-box .lu-menu-row > .lu-icon:last-child {
+  color: var(--texte-3);
+}
+
+/* Sober: the menu and its submenu fade in, with no slide. */
+.drawn-menu-box .lu-menu {
+  animation: drawn-menu-in var(--duree-courte) var(--courbe);
+}
+
+@keyframes drawn-menu-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Forced colours drop the fill of the chosen entry and the shadow of the menu: an outline and a border take their place, in the system's colour. */
+@media (forced-colors: active) {
+  .drawn-menu-box .lu-menu {
+    border: 1px solid;
+  }
+  .drawn-menu-box .lu-menu-row:focus {
+    outline: 2px solid;
+    outline-offset: -2px;
+  }
+}

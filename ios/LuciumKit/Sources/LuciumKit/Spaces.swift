@@ -25,6 +25,7 @@ extension BrowserState {
         case unknownProfile
         case profileNameTaken
         case profileInUse
+        case lockedSpace
     }
 
     // MARK: Checks
@@ -119,12 +120,28 @@ extension BrowserState {
     @discardableResult
     public mutating func addProfile(named name: String) throws(SpaceError) -> String {
         guard let label = Self.cleanName(name, max: Self.profileNameMax) else { throw SpaceError.emptyName }
-        guard !profileNames.values.contains(where: { $0.compare(label, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) else {
+        guard !isProfileNameTaken(label) else {
             throw SpaceError.profileNameTaken
         }
         let id = Self.newProfileId(from: label, existing: profileIds)
         setProfileName(label, for: id)
         return id
+    }
+
+    private func isProfileNameTaken(_ label: String) -> Bool {
+        profileNames.values.contains { $0.compare(label, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+    }
+
+    /// The name itself, or the name with the first number that no profile has: two lines of the list never read the same.
+    private func freeProfileName(_ name: String) -> String {
+        var candidate = name
+        var number = 1
+        while isProfileNameTaken(candidate) {
+            number += 1
+            let suffix = " \(number)"
+            candidate = String(name.prefix(Self.profileNameMax - suffix.count)).trimmingCharacters(in: .whitespaces) + suffix
+        }
+        return candidate
     }
 
     /// Forgets a profile that no space uses. Its data is the application's to erase; this only takes it out of the state.
@@ -152,7 +169,7 @@ extension BrowserState {
 
     /// Changes what a person can change of a space: its name, its emoji, its colour. A colour picked here makes a new two-colour theme (the Mac's
     /// `themeFromHue`), and a ready theme picked here is written as the Mac writes it (it wins over a hue); left alone, the theme the Mac made stays as
-    /// it is. The profile never changes: its tabs would have to change data store.
+    /// it is. The profile has its own step (`changeProfile`): its tabs have to change data store.
     public mutating func updateSpace(_ id: String, name: String? = nil, emoji: String? = nil, hue: Double? = nil, ready: ReadyTheme? = nil) throws(SpaceError) {
         guard let index = spaces.firstIndex(where: { $0.id == id }) else { throw SpaceError.unknownSpace }
         var space = spaces[index]
@@ -172,6 +189,42 @@ extension BrowserState {
         spaces[index] = space
     }
 
+    /// Gives a space another profile. Answers the tabs the application has to put to sleep: a web view keeps the data store it was made with, so
+    /// only a tab that wakes again uses the new one. Private tabs have no profile and are not among them. The profile that is left keeps its data,
+    /// and a name when nothing else would list it, so that the person can come back to it. A locked space keeps its profile.
+    @discardableResult
+    public mutating func changeProfile(of id: String, to profileId: String, locked: Bool) throws(SpaceError) -> [String] {
+        guard let index = spaces.firstIndex(where: { $0.id == id }) else { throw SpaceError.unknownSpace }
+        let space = spaces[index]
+        guard space.profileId != profileId else { return [] }
+        guard !locked else { throw SpaceError.lockedSpace }
+        guard profileIds.contains(profileId) else { throw SpaceError.unknownProfile }
+        keepListed(profileLeftBy: space)
+        spaces[index].profileId = profileId
+        pruneFavoriteTabs()  // the favourites of the profile that is left are not listed here any more
+        return tabs.filter { $0.spaceId == id && !$0.isPrivate }.map(\.id)
+    }
+
+    /// The same question for a state written from outside (the synchronisation): the tabs, private ones aside, that `next` puts on another profile,
+    /// because their space changed it or because they moved to a space of another one. Asked of the state before the write, which the application
+    /// still needs to keep the state of their pages. A tab that `next` no longer holds is not among them.
+    public func tabsChangingStore(in next: BrowserState) -> [String] {
+        let before = Dictionary(spaces.map { ($0.id, $0.profileId) }, uniquingKeysWith: { first, _ in first })
+        let after = Dictionary(next.spaces.map { ($0.id, $0.profileId) }, uniquingKeysWith: { first, _ in first })
+        let spaceAfter = Dictionary(next.tabs.map { ($0.id, $0.spaceId) }, uniquingKeysWith: { first, _ in first })
+        return tabs.filter { tab in
+            guard !tab.isPrivate, let old = before[tab.spaceId], let new = spaceAfter[tab.id].flatMap({ after[$0] }) else { return false }
+            return old != new
+        }.map(\.id)
+    }
+
+    /// A profile that no other space uses is listed only while it has a name: it takes the one of the space that leaves it.
+    private mutating func keepListed(profileLeftBy space: Space) {
+        guard !spaces.contains(where: { $0.id != space.id && $0.profileId == space.profileId }), profileNames[space.profileId] == nil else { return }
+        guard let name = Self.cleanName(space.name, max: Self.profileNameMax) else { return }
+        setProfileName(freeProfileName(name), for: space.profileId)
+    }
+
     /// Deletes a space and its tabs; answers the ids of those tabs so that the application frees their web views and files. The last space cannot
     /// go (a window with no space is not a state). Its profile stays, with a name, so that the data it holds can still be erased from the list.
     @discardableResult
@@ -179,9 +232,7 @@ extension BrowserState {
         guard let index = spaces.firstIndex(where: { $0.id == id }) else { throw SpaceError.unknownSpace }
         guard spaces.count > 1 else { throw SpaceError.lastSpace }
         let space = spaces[index]
-        if !spaces.contains(where: { $0.id != id && $0.profileId == space.profileId }), profileNames[space.profileId] == nil {
-            setProfileName(Self.cleanName(space.name, max: Self.profileNameMax), for: space.profileId)
-        }
+        keepListed(profileLeftBy: space)
         let removed = tabs.filter { $0.spaceId == id }.map(\.id)
         tabs.removeAll { $0.spaceId == id }
         spaces.remove(at: index)

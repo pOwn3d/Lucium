@@ -40,6 +40,7 @@ const ACTION_SHORTCUT: Partial<Record<CommandAction, string>> = {
   settings: 'settings',
   archive: 'archive',
   'site-info': 'siteInfo',
+  'copy-address': 'copyUrl',
   capture: 'captureVisible',
   'capture-full': 'captureFull',
   'capture-region': 'captureRegion',
@@ -87,10 +88,15 @@ export function actionShortcut(action: CommandAction, state: Pick<SidebarState, 
 }
 
 /**
- * What the line of a command says after its name: « Action », and the shortcut of the command as it is set now when it has one. The key is
- * never written in the text itself: it would stay after the shortcut is changed, or name a key that was never the command's.
+ * The keys of a command as the line draws them at its right, one `kbd` each (« ⌘F » is `['⌘', 'F']`, « Ctrl+F » is `['Ctrl', 'F']`), as a spread for the line: nothing when the command
+ * has no shortcut. The line no longer says « Action » after its name (SPEC § 19.8), and the key is never written in the text itself: it would stay after the shortcut is changed.
  */
-export function actionDetail(action: CommandAction, state: Pick<SidebarState, 'settings'>, platform: PlatformId | undefined): string {
+export function actionKeys(action: CommandAction, state: Pick<SidebarState, 'settings'>, platform: PlatformId | undefined): { keys?: string } {
   const shortcut = actionShortcut(action, state, platform)
-  return shortcut ? `${t('cmd.action')} · ${shortcut}` : t('cmd.action')
+  return shortcut ? { keys: shortcut } : {}
+}
+
+/** The keys of `actionKeys` one by one, as the line draws them (SPEC § 4.14): « ⇧⌘2 » is three keys on macOS, « Ctrl+Maj+2 » three words elsewhere. */
+export function keyParts(keys: string): string[] {
+  return keys.includes('+') && keys.length > 1 ? keys.split('+').filter((part) => part !== '') : [...keys]
 }

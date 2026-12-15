@@ -3,7 +3,6 @@ import { adsBlockingOn, adsBlockingPatch, blockerIsOn } from './blocker'
 import { interfaceMayDispatch } from './ipc-policy'
 import { defaultSettings, type Settings } from './model'
 import {
-  costSentence,
   defaultFeaturesPatch,
   FEATURE_GROUPS,
   FEATURES,
@@ -25,7 +24,6 @@ import {
 } from './features'
 import type { ProfileSettings } from './profiles'
 import { setLanguage, t } from './i18n'
-import { frenchSpaces } from './french-typography'
 
 const settings = (patch: Partial<Settings> = {}): Settings => ({ ...defaultSettings(), ...patch })
 const all: readonly Feature[] = FEATURES
@@ -234,39 +232,6 @@ describe('what the pane may write', () => {
     for (const f of all.filter((x) => featureWritable(x.id as FeatureId))) {
       expect(reset(featurePatch(f.id as FeatureId, true)), f.id).toBe(true)
       expect(reset(featurePatch(f.id as FeatureId, false)), f.id).toBe(true)
-    }
-  })
-})
-
-// « Fonctions en option » says what a feature costs in a sentence, built from the classes of `cost`: what it does while it is on, and that it costs nothing
-// off (the rule of design of every feature), or that it costs nothing even on.
-describe('the cost said in a sentence', () => {
-  it('says that a feature that runs nothing costs nothing, even on', () => {
-    setLanguage('fr')
-    expect(costSentence(featureById('tab-tree'))).toBe(frenchSpaces('Ne coûte rien, même allumée.'))
-    setLanguage('en')
-    expect(costSentence(featureById('tab-tree'))).toBe('Costs nothing, even when on.')
-    setLanguage('fr')
-  })
-
-  it('says what the feature does while it is on, every class of its cost once, the network first, and nothing off', () => {
-    setLanguage('fr')
-    expect(costSentence(featureById('live-folders'))).toBe(frenchSpaces('Allumée : utilise le réseau, garde des données en mémoire et fait tourner une minuterie. Coupée : rien.'))
-    expect(costSentence(featureById('tab-memory'))).toBe(frenchSpaces('Allumée : fait tourner une minuterie. Coupée : rien.'))
-    expect(costSentence(featureById('containers'))).toBe(frenchSpaces('Allumée : garde des données en mémoire et écrit sur le disque. Coupée : rien.'))
-    expect(costSentence(featureById('find-regex'))).toBe(frenchSpaces('Allumée : lance un programme. Coupée : rien.'))
-    setLanguage('en')
-    expect(costSentence(featureById('page-watch'))).toBe('On: uses the network, starts a program, and runs a timer. Off: nothing.')
-    expect(costSentence(featureById('pwa'))).toBe('On: listens to events. Off: nothing.')
-    setLanguage('fr')
-  })
-
-  it('names a cost for every class a feature of the registry has', () => {
-    setLanguage('fr')
-    for (const feature of all) {
-      const sentence = costSentence(feature)
-      if (feature.cost.includes('none')) expect(sentence, feature.id).toBe(frenchSpaces('Ne coûte rien, même allumée.'))
-      else expect(sentence, feature.id).toMatch(/^Allumée\s: [^.]+\. Coupée\s: rien\.$/)
     }
   })
 })

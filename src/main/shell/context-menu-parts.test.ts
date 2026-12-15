@@ -1,0 +1,127 @@
+// The right-click menus of the header « Aujourd'hui », the row « Nouvel onglet » and the buttons of the foot (context-menu-parts.ts, MENUS.md § 1.9 to 1.11),
+// the four entries that lead to the Settings, the history panel or the captures folder, and the request for them at the door of the main process.
+// Design answers of 15 December (SPEC § 23, 15).
+
+import { readFileSync } from 'node:fs'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLanguage } from '@shared/i18n'
+import { Channel, SIDEBAR_PARTS, type MenuTarget } from '@shared/ipc'
+import { createInitialState } from '@shared/sidebar'
+import { fakeBrowser } from './browser-fake.test-support'
+import { sendFrom } from './ipc-fake.test-support'
+
+const captures = vi.hoisted(() => ({ opened: 0, answer: '' }))
+vi.mock('electron', async () => (await import('./ipc-fake.test-support')).fakeElectron())
+vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
+vi.mock('./file-library-ipc', () => ({ openCapturesFolder: async () => (captures.opened++, captures.answer), registerFileLibraryIpc: () => undefined }))
+const shown: unknown[] = []
+vi.mock('./context-menus', () => ({ showMenu: (target: unknown) => void shown.push(target), moveTabsToSpace: () => undefined }))
+const { partMenuItems } = await import('./context-menu-parts')
+const { registerIpc } = await import('./ipc')
+
+const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
+const part = (id: Extract<MenuTarget, { kind: 'part' }>['id']): Extract<MenuTarget, { kind: 'part' }> => ({ kind: 'part', id })
+
+function menu(id: Extract<MenuTarget, { kind: 'part' }>['id'], own: Record<string, unknown> = {}) {
+  const opened: unknown[] = []
+  const toasts: string[] = []
+  const state = createInitialState({ now: 1, newId: () => 'id' })
+  const browser = fakeBrowser({ isPrivate: () => false, openOverlay: (request: unknown) => void opened.push(request), showToast: (text: string) => void toasts.push(text), ...own }).self
+  const items = partMenuItems(part(id), browser as never, { get: () => state } as never)
+  const click = (label: string) => items.find((item) => item.label === label)!.click!({} as never, undefined, {} as never)
+  return { items, opened, toasts, click, labels: items.map((item) => (item.type === 'separator' ? '—' : item.label)), state }
+}
+
+beforeEach(() => {
+  setLanguage('fr')
+  captures.opened = 0
+  captures.answer = ''
+})
+
+describe('« Changer le délai d’archivage… » (the header « Aujourd’hui »)', () => {
+  it('opens Réglages › Profils on the line « Archiver les onglets du jour inactifs »', () => {
+    const { labels, click, opened } = menu('today')
+    expect(labels).toContain('Changer le délai d’archivage…')
+    click('Changer le délai d’archivage…')
+    expect(opened).toEqual([{ panel: 'settings', pane: 'profiles', anchor: 'autoarchive' }])
+  })
+  it('also keeps the actions of the header: new tab, new folder, tidy, archive the tabs of the day', () => {
+    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Ranger les onglets…', 'Archiver les onglets du jour', '—', 'Changer le délai d’archivage…'])
+  })
+})
+
+describe('« Effacer une période… » (the history button)', () => {
+  it('opens the history panel with the menu of the spans already open, after « Afficher l’historique »', () => {
+    const { labels, click, opened } = menu('history')
+    expect(labels).toEqual(['Afficher l’historique', 'Effacer une période…'])
+    click('Effacer une période…')
+    expect(opened).toEqual([{ panel: 'history', clearRange: true }])
+  })
+})
+
+describe('« Ouvrir le dossier des captures » (the library button)', () => {
+  it('opens the captures folder, the same call as the button at the foot of the library', () => {
+    const { click } = menu('library')
+    click('Ouvrir le dossier des captures')
+    expect(captures.opened).toBe(1)
+    expect(read('./file-library-ipc.ts')).toContain('openCapturesFolder\n')
+  })
+  it('says so when the folder cannot be opened, and does not swallow the failure', async () => {
+    captures.answer = 'no such application'
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { click, toasts } = menu('library')
+    click('Ouvrir le dossier des captures')
+    await vi.waitFor(() => expect(toasts).toEqual(['Le dossier des captures n’a pas pu être ouvert.']))
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('no such application'))
+    error.mockRestore()
+  })
+})
+
+describe('« Réglages des téléchargements… » (the downloads button)', () => {
+  it('opens Réglages › Téléchargements, after the panel and the library', () => {
+    const { labels, click, opened } = menu('downloads')
+    expect(labels).toEqual(['Afficher les téléchargements', 'Bibliothèque de fichiers', '—', 'Réglages des téléchargements…'])
+    click('Réglages des téléchargements…')
+    expect(opened).toEqual([{ panel: 'settings', pane: 'files', anchor: 'downloads' }])
+  })
+})
+
+describe('the other parts', () => {
+  it('the row « Nouvel onglet », the archive and the new space have their entries', () => {
+    expect(menu('newtab').labels).toContain('Nouvelle mini-fenêtre')
+    expect(menu('archive').labels).toEqual(['Afficher l’archive…'])
+    expect(menu('newspace').labels).toEqual(['Nouvel espace…', 'Gérer les espaces…'])
+  })
+  it('are bound to the interface by the right click of each one, and the foot by one handler', () => {
+    const sidebar = read('../../renderer/Sidebar.tsx')
+    // The Menu key and Shift+F10 open the same menus (onKeyDown), so each part is bound twice: the right click and the key.
+    expect(sidebar).toMatch(/className="today-head"\s+ref=\{headRef\}\s+onContextMenu=\{\(event\) => showPartMenu\(event, 'today'\)\}\s+onKeyDown=\{\(event\) => opensMenu\(event\) && showPartMenu\(event, 'today'\)\}/)
+    expect(sidebar).toContain(`onContextMenu={(event) => showPartMenu(event, 'newtab')}`)
+    expect(sidebar).toContain(`onKeyDown={(event) => opensMenu(event) && showPartMenu(event, 'newtab')}`)
+    expect(sidebar).toContain(`<div className="footer-tools" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>`)
+    for (const button of ['footer-archive', 'footer-history', 'footer-library', 'footer-downloads', 'footer-new-space']) expect(sidebar).toContain(button)
+  })
+})
+
+describe('the request for these menus, at the door of the main process (ipc.ts)', () => {
+  const store = { get: () => createInitialState({ now: 0, newId: () => 'x' }), subscribe: () => () => {} } as never
+  registerIpc(fakeBrowser({ namesLockedTarget: () => false }).self as never, store, {} as never, new Set([1]))
+
+  it('is answered for each part of the sidebar, and refused for a name it does not know', () => {
+    shown.length = 0
+    for (const id of SIDEBAR_PARTS) sendFrom(1, Channel.showMenu, { kind: 'part', id })
+    sendFrom(1, Channel.showMenu, { kind: 'part', id: 'anything' })
+    expect(shown).toEqual(SIDEBAR_PARTS.map((id) => ({ kind: 'part', id })))
+  })
+})
+
+describe('the request that opens the history panel with the spans open', () => {
+  it('takes `clearRange: true` or nothing, and nothing else', async () => {
+    const { validOverlay } = await import('./ipc')
+    const store = { get: () => createInitialState({ now: 0, newId: () => 'x' }) }
+    expect(validOverlay({ panel: 'history' }, store)).toBe(true)
+    expect(validOverlay({ panel: 'history', clearRange: true }, store)).toBe(true)
+    expect(validOverlay({ panel: 'history', clearRange: 'yes' }, store)).toBe(false)
+    expect(validOverlay({ panel: 'history', clearRange: false }, store)).toBe(false)
+  })
+})

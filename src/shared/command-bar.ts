@@ -27,12 +27,13 @@ export { type CommandAction, type Candidate } from './command-bar-types'
 export { foldedText, foldedQuery, matchScore, scoreFolded } from './command-bar-match'
 export { windowSidebarActions, windowSidebarChangeOf, jotCandidate, bookmarkCandidates } from './command-bar-sources'
 export { actionToDispatch, candidateDispatches } from './command-bar-actions'
-export { candidateHint, actionShortcut, actionDetail } from './command-bar-shortcuts'
-export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, splitScope, inScope } from './command-bar-groups'
-export { BAR_WIDTH, PREVIEW_WIDTH, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox } from './command-bar-box'
+export { candidateHint, actionShortcut, actionKeys, keyParts } from './command-bar-shortcuts'
+export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, BAR_FILTERS, nextBarFilter, splitScope, inScope } from './command-bar-groups'
+export { BAR_WIDTH, PREVIEW_WIDTH, BAR_AUTO_PERCENT, BAR_WIDTH_MIN, BAR_WIDTH_MAX, PREVIEW_MIN_BOX, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor } from './command-bar-box'
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
-export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview } from './command-bar-preview'
-export { COMMAND_BAR_CARD, commandBarHeight, type CardSurface, pageColorBehind, cardSurface, SITE_POPOVER_MOTION, type PopoverSurface, popoverSurface } from './command-bar-surface'
+export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'
+export { footReminders, rowSpaceName, noLocalMatch, type FootReminder, type FootContext } from './command-bar-rows'
+export { COMMAND_BAR_CARD, commandBarHeight, type CardSurface, pageColorBehind, cardSurface, SITE_POPOVER_MOTION, type PopoverSurface, popoverSurface, SPACE_CARD_SHARE, spacePopoverSurface } from './command-bar-surface'
 
 const USAGE_BONUS_PER_PICK = 8
 const USAGE_BONUS_CAP = 5
@@ -184,7 +185,7 @@ export function rankCandidates(
     )
       .slice(0, MAX_TABS + 2)
       .map((t) => tabCandidate(t, state))
-    return [...recent, ...actionCandidates(state, options.platform)]
+    return [...recent, ...actionCandidates(state, options.platform, options.private === true)]
   }
 
   const result: Candidate[] = []
@@ -208,8 +209,9 @@ export function rankCandidates(
         : { kind: 'open', id: 'open:bang', label: bang.name, detail: t('cmd.ouvrir-le-site'), url: bang.url }
     )
   }
-  // An extension's keyword comes after the user's own (site searches, "!" keywords) and, when it answers, stands for the search too.
-  const omnibox = site || bang ? null : omniboxFor(query, state, extensions)
+  // An extension's keyword comes after the user's own (site searches, "!" keywords) and, when it answers, stands for the search too. No line for it
+  // where what is typed stays on this machine: the main process would hand it to no extension, and the search keeps its place.
+  const omnibox = site || bang || typedStaysPrivate(state, options.private === true) ? null : omniboxFor(query, state, extensions)
   if (omnibox?.kind === 'omnibox') result.push(...omniboxRows(omnibox, options.omnibox, extensions))
   // `chrome://extensions` is no address to search for: the extensions have a page of their own, and this is the way there.
   const extensionsPage = site || bang || omnibox ? null : extensionsPageOf(q)
@@ -308,7 +310,7 @@ export function rankCandidates(
       .slice(0, MAX_HISTORY)
       .map(({ h }): Candidate => ({ kind: 'history', id: `history:${h.url}`, label: h.title || h.url, detail: t('cmd.historique-host', { host: hostOf(h.url) }), url: h.url }))
   )
-  result.push(...actionCandidates(state, options.platform).filter((c) => matchScore(c.label, q) > 0))
+  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) > 0))
   result.push(...searchOnlyActions(state, options.platform).filter((c) => nameScore(c.label, q) > 0))
   result.push(...discoverActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
   result.push(...fileLibraryActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
@@ -463,11 +465,12 @@ export function littleGroupStarts(candidates: readonly Candidate[]): Array<Littl
  * The text the bar asks the search engine suggestions for, or null when nothing is asked. Nothing is asked for what stays on this machine (a private
  * window, a private tab), inside a genre (`@notes` is a tab, not a search), for an address, or for a text too short to mean anything. Nothing either while
  * the text is scoped to the search of a site (the pill): what is typed there is a question for that site, the default engine has no business reading
- * it letter by letter, and the list shows no suggestion of the default engine.
+ * it letter by letter, and the list shows no suggestion of the default engine. Nor while an extension answers to the keyword typed
+ * (`omniboxFor`): what follows is for that extension.
  */
-export function suggestionQuery(query: string, where: { staysPrivate: boolean; genre: BarScope | null; siteSearch: boolean }): string | null {
+export function suggestionQuery(query: string, where: { staysPrivate: boolean; genre: BarScope | null; siteSearch: boolean; omnibox: boolean }): string | null {
   const text = query.trim()
-  if (where.staysPrivate || where.genre !== null || where.siteSearch || text.length < 2 || /\s{2,}/.test(text) || isTypedAddress(text)) return null
+  if (where.staysPrivate || where.genre !== null || where.siteSearch || where.omnibox || text.length < 2 || /\s{2,}/.test(text) || isTypedAddress(text)) return null
   return text
 }
 

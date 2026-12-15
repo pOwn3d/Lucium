@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
-// The panel of the site, mounted and used with the keyboard in mind: the button that arms the clearing of the site's data is named after what
-// it does, the confirmation that takes its place takes its focus (and the bin of a Tweak takes it back when « Supprimer ? » is answered
-// « Annuler »), the row of a Tweak has its switch then three buttons named after it and is renamed with F2 or a double-click on its name, the
+// The panel of the site, mounted and used with the keyboard in mind: its foot holds no button (the bin of a Tweak takes the focus back when
+// « Supprimer ? » is answered « Annuler »), the row of a Tweak has its switch then three buttons named after it and is renamed with F2 or a double-click on its name, the
 // row of automatic Picture in Picture says that it is for every site and is not counted as a setting of this one, and an extension the main
 // process cannot add is said.
 
@@ -43,20 +42,15 @@ const open = async (container: Element, id: SiteSectionId): Promise<void> => {
   if (head(container, id).getAttribute('aria-expanded') !== 'true') await click(head(container, id))
 }
 
-describe('the button that clears the data of the site', () => {
-  it('is named after what it does, not « Plus »', async () => {
+describe('the foot of the panel', () => {
+  it('has no button that arms the clearing of the data: « Effacer les données » of the section « Cookies et données » does it', async () => {
     const container = await panel()
-    const more = container.querySelector('.scc-more')!
-    expect(more.getAttribute('aria-label')).toBe(t('site-panel.effacer-les-cookies-et-donnees-du-site'))
-  })
-
-  it('hands its focus to the confirmation that takes its place', async () => {
-    const container = await panel()
-    const more = container.querySelector<HTMLElement>('.scc-more')!
-    more.focus()
-    await click(more)
-    const confirm = button(container, t('site-panel.effacer-question'))
-    expect(document.activeElement).toBe(confirm)
+    expect(container.querySelector('.scc-more')).toBeNull()
+    expect(container.querySelector('.scc-site-settings')).toBeNull()
+    // The only button of the foot opens the certificate sheet; none of them acts on the data of the site.
+    expect([...container.querySelectorAll('.scc-footer button')].map((one) => one.className)).toEqual(['scc-cert'])
+    await open(container, 'data')
+    expect([...container.querySelectorAll('.scc-setting strong')].map((one) => one.textContent)).toContain(t('site-panel.effacer-les-donnees'))
   })
 })
 
@@ -180,18 +174,5 @@ describe('automatic Picture in Picture, in the display settings of the site', ()
     mounted = null
     const on = summary(await panel({ autoPictureInPicture: true }))
     expect(on).toBe(off)
-  })
-})
-
-describe('« Ajouter une extension »', () => {
-  it('says that the extension could not be added when the main process fails, and writes why', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const failure = new Error('no folder')
-    const container = await panel({ webStoreInstall: false }, { loadExtension: () => Promise.reject(failure) })
-    await open(container, 'extensions')
-    await click(container.querySelector(`[aria-label="${t('site-panel.ajouter-une-extension')}"]`)!)
-    await settle()
-    expect([...container.querySelectorAll('[role="alert"]')].map((one) => one.textContent)).toEqual([t('site-panel.l-extension-n-a-pas-pu-etre-ajoutee')])
-    expect(warn).toHaveBeenCalledWith('[extensions] the extension could not be added from the panel of the site:', failure)
   })
 })

@@ -91,6 +91,28 @@ describe('an address that is no web page, asked for privately', () => {
   })
 })
 
+describe('an address typed in the bar of a private window', () => {
+  it('opens inside that window whatever the bar was opened for, never in a mini window', () => {
+    for (const mode of ['new', 'split', 'little']) {
+      const w = browserWindow({ privateWindow: true })
+      w.submit('https://b.example/', mode, false, false)
+      expect(w.dispatch.mock.calls.map((call) => call[0]), mode).toEqual([{ type: 'tab/open', url: 'https://b.example/' }])
+      expect(w.littleOpener, mode).not.toHaveBeenCalled()
+    }
+    const current = browserWindow({ privateWindow: true })
+    current.submit('https://b.example/', 'current', false, false)
+    expect(current.page.loadURL).toHaveBeenCalledWith('https://b.example/')
+    expect(current.littleOpener).not.toHaveBeenCalled()
+  })
+
+  it('still opens a mini window from a normal window', () => {
+    const w = browserWindow()
+    w.submit('https://b.example/', 'little', false, false)
+    expect(w.littleOpener).toHaveBeenCalledTimes(1)
+    expect(w.dispatch).not.toHaveBeenCalled()
+  })
+})
+
 describe('the channel of the command bar', () => {
   it('passes « privately » on, and takes a malformed flag as asking for privacy, never for an ordinary tab', () => {
     const state = createInitialState({ now: 0, newId: () => 'x' })

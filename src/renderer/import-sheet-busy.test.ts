@@ -34,11 +34,11 @@ const SOURCES: ImportSourceInfo[] = [
   { id: 'chrome', name: 'Chrome', blurb: '', categories: ['bookmarks'], profiles: [], found: true }
 ]
 
-/** The controls of the choices (every radio, tick box and list of the sheet), drawn while `working` is under way. */
+/** The controls of the choices (every radio, tick box and drop-down of the sheet), drawn while `working` is under way. */
 function choices(working: string): string[] {
   hooks.seeds = [SOURCES, 'arc', 'Default', ['bookmarks'], working, null, false]
   hooks.cursor = 0
-  return [...renderToStaticMarkup(createElement(ImportSheet)).matchAll(/<(?:input|select)\b[^>]*>/g)].map((match) => match[0])
+  return [...renderToStaticMarkup(createElement(ImportSheet)).matchAll(/<input\b[^>]*>|<button\b[^>]*role="combobox"[^>]*>/g)].map((match) => match[0])
 }
 
 describe('the choices of the import sheet', () => {
@@ -52,6 +52,7 @@ describe('the choices of the import sheet', () => {
   it('cannot be changed while the sheet reads, imports or takes an import back', () => {
     const busy = choices('Lecture…')
     expect(busy).toHaveLength(5)
-    for (const control of busy) expect(control, control).toContain('disabled=""')
+    // An input is `disabled`; the drop-down (ui/Select.tsx) keeps its button reachable and says `aria-disabled`.
+    for (const control of busy) expect(control, control).toMatch(/ disabled=""| aria-disabled="true"/)
   })
 })

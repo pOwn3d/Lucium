@@ -1,131 +1,114 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 1`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 1`] = `
 "- label="Ouvrir" type="header"
 - enabled=true label="Ouvrir en vue scindée" icon=split(template) click
 - label="Ouvrir dans une mini-fenêtre" icon=mini(template) click
+- label="Copier et partager" type="header"
 - label="Copier le lien" icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://fav.example.org/"]} icon=share(template)
+- label="Organiser" type="header"
+- enabled=true label="Déplacer vers l’espace" icon=move(template)
+  - label="🏠 Perso" click
+  - label="🎨 Autre" click
 - label="Personnaliser" type="header"
 - enabled=true label="Renommer…" icon=rename(template) click
-- label="Modifier la page épinglée" icon=link(template)
-  - enabled=true label="Revenir à l’adresse épinglée" click
-  - enabled=true label="Remplacer l’adresse épinglée par la page actuelle" click
-- enabled=false label="Couper le son" icon=mute(template)
-- label="Organiser" type="header"
-- enabled=false label="Déplacer vers le haut" icon=up(template) click
-- enabled=false label="Déplacer vers le bas" icon=down(template) click
-- enabled=true label="Déplacer vers" icon=move(template)
-  - label="🏠 Perso" click
-  - label="🎨 Autre" click
+- label="Revenir à l’adresse épinglée" icon=link(template) click
+- label="Remplacer l’adresse épinglée par la page actuelle" icon=link(template) click
 - label="Retirer" type="header"
 - label="Retirer des favoris" icon=red:star click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 2`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 2`] = `
 "- label="Ouvrir" type="header"
 - enabled=true label="Ouvrir en vue scindée" icon=split(template) click
 - label="Ouvrir dans une mini-fenêtre" icon=mini(template) click
+- label="Copier et partager" type="header"
 - label="Copier le lien" icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://fav.example.org/"]} icon=share(template)
-- label="Personnaliser" type="header"
-- enabled=false label="Renommer…" icon=rename(template) click
-- label="Modifier la page épinglée" icon=link(template)
-  - enabled=true label="Revenir à l’adresse épinglée" click
-  - enabled=true label="Remplacer l’adresse épinglée par la page actuelle" click
-- enabled=false label="Couper le son" icon=mute(template)
 - label="Organiser" type="header"
-- enabled=false label="Déplacer vers le haut" icon=up(template) click
-- enabled=false label="Déplacer vers le bas" icon=down(template) click
-- enabled=true label="Déplacer vers" icon=move(template)
+- enabled=true label="Déplacer vers l’espace" icon=move(template)
   - label="🏠 Perso" click
   - label="🎨 Autre" click
+- label="Personnaliser" type="header"
+- enabled=false label="Renommer…" icon=rename(template) click
+- label="Revenir à l’adresse épinglée" icon=link(template) click
+- label="Remplacer l’adresse épinglée par la page actuelle" icon=link(template) click
 - label="Retirer" type="header"
 - label="Retirer des favoris" icon=red:star click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 3`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 3`] = `
 "- label="Premier" sublabel="one.example.org/" click
 - label="https://two.example.org/path" sublabel=undefined click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 4`] = `"- enabled=false label="Aucune page suivante""`;
-
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 5`] = `
-"- label="Alpha" click
-- type="separator"
-- enabled=true label="Épingler à la barre d’outils"
-  - checked=true label="Alpha" type="checkbox" click
-  - checked=true label="Beta" type="checkbox" click
-- label="Gérer les extensions…" click"
-`;
-
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 6`] = `
-"- checked=true label="Original" type="radio" click
-- checked=false label="Sombre" type="radio" click
-- checked=false label="Clair" type="radio" click"
-`;
-
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions, of the readable button 7`] = `""`;
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 4`] = `""`;
 
 exports[`the context menus of the sidebar, as built > of a folder and of a live folder 1`] = `
-"- label="Créer et copier" type="header"
+"- label="Ouvrir" type="header"
 - enabled=true label="Nouveau sous-dossier" icon=folder(template) click
-- enabled=true label="Transformer « Dossier » en espace" icon=space(template) click
+- label="Copier et partager" type="header"
 - enabled=true label="Copier tous les liens" icon=copy(template) click
 - enabled=true label="Copier tous les liens en Markdown" icon=copy(template) click
-- label="Personnaliser" type="header"
-- enabled=true label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
 - label="Organiser" type="header"
-- label="Dupliquer" icon=dup(template) click
 - label="Mettre au début d’Aujourd’hui" icon=up(template) click
-- label="Mettre en bas de la liste" icon=down(template) click
-- checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click
+- enabled=true label="Transformer « Dossier » en espace" icon=space(template) click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
+- enabled=true label="Changer l’icône…" icon=icon(template) click
+- label="Archiver et fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
-- label="Supprimer" type="header"
-- label="Supprimer le dossier (garder les onglets)" icon=red:trash click"
+- label="Supprimer le dossier…" icon=red:trash click
+- label="Plus" icon=grid(template)
+  - label="Dupliquer" icon=dup(template) click
+  - label="Mettre en bas de la liste" icon=down(template) click
+  - checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a folder and of a live folder 2`] = `
-"- label="Créer et copier" type="header"
-- enabled=true label="Nouveau sous-dossier" icon=folder(template) click
-- enabled=true label="Transformer « Live » en espace" icon=space(template) click
-- enabled=false label="Copier tous les liens" icon=copy(template) click
-- enabled=false label="Copier tous les liens en Markdown" icon=copy(template) click
-- label="Dossier en direct" type="header"
+"- label="Dossier en direct" type="header"
 - label="Actualiser le dossier en direct" icon=reload(template) click
 - label="Modifier la source…" icon=link(template) click
-- label="Personnaliser" type="header"
-- enabled=true label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
+- label="Ouvrir" type="header"
+- enabled=true label="Nouveau sous-dossier" icon=folder(template) click
+- label="Copier et partager" type="header"
+- enabled=false label="Copier tous les liens" icon=copy(template) click
+- enabled=false label="Copier tous les liens en Markdown" icon=copy(template) click
 - label="Organiser" type="header"
-- label="Dupliquer" icon=dup(template) click
 - label="Mettre au début d’Aujourd’hui" icon=up(template) click
-- label="Mettre en bas de la liste" icon=down(template) click
-- checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click
+- enabled=true label="Transformer « Live » en espace" icon=space(template) click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
+- enabled=true label="Changer l’icône…" icon=icon(template) click
+- label="Archiver et fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
-- label="Supprimer" type="header"
-- label="Supprimer le dossier (garder les onglets)" icon=red:trash click"
+- label="Supprimer le dossier…" icon=red:trash click
+- label="Plus" icon=grid(template)
+  - label="Dupliquer" icon=dup(template) click
+  - label="Mettre en bas de la liste" icon=down(template) click
+  - checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a folder and of a live folder 3`] = `
-"- label="Créer et copier" type="header"
+"- label="Ouvrir" type="header"
 - enabled=true label="Nouveau sous-dossier" icon=folder(template) click
-- enabled=false label="Transformer « Live » en espace" icon=space(template) click
+- label="Copier et partager" type="header"
 - enabled=false label="Copier tous les liens" icon=copy(template) click
 - enabled=false label="Copier tous les liens en Markdown" icon=copy(template) click
-- label="Personnaliser" type="header"
-- enabled=false label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
 - label="Organiser" type="header"
-- label="Dupliquer" icon=dup(template) click
 - label="Mettre au début d’Aujourd’hui" icon=up(template) click
-- label="Mettre en bas de la liste" icon=down(template) click
-- checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click
+- enabled=false label="Transformer « Live » en espace" icon=space(template) click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
+- enabled=false label="Changer l’icône…" icon=icon(template) click
+- label="Archiver et fermer" type="header"
 - label="Archiver le dossier" icon=archive(template) click
-- label="Supprimer" type="header"
-- label="Supprimer le dossier (garder les onglets)" icon=red:trash click"
+- label="Supprimer le dossier…" icon=red:trash click
+- label="Plus" icon=grid(template)
+  - label="Dupliquer" icon=dup(template) click
+  - label="Mettre en bas de la liste" icon=down(template) click
+  - checked=false label="Ne jamais réveiller automatiquement" type="checkbox" icon=sleep(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a pane of a split view 1`] = `
@@ -150,119 +133,117 @@ exports[`the context menus of the sidebar, as built > of a pane of a split view 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 1`] = `
 "- label="Personnaliser" type="header"
 - enabled=true label="Personnaliser l’espace…" icon=palette(template) click
-- enabled=true label="Renommer l’espace…" icon=rename(template) click
-- enabled=true label="Définir le profil" icon=profile(template)
-  - checked=true label="Profil par défaut" type="radio" click
-  - checked=false label="Travail" type="radio" click
-  - type="separator"
-  - label="Nouveau profil…" click
-- label="Thème" type="header"
-- label="Copier le thème" icon=copy(template) click
-- enabled=true label="Coller le thème" icon=import(template) click
-- enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
-- label="Exporter le thème dans un fichier…" icon=export(template) click
-- enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
+- enabled=true label="Modifier le thème…" icon=sparkle(template) click
 - label="Organiser" type="header"
 - enabled=true label="Nouveau dossier" icon=folder(template) click
-- enabled=true label="Masquer l’en-tête de l’espace" icon=header(template) click
-- checked=true label="Aperçu dans la carte de survol" type="checkbox" click
-- label="Volets web" icon=panel(template)
-  - label="Ouvrir « Volet » en volet" click
-  - type="separator"
-  - enabled=true label="Ajouter la page en volet web" click
-  - enabled=true label="Retirer un volet web"
-    - label="Volet" click
-  - label="Fermer le volet web" click
-- enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
-- enabled=true label="Exporter cet espace…" icon=export(template) click
-- enabled=true label="Importer un espace…" icon=import(template) click
-- label="Verrouiller l’espace…" icon=lock(template) click
+- label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
-- label="Supprimer" type="header"
+- label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" registerAccelerator=false icon=red:broom click
-- enabled=true label="Supprimer l’espace…" icon=red:trash click"
+- label="Plus" icon=grid(template)
+  - label="Copier le thème" icon=copy(template) click
+  - enabled=true label="Coller le thème" icon=import(template) click
+  - enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
+  - label="Exporter le thème dans un fichier…" icon=export(template) click
+  - enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
+  - type="separator"
+  - label="Volets web" icon=panel(template)
+    - label="Ouvrir « Volet » en volet" click
+    - type="separator"
+    - enabled=true label="Ajouter la page en volet web" click
+    - enabled=true label="Retirer un volet web"
+      - label="Volet" click
+    - label="Fermer le volet web" click
+  - enabled=true label="Afficher l’en-tête de l’espace" icon=header(template) click
+  - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
+  - type="separator"
+  - enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
+  - enabled=true label="Exporter cet espace…" icon=export(template) click
+  - enabled=true label="Importer un espace…" icon=import(template) click
+  - label="Verrouiller l’espace…" icon=lock(template) click
+  - type="separator"
+  - enabled=true label="Supprimer l’espace…" icon=red:trash click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 2`] = `
-"- label="Barre de cette fenêtre" type="header"
-- accelerator="Ctrl+CmdOrCtrl+S" label="Déplier la barre" registerAccelerator=false icon=panel(template) click
-- checked=false label="À gauche" type="checkbox" click
-- checked=true label="À droite" type="checkbox" click
-- checked=false label="Comme les nouvelles fenêtres" type="checkbox" click
-- label="Personnaliser" type="header"
+"- label="Personnaliser" type="header"
 - enabled=true label="Personnaliser l’espace…" icon=palette(template) click
-- enabled=true label="Renommer l’espace…" icon=rename(template) click
-- enabled=true label="Définir le profil" icon=profile(template)
-  - checked=true label="Profil par défaut" type="radio" click
-  - checked=false label="Travail" type="radio" click
-  - type="separator"
-  - label="Nouveau profil…" click
-- label="Thème" type="header"
-- label="Copier le thème" icon=copy(template) click
-- enabled=false label="Coller le thème" icon=import(template) click
-- enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
-- label="Exporter le thème dans un fichier…" icon=export(template) click
-- enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
+- enabled=true label="Modifier le thème…" icon=sparkle(template) click
 - label="Organiser" type="header"
 - enabled=true label="Nouveau dossier" icon=folder(template) click
-- enabled=true label="Masquer l’en-tête de l’espace" icon=header(template) click
-- checked=true label="Aperçu dans la carte de survol" type="checkbox" click
-- label="Volets web" icon=panel(template)
-  - label="Ouvrir « Volet » en volet" click
-  - type="separator"
-  - enabled=true label="Ajouter la page en volet web" click
-  - enabled=true label="Retirer un volet web"
-    - label="Volet" click
-  - label="Fermer le volet web" click
-- enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
-- enabled=true label="Exporter cet espace…" icon=export(template) click
-- enabled=true label="Importer un espace…" icon=import(template) click
-- label="Verrouiller l’espace…" icon=lock(template) click
+- label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
-- label="Supprimer" type="header"
+- type="separator"
+- label="Barre de cette fenêtre" icon=panel(template)
+  - accelerator="Ctrl+CmdOrCtrl+S" label="Déplier la barre" registerAccelerator=false click
+  - checked=false label="À gauche" type="checkbox" click
+  - checked=true label="À droite" type="checkbox" click
+  - checked=false label="Comme les nouvelles fenêtres" type="checkbox" click
+- label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" registerAccelerator=false icon=red:broom click
-- enabled=true label="Supprimer l’espace…" icon=red:trash click"
+- label="Plus" icon=grid(template)
+  - label="Copier le thème" icon=copy(template) click
+  - enabled=false label="Coller le thème" icon=import(template) click
+  - enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
+  - label="Exporter le thème dans un fichier…" icon=export(template) click
+  - enabled=true label="Importer un thème depuis un fichier…" icon=import(template) click
+  - type="separator"
+  - label="Volets web" icon=panel(template)
+    - label="Ouvrir « Volet » en volet" click
+    - type="separator"
+    - enabled=true label="Ajouter la page en volet web" click
+    - enabled=true label="Retirer un volet web"
+      - label="Volet" click
+    - label="Fermer le volet web" click
+  - enabled=true label="Afficher l’en-tête de l’espace" icon=header(template) click
+  - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
+  - type="separator"
+  - enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
+  - enabled=true label="Exporter cet espace…" icon=export(template) click
+  - enabled=true label="Importer un espace…" icon=import(template) click
+  - label="Verrouiller l’espace…" icon=lock(template) click
+  - type="separator"
+  - enabled=true label="Supprimer l’espace…" icon=red:trash click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 3`] = `
 "- label="Personnaliser" type="header"
 - enabled=false label="Personnaliser l’espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=palette(template) click
-- enabled=false label="Renommer l’espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=rename(template) click
-- enabled=false label="Définir le profil" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=profile(template)
-  - checked=false label="Profil par défaut" type="radio" click
-  - checked=true label="Travail" type="radio" click
-  - type="separator"
-  - label="Nouveau profil…" click
-- label="Thème" type="header"
-- label="Copier le thème" icon=copy(template) click
-- enabled=false label="Coller le thème" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
-- enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
-- label="Exporter le thème dans un fichier…" icon=export(template) click
-- enabled=false label="Importer un thème depuis un fichier…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
+- enabled=false label="Modifier le thème…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=sparkle(template) click
 - label="Organiser" type="header"
 - enabled=false label="Nouveau dossier" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=folder(template) click
-- enabled=false label="Masquer l’en-tête de l’espace" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=header(template) click
-- checked=true label="Aperçu dans la carte de survol" type="checkbox" click
-- label="Volets web" icon=panel(template)
-  - enabled=false label="Ajouter la page en volet web" click
-  - enabled=false label="Retirer un volet web"
-  - label="Fermer le volet web" click
-- enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
-- enabled=false label="Exporter cet espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=export(template) click
-- enabled=true label="Importer un espace…" icon=import(template) click
-- enabled=false label="Retirer le verrou de l’espace" icon=lock(template) click
+- label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
-- label="Supprimer" type="header"
+- label="Archiver et fermer" type="header"
 - label="Vider les onglets du jour" icon=red:broom click
-- enabled=true label="Supprimer l’espace…" icon=red:trash click"
+- label="Plus" icon=grid(template)
+  - label="Copier le thème" icon=copy(template) click
+  - enabled=false label="Coller le thème" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
+  - enabled=true label="Appliquer ce thème à tous les espaces" icon=sparkle(template) click
+  - label="Exporter le thème dans un fichier…" icon=export(template) click
+  - enabled=false label="Importer un thème depuis un fichier…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
+  - type="separator"
+  - label="Volets web" icon=panel(template)
+    - enabled=false label="Ajouter la page en volet web" click
+    - enabled=false label="Retirer un volet web"
+    - label="Fermer le volet web" click
+  - enabled=false label="Afficher l’en-tête de l’espace" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=header(template) click
+  - checked=true label="Aperçu dans la carte de survol" type="checkbox" click
+  - type="separator"
+  - enabled=true label="Mettre l’espace de côté…" icon=aside(template) click
+  - enabled=false label="Exporter cet espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=export(template) click
+  - enabled=true label="Importer un espace…" icon=import(template) click
+  - enabled=false label="Retirer le verrou de l’espace" icon=lock(template) click
+  - type="separator"
+  - enabled=true label="Supprimer l’espace…" icon=red:trash click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 4`] = `
-"- label="Barre de cette fenêtre" type="header"
-- accelerator="Ctrl+CmdOrCtrl+S" label="Déplier la barre" registerAccelerator=false icon=panel(template) click
-- checked=false label="À gauche" type="checkbox" click
-- checked=true label="À droite" type="checkbox" click
-- checked=false label="Comme les nouvelles fenêtres" type="checkbox" click"
+"- label="Barre de cette fenêtre" icon=panel(template)
+  - accelerator="Ctrl+CmdOrCtrl+S" label="Déplier la barre" registerAccelerator=false click
+  - checked=false label="À gauche" type="checkbox" click
+  - checked=true label="À droite" type="checkbox" click
+  - checked=false label="Comme les nouvelles fenêtres" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 5`] = `""`;
@@ -274,44 +255,51 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
   - label="child.example.org" click
   - label="d.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=true label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
-  - checked=false label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=true label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
 - label="Organiser" type="header"
 - accelerator="CmdOrCtrl+D" label="Épingler" registerAccelerator=false icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Replier les onglets enfants" icon=branch(template) click
-- label="Veille" type="header"
-- enabled=false label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+- label="Personnaliser" type="header"
+- label="Couper le son" icon=mute(template) click
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
-- label="Fermer l’onglet" icon=red:close click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Fermer l’onglet" icon=close(template) click
+- label="Plus" icon=grid(template)
+  - label="Fermer les autres onglets du jour" icon=red:close click
+  - type="separator"
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=false label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=false label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=true label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - type="separator"
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - label="Replier les onglets enfants" icon=branch(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab in a private window, and with every optional setting off 2`] = `
@@ -321,55 +309,62 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
   - label="d.example.org" click
   - label="child.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=true label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
-  - checked=false label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=true label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - label="Organiser" type="header"
 - accelerator="CmdOrCtrl+D" label="Épingler" registerAccelerator=false icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- label="Veille" type="header"
-- enabled=false label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder un onglet de ce site éveillé" type="checkbox" click
+- label="Personnaliser" type="header"
+- label="Couper le son" icon=mute(template) click
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Fermer l’onglet" icon=close(template) click
+- label="Plus" icon=grid(template)
+  - label="Fermer les autres onglets du jour" icon=red:close click
+  - type="separator"
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=false label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder un onglet de ce site éveillé" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=false label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=true label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 1`] = `
@@ -379,67 +374,74 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="child.example.org" click
   - label="d.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://a.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=true label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
-  - checked=false label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=true label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - label="Organiser" type="header"
 - accelerator="CmdOrCtrl+D" label="Épingler" registerAccelerator=false icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
-- accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- label="Replier les onglets enfants" icon=branch(template) click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- enabled=true label="Ajouter aux signets" icon=bookmark(template) click
-- enabled=true label="Ouvrir comme application" icon=app(template) click
-- label="Ouvrir dans un conteneur" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Sans conteneur" click
-- label="Toujours ouvrir a.example.org dans" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Aucun conteneur (retirer la règle)" click
-- label="Veille" type="header"
-- enabled=false label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+- label="Personnaliser" type="header"
+- label="Couper le son" icon=mute(template) click
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
 - accelerator="CmdOrCtrl+W" label="Archiver l’onglet" registerAccelerator=false icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Fermer l’onglet" icon=close(template) click
+- label="Plus" icon=grid(template)
+  - label="Fermer les autres onglets du jour" icon=red:close click
+  - type="separator"
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=false label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=false label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=true label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - enabled=true label="Ajouter aux signets" icon=bookmark(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Ouvrir dans un conteneur" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Sans conteneur" click
+  - label="Toujours ouvrir a.example.org dans" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Aucun conteneur (retirer la règle)" click
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - label="Replier les onglets enfants" icon=branch(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
+  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer vers le bas" registerAccelerator=false icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - label="Archiver l’onglet et ses onglets enfants" icon=archive(template) click
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 2`] = `
@@ -448,67 +450,72 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="a.example.org" click
   - label="d.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- type="separator"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://child.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- type="separator"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=false label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
-  - checked=true label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=false label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - type="separator"
 - label="Épingler" icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- enabled=false label="Déplacer vers le haut" icon=up(template) click
-- enabled=true label="Déplacer vers le bas" icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- label="Sortir l’onglet de son parent" icon=branch(template) click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- enabled=true label="Ajouter aux signets" icon=bookmark(template) click
-- enabled=true label="Ouvrir comme application" icon=app(template) click
-- label="Ouvrir dans un conteneur" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Sans conteneur" click
-- label="Toujours ouvrir child.example.org dans" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Aucun conteneur (retirer la règle)" click
 - type="separator"
-- enabled=false label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+- label="Renommer…" icon=rename(template) click
 - type="separator"
 - label="Archiver l’onglet" icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- label="Archiver les onglets au-dessus" icon=archive(template) click
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Fermer l’onglet" icon=close(template) click
+- label="Fermer les autres onglets du jour" icon=red:close click
+- label="Plus" icon=grid(template)
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=false label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=true label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=false label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - enabled=true label="Ajouter aux signets" icon=bookmark(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Ouvrir dans un conteneur" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Sans conteneur" click
+  - label="Toujours ouvrir child.example.org dans" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Aucun conteneur (retirer la règle)" click
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - label="Sortir l’onglet de son parent" icon=branch(template) click
+  - enabled=false label="Déplacer vers le haut" icon=up(template) click
+  - enabled=true label="Déplacer vers le bas" icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - label="Archiver les onglets au-dessus" icon=archive(template) click
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 3`] = `
@@ -518,138 +525,151 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="a.example.org" click
   - label="child.example.org" click
 - label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://d.example.org/elsewhere"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=false label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
-  - checked=true label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=false label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - label="Organiser" type="header"
 - label="Désépingler" icon=pin(template) click
 - label="Revenir à l’adresse épinglée" icon=reload(template) click
-- label="Remplacer l’adresse épinglée par la page actuelle" icon=pin(template) click
-- label="Séparer de l’onglet épinglé" icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- enabled=false label="Déplacer vers le haut" icon=up(template) click
-- enabled=false label="Déplacer vers le bas" icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- enabled=true label="Ajouter aux signets" icon=bookmark(template) click
-- enabled=true label="Ouvrir comme application" icon=app(template) click
-- label="Ouvrir dans un conteneur" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Sans conteneur" click
-- label="Toujours ouvrir d.example.org dans" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Aucun conteneur (retirer la règle)" click
-- label="Veille" type="header"
-- label="Mettre en veille" icon=sleep(template) click
-- enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Fermer l’onglet" icon=close(template) click
+- label="Plus" icon=grid(template)
+  - label="Mettre en veille" icon=sleep(template)
+    - label="Mettre en veille" icon=sleep(template) click
+    - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=true label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=false label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - enabled=true label="Ajouter aux signets" icon=bookmark(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Ouvrir dans un conteneur" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Sans conteneur" click
+  - label="Toujours ouvrir d.example.org dans" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Aucun conteneur (retirer la règle)" click
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - label="Remplacer l’adresse épinglée par la page actuelle" icon=pin(template) click
+  - label="Séparer de l’onglet épinglé" icon=pin(template) click
+  - enabled=false label="Déplacer vers le haut" icon=up(template) click
+  - enabled=false label="Déplacer vers le bas" icon=down(template) click
+  - type="separator"
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 4`] = `
 "- label="Ouvrir" type="header"
-- enabled=true label="Ajouter une vue scindée" icon=split(template) click
 - label="Ajouter un onglet à la vue scindée" icon=split(template)
   - label="a.example.org" click
   - label="child.example.org" click
   - label="d.example.org" click
 - label="Retirer de la vue scindée" icon=split(template) click
-- label="Empiler les volets (vertical)" icon=stack(template) click
+- label="Disposition" icon=stack(template)
+  - checked=true enabled=true label="Côte à côte" type="radio" click
+  - checked=false enabled=true label="En colonne" type="radio" click
+  - checked=false enabled=false label="Grille" type="radio" click
 - enabled=true label="Enregistrer comme vue de travail…" icon=sparkle(template) click
-- label="Dupliquer" icon=dup(template) click
+- label="Copier et partager" type="header"
 - accelerator="CmdOrCtrl+Shift+C" label="Copier le lien" registerAccelerator=false icon=copy(template) click
 - label="Partager" role="shareMenu" sharingItem={"urls":["https://b.example.org/"]} icon=share(template)
-- enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
-- label="Personnaliser" type="header"
-- label="Changer l’icône…" icon=icon(template) click
-- label="Renommer…" icon=rename(template) click
-- enabled=false label="Couper le son" icon=mute(template) click
-- checked=false label="Couper le son de ce site" type="checkbox" click
-- enabled=true label="Recharger automatiquement" icon=reload(template)
-  - checked=true label="Désactivé" type="radio" click
-  - type="separator"
-  - checked=false label="5 s" type="radio" click
-  - checked=false label="10 s" type="radio" click
-  - checked=false label="30 s" type="radio" click
-  - checked=false label="1 min" type="radio" click
-  - checked=false label="2 min" type="radio" click
-  - checked=false label="5 min" type="radio" click
-  - checked=false label="10 min" type="radio" click
-  - type="separator"
-  - checked=false label="Personnalisé…" type="radio" click
-- checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
 - label="Organiser" type="header"
 - label="Épingler" icon=pin(template) click
 - label="Ajouter aux favoris" icon=star(template) click
-- enabled=true label="Déplacer vers le haut" icon=up(template) click
-- enabled=true label="Déplacer vers le bas" icon=down(template) click
 - label="Déplacer vers l’espace" icon=move(template)
   - label="🎨 Autre" click
-- label="Déplacer vers la fenêtre" icon=move(template)
-  - label="Fenêtre 2" sublabel="Une page" click
-  - type="separator"
-  - label="Nouvelle fenêtre" click
-- enabled=true label="Lire plus tard" icon=clock(template) click
-- enabled=true label="Me le rappeler" icon=clock(template)
-  - label="Ce soir" click
-  - label="Demain matin" click
-  - label="Dans une semaine" click
-- enabled=true label="Ajouter aux signets" icon=bookmark(template) click
-- enabled=true label="Ouvrir comme application" icon=app(template) click
-- label="Ouvrir dans un conteneur" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Sans conteneur" click
-- label="Toujours ouvrir b.example.org dans" icon=container(template)
-  - checked=false label="Banque" type="checkbox" click
-  - type="separator"
-  - enabled=false label="Aucun conteneur (retirer la règle)" click
-- label="Veille" type="header"
-- enabled=true label="Mettre en veille" icon=sleep(template) click
-- label="Dégeler l’onglet" icon=freeze(template) click
-- checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
-- checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+- label="Personnaliser" type="header"
+- label="Renommer…" icon=rename(template) click
 - label="Archiver et fermer" type="header"
 - label="Archiver l’onglet" icon=archive(template) click
-- label="Archiver les autres onglets" icon=archive(template) click
-- enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
-- label="Archiver les onglets au-dessus" icon=archive(template) click
-- checked=false label="Effacer les données du site à la fermeture" type="checkbox" click
-- label="Fermer l’onglet" icon=red:close click
-- label="Fermer les autres onglets du jour" icon=red:close click"
+- label="Fermer l’onglet" icon=close(template) click
+- label="Plus" icon=grid(template)
+  - enabled=true label="Ajouter une vue scindée" icon=split(template) click
+  - label="Dupliquer" icon=dup(template) click
+  - label="Fermer les autres onglets du jour" icon=red:close click
+  - type="separator"
+  - label="Mettre en veille" icon=sleep(template)
+    - enabled=true label="Mettre en veille" icon=sleep(template) click
+    - label="Dégeler l’onglet" icon=freeze(template) click
+    - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
+    - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
+  - enabled=true label="Actualiser automatiquement" icon=reload(template)
+    - checked=true label="Désactivé" type="radio" click
+    - type="separator"
+    - checked=false label="5 s" type="radio" click
+    - checked=false label="10 s" type="radio" click
+    - checked=false label="30 s" type="radio" click
+    - checked=false label="1 min" type="radio" click
+    - checked=false label="2 min" type="radio" click
+    - checked=false label="5 min" type="radio" click
+    - checked=false label="10 min" type="radio" click
+    - type="separator"
+    - checked=false label="Personnalisé…" type="radio" click
+  - enabled=true label="Me le rappeler" icon=clock(template)
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - enabled=true label="Lire plus tard" icon=clock(template) click
+  - enabled=true label="Ajouter aux signets" icon=bookmark(template) click
+  - type="separator"
+  - label="Changer l’icône…" icon=icon(template) click
+  - checked=false label="Couper le son de ce site" type="checkbox" click
+  - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
+  - type="separator"
+  - label="Ouvrir dans un conteneur" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Sans conteneur" click
+  - label="Toujours ouvrir b.example.org dans" icon=container(template)
+    - checked=false label="Banque" type="checkbox" click
+    - type="separator"
+    - enabled=false label="Aucun conteneur (retirer la règle)" click
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
+  - type="separator"
+  - enabled=true label="Déplacer vers le haut" icon=up(template) click
+  - enabled=true label="Déplacer vers le bas" icon=down(template) click
+  - type="separator"
+  - label="Archiver les autres onglets" icon=archive(template) click
+  - enabled=true label="Archiver les onglets en dessous" icon=archive(template) click
+  - label="Archiver les onglets au-dessus" icon=archive(template) click
+  - checked=false label="Effacer les données du site à la fermeture" type="checkbox" click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 5`] = `
@@ -662,7 +682,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="🎨 Autre" click
 - label="Archiver et fermer" type="header"
 - enabled=true label="Archiver 2 onglets" icon=archive(template) click
-- label="Fermer 2 onglets" icon=red:close click"
+- label="Fermer 2 onglets" icon=close(template) click"
 `;
 
 exports[`the context menus of the sidebar, as built > of a tab: on screen with a child, its child, a pinned one, one of a split view, a selection 6`] = `""`;
@@ -741,7 +761,6 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=true label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click
@@ -749,65 +768,35 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
-  - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
   - accelerator="CmdOrCtrl+Shift+N" label="Nouvelle fenêtre privée" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
-  - accelerator=undefined label="Nouvelle fenêtre invité" visible=false click
   - accelerator=undefined label="Nouvel onglet privé" visible=true click
   - label="Nouvel onglet dans un conteneur" visible=false
   - accelerator="CmdOrCtrl+Alt+N" enabled=true label="Nouvelle mini-fenêtre" click
-  - accelerator="CmdOrCtrl+Shift+T" enabled=false label="Rouvrir le dernier onglet fermé" click
+  - label="Plus de fenêtres"
+    - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
+    - accelerator=undefined label="Nouvelle fenêtre invité" visible=false click
   - type="separator"
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
-  - accelerator=undefined enabled=true label="Nouveau profil…" click
-  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+T" enabled=false label="Rouvrir le dernier onglet fermé" click
+  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
   - accelerator=undefined enabled=true label="Sessions…" click
   - accelerator=undefined enabled=true label="Enregistrer la session…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
-  - accelerator=undefined enabled=false label="Nommer la fenêtre…" visible=false click
+  - accelerator=undefined enabled=true label="Nouveau profil…" click
+  - type="separator"
   - accelerator="CmdOrCtrl+W" enabled=false label="Archiver l’onglet" click
-  - type="separator"
-  - accelerator=undefined enabled=false label="Partager…" click
-  - enabled=false label="Ouvrir dans un autre navigateur…" click
-  - accelerator=undefined enabled=false label="Traduire cette page…" click
-  - enabled=false label="Image dans l’image" click
-  - accelerator="CmdOrCtrl+Shift+2" enabled=false label="Capturer…" click
-  - enabled=false label="Résumer la page" visible=false click
-  - enabled=false label="Résumé court de la page" visible=false click
-  - enabled=false label="Résumé détaillé de la page" visible=false click
-  - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=false label="Capturer la page entière" click
-  - accelerator="CmdOrCtrl+Alt+S" enabled=false label="Capturer la partie visible" click
-  - accelerator=undefined enabled=false label="Capturer en mode portrait" click
-  - accelerator="CmdOrCtrl+Shift+S" enabled=false label="Enregistrer la page sous…" click
-  - accelerator=undefined enabled=false label="Enregistrer la page en Markdown…" click
-  - accelerator=undefined enabled=false label="Exporter la page en Markdown…" click
-  - accelerator="CmdOrCtrl+P" enabled=false label="Imprimer…" click
-  - enabled=true label="Exporter l’historique…" click
-  - type="separator"
-  - accelerator=undefined enabled=false label="Lire plus tard" click
-  - accelerator=undefined enabled=true label="Liste de lecture…" click
-  - enabled=false label="Me le rappeler" visible=true
-  - enabled=true label="Rappels d’onglets" visible=true
-    - enabled=false label="Aucun rappel en attente"
-  - accelerator=undefined enabled=false label="Mots de passe…" visible=false click
-  - accelerator=undefined enabled=false label="Remplir l’identifiant et le mot de passe" visible=false click
-  - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
-  - accelerator=undefined enabled=false label="Signets…" visible=false click
-  - accelerator=undefined enabled=false label="Ouvrir comme application" visible=false click
-  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click
-  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click
+  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
   - accelerator="CmdOrCtrl+Z" label="Annuler" click
   - label="Rétablir" role="redo"
@@ -877,24 +866,21 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
       - checked=false label="Clair" type="radio" click
   - type="separator"
   - accelerator="CmdOrCtrl+S" label="Masquer la barre latérale" click
-  - accelerator="Ctrl+CmdOrCtrl+S" checked=false label="Replier la barre dans cette fenêtre" type="checkbox" click
-  - checked=false label="Barre à droite dans cette fenêtre" type="checkbox" click
-  - label="Pour les nouvelles fenêtres"
-    - checked=true label="Barre à gauche" type="radio" click
-    - checked=false label="Barre à droite" type="radio" click
+  - label="Barre latérale"
+    - accelerator="Ctrl+CmdOrCtrl+S" checked=false label="Replier la barre dans cette fenêtre" type="checkbox" click
+    - checked=false label="Barre à droite dans cette fenêtre" type="checkbox" click
+    - label="Pour les nouvelles fenêtres"
+      - checked=true label="Barre à gauche" type="radio" click
+      - checked=false label="Barre à droite" type="radio" click
   - accelerator="CmdOrCtrl+Shift+D" label="Masquer la barre d’outils" click
   - accelerator=undefined enabled=false label="Passer en mode compact" visible=false click
   - accelerator=undefined enabled=true label="Replier les dossiers épinglés" click
   - label="Notifications récentes" click
   - type="separator"
-  - accelerator="CmdOrCtrl+;" enabled=false label="Arrêter le chargement" click
   - accelerator="CmdOrCtrl+R" enabled=false label="Actualiser la page" click
   - accelerator=undefined label="Actualiser tous les onglets" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=false label="Actualisation forcée" click
-  - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click
-  - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click
-  - accelerator=undefined label="Cookies par site…" visible=true click
-  - enabled=false label="Recharger automatiquement"
+  - enabled=false label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -906,11 +892,16 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+  - label="Plus d’actualisation"
+    - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click
+    - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click
+    - accelerator="CmdOrCtrl+;" enabled=false label="Arrêter le chargement" click
   - type="separator"
-  - accelerator="Ctrl+Shift+=" enabled=false label="Ajouter une vue scindée" click
-  - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
-  - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
-  - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
+  - label="Vue scindée"
+    - accelerator="Ctrl+Shift+=" enabled=false label="Ajouter une vue scindée" click
+    - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
+    - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
+    - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
   - type="separator"
   - accelerator="CmdOrCtrl+0" enabled=false label="Taille réelle" click
   - accelerator="CmdOrCtrl+Plus" enabled=false label="Zoom avant" click
@@ -929,15 +920,12 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - accelerator="Ctrl+D" enabled=false label="Activer le mode développeur pour ce site" click
     - label="Outils d’extension…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+I" enabled=false label="Infos et réglages du site" click
-  - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click
-  - type="separator"
   - accelerator="Ctrl+CmdOrCtrl+F" label="Activer le mode plein écran" role="togglefullscreen"
   - checked=false label="Toujours au premier plan" type="checkbox" click
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click
   - accelerator=undefined enabled=true label="Modifier le thème…" click
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
   - type="separator"
@@ -969,25 +957,54 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator=undefined enabled=false label="Couper le son de l’onglet" click
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=false label="Replier les onglets enfants" visible=false click
-  - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=false click
-  - accelerator=undefined enabled=false label="Déplacer l’onglet vers l’espace suivant" click
-  - accelerator=undefined enabled=false label="Déplacer l’onglet vers l’espace précédent" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer l’onglet vers le haut" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=false label="Déplacer l’onglet vers le bas" click
+  - label="Déplacer l’onglet"
+    - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=false click
+    - accelerator=undefined enabled=false label="Déplacer l’onglet vers l’espace suivant" click
+    - accelerator=undefined enabled=false label="Déplacer l’onglet vers l’espace précédent" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer l’onglet vers le haut" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=false label="Déplacer l’onglet vers le bas" click
   - type="separator"
-  - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
-  - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
-  - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
-  - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
-  - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
-  - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
-  - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
-  - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
-  - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
+  - label="Aller à un élément"
+    - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
+    - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
+    - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
+    - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
+    - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
+    - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
+    - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
+    - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
+    - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
-- label="Archive"
+- label="Page"
+  - accelerator=undefined enabled=false label="Partager…" click
+  - enabled=false label="Ouvrir dans un autre navigateur…" click
+  - type="separator"
+  - label="Capturer"
+    - accelerator="CmdOrCtrl+Shift+2" enabled=false label="Capturer…" click
+    - accelerator="CmdOrCtrl+Alt+S" enabled=false label="Capturer la partie visible" click
+    - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=false label="Capturer la page entière" click
+    - accelerator=undefined enabled=false label="Capturer en mode portrait" click
+  - type="separator"
+  - label="Enregistrer sous"
+    - accelerator="CmdOrCtrl+Shift+S" enabled=false label="Enregistrer la page sous…" click
+    - accelerator=undefined enabled=false label="Enregistrer la page en Markdown…" click
+  - accelerator=undefined enabled=false label="Exporter la page en Markdown…" click
+  - accelerator="CmdOrCtrl+P" enabled=false label="Imprimer…" click
+  - type="separator"
+  - accelerator=undefined enabled=false label="Traduire cette page…" click
+  - enabled=false label="Image dans l’image" click
+  - label="Résumer" visible=false
+    - enabled=false label="Résumé court de la page" click
+    - enabled=false label="Résumer la page" click
+    - enabled=false label="Résumé détaillé de la page" click
+  - type="separator"
+  - accelerator=undefined enabled=false label="Lire plus tard" click
+  - enabled=false label="Me le rappeler" visible=true
+  - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
+  - accelerator=undefined enabled=false label="Ouvrir comme application" visible=false click
+- label="Historique"
   - accelerator="CmdOrCtrl+[" enabled=false label="Page précédente" click
   - accelerator="Ctrl+CmdOrCtrl+Left" enabled=false label="Page précédente" visible=false click
   - accelerator="CmdOrCtrl+]" enabled=false label="Page suivante" click
@@ -997,14 +1014,31 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=true label="Bibliothèque de fichiers" click
+  - accelerator=undefined enabled=true label="Liste de lecture…" click
+  - enabled=true label="Rappels d’onglets" visible=true
+    - enabled=false label="Aucun rappel en attente"
   - type="separator"
   - accelerator=undefined enabled=false label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
-  - accelerator=undefined enabled=true label="Tout effacer…" click
-  - accelerator=undefined enabled=true label="Nouvelle identité…" click
+  - enabled=true label="Exporter l’historique…" click
+- label="Outils"
+  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click
+  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click
+  - accelerator=undefined enabled=false label="Signets…" visible=false click
+  - accelerator=undefined enabled=false label="Mots de passe…" visible=false click
+  - accelerator=undefined enabled=false label="Remplir l’identifiant et le mot de passe" visible=false click
+  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+I" enabled=false label="Infos et réglages du site" click
+  - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click
+  - accelerator=undefined label="Cookies par site…" visible=true click
+  - type="separator"
   - accelerator="CmdOrCtrl+Shift+X" enabled=false label="Effacer les données du site…" click
   - accelerator="Ctrl+CmdOrCtrl+X" enabled=false label="Effacer les données du site…" visible=false click
   - accelerator="CmdOrCtrl+Alt+Shift+X" enabled=false label="Effacer les données du site maintenant" click
+  - accelerator=undefined enabled=true label="Tout effacer…" click
+  - accelerator=undefined enabled=true label="Nouvelle identité…" click
+  - type="separator"
+  - accelerator=undefined label="Gestionnaire de tâches" registerAccelerator=false click
 - label="Extensions"
   - enabled=false label="Aucune extension chargée"
   - type="separator"
@@ -1024,6 +1058,8 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=true label="Restaurer les données…" click
+  - enabled=true label="Exporter pour un autre Mac…" click
+  - enabled=true label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click
@@ -1033,7 +1069,10 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;
 
 exports[`the menu bar, as built > for a main window put away, with the space on screen locked 1`] = `
@@ -1041,7 +1080,6 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click(brings back)
   - enabled=false label="Définir comme navigateur par défaut" click(brings back)
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click(brings back)
@@ -1049,72 +1087,36 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="Rechercher les mises à jour…" click(brings back)
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click(brings back)
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click(brings back)
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click(brings back)
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
-  - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
   - accelerator="CmdOrCtrl+Shift+N" label="Nouvelle fenêtre privée" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
-  - label="Partager une fenêtre annotée…" click
-  - accelerator="Alt+CmdOrCtrl+M" checked=true label="Annoter cette page" registerAccelerator=true type="checkbox" click(brings back)
-  - accelerator=undefined label="Nouvelle fenêtre invité" visible=true click
   - accelerator=undefined label="Nouvel onglet privé" visible=true click(brings back)
   - label="Nouvel onglet dans un conteneur" visible=true
     - label="Banque" click(brings back)
   - accelerator="CmdOrCtrl+Alt+N" enabled=true label="Nouvelle mini-fenêtre" click
-  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click(brings back)
+  - label="Plus de fenêtres"
+    - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
+    - accelerator=undefined label="Nouvelle fenêtre invité" visible=true click
   - type="separator"
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click(brings back)
   - type="separator"
-  - accelerator=undefined enabled=true label="Nouveau profil…" click(brings back)
-  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click(brings back)
+  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
   - accelerator=undefined enabled=true label="Sessions…" click(brings back)
   - accelerator=undefined enabled=true label="Enregistrer la session…" click(brings back)
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
-  - accelerator=undefined enabled=true label="Nommer la fenêtre…" visible=true click(brings back)
+  - accelerator=undefined enabled=true label="Nouveau profil…" click(brings back)
+  - type="separator"
   - accelerator="CmdOrCtrl+W" enabled=false label="Archiver l’onglet" click(brings back)
-  - type="separator"
-  - accelerator=undefined enabled=true label="Partager…" click(brings back)
-  - enabled=false label="Ouvrir dans un autre navigateur…" click(brings back)
-  - accelerator=undefined enabled=true label="Code QR de cette page" click(brings back)
-  - accelerator=undefined label="Traduire en anglais" click(brings back)
-  - enabled=true label="Image dans l’image" click(brings back)
-  - accelerator=undefined enabled=true label="Surveiller cette page" click(brings back)
-  - enabled=true label="Surveiller une zone de la page…" click(brings back)
-  - accelerator="CmdOrCtrl+Shift+2" enabled=false label="Capturer…" click(brings back)
-  - enabled=false label="Résumer la page" visible=true click(brings back)
-  - enabled=false label="Résumé court de la page" visible=true click(brings back)
-  - enabled=false label="Résumé détaillé de la page" visible=true click(brings back)
-  - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=false label="Capturer la page entière" click(brings back)
-  - accelerator="CmdOrCtrl+Alt+S" enabled=false label="Capturer la partie visible" click(brings back)
-  - accelerator=undefined enabled=false label="Capturer en mode portrait" click(brings back)
-  - accelerator="CmdOrCtrl+Shift+S" enabled=false label="Enregistrer la page sous…" click(brings back)
-  - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click(brings back)
-  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click(brings back)
-  - accelerator="CmdOrCtrl+P" enabled=false label="Imprimer…" click(brings back)
-  - accelerator=undefined enabled=false label="Enregistrer en PDF avec l’adresse…" click(brings back)
-  - enabled=true label="Exporter l’historique…" click(brings back)
-  - type="separator"
-  - accelerator=undefined enabled=false label="Lire plus tard" click(brings back)
-  - accelerator=undefined enabled=true label="Liste de lecture…" click(brings back)
-  - enabled=false label="Me le rappeler" visible=true
-  - enabled=true label="Rappels d’onglets" visible=true
-    - enabled=false label="Aucun rappel en attente"
-  - accelerator=undefined enabled=true label="Mots de passe…" visible=true click(brings back)
-  - accelerator=undefined enabled=false label="Remplir l’identifiant et le mot de passe" visible=true click(brings back)
-  - accelerator=undefined enabled=false label="Ajouter aux signets" visible=true click(brings back)
-  - accelerator=undefined enabled=true label="Signets…" visible=true click(brings back)
-  - accelerator=undefined enabled=false label="Ouvrir comme application" visible=true click(brings back)
-  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click(brings back)
-  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click(brings back)
+  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
   - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click(brings back)
   - label="Rétablir" role="redo"
@@ -1184,24 +1186,21 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
       - checked=false label="Clair" type="radio" click(brings back)
   - type="separator"
   - accelerator="CmdOrCtrl+S" label="Masquer la barre latérale" click(brings back)
-  - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click(brings back)
-  - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click(brings back)
-  - label="Pour les nouvelles fenêtres"
-    - checked=true label="Barre à gauche" type="radio" click(brings back)
-    - checked=false label="Barre à droite" type="radio" click(brings back)
+  - label="Barre latérale"
+    - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click(brings back)
+    - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click(brings back)
+    - label="Pour les nouvelles fenêtres"
+      - checked=true label="Barre à gauche" type="radio" click(brings back)
+      - checked=false label="Barre à droite" type="radio" click(brings back)
   - accelerator="CmdOrCtrl+Shift+D" label="Masquer la barre d’outils" click(brings back)
   - accelerator=undefined enabled=true label="Passer en mode compact" visible=true click(brings back)
   - accelerator=undefined enabled=true label="Replier les dossiers épinglés" click(brings back)
   - label="Notifications récentes" click(brings back)
   - type="separator"
-  - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click(brings back)
   - accelerator="CmdOrCtrl+R" enabled=false label="Actualiser la page" click(brings back)
   - accelerator=undefined label="Actualiser tous les onglets" click(brings back)
   - accelerator="CmdOrCtrl+Shift+R" enabled=false label="Actualisation forcée" click(brings back)
-  - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click(brings back)
-  - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click(brings back)
-  - accelerator=undefined label="Cookies par site…" visible=true click(brings back)
-  - enabled=false label="Recharger automatiquement"
+  - enabled=false label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click(brings back)
     - type="separator"
     - checked=false label="5 s" type="radio" click(brings back)
@@ -1213,12 +1212,17 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - checked=false label="10 min" type="radio" click(brings back)
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click(brings back)
+  - label="Plus d’actualisation"
+    - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click(brings back)
+    - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click(brings back)
+    - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click(brings back)
   - type="separator"
-  - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click(brings back)
-  - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click(brings back)
-  - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click(brings back)
-  - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click(brings back)
-  - accelerator=undefined checked=true enabled=false label="Défilement synchronisé des volets" type="checkbox" click(brings back)
+  - label="Vue scindée"
+    - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click(brings back)
+    - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click(brings back)
+    - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click(brings back)
+    - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click(brings back)
+    - accelerator=undefined checked=true enabled=false label="Défilement synchronisé des volets" type="checkbox" click(brings back)
   - accelerator=undefined checked=true label="Mode économie de batterie" type="checkbox" click(brings back)
   - type="separator"
   - accelerator="CmdOrCtrl+0" enabled=false label="Taille réelle" click(brings back)
@@ -1238,15 +1242,12 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - accelerator="Ctrl+D" enabled=true label="Désactiver le mode développeur pour ce site" click(brings back)
     - label="Outils d’extension…" click(brings back)
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+I" enabled=false label="Infos et réglages du site" click(brings back)
-  - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click(brings back)
-  - type="separator"
   - accelerator="Ctrl+CmdOrCtrl+F" label="Activer le mode plein écran" role="togglefullscreen"
   - checked=false label="Toujours au premier plan" type="checkbox" click(brings back)
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click(brings back)
   - accelerator=undefined enabled=true label="Modifier le thème…" click(brings back)
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click(brings back)
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click(brings back)
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click(brings back)
     - checked=false label="Travail" type="radio" click(brings back)
@@ -1288,28 +1289,64 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click(brings back)
   - accelerator=undefined enabled=false label="Révéler l’onglet dans la barre latérale" click(brings back)
   - accelerator=undefined enabled=false label="Dupliquer l’onglet" click(brings back)
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click(brings back)
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click(brings back)
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click(brings back)
   - accelerator=undefined enabled=false label="Replier les onglets enfants" visible=true click(brings back)
-  - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click(brings back)
-  - accelerator=undefined enabled=false label="Déplacer l’onglet vers l’espace suivant" click(brings back)
-  - accelerator=undefined enabled=false label="Déplacer l’onglet vers l’espace précédent" click(brings back)
-  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer l’onglet vers le haut" click(brings back)
-  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=false label="Déplacer l’onglet vers le bas" click(brings back)
+  - label="Déplacer l’onglet"
+    - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click(brings back)
+    - accelerator=undefined enabled=false label="Déplacer l’onglet vers l’espace suivant" click(brings back)
+    - accelerator=undefined enabled=false label="Déplacer l’onglet vers l’espace précédent" click(brings back)
+    - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer l’onglet vers le haut" click(brings back)
+    - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=false label="Déplacer l’onglet vers le bas" click(brings back)
   - type="separator"
-  - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click(brings back)
-  - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click(brings back)
-  - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click(brings back)
-  - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click(brings back)
-  - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click(brings back)
-  - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click(brings back)
-  - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click(brings back)
-  - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click(brings back)
-  - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click(brings back)
+  - label="Aller à un élément"
+    - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click(brings back)
+    - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click(brings back)
+    - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click(brings back)
+    - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click(brings back)
+    - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click(brings back)
+    - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click(brings back)
+    - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click(brings back)
+    - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click(brings back)
+    - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click(brings back)
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click(brings back)
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click(brings back)
-- label="Archive"
+- label="Page"
+  - accelerator=undefined enabled=true label="Partager…" click(brings back)
+  - enabled=false label="Ouvrir dans un autre navigateur…" click(brings back)
+  - type="separator"
+  - label="Capturer"
+    - accelerator="CmdOrCtrl+Shift+2" enabled=false label="Capturer…" click(brings back)
+    - accelerator="CmdOrCtrl+Alt+S" enabled=false label="Capturer la partie visible" click(brings back)
+    - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=false label="Capturer la page entière" click(brings back)
+    - accelerator=undefined enabled=false label="Capturer en mode portrait" click(brings back)
+  - accelerator="Alt+CmdOrCtrl+M" checked=true label="Annoter cette page" registerAccelerator=true type="checkbox" click(brings back)
+  - label="Partager une fenêtre annotée…" click
+  - type="separator"
+  - label="Enregistrer sous"
+    - accelerator="CmdOrCtrl+Shift+S" enabled=false label="Enregistrer la page sous…" click(brings back)
+    - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click(brings back)
+    - accelerator=undefined enabled=false label="Enregistrer en PDF avec l’adresse…" click(brings back)
+  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click(brings back)
+  - accelerator="CmdOrCtrl+P" enabled=false label="Imprimer…" click(brings back)
+  - type="separator"
+  - accelerator=undefined enabled=true label="Code QR de cette page" click(brings back)
+  - accelerator=undefined label="Traduire en anglais" click(brings back)
+  - enabled=true label="Image dans l’image" click(brings back)
+  - label="Surveiller"
+    - accelerator=undefined enabled=true label="Surveiller cette page" click(brings back)
+    - enabled=true label="Surveiller une zone de la page…" click(brings back)
+  - label="Résumer" visible=true
+    - enabled=false label="Résumé court de la page" click(brings back)
+    - enabled=false label="Résumer la page" click(brings back)
+    - enabled=false label="Résumé détaillé de la page" click(brings back)
+  - type="separator"
+  - accelerator=undefined enabled=false label="Lire plus tard" click(brings back)
+  - enabled=false label="Me le rappeler" visible=true
+  - accelerator=undefined enabled=false label="Ajouter aux signets" visible=true click(brings back)
+  - accelerator=undefined enabled=false label="Ouvrir comme application" visible=true click(brings back)
+- label="Historique"
   - accelerator="CmdOrCtrl+[" enabled=true label="Page précédente" click(brings back)
   - accelerator="Ctrl+CmdOrCtrl+Left" enabled=true label="Page précédente" visible=false click(brings back)
   - accelerator="CmdOrCtrl+]" enabled=false label="Page suivante" click(brings back)
@@ -1319,14 +1356,31 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click(brings back)
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click(brings back)
   - enabled=true label="Bibliothèque de fichiers" click(brings back)
+  - accelerator=undefined enabled=true label="Liste de lecture…" click(brings back)
+  - enabled=true label="Rappels d’onglets" visible=true
+    - enabled=false label="Aucun rappel en attente"
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click(brings back)
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click(brings back)
-  - accelerator=undefined enabled=true label="Tout effacer…" click(brings back)
-  - accelerator=undefined enabled=true label="Nouvelle identité…" click(brings back)
+  - enabled=true label="Exporter l’historique…" click(brings back)
+- label="Outils"
+  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click(brings back)
+  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click(brings back)
+  - accelerator=undefined enabled=true label="Signets…" visible=true click(brings back)
+  - accelerator=undefined enabled=true label="Mots de passe…" visible=true click(brings back)
+  - accelerator=undefined enabled=false label="Remplir l’identifiant et le mot de passe" visible=true click(brings back)
+  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+I" enabled=false label="Infos et réglages du site" click(brings back)
+  - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click(brings back)
+  - accelerator=undefined label="Cookies par site…" visible=true click(brings back)
+  - type="separator"
   - accelerator="CmdOrCtrl+Shift+X" enabled=false label="Effacer les données du site…" click(brings back)
   - accelerator="Ctrl+CmdOrCtrl+X" enabled=false label="Effacer les données du site…" visible=false click(brings back)
   - accelerator="CmdOrCtrl+Alt+Shift+X" enabled=false label="Effacer les données du site maintenant" click(brings back)
+  - accelerator=undefined enabled=true label="Tout effacer…" click(brings back)
+  - accelerator=undefined enabled=true label="Nouvelle identité…" click(brings back)
+  - type="separator"
+  - accelerator=undefined label="Gestionnaire de tâches" registerAccelerator=false click
 - label="Extensions"
   - label="Alpha" click(brings back)
   - accelerator="Alt+Shift+K" label="Lancer Alpha (Alpha)" click(brings back)
@@ -1339,7 +1393,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="Réduire" role="minimize"
   - label="Zoom" role="zoom"
   - type="separator"
-  - accelerator=undefined label="Nommer la fenêtre…" registerAccelerator=false click(brings back)
+  - accelerator=undefined label="Nommer la fenêtre…" click(brings back)
   - label="Retirer le nom de la fenêtre" visible=true click(brings back)
   - type="separator"
   - label="Tout ramener au premier plan" role="front"
@@ -1359,6 +1413,8 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="Régler en quelques questions…" click(brings back)
   - label="Vous venez d’Arc ?" click(brings back)
   - enabled=true label="Restaurer les données…" click(brings back)
+  - enabled=true label="Exporter pour un autre Mac…" click(brings back)
+  - enabled=true label="Fusionner depuis un fichier…" click(brings back)
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click(brings back)
@@ -1368,7 +1424,10 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click(brings back)
+  - label="Politique de confidentialité" click(brings back)"
 `;
 
 exports[`the menu bar, as built > in a private window 1`] = `
@@ -1376,7 +1435,6 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=false label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=false label="Importer depuis un autre navigateur…" click
@@ -1384,72 +1442,36 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
-  - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
   - accelerator="CmdOrCtrl+Shift+N" label="Nouvelle fenêtre privée" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
-  - label="Partager une fenêtre annotée…" click
-  - accelerator="Alt+CmdOrCtrl+M" checked=true label="Annoter cette page" registerAccelerator=true type="checkbox" click
-  - accelerator=undefined label="Nouvelle fenêtre invité" visible=false click
   - accelerator=undefined label="Nouvel onglet privé" visible=false click
   - label="Nouvel onglet dans un conteneur" visible=false
     - label="Banque" click
   - accelerator="CmdOrCtrl+Alt+N" enabled=false label="Nouvelle mini-fenêtre" click
-  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
+  - label="Plus de fenêtres"
+    - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
+    - accelerator=undefined label="Nouvelle fenêtre invité" visible=false click
   - type="separator"
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
-  - accelerator=undefined enabled=false label="Nouveau profil…" click
-  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
+  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
   - accelerator=undefined enabled=false label="Sessions…" click
   - accelerator=undefined enabled=false label="Enregistrer la session…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
-  - accelerator=undefined enabled=true label="Nommer la fenêtre…" visible=true click
+  - accelerator=undefined enabled=false label="Nouveau profil…" click
+  - type="separator"
   - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
-  - type="separator"
-  - accelerator=undefined enabled=true label="Partager…" click
-  - enabled=true label="Ouvrir dans un autre navigateur…" click
-  - accelerator=undefined enabled=true label="Code QR de cette page" click
-  - accelerator=undefined label="Traduire en anglais" click
-  - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
-  - enabled=true label="Résumer la page" visible=true click
-  - enabled=true label="Résumé court de la page" visible=true click
-  - enabled=true label="Résumé détaillé de la page" visible=true click
-  - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=true label="Capturer la page entière" click
-  - accelerator="CmdOrCtrl+Alt+S" enabled=true label="Capturer la partie visible" click
-  - accelerator=undefined enabled=true label="Capturer en mode portrait" click
-  - accelerator="CmdOrCtrl+Shift+S" enabled=true label="Enregistrer la page sous…" click
-  - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
-  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
-  - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
-  - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
-  - enabled=false label="Exporter l’historique…" click
-  - type="separator"
-  - accelerator=undefined enabled=false label="Lire plus tard" click
-  - accelerator=undefined enabled=false label="Liste de lecture…" click
-  - enabled=false label="Me le rappeler" visible=false
-    - label="Ce soir" click
-    - label="Demain matin" click
-    - label="Dans une semaine" click
-  - enabled=false label="Rappels d’onglets" visible=false
-    - enabled=false label="Aucun rappel en attente"
-  - accelerator=undefined enabled=false label="Mots de passe…" visible=false click
-  - accelerator=undefined enabled=false label="Remplir l’identifiant et le mot de passe" visible=false click
-  - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
-  - accelerator=undefined enabled=false label="Signets…" visible=false click
-  - accelerator=undefined enabled=false label="Ouvrir comme application" visible=false click
-  - accelerator="CmdOrCtrl+Shift+E" enabled=false label="Notes…" visible=false click
-  - accelerator="CmdOrCtrl+Alt+E" enabled=false label="Nouvelle note" visible=false click
+  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
   - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click
   - label="Rétablir" role="redo"
@@ -1519,24 +1541,21 @@ exports[`the menu bar, as built > in a private window 1`] = `
       - checked=false label="Clair" type="radio" click
   - type="separator"
   - accelerator="CmdOrCtrl+S" label="Masquer la barre latérale" click
-  - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click
-  - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click
-  - label="Pour les nouvelles fenêtres"
-    - checked=true label="Barre à gauche" type="radio" click
-    - checked=false label="Barre à droite" type="radio" click
+  - label="Barre latérale"
+    - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click
+    - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click
+    - label="Pour les nouvelles fenêtres"
+      - checked=true label="Barre à gauche" type="radio" click
+      - checked=false label="Barre à droite" type="radio" click
   - accelerator="CmdOrCtrl+Shift+D" label="Masquer la barre d’outils" click
   - accelerator=undefined enabled=true label="Passer en mode compact" visible=true click
   - accelerator=undefined enabled=false label="Replier les dossiers épinglés" click
   - label="Notifications récentes" click
   - type="separator"
-  - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - accelerator="CmdOrCtrl+R" enabled=true label="Actualiser la page" click
   - accelerator=undefined label="Actualiser tous les onglets" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=true label="Actualisation forcée" click
-  - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
-  - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
-  - accelerator=undefined label="Cookies par site…" visible=false click
-  - enabled=true label="Recharger automatiquement"
+  - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -1548,12 +1567,17 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+  - label="Plus d’actualisation"
+    - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
+    - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
+    - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - type="separator"
-  - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click
-  - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
-  - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
-  - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
-  - accelerator=undefined checked=true enabled=false label="Défilement synchronisé des volets" type="checkbox" click
+  - label="Vue scindée"
+    - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click
+    - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
+    - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
+    - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
+    - accelerator=undefined checked=true enabled=false label="Défilement synchronisé des volets" type="checkbox" click
   - accelerator=undefined checked=true label="Mode économie de batterie" type="checkbox" click
   - type="separator"
   - accelerator="CmdOrCtrl+0" enabled=true label="Taille réelle" click
@@ -1573,15 +1597,12 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - accelerator="Ctrl+D" enabled=false label="Désactiver le mode développeur pour ce site" click
     - label="Outils d’extension…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
-  - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click
-  - type="separator"
   - accelerator="Ctrl+CmdOrCtrl+F" label="Activer le mode plein écran" role="togglefullscreen"
   - checked=false label="Toujours au premier plan" type="checkbox" click
 - label="Espaces"
   - accelerator=undefined enabled=false label="Nouvel espace…" click
   - accelerator=undefined enabled=false label="Modifier le thème…" click
-  - accelerator=undefined enabled=false label="Renommer l’espace…" click
+  - accelerator=undefined enabled=false label="Personnaliser l’espace…" click
   - enabled=false label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
     - checked=false label="Travail" type="radio" click
@@ -1613,28 +1634,63 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click
   - accelerator=undefined enabled=true label="Révéler l’onglet dans la barre latérale" click
   - accelerator=undefined enabled=true label="Dupliquer l’onglet" click
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=true label="Replier les onglets enfants" visible=true click
-  - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
-  - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace suivant" click
-  - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace précédent" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=true label="Déplacer l’onglet vers le haut" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer l’onglet vers le bas" click
+  - label="Déplacer l’onglet"
+    - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
+    - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace suivant" click
+    - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace précédent" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=true label="Déplacer l’onglet vers le haut" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer l’onglet vers le bas" click
   - type="separator"
-  - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
-  - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
-  - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
-  - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
-  - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
-  - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
-  - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
-  - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
-  - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
+  - label="Aller à un élément"
+    - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
+    - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
+    - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
+    - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
+    - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
+    - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
+    - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
+    - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
+    - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
   - accelerator=undefined enabled=false label="Réinitialiser tous les onglets épinglés de cet espace" click
-- label="Archive"
+- label="Page"
+  - accelerator=undefined enabled=true label="Partager…" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" click
+  - type="separator"
+  - label="Capturer"
+    - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
+    - accelerator="CmdOrCtrl+Alt+S" enabled=true label="Capturer la partie visible" click
+    - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=true label="Capturer la page entière" click
+    - accelerator=undefined enabled=true label="Capturer en mode portrait" click
+  - accelerator="Alt+CmdOrCtrl+M" checked=true label="Annoter cette page" registerAccelerator=true type="checkbox" click
+  - label="Partager une fenêtre annotée…" click
+  - type="separator"
+  - label="Enregistrer sous"
+    - accelerator="CmdOrCtrl+Shift+S" enabled=true label="Enregistrer la page sous…" click
+    - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
+    - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
+  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
+  - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
+  - type="separator"
+  - accelerator=undefined enabled=true label="Code QR de cette page" click
+  - accelerator=undefined label="Traduire en anglais" click
+  - label="Résumer" visible=true
+    - enabled=true label="Résumé court de la page" click
+    - enabled=true label="Résumer la page" click
+    - enabled=true label="Résumé détaillé de la page" click
+  - type="separator"
+  - accelerator=undefined enabled=false label="Lire plus tard" click
+  - enabled=false label="Me le rappeler" visible=false
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
+  - accelerator=undefined enabled=false label="Ouvrir comme application" visible=false click
+- label="Historique"
   - accelerator="CmdOrCtrl+[" enabled=true label="Page précédente" click
   - accelerator="Ctrl+CmdOrCtrl+Left" enabled=true label="Page précédente" visible=false click
   - accelerator="CmdOrCtrl+]" enabled=false label="Page suivante" click
@@ -1644,14 +1700,31 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - accelerator="CmdOrCtrl+Alt+A" enabled=false label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=false label="Bibliothèque de fichiers" click
+  - accelerator=undefined enabled=false label="Liste de lecture…" click
+  - enabled=false label="Rappels d’onglets" visible=false
+    - enabled=false label="Aucun rappel en attente"
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=false label="Effacer l’historique de navigation…" click
-  - accelerator=undefined enabled=false label="Tout effacer…" click
-  - accelerator=undefined enabled=false label="Nouvelle identité…" click
+  - enabled=false label="Exporter l’historique…" click
+- label="Outils"
+  - accelerator="CmdOrCtrl+Shift+E" enabled=false label="Notes…" visible=false click
+  - accelerator="CmdOrCtrl+Alt+E" enabled=false label="Nouvelle note" visible=false click
+  - accelerator=undefined enabled=false label="Signets…" visible=false click
+  - accelerator=undefined enabled=false label="Mots de passe…" visible=false click
+  - accelerator=undefined enabled=false label="Remplir l’identifiant et le mot de passe" visible=false click
+  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
+  - accelerator="CmdOrCtrl+Shift+B" enabled=false label="Retoucher ce site…" click
+  - accelerator=undefined label="Cookies par site…" visible=false click
+  - type="separator"
   - accelerator="CmdOrCtrl+Shift+X" enabled=true label="Effacer les données du site…" click
   - accelerator="Ctrl+CmdOrCtrl+X" enabled=true label="Effacer les données du site…" visible=false click
   - accelerator="CmdOrCtrl+Alt+Shift+X" enabled=true label="Effacer les données du site maintenant" click
+  - accelerator=undefined enabled=false label="Tout effacer…" click
+  - accelerator=undefined enabled=false label="Nouvelle identité…" click
+  - type="separator"
+  - accelerator=undefined label="Gestionnaire de tâches" registerAccelerator=false click
 - label="Extensions"
   - label="Alpha" click
   - accelerator="Alt+Shift+K" label="Lancer Alpha (Alpha)" click
@@ -1664,7 +1737,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="Réduire" role="minimize"
   - label="Zoom" role="zoom"
   - type="separator"
-  - accelerator=undefined label="Nommer la fenêtre…" registerAccelerator=false click
+  - accelerator=undefined label="Nommer la fenêtre…" click
   - label="Retirer le nom de la fenêtre" visible=true click
   - type="separator"
   - label="Tout ramener au premier plan" role="front"
@@ -1684,6 +1757,8 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=false label="Restaurer les données…" click
+  - enabled=false label="Exporter pour un autre Mac…" click
+  - enabled=false label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=false label="Signaler un problème…" click
@@ -1693,7 +1768,10 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;
 
 exports[`the menu bar, as built > with every optional entry, a Today tab on screen 1`] = `
@@ -1701,7 +1779,6 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=false label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click
@@ -1709,75 +1786,36 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
-  - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
   - accelerator="CmdOrCtrl+Shift+N" label="Nouvelle fenêtre privée" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
-  - label="Partager une fenêtre annotée…" click
-  - accelerator="Alt+CmdOrCtrl+M" checked=true label="Annoter cette page" registerAccelerator=true type="checkbox" click
-  - accelerator=undefined label="Nouvelle fenêtre invité" visible=true click
   - accelerator=undefined label="Nouvel onglet privé" visible=true click
   - label="Nouvel onglet dans un conteneur" visible=true
     - label="Banque" click
   - accelerator="CmdOrCtrl+Alt+N" enabled=true label="Nouvelle mini-fenêtre" click
-  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
+  - label="Plus de fenêtres"
+    - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
+    - accelerator=undefined label="Nouvelle fenêtre invité" visible=true click
   - type="separator"
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
-  - accelerator=undefined enabled=true label="Nouveau profil…" click
-  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
+  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
   - accelerator=undefined enabled=true label="Sessions…" click
   - accelerator=undefined enabled=true label="Enregistrer la session…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
-  - accelerator=undefined enabled=true label="Nommer la fenêtre…" visible=true click
+  - accelerator=undefined enabled=true label="Nouveau profil…" click
+  - type="separator"
   - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
-  - type="separator"
-  - accelerator=undefined enabled=true label="Partager…" click
-  - enabled=true label="Ouvrir dans un autre navigateur…" click
-  - accelerator=undefined enabled=true label="Code QR de cette page" click
-  - accelerator=undefined label="Traduire en anglais" click
-  - enabled=true label="Image dans l’image" click
-  - accelerator=undefined enabled=true label="Surveiller cette page" click
-  - enabled=true label="Surveiller une zone de la page…" click
-  - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
-  - enabled=true label="Résumer la page" visible=true click
-  - enabled=true label="Résumé court de la page" visible=true click
-  - enabled=true label="Résumé détaillé de la page" visible=true click
-  - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=true label="Capturer la page entière" click
-  - accelerator="CmdOrCtrl+Alt+S" enabled=true label="Capturer la partie visible" click
-  - accelerator=undefined enabled=true label="Capturer en mode portrait" click
-  - accelerator="CmdOrCtrl+Shift+S" enabled=true label="Enregistrer la page sous…" click
-  - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
-  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
-  - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
-  - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
-  - enabled=true label="Exporter l’historique…" click
-  - type="separator"
-  - accelerator=undefined enabled=true label="Lire plus tard" click
-  - accelerator=undefined enabled=true label="Liste de lecture…" click
-  - enabled=true label="Me le rappeler" visible=true
-    - label="Ce soir" click
-    - label="Demain matin" click
-    - label="Dans une semaine" click
-  - enabled=true label="Rappels d’onglets" visible=true
-    - enabled=false label="Aucun rappel en attente"
-  - accelerator=undefined enabled=true label="Mots de passe…" visible=true click
-  - accelerator=undefined enabled=true label="Remplir l’identifiant et le mot de passe" visible=true click
-  - accelerator=undefined enabled=true label="Ajouter aux signets" visible=true click
-  - accelerator=undefined enabled=true label="Signets…" visible=true click
-  - accelerator=undefined enabled=true label="Ouvrir comme application" visible=true click
-  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click
-  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click
+  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
   - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click
   - label="Rétablir" role="redo"
@@ -1847,24 +1885,21 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
       - checked=false label="Clair" type="radio" click
   - type="separator"
   - accelerator="CmdOrCtrl+S" label="Masquer la barre latérale" click
-  - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click
-  - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click
-  - label="Pour les nouvelles fenêtres"
-    - checked=true label="Barre à gauche" type="radio" click
-    - checked=false label="Barre à droite" type="radio" click
+  - label="Barre latérale"
+    - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click
+    - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click
+    - label="Pour les nouvelles fenêtres"
+      - checked=true label="Barre à gauche" type="radio" click
+      - checked=false label="Barre à droite" type="radio" click
   - accelerator="CmdOrCtrl+Shift+D" label="Masquer la barre d’outils" click
   - accelerator=undefined enabled=true label="Passer en mode compact" visible=true click
   - accelerator=undefined enabled=true label="Replier les dossiers épinglés" click
   - label="Notifications récentes" click
   - type="separator"
-  - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - accelerator="CmdOrCtrl+R" enabled=true label="Actualiser la page" click
   - accelerator=undefined label="Actualiser tous les onglets" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=true label="Actualisation forcée" click
-  - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
-  - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
-  - accelerator=undefined label="Cookies par site…" visible=true click
-  - enabled=true label="Recharger automatiquement"
+  - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -1876,12 +1911,17 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+  - label="Plus d’actualisation"
+    - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
+    - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
+    - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - type="separator"
-  - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click
-  - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
-  - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
-  - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
-  - accelerator=undefined checked=true enabled=false label="Défilement synchronisé des volets" type="checkbox" click
+  - label="Vue scindée"
+    - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click
+    - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
+    - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
+    - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
+    - accelerator=undefined checked=true enabled=false label="Défilement synchronisé des volets" type="checkbox" click
   - accelerator=undefined checked=true label="Mode économie de batterie" type="checkbox" click
   - type="separator"
   - accelerator="CmdOrCtrl+0" enabled=true label="Taille réelle" click
@@ -1901,15 +1941,12 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - accelerator="Ctrl+D" enabled=true label="Désactiver le mode développeur pour ce site" click
     - label="Outils d’extension…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
-  - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
-  - type="separator"
   - accelerator="Ctrl+CmdOrCtrl+F" label="Activer le mode plein écran" role="togglefullscreen"
   - checked=false label="Toujours au premier plan" type="checkbox" click
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click
   - accelerator=undefined enabled=true label="Modifier le thème…" click
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
     - checked=false label="Travail" type="radio" click
@@ -1951,28 +1988,67 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click
   - accelerator=undefined enabled=true label="Révéler l’onglet dans la barre latérale" click
   - accelerator=undefined enabled=true label="Dupliquer l’onglet" click
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=true label="Replier les onglets enfants" visible=true click
-  - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
-  - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace suivant" click
-  - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace précédent" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=true label="Déplacer l’onglet vers le haut" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer l’onglet vers le bas" click
+  - label="Déplacer l’onglet"
+    - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
+    - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace suivant" click
+    - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace précédent" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=true label="Déplacer l’onglet vers le haut" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer l’onglet vers le bas" click
   - type="separator"
-  - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
-  - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
-  - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
-  - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
-  - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
-  - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
-  - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
-  - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
-  - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
+  - label="Aller à un élément"
+    - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
+    - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
+    - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
+    - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
+    - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
+    - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
+    - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
+    - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
+    - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
-- label="Archive"
+- label="Page"
+  - accelerator=undefined enabled=true label="Partager…" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" click
+  - type="separator"
+  - label="Capturer"
+    - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
+    - accelerator="CmdOrCtrl+Alt+S" enabled=true label="Capturer la partie visible" click
+    - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=true label="Capturer la page entière" click
+    - accelerator=undefined enabled=true label="Capturer en mode portrait" click
+  - accelerator="Alt+CmdOrCtrl+M" checked=true label="Annoter cette page" registerAccelerator=true type="checkbox" click
+  - label="Partager une fenêtre annotée…" click
+  - type="separator"
+  - label="Enregistrer sous"
+    - accelerator="CmdOrCtrl+Shift+S" enabled=true label="Enregistrer la page sous…" click
+    - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
+    - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
+  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
+  - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
+  - type="separator"
+  - accelerator=undefined enabled=true label="Code QR de cette page" click
+  - accelerator=undefined label="Traduire en anglais" click
+  - enabled=true label="Image dans l’image" click
+  - label="Surveiller"
+    - accelerator=undefined enabled=true label="Surveiller cette page" click
+    - enabled=true label="Surveiller une zone de la page…" click
+  - label="Résumer" visible=true
+    - enabled=true label="Résumé court de la page" click
+    - enabled=true label="Résumer la page" click
+    - enabled=true label="Résumé détaillé de la page" click
+  - type="separator"
+  - accelerator=undefined enabled=true label="Lire plus tard" click
+  - enabled=true label="Me le rappeler" visible=true
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - accelerator=undefined enabled=true label="Ajouter aux signets" visible=true click
+  - accelerator=undefined enabled=true label="Ouvrir comme application" visible=true click
+- label="Historique"
   - accelerator="CmdOrCtrl+[" enabled=true label="Page précédente" click
   - accelerator="Ctrl+CmdOrCtrl+Left" enabled=true label="Page précédente" visible=false click
   - accelerator="CmdOrCtrl+]" enabled=false label="Page suivante" click
@@ -1982,14 +2058,31 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=true label="Bibliothèque de fichiers" click
+  - accelerator=undefined enabled=true label="Liste de lecture…" click
+  - enabled=true label="Rappels d’onglets" visible=true
+    - enabled=false label="Aucun rappel en attente"
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
-  - accelerator=undefined enabled=true label="Tout effacer…" click
-  - accelerator=undefined enabled=true label="Nouvelle identité…" click
+  - enabled=true label="Exporter l’historique…" click
+- label="Outils"
+  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click
+  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click
+  - accelerator=undefined enabled=true label="Signets…" visible=true click
+  - accelerator=undefined enabled=true label="Mots de passe…" visible=true click
+  - accelerator=undefined enabled=true label="Remplir l’identifiant et le mot de passe" visible=true click
+  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
+  - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
+  - accelerator=undefined label="Cookies par site…" visible=true click
+  - type="separator"
   - accelerator="CmdOrCtrl+Shift+X" enabled=true label="Effacer les données du site…" click
   - accelerator="Ctrl+CmdOrCtrl+X" enabled=true label="Effacer les données du site…" visible=false click
   - accelerator="CmdOrCtrl+Alt+Shift+X" enabled=true label="Effacer les données du site maintenant" click
+  - accelerator=undefined enabled=true label="Tout effacer…" click
+  - accelerator=undefined enabled=true label="Nouvelle identité…" click
+  - type="separator"
+  - accelerator=undefined label="Gestionnaire de tâches" registerAccelerator=false click
 - label="Extensions"
   - label="Alpha" click
   - accelerator="Alt+Shift+K" label="Lancer Alpha (Alpha)" click
@@ -2002,7 +2095,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="Réduire" role="minimize"
   - label="Zoom" role="zoom"
   - type="separator"
-  - accelerator=undefined label="Nommer la fenêtre…" registerAccelerator=false click
+  - accelerator=undefined label="Nommer la fenêtre…" click
   - label="Retirer le nom de la fenêtre" visible=true click
   - type="separator"
   - label="Tout ramener au premier plan" role="front"
@@ -2022,6 +2115,8 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=true label="Restaurer les données…" click
+  - enabled=true label="Exporter pour un autre Mac…" click
+  - enabled=true label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click
@@ -2031,7 +2126,10 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;
 
 exports[`the menu bar, as built > with every optional entry, a pinned tab of a folder on screen 1`] = `
@@ -2039,7 +2137,6 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=false label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click
@@ -2047,75 +2144,36 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
-  - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
   - accelerator="CmdOrCtrl+Shift+N" label="Nouvelle fenêtre privée" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
-  - label="Partager une fenêtre annotée…" click
-  - accelerator="Alt+CmdOrCtrl+M" checked=true label="Annoter cette page" registerAccelerator=true type="checkbox" click
-  - accelerator=undefined label="Nouvelle fenêtre invité" visible=true click
   - accelerator=undefined label="Nouvel onglet privé" visible=true click
   - label="Nouvel onglet dans un conteneur" visible=true
     - label="Banque" click
   - accelerator="CmdOrCtrl+Alt+N" enabled=true label="Nouvelle mini-fenêtre" click
-  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
+  - label="Plus de fenêtres"
+    - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
+    - accelerator=undefined label="Nouvelle fenêtre invité" visible=true click
   - type="separator"
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
-  - accelerator=undefined enabled=true label="Nouveau profil…" click
-  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
+  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
   - accelerator=undefined enabled=true label="Sessions…" click
   - accelerator=undefined enabled=true label="Enregistrer la session…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
-  - accelerator=undefined enabled=true label="Nommer la fenêtre…" visible=true click
+  - accelerator=undefined enabled=true label="Nouveau profil…" click
+  - type="separator"
   - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
-  - type="separator"
-  - accelerator=undefined enabled=true label="Partager…" click
-  - enabled=true label="Ouvrir dans un autre navigateur…" click
-  - accelerator=undefined enabled=true label="Code QR de cette page" click
-  - accelerator=undefined label="Traduire en anglais" click
-  - enabled=true label="Image dans l’image" click
-  - accelerator=undefined enabled=true label="Surveiller cette page" click
-  - enabled=true label="Surveiller une zone de la page…" click
-  - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
-  - enabled=true label="Résumer la page" visible=true click
-  - enabled=true label="Résumé court de la page" visible=true click
-  - enabled=true label="Résumé détaillé de la page" visible=true click
-  - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=true label="Capturer la page entière" click
-  - accelerator="CmdOrCtrl+Alt+S" enabled=true label="Capturer la partie visible" click
-  - accelerator=undefined enabled=true label="Capturer en mode portrait" click
-  - accelerator="CmdOrCtrl+Shift+S" enabled=true label="Enregistrer la page sous…" click
-  - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
-  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
-  - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
-  - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
-  - enabled=true label="Exporter l’historique…" click
-  - type="separator"
-  - accelerator=undefined enabled=true label="Lire plus tard" click
-  - accelerator=undefined enabled=true label="Liste de lecture…" click
-  - enabled=true label="Me le rappeler" visible=true
-    - label="Ce soir" click
-    - label="Demain matin" click
-    - label="Dans une semaine" click
-  - enabled=true label="Rappels d’onglets" visible=true
-    - enabled=false label="Aucun rappel en attente"
-  - accelerator=undefined enabled=true label="Mots de passe…" visible=true click
-  - accelerator=undefined enabled=true label="Remplir l’identifiant et le mot de passe" visible=true click
-  - accelerator=undefined enabled=true label="Ajouter aux signets" visible=true click
-  - accelerator=undefined enabled=true label="Signets…" visible=true click
-  - accelerator=undefined enabled=true label="Ouvrir comme application" visible=true click
-  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click
-  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click
+  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
   - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click
   - label="Rétablir" role="redo"
@@ -2185,24 +2243,21 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
       - checked=false label="Clair" type="radio" click
   - type="separator"
   - accelerator="CmdOrCtrl+S" label="Masquer la barre latérale" click
-  - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click
-  - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click
-  - label="Pour les nouvelles fenêtres"
-    - checked=true label="Barre à gauche" type="radio" click
-    - checked=false label="Barre à droite" type="radio" click
+  - label="Barre latérale"
+    - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click
+    - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click
+    - label="Pour les nouvelles fenêtres"
+      - checked=true label="Barre à gauche" type="radio" click
+      - checked=false label="Barre à droite" type="radio" click
   - accelerator="CmdOrCtrl+Shift+D" label="Masquer la barre d’outils" click
   - accelerator=undefined enabled=true label="Passer en mode compact" visible=true click
   - accelerator=undefined enabled=true label="Replier les dossiers épinglés" click
   - label="Notifications récentes" click
   - type="separator"
-  - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - accelerator="CmdOrCtrl+R" enabled=true label="Actualiser la page" click
   - accelerator=undefined label="Actualiser tous les onglets" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=true label="Actualisation forcée" click
-  - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
-  - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
-  - accelerator=undefined label="Cookies par site…" visible=true click
-  - enabled=true label="Recharger automatiquement"
+  - enabled=true label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -2214,12 +2269,17 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+  - label="Plus d’actualisation"
+    - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
+    - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
+    - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - type="separator"
-  - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click
-  - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
-  - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
-  - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
-  - accelerator=undefined checked=true enabled=false label="Défilement synchronisé des volets" type="checkbox" click
+  - label="Vue scindée"
+    - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click
+    - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
+    - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
+    - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
+    - accelerator=undefined checked=true enabled=false label="Défilement synchronisé des volets" type="checkbox" click
   - accelerator=undefined checked=true label="Mode économie de batterie" type="checkbox" click
   - type="separator"
   - accelerator="CmdOrCtrl+0" enabled=true label="Taille réelle" click
@@ -2239,15 +2299,12 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - accelerator="Ctrl+D" enabled=true label="Désactiver le mode développeur pour ce site" click
     - label="Outils d’extension…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
-  - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
-  - type="separator"
   - accelerator="Ctrl+CmdOrCtrl+F" label="Activer le mode plein écran" role="togglefullscreen"
   - checked=false label="Toujours au premier plan" type="checkbox" click
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click
   - accelerator=undefined enabled=true label="Modifier le thème…" click
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
     - checked=false label="Travail" type="radio" click
@@ -2289,28 +2346,67 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click
   - accelerator=undefined enabled=true label="Révéler l’onglet dans la barre latérale" click
   - accelerator=undefined enabled=true label="Dupliquer l’onglet" click
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click
   - accelerator=undefined enabled=true label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=false label="Replier les onglets enfants" visible=true click
-  - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
-  - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace suivant" click
-  - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace précédent" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=true label="Déplacer l’onglet vers le haut" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer l’onglet vers le bas" click
+  - label="Déplacer l’onglet"
+    - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=true click
+    - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace suivant" click
+    - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace précédent" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=true label="Déplacer l’onglet vers le haut" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer l’onglet vers le bas" click
   - type="separator"
-  - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
-  - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
-  - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
-  - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
-  - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
-  - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
-  - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
-  - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
-  - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
+  - label="Aller à un élément"
+    - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
+    - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
+    - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
+    - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
+    - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
+    - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
+    - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
+    - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
+    - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
-- label="Archive"
+- label="Page"
+  - accelerator=undefined enabled=true label="Partager…" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" click
+  - type="separator"
+  - label="Capturer"
+    - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
+    - accelerator="CmdOrCtrl+Alt+S" enabled=true label="Capturer la partie visible" click
+    - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=true label="Capturer la page entière" click
+    - accelerator=undefined enabled=true label="Capturer en mode portrait" click
+  - accelerator="Alt+CmdOrCtrl+M" checked=true label="Annoter cette page" registerAccelerator=true type="checkbox" click
+  - label="Partager une fenêtre annotée…" click
+  - type="separator"
+  - label="Enregistrer sous"
+    - accelerator="CmdOrCtrl+Shift+S" enabled=true label="Enregistrer la page sous…" click
+    - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
+    - accelerator=undefined enabled=true label="Enregistrer en PDF avec l’adresse…" click
+  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
+  - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
+  - type="separator"
+  - accelerator=undefined enabled=true label="Code QR de cette page" click
+  - accelerator=undefined label="Traduire en anglais" click
+  - enabled=true label="Image dans l’image" click
+  - label="Surveiller"
+    - accelerator=undefined enabled=true label="Surveiller cette page" click
+    - enabled=true label="Surveiller une zone de la page…" click
+  - label="Résumer" visible=true
+    - enabled=true label="Résumé court de la page" click
+    - enabled=true label="Résumer la page" click
+    - enabled=true label="Résumé détaillé de la page" click
+  - type="separator"
+  - accelerator=undefined enabled=true label="Lire plus tard" click
+  - enabled=true label="Me le rappeler" visible=true
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - accelerator=undefined enabled=true label="Ajouter aux signets" visible=true click
+  - accelerator=undefined enabled=true label="Ouvrir comme application" visible=true click
+- label="Historique"
   - accelerator="CmdOrCtrl+[" enabled=true label="Page précédente" click
   - accelerator="Ctrl+CmdOrCtrl+Left" enabled=true label="Page précédente" visible=false click
   - accelerator="CmdOrCtrl+]" enabled=false label="Page suivante" click
@@ -2320,14 +2416,31 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=true label="Bibliothèque de fichiers" click
+  - accelerator=undefined enabled=true label="Liste de lecture…" click
+  - enabled=true label="Rappels d’onglets" visible=true
+    - enabled=false label="Aucun rappel en attente"
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
-  - accelerator=undefined enabled=true label="Tout effacer…" click
-  - accelerator=undefined enabled=true label="Nouvelle identité…" click
+  - enabled=true label="Exporter l’historique…" click
+- label="Outils"
+  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click
+  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click
+  - accelerator=undefined enabled=true label="Signets…" visible=true click
+  - accelerator=undefined enabled=true label="Mots de passe…" visible=true click
+  - accelerator=undefined enabled=true label="Remplir l’identifiant et le mot de passe" visible=true click
+  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
+  - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
+  - accelerator=undefined label="Cookies par site…" visible=true click
+  - type="separator"
   - accelerator="CmdOrCtrl+Shift+X" enabled=true label="Effacer les données du site…" click
   - accelerator="Ctrl+CmdOrCtrl+X" enabled=true label="Effacer les données du site…" visible=false click
   - accelerator="CmdOrCtrl+Alt+Shift+X" enabled=true label="Effacer les données du site maintenant" click
+  - accelerator=undefined enabled=true label="Tout effacer…" click
+  - accelerator=undefined enabled=true label="Nouvelle identité…" click
+  - type="separator"
+  - accelerator=undefined label="Gestionnaire de tâches" registerAccelerator=false click
 - label="Extensions"
   - label="Alpha" click
   - accelerator="Alt+Shift+K" label="Lancer Alpha (Alpha)" click
@@ -2340,7 +2453,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="Réduire" role="minimize"
   - label="Zoom" role="zoom"
   - type="separator"
-  - accelerator=undefined label="Nommer la fenêtre…" registerAccelerator=false click
+  - accelerator=undefined label="Nommer la fenêtre…" click
   - label="Retirer le nom de la fenêtre" visible=true click
   - type="separator"
   - label="Tout ramener au premier plan" role="front"
@@ -2360,6 +2473,8 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=true label="Restaurer les données…" click
+  - enabled=true label="Exporter pour un autre Mac…" click
+  - enabled=true label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click
@@ -2369,7 +2484,10 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;
 
 exports[`the menu bar, as built > with every optional setting off and windows that cannot be named 1`] = `
@@ -2377,7 +2495,6 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - label="À propos de Lucium" click
   - type="separator"
   - accelerator="CmdOrCtrl+," label="Réglages…" click
-  - label="Partager Lucium" click
   - enabled=true label="Définir comme navigateur par défaut" click
   - type="separator"
   - accelerator=undefined enabled=true label="Importer depuis un autre navigateur…" click
@@ -2385,68 +2502,35 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - label="Rechercher les mises à jour…" click
   - type="separator"
   - label="Services" role="services"
-  - label="Politique de confidentialité" click
   - type="separator"
   - label="Masquer Lucium" role="hide"
   - label="Masquer les autres" role="hideOthers"
   - label="Tout afficher" role="unhide"
   - type="separator"
   - label="Quitter Lucium" role="quit"
+  - accelerator="CmdOrCtrl+Alt+Q" label="Quitter et garder les fenêtres" click
 - label="Fichier"
   - accelerator="CmdOrCtrl+T" label="Nouvel onglet…" click
   - accelerator="CmdOrCtrl+N" label="Nouvelle fenêtre" click
-  - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
   - accelerator="CmdOrCtrl+Shift+N" label="Nouvelle fenêtre privée" click
-  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
-  - accelerator=undefined label="Nouvelle fenêtre invité" visible=false click
   - accelerator=undefined label="Nouvel onglet privé" visible=true click
   - label="Nouvel onglet dans un conteneur" visible=false
   - accelerator="CmdOrCtrl+Alt+N" enabled=true label="Nouvelle mini-fenêtre" click
-  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
+  - label="Plus de fenêtres"
+    - accelerator="Ctrl+CmdOrCtrl+N" label="Fenêtre vierge" click
+    - accelerator=undefined label="Nouvelle fenêtre invité" visible=false click
   - type="separator"
   - accelerator="CmdOrCtrl+L" label="Ouvrir la barre de commandes" click
   - type="separator"
-  - accelerator=undefined enabled=true label="Nouveau profil…" click
-  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+T" enabled=true label="Rouvrir le dernier onglet fermé" click
+  - accelerator=undefined enabled=false label="Rouvrir la dernière fenêtre fermée" click
   - accelerator=undefined enabled=true label="Sessions…" click
   - accelerator=undefined enabled=true label="Enregistrer la session…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
-  - accelerator=undefined enabled=false label="Nommer la fenêtre…" visible=false click
+  - accelerator=undefined enabled=true label="Nouveau profil…" click
+  - type="separator"
   - accelerator="CmdOrCtrl+W" enabled=true label="Archiver l’onglet" click
-  - type="separator"
-  - accelerator=undefined enabled=true label="Partager…" click
-  - enabled=true label="Ouvrir dans un autre navigateur…" click
-  - accelerator=undefined label="Traduire en anglais" click
-  - enabled=true label="Image dans l’image" click
-  - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
-  - enabled=true label="Résumer la page" visible=false click
-  - enabled=true label="Résumé court de la page" visible=false click
-  - enabled=true label="Résumé détaillé de la page" visible=false click
-  - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=true label="Capturer la page entière" click
-  - accelerator="CmdOrCtrl+Alt+S" enabled=true label="Capturer la partie visible" click
-  - accelerator=undefined enabled=true label="Capturer en mode portrait" click
-  - accelerator="CmdOrCtrl+Shift+S" enabled=true label="Enregistrer la page sous…" click
-  - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
-  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
-  - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
-  - enabled=true label="Exporter l’historique…" click
-  - type="separator"
-  - accelerator=undefined enabled=true label="Lire plus tard" click
-  - accelerator=undefined enabled=true label="Liste de lecture…" click
-  - enabled=true label="Me le rappeler" visible=true
-    - label="Ce soir" click
-    - label="Demain matin" click
-    - label="Dans une semaine" click
-  - enabled=true label="Rappels d’onglets" visible=true
-    - enabled=false label="Aucun rappel en attente"
-  - accelerator=undefined enabled=false label="Mots de passe…" visible=false click
-  - accelerator=undefined enabled=false label="Remplir l’identifiant et le mot de passe" visible=false click
-  - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
-  - accelerator=undefined enabled=false label="Signets…" visible=false click
-  - accelerator=undefined enabled=false label="Ouvrir comme application" visible=false click
-  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click
-  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click
+  - accelerator="CmdOrCtrl+Shift+W" label="Fermer la fenêtre" click
 - label="Édition"
   - accelerator="CmdOrCtrl+Z" label="Annuler l’archivage de l’onglet" click
   - label="Rétablir" role="redo"
@@ -2516,24 +2600,21 @@ exports[`the menu bar, as built > with every optional setting off and windows th
       - checked=false label="Clair" type="radio" click
   - type="separator"
   - accelerator="CmdOrCtrl+S" label="Masquer la barre latérale" click
-  - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click
-  - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click
-  - label="Pour les nouvelles fenêtres"
-    - checked=true label="Barre à gauche" type="radio" click
-    - checked=false label="Barre à droite" type="radio" click
+  - label="Barre latérale"
+    - accelerator="Ctrl+CmdOrCtrl+S" checked=true label="Replier la barre dans cette fenêtre" type="checkbox" click
+    - checked=true label="Barre à droite dans cette fenêtre" type="checkbox" click
+    - label="Pour les nouvelles fenêtres"
+      - checked=true label="Barre à gauche" type="radio" click
+      - checked=false label="Barre à droite" type="radio" click
   - accelerator="CmdOrCtrl+Shift+D" label="Masquer la barre d’outils" click
   - accelerator=undefined enabled=false label="Passer en mode compact" visible=false click
   - accelerator=undefined enabled=true label="Replier les dossiers épinglés" click
   - label="Notifications récentes" click
   - type="separator"
-  - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - accelerator="CmdOrCtrl+R" enabled=true label="Actualiser la page" click
   - accelerator=undefined label="Actualiser tous les onglets" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=true label="Actualisation forcée" click
-  - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
-  - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
-  - accelerator=undefined label="Cookies par site…" visible=true click
-  - enabled=true label="Recharger automatiquement"
+  - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
     - type="separator"
     - checked=false label="5 s" type="radio" click
@@ -2545,11 +2626,16 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+  - label="Plus d’actualisation"
+    - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
+    - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
+    - accelerator="CmdOrCtrl+;" enabled=true label="Arrêter le chargement" click
   - type="separator"
-  - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click
-  - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
-  - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
-  - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
+  - label="Vue scindée"
+    - accelerator="Ctrl+Shift+=" enabled=true label="Ajouter une vue scindée" click
+    - accelerator="Ctrl+Shift+-" enabled=false label="Fermer ce volet scindé" click
+    - accelerator=undefined enabled=false label="Séparer la page de la vue scindée" click
+    - accelerator=undefined enabled=false label="Agrandir la vue scindée actuelle" click
   - type="separator"
   - accelerator="CmdOrCtrl+0" enabled=true label="Taille réelle" click
   - accelerator="CmdOrCtrl+Plus" enabled=true label="Zoom avant" click
@@ -2568,15 +2654,12 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - accelerator="Ctrl+D" enabled=true label="Désactiver le mode développeur pour ce site" click
     - label="Outils d’extension…" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
-  - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
-  - type="separator"
   - accelerator="Ctrl+CmdOrCtrl+F" label="Activer le mode plein écran" role="togglefullscreen"
   - checked=false label="Toujours au premier plan" type="checkbox" click
 - label="Espaces"
   - accelerator=undefined enabled=true label="Nouvel espace…" click
   - accelerator=undefined enabled=true label="Modifier le thème…" click
-  - accelerator=undefined enabled=true label="Renommer l’espace…" click
+  - accelerator=undefined enabled=true label="Personnaliser l’espace…" click
   - enabled=true label="Changer de profil"
     - checked=true label="Profil par défaut" type="radio" click
     - checked=false label="work" type="radio" click
@@ -2608,28 +2691,60 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+Alt+Up" label="Onglet précédent" click
   - accelerator=undefined enabled=true label="Révéler l’onglet dans la barre latérale" click
   - accelerator=undefined enabled=true label="Dupliquer l’onglet" click
-  - accelerator=undefined enabled=true label="Rétablir le son de l’onglet" click
+  - accelerator=undefined enabled=true label="Réactiver le son de l’onglet" click
   - accelerator=undefined enabled=false label="Replier le dossier de l’onglet" click
   - accelerator=undefined enabled=false label="Replier les onglets enfants" visible=false click
-  - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=false click
-  - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace suivant" click
-  - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace précédent" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=true label="Déplacer l’onglet vers le haut" click
-  - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer l’onglet vers le bas" click
+  - label="Déplacer l’onglet"
+    - accelerator=undefined enabled=false label="Sortir l’onglet de son parent" visible=false click
+    - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace suivant" click
+    - accelerator=undefined enabled=true label="Déplacer l’onglet vers l’espace précédent" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=true label="Déplacer l’onglet vers le haut" click
+    - accelerator="CmdOrCtrl+Alt+Shift+Down" enabled=true label="Déplacer l’onglet vers le bas" click
   - type="separator"
-  - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
-  - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
-  - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
-  - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
-  - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
-  - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
-  - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
-  - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
-  - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
+  - label="Aller à un élément"
+    - accelerator="CmdOrCtrl+1" label="Aller à l’élément 1 de la barre latérale" click
+    - accelerator="CmdOrCtrl+2" label="Aller à l’élément 2 de la barre latérale" click
+    - accelerator="CmdOrCtrl+3" label="Aller à l’élément 3 de la barre latérale" click
+    - accelerator="CmdOrCtrl+4" label="Aller à l’élément 4 de la barre latérale" click
+    - accelerator="CmdOrCtrl+5" label="Aller à l’élément 5 de la barre latérale" click
+    - accelerator="CmdOrCtrl+6" label="Aller à l’élément 6 de la barre latérale" click
+    - accelerator="CmdOrCtrl+7" label="Aller à l’élément 7 de la barre latérale" click
+    - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
+    - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
   - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
-- label="Archive"
+- label="Page"
+  - accelerator=undefined enabled=true label="Partager…" click
+  - enabled=true label="Ouvrir dans un autre navigateur…" click
+  - type="separator"
+  - label="Capturer"
+    - accelerator="CmdOrCtrl+Shift+2" enabled=true label="Capturer…" click
+    - accelerator="CmdOrCtrl+Alt+S" enabled=true label="Capturer la partie visible" click
+    - accelerator="CmdOrCtrl+Alt+Shift+S" enabled=true label="Capturer la page entière" click
+    - accelerator=undefined enabled=true label="Capturer en mode portrait" click
+  - type="separator"
+  - label="Enregistrer sous"
+    - accelerator="CmdOrCtrl+Shift+S" enabled=true label="Enregistrer la page sous…" click
+    - accelerator=undefined enabled=true label="Enregistrer la page en Markdown…" click
+  - accelerator=undefined enabled=true label="Exporter la page en Markdown…" click
+  - accelerator="CmdOrCtrl+P" enabled=true label="Imprimer…" click
+  - type="separator"
+  - accelerator=undefined label="Traduire en anglais" click
+  - enabled=true label="Image dans l’image" click
+  - label="Résumer" visible=false
+    - enabled=true label="Résumé court de la page" click
+    - enabled=true label="Résumer la page" click
+    - enabled=true label="Résumé détaillé de la page" click
+  - type="separator"
+  - accelerator=undefined enabled=true label="Lire plus tard" click
+  - enabled=true label="Me le rappeler" visible=true
+    - label="Ce soir" click
+    - label="Demain matin" click
+    - label="Dans une semaine" click
+  - accelerator=undefined enabled=false label="Ajouter aux signets" visible=false click
+  - accelerator=undefined enabled=false label="Ouvrir comme application" visible=false click
+- label="Historique"
   - accelerator="CmdOrCtrl+[" enabled=true label="Page précédente" click
   - accelerator="Ctrl+CmdOrCtrl+Left" enabled=true label="Page précédente" visible=false click
   - accelerator="CmdOrCtrl+]" enabled=false label="Page suivante" click
@@ -2639,14 +2754,31 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - accelerator="CmdOrCtrl+Alt+A" enabled=true label="Afficher l’archive…" click
   - accelerator="CmdOrCtrl+Shift+J" label="Afficher les téléchargements" click
   - enabled=true label="Bibliothèque de fichiers" click
+  - accelerator=undefined enabled=true label="Liste de lecture…" click
+  - enabled=true label="Rappels d’onglets" visible=true
+    - enabled=false label="Aucun rappel en attente"
   - type="separator"
   - accelerator=undefined enabled=true label="Vider l’archive" click
   - accelerator=undefined enabled=true label="Effacer l’historique de navigation…" click
-  - accelerator=undefined enabled=true label="Tout effacer…" click
-  - accelerator=undefined enabled=true label="Nouvelle identité…" click
+  - enabled=true label="Exporter l’historique…" click
+- label="Outils"
+  - accelerator="CmdOrCtrl+Shift+E" enabled=true label="Notes…" visible=true click
+  - accelerator="CmdOrCtrl+Alt+E" enabled=true label="Nouvelle note" visible=true click
+  - accelerator=undefined enabled=false label="Signets…" visible=false click
+  - accelerator=undefined enabled=false label="Mots de passe…" visible=false click
+  - accelerator=undefined enabled=false label="Remplir l’identifiant et le mot de passe" visible=false click
+  - type="separator"
+  - accelerator="CmdOrCtrl+Shift+I" enabled=true label="Infos et réglages du site" click
+  - accelerator="CmdOrCtrl+Shift+B" enabled=true label="Retoucher ce site…" click
+  - accelerator=undefined label="Cookies par site…" visible=true click
+  - type="separator"
   - accelerator="CmdOrCtrl+Shift+X" enabled=true label="Effacer les données du site…" click
   - accelerator="Ctrl+CmdOrCtrl+X" enabled=true label="Effacer les données du site…" visible=false click
   - accelerator="CmdOrCtrl+Alt+Shift+X" enabled=true label="Effacer les données du site maintenant" click
+  - accelerator=undefined enabled=true label="Tout effacer…" click
+  - accelerator=undefined enabled=true label="Nouvelle identité…" click
+  - type="separator"
+  - accelerator=undefined label="Gestionnaire de tâches" registerAccelerator=false click
 - label="Extensions"
   - enabled=false label="Aucune extension chargée"
   - type="separator"
@@ -2666,6 +2798,8 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - label="Régler en quelques questions…" click
   - label="Vous venez d’Arc ?" click
   - enabled=true label="Restaurer les données…" click
+  - enabled=true label="Exporter pour un autre Mac…" click
+  - enabled=true label="Fusionner depuis un fichier…" click
   - type="separator"
   - label="État de Lucium…" click
   - enabled=true label="Signaler un problème…" click
@@ -2675,5 +2809,8 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - accelerator=undefined label="Ouvrir le gestionnaire de tâches" click
     - type="separator"
     - label="Afficher les données de Lucium" click
-    - label="Copier les infos de Lucium" click"
+    - label="Copier les infos de Lucium" click
+  - type="separator"
+  - label="Partager Lucium" click
+  - label="Politique de confidentialité" click"
 `;

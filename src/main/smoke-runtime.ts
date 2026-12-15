@@ -181,8 +181,8 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
       wc.focus()
       for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) wc.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 } as Electron.MouseInputEvent)
     }
-    const promptText = () => overlayView.webContents.executeJavaScript(`document.querySelector('.iv-bubble')?.innerText ?? ''`) as Promise<string>
-    const hasRemember = () => overlayView.webContents.executeJavaScript(`!!document.querySelector('.iv-bubble .iv-remember')`) as Promise<boolean>
+    const promptText = () => overlayView.webContents.executeJavaScript(`document.querySelector('.lu-popover')?.innerText ?? ''`) as Promise<string>
+    const hasRemember = () => overlayView.webContents.executeJavaScript(`!!document.querySelector('.lu-popover .lu-check')`) as Promise<boolean>
     const answer = (b: Browser, allow: boolean, remember: boolean) => {
       const id = (b as unknown as typeof asker).overlayRequest?.request?.id
       if (id) b.answerPermission(id, allow, remember)

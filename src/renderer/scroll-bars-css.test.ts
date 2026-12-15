@@ -32,8 +32,8 @@ describe('the lists that hide their scroll bar', () => {
 
   it('are found in the sheets (the sidebar, the tab switcher, the command bar of the mini window…), so that this test is not about nothing', () => {
     const found = all.flatMap(({ rules }) => hiddenIn(rules))
-    expect(found.length).toBeGreaterThanOrEqual(8)
-    expect(found).toContain('.sidebar .scroll')
+    // Named one by one: a count would let one list stand for another. The row of the spaces of the sidebar foot left with that foot (redesign of the sidebar).
+    for (const list of ['.sidebar .scroll', '.sidebar .dock-tiles', '.tc-cards', 'body:is(.overlay, .little) .palette.cb-little .results', '.ip-pills', '.bx-fonts', '.sd-sheet .sd-recents-list']) expect(found, list).toContain(list)
   })
 
   // Guard: a list that hides its bar and has no counterpart under the attribute would stay without a bar for a person who asked the system to always show them.

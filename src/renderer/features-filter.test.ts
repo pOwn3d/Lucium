@@ -38,9 +38,11 @@ async function goTo(hash: string): Promise<void> {
   await settle(() => void globalThis.dispatchEvent(new HashChangeEvent('hashchange')))
 }
 
+// The three choices of the segmented selector (design handoff § 4.3), in their order.
+const CHOICES = ['all', 'on', 'off']
 const radios = (window: HTMLElement) => [...window.querySelectorAll<HTMLButtonElement>('main .features-filter [role="radio"]')]
-const radio = (window: HTMLElement, filter: string) => window.querySelector<HTMLButtonElement>(`main .features-filter [data-filter="${filter}"]`)!
-const checked = (window: HTMLElement) => radios(window).find((one) => one.getAttribute('aria-checked') === 'true')?.dataset['filter']
+const radio = (window: HTMLElement, filter: string) => radios(window)[CHOICES.indexOf(filter)]!
+const checked = (window: HTMLElement) => CHOICES[radios(window).findIndex((one) => one.getAttribute('aria-checked') === 'true')]
 const told = (window: HTMLElement) => window.querySelector('main [aria-live="polite"]')?.textContent
 
 /** The catalogue features whose line the page draws, in the order drawn. */
@@ -66,7 +68,7 @@ afterEach(() => {
 describe('the filter of « Fonctions en option »', () => {
   it('is a group of three radio buttons above the catalogue, on « Toutes », one stop of Tab', async () => {
     const window = await open('#features')
-    const group = window.querySelector('main .features-filter')!
+    const group = window.querySelector('main .features-filter [role="radiogroup"]')!
     expect(group.getAttribute('role')).toBe('radiogroup')
     expect(group.getAttribute('aria-label')).toBe('Afficher les fonctions')
     expect(radios(window).map((one) => one.textContent)).toEqual(['Toutes', 'Allumées', 'Coupées'])
@@ -106,7 +108,7 @@ describe('the filter of « Fonctions en option »', () => {
     radio(window, 'all').focus()
     await press('ArrowRight')
     expect(checked(window)).toBe('on')
-    expect((document.activeElement as HTMLElement).dataset['filter']).toBe('on')
+    expect(document.activeElement).toBe(radio(window, 'on'))
     expect(linesShown(window)).toEqual(onIds)
     await press('End')
     expect(checked(window)).toBe('off')

@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import sheet from './forced-colors.css?raw'
+import uiSheet from './ui/ui.css?raw'
 
 const others = import.meta.glob('./*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 import main from './main.tsx?raw'
@@ -31,13 +32,40 @@ const SURFACES: Record<string, { selector: string; does: RegExp }> = {
   'the edge of the find bar': { selector: '.fb', does: EDGE },
   'the edge of the Glance': { selector: '.pk-card', does: EDGE },
   'the edge of the mini window': { selector: 'body.little .la-header', does: EDGE },
+  // The ring of the media player is a shadow (it follows the theme now), which forced colours drop.
+  'the edge of the media player': { selector: '.media-player .mp-clip', does: EDGE },
   'the mark of a selected row of the sidebar': { selector: '.sidebar .tab.active', does: MARK },
   'the mark of the page of Settings that is shown': { selector: ".settings-cat[aria-current='page']", does: MARK },
   'the mark of the result chosen in the command bar': { selector: '.results li.selected', does: /background:\s*Highlight/ },
   'the edge of a switch': { selector: ":root .settings-window input[type='checkbox'][role='switch'] {", does: /outline:\s*1px solid ButtonText/ },
   'a switch that is on': { selector: ":root .settings-window input[type='checkbox'][role='switch']:checked {", does: /background:\s*Highlight/ },
   'a switch of the translation panel that is on': { selector: ":root .translate-pop input[type='checkbox'][role='switch']:checked {", does: /background:\s*Highlight/ },
-  'the colour of a link-button': { selector: ':root .link-button.link-button {', does: /color:\s*LinkText/ }
+  'the colour of a link-button': { selector: ':root .link-button.link-button {', does: /color:\s*LinkText/ },
+  'the mark of the active favourite': { selector: '.sidebar .favorite.active {', does: MARK },
+  'the mark of the current line of a split view': { selector: '.sidebar .split-row.current {', does: MARK },
+  'the mark of the current profile': { selector: '.profile-list button.current {', does: MARK },
+  'the mark of the current chip of the spaces': { selector: '.sm-panel .sm-chip.current {', does: MARK },
+  'the mark of the selected card of ⌃Tab': { selector: '.tc-card.selected {', does: MARK },
+  'the mark of the « i » of « En savoir plus » while its popover is open': { selector: ".pref-learn[aria-expanded='true']", does: MARK },
+  'the ring of a thumb of the colour pad': { selector: '.bx-thumb:focus-visible {', does: MARK },
+  'the ring of the bubble of an « i »': { selector: '.pref-info:focus-visible::after {', does: MARK },
+  // The components of the new interface (ui/ui.css): the surfaces drawn by a shadow, the buttons drawn by a fill, the states told by a fill.
+  'the edge of a menu of the new interface': { selector: ':root .lu-menu {', does: EDGE },
+  'the edge of a popover of the new interface': { selector: ':root .lu-popover {', does: EDGE },
+  'the edge of a sheet of the new interface': { selector: ':root .lu-sheet {', does: EDGE },
+  'the edge of a dialogue of the new interface': { selector: ':root .lu-dialog {', does: EDGE },
+  'the edge of a banner of the new interface': { selector: ':root .lu-banner {', does: EDGE },
+  'the edge of a filled button': { selector: ':root .lu-btn.primary {', does: /outline:\s*1px solid ButtonText/ },
+  'the edge of a button of danger': { selector: ':root .lu-btn.danger {', does: /outline:\s*1px solid ButtonText/ },
+  'the edge of a secondary button': { selector: ':root .lu-btn.secondary {', does: /outline:\s*1px solid ButtonText/ },
+  'the mark of the chosen segment': { selector: ":root .lu-segmented button[aria-checked='true'] {", does: MARK },
+  'the mark of the selected row of a list': { selector: ':root .lu-row.selected {', does: MARK },
+  'the entry of a menu that has the focus': { selector: ':root .lu .lu-menu-row:focus {', does: /background:\s*Highlight/ },
+  'the entry of danger of a menu that has the focus': { selector: ':root .lu .lu-menu-row.danger:focus {', does: /background:\s*Highlight/ },
+  'the edge of a switch of the new interface': { selector: ':root .lu-switch {', does: /outline:\s*1px solid ButtonText/ },
+  'a switch of the new interface that is on': { selector: ":root .lu-switch[aria-checked='true'] {", does: /background:\s*Highlight/ },
+  'a checkbox that is checked': { selector: ":root .lu-check input[type='checkbox']:checked {", does: /background:\s*Highlight/ },
+  'a segment of the gauge of strength that is lit': { selector: ':root .lu-gauge span.on {', does: /background:\s*Highlight/ }
 }
 
 describe('forced-colors.css', () => {
@@ -54,6 +82,12 @@ describe('forced-colors.css', () => {
     expect(found.some((r) => does.test(r.body)), selector).toBe(true)
   })
 
+  it('marks the states only: no frame of Highlight on the same element at rest', () => {
+    const atRest = ['.sidebar .favorite', '.sidebar .split-row', '.profile-list button', '.sm-panel .sm-chip', '.tc-card', '.bx-thumb', '.pref-info', '.pref-info::after', '.pref-learn']
+    const framed = rules.filter((r) => r.body.includes('Highlight')).flatMap((r) => r.selector.split(/\s*,\s*/))
+    expect(framed.filter((selector) => atRest.includes(selector))).toEqual([])
+  })
+
   it('writes colours as system keywords only: no hex, rgb(), hsl(), var() or named colour', () => {
     const wrong: string[] = []
     for (const rule of rules) {
@@ -66,6 +100,15 @@ describe('forced-colors.css', () => {
       }
     }
     expect(wrong).toEqual([])
+  })
+
+  // A surface of the new interface that is lifted by the shadow `--ombre` has no edge when forced colours drop the shadow: each one needs its rule above.
+  it('gives an edge to every component of ui/ui.css that is drawn by the shadow --ombre', () => {
+    const uiRules = [...uiSheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((r) => ({ selector: r[1]!.trim().replace(/\s+/g, ' '), body: r[2]! }))
+    const lifted = uiRules.filter((r) => /box-shadow:\s*var\(--ombre\)/.test(r.body)).flatMap((r) => r.selector.split(/\s*,\s*/))
+    expect(lifted.length).toBeGreaterThanOrEqual(4)
+    const edged = rules.filter((r) => EDGE.test(r.body)).flatMap((r) => r.selector.split(/\s*,\s*/))
+    expect(lifted.filter((selector) => !edged.includes(`:root ${selector}`))).toEqual([])
   })
 
   it.each(Object.entries({ main, overlay, settings, littlearc, taskmanager }))('is loaded by the window %s', (_name, source) => {
@@ -105,6 +148,14 @@ describe('forced-colors.css', () => {
         if (wins.length === 0) continue
         if (!wins.some((m) => heavier(weight(m.s), weight(t.s)))) lost.push(`${t.name} ${t.s} [${weight(t.s)}] beats ${wins.map((m) => `${m.s} [${weight(m.s)}]`).join(' / ')}`)
       }
+      expect(lost).toEqual([])
+    })
+
+    it('on the rules of the same name in ui/ui.css (the components of the new interface)', () => {
+      const mine = rules.flatMap((r) => parts(r.selector)).filter((s) => s.startsWith(':root .lu'))
+      expect(mine.length).toBeGreaterThan(15)
+      const theirs = rulesOfSheet(uiSheet).flatMap((r) => parts(r.selector))
+      const lost = mine.flatMap((s) => theirs.filter((t) => `:root ${t}` === s && !heavier(weight(s), weight(t))).map((t) => `${s} [${weight(s)}] does not beat ${t} [${weight(t)}]`))
       expect(lost).toEqual([])
     })
 

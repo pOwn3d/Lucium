@@ -75,8 +75,7 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
       glyph={<InfoGlyph />}
       hue={hue}
       onCancel={close}
-      cancelLabel={null}
-      primary={{ label: t('templates.fermer') }}
+      cancelLabel={t('templates.fermer')}
       onSubmit={close}
       footStart={<span className="muted ag-again">{t('arc-guide.rouvrir')}</span>}
     >

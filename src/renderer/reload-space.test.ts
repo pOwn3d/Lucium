@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState, reduce } from '@shared/sidebar'
+import { toastMessage } from '@shared/message-queue'
+import { Messages } from './ui/Messages'
 import { reloadAllNotice, reloadProgressNotice, scopedReloadNotice } from '@shared/reload-all'
 
 /** What the sidebar asked of the bridge, and with what. */
@@ -106,16 +108,17 @@ describe('from the sidebar', () => {
   })
 
   it('shows in its notice the line of the phase and a bar in place of the time line', () => {
-    const toast = { id: 1, message: 'Actualisation des onglets : 27 sur 135…', detail: frenchSpaces('Onglets en veille : réveil et rechargement'), progress: { done: 27, total: 135 }, durationMs: 600_000, action: 'Arrêter' }
-    const elements = drawn(true, () => ({ toast }))
-    const byClass = (list: ReactElement<Record<string, unknown>>[], name: string) => list.filter((element) => element.props['className'] === name)
-    expect(byClass(elements, 'toast-detail')[0]?.props['children']).toBe(frenchSpaces('Onglets en veille : réveil et rechargement'))
-    expect(byClass(elements, 'toast-progress')[0]?.props).toMatchObject({ 'aria-hidden': 'true', style: { '--toast-progress': 0.2 } })
-    expect(byClass(elements, 'toast-timer')).toEqual([])
-    // A notice with no job keeps its time line.
-    const plain = drawn(true, () => ({ toast: { id: 2, message: 'Onglet archivé', durationMs: 5000 } }))
-    expect(byClass(plain, 'toast-timer')).toHaveLength(1)
-    expect(byClass(plain, 'toast-progress')).toEqual([])
+    const toast = { id: 1, message: 'Actualisation des onglets : 27 sur 135…', detail: frenchSpaces('Onglets en veille : réveil et actualisation'), progress: { done: 27, total: 135 }, durationMs: 600_000, action: 'Arrêter' }
+    // The notice is drawn by the message over the page: the phase is in its text, the bar is its progress line.
+    const message = toastMessage(toast)
+    expect(message.text).toContain(frenchSpaces('Onglets en veille : réveil et actualisation'))
+    expect(message.progress).toEqual({ done: 27, total: 135 })
+    const html = renderToStaticMarkup(createElement(Messages, { messages: [message], onDismiss: () => undefined, onAction: () => undefined, onHold: () => undefined, closeLabel: 'Fermer' }))
+    expect(html).toContain('lu-message-progress')
+    expect(html).toContain('--lu-progress:0.2')
+    // A notice with no job has no bar.
+    const plain = renderToStaticMarkup(createElement(Messages, { messages: [toastMessage({ id: 2, message: 'Onglet archivé', durationMs: 5000 })], onDismiss: () => undefined, onAction: () => undefined, onHold: () => undefined, closeLabel: 'Fermer' }))
+    expect(plain).not.toContain('lu-message-progress')
   })
 
   it('has no button while the setting is off', () => {

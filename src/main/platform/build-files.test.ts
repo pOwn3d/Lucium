@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { REPOSITORY_URL } from '@shared/about'
+import { isOpenedCommunityPath } from '@shared/boost-share'
 import { localFileUrl } from '@shared/local-documents'
 import { WINDOWS_DEFAULT_APPS_URL, WINDOWS_URL_PROGID } from '@shared/default-browser'
 import { posix } from '../windows.test-support'
@@ -21,6 +22,13 @@ const code = (text: string): string => text.split('\n').filter((line) => !line.t
 describe('.github/workflows/build.yml', () => {
   const raw = read('.github/workflows/build.yml')
   const workflow = code(raw)
+
+  it('cross-builds the two Windows installers, after fetching the koffi binary an x64 runner leaves out', () => {
+    expect(workflow).toMatch(/^ {12}targets: --win nsis --x64 --arm64$/m)
+    const fetch = workflow.indexOf("if: ${{ inputs.package && runner.os == 'Windows' }}\n        run: pnpm install --frozen-lockfile --ignore-scripts --cpu=arm64,x64\n")
+    expect(fetch).toBeGreaterThan(0)
+    expect(fetch).toBeLessThan(workflow.indexOf('electron-builder ${{ matrix.targets }}'))
+  })
 
   it('reads no secret and publishes nothing', () => {
     expect(workflow).not.toMatch(/secrets\./)
@@ -92,7 +100,7 @@ describe('.github/workflows/linux.yml', () => {
     expect(workflow).toMatch(/CSC_IDENTITY_AUTO_DISCOVERY: 'false'/)
     expect(workflow).not.toMatch(/contents: write|pull_request_target|workflow_run/)
     expect(workflow).toMatch(/^permissions:\n {2}contents: read$/m)
-    expect(workflow.match(/^ {4}permissions:\n {6}contents: read$/gm)).toHaveLength(2)
+    expect(workflow.match(/^ {4}permissions:\n {6}contents: read$/gm)).toHaveLength(3)
   })
 
   it('runs on a pull request that touches the code, every night and by hand, and builds nothing for macOS', () => {
@@ -106,16 +114,16 @@ describe('.github/workflows/linux.yml', () => {
 
   it('names its jobs so that none is mistaken for a required check of main, and none is one', () => {
     const names = [...workflow.matchAll(/^ {4}name: (.+)$/gm)].map((match) => match[1]!)
-    expect(names).toEqual(['Linux packages (${{ matrix.arch }})', 'E2E (Linux, xvfb)'])
+    expect(names).toEqual(['Linux packages (${{ matrix.arch }})', 'Fedora (x64)', 'E2E (Linux, xvfb)'])
     for (const name of names) expect(REQUIRED_CHECKS).not.toContain(name)
     // The names ci.yml and pr-conventions.yml give the required checks are still there, written once each.
     const gates = code(read('.github/workflows/ci.yml')) + code(read('.github/workflows/pr-conventions.yml'))
     for (const name of REQUIRED_CHECKS) expect(gates.match(new RegExp(`^ {4}name: ${name.replace(/[()]/g, '\\$&')}$`, 'gm')), name).toHaveLength(1)
   })
 
-  it('makes the AppImage and the deb for x64 and for arm64, unsigned, and keeps them under names that say so', () => {
-    expect(workflow).toMatch(/- arch: x64\n {12}os: ubuntu-24\.04\n {12}flag: --x64\n {10}- arch: arm64\n {12}os: ubuntu-24\.04-arm\n {12}flag: --arm64\n/)
-    expect(workflow).toMatch(/electron-builder --linux AppImage deb "\$ARCH_FLAG" --publish never/)
+  it('makes the AppImage and the deb for x64 and for arm64, the rpm for x64, unsigned, and keeps them under names that say so', () => {
+    expect(workflow).toMatch(/- arch: x64\n {12}os: ubuntu-24\.04\n {12}flag: --x64\n {12}targets: AppImage deb rpm\n {10}- arch: arm64\n {12}os: ubuntu-24\.04-arm\n {12}flag: --arm64\n {12}targets: AppImage deb\n/)
+    expect(workflow).toMatch(/electron-builder --linux "\$\{targets\[@\]\}" "\$ARCH_FLAG" --publish never/)
     expect(workflow).toMatch(/mv "\$file" "\$\{file%\.\*\}-UNSIGNED-check-build\.\$\{file##\*\.\}"/)
     expect(workflow).toMatch(/name: lucium-linux-\$\{\{ matrix\.arch \}\}-UNSIGNED-check-build\n {10}path: dist\/\*-UNSIGNED-check-build\.\*\n {10}if-no-files-found: error\n {10}retention-days: 7\n/)
   })
@@ -297,6 +305,7 @@ describe('electron-builder.yml', () => {
     expect(config).toMatch(/- target: nsis/)
     expect(config).toMatch(/- target: AppImage/)
     expect(config).toMatch(/- target: deb/)
+    expect(config).toMatch(/- target: rpm\n {6}arch: \[x64\]/)
   })
 
   it('gives the Windows build its own icon, an .ico with every size Windows asks for', () => {
@@ -306,6 +315,14 @@ describe('electron-builder.yml', () => {
     expect([ico.readUInt16LE(0), ico.readUInt16LE(2)]).toEqual([0, 1])
     const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16] || 256).sort((a, b) => a - b)
     expect(sizes).toEqual([16, 24, 32, 48, 64, 128, 256])
+  })
+
+  it('makes one Windows installer per processor, x64 and arm64, and no installer that carries both', () => {
+    const win = config.slice(config.indexOf('\nwin:'), config.indexOf('\nnsis:'))
+    expect(win).toMatch(/- target: nsis\n {6}arch: \[x64, arm64\]/)
+    expect(config).toMatch(/^nsis:\n {2}buildUniversalInstaller: false$/m)
+    // Without ${arch} in the name, the second installer would overwrite the first.
+    expect(win).toContain('artifactName: Lucium-Setup-${version}-${arch}.${ext}')
   })
 
   it('makes the two macOS archives per processor and nothing universal', () => {
@@ -368,13 +385,60 @@ describe('the dependencies of the .deb', () => {
   })
 })
 
+// The .rpm of Fedora. What dnf resolves can only be seen on a real Fedora (the "Fedora (x64)" job of linux.yml); here the list, the two files the package needs and
+// that job are held as text.
+describe('the .rpm', () => {
+  const block = code(/^rpm:\n((?:(?: .*)?\n)+)/m.exec(code(read('electron-builder.yml')))?.[1] ?? '')
+  const named = [...(/^ {2}depends:\n((?: {4}- .*\n)+)/m.exec(block)?.[1] ?? '').matchAll(/^ {4}- (.+)$/gm)].map((match) => match[1] ?? '')
+
+  it('keeps every dependency electron-builder would have given, and names the Fedora package of every library the binaries link against', () => {
+    const { default: FpmTarget } = createRequire(createRequire(import.meta.url).resolve('electron-builder/package.json'))('app-builder-lib/out/targets/FpmTarget.js') as {
+      default: { prototype: { getDefaultDepends: (target: string) => string[] } }
+    }
+    const defaults = FpmTarget.prototype.getDefaultDepends('rpm')
+    expect(defaults.length).toBeGreaterThan(0)
+    const linked = ['alsa-lib', 'at-spi2-atk', 'at-spi2-core', 'atk', 'cairo', 'cups-libs', 'dbus-libs', 'expat', 'glib2', 'gtk3', 'libdrm', 'libstdc++', 'libX11', 'libxcb', 'libXcomposite', 'libXdamage', 'libXext', 'libXfixes', 'libxkbcommon', 'libXrandr', 'mesa-libgbm', 'nspr', 'nss', 'pango', 'systemd-libs']
+    // libglvnd-glx is loaded with dlopen: no check of the libraries sees it.
+    for (const name of [...defaults, ...linked, 'libglvnd-glx']) expect(named, name).toContain(name)
+  })
+
+  it('marks its copy as a .rpm, at the path the application reads', () => {
+    expect(block).toContain('- build/linux/package-format-rpm=/opt/Lucium/resources/package-format')
+    expect(read('build/linux/package-format-rpm')).toBe('rpm\n')
+  })
+
+  // Two applications on the same Electron own the same /usr/lib/.build-id links, and dnf refuses the second one.
+  it('carries no build-id links, which clash with another application on the same engine', () => {
+    expect(block).toMatch(/- --rpm-rpmbuild-define\n {4}- _build_id_links none\n/)
+    expect(code(read('.github/workflows/linux.yml'))).toContain('/usr/lib/.build-id')
+  })
+
+  // electron-builder's own script removes /usr/bin/lucium whatever rpm says: at an upgrade it runs after the new package is installed.
+  it('does not undo the new package at an upgrade', () => {
+    expect(block).toContain('afterRemove: build/linux/rpm-after-remove.tpl')
+    expect(read('build/linux/rpm-after-remove.tpl')).toMatch(/^if \[ "\$\{1:-0\}" -ge 1 \]; then\n {2}exit 0\nfi$/m)
+  })
+
+  it('is built by the CI on x64, then installed by dnf on a Fedora pinned by digest, started with the sandbox of Chromium on', () => {
+    const workflow = code(read('.github/workflows/linux.yml'))
+    expect(workflow).toMatch(/image: fedora:\d+@sha256:[0-9a-f]{64}|FEDORA_IMAGE: fedora:\d+@sha256:[0-9a-f]{64}/)
+    expect(workflow).toContain('scripts/linux-rpm-check.sh')
+    expect(workflow).not.toMatch(/--privileged|--cap-add/)
+    const script = code(read('scripts/linux-rpm-check.sh'))
+    expect(script).toMatch(/^set -euo pipefail$/m)
+    expect(script).toMatch(/dnf install -y --setopt=install_weak_deps=False "\$rpm"/)
+    expect(script).toMatch(/linux-ci\.sh" smoke "rpm-x64" start \/usr\/bin\/lucium/)
+    expect(script).not.toMatch(/--nodeps|--no-sandbox|--skip-broken/)
+  })
+})
+
 describe('the desktop entry of the Linux packages', () => {
   const linux = /^linux:\n([\s\S]*?)(?=^[a-z])/m.exec(code(read('electron-builder.yml')))?.[1] ?? ''
   const types = [...(/^ {2}mimeTypes:\n((?: {4}- .*\n)+)/m.exec(linux)?.[1] ?? '').matchAll(/- (\S+)/g)].map((match) => match[1])
 
   it('declares the web, the commands by address and the files macOS declares', () => {
     expect(types.toSorted()).toEqual([
-      'application/pdf', 'application/xhtml+xml', 'image/gif', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'text/html',
+      'application/pdf', 'application/x-lucium-boost', 'application/xhtml+xml', 'image/gif', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'text/html',
       'x-scheme-handler/http', 'x-scheme-handler/https', 'x-scheme-handler/lucium'
     ])
   })
@@ -438,7 +502,9 @@ describe('build/installer.nsh', () => {
   const FILES: Readonly<Record<string, readonly string[]>> = {
     LuciumHTML: ['htm', 'html', 'xhtml', 'xht'],
     LuciumPDF: ['pdf'],
-    LuciumImage: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']
+    LuciumImage: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'],
+    // The Tweak files: opened by the import sheet of the settings, not by a tab (see the test of their own below).
+    LuciumTweak: ['lucium-boost']
   }
 
   it('offers Lucium for the HTML, PDF and picture files a tab shows, with the path after "--"', () => {
@@ -449,7 +515,8 @@ describe('build/installer.nsh', () => {
         expect(install, extension).toContain(`"Software\\Classes\\.${extension}\\OpenWithProgids" "${progId}" ""`)
         expect(install, extension).toContain(`Capabilities\\FileAssociations" ".${extension}" "${progId}"`)
         // What Explorer would hand over is a path Lucium opens.
-        expect(localFileUrl(`C:\\Users\\jane\\a.${extension}`), extension).not.toBeNull()
+        if (progId !== 'LuciumTweak') expect(localFileUrl(`C:\\Users\\jane\\a.${extension}`), extension).not.toBeNull()
+        else expect(isOpenedCommunityPath(`C:\\Users\\jane\\a.${extension}`), extension).toBe(true)
       }
     }
     expect(install.match(/\\OpenWithProgids"/g)).toHaveLength(Object.values(FILES).flat().length)
@@ -527,5 +594,17 @@ describe('the address of the repository', () => {
       }
     }
     expect(found).toBeGreaterThanOrEqual(10)
+  })
+})
+
+// The Tweak file (`.lucium-boost`) on Linux: the .deb and the .rpm install the definition of its type, which the desktop entry names.
+describe('the Tweak file type of the Linux packages', () => {
+  const xml = read('build/linux/lucium-boost.xml')
+  const config = code(read('electron-builder.yml'))
+
+  it('is defined by a mime file that both packages install under /usr/share/mime/packages', () => {
+    expect(xml).toContain('<mime-type type="application/x-lucium-boost">')
+    expect(xml).toContain('<glob pattern="*.lucium-boost"/>')
+    expect(config.match(/- build\/linux\/lucium-boost\.xml=\/usr\/share\/mime\/packages\/lucium-boost\.xml/g)).toHaveLength(2)
   })
 })

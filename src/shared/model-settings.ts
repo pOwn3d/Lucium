@@ -134,8 +134,6 @@ export interface Settings {
   downloadStatusChip: boolean
   /** A favourite shows its name under its icon (tiles 70 x 58). Off by default: the tile holds the icon only and the name is a bubble. */
   favoriteNames: boolean
-  /** The foot of the sidebar has a ring of the memory the browser holds; a click opens the heaviest tabs, to put to sleep or close (shared/resources.ts). */
-  resourceGauge: boolean
   /** The video behind a space stops by itself while a page holds the camera, the microphone or the screen (a call), or while the Mac is loaded, and plays again when that is over (shared/video-load-pause.ts). On by default. */
   pauseVideoOnLoad: boolean
   /** The bar above the page with back, forward, reload, the address and the extension icons. */
@@ -218,6 +216,11 @@ export interface Settings {
   reduceFingerprint: boolean
   /** …with the stricter figures (rounded screen, generic graphics card, no list of local fonts). Means nothing while `reduceFingerprint` is off. */
   fingerprintStrict: boolean
+  /**
+   * …and, with the strict mode, the generic time zone (UTC) and language (en-US), asked of Chromium for each protected document (see
+   * engine/generic-locale.ts). Off by default: the sites then show times in UTC and may answer in English. Means nothing while the strict mode is off.
+   */
+  fingerprintGenericLocale: boolean
   /** Sites (host and subdomains) where the fingerprint protection is left off, because it broke them. */
   fingerprintExceptions: string[]
   /** Third-party cookies are neither sent nor kept (see third-party-cookies.ts). Off by default: some sign-ins and embedded services need them. */
@@ -454,7 +457,7 @@ export interface Settings {
   /** "auto" follows the system's language (French for French, English otherwise); effective only while `interfaceTranslated` is on. */
   language: LanguageSetting
   // ---- Local page translation (see translate-local.ts). Off by default; nothing is fetched except on a click. ----
-  /** File › Traduire cette page…: the text of a page is translated on this computer, with models the user placed or chose to download. */
+  /** Page › Traduire cette page…: the text of a page is translated on this computer, with models the user placed or chose to download. */
   translateLocal: boolean
   /** The system's own translation is tried first (macOS); off, the panel goes straight to Bergamot then the glossary. */
   translateSystemEngine: boolean
@@ -502,9 +505,9 @@ export interface Settings {
   /** The contact details of the vault (shared/contact.ts) may be kept and written into a form on request. Off by default; the details are in the vault, never in this state. */
   passwordContactFill: boolean
   // ---- Web tools (see web-tools.ts): every one is off by default and costs nothing while off ----
-  /** File › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
+  /** Page › Code QR de cette page, and "Code QR de ce lien" in the menu of a link. The code is drawn here, never by a service. */
   qrCode: boolean
-  /** File › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
+  /** Outils › Formateur JSON… : a panel that validates, indents or minifies a pasted JSON text on this computer (see json-format.ts). Nothing is kept or sent. Off by default. */
   jsonFormatter: boolean
   /** A page that is a JSON document (an answer of an API, a `.json` file) is shown as a tree that can be folded, searched and copied (see json-view-engine.ts), laid in the page itself: the address, the history and the raw text stay. Off by default. */
   jsonViewer: boolean
@@ -550,7 +553,7 @@ export interface Settings {
   mouseGestureActions: Record<string, import('./gestures').GestureChoice>
   /** Full-text search in the pages visited: the text of each page read is kept in a local index, per profile (see page-index.ts). Off by default; off, the index is erased. */
   pageContentIndex: boolean
-  /** File › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
+  /** Page › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
   pageWatch: boolean
   /** The pages being watched, at most `PAGE_WATCH_MAX`. Never written from a private window. */
   pageWatches: PageWatch[]
@@ -575,7 +578,7 @@ export interface Settings {
   openWithApps: Record<string, string>
   /** Links get "Ouvrir sans l’enregistrer": the file goes to a temporary folder of the application, is opened, and is removed when the application quits. */
   openUnsaved: boolean
-  /** File › "Enregistrer en PDF avec l’adresse…": a PDF of the page with its address and the date in the footer of every page. */
+  /** Page › "Enregistrer en PDF avec l’adresse…": a PDF of the page with its address and the date in the footer of every page. */
   pdfWithSource: boolean
   /** The margins and the page backgrounds of that PDF (shared/pdf-source.ts). */
   pdfMargins: PdfMargins
@@ -672,6 +675,8 @@ export interface Settings {
   commandBarSize: CommandBarSize
   /** The shape of that card at that size: `balanced` as it always was, `wide` (wider, a shorter list) or `tall` (a little narrower, a longer list). */
   commandBarShape: CommandBarShape
+  /** The width of the command bar's card as a share of the window (`COMMAND_BAR_WIDTH_PERCENT_MIN` to `_MAX`, in steps of `_STEP`); text and rows follow it. `0` (never chosen: the file has none) leaves the size above in charge; a share takes over from it. */
+  commandBarWidthPercent: number
   /** ⌘⇧A: the command bar in "Onglets" mode, over the tabs of every space, with filters and the closing of duplicates. */
   tabSearch: boolean
   /** The overview of the open tabs as a grid of thumbnails, with a search, the closing and the moving of a tab (⌘⇧O). Off by default; the side column is not changed. */
@@ -699,7 +704,7 @@ export interface Settings {
   annotateCapture: boolean
   /**
    * ⌥⌘M starts and stops the annotation of the page from any application, as a system-wide shortcut (main/shell/page-annotate.ts). Off by
-   * default: ⌥⌘M is then the shortcut of File › Annoter cette page, heard only while Lucium is in front, and no other
+   * default: ⌥⌘M is then the shortcut of Page › Annoter cette page, heard only while Lucium is in front, and no other
    * application loses it.
    */
   annotateGlobalShortcut: boolean
@@ -760,7 +765,7 @@ export interface Settings {
   documentPictureInPicture: boolean
   /** Quick notes: short texts kept on this Mac in notes.json (main/notes-store.ts), tied to a space or a page, never in a private window. On by default; off, the file is not read. */
   notes: boolean
-  /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, File › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (File › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
+  /** The toolbar's button « Toutes les notes », the one button of the notes there (a new note is made from the panel, Outils › Nouvelle note, ⌥⌘E): the panel on « Toutes », in one click (Outils › Notes, ⇧⌘E, opens it on the page's notes when it has some). An option of `notes` (no button while they are off, nor in a private window). On by default. */
   notesListButton: boolean
   /** A notice when a page of a site that has notes opens (notes tied to the site, never in a private window). An option of `notes`. On by default. */
   notesSiteReminder: boolean
@@ -796,20 +801,32 @@ export interface PageWatch {
 /** Materials of the window's background (a subset of Electron's `vibrancy` values that make sense behind a sidebar). */
 export type WindowVibrancy = 'none' | 'sidebar' | 'under-window' | 'hud'
 export const WINDOW_VIBRANCIES: readonly WindowVibrancy[] = ['none', 'sidebar', 'under-window', 'hud']
-export const SIDEBAR_OPACITY_MIN = 40
+/** Handoff § 18.2: below 85 % the text contrast depends too much on the desktop behind the window. */
+export const SIDEBAR_OPACITY_MIN = 85
 export const SIDEBAR_OPACITY_DEFAULT = 100
 export const WINDOW_BORDER_MAX = 20
 /** The border around the page card: the page is inset 10 px from the window's edges. */
 export const WINDOW_BORDER_DEFAULT = 10
 
 /** The sizes of the command bar's card, from the smallest (`m` is the size the card always had) and the shapes it can take at a size (see `barBox`, shared/command-bar.ts). */
-export type CommandBarSize = 's' | 'm' | 'l' | 'xl'
-export const COMMAND_BAR_SIZES: readonly CommandBarSize[] = ['s', 'm', 'l', 'xl']
+export type CommandBarSize = 's' | 'm' | 'l' | 'xl' | 'xxl'
+export const COMMAND_BAR_SIZES: readonly CommandBarSize[] = ['s', 'm', 'l', 'xl', 'xxl']
 export type CommandBarShape = 'balanced' | 'wide' | 'tall'
 export const COMMAND_BAR_SHAPES: readonly CommandBarShape[] = ['balanced', 'wide', 'tall']
 /** What a profile that never chose gets, and what a damaged value gives back: the card the bar always had. */
 export const COMMAND_BAR_SIZE_DEFAULT: CommandBarSize = 'm'
 export const COMMAND_BAR_SHAPE_DEFAULT: CommandBarShape = 'balanced'
+/** The range of the width of the card as a share of the window, and the step of its slider. */
+export const COMMAND_BAR_WIDTH_PERCENT_MIN = 20
+export const COMMAND_BAR_WIDTH_PERCENT_MAX = 90
+export const COMMAND_BAR_WIDTH_PERCENT_STEP = 5
+
+/** The share of the window a saved or received value stands for: a whole step of the slider (20 to 90, by 5), or `null` (nothing chosen: the size in charge). */
+export function cleanBarWidthPercent(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isInteger(value)) return null
+  if (value < COMMAND_BAR_WIDTH_PERCENT_MIN || value > COMMAND_BAR_WIDTH_PERCENT_MAX) return null
+  return (value - COMMAND_BAR_WIDTH_PERCENT_MIN) % COMMAND_BAR_WIDTH_PERCENT_STEP === 0 ? value : null
+}
 
 /** Sites remembered as already offered their search; the oldest are forgotten first. */
 export const SEARCH_DISCOVERY_SEEN_MAX = 200

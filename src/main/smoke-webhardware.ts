@@ -254,7 +254,7 @@ export async function smokeWebHardware(ctx: SmokeContext, check: Check): Promise
     browser.dispatch({ type: 'settings/update', patch: { webHardware: false } })
     check('hardware off again: the gate stops and the pickers are taken off the session', (await waitFor(() => !runningGates().includes('web-hardware'))) && listeners(ses).every((n) => n === 0), JSON.stringify(listeners(ses)))
     check('hardware off again: every grant is gone', grants().length === 0)
-    check('hardware off again: the notice says that a connection already open stays until the tab reloads', await waitFor(() => (browser.snapshot().toast?.id ?? 0) > toastBefore && (browser.snapshot().toast?.message ?? '').includes('reste active jusqu’au rechargement')), browser.snapshot().toast?.message ?? '')
+    check('hardware off again: the notice says that a connection already open stays until the tab reloads', await waitFor(() => (browser.snapshot().toast?.id ?? 0) > toastBefore && (browser.snapshot().toast?.message ?? '').includes('reste active jusqu’à l’actualisation')), browser.snapshot().toast?.message ?? '')
     const shownAfter = shown.length
     const spyAgain = watchPickers(ses)
     const refusedAgain: string[] = []

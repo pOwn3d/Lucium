@@ -2,17 +2,14 @@
 // with the icon of each site, and opens it with a click (a second click shows it again as it was left). A right click, the Menu key or ⇧F10 open its
 // menu (main/shell/context-menu-work-view.ts). Rules: shared/work-views.ts.
 
-import type { KeyboardEvent } from 'react'
 import type { Space, SidebarState, WorkView } from '@shared/model'
 import { workViewLabel, workViewShown, workViewThumbnail } from '@shared/work-views'
 import { t } from '@shared/i18n'
+import { opensMenu } from '@shared/menu-key'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { Favicon } from './SidebarRows'
 import './work-views.css'
-
-/** The keys that open the menu of the tile that has the focus, as a right click does: the Menu key, and Shift+F10. */
-const opensMenu = (event: Pick<KeyboardEvent, 'key' | 'shiftKey'>): boolean => event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)
 
 /** The panes of a view drawn in small, in the places and the proportions they keep. */
 function Thumbnail({ view }: { view: WorkView }) {

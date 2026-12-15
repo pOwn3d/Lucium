@@ -29,12 +29,17 @@ import { readingList, readingListChanges, searchQuery } from './extension-small-
 import { getLockService } from '../lock-service'
 import { t } from '@shared/i18n'
 
+/** The refusal of an API that the switch of the data of the person has taken away: a whole sentence, with the place of the switch as the interface names it. */
+const dataApisOff = (api: string): string => t('extension-shims.api-desactivee', { api, place: `${t('settings.reglages')} › ${t('settings.cat-tools')}` })
+
 const asObject = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {})
 
 /** How many finished downloads are remembered for chrome.downloads.search. */
 const MAX_DOWNLOADS_KEPT = 200
 /** Without a timeout of its own, a flow that needs no interaction gives up after this. */
 const DEFAULT_AUTH_TIMEOUT_MS = 10_000
+/** The chrome.identity methods that need a browser account, which Lucium does not have. */
+const ACCOUNT_METHODS: ReadonlySet<string> = new Set(['getAuthToken', 'getProfileUserInfo', 'getAccounts', 'clearAllCachedAuthTokens', 'removeCachedAuthToken'])
 const MAX_AUTH_TIMEOUT_MS = 60_000
 
 /**
@@ -182,9 +187,9 @@ export class ExtensionShims {
     if (call.method === 'listen' && call.api === 'history') return this.watchHistory()
     if (call.method === 'listen' && call.api === 'bookmarks') return this.watchBookmarks()
     // One switch gives or takes away what extensions may read of the history and favourites and erase of sites (Réglages › Outils et extensions).
-    // The error is the extension's, in English like every error of the chrome.* APIs; the place of the switch is named as the interface shows it,
-    // so that whoever reads it finds the switch.
-    if (DATA_APIS.includes(call.api) && !this.store.get().settings.extensionDataApis) throw new Error(`chrome.${call.api} is switched off in Lucium (${t('settings.reglages')} › ${t('settings.cat-tools')}).`)
+    // The error is one whole sentence of the catalogue, in the language of the interface (an extension may show it as it is); the place of the switch
+    // is named as the interface shows it, so that whoever reads it finds the switch.
+    if (DATA_APIS.includes(call.api) && !this.store.get().settings.extensionDataApis) throw new Error(dataApisOff(call.api))
     switch (call.api) {
       case 'history':
         return this.historyApi(call)
@@ -228,7 +233,7 @@ export class ExtensionShims {
         return searchQuery(this.browser, this.store.get(), (tabId) => this.pageForTab(call, tabId), this.currentWindowId(), call)
       case 'readingList':
         // The switch of the data of the person covers their saved pages too.
-        if (!this.store.get().settings.extensionDataApis) throw new Error(`chrome.readingList is switched off in Lucium (${t('settings.reglages')} › ${t('settings.cat-tools')}).`)
+        if (!this.store.get().settings.extensionDataApis) throw new Error(dataApisOff('readingList'))
         if (call.method === 'listen') return this.watchReadingList()
         return readingList(this.browser, () => this.store.get(), call)
       case 'pageCapture':
@@ -914,6 +919,8 @@ export class ExtensionShims {
   // ---- chrome.identity ----
 
   private async identity({ extensionId, profileId, method, args }: ShimCall): Promise<unknown> {
+    // Lucium has no browser account: these answer with a reason instead of a TypeError, and read nothing of the person (no token, no email, no account list).
+    if (ACCOUNT_METHODS.has(method)) throw new Error(`chrome.identity.${method} is not supported in Lucium: it has no browser account and gives no sign-in token. Use chrome.identity.launchWebAuthFlow.`)
     if (method !== 'launchWebAuthFlow') throw new Error(`chrome.identity.${method} is not supported in Lucium.`)
     const details = asObject(args[0])
     if (!isAuthPageUrl(details.url)) throw new Error(AUTH_ERRORS.invalidUrl)

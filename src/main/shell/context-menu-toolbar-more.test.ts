@@ -1,0 +1,104 @@
+// The menu of the button « Plus d'actions » (…) of the toolbar (context-menu-toolbar.ts `moreMenuItems`, kind `toolbar`): the QR code of the page, never the capture (it stays a shortcut, a menu entry of File and a command of the bar)
+// (« Retoucher ce site », « Partager » and the other page actions are tiles of the site panel). The page it acts on is the tab on screen, read here from the state of the main process.
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLanguage } from '@shared/i18n'
+import { Channel } from '@shared/ipc'
+import { createInitialState } from '@shared/sidebar'
+import type { SidebarState, TabItem } from '@shared/model'
+import { fakeBrowser } from './browser-fake.test-support'
+import { sendFrom } from './ipc-fake.test-support'
+
+vi.mock('electron', async () => (await import('./ipc-fake.test-support')).fakeElectron())
+vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
+const shown: unknown[] = []
+vi.mock('./context-menus', () => ({ showMenu: (target: unknown) => void shown.push(target), moveTabsToSpace: () => undefined }))
+const { moreMenuItems } = await import('./context-menu-toolbar')
+const { registerIpc } = await import('./ipc')
+
+const tab = (patch: Partial<TabItem> = {}): TabItem => ({ id: 'a', spaceId: 's', url: 'https://exemple.fr/page', title: 'Exemple', pinned: false, createdAt: 1, lastActiveAt: 2, ...patch })
+
+function stateWith(tabs: TabItem[], settings: Partial<SidebarState['settings']> = {}): SidebarState {
+  const base = createInitialState({ now: 1, newId: () => 'id' })
+  const spaceId = base.activeSpaceId
+  const placed = tabs.map((t) => ({ ...t, spaceId }))
+  return { ...base, tabs: placed, activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: placed[0]?.id ?? '' }, settings: { ...base.settings, ...settings } }
+}
+
+/** The entries as the menu draws them: the label, whether it is greyed, and what a click asks of the browser. */
+function menu(target: { kind: 'toolbar'; id: 'more' }, state: SidebarState, own: Record<string, unknown> = {}) {
+  const opened: unknown[] = []
+  const browser = fakeBrowser({ isPrivate: () => false, openOverlay: (request: unknown) => void opened.push(request), ...own }).self
+  const store = { get: () => state } as never
+  const items = moreMenuItems(target, browser as never, store)
+  return { items, opened, labels: items.map((item) => (item.type === 'separator' ? '—' : item.label)) }
+}
+
+beforeEach(() => {
+  setLanguage('fr')
+})
+
+describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => {
+  it('lists the actions of a web page in a list: search, capture, annotate, rule, Tweak, share, rule, notes, split view', () => {
+    const state = stateWith([tab()])
+    const { labels } = menu({ kind: 'toolbar', id: 'more' }, state)
+    expect(labels.filter((label) => label !== '—')).toEqual(expect.arrayContaining(['Rechercher dans la page', 'Capturer', 'Retoucher ce site', 'Toutes les notes', 'Ajouter une vue scindée']))
+    expect(labels.indexOf('Rechercher dans la page')).toBeLessThan(labels.indexOf('Capturer'))
+    expect(labels.indexOf('Retoucher ce site')).toBeGreaterThan(labels.indexOf('—'))
+    expect(labels.at(-1)).toBe('Ajouter une vue scindée')
+  })
+
+  it('gives each action the icon of its own, and the capture three ways', () => {
+    const { items } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]))
+    const byLabel = Object.fromEntries(items.map((item) => [item.label, (item as { glyph?: string }).glyph]))
+    expect(byLabel['Rechercher dans la page']).toBe('search')
+    expect(byLabel['Capturer']).toBe('capture')
+    expect(byLabel['Retoucher ce site']).toBe('brush')
+    expect(byLabel['Ajouter une vue scindée']).toBe('split')
+    expect((items.find((item) => item.label === 'Capturer')!.submenu as { label: string }[]).map((entry) => entry.label)).toEqual(['Capturer une zone', 'Capturer la partie visible', 'Capturer la page entière'])
+  })
+
+  it('opens the panel of an action on the tab on screen', () => {
+    const { items, opened } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()]))
+    ;(items.find((item) => item.label === 'Rechercher dans la page')!.click as () => void)()
+    ;(items.find((item) => item.label === 'Ajouter une vue scindée')!.click as () => void)()
+    expect(opened).toEqual([{ panel: 'find' }, { panel: 'commandbar', mode: 'split', initial: '' }])
+  })
+
+  it('adds the QR code last while its function is on, and leaves it out otherwise; the request cannot add an entry', () => {
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()], { qrCode: true })).labels.at(-1)).toBe('Code QR de cette page')
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels).not.toContain('Code QR de cette page')
+    expect(menu({ kind: 'toolbar', id: 'more', folded: true } as never, stateWith([tab()])).labels).toEqual(menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).labels)
+  })
+
+  it('draws the two rules of the list as separators, between the groups, and nowhere else', () => {
+    const { items, labels } = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab({ url: 'https://exemple.fr/data.json' })], { jsonFormatter: true, qrCode: true }))
+    const rules = items.flatMap((item, index) => (item.type === 'separator' ? [index] : []))
+    expect(rules).toHaveLength(2)
+    // Each rule has an action on both sides: the groups are never empty and never run into each other.
+    for (const index of rules) {
+      expect(items[index - 1]?.type).not.toBe('separator')
+      expect(items[index + 1]?.type).not.toBe('separator')
+      expect(items[index + 1]).toBeDefined()
+    }
+    expect(labels.indexOf('—')).toBeGreaterThan(labels.indexOf('Capturer'))
+    expect(labels[rules[0]! + 1]).toBe('Retoucher ce site')
+  })
+
+  it('has nothing to act on without a tab, and no entry for an id it does not know', () => {
+    expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([])).items).toEqual([])
+    expect(menu({ kind: 'toolbar', id: 'other' as 'more' }, stateWith([tab()])).items).toEqual([])
+  })
+})
+
+describe('the request for that menu, at the door of the main process (ipc.ts)', () => {
+  const store = { get: () => createInitialState({ now: 0, newId: () => 'x' }), subscribe: () => () => {} } as never
+  registerIpc(fakeBrowser({ namesLockedTarget: () => false }).self as never, store, {} as never, new Set([1]))
+
+  it('is answered for the kind `toolbar`, and refused without an id', () => {
+    shown.length = 0
+    sendFrom(1, Channel.showMenu, { kind: 'toolbar', id: 'more' })
+    sendFrom(1, Channel.showMenu, { kind: 'toolbar' })
+    expect(shown).toEqual([{ kind: 'toolbar', id: 'more' }])
+  })
+})

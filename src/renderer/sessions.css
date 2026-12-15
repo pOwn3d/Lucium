@@ -1,5 +1,6 @@
 /* "Sessions" (Sessions.tsx): the saved sets of tabs, on the template of the panels of a list (templates/list-panel.css). These rules only add what is its own. */
 .lp.sessions { height: 580px; }
+.sessions .sessions-note { margin: var(--e-1) var(--e-4) var(--e-2); }
 
 /* naming and saving the session of now, above the list */
 .sessions .sessions-new { padding: var(--sp-2) var(--sp-2) 0; }

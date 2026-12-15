@@ -15,7 +15,7 @@ vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => holder.snapshot })
 import { CommandBar, focusBarField } from './CommandBar'
 import { iconSource } from '@shared/site-icon'
 
-beforeAll(() => vi.stubGlobal('window', { lucium: {}, matchMedia: () => ({ matches: false }) }))
+beforeAll(() => vi.stubGlobal('window', { innerWidth: 2400, lucium: {}, matchMedia: () => ({ matches: false }) }))
 afterAll(() => vi.unstubAllGlobals())
 beforeEach(() => setLanguage('fr'))
 afterEach(() => setLanguage('fr'))
@@ -62,7 +62,7 @@ describe('the preview of the command bar', () => {
 
   it('shows the glyph of the line when no icon is known', () => {
     const column = preview({ icon: false })
-    expect(column).toContain('<span class="cb-glyph"><svg')
+    expect(column).toContain('<span class="cb-glyph"><span class="result-icon"><span class="lu-icon" data-size="16"><svg')
     expect(column).not.toContain('result-favicon')
   })
 })

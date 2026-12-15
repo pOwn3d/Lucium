@@ -2,7 +2,7 @@
 // cleaning of the settings and of the Tweaks, and the pruning that keeps references from dangling. Pure; re-exported by `@shared/sidebar`.
 
 import { cleanOllamaConfig } from './ollama'
-import { NEUTRAL_TINT, BOOST_JS_MAX, BOOST_ZAP_MAX, BOOST_ZOOM_MAX, BOOST_ZOOM_MIN, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, SIDEBAR_WIDTH_LEGACY, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, STATE_REVISION, STATE_VERSION, WEB_STORE_UPDATES, defaultSettings, type Boost, type BoostInput, type Settings, type SplitView, type SidebarState, type Space, type SiteSearch } from './model'
+import { NEUTRAL_TINT, BOOST_JS_MAX, BOOST_ZAP_MAX, BOOST_ZOOM_MAX, BOOST_ZOOM_MIN, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, cleanBarWidthPercent, SIDEBAR_WIDTH_LEGACY, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, STATE_REVISION, STATE_VERSION, WEB_STORE_UPDATES, defaultSettings, type Boost, type BoostInput, type Settings, type SplitView, type SidebarState, type Space, type SiteSearch } from './model'
 import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES, type ProtectionDefaults } from './model-defaults'
 import { cleanBoostExtras } from './boost'
 import { cleanContainerRules, cleanContainers, pruneContainers } from './containers'
@@ -348,7 +348,8 @@ function revisionOf(raw: unknown): number {
  * The forced dark mode (revision 2) became the readable mode: its three settings are read once, in a file of an earlier revision, and then dropped.
  */
 function migrateSettings(settings: Settings, revision: number): Settings {
-  const { autoArchiveHoursByProfile, forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions, ...older } = settings as Settings & { autoArchiveHoursByProfile?: unknown } & ForcedDarkSettings
+  // `resourceGauge` is retired (card 1790: the ring and its setting are gone): read here only to be left out, so it is not written back.
+  const { autoArchiveHoursByProfile, forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions, resourceGauge: _retiredGauge, ...older } = settings as Settings & { autoArchiveHoursByProfile?: unknown; resourceGauge?: unknown } & ForcedDarkSettings
   // A file with none of the three has nothing to carry over: its readable mode is the default, or what the file says.
   const readable = revision < 2 && [forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions].some((value) => value !== undefined) ? readableFromForcedDark({ forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions }) : {}
   // The old default width gives way to 323 px; any other width was the user's own, and so is any width saved since the files have a revision.
@@ -481,6 +482,8 @@ export function clampSettings(input: Settings): Settings {
     // A word that is not one of the sizes or shapes of the command bar's card gives back the card it always had.
     commandBarSize: COMMAND_BAR_SIZES.find((size) => size === settings.commandBarSize) ?? defaults.commandBarSize,
     commandBarShape: COMMAND_BAR_SHAPES.find((shape) => shape === settings.commandBarShape) ?? defaults.commandBarShape,
+    // A width that is not a step of the slider (or 0, or nothing) leaves the size in charge: the card the bar always had.
+    commandBarWidthPercent: cleanBarWidthPercent(settings.commandBarWidthPercent) ?? 0,
     sidebarWidth: Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(settings.sidebarWidth))),
     sidePanelWidth: Math.min(SIDE_PANEL_WIDTH_MAX, Math.max(SIDE_PANEL_WIDTH_MIN, Math.round(settings.sidePanelWidth)))
   }

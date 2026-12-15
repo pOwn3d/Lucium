@@ -1,4 +1,4 @@
-// The toolbar button « Traduction de la page » and its popover (Toolbar.tsx `TranslateButton`, TranslatePopover.tsx), and the lists of Réglages › Traduction
+// The popover of « Traduction de la page » (TranslatePopover.tsx; the button that hung it left the bar for the site panel), and the lists of Réglages › Traduction
 // locale (TranslateSettings.tsx `AutoTranslateLists`): the states the button shows (offered, under way, translated), what the popover offers and asks the
 // main process, where nothing is written (a private window or tab), and how an entry of a list is removed. Drawn without a window.
 
@@ -9,7 +9,6 @@ import { setLanguage } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import type { Settings, SidebarState, TabRuntime } from '@shared/model'
-import type { TranslateOffer } from '@shared/translate-quick'
 import { elementsOf, type Element } from './render.test-support'
 
 const calls = vi.hoisted(() => ({ translate: [] as unknown[], overlay: [] as unknown[], answer: null as unknown, snapshot: null as unknown }))
@@ -21,7 +20,6 @@ vi.mock('./api', () => ({
   useSnapshot: () => calls.snapshot
 }))
 
-const { Toolbar, TranslateButton } = await import('./Toolbar')
 const { TranslatePopover, popoverModel } = await import('./TranslatePopover')
 const { AutoTranslateLists } = await import('./TranslateSettings')
 
@@ -47,57 +45,7 @@ function snapshotWith(over: { url?: string; runtime?: Partial<TabRuntime>; setti
   return { state, runtime: { tabs: { t1: { ...ENTRY, pageLanguage: 'en', ...over.runtime } }, canGoBack: false, canGoForward: false }, ...(over.privateWindow ? { private: true } : {}) } as unknown as UiSnapshot
 }
 
-const OFFERED: TranslateOffer = { state: 'offered', from: 'en', to: 'fr' }
 const markup = (element: ReactElement): string => renderToStaticMarkup(element)
-
-describe('the toolbar button « Traduction de la page »', () => {
-  it('shows a page in another language as offered, named, with what it is in its description', () => {
-    const html = markup(createElement(TranslateButton, { offer: OFFERED }))
-    expect(html).toContain('data-state="offered"')
-    expect(html).toContain('aria-label="Traduction de la page"')
-    expect(html).toContain('aria-description="Page en anglais"')
-    expect(html).toContain('aria-haspopup="dialog"')
-    expect(html).not.toContain('aria-busy')
-    // The colour is a fill of the card of the A; the strokes keep the ink of the bar.
-    expect(html).toContain('class="tb-tint-lang"')
-  })
-
-  it('says a translation under way (busy) and a translated page (its own state, the active look of the bar)', () => {
-    const working = markup(createElement(TranslateButton, { offer: { state: 'working', from: 'en', to: 'fr' } }))
-    expect(working).toContain('aria-busy="true"')
-    expect(working).toContain('aria-description="Traduction de l’anglais vers le français…"')
-    const translated = markup(createElement(TranslateButton, { offer: { state: 'translated', from: 'en', to: 'fr' } }))
-    expect(translated).toContain('data-state="translated"')
-    expect(translated).toContain('aria-description="Traduit de l’anglais vers le français"')
-    setLanguage('en')
-    expect(markup(createElement(TranslateButton, { offer: OFFERED }))).toContain('aria-label="Page translation"')
-  })
-
-  it('opens its popover hung from itself, never the full panel', () => {
-    const element = TranslateButton({ offer: OFFERED }) as Element
-    const onClick = element.props['onClick'] as (event: unknown) => void
-    onClick({ currentTarget: { getBoundingClientRect: () => ({ x: 900, y: 8, width: 32, height: 24 }) } })
-    expect(calls.overlay).toEqual([{ panel: 'translatepop', anchor: { x: 900, y: 8, width: 32, height: 24 } }])
-  })
-
-  it('is drawn by the bar only when there is something to offer (the window computes it: shared/translate-quick.ts `translateOffer`)', () => {
-    const bar = (translate?: TranslateOffer) =>
-      markup(
-        createElement(Toolbar, {
-          space: { id: 's', name: 'Travail', emoji: '💼', profileId: 'default' } as never,
-          current: { id: 't1', spaceId: 's', url: 'https://www.news.example/story', title: 'Story', pinned: false, createdAt: 1, lastActiveAt: 2 },
-          runtime: { tabs: {}, canGoBack: false, canGoForward: false },
-          sidebarVisible: true,
-          fullUrl: false,
-          draggable: false,
-          canSplit: false,
-          ...(translate ? { translate } : {})
-        })
-      )
-    expect(bar(OFFERED)).toContain('tb-translate')
-    expect(bar()).not.toContain('tb-translate')
-  })
-})
 
 describe('what the popover offers', () => {
   it('for a page in another language: « Page en anglais », « Traduire », the two switches as the settings say, the other languages', () => {
@@ -160,9 +108,9 @@ describe('the popover’s actions', () => {
     const switches = elements.filter((element) => element.props['role'] === 'switch')
     ;(switches[0]!.props['onChange'] as (event: unknown) => void)({ target: { checked: true } })
     ;(switches[1]!.props['onChange'] as (event: unknown) => void)({ target: { checked: true } })
-    const select = byClass(elements, 'tp-other')
-    ;(select.props['onChange'] as (event: unknown) => void)({ target: { value: '' } })
-    ;(select.props['onChange'] as (event: unknown) => void)({ target: { value: 'de' } })
+    const other = byClass(elements, 'tp-other')
+    expect((other.props['entries'] as Array<{ id: string }>).map((entry) => entry.id)).toContain('de')
+    ;(other.props['onChoose'] as (id: string) => void)('de')
     ;(byClass(elements, 'tp-more').props['onClick'] as () => void)()
     expect(calls.translate).toEqual([{ action: 'quick' }, { action: 'always', language: 'en', on: true }, { action: 'never-site', on: true }, { action: 'quick', to: 'de' }])
     expect(calls.overlay).toEqual([{ panel: 'translate' }])

@@ -266,7 +266,7 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
             <button className="annotate-tool" disabled={state.items.length === 0} aria-label={t('annotate-sheet.annuler-la-derniere-annotation')} title={t('annotate-sheet.annuler-la-derniere-annotation-z')} onClick={() => dispatch({ type: 'undo' })}>
               ↶
             </button>
-            <button className="annotate-tool" disabled={state.redo.length === 0} aria-label={t('annotate-sheet.retablir-l-annotation')} title={t('annotate-sheet.retablir-z')} onClick={() => dispatch({ type: 'redo' })}>
+            <button className="annotate-tool" disabled={state.redo.length === 0} aria-label={t('annotate-sheet.retablir-l-annotation')} title={t('annotate-sheet.retablir-l-annotation-z')} onClick={() => dispatch({ type: 'redo' })}>
               ↷
             </button>
             <button type="button" className="annotate-tool" aria-label={t('annotate-sheet.reprendre-la-capture')} title={t('annotate-sheet.reprendre-la-capture')} onClick={retake}>

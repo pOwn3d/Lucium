@@ -10,6 +10,7 @@ import { referencedImages } from '@shared/space-image'
 import { activeProfileId, profilesInUse } from '@shared/profiles'
 import { changedSettings, inheritedSettings, privateAction } from '@shared/private-window'
 import { guestInherited } from '@shared/guest-window'
+import { touchesWindowLook } from '@shared/window-look'
 import { containerById } from '@shared/containers'
 import { readLaterNotice, readLaterOffersList, readLaterOutcome } from '@shared/read-later'
 import { paneClosedUndo } from '@shared/split-bar'
@@ -32,7 +33,7 @@ import { getOfflineCopies } from '../offline-copies'
 import { OfflineCopyTaker } from './offline-copy-taker'
 import { getLockService } from '../lock-service'
 import { sweepSpaceImages } from './space-images-electron'
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
 import { IMAGE_SWEEP_ACTIONS, PROFILE_ID } from './browser-base'
 import { BrowserNetwork } from './browser-network'
 import { sidebarCauseOf } from './sidebar-trace'
@@ -171,7 +172,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     // Several tabs at once (Vider Aujourd'hui, the tabs above, below or around one, a selection or a branch): the notice says how many, and "Annuler" brings exactly those back.
     if (action.type === 'today/clear' || action.type === 'tab/archive-group' || action.type === 'tabs/archive-many') {
       const n = newlyArchived(state.archive, this.store.get().archive)
-      if (n > 0) this.showToast(n === 1 ? t('ctx.onglet-archive') : t('ctx.n-onglets-archives', { n }), { label: t('menu.annuler'), run: () => this.dispatch({ type: 'archive/restore-last', count: n }) })
+      if (n > 0) this.showToast(tp('ctx.onglets-archives', n), { label: t('menu.annuler'), run: () => this.dispatch({ type: 'archive/restore-last', count: n }) })
     }
     // "Ranger les onglets…": one notice for the whole job ("3 dossiers créés"), and one "Annuler" that takes every tab out of the folders and removes the ones that were made.
     if (action.type === 'tabs/tidy') {
@@ -213,7 +214,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     // A restored session opens its pages in the background: the notice says how many came back (the command bar has no other feedback).
     if (action.type === 'session/restore') {
       const restored = this.store.get().tabs.length - state.tabs.length
-      if (restored > 0) this.showToast(restored === 1 ? t('browser.session-restauree-1-onglet') : t('browser.session-restauree-restored-onglets', { restored }))
+      if (restored > 0) this.showToast(tp('browser.session-restauree', restored))
     }
     // A space put aside is gone from the sidebar with its pages: the notice says where it went and brings it back in one click.
     if (action.type === 'space/aside') {
@@ -236,7 +237,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       }
       if ('boostsEnabled' in action.patch) this.refreshBoosts()
       if ('readableMode' in action.patch || 'siteReadableMode' in action.patch) this.refreshDark()
-      if ('windowVibrancy' in action.patch || 'sidebarOpacity' in action.patch) this.applyWindowLook()
+      if (touchesWindowLook(action.patch)) this.applyWindowLook()
       this.configureBlocker()
       this.configureAutoplay()
       this.configureMinimumFontSize()
@@ -369,7 +370,7 @@ export abstract class BrowserActions extends BrowserNetwork {
 
   /** Erases a profile's cookies, storage, cache, container sessions and visit history; its open tabs reload so they do not keep showing a signed-in page (see `eraseProfile`). */
   async clearProfile(profileId: string, keepHosts: readonly string[] = [], erased: readonly string[] = [profileId]): Promise<void> {
-    if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${profileId}`)
+    if (!PROFILE_ID.test(profileId)) throw new Error(`Invalid profile id: ${JSON.stringify(String(profileId)).slice(0, 40)}`)
     await eraseProfile(
       {
         // The pages read in this profile's session and kept for later go whole, the spared sites too, like the history.

@@ -12,7 +12,7 @@ import { loadGhosteryBackend } from './blocking/ghostery-engine'
 import { BlockingService } from './blocking/service'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { noteCheck, OPEN_MORE_SETTINGS, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { chooseInDropDown, dropDownValueOf, noteCheck, OPEN_MORE_SETTINGS, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { adsBlockingPatch } from '@shared/blocker'
 import { frenchSpaces } from '@shared/french-typography'
 import { anySpace } from './smoke-kit'
@@ -238,8 +238,9 @@ export async function smokeBlocker({ browser, store, overlayView }: SmokeContext
     check('the lists of a switched-off category are shown as unavailable', Boolean(await inSettings(`(() => { const row = [...document.querySelectorAll('label.pref-row')].find((r) => r.textContent.includes('EasyList Cookie List')); return !!row && row.classList.contains('shields-dim') && row.querySelector('input').disabled })()`)))
 
     await goSettings(undefined, 'Vie privée et sécurité')
-    check('the settings offer the blocking mode, on Standard by default, with its sentence', await waitFor(async () => anySpace(/Standard : bloque les publicités et traqueurs tiers/).test(await textOfSettings()) && (await inSettings(`document.querySelector('select[aria-label="Mode de blocage"]')?.value`)) === 'standard'), (await textOfSettings()).slice(0, 300))
-    await inSettings(`(() => { const select = document.querySelector('select[aria-label="Mode de blocage"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'strict'); select.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+    const blockModeMenu = '[role="combobox"][aria-label="Mode de blocage"]'
+    check('the settings offer the blocking mode, on Standard by default, with its sentence', await waitFor(async () => anySpace(/Standard : bloque les publicités et traqueurs tiers/).test(await textOfSettings()) && (await inSettings(dropDownValueOf(blockModeMenu))) === 'standard'), (await textOfSettings()).slice(0, 300))
+    await inSettings(chooseInDropDown(blockModeMenu, 'strict'))
     check('choosing Strict in the settings records it, and the sentence changes', (await waitFor(() => settingsOf().blockMode === 'strict')) && (await waitFor(async () => (await textOfSettings()).includes(frenchSpaces('Strict : bloque aussi les requêtes du site lui-même quand une liste le demande')))), settingsOf().blockMode)
     browser.dispatch({ type: 'settings/update', patch: { blockMode: 'standard' } })
 
@@ -307,7 +308,7 @@ export async function smokeBlocker({ browser, store, overlayView }: SmokeContext
       for (const type of ['mouseMove', 'mouseDown', 'mouseUp'] as const) overlay.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 })
     }
     check('a click on the switch adds the site to the exceptions', await waitFor(() => settingsOf().blockExceptions.join() === '127.0.0.1'), JSON.stringify(settingsOf().blockExceptions))
-    check('...the panel says so and offers to reload', await waitFor(async () => /Désactivé pour ce site[\s\S]*Rechargez la page/.test(String(await inOverlay(`document.body.innerText`)))), String(await inOverlay(`document.body.innerText`)).slice(0, 400))
+    check('...the panel says so and offers to reload', await waitFor(async () => /Désactivé pour ce site[\s\S]*Actualisez la page/.test(String(await inOverlay(`document.body.innerText`)))), String(await inOverlay(`document.body.innerText`)).slice(0, 400))
     browser.closeOverlay()
     browser.dispatch({ type: 'blocking/exempt-site', site: '127.0.0.1', exempt: false })
 

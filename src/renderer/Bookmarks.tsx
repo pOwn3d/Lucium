@@ -5,7 +5,8 @@ import { activeTab } from '@shared/sidebar'
 import { hostOf } from '@shared/url'
 import { readLaterAge } from '@shared/read-later'
 import { api, useSnapshot } from './api'
-import { BookmarkGlyph, ListGroup, ListPanel, activeSpaceHue, useUndoQueue } from './templates'
+import { ListEmpty, ListGroup, ListPanel, activeSpaceHue, useUndoQueue } from './templates'
+import { Icon as UiIcon } from './ui/Icon'
 import './bookmarks.css'
 import { t } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'
@@ -218,7 +219,8 @@ export function Bookmarks() {
   return (
     <ListPanel
       className="bookmarks"
-      icon={<BookmarkGlyph />}
+      icon="bookmark"
+      width={720}
       title={t('settings.signets')}
       count={filtering ? `${shown.length} / ${list.length}` : list.length}
       hue={activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId)}
@@ -226,7 +228,6 @@ export function Bookmarks() {
         value: query,
         onChange: setQuery,
         label: t('bookmarks.rechercher-dans-les-signets'),
-        placeholder: t('bookmarks.rechercher-titre-adresse-note-etiquette'),
         onSubmit: () => shown[0] && open(shown[0].id)
       }}
       action={
@@ -327,7 +328,7 @@ export function Bookmarks() {
           )}
         </div>
       )}
-      {list.length === 0 && <p className="tk-status bookmarks-empty">{t('bookmarks.aucun-signet')}</p>}
+      {list.length === 0 && <ListEmpty icon={<UiIcon name="bookmark" size={20} />} title={t('empty.bookmarks.title')} hint={t('empty.bookmarks.text')} />}
       {list.length > 0 && shown.length === 0 && <p className="tk-status bookmarks-empty">{t('manage-panels.aucun-resultat')}</p>}
       <ListGroup>{visible.map(row)}</ListGroup>
       {visible.length < shown.length && (

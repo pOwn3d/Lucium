@@ -18,7 +18,7 @@ import type { SmokeContext } from './smoke'
 import { runningGates } from './shell/feature-gate'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
-import { noteCheck, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, sleep, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -170,8 +170,8 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
     // ======================= everything off: nothing shows, nothing runs =======================
     await section('off', async () => {
       const page = await openTab('/page/off')
-      await waitFor(() => menuItem('Fichier', 'Ajouter aux signets') !== undefined)
-      check('off: the File entries are hidden (and the Tabs entry), with their shortcuts dead', ['Ajouter aux signets', 'Signets…', 'Ouvrir comme application'].every((l) => menuItem('Fichier', l)?.visible === false && menuItem('Fichier', l)?.enabled === false) && menuItem('Onglets', 'Nouveau dossier en direct…')?.visible === false)
+      await waitFor(() => menuItem('Page', 'Ajouter aux signets') !== undefined)
+      check('off: the Page and Tools entries are hidden (and the Tabs entry), with their shortcuts dead', ([['Page', 'Ajouter aux signets'], ['Outils', 'Signets…'], ['Page', 'Ouvrir comme application']] as const).every(([menu, l]) => menuItem(menu, l)?.visible === false && menuItem(menu, l)?.enabled === false) && menuItem('Onglets', 'Nouveau dossier en direct…')?.visible === false)
       check('off: the menu of a tab has no entry for them', !tabMenu(page.id).some((i) => ['Ajouter aux signets', 'Ouvrir comme application'].includes(String(i.label))))
       browser.dispatch({ type: 'bookmark/add', tabId: page.id })
       browser.dispatch({ type: 'livefolder/create', source: { kind: 'feed', url: `${base}/feed.xml` } })
@@ -194,12 +194,12 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
     await section('bookmarks', async () => {
       set({ bookmarkManager: true })
       const page = await openTab('/page/signet')
-      await waitFor(() => menuItem('Fichier', 'Ajouter aux signets')?.visible === true)
-      check('bookmarks: the File entries are there, the shortcut of Arc (⌘D, pin) is untouched', menuItem('Fichier', 'Ajouter aux signets')?.visible === true && menuItem('Fichier', 'Signets…')?.visible === true && menuItem('Onglets', 'Épingler l’onglet')?.accelerator === 'CmdOrCtrl+D')
+      await waitFor(() => menuItem('Page', 'Ajouter aux signets')?.visible === true)
+      check('bookmarks: the Page and Tools entries are there, the shortcut of Arc (⌘D, pin) is untouched', menuItem('Page', 'Ajouter aux signets')?.visible === true && menuItem('Outils', 'Signets…')?.visible === true && menuItem('Onglets', 'Épingler l’onglet')?.accelerator === 'CmdOrCtrl+D')
       check('bookmarks: the menu of a tab offers it', tabMenu(page.id).some((i) => i.label === 'Ajouter aux signets'))
-      ;(menuItem('Fichier', 'Ajouter aux signets')?.click as () => void)()
+      ;(menuItem('Page', 'Ajouter aux signets')?.click as () => void)()
       check('bookmarks: the page is kept, the tab stays open, a notice says so', (await waitFor(() => state().bookmarks.length === 1)) && state().tabs.some((t) => t.id === page.id) && (await waitFor(() => toast() === 'Ajouté aux signets')), toast())
-      ;(menuItem('Fichier', 'Ajouter aux signets')?.click as () => void)()
+      ;(menuItem('Page', 'Ajouter aux signets')?.click as () => void)()
       check('bookmarks: the same page again is not added twice', (await waitFor(() => toast() === 'Déjà dans les signets')) && state().bookmarks.length === 1)
 
       check('bookmarks: the panel opens and lists the bookmark', await openPanel({ panel: 'bookmarks' }, '.bookmark-row'))
@@ -244,8 +244,8 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
         const gone = (await waitFor(async () => (await count(ui, '.bookmark-row')) === 1)) && (await text(ui, '.bookmarks .lp-undo')).includes('Annuler') && state().bookmarks.length === 2
         // ⌘Z, from a row (in the search it takes back what was typed).
         await evaluate(ui, `document.querySelector('.bookmark-row .lp-main')?.focus()`)
-        ui.sendInputEvent({ type: 'keyDown', keyCode: 'z', modifiers: ['meta'] })
-        ui.sendInputEvent({ type: 'keyUp', keyCode: 'z', modifiers: ['meta'] })
+        ui.sendInputEvent({ type: 'keyDown', keyCode: 'z', modifiers: [primaryModifier()] })
+        ui.sendInputEvent({ type: 'keyUp', keyCode: 'z', modifiers: [primaryModifier()] })
         const back = (await waitFor(async () => (await count(ui, '.bookmark-row')) === 2)) && (await count(ui, '.bookmarks .lp-undo')) === 0 && state().bookmarks.length === 2
         await clickIn(ui, '[data-action="remove"]')
         await waitFor(async () => (await count(ui, '.bookmark-row')) === 1)
@@ -302,10 +302,10 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
       check('bookmarks: the favourites and pinned tabs of Arc were not touched by any of it', JSON.stringify(state().favorites) === before.favorites && state().tabs.filter((t) => t.pinned).length === before.pinned)
       browser.closeOverlay()
       set({ bookmarkManager: false })
-      await waitFor(() => menuItem('Fichier', 'Signets…')?.visible === false)
+      await waitFor(() => menuItem('Outils', 'Signets…')?.visible === false)
       browser.openOverlay({ panel: 'bookmarks' })
       browser.dispatch({ type: 'bookmark/remove', id: state().bookmarks[0]!.id })
-      check('bookmarks: switched off again, the entries are hidden, the panel refuses, nothing is removed (the data stays)', menuItem('Fichier', 'Signets…')?.visible === false && browser.currentPanel() !== 'bookmarks' && state().bookmarks.length === 2)
+      check('bookmarks: switched off again, the entries are hidden, the panel refuses, nothing is removed (the data stays)', menuItem('Outils', 'Signets…')?.visible === false && browser.currentPanel() !== 'bookmarks' && state().bookmarks.length === 2)
       browser.dispatch({ type: 'tab/close', id: page.id })
     })
 
@@ -390,7 +390,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
     await section('applications', async () => {
       const listenersOff = ipcMain.listenerCount(Channel.littleAction)
       set({ webAppWindows: true })
-      check('applications: the manager exists while the setting is on (one listener more), and the entry is there', await waitFor(() => runningGates().includes('pwa') && ipcMain.listenerCount(Channel.littleAction) === listenersOff + 1 && menuItem('Fichier', 'Ouvrir comme application')?.visible === true))
+      check('applications: the manager exists while the setting is on (one listener more), and the entry is there', await waitFor(() => runningGates().includes('pwa') && ipcMain.listenerCount(Channel.littleAction) === listenersOff + 1 && menuItem('Page', 'Ouvrir comme application')?.visible === true))
       // The session of the tab: a cookie set in its profile is sent by the window.
       const cookieTab = await openTab('/set-cookie')
       const tab = await openTab('/whoami')
@@ -399,7 +399,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
       check('applications: the menu of the tab offers it', tabMenu(tab.id).some((i) => i.label === 'Ouvrir comme application'))
       const windowsBefore = BrowserWindow.getAllWindows().length
       const asked = hitsOn('/whoami').length
-      ;(menuItem('Fichier', 'Ouvrir comme application')?.click as () => void)()
+      ;(menuItem('Page', 'Ouvrir comme application')?.click as () => void)()
       check('applications: a window opens, its interface is the application header (no sidebar)', await waitFor(() => windowsOfApps().length === 1), String(windowsOfApps().length))
       const appWin = windowsOfApps()[0]!
       check('applications: …it has the name and the icon of the site, and nothing of the sidebar', await waitFor(async () => (await text(appWin.webContents, '.wa-name')) === 'Mon application') && (await count(appWin.webContents, '.wa-header')) === 1 && (await count(appWin.webContents, '.sidebar')) === 0, await text(appWin.webContents, '.wa-name'))
@@ -418,7 +418,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
         win.emit('focus')
       }
       set({ webAppWindows: false })
-      check('applications: switched off, the window closes, the listener goes, the entry is hidden', await waitFor(() => windowsOfApps().length === 0 && !runningGates().includes('pwa') && ipcMain.listenerCount(Channel.littleAction) === listenersOff && menuItem('Fichier', 'Ouvrir comme application')?.visible === false))
+      check('applications: switched off, the window closes, the listener goes, the entry is hidden', await waitFor(() => windowsOfApps().length === 0 && !runningGates().includes('pwa') && ipcMain.listenerCount(Channel.littleAction) === listenersOff && menuItem('Page', 'Ouvrir comme application')?.visible === false))
       // No wait: openAsApp decides before it returns, and a window it opens is made by then (shell/web-apps.ts).
       browser.openAsApp()
       check('applications: …and nothing opens afterwards', windowsOfApps().length === 0)

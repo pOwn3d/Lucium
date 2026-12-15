@@ -12,8 +12,22 @@ import { pairingCommitment } from './pairing-commit'
 import { requestProof } from './pairing-proof'
 import { PairingSecret } from './pairing-secret'
 import { AddressLimiter } from './rate-limit'
-import { closedOrFailed, connectTls, sleep, testIdentity, type TestIdentity } from './sync-net.test-support'
+import { closedOrFailed, connectTls, testIdentity, type TestIdentity } from './sync-net.test-support'
 import type { PeerRecord } from './sync-store'
+
+/** Waits for a state instead of a delay: it resolves the moment `condition` holds, whatever the load of the machine, and fails after four seconds. */
+const until = (condition: () => boolean, what: string): Promise<void> =>
+  vi.waitFor(
+    () => {
+      if (!condition()) throw new Error(`still waiting for ${what}`)
+    },
+    { timeout: 4000, interval: 5 }
+  )
+
+/** Resolves with the first chunk a socket is given (and starts the flow of the stream). */
+const firstData = (socket: Socket): Promise<void> => new Promise((resolve) => void socket.once('data', () => resolve()))
+
+const refusedAddress = (r: Rig): boolean => r.limiter.isRefused('127.0.0.1') || r.limiter.isRefused('::ffff:127.0.0.1')
 
 const cleanup: Array<() => Promise<void> | void> = []
 afterEach(async () => {
@@ -54,6 +68,8 @@ async function rig(over: Partial<ListenerDeps> = {}, start = true): Promise<Rig>
     },
     onEvent: (event) => void events.push(event),
     allowSource: () => true,
+    // The grace of a pairing is read on the manual clock of the rig: a test moves time instead of waiting for it.
+    clock: () => clock.now,
     ...over
   })
   cleanup.push(() => listener.stop())
@@ -108,7 +124,7 @@ describe('SyncListener: the source of a connection is looked at before anything 
     const phone = testIdentity('iphone-0000000001')
     r.peers.set(phone.fingerprint.toString('hex'), peerOf(phone))
     const { socket } = await connectTls(r.port, phone)
-    await sleep(50)
+    await until(() => seen.length > 0, 'the source to be looked at')
     socket.destroy()
     expect(seen[0]).toMatch(/127\.0\.0\.1$/)
   })
@@ -129,7 +145,7 @@ describe('SyncListener: TLS 1.3, ALPN and a certificate from the client', () => 
   it('refuses a client that only speaks TLS 1.2, and counts it against its address', async () => {
     const r = await rig()
     await expect(connectTls(r.port, testIdentity('iphone-0000000002'), { maxVersion: 'TLSv1.2' })).rejects.toBeDefined()
-    await sleep(30)
+    await until(() => r.events.some((event) => event.kind === 'handshake-failed'), 'the handshake to be counted as failed')
     expect(r.events.some((event) => event.kind === 'handshake-failed')).toBe(true)
     expect(r.sessions).toEqual([])
   })
@@ -137,7 +153,7 @@ describe('SyncListener: TLS 1.3, ALPN and a certificate from the client', () => 
   it('refuses a client that offers no protocol of ours', async () => {
     const r = await rig()
     await expect(connectTls(r.port, testIdentity('iphone-0000000003'), { alpn: ['lucium-sync/2'] })).rejects.toBeDefined()
-    await sleep(30)
+    await until(() => r.events.some((event) => event.kind === 'handshake-failed'), 'the handshake to be counted as failed')
     expect(r.events.some((event) => event.kind === 'handshake-failed')).toBe(true)
   })
 
@@ -148,7 +164,7 @@ describe('SyncListener: TLS 1.3, ALPN and a certificate from the client', () => 
       () => 'error' as const
     )
     expect(outcome).toMatch(/closed|error/)
-    await sleep(30)
+    await until(() => r.events.some((event) => event.kind === 'handshake-failed' && /not ours/.test(event.reason)), 'the handshake to be refused as not ours')
     expect(r.events.some((event) => event.kind === 'handshake-failed' && /not ours/.test(event.reason))).toBe(true)
     expect(r.sessions).toEqual([])
   })
@@ -156,8 +172,8 @@ describe('SyncListener: TLS 1.3, ALPN and a certificate from the client', () => 
   it('closes the door on an address after ten failed handshakes in a minute', async () => {
     const r = await rig()
     for (let n = 0; n < FAILURES_PER_MINUTE_BEFORE_REFUSAL; n++) await connectTls(r.port, testIdentity(`iphone-00000001${n}`), { alpn: ['lucium-sync/2'] }).catch(() => undefined)
-    await sleep(60)
-    expect(r.limiter.isRefused('127.0.0.1') || r.limiter.isRefused('::ffff:127.0.0.1')).toBe(true)
+    await until(() => refusedAddress(r), 'the address to be refused')
+    expect(refusedAddress(r)).toBe(true)
     await expect(connectTls(r.port, testIdentity('iphone-0000000199'))).rejects.toBeDefined()
     expect(r.events.some((event) => event.kind === 'refused-limited')).toBe(true)
   })
@@ -169,7 +185,7 @@ describe('SyncListener: TLS 1.3, ALPN and a certificate from the client', () => 
       () => 'error' as const
     )
     expect(outcome).toMatch(/closed|error/)
-    await sleep(30)
+    await until(() => r.events.some((event) => event.kind === 'handshake-failed'), 'the handshake to be counted as failed')
     expect(r.events.some((event) => event.kind === 'handshake-failed')).toBe(true)
     expect(r.sessions).toEqual([])
   })
@@ -190,7 +206,7 @@ describe('SyncListener: the fingerprint decides', () => {
     r.peers.set(phone.fingerprint.toString('hex'), peerOf(phone))
     const { socket } = await connectTls(r.port, phone)
     const client = new Channel(socket, { phase: 'session', role: 'ios' })
-    await sleep(50)
+    await until(() => r.sessions.length === 1, 'the session to open')
     expect(r.sessions).toHaveLength(1)
     expect(r.sessions[0]?.peer.id).toBe('iphone-0000000001')
     expect(r.listener.open().sessions).toBe(1)
@@ -228,7 +244,7 @@ describe('SyncListener: the fingerprint decides', () => {
     const phone = testIdentity('iphone-0000000001')
     r.peers.set(phone.fingerprint.toString('hex'), peerOf(phone))
     const first = await connectTls(r.port, phone)
-    await sleep(40)
+    await until(() => r.sessions.length === 1, 'the session to open')
     expect(r.sessions).toHaveLength(1)
     first.socket.destroy()
     r.peers.clear()
@@ -245,7 +261,7 @@ describe('SyncListener: the fingerprint decides', () => {
     for (const phone of [a, b]) r.peers.set(phone.fingerprint.toString('hex'), peerOf(phone))
     const first = await connectTls(r.port, a)
     const second = await connectTls(r.port, b)
-    await sleep(60)
+    await until(() => r.sessions.length === 2, 'both sessions to open')
     expect(r.listener.dropPeer(a.fingerprint.toString('hex'))).toBe(1)
     expect(await closedOrFailed(first.socket)).toMatch(/closed|error/)
     expect(second.socket.destroyed).toBe(false)
@@ -260,7 +276,7 @@ describe('SyncListener: the fingerprint decides', () => {
     for (const phone of phones) r.peers.set(phone.fingerprint.toString('hex'), peerOf(phone))
     const held: Socket[] = []
     for (const phone of phones.slice(0, MAX_CONNECTIONS)) held.push((await connectTls(r.port, phone)).socket)
-    await sleep(60)
+    await until(() => r.sessions.length === MAX_CONNECTIONS, 'every place to be taken')
     expect(r.sessions).toHaveLength(MAX_CONNECTIONS)
     const extra = await connectTls(r.port, phones[MAX_CONNECTIONS] as TestIdentity)
     expect(await firstFrame(extra.socket)).toMatchObject({ t: 'error', code: 'busy' })
@@ -350,7 +366,7 @@ describe('SyncListener: a pairing', () => {
     expect(r.paired).toEqual([expect.objectContaining({ id: 'iphone-0000000009', fingerprint: phone.fingerprint.toString('hex') })])
     r.pairingOffer.current = null
     const { socket } = await connectTls(r.port, phone)
-    await sleep(60)
+    await until(() => r.sessions.length === 1, 'the session to open')
     expect(r.sessions).toHaveLength(1)
     socket.destroy()
   })
@@ -372,16 +388,16 @@ describe('SyncListener: a pairing', () => {
     const phone = testIdentity('iphone-0000000011')
     r.peers.set(phone.fingerprint.toString('hex'), peerOf(phone))
     const { socket } = await connectTls(r.port, phone)
-    await sleep(50)
+    await until(() => r.sessions.length === 1, 'the session to open')
     expect(r.sessions).toHaveLength(1)
     socket.destroy()
     // A pairing is open and a stranger holds its only place: the known device keeps its session (its sync is not stopped for the sheet of another).
     const other = testIdentity('iphone-0000000012')
     offer(r)
     const stranger = await connectTls(r.port, other)
-    await sleep(50)
+    await until(() => r.listener.open().pairings === 1, 'the stranger to hold the place of the pairing')
     const known = await connectTls(r.port, phone)
-    await sleep(50)
+    await until(() => r.sessions.length === 2, 'the known device to get its session')
     expect(r.sessions).toHaveLength(2)
     stranger.socket.destroy()
     known.socket.destroy()
@@ -393,7 +409,7 @@ describe('SyncListener: a pairing', () => {
     const phone = testIdentity('iphone-0000000009')
     const { secret } = offer(r)
     await pairOnce(r, phone, secret.secret)
-    await sleep(30)
+    await until(() => ended.length === 1, 'the pairing to be said ended')
     expect(ended).toEqual([expect.objectContaining({ outcome: 'paired' })])
   })
 
@@ -405,8 +421,8 @@ describe('SyncListener: a pairing', () => {
       const answer = await pairOnce(r, testIdentity(`iphone-00000000${n}`), secret.secret)
       expect(answer).toMatchObject({ t: 'error' })
     }
-    await sleep(30)
-    expect(r.limiter.isRefused('127.0.0.1') || r.limiter.isRefused('::ffff:127.0.0.1')).toBe(true)
+    await until(() => refusedAddress(r), 'the address to be refused')
+    expect(refusedAddress(r)).toBe(true)
   })
 
   it('does not pair a stranger when no pairing is open, whatever it knows', async () => {
@@ -426,7 +442,7 @@ describe('SyncListener: a pairing', () => {
     const first = await connectTls(r.port, phone)
     await sendRequest(r, new Channel(first.socket, { phase: 'pairing', role: 'ios' }), phone, first.serverFingerprint, secret.secret)
     // Longer than the grace: age alone does not move a connection that has asked to pair.
-    await sleep(80)
+    r.clock.now += 80
     const second = await connectTls(r.port, testIdentity('iphone-0000000002'))
     expect(await firstFrame(second.socket)).toMatchObject({ t: 'error', code: 'busy' })
     expect(secret.remainingMs()).toBeGreaterThan(0)
@@ -442,7 +458,9 @@ describe('SyncListener: a pairing', () => {
     // Read nothing but let the stream flow, so that the end of the connection is seen.
     silent.socket.resume()
     const silentEnds = closedOrFailed(silent.socket)
-    await sleep(100)
+    await firstData(silent.socket)
+    await until(() => r.listener.open().pairings === 1, 'the silent connection to hold the place')
+    r.clock.now += 100
     const answer = await pairOnce(r, testIdentity('iphone-0000000009'), secret.secret)
     expect(answer).toMatchObject({ t: 'pair.accept' })
     expect(await silentEnds).toMatch(/closed|error/)
@@ -453,7 +471,8 @@ describe('SyncListener: a pairing', () => {
     const r = await rig({ pairingGraceMs: 60_000 })
     offer(r)
     const young = await connectTls(r.port, testIdentity('iphone-0000000001'))
-    await sleep(60)
+    await until(() => r.listener.open().pairings === 1, 'the young connection to hold the place')
+    r.clock.now += 60
     const second = await connectTls(r.port, testIdentity('iphone-0000000002'))
     expect(await firstFrame(second.socket)).toMatchObject({ t: 'error', code: 'busy' })
     expect(r.listener.open().pairings).toBe(1)
@@ -467,11 +486,17 @@ describe('SyncListener: a pairing', () => {
     const held: TLSSocket[] = []
     for (let n = 0; n <= FAILURES_PER_MINUTE_BEFORE_REFUSAL; n++) {
       const connection = await connectTls(r.port, testIdentity(`iphone-00000000${n}`)).catch(() => null)
-      if (connection !== null) held.push(connection.socket)
-      await sleep(40)
+      if (connection !== null) {
+        held.push(connection.socket)
+        // The challenge is what a silent connection is given: once it is read, the Mac has written it and its pairing waits for a request that does not come.
+        await firstData(connection.socket)
+      }
+      // The connection holds the place once the Mac has started its pairing; time then moves past the grace, so that the next one cuts it.
+      await until(() => r.events.filter((event) => event.kind === 'pairing').length === held.length, 'the pairing to start')
+      r.clock.now += 40
     }
-    await sleep(40)
-    expect(r.limiter.isRefused('127.0.0.1') || r.limiter.isRefused('::ffff:127.0.0.1')).toBe(true)
+    await until(() => refusedAddress(r), 'the address to be refused')
+    expect(refusedAddress(r)).toBe(true)
     for (const socket of held) socket.destroy()
   })
 })
@@ -485,7 +510,7 @@ describe('SyncListener: the door itself', () => {
       raw.on('error', () => undefined)
       held.push(raw)
     }
-    await sleep(80)
+    await until(() => r.listener.open().total === MAX_CONNECTIONS + 1, 'every connection to be accepted')
     expect(r.listener.open().total).toBe(MAX_CONNECTIONS + 1)
     const sixth = netConnect({ host: '127.0.0.1', port: r.port })
     sixth.on('error', () => undefined)
@@ -503,7 +528,7 @@ describe('SyncListener: the door itself', () => {
     const phone = testIdentity('iphone-0000000001')
     r.peers.set(phone.fingerprint.toString('hex'), peerOf(phone))
     const { socket } = await connectTls(port, phone)
-    await sleep(40)
+    await until(() => r.sessions.length === 1, 'the session to open')
     await r.listener.stop()
     expect(await closedOrFailed(socket)).toMatch(/closed|error/)
     expect(r.listener.port()).toBeNull()

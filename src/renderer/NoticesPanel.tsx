@@ -4,6 +4,8 @@
 import type { NoticeEntry } from '@shared/notice-log'
 import { api } from './api'
 import { t } from '@shared/i18n'
+import { Button } from './ui/controls'
+import { Sheet } from './ui/surfaces'
 import './notices.css'
 
 const time = (at: number): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -11,9 +13,19 @@ const time = (at: number): string => new Date(at).toLocaleTimeString([], { hour:
 /** The panel as it is drawn from the list it is given. */
 export function NoticesView({ items, onClose }: { items: readonly NoticeEntry[]; onClose: () => void }) {
   return (
-    <div className="card notices" role="dialog" aria-modal="true" aria-labelledby="notices-title">
-      <h2 id="notices-title">{t('notices.notifications-recentes')}</h2>
-      <p className="muted notices-lead">{t('notices.les-dernieres-depuis-l-ouverture-de-cette-fenetre')}</p>
+    <Sheet
+      width={560}
+      name="notices"
+      icon="bell"
+      title={t('notices.notifications-recentes')}
+      actions={
+        <Button variant="secondary" autoFocus onClick={onClose}>
+          {t('translate.close')}
+        </Button>
+      }
+      onCancel={onClose}
+    >
+      <p className="notices-lead">{t('notices.les-dernieres-depuis-l-ouverture-de-cette-fenetre')}</p>
       {items.length === 0 ? (
         <p className="notices-empty">{t('notices.aucune-notification-pour-l-instant')}</p>
       ) : (
@@ -24,18 +36,13 @@ export function NoticesView({ items, onClose }: { items: readonly NoticeEntry[];
               <time dateTime={new Date(item.at).toISOString()}>{time(item.at)}</time>
               <span className="notices-words">
                 <span>{item.message}</span>
-                {item.detail && <span className="muted">{item.detail}</span>}
+                {item.detail && <span className="notices-detail">{item.detail}</span>}
               </span>
             </li>
           ))}
         </ul>
       )}
-      <div className="row end">
-        <button type="button" className="button primary" onClick={onClose} autoFocus>
-          {t('translate.close')}
-        </button>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 

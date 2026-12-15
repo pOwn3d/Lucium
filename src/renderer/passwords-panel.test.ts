@@ -32,6 +32,7 @@ const field = (container: Element, id: string): HTMLInputElement => {
   if (!found) throw new Error(`no field #${id}`)
   return found
 }
+const enter = (target: Element): void => act(() => void target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))
 const blur = (target: Element): void => act(() => void target.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
 
 beforeEach(() => {
@@ -117,6 +118,40 @@ describe('what was typed while the vault was open', () => {
     await settle(() => void window.dispatchEvent(new Event('focus')))
     expect(field(container, 'pw-current').value).toBe('')
     expect(field(container, 'pw-destroy').value).toBe('')
+  })
+})
+
+describe('the window of the passwords', () => {
+  it('is the shared sheet, with no form inside the form of the sheet, whatever the section open', async () => {
+    const container = await panel(view({ vault: 'unlocked', contact: { enabled: true, saved: false } }))
+    expect(container.querySelector('[data-sheet="passwords"][role="dialog"]')).not.toBeNull()
+    for (const label of [t('passwords-panel.ajouter'), t('contact.section')]) {
+      await click(button(container, label))
+      expect(container.querySelectorAll('form form').length).toBe(0)
+      expect(container.querySelectorAll('form').length).toBe(1)
+    }
+  })
+
+  it('asks for the phrase with Enter, and only when the unlock button could be pressed', async () => {
+    const container = await panel(view({ vault: 'locked' }))
+    const phrase = field(container, 'pw-phrase')
+    enter(phrase)
+    expect(passwords).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'unlock' }))
+    type(phrase, 'a phrase that is long enough')
+    enter(phrase)
+    await settle()
+    expect(passwords).toHaveBeenCalledWith({ kind: 'unlock', phrase: 'a phrase that is long enough' })
+  })
+
+  it('adds an entry with Enter in a field of the form, and creates the vault with Enter once both phrases match', async () => {
+    const container = await panel(view({ vault: 'none' }))
+    type(field(container, 'pw-phrase'), 'a phrase that is long enough')
+    enter(field(container, 'pw-again'))
+    expect(passwords).not.toHaveBeenCalledWith(expect.objectContaining({ kind: 'create' }))
+    type(field(container, 'pw-again'), 'a phrase that is long enough')
+    enter(field(container, 'pw-again'))
+    await settle()
+    expect(passwords).toHaveBeenCalledWith({ kind: 'create', phrase: 'a phrase that is long enough' })
   })
 })
 

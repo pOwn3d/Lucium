@@ -95,7 +95,7 @@ describe('the panel "Ranger les onglets"', () => {
 
   it('has "Ranger" as its main button, "Annuler" beside it, and says what will happen: the folders and the tabs', () => {
     const markup = panel(fixture())
-    expect(markup).toMatch(/<button type="submit" class="tk-btn primary">Ranger<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary">Ranger<\/button>/)
     expect(markup).toContain('>Annuler</button>')
     expect(markup).toContain('2 dossiers · 5 onglets')
     expect(unnamed(markup)).toEqual([])
@@ -127,13 +127,13 @@ describe('the panel "Ranger les onglets"', () => {
 
   it('leaves the main button off, and says nothing is ticked, when every group is unticked (and the tabs of an unticked group cannot be touched)', () => {
     const off = panel(fixture(), { offGroups: new Set(['github', 'google']) })
-    expect(off).toMatch(/<button type="submit" class="tk-btn primary" disabled="">Ranger<\/button>/)
+    expect(off).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true">Ranger<\/button>/)
     expect(off).toContain('Rien n’est coché.')
     expect(off).not.toContain('2 dossiers · 5 onglets')
     expect([...off.matchAll(/class="tp-group off"/g)]).toHaveLength(2)
     expect([...off.matchAll(/<input type="checkbox"[^>]*disabled=""[^>]*\/>/g)]).toHaveLength(5)
     // One group left ticked: the button is back.
-    expect(panel(fixture(), { offGroups: new Set(['github']) })).toMatch(/<button type="submit" class="tk-btn primary">Ranger<\/button>/)
+    expect(panel(fixture(), { offGroups: new Set(['github']) })).toMatch(/<button type="submit" class="lu lu-btn primary">Ranger<\/button>/)
   })
 
   it('warns a group that is left with a single tab, which makes no folder, and counts only what applies', () => {
@@ -190,7 +190,8 @@ describe('the Today header', () => {
 
   it('is as it always was when fewer than two tabs can be put in order: only "Tout archiver"', () => {
     const one = run(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/', background: true })
-    expect(header(sidebar(one))).toMatch(/^<span>Aujourd’hui · 1<\/span><button class="today-all" title="Vider les onglets du jour · ⇧⌘K"><svg[\s\S]*<\/svg>Tout archiver<\/button>$/)
+    // The title, the count (« 1 onglet »: no bubble, nothing is in a folder), then the link, whose words are in a span of their own (they are the icon button's name when narrow).
+    expect(header(sidebar(one))).toMatch(/^<span class="today-title">Aujourd’hui<\/span><span class="today-count">1 onglet<\/span><button class="today-all" title="Vider les onglets du jour · ⇧⌘K"><span class="sb-glyph"[^>]*><span class="lu-icon"[^>]*><svg[\s\S]*<\/svg><\/span><\/span><span class="today-all-label">Tout archiver<\/span><\/button>$/)
   })
 
   it('is not there in a private window, which has no folder to put tabs in', () => {

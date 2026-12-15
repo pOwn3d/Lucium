@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { SETTINGS_PANES, SETTINGS_SUBPAGES } from '@shared/ipc'
 import { defaultSettings } from '@shared/model'
 import { NEW_NOTE_REQUEST, NOTES_LIST_REQUEST } from '@shared/notes'
-import { createInitialState } from '@shared/sidebar'
+import { createInitialState, reduce, type Action } from '@shared/sidebar'
 
 // ipc.ts reaches Electron only when a message arrives; the check under test is a pure function.
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
@@ -98,6 +98,90 @@ describe('the menu of a space the interface may open', () => {
   })
 })
 
+describe('the list of the spaces the interface may open', () => {
+  const anchor = { x: 8, y: 700, width: 200, height: 32 }
+
+  it('opens when it hangs from a button that is a rectangle of the window', () => {
+    expect(validOverlay({ panel: 'spacelist', anchor }, store)).toBe(true)
+  })
+
+  it('refuses a missing or mad anchor', () => {
+    for (const request of [{ panel: 'spacelist' }, { panel: 'spacelist', anchor: { x: 'a', y: 1, width: 1, height: 1 } }, { panel: 'spacelist', anchor: { x: 1e9, y: 1, width: 1, height: 1 } }, { panel: 'spacelist', anchor: null }]) {
+      expect(validOverlay(request, store), JSON.stringify(request)).toBe(false)
+    }
+  })
+
+  it('is not one of the panels a private window may open: it keeps a single space', async () => {
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('spacelist')).toBe(false)
+  })
+})
+
+describe('the popover of the media player the interface may open', () => {
+  const anchor = { x: 8, y: 700, width: 26, height: 26 }
+
+  it('opens when it hangs from a button that is a rectangle of the window, in a private window too (its tabs play sound as well)', async () => {
+    expect(validOverlay({ panel: 'mediaplayer', anchor }, store)).toBe(true)
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('mediaplayer')).toBe(true)
+  })
+
+  it('refuses a missing or mad anchor', () => {
+    for (const request of [{ panel: 'mediaplayer' }, { panel: 'mediaplayer', anchor: { x: 'a', y: 1, width: 1, height: 1 } }, { panel: 'mediaplayer', anchor: { x: 1e9, y: 1, width: 1, height: 1 } }]) {
+      expect(validOverlay(request, store), JSON.stringify(request)).toBe(false)
+    }
+  })
+})
+
+describe('the popover of the extensions the interface may open', () => {
+  const anchor = { x: 1100, y: 8, width: 28, height: 28 }
+
+  it('opens when it hangs from a button that is a rectangle of the window', () => {
+    expect(validOverlay({ panel: 'extmenu', anchor }, store)).toBe(true)
+  })
+
+  it('refuses a missing or mad anchor, and does not read a list of extensions from the request', () => {
+    for (const request of [{ panel: 'extmenu' }, { panel: 'extmenu', anchor: null }, { panel: 'extmenu', anchor: { x: 'a', y: 1, width: 1, height: 1 } }, { panel: 'extmenu', anchor: { x: 1e9, y: 1, width: 1, height: 1 } }]) {
+      expect(validOverlay(request, store), JSON.stringify(request)).toBe(false)
+    }
+  })
+
+  it('is not one of the panels a private window may open: it has no extension', async () => {
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('extmenu')).toBe(false)
+  })
+})
+
+describe('the popover of proportions of a split view the interface may open (SPEC § 18.5)', () => {
+  const ctx = (() => {
+    let n = 0
+    return { now: 0, newId: () => `s${++n}` }
+  })()
+  const opened = (urls: string[]) => urls.reduce((state, url) => reduce(state, { type: 'tab/open', url }, ctx), createInitialState(ctx))
+  const base = opened(['https://a.fr/', 'https://b.fr/', 'https://c.fr/'])
+  const [a, b, c] = base.tabs.map((tab) => tab.id) as [string, string, string]
+  const run = (...actions: Action[]) => actions.reduce((state, action) => reduce(state, action, ctx), base)
+  const two = run({ type: 'split/create', tabId: a, withTabId: b })
+  const three = run({ type: 'split/create', tabId: a, withTabId: b }, { type: 'split/create', tabId: a, withTabId: c })
+  const storeOf = (state: typeof base) => ({ get: () => ({ ...state, settings: defaultSettings() }) })
+  const anchor = { x: 600, y: 300, width: 8, height: 24 }
+
+  it('opens for a split view of two that exists, hung from its divider, in a private window too', async () => {
+    expect(validOverlay({ panel: 'splitratios', splitId: two.splits[0]!.id, anchor }, storeOf(two))).toBe(true)
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('splitratios')).toBe(true)
+  })
+
+  it('refuses a split view of three panes, one that does not exist, and a missing or mad anchor', () => {
+    expect(three.splits[0]!.tabIds).toHaveLength(3)
+    expect(validOverlay({ panel: 'splitratios', splitId: three.splits[0]!.id, anchor }, storeOf(three))).toBe(false)
+    const id = two.splits[0]!.id
+    for (const request of [{ panel: 'splitratios', splitId: 'nowhere', anchor }, { panel: 'splitratios', splitId: 42, anchor }, { panel: 'splitratios', splitId: id }, { panel: 'splitratios', splitId: id, anchor: { x: 1e9, y: 1, width: 1, height: 1 } }]) {
+      expect(validOverlay(request, storeOf(two)), JSON.stringify(request)).toBe(false)
+    }
+  })
+})
+
 describe('"Ranger les onglets…" the interface may open', () => {
   const spaceId = store.get().spaces[0]!.id
 
@@ -181,7 +265,7 @@ describe('the notes panel the interface may open', () => {
     // What the toolbar's button sends from the window (the menu's own request) is let through while the notes are on, and only then.
     expect(validOverlay(NEW_NOTE_REQUEST, withNotes(true))).toBe(true)
     expect(validOverlay(NEW_NOTE_REQUEST, withNotes(false))).toBe(false)
-    // And what the toolbar's « Toutes les notes » sends (File › Notes' own request): the same channel, the same refusal while the notes are off.
+    // And what the toolbar's « Toutes les notes » sends (Outils › Notes' own request): the same channel, the same refusal while the notes are off.
     expect(validOverlay(NOTES_LIST_REQUEST, withNotes(true))).toBe(true)
     expect(validOverlay(NOTES_LIST_REQUEST, withNotes(false))).toBe(false)
     expect(NOTES_LIST_REQUEST).toEqual({ panel: 'notes', scope: 'all' })

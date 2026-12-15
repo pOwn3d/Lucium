@@ -17,11 +17,15 @@ English · Français : vous pouvez écrire dans les deux langues.
 
 ## If Lucium quits unexpectedly
 
-Lucium has no crash reporter and sends nothing when it crashes: this is part of "no telemetry". The only trace is the report macOS writes on your Mac, and "Report a Problem…" does not include it.
+Lucium has no crash reporter and sends nothing when it crashes: this is part of "no telemetry". The only trace is the report your system writes, and "Report a Problem…" does not include it.
+
+On the Mac:
 
 - Open the **Console** application, then **Crash Reports**, or the folder `~/Library/Logs/DiagnosticReports/` in the Finder. The reports are named `Lucium-<date>.ips`, or `Lucium Helper (Renderer)-<date>.ips` when a page crashed and not the whole application.
 - Read the report before you attach it to a bug report: it holds the name of your account in the paths of the files, the version of macOS and the list of the libraries loaded. It is not meant to hold a tab, an address or the content of a page, but you are the one who decides what you share.
-- Say what you were doing just before, and whether it happens again.
+- Windows (unsigned beta): Lucium writes no report of its own. Windows records the crash in **Event Viewer**, under *Windows Logs* › *Application*, as an *Application Error* event (ID 1000) that names the program and the module ([Microsoft's guide](https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/troubleshoot-application-service-crashing-behavior)).
+- Linux (unsigned beta): Lucium writes no report of its own either; where the system keeps one depends on the distribution (for example `coredumpctl list` with systemd-coredump, or `/var/crash` with Ubuntu's Apport). Ask your distribution if neither exists.
+- On any system, read a report before you share it, and say what you were doing just before and whether it happens again.
 
 Before you ask:
 
@@ -29,4 +33,4 @@ Before you ask:
 - [docs/fonctions.md](docs/fonctions.md) lists what Lucium does today, each function with its setting; [docs/roadmap.md](docs/roadmap.md) says what is planned, what is excluded and what is impossible in Electron (both in French). What is left to do is tracked in the [issues](https://github.com/pOwn3d/Lucium/issues).
 - Search the existing issues and discussions.
 
-Only macOS on Apple silicon is tested. The download is a disk image at https://lucium.app/en/download/, signed with a Developer ID and notarized by Apple; lucium.app is the only place the project publishes the application. Please do not share personal data (tab titles, addresses, accounts, screenshots of your windows) in public messages, requests or attachments.
+Only macOS on Apple silicon is tested by hand: the unsigned betas for Windows and Linux were built and checked in CI and in virtual machines, and the x64 beta for Intel Macs has never been tried on an Intel Mac, so say which system you use. The Mac download is a disk image at https://lucium.app/en/download/, signed with a Developer ID and notarized by Apple; lucium.app is the only place the project publishes the application. Please do not share personal data (tab titles, addresses, accounts, screenshots of your windows) in public messages, requests or attachments.

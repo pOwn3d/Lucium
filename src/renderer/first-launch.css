@@ -1,66 +1,58 @@
-/* First-launch guide: three-step setup sheet. It sits in the centred modal card; these rules only add what the card lacks. */
-.card.first-launch { width: min(560px, calc(100% - 48px)); }
-.first-launch > h3 { margin: 0 0 8px 0; }
-
-.first-launch-step { min-height: 200px; }
-.first-launch-step h4 { margin: 0 0 6px 0; font-size: 1rem; font-weight: 600; }
+/*
+ * First-launch guide (design handoff § 11): the sheet of ui/surfaces.tsx at 440 px, three steps. The sheet gives the header, the foot and the scrolling of the body,
+ * this draws what is in the body. Tokens only (the four colours of the chips are the one exception, listed in stylesheets.test.ts): the roles follow the light
+ * and the dark appearance, the high contrast and the reduced motion by themselves.
+ */
+.fl-step { font-size: var(--t-section); font-weight: var(--g-fort); color: var(--texte); }
 /* The title takes the focus when its step is shown, to be read: it is no control, and shows no ring. */
-.first-launch-step h4:focus { outline: none; }
-.first-launch-step > .muted { margin: 0 0 12px 0; }
+.fl-step:focus, .fl-step:focus-visible { outline: none; }
+.fl-label { font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
+.fl-field { display: flex; flex-direction: column; gap: var(--e-1); }
 
-/* Step 1: the browsers found, one to choose (or none), and what to bring along from it */
-.first-launch-sources { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; }
-.first-launch-source {
-  display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 6px 10px; border-radius: 10px;
-  background: var(--hover); color: var(--text); font-size: 13px; cursor: pointer;
-}
-.first-launch-source:hover, .first-launch-source.chosen { background: var(--active); }
-.first-launch-source input { flex: none; margin: 0; accent-color: var(--accent); }
-.first-launch-source-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.first-launch-source-text strong { font-weight: 600; }
-.first-launch-source-text span { color: var(--muted); font-size: 12px; }
-.first-launch-what { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--hover); }
-.first-launch-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
-.first-launch-check input { margin: 0; accent-color: var(--accent); }
-.first-launch .import-missing { font-style: normal; color: var(--muted); font-size: 12px; }
+/* « Étape {i} sur {n} » with three segments, 18 × 4 px: the steps reached are in the accent. */
+.fl-progress { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.fl-segments { display: inline-flex; gap: var(--e-1); }
+.fl-segments span { width: 18px; height: 4px; border-radius: 2px; background: var(--ligne); }
+.fl-segments span.done { background: var(--accent); }
+
+/* Step 1: the browsers found, as cards: one to choose (or none). A card says its name; the chosen one has a 1 px accent contour and a round mark with a check,
+   never a thick frame or a coloured ground. The cards are in the flow of the sheet: no scroll of their own (the body of the sheet scrolls if the window is short). */
+.fl-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.fl-card { position: relative; display: flex; align-items: center; gap: var(--e-3); min-height: 40px; margin: 0; padding: var(--e-2) var(--e-3); border-radius: var(--r-moyen); box-shadow: inset 0 0 0 1px var(--ligne); background: transparent; color: var(--texte); cursor: pointer; transition: background-color var(--duree-courte) var(--courbe); }
+.fl-card:hover { background: var(--survol); }
+.fl-card.chosen { box-shadow: inset 0 0 0 1px var(--accent); }
+/* The radio is the control and stays reachable by the keyboard; the card is what is seen, and takes the one ring, inside its contour. */
+.fl-card input { position: absolute; opacity: 0; pointer-events: none; }
+.fl-card:has(input:focus-visible) { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
+.fl-card-name { flex: 1; min-width: 0; font-weight: var(--g-fort); overflow-wrap: anywhere; }
+.fl-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ligne-forte); }
+.fl-card.chosen .fl-mark { background: var(--accent); box-shadow: none; color: var(--sur-accent); }
+.fl-mark .lu-icon svg { width: 12px; height: 12px; }
+.fl-what { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3); border-radius: var(--r-moyen); background: var(--surface-2); }
+/* The profile drop-down fills the column, as the native field did. */
+.fl-field .lu-select-btn { width: 100%; }
+.fl-missing { margin-left: var(--e-1); font-style: normal; color: var(--texte-3); font-size: var(--t-aide); }
 
 /* The answer of the import */
-.first-launch .import-report { margin: 0 0 6px; font-size: 13px; font-weight: 600; user-select: text; overflow-wrap: anywhere; }
-.first-launch .import-report.ok { color: var(--ok); }
-.first-launch .import-report.failed { color: var(--danger); }
-.first-launch .import-details { margin: 0 0 8px; padding: 0 0 0 16px; font-size: 12px; color: var(--muted); user-select: text; overflow-wrap: anywhere; max-height: 160px; overflow-y: auto; }
+.lu-sheet-form .fl-report { font-weight: var(--g-fort); user-select: text; overflow-wrap: anywhere; }
+.lu-sheet-form .fl-report.ok { color: var(--succes); }
+.lu-sheet-form .fl-report.failed { color: var(--danger); }
+.fl-details { margin: 0; padding: 0 0 0 var(--e-4); font-size: var(--t-aide); color: var(--texte-3); user-select: text; overflow-wrap: anywhere; max-height: 160px; overflow-y: auto; }
+.lu-sheet-form .fl-problem { font-size: var(--t-aide); color: var(--danger); }
 
-/* Step 2: Appearance options */
-.first-launch-option { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px 0; }
-.first-launch-option > span { font-size: 13px; font-weight: 500; }
-.first-launch-option .field { width: 100%; }
-
-.first-launch-colors { display: flex; gap: 8px; flex-wrap: wrap; }
-.color-chip { width: 44px; height: 44px; border-radius: 6px; border: 2px solid var(--line); cursor: pointer; transition: border-color var(--dur), box-shadow var(--dur); }
-.color-chip:hover { border-color: var(--text); }
-.color-chip.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* Step 2: the colours of the space, 26 px. The chosen one has a thin accent ring set off by a gap (focused, the chip keeps the one ring of the focus alone, so that two rings never sit side by side); its name is written under them. */
+.first-launch-colors { display: flex; gap: var(--e-3); flex-wrap: wrap; padding: var(--e-1); }
+.color-chip { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--ligne-forte); cursor: pointer; transition: box-shadow var(--duree-courte) var(--courbe); }
+.color-chip:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ligne-forte); }
+.color-chip.selected, .color-chip.selected:hover { border-color: transparent; box-shadow: 0 0 0 2px var(--surface), 0 0 0 calc(2px + var(--trait)) var(--accent); }
+.lu .color-chip.selected:focus-visible { box-shadow: none; outline-offset: 2px; }
 
 .color-chip[data-color="persimmon"] { background: #D84E54; }
 .color-chip[data-color="bluegreen"] { background: #2B8E82; }
 .color-chip[data-color="deepviolet"] { background: #43299F; }
 .color-chip[data-color="sunburst"] { background: #E8A800; }
 
-/* Step 3: Summary and confirmation */
-.first-launch-summary { display: flex; flex-direction: column; gap: 12px; }
-.first-launch-option > input[type="checkbox"] { width: auto; margin-right: 8px; accent-color: var(--accent); }
-.first-launch-option > input[type="checkbox"] + span { display: inline; }
-.summary-note { margin: 8px 0 0 0; padding: 8px; border-radius: 6px; background: var(--tile); font-size: 12px; color: var(--text-2); }
-.summary-note ul { margin: 4px 0 0; padding: 0 0 0 16px; }
-.summary-note li { margin: 2px 0; }
-
-/* Navigation buttons */
-.first-launch-nav { display: flex; gap: 8px; justify-content: flex-end; padding-top: 12px; border-top: 1px solid var(--line); margin-top: 16px; }
-.first-launch-nav button { padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; }
-/* The ink of the accent, not white: the accent of the dark appearance is a light colour, on which white is unreadable. */
-.first-launch-nav .btn.primary { background: var(--accent); color: var(--on-accent); border: none; }
-.first-launch-nav .btn.primary:hover:not(:disabled) { background: var(--accent-strong); }
-.first-launch-nav .btn.primary:disabled { opacity: 0.5; cursor: not-allowed; }
-.first-launch-nav .btn.secondary { background: var(--hover); color: var(--text); border: 1px solid var(--line); }
-.first-launch-nav .btn.secondary:hover:not(:disabled) { background: var(--active); }
-.first-launch-nav .btn.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
-
+/* Step 3: two switches, each with its sentence of help under its name. */
+.fl-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.fl-toggle-text { display: flex; flex-direction: column; min-width: 0; }
+.fl-toggle-text > span:first-child { color: var(--texte); }

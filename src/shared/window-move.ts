@@ -5,7 +5,7 @@
 import { draggedTabs, type DropTarget } from './dnd'
 import { isListedTab, type SidebarState, type SplitView, type TabItem } from './model'
 import { splitFor } from './sidebar'
-import { windowEntryLabel, type WindowEntry } from './window-names'
+import { spacedWindowTitle, windowEntryLabel, type WindowEntry } from './window-names'
 
 /** What the menu gives "Nouvelle fenêtre" for a window: there is none yet, one is opened for the tab. */
 export const NEW_WINDOW = 'new'
@@ -29,9 +29,10 @@ export function windowChoices(entries: readonly WindowEntry[], selfId: string, n
   return entries
     .filter((entry) => entry.id !== selfId && entry.kind !== 'private')
     .map((entry) => {
-      const label = windowEntryLabel({ kind: entry.kind, position: entry.position, ...(namesEnabled && entry.name !== undefined ? { name: entry.name } : {}) })
+      const label = windowEntryLabel({ kind: entry.kind, position: entry.position, ...(entry.space !== undefined ? { space: entry.space } : {}), ...(namesEnabled && entry.name !== undefined ? { name: entry.name } : {}) })
       const title = titleOf(entry.id)?.trim()
-      return { id: entry.id, label, ...(title && title !== label ? { title } : {}) }
+      // Not under the label when it only says it again, with or without the space.
+      return { id: entry.id, label, ...(title && title !== label && spacedWindowTitle(entry.space, title) !== label ? { title } : {}) }
     })
 }
 

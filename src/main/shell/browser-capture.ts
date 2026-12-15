@@ -208,14 +208,6 @@ export abstract class BrowserCapture extends BrowserReload {
   }
 
   /**
-   * Forgets a whole day of the history of `profileId` (the profile the panel lists): every page last visited from `from` to `to`, the ones the
-   * panel had not loaded included. Answers how many pages went; nothing for a profile that does not exist.
-   */
-  forgetHistoryDay(from: number, to: number, profileId: string): number {
-    return forgetSpan(this, from, to, profileId, 'a day')
-  }
-
-  /**
    * « Effacer l'historique » over a span (the last hour, today, 7 days, 4 weeks, everything) in `profileId`. The interface names the span by a
    * word; its bounds are worked out here, so that a message cannot ask for another span. Answers how many pages went.
    */

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { injectBrowserAction } from 'electron-chrome-extensions/browser-action'
 import { Channel, isPrivateSurface, type LuciumApi, type LittleState, type OverlayRequest, type UiSnapshot } from '../shared/ipc'
 import type { FloatingVideoState } from '../shared/floating-video'
+import type { DrawnMenuMessage } from '../shared/page-menu'
 import type { CallWindowState } from '../shared/call-window'
 import type { ResourceReport } from '../shared/resources'
 
@@ -19,26 +20,26 @@ const api: LuciumApi = {
   dispatch: (action) => ipcRenderer.invoke(Channel.dispatch, action),
   nav: (command) => ipcRenderer.send(Channel.nav, command),
   openOverlay: (request) => ipcRenderer.send(Channel.openOverlay, request),
-  closeOverlay: () => ipcRenderer.send(Channel.closeOverlay),
+  closeOverlay: (comeBack) => (comeBack === undefined ? ipcRenderer.send(Channel.closeOverlay) : ipcRenderer.send(Channel.closeOverlay, comeBack)),
   submitUrl: (url, mode, instant, privately) => ipcRenderer.send(Channel.submitUrl, url, mode, instant, privately),
   loadExtension: () => ipcRenderer.invoke(Channel.loadExtension),
   find: (text, options) => ipcRenderer.send(Channel.find, text, options),
   searchHistory: (query, limit, profileId) => ipcRenderer.invoke(Channel.searchHistory, query, limit, profileId),
   forgetHistory: (url, profileId, undoable) => ipcRenderer.invoke(Channel.forgetHistory, url, profileId, undoable),
   putBackHistory: (url, profileId) => ipcRenderer.invoke(Channel.putBackHistory, url, profileId),
-  forgetHistoryDay: (from, to, profileId) => ipcRenderer.invoke(Channel.forgetHistoryDay, from, to, profileId),
   forgetHistoryRange: (range, profileId) => ipcRenderer.invoke(Channel.forgetHistoryRange, range, profileId),
   searchPageContent: (query, profileId) => ipcRenderer.invoke(Channel.searchPageContent, query, profileId),
   clearPageIndex: () => ipcRenderer.invoke(Channel.clearPageIndex),
   showMenu: (target) => ipcRenderer.send(Channel.showMenu, target),
   showAppMenu: (anchor) => ipcRenderer.send(Channel.showAppMenu, anchor),
-  toggleReadable: (id) => ipcRenderer.send(Channel.toggleReadable, id),
   togglePhonePreview: (id) => ipcRenderer.send(Channel.togglePhonePreview, id),
   downloadAction: (id, command) => ipcRenderer.send(Channel.downloadAction, id, command),
   dragDownload: (id) => ipcRenderer.send(Channel.dragDownload, id),
   answerPermission: (id, allow, remember) => ipcRenderer.send(Channel.answerPermission, id, allow, remember),
   answerAuth: (id, credentials) => ipcRenderer.send(Channel.answerAuth, id, credentials),
   answerExtensionReview: (id, allow, proxy) => ipcRenderer.send(Channel.answerExtensionReview, id, allow, proxy === true),
+  revealNewerDataCopy: () => ipcRenderer.send(Channel.revealNewerDataCopy),
+  answerUpdateOffer: (choice) => ipcRenderer.send(Channel.answerUpdateOffer, choice),
   openWebStore: () => ipcRenderer.send(Channel.openWebStore),
   pathOfDroppedFile: (file) => {
     try {
@@ -75,7 +76,6 @@ const api: LuciumApi = {
   openSidePanel: (extensionId) => ipcRenderer.send(Channel.openSidePanel, extensionId),
   activateExtension: (extensionId) => ipcRenderer.send(Channel.activateExtension, extensionId),
   zapStart: (host, id) => ipcRenderer.send(Channel.zapStart, host, id),
-  clearSiteData: () => ipcRenderer.send(Channel.clearSiteData),
   siteCookieCount: (host, subdomains) => ipcRenderer.invoke(Channel.siteCookieCount, host, subdomains),
   clearSites: (request) => ipcRenderer.invoke(Channel.clearSites, request),
   clearSiteNow: () => ipcRenderer.send(Channel.clearSiteNow),
@@ -117,6 +117,7 @@ const api: LuciumApi = {
   toastAction: (id, second) => ipcRenderer.send(Channel.toastAction, id, second === true),
   toastDismiss: (id) => ipcRenderer.send(Channel.toastDismiss, id),
   toastHold: (id, held) => ipcRenderer.send(Channel.toastHold, id, held),
+  messagesSize: (size) => ipcRenderer.send(Channel.messagesSize, size),
   whatsNewDismiss: () => ipcRenderer.send(Channel.whatsNewDismiss),
   listProcesses: () => ipcRenderer.invoke(Channel.listProcesses),
   killProcess: (pid) => ipcRenderer.invoke(Channel.killProcess, pid),
@@ -153,6 +154,13 @@ const api: LuciumApi = {
     return () => ipcRenderer.removeListener(Channel.floatingVideoState, handler)
   },
   floatingVideoTab: (tabId, command) => ipcRenderer.send(Channel.floatingVideoTab, tabId, command),
+  drawnMenuChoose: (token, id) => ipcRenderer.send(Channel.drawnMenuChoose, { token, id }),
+  drawnMenuClose: (token) => ipcRenderer.send(Channel.drawnMenuClose, token),
+  onDrawnMenu: (listener) => {
+    const handler = (_e: Electron.IpcRendererEvent, menu: DrawnMenuMessage | null) => listener(menu)
+    ipcRenderer.on(Channel.drawnMenuShow, handler)
+    return () => ipcRenderer.removeListener(Channel.drawnMenuShow, handler)
+  },
   callWindowAction: (command) => ipcRenderer.send(Channel.callWindowAction, command),
   onCallWindowState: (listener) => {
     const handler = (_e: Electron.IpcRendererEvent, state: CallWindowState) => listener(state)
@@ -209,6 +217,7 @@ const api: LuciumApi = {
   restoreBackup: (id) => ipcRenderer.invoke(Channel.restoreBackup, id),
   backUpNow: () => ipcRenderer.invoke(Channel.backUpNow),
   asideSpace: () => ipcRenderer.send(Channel.asideSpace),
+  pageCertificate: () => ipcRenderer.invoke(Channel.pageCertificate),
   cookieSites: () => ipcRenderer.invoke(Channel.cookieSites),
   cookieNames: (host) => ipcRenderer.invoke(Channel.cookieNames, host),
   removeCookieSite: (host) => ipcRenderer.invoke(Channel.cookieRemoveSite, host),

@@ -52,6 +52,14 @@ export function GuardSettings({ snapshot, update }: { snapshot: UiSnapshot; upda
           disabled={!settings.reduceFingerprint}
           onChange={(fingerprintStrict) => update({ fingerprintStrict })}
         />
+        <Check
+          settingKey="fingerprintGenericLocale"
+          label={t('guard-settings.fuseau-horaire-et-langue-generiques')}
+          hint={t('guard-settings.les-sites-proteges-lisent-l-heure-utc')} more={t('guard-settings.fuseau-et-langue-demandes-au-moteur-limites')}
+          checked={settings.fingerprintGenericLocale}
+          disabled={!settings.reduceFingerprint || !settings.fingerprintStrict}
+          onChange={(fingerprintGenericLocale) => update({ fingerprintGenericLocale })}
+        />
         {/* The sites where a protection is lifted (the blocker's, the pop-ups', the fingerprint's), on one subpage. */}
         <SubpageEntry id="exceptions" snapshot={snapshot} />
       </Group>

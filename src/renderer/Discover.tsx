@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
+  DISCOVER_BACK,
   DISCOVER_LEVELS,
   DISCOVER_TASKS,
   TASK_LABELS,
@@ -30,6 +31,8 @@ import { DiscoverDemo } from './DiscoverDemo'
 import { ForgetMarks, KnownBox, MarkBadge, MarksSwitch } from './DiscoverMarks'
 import { DiscoverNotebook } from './DiscoverNotebook'
 import { SearchGlyph, activeSpaceHue, hueProps, useFocusScope } from './templates'
+import { Button } from './ui/controls'
+import { Icon as UiIcon } from './ui/Icon'
 import './discover.css'
 
 /** What each call a card may make does, through the API the interface already has (a missing one does not compile). The panel is closed first (`tryIt`): a tab, a save box or a capture opened behind a modal dialog would show nothing. */
@@ -106,19 +109,20 @@ export function Discover() {
   }
   /** « Essayer » on a card that makes a call: leaves the panel, so that the effect (a new tab, a capture, a save box) is seen. */
   const tryCall = (call: DiscoverCall): void => {
-    act.closeOverlay()
+    act.closeOverlay(DISCOVER_BACK)
     CALLS[call](act)
   }
-  /** Leaves the panel for the place: a panel replaces it, the Settings window opens beside the window. */
-  const go = (request: OverlayRequest): void => {
-    act.closeOverlay()
+  /** Leaves the panel for the place: a panel replaces it, the Settings window opens beside the window. `back`: « Essayer », which leaves a message that comes back here. */
+  const go = (request: OverlayRequest, back = false): void => {
+    if (back) act.closeOverlay(DISCOVER_BACK)
+    else act.closeOverlay()
     act.openOverlay(request)
   }
 
   /** The « Essayer » of the tip and of the path: the same thing as the card's button (a setting leads to its page, as « Régler » does). */
   const runEntry = (entry: DiscoverEntry): void => {
     tried(entry)
-    if (entry.try.kind === 'open') go(entry.try.request)
+    if (entry.try.kind === 'open') go(entry.try.request, true)
     else if (entry.try.kind === 'call') tryCall(entry.try.call)
     else go(discoverSettingsRequest(entry))
   }
@@ -200,13 +204,12 @@ export function Discover() {
   return (
     <div ref={root} className={`dv tk-panel ${hueClass}`.trim()} style={style} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
       <header className="dv-head">
+        {/* No « × » in the header of a sheet (design handoff § 4.6): the foot and Escape close it. */}
         <div className="dv-title">
-          <h2 id={titleId}>{t('discover.titre')}</h2>
-          <button type="button" className="tk-btn quiet icon" aria-label={t('shortcut-help.fermer-echap')} title={t('shortcut-help.fermer-echap')} onClick={leave}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
-          </button>
+          <h2 id={titleId}>
+            <UiIcon name="sparkle" />
+            {t('discover.titre')}
+          </h2>
         </div>
         <p className="dv-lead">{t('discover.intro')}</p>
         {marksOn && (
@@ -304,7 +307,13 @@ export function Discover() {
           </>
         )}
       </div>
-      <footer className="dv-foot-note">{t('discover.vie-privee')}</footer>
+      {/* The foot of a sheet (§ 4.6): the privacy note on the left, « Fermer » alone on the right, since nothing is to be validated. */}
+      <footer className="dv-foot-note">
+        <span className="dv-privacy">{t('discover.vie-privee')}</span>
+        <Button variant="secondary" onClick={leave}>
+          {t('templates.fermer')}
+        </Button>
+      </footer>
     </div>
   )
 }

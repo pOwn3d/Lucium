@@ -67,7 +67,7 @@ describe('View › Appearance', () => {
     setLanguage('en')
     try {
       const { groups } = appearanceMenu(createInitialState(ctx), { view: 'View', appearance: 'Appearance' })
-      expect(groups.map((group) => group[0]!.label)).toEqual(['Lucium appearance', 'Appearance asked of websites:', 'Page Contrast for This Site'])
+      expect(groups.map((group) => group[0]!.label)).toEqual(['Lucium appearance', 'Appearance websites see:', 'Page Contrast for This Site'])
       expect(groups[0]!.slice(1).map((item) => item.label)).toEqual(['Automatic', 'Light', 'Dark'])
     } finally {
       setLanguage('fr')

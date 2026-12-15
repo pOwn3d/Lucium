@@ -28,6 +28,7 @@ const INVERTED: Record<string, string> = {
 /** Switches that are greyed out with the settings of a new profile, and what they wait for. Any other switch found greyed out fails its test. */
 const GREYED_OUT: Record<string, string> = {
   fingerprintStrict: 'waits for the protection against fingerprinting to be on',
+  fingerprintGenericLocale: 'waits for the strict mode of the protection against fingerprinting (reduceFingerprint, fingerprintStrict)',
   siteDataClearOnQuit: 'waits for the erasure of site data at closing (siteDataClearOnCloseEnabled)',
   siteDataClearOnQuitAll: 'waits for the erasure of site data at closing and for its switch (siteDataClearOnCloseEnabled, siteDataClearOnQuit)',
   translateSystemEngine: 'waits for the translation of the system, which this machine may not have'

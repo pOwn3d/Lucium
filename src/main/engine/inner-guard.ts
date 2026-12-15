@@ -16,9 +16,14 @@
 //    (`stepAside`, `refresh`). While it is away the frames and the workers of that page are not protected; the page itself still is.
 // Service workers are not served here (the engine registers the preload for them) and shared workers cannot be (the guard takes their
 // constructor away from a protected document). Electron-free: the page hands in its debugger, so the rules are tested with a stand-in.
+//
+// The same session carries the generic time zone and language of the strict mode (generic-locale.ts), when the engine asks for them: the page is
+// asked first, at the start of each navigation, and every frame and worker handed over is asked before it is let go, once the page has answered
+// (or after `PAGE_FIRST_MS`, so that nothing ever waits on a page that does not answer).
 
 import { frameGuardSource, workerConfig, workerGuardSource, type InnerTable } from '@shared/inner-guard'
 import type { OwnSession, ProtocolDebugger } from './own-session'
+import { applyGenericLocale, clearGenericLocale, type LocaleSend, type ProcessLocales } from './generic-locale'
 
 export interface InnerGuardDeps {
   debugger: ProtocolDebugger
@@ -29,7 +34,14 @@ export interface InnerGuardDeps {
   alive(): boolean
   /** A failure, with what was being done: logged by the engine, never swallowed. */
   warn(what: string, error: unknown): void
+  /** The generic time zone and language: the engine's coordinator, and the renderer process the page is in now (null when it cannot tell). Absent: never asked. */
+  locales?: { coordinator: ProcessLocales; processOf(): string | null }
 }
+
+/** How long a frame or a worker waits for the page to answer its own time zone and language before it is asked anyway: the page must take its process first. */
+export const PAGE_FIRST_MS = 500
+
+let guardCount = 0
 
 const USER = 'inner-guard'
 
@@ -57,6 +69,17 @@ export class InnerGuard {
   private readonly registered = new Map<string, Registered>()
   /** The sessions of the frames and workers handed over and not gone yet: a command that fails in one of them is worth a line, in one that went it is not. */
   private readonly children = new Set<string>()
+  /** The prefix of this page's members in the coordinator of the time zone and language. */
+  private readonly key = `page${++guardCount}:`
+  /** Whether the document of the page gets the generic time zone and language. */
+  private localeWanted = false
+  /** Whether the page's own session was asked for them and not given them back. */
+  private localeOnPage = false
+  /** The process the page was asked in, and the answer the frames and workers wait for before they are asked. */
+  private pageProcess: string | null = null
+  private pageLocale: Promise<unknown> = Promise.resolve()
+  /** The process of each frame or worker handed over (a worker lives in the process of what started it; a frame of another site, unknown). */
+  private readonly childProcess = new Map<string, string | null>()
 
   private readonly onMessage = (_event: unknown, method: string, params: unknown, sessionId: string): void => {
     if (method === 'Target.attachedToTarget') this.attached(params, sessionId)
@@ -64,6 +87,9 @@ export class InnerGuard {
       const gone = String((params as { sessionId?: unknown } | null)?.sessionId ?? '')
       this.registered.delete(gone)
       this.children.delete(gone)
+      this.childProcess.delete(gone)
+      // A frame or a worker that held its process: the others in it are asked again.
+      this.deps.locales?.coordinator.leave(this.key + gone)
     }
   }
 
@@ -77,8 +103,29 @@ export class InnerGuard {
   /** What the frames and the workers of the page get from now on; `null` when they get nothing (the session goes). */
   set(table: InnerTable | null): void {
     this.table = table
-    if (table === null) this.drop()
-    else this.engage()
+    if (table === null) {
+      this.localeWanted = false
+      this.drop()
+    } else this.engage()
+  }
+
+  /**
+   * Whether the document the page goes to gets the generic time zone and language: said at the start of each navigation of the main frame (before
+   * the new document runs a line: measured, no race lost), and again when its document starts (a redirection may have changed the site, and the
+   * page may be in another process now). Nothing while the engine gives no coordinator, or while the session is not ours (tried again with it).
+   */
+  setGenericLocale(wanted: boolean): void {
+    if (!this.deps.locales) return
+    const was = this.localeWanted
+    this.localeWanted = wanted && this.table !== null
+    if (!this.engaged) return
+    if (this.localeWanted && (!was || !this.localeOnPage || this.deps.locales.processOf() !== this.pageProcess)) this.askPage()
+    else if (!this.localeWanted && this.localeOnPage) this.clearPage()
+  }
+
+  /** The page is gone: none of its sessions asks for anything any more. */
+  gone(): void {
+    this.deps.locales?.coordinator.leaveAll(this.key)
   }
 
   /** A session that was not free earlier is tried again. Nothing while nothing is asked. */
@@ -110,6 +157,8 @@ export class InnerGuard {
       this.deps.debugger.on('message', this.onMessage)
       this.deps.debugger.on('detach', this.onDetach)
       this.registered.set('', { source: null, identifier: null, adding: false, next: null })
+      // The page takes the time zone and language before anything inside it can be handed over and asked.
+      if (this.localeWanted) this.askPage()
       void this.send('', 'Target.setAutoAttach', AUTO_ATTACH)
       // The scripts to run in each new document are run only while the Page domain is on: without it they are registered and never run.
       void this.send('', 'Page.enable')
@@ -166,8 +215,10 @@ export class InnerGuard {
     const child = p.sessionId
     const type = p.targetInfo?.type
     let kept = false
+    let ready: Promise<void> | null = null
     this.children.add(child)
     try {
+      if (this.localeWanted && (type === 'iframe' || type === 'worker')) ready = this.askChild(child, type === 'worker' ? (parent === '' ? this.pageProcess : (this.childProcess.get(parent) ?? null)) : null)
       if (type === 'iframe') {
         this.registered.set(child, { source: null, identifier: null, adding: false, next: null })
         void this.send(child, 'Page.enable')
@@ -193,11 +244,65 @@ export class InnerGuard {
       // call is over: a resume sent from here arrives first, finds nothing to let go and is spent, and the frame then waits for ever. It is sent
       // once the event is over (a worker, which waits in its own thread, is let go the same way). The commands of a session are run in the order
       // they were sent: the guard is in place when this one is read.
-      setImmediate(() => {
+      const go = (): void => {
         void this.send(child, 'Runtime.runIfWaitingForDebugger')
         // A target that is not ours to protect is not kept either: an attached session keeps a service worker running.
         if (!kept) void this.send(parent, 'Target.detachFromTarget', { sessionId: child })
-      })
+      }
+      // With the time zone and language, the frame or worker is let go once its own commands are sent (they come first on its session).
+      setImmediate(() => (ready ? void ready.then(go) : go()))
+    }
+  }
+
+  /** Asks the page's own session for the time zone and language, as the page of its process (it is asked first when the process is asked again). */
+  private askPage(): void {
+    const locales = this.deps.locales
+    if (!locales) return
+    this.pageProcess = locales.processOf()
+    this.localeOnPage = true
+    this.pageLocale = locales.coordinator.join(this.key, { process: this.pageProcess, page: true, ask: () => applyGenericLocale(this.raw(''), this.told('')) })
+  }
+
+  /** The page goes to a document left out: its sessions give the time zone and language back (the frames and workers of the old document go with it). */
+  private clearPage(): void {
+    this.localeOnPage = false
+    this.deps.locales?.coordinator.leaveAll(this.key)
+    void clearGenericLocale(this.raw(''), this.told(''))
+  }
+
+  /**
+   * A frame or a worker held at its start is asked once the page answered (or `PAGE_FIRST_MS` later): resolves once its commands are sent, never
+   * rejects, so that it is always let go.
+   */
+  private askChild(child: string, process: string | null): Promise<void> {
+    this.childProcess.set(child, process)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, PAGE_FIRST_MS)
+      timer.unref?.()
+    })
+    return Promise.race([this.pageLocale.then(() => undefined, () => undefined), late]).then(() => {
+      clearTimeout(timer)
+      if (!this.localeWanted || !this.children.has(child)) return
+      void this.deps.locales?.coordinator.join(this.key + child, { process, page: false, ask: () => applyGenericLocale(this.raw(child), this.told(child)) })
+    })
+  }
+
+  /** A command sent as is (it rejects when it fails), for the time zone and language. */
+  private raw(sessionId: string): LocaleSend {
+    return (method, params) => {
+      try {
+        return this.deps.debugger.sendCommand(method, params, sessionId === '' ? undefined : sessionId)
+      } catch (error) {
+        return Promise.reject(error instanceof Error ? error : new Error(String(error)))
+      }
+    }
+  }
+
+  /** Tells a failure of a command of the time zone and language, under the same terms as `send`. */
+  private told(sessionId: string): (method: string, error: unknown) => void {
+    return (method, error) => {
+      if (this.engaged && this.deps.alive() && (sessionId === '' || this.children.has(sessionId))) this.deps.warn(`the command ${method} failed`, error)
     }
   }
 
@@ -219,6 +324,7 @@ export class InnerGuard {
   private drop(): void {
     if (!this.engaged) return
     const own = this.registered.get('')?.identifier ?? null
+    const locale = this.localeOnPage
     const { debugger: dbg } = this.deps
     this.forget()
     if (!this.deps.alive()) return
@@ -233,6 +339,11 @@ export class InnerGuard {
       undo('Target.setAutoAttach', { autoAttach: false, waitForDebuggerOnStart: false, flatten: true })
       if (own !== null) undo('Page.removeScriptToEvaluateOnNewDocument', { identifier: own })
       undo('Page.disable', {})
+      if (locale) {
+        undo('Emulation.setTimezoneOverride', { timezoneId: '' })
+        undo('Emulation.setLocaleOverride', {})
+        undo('Emulation.setUserAgentOverride', { userAgent: '', acceptLanguage: '' })
+      }
     } catch (error) {
       this.deps.warn('cannot detach the session that protected the frames and the workers of the page', error)
     }
@@ -242,6 +353,12 @@ export class InnerGuard {
     this.engaged = false
     this.registered.clear()
     this.children.clear()
+    // Our session left the page: what it held in its process goes with it, and the coordinator asks the others again.
+    this.localeOnPage = false
+    this.pageProcess = null
+    this.pageLocale = Promise.resolve()
+    this.childProcess.clear()
+    this.deps.locales?.coordinator.leaveAll(this.key)
     this.deps.debugger.removeListener('message', this.onMessage)
     this.deps.debugger.removeListener('detach', this.onDetach)
   }

@@ -202,8 +202,8 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   const reopenMenu = () => itemsOf('Espaces').find((i) => i.label === 'Rouvrir un espace mis de côté')!
   check('with no space put aside, the reopening entry is greyed out and says so', aside.enabled && reopenMenu().enabled === false && reopenMenu().submenu?.items.map((i) => i.label).join() === 'Aucun espace mis de côté')
   check('neither has a shortcut by default (Arc has none)', !aside.accelerator && !reopenMenu().accelerator)
-  const spaceMenu = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win).map((i) => i.label ?? '——')
-  const spaceAside = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win).find((i) => i.label === 'Mettre l’espace de côté…')
+  const spaceMenu = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win, { headers: true }).map((i) => i.label ?? '——')
+  const spaceAside = menuItems({ kind: 'space', id: spaceA }, browser, store, ctx.win, { headers: true }).find((i) => i.label === 'Mettre l’espace de côté…')
   check('the menu of a space offers it too, enabled, above "Gérer les espaces…", and the last entries (the « Supprimer » block) are where they were', spaceAside?.enabled === true && spaceMenu.indexOf('Mettre l’espace de côté…') < spaceMenu.indexOf('Gérer les espaces…') && spaceMenu.slice(-4).join('|') === 'Gérer les espaces…|Supprimer|Vider les onglets du jour|Supprimer l’espace…', spaceMenu.join(' | '))
 
   // ======================= putting a space aside =======================
@@ -468,7 +468,7 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   const titles = await run<string[]>(sw, `[...document.querySelectorAll('.pref-section > h3')].map((h) => h.textContent)`)
   const copies = titles.length - 1 - [...titles].reverse().findIndex((title) => title.startsWith('Copies automatiques'))
   check('Réglages › Téléchargements et fichiers has the group "Copies automatiques", after "Signets", the last of the category', copies > titles.findIndex((title) => title.startsWith('Signets')) && copies === titles.length - 1, titles.join('|'))
-  const shown = (await group(`return { on: g.querySelector('input[role=switch]').checked, selects: [...g.querySelectorAll('select')].map((s) => [s.getAttribute('aria-label'), s.value, s.disabled]) }`)) as { on: boolean; selects: Array<[string, string, boolean]> }
+  const shown = (await group(`return { on: g.querySelector('input[role=switch]').checked, selects: [...g.querySelectorAll('[role="combobox"]')].map((s) => [s.getAttribute('aria-label'), s.dataset.value, s.getAttribute('aria-disabled') === 'true']) }`)) as { on: boolean; selects: Array<[string, string, boolean]> }
   check('the switch is on and the two lists show the settings (120 minutes, 10 copies)', shown.on === true && JSON.stringify(shown.selects) === JSON.stringify([['Délai entre deux copies', '120', false], ['Nombre de copies conservées', '10', false]]), JSON.stringify(shown))
   const switchBox = (await group(`const r = g.querySelector('input[role=switch]').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }`)) as { x: number; y: number; w: number; h: number }
   const clickSwitch = async () => {
@@ -480,7 +480,7 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   Object.assign(switchBox, boxNow)
   await sleep(150)
   await clickSwitch()
-  check('clicking the switch turns the copies off, and the two lists are disabled', await waitFor(() => state().settings.autoBackup === false) && ((await group(`return [...g.querySelectorAll('select')].every((s) => s.disabled)`)) as boolean))
+  check('clicking the switch turns the copies off, and the two lists are disabled', await waitFor(() => state().settings.autoBackup === false) && ((await group(`return [...g.querySelectorAll('[role="combobox"]')].every((s) => s.getAttribute('aria-disabled') === 'true')`)) as boolean))
   const countOff = copyIds().length
   browser.dispatch({ type: 'tab/open', url: `${base}/while-off`, background: true })
   check('with the copies off nothing is written at quit, and the panel says they are off but keeps the copies', (() => { const outcome = fresh.backUp('quit'); return outcome.ok && outcome.id === null })() && copyIds().length === countOff)

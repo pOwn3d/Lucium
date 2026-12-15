@@ -45,6 +45,8 @@ export interface SaveRequest {
   filename: string
   folder: string
   url: string
+  /** The page the download started from (its opener for a popup), as the shell names it: the question is asked in its window. */
+  pageId?: string | undefined
 }
 
 /**
@@ -66,6 +68,8 @@ export interface DownloadPolicy {
 export interface ExecutableRequest {
   filename: string
   host: string
+  /** As `SaveRequest.pageId`. */
+  pageId?: string | undefined
 }
 
 export const NO_DOWNLOAD_POLICY: DownloadPolicy = { ask: null, openUnsaved: false, confirmExecutable: null }

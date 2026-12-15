@@ -19,7 +19,7 @@ import { TOOLS_WORLD } from '@shared/page-tools'
 import { persistableState, stepTab } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, requireProbes, sleep, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -260,8 +260,8 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
     check('vim: ...and j scrolls again', await waitFor(async () => (await scrollY(vim.wc)) === 60))
 
     // Modifiers are the browser's: ⌘J is not j.
-    vim.wc.sendInputEvent({ type: 'keyDown', keyCode: 'j', modifiers: ['meta'] })
-    vim.wc.sendInputEvent({ type: 'keyUp', keyCode: 'j', modifiers: ['meta'] })
+    vim.wc.sendInputEvent({ type: 'keyDown', keyCode: 'j', modifiers: [primaryModifier()] })
+    vim.wc.sendInputEvent({ type: 'keyUp', keyCode: 'j', modifiers: [primaryModifier()] })
     // A fixed wait, for want of a witness: ⌘J is a shortcut of the menu (« Aller à la sélection »), so the page may never see the key at all.
     await sleep(200)
     check('vim: ⌘ and a letter is left to the browser (j with ⌘ does not scroll)', (await scrollY(vim.wc)) === 60)

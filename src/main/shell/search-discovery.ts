@@ -42,7 +42,7 @@ export async function fetchDescription(url: string, fetcher: DescriptionFetcher)
       if (done) break
       size += value.byteLength
       if (size > OPENSEARCH_FILE_MAX) {
-        await reader.cancel().catch(() => {})
+        await reader.cancel().catch((error: unknown) => console.warn(`[search] the oversized description file of ${new URL(url).host} could not be cancelled:`, error instanceof Error ? error.message : String(error)))
         throw new Error(`file too large (over ${OPENSEARCH_FILE_MAX} bytes)`)
       }
       parts.push(value)

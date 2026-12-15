@@ -168,7 +168,7 @@ describe('the short line of a feature', () => {
     const html = renderToStaticMarkup(createElement(FeatureSwitch, { id: 'compact-mode', snapshot: snapshotWith(), update: noop }))
     const hint = /<div class="pref-hint" id="[^"]+">([^<]*)<\/div>/.exec(html)?.[1]
     expect(hint).toBe(featureSummary(feature))
-    expect(html).toContain('class="pref-more-toggle"')
+    expect(html).toContain('class="pref-learn"')
     expect(html).toContain(`<p>${feature.description.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`)
   })
 })

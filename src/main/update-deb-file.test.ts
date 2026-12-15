@@ -48,7 +48,7 @@ afterEach(() => {
   rmSync(temp, { recursive: true, force: true })
   vi.restoreAllMocks()
 })
-const deps = (fetch: InstallerFetch, arch = 'x64') => ({ fetch, workFolder, downloads, arch })
+const deps = (fetch: InstallerFetch, arch = 'x64') => ({ fetch, workFolder, downloads, arch, format: 'deb' as const })
 
 describe('downloadDeb: the signed .deb, in the Downloads folder, never installed', () => {
   it('puts the checked bytes in Downloads under Lucium’s own name, and leaves no working folder behind', async () => {
@@ -109,5 +109,15 @@ describe('downloadDeb: the signed .deb, in the Downloads folder, never installed
     const done = await downloadDeb(deps(serving(BYTES)), offerFor(BYTES))
     expect(done).toMatchObject({ ok: false, kind: 'disk' })
     expect(existsSync(workFolder)).toBe(false)
+  })
+})
+
+describe('downloadDeb for a copy installed by the .rpm', () => {
+  it('names the file as dnf does, takes a signed .rpm and refuses a signed .deb', async () => {
+    const rpmDeps = () => ({ ...deps(serving(BYTES)), format: 'rpm' as const })
+    expect(await downloadDeb(rpmDeps(), offerFor(BYTES))).toMatchObject({ ok: false, kind: 'offer' })
+    expect(readdirSync(downloads)).toEqual([])
+    expect(await downloadDeb(rpmDeps(), offerFor(BYTES, { kind: 'rpm' }))).toMatchObject({ ok: true, file: join(downloads, 'Lucium-1.2.0-linux-x86_64.rpm') })
+    expect(readdirSync(downloads)).toEqual(['Lucium-1.2.0-linux-x86_64.rpm'])
   })
 })

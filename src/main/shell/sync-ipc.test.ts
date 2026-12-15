@@ -166,7 +166,7 @@ describe.each(['win32', 'linux'] as const)('a key the system of %s cannot protec
     })
     const reply = await handleSyncRequest(service, { kind: 'enable', on: true })
     expect(reply).toEqual({ ok: false, message: t(`sync.error.${problem}`), status: STATUS })
-    expect(reply.ok === false && reply.message).toMatch(/trousseau du système/)
+    expect(reply.ok === false && reply.message).toMatch(/stockage sécurisé du système/)
     expect(reply.ok === false && reply.message).not.toMatch(/\bMac\b|macOS/)
   })
 })

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HistoryEntry } from './model'
 import { setLanguage } from './i18n'
-import { ALL_DAYS, dayBounds, dayKey, dayLabel, entriesOfDay, historyDays, isHistoryDay, shownDay, visitTime } from './history-days'
+import { dayKey, historyList, isToday, shownFilter, visitTime } from './history-days'
 
 afterEach(() => setLanguage('fr'))
 
@@ -16,79 +16,42 @@ describe('the days of the history', () => {
     expect(dayKey(new Date(2026, 9, 29, 0, 1).getTime())).toBe('2026-10-29')
   })
 
-  it('names the days the way a person says them, in the language of the interface', () => {
-    expect(dayLabel(at(28, 8), now)).toBe('Aujourd’hui')
-    expect(dayLabel(at(27, 23), now)).toBe('Hier')
-    expect(dayLabel(at(26), now)).toBe('Lundi')
-    expect(dayLabel(at(10), now)).toBe('10 oct.')
-    expect(dayLabel(new Date(2025, 11, 31, 12).getTime(), now)).toBe('31 déc. 2025')
-    setLanguage('en')
-    expect(dayLabel(at(28), now)).toBe('Today')
-    expect(dayLabel(at(26), now)).toBe('Monday')
-  })
-
-  it('lists the days that hold a page, the newest first, with their count; the order of a day is the order of the search', () => {
-    const found = [page('a', at(26)), page('b', at(28, 9)), page('c', at(28, 15)), page('d', at(27))]
-    expect(historyDays(found, now).map((day) => [day.key, day.label, day.count])).toEqual([
-      ['2026-10-28', 'Aujourd’hui', 2],
-      ['2026-10-27', 'Hier', 1],
-      ['2026-10-26', 'Lundi', 1]
-    ])
-    expect(entriesOfDay(found, '2026-10-28').map((entry) => entry.url)).toEqual(['b', 'c'])
-    expect(entriesOfDay(found, ALL_DAYS)).toHaveLength(4)
-    expect(entriesOfDay(found, '2026-09-01')).toEqual([])
+  it('tells the pages of today from the others by the calendar day', () => {
+    expect(isToday(at(28, 0), now)).toBe(true)
+    expect(isToday(at(28, 23), now)).toBe(true)
+    expect(isToday(at(27, 23), now)).toBe(false)
   })
 })
 
-describe('the bounds of a day (« Oublier ce jour » forgets between them, over the whole history)', () => {
-  it('go from the midnight of the day to the next one, in local time, and hold every moment keyed to that day and no other', () => {
-    const bounds = dayBounds('2026-10-28')!
-    expect(bounds.from).toBe(new Date(2026, 9, 28).getTime())
-    expect(bounds.to).toBe(new Date(2026, 9, 29).getTime())
-    expect(dayKey(bounds.from)).toBe('2026-10-28')
-    expect(dayKey(bounds.to - 1)).toBe('2026-10-28')
-    expect(dayKey(bounds.to)).toBe('2026-10-29')
-    expect(dayKey(bounds.from - 1)).toBe('2026-10-27')
+describe('the filter that is shown', () => {
+  it('is today until the person picks « Tout », and the pick stays', () => {
+    expect(shownFilter(2, null, false)).toBe('today')
+    expect(shownFilter(2, 'today', false)).toBe('today')
+    expect(shownFilter(2, 'all', false)).toBe('all')
   })
 
-  it('are those of no day for what is not the key of a day: the column of every day, a date that does not exist', () => {
-    for (const key of [ALL_DAYS, '', '2026-10', '2026-02-30', '2026-13-01', '2026-10-28T00:00', ' 2026-10-28']) expect(dayBounds(key), key).toBeNull()
+  it('is « Tout » when today holds no page, so that the panel does not open on an empty list', () => {
+    expect(shownFilter(0, null, false)).toBe('all')
+    expect(shownFilter(0, 'today', false)).toBe('all')
   })
 
-  it('are accepted by the main process as one day, the day the clocks go back included (25 hours), and nothing wider', () => {
-    const { from, to } = dayBounds('2026-10-28')!
-    expect(isHistoryDay(from, to)).toBe(true)
-    expect(isHistoryDay(from, from + 25 * 3_600_000)).toBe(true)
-    expect(isHistoryDay(from, from + 25 * 3_600_000 + 1)).toBe(false)
-    // A year, everything, an empty or reversed span, what is not a moment.
-    expect(isHistoryDay(from, from + 365 * 86_400_000)).toBe(false)
-    expect(isHistoryDay(0, Number.MAX_SAFE_INTEGER)).toBe(false)
-    expect(isHistoryDay(from, from)).toBe(false)
-    expect(isHistoryDay(to, from)).toBe(false)
-    expect(isHistoryDay(-1, 10)).toBe(false)
-    expect(isHistoryDay(Number.NaN, to)).toBe(false)
-    expect(isHistoryDay(from, Number.POSITIVE_INFINITY)).toBe(false)
-    expect(isHistoryDay(String(from), to)).toBe(false)
-    expect(isHistoryDay(from, undefined)).toBe(false)
+  it('is « Tout » while a search is under way, so that no result hides behind an empty filter', () => {
+    expect(shownFilter(2, null, true)).toBe('all')
+    expect(shownFilter(2, 'today', true)).toBe('all')
   })
 })
 
-describe('the day that is shown', () => {
-  const days = historyDays([page('a', at(28)), page('b', at(27))], now)
+describe('the list of the panel', () => {
+  const found = [page('a', at(26)), page('b', at(28, 9)), page('c', at(28, 15)), page('d', at(27))]
 
-  it('is the newest day until the person picks one, and the pick stays while it holds a page', () => {
-    expect(shownDay(days, null, false)).toBe('2026-10-28')
-    expect(shownDay(days, '2026-10-27', false)).toBe('2026-10-27')
-    expect(shownDay(days, ALL_DAYS, false)).toBe(ALL_DAYS)
+  it('holds the pages of today under « Aujourd’hui » and every page under « Tout », in the order of the search', () => {
+    expect(historyList(found, new Set(), null, false, now).rows.map((entry) => entry.url)).toEqual(['b', 'c'])
+    expect(historyList(found, new Set(), 'all', false, now).rows.map((entry) => entry.url)).toEqual(['a', 'b', 'c', 'd'])
   })
 
-  it('goes back to the newest day when the chosen one has no page left (everything on it was forgotten)', () => {
-    expect(shownDay(days, '2026-10-20', false)).toBe('2026-10-28')
-  })
-
-  it('lists every page while a search is under way, so that no result hides behind an empty day', () => {
-    expect(shownDay(days, null, true)).toBe(ALL_DAYS)
-    expect(shownDay([], null, false)).toBe(ALL_DAYS)
+  it('leaves out a page, or a span, that is waiting to be forgotten', () => {
+    expect(historyList(found, new Set(['b']), null, false, now).rows.map((entry) => entry.url)).toEqual(['c'])
+    expect(historyList(found, new Set(['range:today']), 'all', false, now).rows.map((entry) => entry.url)).toEqual(['a', 'd'])
   })
 })
 

@@ -214,7 +214,7 @@ Durées, **estimations non mesurées** : module de dérivation seul, 3 à 5 jour
 **B : un module Rust limité à la dérivation de clé.** Je ne propose pas de plan pour la recherche : son gain ne le vaut pas (§ 3). Plan :
 
 1. Mesurer d'abord sur un PC Windows et un Linux x64. Arrêter si le gain est sous 50 ms ou sous 1,5 fois.
-2. `native/kdf` : napi, calcul hors du fil principal, effacement des tampons (`zeroize`), version de Rust figée.
+2. `native/kdf` (dossier à créer : il n'existe pas, rien n'a été commencé) : napi, calcul hors du fil principal, effacement des tampons (`zeroize`), version de Rust figée.
 3. Tests d'égalité avec `node:crypto` sur les vecteurs de la RFC 7914 et sur les bornes admises (`SCRYPT_LIMITS`) ; repli sur `node:crypto` si le module ne se charge pas, avec un message dans le journal.
 4. Construction dans les 4 flux et la publication, signature, `asarUnpack`, contrôle par `verify:app`.
 5. Licences, SBOM, audit des crates.

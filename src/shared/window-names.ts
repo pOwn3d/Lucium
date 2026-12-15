@@ -36,6 +36,21 @@ export function tabWindowTitle(tab: { title: string; private?: boolean } | undef
   return tab === undefined || tab.private === true ? fallback : pageWindowTitle(tab.title, fallback)
 }
 
+/** What stands between the name of a space and the rest. Punctuation, the same in every language. */
+const SPACE_SEPARATOR = ' — '
+
+/** A title or a label with the name of the space its window shows before it, cleaned like the name of a window; `title` alone without one. */
+export function spacedWindowTitle(space: string | undefined, title: string): string {
+  const name = cleanWindowName(space)
+  return name === undefined ? title : `${name}${SPACE_SEPARATOR}${title}`
+}
+
+/** The title without the space `spacedWindowTitle` put before it, for a list whose label already says it. */
+export function unspacedWindowTitle(space: string | undefined, title: string): string {
+  const prefix = spacedWindowTitle(space, '')
+  return title.startsWith(prefix) ? title.slice(prefix.length) : title
+}
+
 /** A window another one can go to, as the snapshot tells the command bar: only named windows are offered. */
 export interface NamedWindow {
   id: string
@@ -50,16 +65,17 @@ export interface WindowEntry {
   guest?: true
   /** Its name, when it has one. */
   name?: string
+  /** The name of the space it shows. Never for a private or guest window, nor while the lock hides that space. */
+  space?: string
   /** Its place among the browser windows, from 1 (the order they were opened in). */
   position: number
   focused: boolean
 }
 
-/** What the menu writes for a window: its name, else a plain word that does not change while the pages inside it do. */
-export function windowEntryLabel(entry: Pick<WindowEntry, 'name' | 'kind' | 'position' | 'guest'>): string {
-  if (entry.name !== undefined) return entry.name
-  if (entry.guest === true) return t('window-names.fenetre-invite')
-  return entry.kind === 'private' ? t('menu.private-window-name') : t('menu.window-n', { position: entry.position })
+/** What the menu writes for a window: its space, then its name, else a plain word that does not change while the pages inside it do. A private or guest window says no space. */
+export function windowEntryLabel(entry: Pick<WindowEntry, 'name' | 'kind' | 'position' | 'guest' | 'space'>): string {
+  if (entry.kind === 'private' || entry.guest === true) return entry.name ?? t(entry.guest === true ? 'window-names.fenetre-invite' : 'menu.private-window-name')
+  return spacedWindowTitle(entry.space, entry.name ?? t('menu.window-n', { position: entry.position }))
 }
 
 /** The named windows the command bar of window `selfId` may go to: those with a name, never the window the bar is in. */
@@ -69,5 +85,5 @@ export function namedWindows(entries: readonly WindowEntry[], selfId: string): N
 
 /** Everything about the windows' names the application menu draws: it is rebuilt only when this changes. */
 export function windowNamesKey(entries: readonly WindowEntry[]): string {
-  return JSON.stringify(entries.map((entry) => [entry.id, entry.name ?? null, entry.position, entry.focused]))
+  return JSON.stringify(entries.map((entry) => [entry.id, entry.name ?? null, entry.position, entry.focused, entry.space ?? null]))
 }

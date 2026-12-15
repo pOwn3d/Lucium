@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Cookies and web hardware grants, the private
 // context of a window group and the containers.
 
+import type { BrowserWindow } from 'electron'
 import { containerSessionOf } from '@shared/container-id'
 import { containerSessionKey } from '@shared/private-route'
 import type { TabItem } from '@shared/model'
@@ -200,10 +201,12 @@ export abstract class BrowserContexts extends BrowserDialogs {
   /** What the settings ask of downloads beyond the default: asking where a file goes, warning before a file that can run, links that open without keeping. The same for every context. */
   protected downloadPolicyOfSettings(): DownloadPolicy {
     const { downloadAskWhere, openUnsaved, warnExecutableDownload } = this.store.get().settings
+    // Looked for when the question is asked: the policy serves every window of the group, and a tab moves from one to another.
+    const windowOf = (pageId: string | undefined): BrowserWindow => ((pageId === undefined ? undefined : this.ownerOf(pageId)) ?? this.noticeWindow()).win
     return {
-      ask: downloadAskWhere ? (request) => downloadUi().chooseSave(this.win, request) : null,
+      ask: downloadAskWhere ? (request) => downloadUi().chooseSave(windowOf(request.pageId), request) : null,
       openUnsaved,
-      confirmExecutable: warnExecutableDownload ? (request) => downloadUi().confirmExecutable(this.win, request) : null
+      confirmExecutable: warnExecutableDownload ? (request) => downloadUi().confirmExecutable(windowOf(request.pageId), request) : null
     }
   }
 

@@ -3,6 +3,13 @@ import { lightsRoom } from '@shared/frame-layout'
 import { t } from '@shared/i18n'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN } from '@shared/model'
 import { startDrag } from './drag'
+import { IconButton } from './ui/controls'
+
+/** The first letter of a panel's name, upper case, for the tile that stands for an icon (a name with no letter shows a point). */
+export function sidePanelInitial(name: string): string {
+  const first = [...name.trim()][0]
+  return first ? first.toUpperCase() : '·'
+}
 
 /** How far an arrow moves the edge of the panel, in pixels; four times as far with Shift. */
 const STEP = 16
@@ -37,11 +44,13 @@ export function SidePanelFrame({ name, width, margin, panelAtLeft, lights = true
   return (
     <>
       {/* Mirrored, the header starts under the traffic lights (where the system has some): the title keeps clear of them. */}
-      <div className="side-panel-header" style={{ width, height: SIDE_PANEL_HEADER_HEIGHT, ...(panelAtLeft ? { paddingLeft: 14 + lightsRoom({ sidebarRight: true, x: 8, lights }) } : {}) }}>
+      <div className="lu side-panel-header" style={{ width, height: SIDE_PANEL_HEADER_HEIGHT, ...(panelAtLeft ? { paddingLeft: 14 + lightsRoom({ sidebarRight: true, x: 8, lights }) } : {}) }}>
+        {/* The extension has no icon here yet: its first letter in a tile of 22 px, as the handoff draws an extension without one (§ 14). */}
+        <span className="side-panel-mark" aria-hidden="true">
+          {sidePanelInitial(name)}
+        </span>
         <span className="side-panel-title">{name}</span>
-        <button className="icon" title={t('app.fermer-le-panneau')} aria-label={t('app.fermer-le-panneau')} onClick={onClose}>
-          <span aria-hidden="true">✕</span>
-        </button>
+        <IconButton icon="close" label={t('app.fermer-le-panneau')} onClick={onClose} />
       </div>
       <div
         className="side-panel-resize"

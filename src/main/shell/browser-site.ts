@@ -10,7 +10,8 @@ import { PRIVATE_BACKGROUND } from '@shared/private-window'
 import { chosenZoomOf } from '@shared/site-zoom'
 import { DARK_PROBE_SCRIPT, applyReadable, probePage, readableKey, readablePlan, type ReadablePlan } from '@shared/dark-sites'
 import { readableInUse, readableModeFor } from '@shared/readable-mode'
-import { drawnLook, windowLookKey } from '@shared/window-look'
+import { drawnLook, windowLookKey, type SystemLook } from '@shared/window-look'
+import { nativeTheme } from 'electron'
 import { edgeOpensFloatingSidebar } from '@shared/window-sidebar'
 import { activeTab, type Action } from '@shared/sidebar'
 import { matchesHost } from '@shared/url'
@@ -29,6 +30,9 @@ import { getPageIndex } from '../page-index'
 import { t } from '@shared/i18n'
 import { FLOAT_HIDE_DELAY_MS, NO_HISTORY, WINDOW_BACKGROUND } from './browser-base'
 import { BrowserCapture } from './browser-capture'
+
+/** The two system preferences that force an opaque window (§ 18.2), read from Electron's nativeTheme. */
+const systemLook = (): SystemLook => ({ reduceTransparency: nativeTheme.prefersReducedTransparency, highContrast: nativeTheme.shouldUseHighContrastColors })
 
 export abstract class BrowserSite extends BrowserCapture {
   // ---- floating sidebar (sidebar hidden, pointer at the left edge) ----
@@ -505,8 +509,13 @@ export abstract class BrowserSite extends BrowserCapture {
     for (const browser of this.group) browser.applyWindowLookHere()
   }
 
+  /** The system's accessibility preferences changed (nativeTheme `updated`): the window is made opaque or translucent again. */
+  refreshSystemLook(): void {
+    this.applyWindowLookHere()
+  }
+
   protected applyWindowLookHere(): void {
-    const settings = drawnLook(this.store.get().settings, currentPlatform().id)
+    const settings = drawnLook(this.store.get().settings, currentPlatform().id, systemLook())
     const key = windowLookKey(settings)
     if (key === this.windowLook) return
     this.windowLook = key

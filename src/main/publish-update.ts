@@ -32,7 +32,7 @@
 // The feed also lists the versions withdrawn from its channel (`withdrawn`, Lucium's own key): a copy that runs one of them reads it in the file it
 // reads anyway and says so (shared/update-check.ts). A withdrawal writes the list, and every later publication carries it.
 //
-// The same publication carries the installers of Windows (NSIS) and of Linux (AppImage, .deb) with `--platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-arm64-appimage|linux-arm64-deb`
+// The same publication carries the installers of Windows (NSIS) and of Linux (AppImage, .deb, .rpm) with `--platform win32-x64|linux-x64-appimage|linux-x64-deb|linux-x64-rpm|linux-arm64-appimage|linux-arm64-deb`
 // (the study of card 819, section 5.5). What is the Mac's alone (the notarization ticket, the fuses of the installed app, the disk image, the
 // record of the build) is not asked of them; in its place the installer is the file that CI built on the tag and the maintainer copied (its SHA-256 is given
 // with `--sha256`, the sum the CI run logged), the tag names the commit (`winlinux-<version>` when there is one, else `v<version>`), and the feed it
@@ -98,6 +98,7 @@ export const INSTALLER_KINDS: Readonly<Record<string, readonly string[]>> = {
   'win32-x64': ['nsis'],
   'linux-x64-appimage': ['appimage'],
   'linux-x64-deb': ['deb'],
+  'linux-x64-rpm': ['rpm'],
   'linux-arm64-appimage': ['appimage'],
   'linux-arm64-deb': ['deb']
 }
@@ -107,13 +108,13 @@ export const INSTALLER_KINDS: Readonly<Record<string, readonly string[]>> = {
  * 23 November 2026: a feed names one sort of installer, so an AppImage and a .deb never replace each other's feed), each in a folder of its own,
  * `updates/linux-x64/appimage/` and `updates/linux-x64/deb/`; its id is the system and the kind. Windows and the Mac have one kind and no suffix.
  */
-export const systemOf = (id: string): string => id.replace(/-(?:appimage|deb)$/, '')
+export const systemOf = (id: string): string => id.replace(/-(?:appimage|deb|rpm)$/, '')
 
 /** The architecture of a publication id (`x64`, `arm64`), whatever the kind it ends with. */
 export const archOf = (id: string): string => systemOf(id).slice(systemOf(id).indexOf('-') + 1)
 
 /** The extension of the file of each installer: what tells the kind (an .exe is not an AppImage), as in update-feed-file.ts. */
-export const KIND_EXTENSIONS: Readonly<Record<string, string>> = { zip: '.zip', nsis: '.exe', appimage: '.AppImage', deb: '.deb' }
+export const KIND_EXTENSIONS: Readonly<Record<string, string>> = { zip: '.zip', nsis: '.exe', appimage: '.AppImage', deb: '.deb', rpm: '.rpm' }
 
 /** How a file name spells an architecture (electron-builder.yml, `artifactName`): an installer whose name spells another one is not the one of this system. */
 export const ARCH_WORDS: Readonly<Record<string, readonly string[]>> = { x64: ['x64', 'amd64'], arm64: ['arm64', 'aarch64'] }

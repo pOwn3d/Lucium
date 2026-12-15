@@ -1,0 +1,44 @@
+// The rows of the popover of the « Extensions » button (renderer/ExtensionsPopover.tsx): one row for each extension of the profile on screen, with its
+// icon, its name, whether it is switched on, and whether its icon is pinned to the toolbar. Pure rules: the component only draws them.
+
+import type { ExtensionInfo } from './ipc'
+import { withPinned } from './extension-overflow'
+import { extensionIconUrl, menuIconUrl } from './page-menu'
+
+export interface ExtensionRow {
+  id: string
+  name: string
+  /** Switched off in this profile: the row is dimmed and opens nothing, but the icon can still be pinned or unpinned. */
+  enabled: boolean
+  /** The icon stands on the toolbar (it is not in the `unpinnedExtensions` list). */
+  pinned: boolean
+  /** The icon of the extension, only when the address is the strict one of the extension library (`menuIconUrl`); else the row draws the initial. */
+  iconUrl: string | undefined
+}
+
+/**
+ * The extensions of `profileId`, each once (an extension of a folder is loaded in every profile, and the list holds a copy for each), pinned first, then in the
+ * alphabetical order of their names. An extension that is not in this profile is not shown: its icon would be the one of another profile's copy.
+ */
+export function extensionRows(extensions: readonly Pick<ExtensionInfo, 'id' | 'name' | 'enabled' | 'profileId'>[], profileId: string, unpinned: readonly string[]): ExtensionRow[] {
+  const seen = new Set<string>()
+  const rows: ExtensionRow[] = []
+  for (const extension of extensions) {
+    if (extension.profileId !== profileId || seen.has(extension.id)) continue
+    seen.add(extension.id)
+    rows.push({ id: extension.id, name: extension.name, enabled: extension.enabled, pinned: !unpinned.includes(extension.id), iconUrl: menuIconUrl(extensionIconUrl(extension.id, profileId)) })
+  }
+  // The pinned ones first, then the others; each group in alphabetical order of the name (the designer's answer of card 1775). `sort` is stable, so two
+  // extensions of the same name keep the order of the list.
+  return rows.sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }))
+}
+
+/** The settings patch of a click on the pin of a row: pinned goes off the list of unpinned extensions, unpinned goes on it. */
+export function pinPatch(unpinned: readonly string[], row: Pick<ExtensionRow, 'id' | 'pinned'>): { unpinnedExtensions: string[] } {
+  return { unpinnedExtensions: withPinned(unpinned, row.id, !row.pinned) }
+}
+
+/** The letter drawn in place of an icon that is missing or does not load. */
+export function extensionInitial(name: string): string {
+  return (Array.from(name.trim())[0] ?? '·').toUpperCase()
+}

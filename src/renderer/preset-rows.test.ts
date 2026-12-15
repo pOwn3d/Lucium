@@ -5,7 +5,7 @@
 // protection, drawn under it. A preset row shows a change and « Rétablir » for every setting it writes, and the notice of a choice counts the rows the
 // page folds.
 
-import { act, createElement } from 'react'
+import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { frenchSpaces } from '@shared/french-typography'
 import { setLanguage, t } from '@shared/i18n'
@@ -13,7 +13,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { PROTECTION_OF_EARLIER_PROFILES, PROTECTION_OF_NEW_PROFILES } from '@shared/model-defaults'
 import { createInitialState, type Action } from '@shared/sidebar'
-import { click, installBridge, mount, type Mounted } from './dom.test-support'
+import { choose, click, installBridge, mount, type Mounted } from './dom.test-support'
 import { SettingsView } from './SettingsWindow'
 
 let mounted: Mounted | null = null
@@ -80,14 +80,14 @@ describe('where the presets are drawn', () => {
     expect(folded(row)).toBe(false)
     expect(groupOf(row)).toBe('Au lancement')
     expect(window.querySelector('main .pref-section')?.contains(row)).toBe(true)
-    expect(row.querySelector<HTMLSelectElement>('select.preset-menu')?.getAttribute('aria-label')).toBe('Quand vous ouvrez Lucium')
+    expect(row.querySelector('.preset-menu [role="combobox"]')?.getAttribute('aria-label')).toBe('Quand vous ouvrez Lucium')
     for (const label of ['Rouvrir les fenêtres de la session précédente', 'Charger tous les onglets au lancement']) {
       expect(folded(switchOf(window, label)), label).toBe(true)
       expect(groupOf(switchOf(window, label)), label).toBe('Au lancement')
     }
     // The sleep keeps its preset at the top of its group, its delay in the fold.
     expect(folded(presetRow(window, 'sleepAfterMinutes'))).toBe(false)
-    expect(folded(window.querySelector('main select[aria-label="Délai de mise en veille"]'))).toBe(true)
+    expect(folded(window.querySelector('main [role="combobox"][aria-label="Délai de mise en veille"]'))).toBe(true)
   })
 
   it('puts « Liens venus d’autres applications » at the top of Navigation › Liens, and its two switches in the fold', async () => {
@@ -131,13 +131,7 @@ describe('the notice of a choice', () => {
   it('counts the one switch that waits in the fold, and not the row the preset stands for, which it shows itself', async () => {
     const window = await open('#tabs')
     const row = presetRow(window, 'restoreWindows')
-    const menu = row.querySelector<HTMLSelectElement>('select.preset-menu')!
-    const choose = (value: string) =>
-      act(() => {
-        menu.value = value
-        menu.dispatchEvent(new Event('change', { bubbles: true }))
-      })
-    choose('tous')
+    await choose(row, 'Quand vous ouvrez Lucium', 'tous')
     expect(written()).toEqual([{ loadAllTabsAtLaunch: true }])
     expect(notice(row)).toBe(frenchSpaces('1 réglage a changé, dans « Plus de réglages ».Annuler'))
   })
@@ -158,8 +152,8 @@ describe('what has changed', () => {
   it('marks the level of a profile made since « Renforcée » that chose Standard, and « Rétablir » gives it the level of a new profile, which « Annuler » takes back', async () => {
     const window = await open('#protection', PROTECTION_OF_EARLIER_PROFILES)
     const row = presetRow(window, 'protectionLevel')
-    expect(row.querySelector('.pref-changed .sr-only')?.textContent).toBe('Modifié')
-    const reset = row.querySelector<HTMLButtonElement>('.pref-reset')!
+    expect(row.querySelector('.pref-changed')?.textContent).toBe('Modifié')
+    const reset =row.querySelector<HTMLButtonElement>('.pref-reset')!
     expect(reset.getAttribute('aria-label')).toBe(t('settings.retablir-name', { name: 'Niveau de protection' }))
     await click(reset)
     expect(written()).toEqual([PROTECTION_OF_NEW_PROFILES])
@@ -181,7 +175,7 @@ describe('what has changed', () => {
     // It chose « Renforcée » by hand: that is a change from where it began, and « Rétablir » goes back to Standard.
     const window = await open('#protection', { ...PROTECTION_OF_NEW_PROFILES, protectionBaseline: 'standard' })
     const row = presetRow(window, 'protectionLevel')
-    expect(row.querySelector('.pref-changed .sr-only')?.textContent).toBe('Modifié')
+    expect(row.querySelector('.pref-changed')?.textContent).toBe('Modifié')
     await click(row.querySelector('.pref-reset')!)
     expect(written()).toEqual([PROTECTION_OF_EARLIER_PROFILES])
   })
@@ -208,7 +202,7 @@ describe('what has changed', () => {
 
   it('keeps them on the menu of the delay of the sleep and on the switch of the links of other apps as well', async () => {
     const tabs = await open('#tabs', { sleepAfterMinutes: 15 })
-    const delay = tabs.querySelector('main select[aria-label="Délai de mise en veille"]')!.closest<HTMLElement>('.pref-row')!
+    const delay = tabs.querySelector('main [role="combobox"][aria-label="Délai de mise en veille"]')!.closest<HTMLElement>('.pref-row')!
     expect(delay.querySelector('.pref-changed')).not.toBeNull()
     await click(delay.querySelector('.pref-reset')!)
     expect(written()).toEqual([{ sleepAfterMinutes: 30 }])

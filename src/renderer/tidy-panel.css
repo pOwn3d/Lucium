@@ -2,7 +2,7 @@
  * "Ranger les onglets…": the small editor (templates/Sheet) with a list of the folders proposed, each with its tabs. Tokens only; the sheet gives the width,
  * the header, the foot and the scrolling of the body, this draws what is inside.
  */
-.sh.tidy-panel { width: 460px; }
+.lu-sheet.sh.tidy-panel, .lu-popover.sh.tidy-panel { width: 460px; }
 .tidy-panel .tp-empty { margin: 0; padding: var(--sp-3) 0; color: var(--text-2); }
 .tidy-panel .tp-groups { list-style: none; display: grid; gap: var(--sp-2); margin: 0; padding: 0; }
 .tidy-panel .tp-group { display: grid; gap: var(--sp-1); padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }

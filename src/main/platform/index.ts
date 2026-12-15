@@ -26,6 +26,8 @@ export interface WindowFrame {
   titleBarStyle?: 'hidden'
   trafficLightPosition?: Point
   titleBarOverlay?: { color: string; symbolColor: string; height: number }
+  /** Linux: the menu bar stays in the window, always shown (design handoff § 14, MENUS.md § 4); Alt does not hide it. */
+  autoHideMenuBar?: false
 }
 
 export type { ControlsOverlay }
@@ -63,6 +65,14 @@ export interface PlatformSeams {
   readText?: (path: string) => Promise<string>
 }
 
+/** The `appId` of electron-builder.yml, which the NSIS installer writes on the shortcuts of Lucium (platform.test.ts holds the two together). */
+export const APP_USER_MODEL_ID = 'app.lucium.browser'
+
+/** `app`, for the call that names the application to Windows. */
+export interface AppIdentity {
+  setAppUserModelId(id: string): void
+}
+
 const POWER_SUPPLY_DIR = '/sys/class/power_supply'
 
 /** By its full path, so that a `powershell.exe` found earlier on the PATH or in the working folder is never the one that runs. */
@@ -89,6 +99,7 @@ export interface Platform {
   /**
    * The options of a window whose title bar the page draws: macOS keeps the system's three buttons at `trafficLight`; Windows lays them over the right end
    * of the window, in the colours of `overlay`, when it is given (`facts.controlsOverlay`); anywhere else, and without `overlay`, the system's own title bar stays.
+   * Linux (no menu bar of the system, no buttons over the page) keeps the menus of the application in a bar of the window, shown for good.
    */
   windowFrame(trafficLight: Point, overlay?: ControlsOverlay): WindowFrame
   /** Gives the buttons laid over a window (see `windowFrame`) new colours or a new height. False when this system has none (nothing was called). */
@@ -101,6 +112,11 @@ export interface Platform {
   setWindowButtonVisibility(win: Pick<TrafficLightWindow, 'setWindowButtonVisibility'>, visible: boolean): boolean
   /** Takes the menu bar off a window (where each window carries one). False on macOS, where the menu is the application's. */
   removeWindowMenu(win: MenuWindow): boolean
+  /**
+   * Gives the process the identifier of the installer's shortcuts, by which Windows ties a notification to Lucium. To call before `ready`.
+   * False on the other systems, which have no such thing (nothing was called).
+   */
+  declareAppUserModelId(application: AppIdentity): boolean
   /** Touch ID as the lock wants it: the system's on macOS, never available elsewhere. */
   touchId(source: TouchIdSource): TouchIdPort
   /** The charge of the battery, 0 to 100, or null when this system cannot say. */
@@ -148,7 +164,8 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     facts,
     windowFrame: (trafficLight, overlay) => {
       if (facts.trafficLights) return { titleBarStyle: 'hidden', trafficLightPosition: trafficLight }
-      return overlay && facts.controlsOverlay ? { titleBarStyle: 'hidden', titleBarOverlay: overlay } : {}
+      if (facts.controlsOverlay) return overlay ? { titleBarStyle: 'hidden', titleBarOverlay: overlay } : {}
+      return facts.globalMenuBar ? {} : { autoHideMenuBar: false }
     },
     syncControlsOverlay: (win, overlay) => {
       if (!facts.controlsOverlay) return false
@@ -174,6 +191,11 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
     removeWindowMenu: (win) => {
       if (facts.globalMenuBar) return false
       win.removeMenu()
+      return true
+    },
+    declareAppUserModelId: (application) => {
+      if (id !== 'win32') return false
+      application.setAppUserModelId(APP_USER_MODEL_ID)
       return true
     },
     touchId: (source) => (facts.touchId ? { available: () => source.canPromptTouchID(), prompt: (reason) => source.promptTouchID(reason) } : NO_TOUCH_ID),

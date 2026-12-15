@@ -35,6 +35,9 @@ export function scoreFolded(haystack: string, needle: string): number {
   return 20
 }
 
+// Small words that carry no meaning of their own: « modifier les raccourcis » must not find every name that holds « les ».
+const FILLER_WORDS: ReadonlySet<string> = new Set(['les', 'des', 'une', 'aux', 'the', 'and', 'for', 'del', 'las', 'los', 'una', 'por'])
+
 /**
  * How well a name (space, pane, extension, command) answers what is typed: 0 when it does not. Either the whole text is in
  * the name, or one of its words of 3 letters or more starts the name or one of its words ("aller travail" finds the space
@@ -43,7 +46,7 @@ export function scoreFolded(haystack: string, needle: string): number {
 export function nameScore(name: string, query: string): number {
   if (query.length < MIN_NAME_QUERY) return 0
   const whole = matchScore(name, query)
-  const words = query.split(/\s+/).filter((w) => w.length >= 3).map((w) => matchScore(name, w))
+  const words = query.split(/\s+/).filter((w) => w.length >= 3 && !FILLER_WORDS.has(w)).map((w) => matchScore(name, w))
   return Math.max(whole >= 50 ? whole : 0, ...words.filter((w) => w >= 70))
 }
 

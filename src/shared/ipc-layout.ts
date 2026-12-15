@@ -5,10 +5,11 @@
 
 
 /**
- * Height of the header of the mini window drawn by its own UI, above the page: 40 px with the traffic lights, the
- * page's icon, title and address, "Ouvrir dans" and the pin. The banner of the archiving delay is under it: `LITTLE_STRIP_HEIGHT`.
+ * Height of the header of the mini window drawn by its own UI, above the page: 32 px (SPEC § 18.6) with the traffic lights, the
+ * page's icon, title and address, « Ouvrir dans la fenêtre » and the pin. The banner of the archiving delay is under it: `LITTLE_STRIP_HEIGHT`.
+ * The traffic lights are centred in it (shared/little-window.ts, `LITTLE_TRAFFIC_LIGHTS`).
  */
-export const LITTLE_HEADER_HEIGHT = 40
+export const LITTLE_HEADER_HEIGHT = 32
 
 /** The banner under the header ("Fermée et archivée après 12 h sans activité", with the link to the setting); the page starts under both. */
 export const LITTLE_STRIP_HEIGHT = 28
@@ -36,16 +37,22 @@ export const FLOATING_INSET = 5
 export const TOOLBAR_BAR_HEIGHT = 32
 
 /**
+ * Height of the bar of a pane of a split view (SPEC § 18.5): 28 px, the site's icon, its domain and three buttons. A bar of the top row sits at the foot of
+ * the row the window keeps above the stage (TOOLBAR_BAR_HEIGHT, where the traffic lights and the buttons of the system are): it touches its page.
+ */
+export const PANE_BAR_HEIGHT = 28
+
+/**
  * Where the page starts under a LIGHT toolbar: the 32 px bar and the 1 px line that closes it (#f2f2f2 on white).
  * Under a dark bar there is no line and the page starts one row higher (see `toolbarIsLight`).
  */
 export const TOOLBAR_HEIGHT = 33
 
-/** Height of the strip above the side panel (extension name and close button), drawn by the sidebar UI. */
-export const SIDE_PANEL_HEADER_HEIGHT = 40
+/** Height of the strip above the side panel (extension name and close button), drawn by the sidebar UI: 36 px (design handoff § 14). */
+export const SIDE_PANEL_HEADER_HEIGHT = 36
 
-/** Height of the Glance header drawn by the overlay above the previewed page: 40 px with the page's icon and title, its address and the named actions. */
-export const PEEK_HEADER_HEIGHT = 40
+/** Height of the Glance header drawn by the overlay above the previewed page: 36 px (spec 18.6) with the page's icon and title, its address and the named actions. */
+export const PEEK_HEADER_HEIGHT = 36
 
 /**
  * Find-in-page panel: 300 x 32, 17 px under the top of the page card and 10 px from its right

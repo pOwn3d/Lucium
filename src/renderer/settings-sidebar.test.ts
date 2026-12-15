@@ -13,7 +13,7 @@ import { HOME_MIRROR_KEYS } from '@shared/settings-catalog'
 import { createInitialState, type Action } from '@shared/sidebar'
 import { guidePlan, guideQuestionsOf } from '@shared/settings-guide'
 import { defaultSettings } from '@shared/model'
-import { click, installBridge, mount, settle, type Mounted } from './dom.test-support'
+import { choose, click, installBridge, mount, settle, type Mounted } from './dom.test-support'
 import { catalogueFeatures, featuresOn } from './FeaturesPage'
 import { SettingsView } from './SettingsWindow'
 
@@ -101,8 +101,8 @@ describe('« Pour commencer »', () => {
     expect(window.querySelector('main [data-mirror][data-search="downloadFolder"]')).not.toBeNull()
     expect(window.querySelector('main [data-mirror][data-search="protectionLevel"] [role="radiogroup"]')).not.toBeNull()
     // The launch is a preset: its menu shows the option the windows of the last session make with the loading of the tabs.
-    expect(window.querySelector<HTMLSelectElement>('main [data-setting="restoreWindows"][data-mirror] select')!.value).toBe('une-fenetre')
-    expect(window.querySelector<HTMLSelectElement>('main [data-setting="interfaceAppearance"][data-mirror] select')!.value).toBe('dark')
+    expect(window.querySelector<HTMLElement>('main [data-setting="restoreWindows"][data-mirror] [role="combobox"]')!.dataset['value']).toBe('une-fenetre')
+    expect(window.querySelector<HTMLElement>('main [data-setting="interfaceAppearance"][data-mirror] [role="combobox"]')!.dataset['value']).toBe('dark')
     // The language, the default browser and the import are the page's own.
     expect(window.querySelector('main [data-setting~="language"]:not([data-mirror])')).not.toBeNull()
     expect(window.querySelector('main [data-search="defaultBrowser"]')).not.toBeNull()
@@ -111,11 +111,7 @@ describe('« Pour commencer »', () => {
 
   it('writes the very setting of the category: a mirror is no copy', async () => {
     const window = await open('#home')
-    const side = window.querySelector<HTMLSelectElement>('main [data-setting="sidebarRight"][data-mirror] select')!
-    await settle(() => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(side, 'true')
-      side.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    await choose(window.querySelector<HTMLElement>('main [data-setting="sidebarRight"][data-mirror]')!, 'Côté de la barre latérale', 'true')
     expect(written()).toEqual([{ sidebarRight: true }])
     // A preset drawn again writes the settings of its option, as in its category.
     await click(window.querySelector<HTMLButtonElement>('main [data-setting="externalLinksInLittleArc"][data-mirror] [role="radio"][data-option="onglet"]')!)
@@ -190,18 +186,17 @@ describe('« Fonctions en option »', () => {
     expect(written()).toEqual([{ webPanels: true }])
   })
 
-  it('unfolds the whole description with « En savoir plus », and folds it again, without touching the switch', async () => {
+  it('opens the whole description behind the « i », without touching the switch', async () => {
     const window = await open('#features')
     const row = window.querySelector<HTMLElement>('main .pref-feature[data-setting="tabTree"]')!
-    const toggle = row.querySelector<HTMLButtonElement>('button.pref-more-toggle')!
+    // The « i » at the right of the name opens the whole description in a popover (SPEC § 19.12); the text stays in the page, hidden, for the search.
+    const toggle = row.querySelector<HTMLButtonElement>('button.pref-learn')!
     const text = row.querySelector<HTMLElement>('.pref-more-text')!
-    expect(toggle.getAttribute('aria-controls')).toBe(text.id)
-    expect([toggle.getAttribute('aria-expanded'), text.hidden]).toEqual(['false', true])
+    expect([toggle.getAttribute('aria-expanded'), text.hidden, text.textContent]).toEqual(['false', true, featureById('tab-tree').description])
     await click(toggle)
-    expect([toggle.getAttribute('aria-expanded'), text.hidden]).toEqual(['true', false])
-    expect(text.textContent).toBe(featureById('tab-tree').description)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('.pref-learn-body')?.textContent).toBe(featureById('tab-tree').description)
     await click(toggle)
-    expect([toggle.getAttribute('aria-expanded'), text.hidden]).toEqual(['false', true])
     expect(written()).toEqual([])
   })
 
@@ -236,27 +231,24 @@ describe('the addresses of before', () => {
 
 // « Côté de la barre latérale »: a menu of its two sides (« À gauche », « À droite ») in place of a switch « à droite », writing the same setting.
 describe('the side of the sidebar', () => {
-  const side = (window: HTMLElement) => window.querySelector<HTMLSelectElement>('main [data-setting="sidebarRight"]:not([data-mirror]) select')!
-  const choose = (select: HTMLSelectElement, value: string) =>
-    settle(() => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, value)
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+  const row = (window: HTMLElement) => window.querySelector<HTMLElement>('main [data-setting="sidebarRight"]:not([data-mirror])')!
+  const side = (window: HTMLElement) => row(window).querySelector<HTMLElement>('[role="combobox"]')!
+  const sides = (window: HTMLElement) => [...row(window).querySelectorAll<HTMLElement>('[role="option"]')].map((option) => [option.dataset['value'], option.querySelector('.lu-menu-label')?.textContent])
 
   it('is a menu of its two sides in Apparence, on the side the setting says', async () => {
     const left = await open('#appearance')
-    expect([...side(left).options].map((option) => [option.value, option.textContent])).toEqual([['false', 'À gauche'], ['true', 'À droite']])
-    expect(side(left).value).toBe('false')
+    expect(sides(left)).toEqual([['false', 'À gauche'], ['true', 'À droite']])
+    expect(side(left).dataset['value']).toBe('false')
     expect(side(left).getAttribute('aria-label')).toBe('Côté de la barre latérale')
     expect(left.querySelector('main [data-setting="sidebarRight"] input[role="switch"]')).toBeNull()
     mounted!.unmount()
     mounted = null
-    expect(side(await open('#appearance', { sidebarRight: true })).value).toBe('true')
+    expect(side(await open('#appearance', { sidebarRight: true })).dataset['value']).toBe('true')
   })
 
   it('writes the same setting, true on the right and false on the left', async () => {
     const window = await open('#appearance', { sidebarRight: true })
-    await choose(side(window), 'false')
+    await choose(row(window), 'Côté de la barre latérale', 'false')
     expect(written()).toEqual([{ sidebarRight: false }])
   })
 

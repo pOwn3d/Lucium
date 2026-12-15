@@ -16,6 +16,7 @@ export type CommandAction =
   | 'settings'
   | 'archive'
   | 'site-info'
+  | 'copy-address'
   | 'create-shortcut'
   | 'capture'
   | 'capture-full'
@@ -92,8 +93,8 @@ export type Candidate =
   | { kind: 'archived'; id: string; label: string; detail: string; archivedId: string }
   | { kind: 'history'; id: string; label: string; detail: string; url: string }
   | { kind: 'site-search'; id: string; label: string; detail: string; keyword: string }
-  | { kind: 'action'; id: string; label: string; detail: string; action: CommandAction; url?: string; /** The text of the note `jot-note` makes. */ text?: string }
-  /** "Lire plus tard — <title>": a page saved with File › Lire plus tard; choosing it opens the page in a new tab. */
+  | { kind: 'action'; id: string; label: string; detail: string; action: CommandAction; url?: string; /** The shortcut of the command as this system writes it (« ⌘F »), drawn at the right of the line. */ keys?: string; /** The text of the note `jot-note` makes. */ text?: string }
+  /** "Lire plus tard — <title>": a page saved with Historique › Lire plus tard; choosing it opens the page in a new tab. */
   | { kind: 'readlater'; id: string; label: string; detail: string; readLaterId: string; faviconUrl?: string }
   /** "Signet — <title>": a bookmark of the library (setting `bookmarkManager`); choosing it opens the page in a new tab. */
   | { kind: 'bookmark'; id: string; label: string; detail: string; bookmarkId: string; faviconUrl?: string }

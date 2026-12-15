@@ -1,5 +1,5 @@
-// The menu of a space, opened from its header in the sidebar: rename, customise, new folder, empty Today, hide the header,
-// manage the spaces. A popover like the one of the "+" (plus-menu.ts), not a native menu: the right-click menu of the space (context-menus.ts) is a
+// The menu of a space, opened from its header in the sidebar, and the actions that close the popover of the foot's space button (SPEC § 20.2): customise
+// (the name is edited there), new folder, empty Today, hide the header, manage the spaces. A popover like the one of the "+" (plus-menu.ts), not a native menu: the right-click menu of the space (context-menus.ts) is a
 // longer list that stays as it is. The entries that open the editor of the space ask for the existing `space` panel; the others are actions of the store.
 
 import type { Action } from './sidebar'
@@ -8,7 +8,7 @@ import { effectiveAccelerator, formatAccelerator, type KeyBindings } from './key
 import { t } from './i18n'
 import type { PlatformId } from './platform'
 
-export type SpaceMenuEntryId = 'rename' | 'customize' | 'folder' | 'clear' | 'header' | 'manage'
+export type SpaceMenuEntryId = 'customize' | 'folder' | 'clear' | 'header' | 'manage'
 
 export interface SpaceMenuEntry {
   id: SpaceMenuEntryId
@@ -22,10 +22,7 @@ export interface SpaceMenuEntry {
 /** The rows, grouped: a separator sits between two groups. */
 export function spaceMenuGroups(): ReadonlyArray<readonly SpaceMenuEntry[]> {
   return [
-    [
-      { id: 'rename', label: t('ctx.renommer-l-espace') },
-      { id: 'customize', label: t('sidebar.personnaliser-l-espace'), hint: t('sidebar.icone-theme-profil') }
-    ],
+    [{ id: 'customize', label: t('sidebar.personnaliser-l-espace'), hint: t('sidebar.icone-theme-profil') }],
     [
       { id: 'folder', label: t('menu.nouveau-dossier-2'), command: 'newFolder' },
       { id: 'clear', label: t('cmd.vider-les-onglets-du-jour'), command: 'clearToday' },
@@ -47,7 +44,7 @@ export interface SpaceMenuContext {
  * The rows the lock refuses on a locked space (lock.ts), so they are greyed out there: what changes what a space is recognised by, and a new
  * folder, which would land in it.
  */
-const LOCKED_ENTRIES: ReadonlySet<SpaceMenuEntryId> = new Set(['rename', 'customize', 'folder', 'header'])
+const LOCKED_ENTRIES: ReadonlySet<SpaceMenuEntryId> = new Set(['customize', 'folder', 'header'])
 
 export function spaceMenuEnabled(id: SpaceMenuEntryId, context: SpaceMenuContext): boolean {
   if (spaceMenuRefusal(id, context) !== null) return false
@@ -71,9 +68,7 @@ export type SpaceMenuRun = { kind: 'overlay'; request: OverlayRequest } | { kind
 
 export function spaceMenuRun(id: SpaceMenuEntryId, spaceId: string): SpaceMenuRun {
   switch (id) {
-    // Both open the editor of the space: "Renommer" with the name field in focus, "Personnaliser" on the whole (icon, theme and profile).
-    case 'rename':
-      return { kind: 'overlay', request: { panel: 'space', spaceId, focus: 'name' } }
+    // The editor of the space holds the name too: there is no separate "Renommer l'espace…".
     case 'customize':
       return { kind: 'overlay', request: { panel: 'space', spaceId } }
     case 'folder':

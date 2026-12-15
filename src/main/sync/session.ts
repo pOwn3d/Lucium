@@ -13,34 +13,24 @@
 // Nothing is written before the digests agree; a connection that drops before then leaves the state and the base as they were. A message out of its phase, a bad number, a
 // frame that is too big end the conversation (channel.ts) with the code that says why.
 
-import { canonicalJson } from '@shared/sync-canonical'
-import { mergeSnapshots, type SyncConflict } from '@shared/sync-merge'
-import { parseSnapshot, type SyncEntity, type SyncSnapshot } from '@shared/sync-snapshot'
+import type { mergeSnapshots, SyncConflict } from '@shared/sync-merge'
+import type { SyncEntity, SyncSnapshot } from '@shared/sync-snapshot'
 import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type SyncCategory } from '@shared/sync-ipc'
-import type { SidebarState } from '@shared/model'
-import type { SyncPatch } from '@shared/sidebar-sync'
-import { TODAY_TAB_KIND } from '@shared/sync-today'
 import { applyDelta, diffSnapshots, type SnapshotDelta } from '@shared/sync-delta'
+import { applyRemoteSnapshot, type ClosedShownTab, type SessionHost } from './apply-snapshot'
 import { Channel, ConnectionClosed, ProtocolError } from './channel'
 import type { ErrorCode } from './error-codes'
 import { CLOCK_SKEW_WARN_MS, DIFF_VERSION, MAX_ENTITIES, MAX_ENTITIES_PER_PART, MAX_PARTS, NONCE_BYTES } from './limits'
 import type { BaseStore } from './bases'
 import { hashOfSnapshot } from './bases'
-import { cleanSnapshot, isKnownSearchTemplate } from './inbound-filter'
-import { asideOf, type MarkBook } from './marks'
+import { cleanSnapshot } from './inbound-filter'
+import type { MarkBook } from './marks'
 import type { SnapshotPart, WireEntity, WireRemoval, WireTombstone } from './messages'
-import { buildPatch, patchIsEmpty } from './patch'
-import { admittedTodayTabs, unsharedTodayTabs, baseOf, follows, kindIsExchanged, onlyExchanged, snapshotOf, trackedViewOf, withheldSpaces } from './state-view'
+import { admittedTodayTabs, unsharedTodayTabs, snapshotOf, trackedViewOf, withheldSpaces } from './state-view'
 import { randomBytes } from 'node:crypto'
 
-/** What a session needs of the state of the device. */
-export interface SessionHost {
-  state(): SidebarState
-  /** Writes the patch (the action `sync/apply`), synchronously. */
-  apply(patch: SyncPatch): void
-  isSpaceLocked(spaceId: string): boolean
-  isAppLocked(): boolean
-}
+// The host, and the Today tabs closed under the person's eyes, belong to applying a snapshot; they are still read from here.
+export { shownTabsClosed, type ClosedShownTab, type SessionHost } from './apply-snapshot'
 
 export interface SessionDeps {
   device: { id: string; name: string; platform: 'mac' | 'ios' }
@@ -71,23 +61,6 @@ export interface SessionDeps {
   differences?: boolean
   /** A difference that did not rebuild (§31.4): a whole snapshot was asked for instead. Never shown to the person; logged by default. */
   onFallback?: (peerId: string, reason: string) => void
-}
-
-/** A Today tab that the other device closed while it was the one selected in its space here (§27.5, [Q11]): it is archived and the neighbour is shown. */
-export interface ClosedShownTab {
-  id: string
-  spaceId: string
-  /** The space was the one on screen: the person was looking at the tab. */
-  onScreen: boolean
-}
-
-/** The tabs of `patch` that were selected in their space before it was applied and are gone after it: what the line « Fermé sur l'iPhone » is said about. */
-export function shownTabsClosed(before: SidebarState, after: SidebarState, patch: SyncPatch): ClosedShownTab[] {
-  const closing = new Set(patch.removals.filter((removal) => removal.kind === TODAY_TAB_KIND).map((removal) => removal.id))
-  const present = new Set(after.tabs.map((tab) => tab.id))
-  return Object.entries(before.activeTabBySpace)
-    .filter(([, id]) => id !== null && closing.has(id) && !present.has(id))
-    .map(([spaceId, id]) => ({ id: id as string, spaceId, onScreen: spaceId === before.activeSpaceId }))
 }
 
 /** How the snapshots of a session went (§31): whole, as differences with the base, or as differences of which one had to be asked again whole. */
@@ -328,7 +301,6 @@ async function expect<T extends 'hello' | 'snapshot.check' | 'result' | 'commit'
 export async function runSession(channel: Channel, peerId: string, deps: SessionDeps): Promise<SessionResult> {
   try {
     if (deps.host.isAppLocked()) return fail('locked', 'the application is locked')
-    const merge = deps.merge ?? mergeSnapshots
     const stored = deps.bases.get(peerId, deps.now())
     const mine = announcedCategories(deps.categories())
 
@@ -399,46 +371,19 @@ export async function runSession(channel: Channel, peerId: string, deps: Session
     }
     if (!received.ok) return fail('truncated', received.reason)
     const assembled = received.assembled
-    const form = parseSnapshot(JSON.parse(canonicalJson(assembled.snapshot)))
-    if ('problem' in form) return fail('bad-message', `the snapshot is not well formed: ${form.problem}`)
-    const exchanged = onlyExchanged(form.snapshot, common)
-    if (exchanged.refused.length > 0) deps.onRefused?.(peerId, exchanged.refused)
-    const cleaned = cleanSnapshot(exchanged.snapshot, deps.now(), base)
-    if (cleaned.refused.length > 0) deps.onRefused?.(peerId, cleaned.refused)
 
-    // merge, compare
-    const aside = new Set([...withheld, ...assembled.withheld])
-    const merged = merge(base, local, cleaned.snapshot, [...aside])
-    const digest = hashOfSnapshot(merged.snapshot)
-    await channel.send({ t: 'result', digest })
-    const theirs = await expect(channel, 'result', warn)
-    if (theirs.digest !== digest) return fail('divergence', 'the two devices do not reach the same merged snapshot: nothing is written')
-
-    // apply
-    if (deps.host.isAppLocked()) return fail('locked', 'the application locked before anything was written')
-    const patch = buildPatch(local, merged.snapshot, aside)
-    // An engine of search of one's own stays on this device (§10.3): it is not sent, and the engine the other device has does not replace it. The engine is whatever the
-    // state holds now, not what it held at the freeze: the person may have typed one meanwhile.
-    if (Object.hasOwn(patch.settings, 'searchUrlTemplate') && !isKnownSearchTemplate((deps.host.state().settings as unknown as Record<string, unknown>)['searchUrlTemplate'])) delete patch.settings['searchUrlTemplate']
-    if (!patchIsEmpty(patch)) {
-      const before = deps.host.state()
-      deps.host.apply(patch)
-      const closed = shownTabsClosed(before, deps.host.state(), patch)
-      if (closed.length > 0) deps.onShownTabsClosed?.(peerId, closed)
+    // check, merge, compare, apply (apply-snapshot.ts): the digests are exchanged here, the rest does not know the channel.
+    const confirm = async (digest: string): Promise<string> => {
+      await channel.send({ t: 'result', digest })
+      return (await expect(channel, 'result', warn)).digest
     }
-    deps.marks.adopt(merged.snapshot, follows, (kind) => kindIsExchanged(kind, common), asideOf(trackedViewOf(deps.host.state()), aside))
-    try {
-      deps.bases.save(peerId, baseOf(merged.snapshot), deps.now())
-      deps.saveMarks()
-    } catch (error) {
-      console.error('[sync] the base or the marks could not be written after the state was:', error)
-      return fail('internal', 'the base could not be written')
-    }
-    await channel.send({ t: 'commit', digest })
+    const applied = await applyRemoteSnapshot({ peerId, base, local, withheld, remote: assembled.snapshot, remoteWithheld: assembled.withheld, common, confirm }, deps)
+    if (!applied.ok) return fail(applied.code, applied.detail)
+    await channel.send({ t: 'commit', digest: applied.digest })
     await expect(channel, 'commit', warn)
     channel.bye()
     deps.onDone?.(peerId, deps.now())
-    return { ok: true, applied: !patchIsEmpty(patch), conflicts: merged.conflicts, refused: cleaned.refused.length, categories: [...common], todayTabsReceived: patch.upserts.filter((one) => one.kind === TODAY_TAB_KIND && one.create).length, todayTabsUnshared, snapshots }
+    return { ok: true, applied: applied.applied, conflicts: applied.conflicts, refused: applied.refused, categories: [...common], todayTabsReceived: applied.todayTabsReceived, todayTabsUnshared, snapshots }
   } catch (error) {
     if (error instanceof ProtocolError) {
       if (error.code === 'not-paired') deps.onUnpair?.(peerId)

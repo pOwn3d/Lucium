@@ -4,6 +4,7 @@
 // and never take that tab instead. The real methods of the class Browser, on a stand-in; the menus of a favourite: context-menus.test.ts.
 
 import { describe, expect, it, vi } from 'vitest'
+import { t } from '@shared/i18n'
 import type { SidebarState } from '@shared/model'
 import { activeTab, createInitialState, reduce, splitFor, tabOpenedSince, type Action } from '@shared/sidebar'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
@@ -60,16 +61,20 @@ describe('the tab an action just opened', () => {
 
 describe('« Vue scindée » from the command bar', () => {
   it('pairs the tab on screen with the tab the address opened', () => {
-    const w = windowWithTwoTabs()
+    const toasts: string[] = []
+    const w = windowWithTwoTabs({}, { showToast: (message: string) => void toasts.push(message) })
     w.call('submitUrl', 'https://asked.example/', 'split')
+    expect(toasts).toEqual([])
     const opened = w.state().tabs.at(-1)!
     expect(opened.url).toBe('https://asked.example/')
     expect(splitFor(w.state(), w.onScreen)?.tabIds).toEqual([w.onScreen, opened.id])
   })
 
-  it('pairs nothing when the address is refused: the last tab of the list is not taken in its place', () => {
-    const w = windowWithTwoTabs()
+  it('pairs nothing when the address is refused: the last tab of the list is not taken in its place, and the window says so', () => {
+    const toasts: string[] = []
+    const w = windowWithTwoTabs({}, { showToast: (message: string) => void toasts.push(message) })
     w.call('submitUrl', TOO_LONG, 'split')
+    expect(toasts).toEqual([t('browser.scission-impossible')])
     expect(w.state().tabs.map((t) => t.id)).toEqual([w.onScreen, w.unrelated])
     expect(w.dispatched.map((a) => a.type)).toEqual(['tab/open'])
     expect(w.state().splits).toEqual([])

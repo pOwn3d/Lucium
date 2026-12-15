@@ -11,6 +11,7 @@ import {
   COMMAND_BAR_MODES,
   isSettingsAnchor,
   SETTINGS_PANES,
+  SIDEBAR_PARTS,
   SPACE_EDITOR_FOCUS,
   PEEK_ACTIONS,
   type PeekAction,
@@ -20,9 +21,10 @@ import {
 import { credentialsOf } from '@shared/http-auth'
 import { parseBookmarksExportRequest } from '@shared/bookmarks-html'
 import { PROMPT_CANCELLED, parsePromptAnswer } from '@shared/page-dialog'
-import { OPEN_WHILE_LOCKED, hiddenIds } from '@shared/lock'
+import { OPEN_WHILE_LOCKED, hiddenIds, profileClearRefusal } from '@shared/lock'
 import { DownloadFolders, interfaceMayDispatch } from '@shared/ipc-policy'
 import { isPlusAnchor } from '@shared/plus-menu'
+import { hasRatioPicker } from '@shared/split-bar'
 import { isSplitDropZone } from '@shared/split-drop'
 import { parseCycleKey } from '@shared/tab-cycle'
 import { parseKeyLayout } from '@shared/keybindings'
@@ -61,6 +63,7 @@ import { startClearEverything } from './clear-everything'
 import { ExportCryptoError, PASSPHRASE_MAX, exportErrorMessage } from '../export-crypto'
 import { exportText, parseExportRequest } from '../export-file'
 import { registerPrivacyIpc } from './privacy-ipc'
+import { registerCertificateIpc } from './certificate-ipc'
 import { getWindowManager } from './window-manager-holder'
 import { registerHardwareIpc } from './hardware-ipc'
 import { registerClipboardIpc } from './clipboard-ipc'
@@ -68,15 +71,15 @@ import { registerUsageIpc } from './usage-ipc'
 import { registerKeyExtIpc } from './key-ext-ipc'
 import { registerAboutIpc } from './about'
 import { registerScreensIpc } from './screens-ipc'
+import { registerNewerDataIpc } from './newer-data-ipc'
 import { problemReportEnv, registerProblemReportIpc } from './problem-report'
 import { registerSharePickerIpc } from './share-picker'
-import { hasShareMenu, popupShareMenu } from './share-menu'
 import { registerExtensionsIpc } from './extensions-ipc'
 import { ExtensionsService } from './extensions-service'
 import { extensionsEnv } from './extensions-env'
 import { moveTabsToSpace, showMenu } from './context-menus'
-import { toggleReadableSite } from './page-commands'
 import { notifyAnnotateRequest } from './page-annotate'
+import { sharePage } from './page-commands'
 import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
 import { Thumbnails, gateThumbnails } from './thumbnails'
@@ -84,24 +87,26 @@ import { rendererHosts } from './renderer-hosts'
 import { t, tp } from '@shared/i18n'
 import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
 import { DROPPED_LINKS_MAX, droppedLinkUrls } from '@shared/dropped-links'
-import { isHistoryDay } from '@shared/history-days'
 import { isHistoryRange } from '@shared/history-range'
-import { HISTORY_URL_MAX } from '@shared/state-clean'
+import { HISTORY_URL_MAX, TAB_URL_MAX, isId } from '@shared/state-clean'
 import type { DefaultBrowserOutcome } from '@shared/default-browser'
 import { isDefaultBrowser, makeDefaultBrowser } from './default-browser'
 import { systemDefaultBrowserPorts } from './default-browser-ports'
 import { tabCloseAction } from '@shared/tab-close'
 import { settingsPath } from '@shared/settings-path'
 import { noteExport } from './file-library'
+import { closeOverlayOffering } from './discover-return'
 
 const HISTORY_LIMIT_MAX = 500
+/** The longest text a search of the history takes, over the addresses and titles as over the words of the pages. */
+const HISTORY_QUERY_MAX = 500
 /** The QR panel says by itself when a text is too long for a code; this only bounds what crosses the channel. */
 const QR_TEXT_MAX = 4096
 /** A multiple selection or drag can hold many tabs, not an unbounded list. */
 const TAB_IDS_MAX = 1000
 const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop'])
 const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'open-with'])
-const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'extensions', 'readable'])
+const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'toolbar', 'part'])
 
 /** Panels the renderer may open. `permission` is main-only: a page must never be able to forge a prompt. */
 export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): request is OverlayRequest {
@@ -125,12 +130,14 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     // The Extensions page: the target is the list, one extension's page or the shortcuts (an id that is not one gives the list).
     case 'extensions':
       return r.target === undefined || cleanExtensionsTarget(r.target) !== null
+    // The history panel may open with the menu of « Effacer une période… » open: `clearRange` is true or absent.
+    case 'history':
+      return r.clearRange === undefined || r.clearRange === true
     case 'find':
     case 'findreplace':
     case 'import':
     case 'downloads':
     case 'archive':
-    case 'history':
     case 'spaces':
     case 'capture':
     case 'sitedata':
@@ -155,7 +162,16 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'site':
       return r.anchor === undefined || isPlusAnchor(r.anchor)
     case 'plus':
+    // The list of the spaces: nothing but the button it hangs from (the list itself is drawn from the state the panel is shown).
+    case 'spacelist':
+    // The media player's popover: the bars it holds are the ones the snapshot says are open, whatever the request carries.
+    case 'mediaplayer':
+    // The extensions popover: the rows come from the snapshot of the window, whatever the request carries; only the button it hangs from is read.
+    case 'extmenu':
       return isPlusAnchor(r.anchor)
+    // The popover of proportions: a split view that exists and has two panes (the only one it can set), and the divider it hangs from.
+    case 'splitratios':
+      return typeof r.splitId === 'string' && store.get().splits.some((split) => split.id === r.splitId && hasRatioPicker(split)) && isPlusAnchor(r.anchor)
     case 'spacemenu':
       return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId) && isPlusAnchor(r.anchor)
     // The proposal is worked out in the panel from the state it is shown; the request only names the space it is for.
@@ -201,6 +217,9 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
       return store.get().settings.translateLocal && isPlusAnchor(r.anchor)
     case 'qr':
       return typeof r.text === 'string' && r.text.length > 0 && r.text.length <= QR_TEXT_MAX && store.get().settings.qrCode
+    // Nothing to choose: the sheet asks for the certificate of the page on screen (`pageCertificate`), so a request that carries something is no more than ignored.
+    case 'certificate':
+      return true
     // Off by default; a private window may open it (it keeps nothing, and the text never crosses a channel).
     case 'json':
       return store.get().settings.jsonFormatter
@@ -229,6 +248,9 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     ipcMain.on(channel, (e, ...args) => {
       if (guard(e.sender, channel)) handler(...(args as A))
     })
+  // A tab the interface names by its id, for a request that acts outside the reducer: the interface was never shown a tab a lock hides, so an id of one
+  // (forged, or kept from before the lock) reaches nothing, as for the menus and the readable mode.
+  const shownTab = (tabId: unknown): tabId is string => isId(tabId) && !browser.namesLockedTarget({ id: tabId })
 
   ipcMain.handle(Channel.getSnapshot, (e) => (guard(e.sender, Channel.getSnapshot) ? browser.snapshot() : null))
 
@@ -245,19 +267,26 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     browser.dispatchFromInterface(action as Action)
   })
 
+  // Bounds a text the interface sends. The line names the channel and the length, never the text: it is browsing data.
+  const tooLong = (channel: string, text: string, max: number): boolean => {
+    if (text.length <= max) return false
+    console.warn(`[ipc] ${channel} refused: ${text.length} characters, more than ${max}`)
+    return true
+  }
+
   // `profileId` (optional): the profile the history panel listed, so that what it asks never lands on the profile of another space (see Browser.forgetHistory).
   ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown) =>
-    guard(e.sender, Channel.searchHistory) && typeof query === 'string'
+    guard(e.sender, Channel.searchHistory) && typeof query === 'string' && !tooLong(Channel.searchHistory, query, HISTORY_QUERY_MAX)
       ? browser.searchHistory(query, typeof limit === 'number' && Number.isInteger(limit) ? Math.min(Math.max(limit, 1), HISTORY_LIMIT_MAX) : undefined, typeof profileId === 'string' ? profileId : undefined)
       : []
   )
   // The words of the full-text search (the text is bounded and folded by the index); nothing from a window that is not the interface.
   ipcMain.handle(Channel.searchPageContent, (e, query: unknown, profileId?: unknown) =>
-    guard(e.sender, Channel.searchPageContent) && typeof query === 'string' && query.length <= 500 ? browser.searchPageContent(query, typeof profileId === 'string' ? profileId : undefined) : []
+    guard(e.sender, Channel.searchPageContent) && typeof query === 'string' && query.length <= HISTORY_QUERY_MAX ? browser.searchPageContent(query, typeof profileId === 'string' ? profileId : undefined) : []
   )
   ipcMain.handle(Channel.clearPageIndex, (e) => (guard(e.sender, Channel.clearPageIndex) ? browser.clearPageIndex() : false))
   ipcMain.handle(Channel.forgetHistory, (e, url: unknown, profileId?: unknown, undoable?: unknown) => {
-    if (guard(e.sender, Channel.forgetHistory) && typeof url === 'string') browser.forgetHistory(url, typeof profileId === 'string' ? profileId : undefined, undoable === true)
+    if (guard(e.sender, Channel.forgetHistory) && typeof url === 'string' && !tooLong(Channel.forgetHistory, url, HISTORY_URL_MAX)) browser.forgetHistory(url, typeof profileId === 'string' ? profileId : undefined, undoable === true)
   })
   // « Annuler » after a page was forgotten: the address of a web page and the id of a profile, nothing else. The page itself (its title, its visits)
   // is the one the history kept aside: a message cannot write an entry of its own making.
@@ -268,15 +297,6 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
       return false
     }
     return browser.putBackHistory(url, profileId)
-  })
-  // « Oublier ce jour »: the bounds of one day, never a wider span (a message that names a year would empty the history), in a named profile.
-  ipcMain.handle(Channel.forgetHistoryDay, (e, from: unknown, to: unknown, profileId: unknown) => {
-    if (!guard(e.sender, Channel.forgetHistoryDay)) return 0
-    if (typeof from !== 'number' || typeof to !== 'number' || !isHistoryDay(from, to) || typeof profileId !== 'string') {
-      console.warn('[ipc] a request to forget a day of the history was refused: its bounds are not those of one day, or it names no profile')
-      return 0
-    }
-    return browser.forgetHistoryDay(from, to, profileId)
   })
 
   // « Effacer l'historique » over a span: one of five words and a named profile, never two moments (a message cannot name a span of its own).
@@ -298,7 +318,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.setDefaultBrowser, async (e): Promise<DefaultBrowserOutcome> => (guard(e.sender, Channel.setDefaultBrowser) ? makeDefaultBrowser(systemDefaultBrowserPorts()) : 'failed'))
   ipcMain.handle(Channel.appIconIssue, (e) => (guard(e.sender, Channel.appIconIssue) ? appIconIssue() : null))
   ipcMain.handle(Channel.clearProfile, async (e, profileId: unknown) => {
-    if (guard(e.sender, Channel.clearProfile) && typeof profileId === 'string') await browser.clearProfile(profileId)
+    if (!guard(e.sender, Channel.clearProfile) || typeof profileId !== 'string') return
+    // The erasure of a profile a locked space uses is the lock's to refuse, as every other request on that space (« Tout effacer » asks in the main process).
+    const refusal = profileClearRefusal(store.get(), getLockService()?.lockedSpaces() ?? [], profileId)
+    if (refusal !== null) throw new Error(refusal)
+    await browser.clearProfile(profileId)
   })
   ipcMain.handle(Channel.deleteProfile, async (e, profileId: unknown) => {
     if (guard(e.sender, Channel.deleteProfile) && typeof profileId === 'string') await browser.deleteProfile(profileId)
@@ -314,7 +338,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.exportData, async (e, raw: unknown): Promise<ExportReply> => {
     if (!guard(e.sender, Channel.exportData)) return null
     const request = parseExportRequest(raw)
-    if (!request.ok) return { ok: false, message: request.message }
+    if (!request.ok) return { ok: false, message: request.message, ...(request.reason ? { reason: request.reason } : {}) }
     // The file holds every space: while one is locked, its tabs would leave in it in the clear.
     if ((getLockService()?.lockedSpaces().length ?? 0) > 0) return { ok: false, message: t('ipc.deverrouillez-vos-espaces-avant-d-exporter') }
     // An empty passphrase is the plain export of before.
@@ -341,7 +365,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
   on<[string, unknown]>(Channel.answerPassphrase, (id, passphrase) => {
     // The passphrase goes to the question that asked for it (the restore of an encrypted export) and nowhere else.
-    if (typeof id === 'string' && (passphrase === null || (typeof passphrase === 'string' && passphrase.length <= PASSPHRASE_MAX))) browser.answerPassphrase(id, passphrase)
+    if (isId(id) && (passphrase === null || (typeof passphrase === 'string' && passphrase.length <= PASSPHRASE_MAX))) browser.answerPassphrase(id, passphrase)
   })
   ipcMain.handle(Channel.exportBookmarks, async (e, raw: unknown) => {
     if (!guard(e.sender, Channel.exportBookmarks)) return { path: null, message: t('feature.demande-refusee') }
@@ -367,11 +391,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (validOverlay(request, store)) browser.openOverlay(request)
   })
 
-  on<[]>(Channel.closeOverlay, () => browser.closeOverlay())
+  on<[unknown]>(Channel.closeOverlay, (comeBack) => closeOverlayOffering(browser, comeBack))
 
   on<[string, CommandBarMode, boolean | undefined, unknown]>(Channel.submitUrl, (url, mode, instant, privately) => {
     // Anything but « absent » or `false` asks for privacy: a malformed flag must not turn into an ordinary tab, which is saved.
-    if (typeof url === 'string') browser.submitUrl(url, (COMMAND_BAR_MODES as readonly unknown[]).includes(mode) ? mode : 'new', instant === true, privately !== undefined && privately !== false)
+    if (typeof url === 'string' && !tooLong(Channel.submitUrl, url, TAB_URL_MAX)) browser.submitUrl(url, (COMMAND_BAR_MODES as readonly unknown[]).includes(mode) ? mode : 'new', instant === true, privately !== undefined && privately !== false)
   })
 
   on<[string, unknown]>(Channel.find, (text, options) => {
@@ -380,7 +404,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   on<[MenuTarget]>(Channel.showMenu, (target) => {
     // The menu of a tab, folder or split view a lock hides would copy its address and act on it: it is not offered.
-    if (MENU_KINDS.has(target?.kind) && typeof target.id === 'string' && !browser.namesLockedTarget({ id: target.id })) showMenu(target, browser, store, win)
+    if (MENU_KINDS.has(target?.kind) && typeof target.id === 'string' && !browser.namesLockedTarget({ id: target.id }) && (target.kind !== 'part' || (SIDEBAR_PARTS as readonly string[]).includes(target.id))) showMenu(target, browser, store, win)
   })
 
   // The button ☰ of the toolbar (Windows: the window has no menu bar): the menu of the application, at the point the button names.
@@ -388,12 +412,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     browser.popupAppMenu(anchor)
   })
 
-  // The button « Contraste de la page » of the toolbar: a click on it. The tab is the interface's word, so a tab a lock hides is left alone, as for a menu.
   on<[unknown]>(Channel.togglePhonePreview, (id) => {
-    if (typeof id === 'string' && !browser.namesLockedTarget({ id })) browser.togglePhonePreview(id)
-  })
-  on<[string]>(Channel.toggleReadable, (id) => {
-    if (typeof id === 'string' && !browser.namesLockedTarget({ id })) toggleReadableSite(browser, store, id)
+    if (shownTab(id)) browser.togglePhonePreview(id)
   })
 
   on<[string, DownloadCommand]>(Channel.downloadAction, (id, command) => {
@@ -417,18 +437,21 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   on<[string, boolean, boolean]>(Channel.answerPermission, (id, allow, remember) => {
-    if (typeof id === 'string') browser.answerPermissionFromPanel(id, allow === true, remember === true)
+    if (isId(id)) browser.answerPermissionFromPanel(id, allow === true, remember === true)
   })
 
   // The credentials stay in this handler's arguments: they are never logged, stored or put in the state.
   on<[string, unknown]>(Channel.answerAuth, (id, credentials) => {
-    if (typeof id === 'string') browser.answerAuth(id, credentialsOf(credentials))
+    if (isId(id)) browser.answerAuth(id, credentialsOf(credentials))
   })
 
   // The sheet of an extension (install or update from the Web Store): the answer of the window that shows it; any other id does nothing.
   on<[unknown, unknown, unknown]>(Channel.answerExtensionReview, (id, allow, proxy) => {
-    if (typeof id === 'string' && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow, proxy === true)
+    if (isId(id) && typeof allow === 'boolean') browser.answerExtensionReviewFromPanel(id, allow, proxy === true)
   })
+
+  // The sheet « Lucium {version} est disponible »: one word of three, read again by the browser; any other message does nothing.
+  on<[unknown]>(Channel.answerUpdateOffer, (choice) => browser.answerUpdateOffer(choice))
 
   // Files dropped on a window open in tabs of the main window. The interface sends paths and is not trusted: they are read again here, a type a tab
   // would download is refused, and the user is told when something was left out (the drop would otherwise do nothing, and look broken).
@@ -469,7 +492,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // The value typed in the box of a page's prompt() stays in this handler's arguments: it goes to the page, and is never logged or stored.
   on<[string, unknown]>(Channel.answerDialog, (id, answer) => {
-    if (typeof id !== 'string') return
+    if (!isId(id)) return
     const parsed = parsePromptAnswer(answer)
     // An answer that is not one is a cancel, not a box left open: the page is waiting for it.
     if (!parsed) console.warn('[dialog] the interface sent an answer that is not one; the box is cancelled')
@@ -484,10 +507,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   // The panel of ⌃Tab shows the same pictures as the hover card (none while the cards are switched off). A picture of a page of a locked space is a
   // picture of what the lock hides: `Thumbnails.get` gives none, for the card as for the panel.
   browser.setThumbnailSource({ get: (tabId) => thumbnails.current()?.get(tabId) ?? null, forgetLocked: () => thumbnails.current()?.forgetLocked() })
-  ipcMain.handle(Channel.tabThumbnail, (e, tabId: unknown) => (guard(e.sender, Channel.tabThumbnail) && typeof tabId === 'string' ? (thumbnails.current()?.get(tabId) ?? null) : null))
+  ipcMain.handle(Channel.tabThumbnail, (e, tabId: unknown) => (guard(e.sender, Channel.tabThumbnail) && isId(tabId) ? (thumbnails.current()?.get(tabId) ?? null) : null))
 
-  ipcMain.handle(Channel.blockedCount, (e, tabId: unknown) => (guard(e.sender, Channel.blockedCount) && typeof tabId === 'string' ? browser.blockedCount(tabId) : 0))
-  ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && typeof tabId === 'string' ? browser.blockedHosts(tabId) : []))
+  ipcMain.handle(Channel.blockedCount, (e, tabId: unknown) => (guard(e.sender, Channel.blockedCount) && shownTab(tabId) ? browser.blockedCount(tabId) : 0))
+  ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : []))
   ipcMain.handle(Channel.sessionBlockedCount, (e) => (guard(e.sender, Channel.sessionBlockedCount) ? browser.sessionBlockedCount() : 0))
   // The address is checked first: the request is made here, by the main process, and only to an address of this Mac or to a private one of the
   // local network (the rule of the summary, isOllamaAddress). Any other host is asked nothing, not even its list of models.
@@ -518,7 +541,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   on<[unknown, unknown]>(Channel.moveTabsToSpace, (ids, spaceId) => {
     // A tab the lock hides is not the interface's to move: it never saw it.
-    if (Array.isArray(ids) && ids.length <= TAB_IDS_MAX && ids.every((id) => typeof id === 'string') && typeof spaceId === 'string' && !browser.namesLockedTarget({ ids })) moveTabsToSpace(browser, store, win, ids as string[], spaceId)
+    if (Array.isArray(ids) && ids.length <= TAB_IDS_MAX && ids.every(isId) && isId(spaceId) && !browser.namesLockedTarget({ ids })) moveTabsToSpace(browser, store, win, ids as string[], spaceId)
   })
 
   // Tab rows of the sidebar start or end a drag: the other windows take a drop of them (the drop names a place of the list, never the tabs).
@@ -549,7 +572,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     }
   })
 
-  // The toolbar's button of this window: the page annotation starts or ends here (shell/page-annotate.ts decides which window may).
+  // The tile of the site panel: the page annotation starts or ends here (shell/page-annotate.ts decides which window may). No argument: nothing to validate.
   on<[]>(Channel.annotatePage, () => notifyAnnotateRequest(browser.annotationSource()))
 
   on<[]>(Channel.captureFullPage, () => void captureFromLayer(browser, true))
@@ -614,7 +637,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   // The card of a tab asks while it is open, a few times: the figures of the process of that tab's page, never another process's.
   ipcMain.handle(Channel.tabResources, (e, tabId: unknown) => {
     if (!guard(e.sender, Channel.tabResources)) return null
-    return typeof tabId === 'string' ? browser.tabResources(tabId, measureForCard) : null
+    return shownTab(tabId) ? browser.tabResources(tabId, measureForCard) : null
   })
   ipcMain.handle(Channel.killProcess, (e, pid: unknown) => {
     // Only the process of a tab's page can be ended from the task manager, never the browser, a service, or the renderer of an extension.
@@ -631,27 +654,23 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[number, boolean]>(Channel.toastHold, (id, held) => {
     if (Number.isInteger(id)) browser.holdToast(id, held === true)
   })
+  on<[unknown]>(Channel.messagesSize, (size) => browser.setMessagesSize(size))
   // "Quitter ce site ?": only an explicit true leaves the page; anything else is staying.
   on<[string, unknown]>(Channel.answerLeave, (id, leave) => {
-    if (typeof id === 'string') browser.answerLeave(id, leave === true)
+    if (isId(id)) browser.answerLeave(id, leave === true)
   })
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 
-  on<[]>(Channel.shareSite, () => {
-    const tab = browser.snapshot().state.tabs.find((t) => t.id === browser.snapshot().state.activeTabBySpace[browser.snapshot().state.activeSpaceId])
-    if (tab && /^https?:/i.test(tab.url) && hasShareMenu()) popupShareMenu({ urls: [tab.url] }, { window: win })
-  })
+  // The tile « Partager » of the site panel: the same system menu as Page › Share…; the page is the one on screen, read here, never from the request.
+  on<[]>(Channel.shareSite, () => sharePage(store, win))
+
   on<[]>(Channel.openDevTools, () => browser.devTools('tools'))
   on<[unknown, unknown]>(Channel.localSiteAction, (tabId, action) => runLocalSiteAction(browser, tabId, action))
 
   on<[]>(Channel.closeSidePanel, () => browser.closeSidePanel())
 
   on<[string, string]>(Channel.zapStart, (host, id) => {
-    if (typeof host === 'string' && host.length > 0 && host.length < 254 && typeof id === 'string') void browser.startZap(host, id)
-  })
-
-  on<[]>(Channel.clearSiteData, () => {
-    void browser.clearSiteData().catch((error: unknown) => console.error('[site] cannot clear site data:', error))
+    if (typeof host === 'string' && host.length > 0 && host.length < 254 && isId(id)) void browser.startZap(host, id)
   })
 
   ipcMain.handle(Channel.siteCookieCount, (e, host: unknown, subdomains: unknown) =>
@@ -684,7 +703,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   // A tab row of the sidebar starts or ends a drag; the veil over the page answers with the zone of the drop. Anything else does nothing.
   on<[unknown, unknown]>(Channel.splitDrag, (phase, tabId) => {
-    if (phase === 'start' && typeof tabId === 'string' && tabId.length > 0 && tabId.length <= 256) browser.beginSplitDrag(tabId)
+    if (phase === 'start' && isId(tabId)) browser.beginSplitDrag(tabId)
     else if (phase === 'end') browser.endSplitDrag()
   })
   on<[unknown]>(Channel.splitDrop, (zone) => {
@@ -702,25 +721,25 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (characters) setKeyboardLayout(characters)
   })
 
-  on<[string]>(Channel.tabMute, (tabId) => {
-    if (typeof tabId === 'string') browser.toggleMute(tabId)
+  on<[unknown]>(Channel.tabMute, (tabId) => {
+    if (shownTab(tabId)) browser.toggleMute(tabId)
   })
   // The mark of a floating tab in the sidebar, and the place of its page: its window comes to the front, or its video comes back to the tab.
   on<[unknown, unknown]>(Channel.floatingVideoTab, (tabId, command) => {
-    if (typeof tabId === 'string' && (command === 'show' || command === 'back')) browser.floatingVideoTab(tabId, command)
+    if (shownTab(tabId) && (command === 'show' || command === 'back')) browser.floatingVideoTab(tabId, command)
   })
   // The mark of a tab an extension captures the sound of: the person stops the capture. Only a tab id is taken; the browser asks the engine what runs.
   on<[unknown]>(Channel.stopTabCapture, (tabId) => {
-    if (typeof tabId === 'string' && tabId.length > 0 && tabId.length <= 256) browser.stopTabCapture(tabId)
+    if (shownTab(tabId)) browser.stopTabCapture(tabId)
   })
-  on<[string]>(Channel.sleepTab, (tabId) => {
-    if (typeof tabId === 'string') void browser.sleepNow(tabId)
+  on<[unknown]>(Channel.sleepTab, (tabId) => {
+    if (shownTab(tabId)) void browser.sleepNow(tabId)
   })
-  on<[string]>(Channel.thawTab, (tabId) => {
-    if (typeof tabId === 'string') void browser.thawTab(tabId)
+  on<[unknown]>(Channel.thawTab, (tabId) => {
+    if (isId(tabId)) void browser.thawTab(tabId)
   })
-  on<[string, string]>(Channel.tabAddress, (tabId, input) => {
-    if (typeof tabId === 'string' && typeof input === 'string') browser.setTabAddress(tabId, input.slice(0, 2048))
+  on<[unknown, unknown]>(Channel.tabAddress, (tabId, input) => {
+    if (shownTab(tabId) && typeof input === 'string') browser.setTabAddress(tabId, input.slice(0, 2048))
   })
 
   on<[PeekAction]>(Channel.peekAction, (action) => {
@@ -728,7 +747,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   on<[string, boolean]>(Channel.setScrollSynced, (splitId, on) => {
-    if (typeof splitId === 'string' && typeof on === 'boolean') browser.setScrollSynced(splitId, on)
+    if (isId(splitId) && typeof on === 'boolean') browser.setScrollSynced(splitId, on)
   })
 
   registerFeatureIpc(ipcMain, guard, browser, store, win)
@@ -737,6 +756,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerSyncIpc(ipcMain, guard, browser)
   registerFileLibraryIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
+  registerCertificateIpc(ipcMain, guard, browser)
   registerPrivacyIpc(ipcMain, guard, browser, store, () => void getWindowManager().openPrivate({ commandBar: true }))
   registerHardwareIpc(ipcMain, guard, browser)
   registerClipboardIpc(ipcMain, guard, clipboard)
@@ -744,6 +764,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerKeyExtIpc(ipcMain, guard, browser, store)
   registerAboutIpc(ipcMain, guard, browser, win, store)
   registerScreensIpc(ipcMain, guard, win)
+  registerNewerDataIpc(ipcMain, guard, browser)
   registerProblemReportIpc(ipcMain, guard, problemReportEnv(browser, store, win))
   // « Partager avec … »: the answer of the picker and the request for its pictures.
   registerSharePickerIpc(ipcMain, guard, browser)

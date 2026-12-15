@@ -51,7 +51,7 @@ export abstract class BrowserPublish extends BrowserAnnotation {
     const tabs = { ...runtime.tabs }
     for (const id of this.leader.phoneTabs) {
       const info = tabs[id]
-      if (info) tabs[id] = { ...info, phonePreview: true }
+      if (info) tabs[id] = { ...info, phonePreview: { zoom: this.pageZoomOf(id) } }
     }
     return { ...runtime, tabs }
   }
@@ -133,6 +133,10 @@ export abstract class BrowserPublish extends BrowserAnnotation {
     const floatingView = this.floating.current()
     if (floatingView && floatingNeedsSnapshot(showingNow, this.floatingShown)) targets.push(floatingView.webContents)
     this.floatingShown = showingNow
+    // The view of the messages draws nothing while no notice shows: it is sent the snapshot while one does, and once more when it ends.
+    const messagesView = this.messagesView?.current()
+    if (messagesView && (snapshot.toast || this.messagesShown)) targets.push(messagesView.webContents)
+    this.messagesShown = snapshot.toast !== null
     // The layer of panels draws nothing while it is closed, and each snapshot cost it a whole read of the state: it is sent the snapshot only
     // while a panel is open, and the one it missed when the next panel opens (`sendMissedSnapshot`, from openOverlay).
     const overlayOpen = overlayNeedsSnapshot(this.overlayRequest !== null)

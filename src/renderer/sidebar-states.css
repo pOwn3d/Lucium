@@ -35,14 +35,19 @@
   50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent); }
 }
 
-/* Sound: the button is a 28 px target and says what it does in a bubble (the title of the row's button waited, and was cut by the list). */
-.sidebar .tab-sound[data-label] { position: relative; width: 28px; height: 28px; margin-right: -5px; border-radius: 7px; }
+/* Sound: the button is a 24 px target and says what it does in a bubble (the title of the row's button waited, and was cut by the list). */
+.sidebar .tab-sound[data-label] { position: relative; margin: 0; }
 .sidebar .tab-sound[data-label]:hover, .sidebar .tab-sound[data-label]:focus-visible { background: var(--tile-active); color: var(--text-on-space); }
 .sidebar .tab-sound[data-label]::after {
   content: attr(data-label); position: absolute; right: 0; bottom: calc(100% + var(--sp-1)); padding: 3px var(--sp-2); border-radius: 6px; background: var(--surface); color: var(--text);
   font-size: var(--t-xs); font-weight: var(--w-semibold); white-space: nowrap; box-shadow: var(--shadow-s); opacity: 0; pointer-events: none; z-index: 6;
 }
 .sidebar .tab-sound[data-label]:hover::after, .sidebar .tab-sound[data-label]:focus-visible::after { opacity: 1; }
+/* At rest the sound button is the state (spec § 5.3): the speaker with its waves in the full text of the space while the tab plays; once muted, the crossed speaker
+   in the second text on a tile of its own, so the state is told by the shape, the tint and the tile, not by the colour alone. */
+.sidebar .tab-sound { color: var(--text-on-space); }
+.sidebar .tab-sound[aria-pressed='true'] { color: var(--sb-glyph); background: var(--tile); }
+.sidebar .tab-sound:hover { color: var(--text-on-space); }
 
 /* Failed: a red dot on the icon, the title in the grey of the labels; the words are in the name of the row and in the card. */
 .sidebar .tab-error-dot { position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }
@@ -53,22 +58,17 @@
 .sidebar .dlc-group { position: relative; display: flex; flex: none; }
 .sidebar .st-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* At rest the chip is the button the footer had. While a file comes it grows to hold the ring and the count. */
-.sidebar .dlc.busy { width: auto; min-width: 32px; gap: 6px; padding: 0 var(--sp-2) 0 6px; display: inline-flex; align-items: center; background: color-mix(in srgb, var(--text-on-space) 7%, transparent); color: var(--text-on-space); font: var(--w-semibold) var(--t-s) / 1 var(--font); font-variant-numeric: tabular-nums; }
-.sidebar .dlc.busy:hover { background: var(--tile-hover); }
-.sidebar .dlc-ic { position: relative; display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
-/* The ring: the share that has come (--p, 0 to 100), cut out of a disc; green and whole when it came to its end, red when it did not, turning when the size is not known. */
-.sidebar .dlc-arc {
-  position: absolute; inset: -2px; border-radius: 50%;
-  background: conic-gradient(var(--accent) calc(var(--p, 0) * 1%), color-mix(in srgb, var(--text-on-space) 14%, transparent) 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), currentcolor calc(100% - 2px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), currentcolor calc(100% - 2px));
-}
-.sidebar .dlc-arc.done { background: var(--ok); }
-.sidebar .dlc-arc.fail { background: var(--danger); }
-.sidebar .dlc-arc.unknown { background: conic-gradient(var(--accent) 28%, color-mix(in srgb, var(--text-on-space) 14%, transparent) 0); animation: dlc-turn 1s linear infinite; }
-@keyframes dlc-turn { to { transform: rotate(360deg); } }
-.sidebar .dlc-n { min-width: 10px; }
+/* The four states of the icon (SPEC § 5.6; the ring is gone). At rest it is the icon of the downloads in the colour of the other tools. While a file comes the
+   line under the arrow fills in the colour of the space (`--espace-glyphe`; the accent until the window carries the colour class of its space), or, with no size, a
+   segment of 3 px slides along it. The end is green until the panel is opened (the bubble of the end goes away by itself first), the failure is red. */
+.sidebar .dlc.done { color: var(--succes); }
+.sidebar .dlc.fail { color: var(--danger); }
+/* The hover of a tool of the foot turns its icon to the text colour: the end and the failure keep theirs under the pointer. */
+.sidebar .dlc.done:hover:not(:disabled) { color: var(--succes); }
+.sidebar .dlc.fail:hover:not(:disabled) { color: var(--danger); }
+.sidebar .dlc-segment { stroke: var(--espace-glyphe, var(--accent)); }
+.sidebar .dlc-segment.unknown { animation: dlc-slide 1.2s ease-in-out infinite alternate; }
+@keyframes dlc-slide { from { transform: translateX(0); } to { transform: translateX(7.5px); } }
 
 /* "Annuler le téléchargement": its own button, which shows at the right of the chip on the pointer and the focus (a click on the chip itself opens the panel and cancels nothing). */
 .sidebar .dlc-cancel {
@@ -81,7 +81,7 @@
 
 /* The bubble, above the foot: the end of a file, its failure, its cancellation. */
 .sidebar .dl-bubble {
-  position: absolute; left: var(--sp-2); width: calc(100% - 17px); bottom: 54px; z-index: 30; box-sizing: border-box; overflow: hidden; padding: 10px var(--sp-3) var(--sp-3);
+  position: absolute; left: var(--sp-2); width: calc(100% - 17px); bottom: 79px; z-index: 30; box-sizing: border-box; overflow: hidden; padding: 10px var(--sp-3) var(--sp-3);
   border: 1px solid var(--line); border-radius: var(--r-l); background: var(--overlay); color: var(--text); box-shadow: var(--shadow); font-size: var(--t-s);
   animation: toast-in 0.16s ease-out;
 }
@@ -107,7 +107,7 @@
 @keyframes dl-shrink { to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar .dlc-arc.unknown { animation: none; }
+  .sidebar .dlc-segment.unknown { animation: none; }
   .sidebar .dl-bubble { animation: none; }
   .sidebar .dl-timer { animation: none; width: 50%; }
 }

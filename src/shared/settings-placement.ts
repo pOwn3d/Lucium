@@ -23,7 +23,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   'restoreWindows', 'autoArchiveHours', 'sleepAfterMinutes', 'warnBeforeClosingWindow', 'warnBeforeQuitting',
   // Navigation: Moteur de recherche · Barre de commandes · Liens (the links of other applications: the row of the preset « Liens venus d’autres
   // applications »; their switch waits in the fold)
-  'searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'externalLinksInLittleArc', 'modifiedClickBackground',
+  'searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground',
   // Vie privée et sécurité: Protection · Historique et données · Autorisations des sites · Mots de passe et verrouillage. Protection is the preset
   // « Niveau de protection » (settings-presets.ts), a row of no key, with four of the switches it writes under it; its five others wait in the fold.
   'blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'passwordManager', 'lockEnabled',

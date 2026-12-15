@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Tweak file of Lucium (`.lucium-boost`): installed in /usr/share/mime/packages by the .deb and the .rpm (electron-builder.yml, deb.fpm and rpm.fpm). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-lucium-boost">
+    <comment>Lucium Tweak</comment>
+    <glob pattern="*.lucium-boost"/>
+    <sub-class-of type="application/json"/>
+  </mime-type>
+</mime-info>

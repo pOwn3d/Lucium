@@ -45,7 +45,7 @@ export function sameSplitRow(a: SplitRowInputs, b: SplitRowInputs): boolean {
   return a.anchor === b.anchor && a.activeId === b.activeId && a.view?.emoji === b.view?.emoji && a.view?.name === b.view?.name && sameData(a.tabs, b.tabs) && a.tabs.every((tab) => a.runtime.tabs[tab.id]?.awake === b.runtime.tabs[tab.id]?.awake)
 }
 
-/** What a toolbar strip reads. The callbacks of a pane are not compared: they act on the pane's own tab, which the strip's key already names. */
+/** What the toolbar of a single page reads (a split view draws a bar of its own over each pane, PaneBar.tsx). */
 export interface ToolbarInputs {
   space: Pick<Space, 'profileId'>
   current: TabItem | undefined
@@ -53,26 +53,20 @@ export interface ToolbarInputs {
   sidebarVisible: boolean
   fullUrl: boolean
   draggable: boolean
-  canSplit: boolean
   zoomMark?: string | null
-  pane?: { style: unknown; focused: boolean } | undefined
   sidebarRight?: boolean
   leading?: number
   /** Setting `tabStateBadges`: the bar draws its line of loading only with it. */
   badges?: boolean
-  /** The button « Annoter » (the page annotation is shared by a page of this window): the bar must render when it changes. */
-  annotate?: boolean
-  /** The button « Toutes les notes » and the keys of its tooltip: the bar must render when the switch or the shortcut changes. */
-  notesList?: readonly string[]
   /** The keys the tooltips show (the shortcuts as they are set now): the bar must render when a shortcut changes. */
   keys?: Readonly<Record<string, readonly string[]>> | undefined
-  /** The button « Contraste de la page » and the mode its icon shows: the bar must render when the button comes or goes, or the page's mode changes. */
-  readable?: string
-  /** The button « Traduction de la page » and its state: the bar must render when it comes or goes, or the translation moves on (also a change of the target). */
-  translate?: { state: string; from: string; to: string } | undefined
+  /** The shortcuts the tooltips say in words where the capsules cannot draw them (away from macOS, see `toolbarSuffixes`): the bar must render when one changes. */
+  suffixes?: Readonly<Record<string, string>> | undefined
   /** The button ☰ (the menu of the application, on a window with no menu bar) and the room left at the bar's end for the buttons of the system: the bar must render when either changes. */
   menu?: boolean
   underControls?: boolean
+  /** Setting `qrCode`: « Plus d'actions » holds only the QR code, so the bar draws its button only with it. */
+  moreActions?: boolean
 }
 
 export function sameToolbar(a: ToolbarInputs, b: ToolbarInputs): boolean {
@@ -81,26 +75,20 @@ export function sameToolbar(a: ToolbarInputs, b: ToolbarInputs): boolean {
     a.sidebarVisible === b.sidebarVisible &&
     a.fullUrl === b.fullUrl &&
     a.draggable === b.draggable &&
-    a.canSplit === b.canSplit &&
     a.zoomMark === b.zoomMark &&
     a.sidebarRight === b.sidebarRight &&
     a.leading === b.leading &&
     (a.menu === true) === (b.menu === true) &&
     (a.underControls === true) === (b.underControls === true) &&
+    (a.moreActions === true) === (b.moreActions === true) &&
     a.badges === b.badges &&
-    (a.annotate === true) === (b.annotate === true) &&
-    a.notesList?.join(' ') === b.notesList?.join(' ') &&
     sameData(a.keys, b.keys) &&
-    a.readable === b.readable &&
-    sameData(a.translate, b.translate) &&
+    sameData(a.suffixes, b.suffixes) &&
     a.runtime.canGoBack === b.runtime.canGoBack &&
     a.runtime.canGoForward === b.runtime.canGoForward &&
     a.runtime.backCloses === b.runtime.backCloses &&
     sameData(a.current, b.current) &&
-    sameData(a.current ? a.runtime.tabs[a.current.id] : undefined, b.current ? b.runtime.tabs[b.current.id] : undefined) &&
-    a.pane?.focused === b.pane?.focused &&
-    (a.pane === undefined) === (b.pane === undefined) &&
-    sameData(a.pane?.style, b.pane?.style)
+    sameData(a.current ? a.runtime.tabs[a.current.id] : undefined, b.current ? b.runtime.tabs[b.current.id] : undefined)
   )
 }
 
@@ -116,10 +104,9 @@ export interface RowsContextData {
   /** Setting `tabStateBadges`: a row draws its state marks only with it (a switch that changes must redraw the rows). */
   badges?: boolean | undefined
   tree?: boolean | undefined
-  compact?: { fullUrl: boolean } | undefined
 }
 
 /** The content of the rows' context: two contexts with the same key are the same one, whatever objects they are made of. */
 export function rowsContextKey(data: RowsContextData): string {
-  return JSON.stringify([[...data.selected], [...data.dragging], data.mark ?? null, data.developerHosts, data.containers, data.proxyMarks ? [...data.proxyMarks] : [], data.badges === true, data.tree === true, data.compact ? data.compact.fullUrl : null])
+  return JSON.stringify([[...data.selected], [...data.dragging], data.mark ?? null, data.developerHosts, data.containers, data.proxyMarks ? [...data.proxyMarks] : [], data.badges === true, data.tree === true])
 }

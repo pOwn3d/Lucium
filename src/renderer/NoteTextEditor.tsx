@@ -40,6 +40,7 @@ import {
 import { enterEdit, linkEdit, NoteHistory, pastedText, safeNoteHref, toggleMarks, toggleTaskLine, toggleTasksEdit, withinLimit, type NoteEdit } from '@shared/note-markdown'
 import { htmlToNoteMarkdown, type PasteNode } from '@shared/note-paste'
 import { t } from '@shared/i18n'
+import { Icon } from './ui/Icon'
 import { blockIndexOfNode, drawDoc, openLinkTitle, pointOfSource, readShown, sourceOfPoint, visibleOfPoint, type EditorLabels } from './note-editor-dom'
 
 export interface NoteTextEditorProps {
@@ -128,11 +129,7 @@ export function toolbarButtons(): ToolbarButton[] {
 }
 
 /** A link: two rings of a chain (the family of the templates: 1.5 px on a 16 grid). Decorative. */
-const LinkGlyph = (): ReactNode => (
-  <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" focusable="false">
-    <path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2a2.6 2.6 0 0 0-3.7-3.7l-1 1M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9a2.6 2.6 0 0 0 3.7 3.7l1-1" />
-  </svg>
-)
+const LinkGlyph = (): ReactNode => <Icon name="link" />
 
 /**
  * The toolbar above the field: named buttons, the ones that toggle saying whether they are on (aria-pressed); one stop of Tab, the arrows going from

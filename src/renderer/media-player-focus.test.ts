@@ -4,8 +4,9 @@
 
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLanguage, t } from '@shared/i18n'
 import type { TabItem } from '@shared/model'
-import { expandedElements, rendersOf, type Element } from './render.test-support'
+import { elementsOf, expandedElements, rendersOf, type Element } from './render.test-support'
 
 vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => undefined }), useSnapshot: () => null }))
 
@@ -28,7 +29,10 @@ function statesAround(act: (bar: Element) => void): [string, string] {
 const focus = (bar: Element, target: unknown): void => (bar.props['onFocus'] as (event: unknown) => void)({ target })
 const blur = (bar: Element, inBar: boolean): void => (bar.props['onBlur'] as (event: unknown) => void)({ currentTarget: { contains: () => inBar }, relatedTarget: {} })
 
-beforeEach(() => vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) }))
+beforeEach(() => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
+  setLanguage('fr')
+})
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the pause of a tab that is muted', () => {
@@ -73,5 +77,25 @@ describe('the bar of a tab that plays, from the keyboard', () => {
         blur(bar, false)
       })
     ).toEqual(['folded', 'folded'])
+  })
+})
+
+// The spec (§ 18.4): a screen reader reaches the bar as « Lecteur : {titre}, {site} », then its buttons, each with its own name.
+describe('the name of the bar for a screen reader', () => {
+  // Drawn inside a render (elementsOf): the bar keeps state of its own since § 18.4, which a component called outside one cannot.
+  const bar = (): Element => elementsOf(createElement(MediaPlayer, { tab, info: info as never })).find((element) => element.props['data-media-player'] === 't')!
+
+  it('is a group that says the player, the tab and its site', () => {
+    expect(bar().props['role']).toBe('group')
+    expect(bar().props['aria-label']).toBe(t('media-player.lecteur-title-site', { title: 'Musique', site: 'musique.exemple' }))
+    expect(String(bar().props['aria-label'])).toContain('Musique, musique.exemple')
+  })
+
+  it('is said in English and in Spanish', () => {
+    setLanguage('en')
+    expect(bar().props['aria-label']).toBe('Player: Musique, musique.exemple')
+    setLanguage('es')
+    expect(bar().props['aria-label']).toBe('Reproductor: Musique, musique.exemple')
+    setLanguage('fr')
   })
 })

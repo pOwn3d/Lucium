@@ -1,11 +1,14 @@
 name: Linux
 
 # The Linux test suite, on GitHub's Ubuntu 24.04 runners: nothing of it opens a window on anybody's machine (a virtual screen, Xvfb), and nothing of it
-# is published, signed, or given a secret. Three jobs:
+# is published, signed, or given a secret. Four jobs:
 #
-#   Linux packages (x64)     `electron-builder --linux AppImage deb`, unsigned, then the packages as a user gets them: the .deb is installed with apt
-#   Linux packages (arm64)   (on Ubuntu 24.04 that is where its AppArmor profile is loaded) and started, the AppImage is started, and a start that
-#                            would need `--no-sandbox` is shown to be refused. The arm64 leg is the architecture of a Linux virtual machine on a Mac.
+#   Linux packages (x64)     `electron-builder --linux AppImage deb` (and `rpm` on x64), unsigned, then the packages as a user gets them: the .deb is
+#   Linux packages (arm64)   installed with apt (on Ubuntu 24.04 that is where its AppArmor profile is loaded) and started, the AppImage is started, and
+#                            a start that would need `--no-sandbox` is shown to be refused. The arm64 leg is the architecture of a Linux virtual machine
+#                            on a Mac, and makes no .rpm.
+#   Fedora (x64)             the .rpm of the x64 leg is installed with dnf in a Fedora container pinned by digest and started there
+#                            (scripts/linux-rpm-check.sh).
 #   E2E (Linux, xvfb)        the Playwright suite of tests/e2e (the same run as `pnpm test:e2e`) against Electron's Linux binary and the built
 #                            interface, on a virtual screen. Chromium's sandbox is on there too: Playwright adds `--no-sandbox` to every launch of
 #                            Electron on Linux unless `chromiumSandbox: true` is given (tests/e2e/launch.ts), and without the sandbox Electron's
@@ -34,6 +37,9 @@ name: Linux
 #     "AppImage, as the machine has it" finds the box on the virtual screen, checks that the application ended by itself with code 1 and left no process,
 #     and closes the box. Once the restriction is
 #     lifted for the machine, it must start, sandbox on (the step after it). No step passes --no-sandbox.
+#   - Fedora restricts no user namespace and has no AppArmor, but Docker's own filter forbids creating one in a container: that filter and Docker's
+#     AppArmor default are lifted for the container (no `--privileged`, no capability added), and the runner's restriction is lifted as for the AppImage.
+#     The only seccomp filter left on a renderer is then Chromium's, so the check below reads the sandbox and not Docker.
 # `scripts/linux-ci.sh smoke` fails when a process of the application carries --no-sandbox, and when a renderer has no seccomp filter.
 #
 # When it runs: on a pull request that touches the code, the packaging or the tests (not on a documentation-only one), every night at 03:30 UTC
@@ -90,9 +96,11 @@ jobs:
           - arch: x64
             os: ubuntu-24.04
             flag: --x64
+            targets: AppImage deb rpm
           - arch: arm64
             os: ubuntu-24.04-arm
             flag: --arm64
+            targets: AppImage deb
     defaults:
       run:
         shell: bash
@@ -115,7 +123,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xvfb x11-utils libfuse2t64 zenity
-      # The addresses of the update feeds of this system and architecture, built into app.asar (public: no secret). One build serves the AppImage and the .deb: the
+          # rpmbuild, which electron-builder calls for the .rpm of the x64 leg.
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends rpm
+      # The addresses of the update feeds of this system and architecture, built into app.asar (public: no secret). One build serves every package: the
       # address is the system's, and a copy adds the folder of its own packaging to it (src/shared/linux-install.ts, `linuxFeedAddress`), then reads it only on request
       # or, if the person switched it on, once a day (src/main/shell/update-source.ts).
       # Never from a .env file (electron.vite.config.ts refuses one): only from this step.
@@ -129,17 +139,20 @@ jobs:
           # Never look for a signing identity; no certificate is configured anywhere.
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
           ARCH_FLAG: ${{ matrix.flag }}
+          TARGETS: ${{ matrix.targets }}
         run: |
           set -euo pipefail
-          pnpm exec electron-builder --linux AppImage deb "$ARCH_FLAG" --publish never
+          read -ra targets <<< "$TARGETS"
+          pnpm exec electron-builder --linux "${targets[@]}" "$ARCH_FLAG" --publish never
           # The name says what each file is before it leaves the runner.
           shopt -s nullglob
-          for file in dist/*.AppImage dist/*.deb; do
+          for file in dist/*.AppImage dist/*.deb dist/*.rpm; do
             mv "$file" "${file%.*}-UNSIGNED-check-build.${file##*.}"
           done
           ls -l dist/*-UNSIGNED-check-build.*
           [ "$(ls dist/*-UNSIGNED-check-build.AppImage | wc -l)" = 1 ]
           [ "$(ls dist/*-UNSIGNED-check-build.deb | wc -l)" = 1 ]
+          if [[ " $TARGETS " == *' rpm '* ]]; then [ "$(ls dist/*-UNSIGNED-check-build.rpm | wc -l)" = 1 ]; fi
       - name: What the packages carry
         run: |
           set -euo pipefail
@@ -155,12 +168,14 @@ jobs:
           # had 68 of them, the executable among them. Column 1 of `dpkg-deb --contents` is the mode, as `ls -l` writes it.
           writable="$(awk 'substr($1, 6, 1) == "w" || substr($1, 9, 1) == "w" { print $1, $6 }' "$RUNNER_TEMP/deb-contents.txt")"
           if [ -n "$writable" ]; then echo "$writable" | head -n 20; echo "::error::the .deb carries files writable by group or others"; exit 1; fi
+          # The mark that makes a copy a .rpm is in the .rpm alone (electron-builder.yml, `rpm.fpm`).
+          if grep -q 'resources/package-format' "$RUNNER_TEMP/deb-contents.txt"; then echo "::error::the .deb carries the mark of the .rpm"; exit 1; fi
           # The test files stay out of the package (electron-builder.yml, `files`).
           if grep -q 'out/main/smoke' "$RUNNER_TEMP/deb-contents.txt"; then echo "::error::the package carries an engine test"; exit 1; fi
           # What the desktop entry offers Lucium for (electron-builder.yml, linux.mimeTypes), read in the entry the package installs.
           dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/share/applications/lucium.desktop > "$RUNNER_TEMP/lucium.desktop"
           cat "$RUNNER_TEMP/lucium.desktop"
-          for type in x-scheme-handler/http x-scheme-handler/https x-scheme-handler/lucium text/html application/xhtml+xml application/pdf image/png image/jpeg image/gif image/webp image/svg+xml; do
+          for type in x-scheme-handler/http x-scheme-handler/https x-scheme-handler/lucium text/html application/xhtml+xml application/pdf image/png image/jpeg image/gif image/webp image/svg+xml application/x-lucium-boost; do
             grep -E '^MimeType=' "$RUNNER_TEMP/lucium.desktop" | grep -qF "$type;" || { echo "::error::the desktop entry lacks $type"; exit 1; }
           done
           grep -qE '^Exec=.* %U$' "$RUNNER_TEMP/lucium.desktop" || { echo "::error::the desktop entry passes no file or address"; exit 1; }
@@ -171,6 +186,21 @@ jobs:
           needed="$(readelf -d dist/*-UNSIGNED-check-build.AppImage | awk '/\(NEEDED\)/ { print $NF }')"
           if [ -n "$needed" ]; then echo "$needed"; echo "::error::the AppImage runtime asks for shared libraries of the system"; exit 1; fi
           sha256sum dist/*-UNSIGNED-check-build.*
+      - name: What the .rpm carries
+        if: matrix.arch == 'x64'
+        run: |
+          set -euo pipefail
+          package="$(ls dist/*-UNSIGNED-check-build.rpm)"
+          rpm -qp --info "$package"
+          rpm -qp --requires "$package"
+          rpm -qlp "$package" > "$RUNNER_TEMP/rpm-contents.txt"
+          for path in 'lucium' 'chrome-sandbox' 'resources/app.asar' 'resources/package-format' 'LICENSES.chromium.html' 'resources/NOTICE'; do
+            grep -qx "/opt/Lucium/$path" "$RUNNER_TEMP/rpm-contents.txt" || { echo "::error::the .rpm lacks opt/Lucium/$path"; exit 1; }
+          done
+          # No build-id links: another application on the same Electron would own the same ones, and dnf refuses a file conflict.
+          if grep -q '^/usr/lib/.build-id' "$RUNNER_TEMP/rpm-contents.txt"; then echo "::error::the .rpm carries build-id links"; exit 1; fi
+          writable="$(rpm -qp --qf '[%{FILEMODES:perms} %{FILENAMES}\n]' "$package" | awk 'substr($1, 1, 1) != "l" && (substr($1, 6, 1) == "w" || substr($1, 9, 1) == "w")')"
+          if [ -n "$writable" ]; then echo "$writable" | head -n 20; echo "::error::the .rpm carries files writable by group or others"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lucium-linux-${{ matrix.arch }}-UNSIGNED-check-build
@@ -219,6 +249,49 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-smoke-logs-${{ matrix.arch }}
+          path: out-linux/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  fedora:
+    name: Fedora (x64)
+    needs: packages
+    # A red arm64 leg does not hide what Fedora says of the x64 package; without that package the download below fails.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      # The current stable Fedora, pinned by the digest of its image: moving to the next one is a line to change here.
+      FEDORA_IMAGE: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lucium-linux-x64-UNSIGNED-check-build
+          path: dist/
+      # As for the AppImage: a runner is thrown away, and Fedora itself restricts no user namespace (see the top of this file).
+      - name: User namespaces allowed, as on Fedora
+        run: bash scripts/linux-ci.sh unrestrict
+      - name: The .rpm, installed by dnf and started
+        run: |
+          set -euo pipefail
+          package="$(ls "$PWD"/dist/*-UNSIGNED-check-build.rpm)"
+          mkdir -p out-linux
+          docker run --rm --init --shm-size=1g --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            -v "$package:/tmp/lucium.rpm:ro" -v "$PWD/scripts:/scripts:ro" -v "$PWD/out-linux:/out" \
+            "$FEDORA_IMAGE" bash /scripts/linux-rpm-check.sh /tmp/lucium.rpm
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-smoke-logs-fedora
           path: out-linux/
           if-no-files-found: ignore
           retention-days: 7

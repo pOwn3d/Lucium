@@ -1,0 +1,187 @@
+// A full-page capture of a page that scrolls in a block of its own. The scripts the capture really sends are run over a fake DOM, whose block is
+// as tall as the window minus a fixed bar, so that a taller window (the emulation of the capture) changes what the page measures.
+
+import { describe, expect, it, vi } from 'vitest'
+import { makePage } from './electron-page.test-support'
+import { CAPTURE_MAX_HEIGHT } from './electron-page-scripts'
+
+vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
+vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
+
+const WIDTH = 1000
+const WINDOW = 800
+const BAR = 60
+
+interface Layout {
+  /** How tall what the block holds is, in a window `height` tall that was at most `tallest`: what a taller window loaded stays loaded. */
+  content: (height: number, tallest: number) => number
+  /** How tall the block is, in a window `height` tall. */
+  block?: (height: number) => number
+  /** What the document itself can scroll by. */
+  overflow?: number
+  /** The page has no block of its own: the document holds `content`. */
+  plain?: boolean
+  /** Where the reader was. */
+  at?: number
+}
+
+function fakePage({ content, block = (height) => height - BAR, overflow = 0, plain = false, at = 0 }: Layout) {
+  const win = { height: WINDOW, tallest: WINDOW }
+  const scroller = (client: () => number, held: () => number) => {
+    let top = 0
+    const clamp = (value: number): number => Math.min(Math.max(value, 0), Math.max(0, held() - client()))
+    return {
+      clientWidth: WIDTH,
+      get clientHeight() {
+        return client()
+      },
+      get scrollHeight() {
+        return Math.max(held(), client())
+      },
+      get scrollTop() {
+        return clamp(top)
+      },
+      set scrollTop(value: number) {
+        top = clamp(value)
+      },
+      scrollTo(options: { top: number }) {
+        this.scrollTop = options.top
+      }
+    }
+  }
+  const inner = scroller(() => block(win.height), () => content(win.height, win.tallest))
+  const root = scroller(() => win.height, () => (plain ? content(win.height, win.tallest) : win.height + overflow))
+  ;(plain ? root : inner).scrollTop = at
+  const globals: Record<string, unknown> = {}
+  // The height the page was last drawn at: what is drawn on demand is only painted by a frame.
+  const painted = { height: WINDOW }
+  const frame = (draw: () => void): void => {
+    painted.height = win.height
+    draw()
+  }
+  const run = async (code: string): Promise<unknown> => {
+    const document = { scrollingElement: root, documentElement: root, body: { querySelectorAll: () => (plain ? [] : [inner]) } }
+    // The walk's own pauses pass at once; the half-second limit of a frame never wins over a page that draws.
+    const later = (done: () => void, ms: number): void => void (ms < 500 && done())
+    const script = new Function('innerWidth', 'innerHeight', 'getComputedStyle', 'document', 'setTimeout', 'globalThis', 'requestAnimationFrame', `return ${code}`)
+    return await script(WIDTH, win.height, () => ({ overflowY: 'auto' }), document, later, globals, frame)
+  }
+  return { win, inner, root, run, painted }
+}
+
+async function capture(layout: Layout) {
+  const fake = fakePage(layout)
+  const { page, wc } = await makePage()
+  wc.executeJavaScriptInIsolatedWorld.mockImplementation((async (_world: number, sources: Array<{ code: string }>) => fake.run(sources[0]!.code)) as never)
+  const shots: Array<{ height: number; blockTop: number; blockHeight: number; hidden: number; painted: number }> = []
+  const resizes: number[] = []
+  wc.debugger.sendCommand = async (method: string, params?: unknown) => {
+    if (method === 'Emulation.setDeviceMetricsOverride') {
+      fake.win.height = (params as { height: number }).height
+      fake.win.tallest = Math.max(fake.win.tallest, fake.win.height)
+      resizes.push(fake.win.height)
+    }
+    if (method === 'Emulation.clearDeviceMetricsOverride') fake.win.height = WINDOW
+    if (method === 'Page.getLayoutMetrics') {
+      const size = { width: WIDTH, height: fake.root.scrollHeight }
+      return { cssContentSize: size, contentSize: size }
+    }
+    if (method === 'Page.captureScreenshot') shots.push({ height: fake.win.height, blockTop: fake.inner.scrollTop, blockHeight: fake.inner.clientHeight, hidden: fake.inner.scrollHeight - fake.inner.clientHeight, painted: fake.painted.height })
+    return { data: Buffer.from('png').toString('base64') }
+  }
+  const cuts: number[] = []
+  await page.capture(true, undefined, (max) => cuts.push(max))
+  return { fake, shot: shots[0]!, cuts, resizes }
+}
+
+describe('the full-page capture of a page that scrolls in a block', () => {
+  it('shoots the block from its top with all it holds, then gives the reader their place back', async () => {
+    const { fake, shot, cuts } = await capture({ content: () => 3000, at: 900 })
+    expect(shot).toEqual({ height: 3060, blockTop: 0, blockHeight: 3000, hidden: 0, painted: 3060 })
+    expect(fake.inner.scrollTop).toBe(900)
+    expect(cuts).toEqual([])
+  })
+
+  it('looks again once the window is taller, for what is only laid out then', async () => {
+    // Blocks drawn on demand: their real height shows once they are in the window.
+    const { fake, shot } = await capture({ content: (height) => (height > 2000 ? 4000 : 3000), at: 900 })
+    expect(shot).toEqual({ height: 4060, blockTop: 0, blockHeight: 4000, hidden: 0, painted: 4060 })
+    expect(fake.inner.scrollTop).toBe(900)
+  })
+
+  it('keeps growing while each taller window loads a little more', async () => {
+    const { shot } = await capture({ content: (_height, tallest) => Math.min(6000, 3000 + tallest / 2) })
+    expect(shot).toMatchObject({ height: 6060, blockHeight: 6000, hidden: 0 })
+  })
+
+  it('stops growing when a taller window leaves as much out as before', async () => {
+    // An endless feed: every taller window loads as much again.
+    const { shot, resizes } = await capture({ content: (_height, tallest) => tallest + 500 })
+    expect(shot.height).toBe(1920)
+    expect(Math.max(...resizes)).toBe(1920)
+  })
+
+  it.each([
+    [0.5, 9460],
+    [0.3, 9300]
+  ])('does not grow for an end space of %s window, only for what the page holds', async (share, height) => {
+    // The room editors and course pages keep under their text, in vh.
+    const { shot, cuts } = await capture({ content: (window) => 9000 + window * share })
+    expect(shot).toMatchObject({ height, painted: height })
+    expect(cuts).toEqual([])
+  })
+
+  it('grows for what is loaded late, not for the end space in vh next to it', async () => {
+    const { shot } = await capture({ content: (height, tallest) => (tallest > 2000 ? 4000 : 3000) + height / 2 })
+    expect(shot).toMatchObject({ height: 4460, painted: 4460 })
+  })
+
+  it('reaches the end of a block that takes a share of the window', async () => {
+    const { shot, resizes } = await capture({ content: () => 3000, block: (height) => height * 0.8 })
+    expect(shot).toMatchObject({ height: 3750, hidden: 0 })
+    // In one go after the first: the look a little shorter, then the height that its share asks for.
+    expect(resizes).toEqual([3160, 2960, 3750])
+  })
+
+  it('says it was cut when the block only gets past the maximum by growing', async () => {
+    const { shot, cuts } = await capture({ content: (_height, tallest) => (tallest > 2000 ? 20_000 : 3000) })
+    expect(shot.height).toBe(CAPTURE_MAX_HEIGHT)
+    expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])
+  })
+
+  it('cuts the bottom, not the top, of a block longer than the maximum, and says so', async () => {
+    const { shot, cuts } = await capture({ content: () => 30_000, at: 900 })
+    expect(shot).toMatchObject({ height: CAPTURE_MAX_HEIGHT, blockTop: 0 })
+    expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])
+  })
+
+  it('does not chase a block that grows as fast as the window', async () => {
+    // Sections as tall as the window: a taller window never holds them all.
+    const { shot } = await capture({ content: (height) => height * 4, at: 900 })
+    expect(shot).toMatchObject({ height: WINDOW + (WINDOW * 4 - (WINDOW - BAR)), blockTop: 0 })
+  })
+
+  it.each([0, 150])('gives the window back for a block that does not grow with it, document overflowing by %s px', async (overflow) => {
+    const { shot, cuts } = await capture({ content: () => 30_000, block: () => 700, overflow })
+    expect(shot.height).toBe(WINDOW)
+    expect(cuts).toEqual([])
+  })
+
+  it('leaves a document that overflows around a small box as it is', async () => {
+    // A title, a box of 500 px that scrolls, a footer: 950 px in all, which the picture of the document shows right.
+    const { shot, resizes } = await capture({ content: () => 5000, block: () => 500, overflow: 150 })
+    expect(shot.height).toBe(WINDOW)
+    expect(resizes).toEqual([])
+  })
+
+  it('finds the block of a document that overflows by a few pixels', async () => {
+    const { shot } = await capture({ content: () => 3000, overflow: 24 })
+    expect(shot.blockHeight).toBeGreaterThanOrEqual(3000)
+  })
+
+  it('leaves a page that scrolls as a document where it was, and the window as it is', async () => {
+    const { fake, shot } = await capture({ content: () => 3000, plain: true, at: 500 })
+    expect(shot.height).toBe(WINDOW)
+    expect(fake.root.scrollTop).toBe(500)
+  })
+})

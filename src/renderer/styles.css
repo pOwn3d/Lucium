@@ -15,7 +15,8 @@ button:disabled { opacity: 0.35; cursor: default; }
   display: flex;
   height: 100%;
   color: var(--text);
-  background: var(--bg-gradient, var(--surface-2));
+  /* The flat colour of the space (§ 18.3), which App.tsx sets from its theme; the window ground until it is. */
+  background: var(--espace, var(--fenetre));
 }
 .shell.light { color-scheme: light; }
 /* The border of the window around the page is 10 px unless Réglages › Apparence changed it (--window-border). */
@@ -23,7 +24,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 /* A window with a material behind it (Réglages › Apparence): the space colours are drawn translucent, on a layer of their own. */
 .shell.translucent { background: none; isolation: isolate; }
-.shell.translucent::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg-gradient, var(--surface-2)); opacity: var(--window-alpha, 1); pointer-events: none; }
+.shell.translucent::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--espace, var(--fenetre)); opacity: var(--window-alpha, 1); pointer-events: none; }
 /* A hairline around the page card, in the border of the window (under the native page, so only its outside shows). */
 .shell.outlined .stage::before { content: ''; position: absolute; inset: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--card-outline, transparent); pointer-events: none; }
 .shell.outlined .stage.with-toolbar::before { top: -32px; }
@@ -34,13 +35,19 @@ button:disabled { opacity: 0.35; cursor: default; }
 .floating-away .call-away-sub { color: var(--text-2); max-width: 46ch; }
 .floating-away .call-away-fine { color: var(--text-2); font-size: var(--t-s); }
 .floating-away-actions { display: flex; gap: var(--sp-2); justify-content: center; }
-.floating-away-actions button { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
-.floating-away-actions button:hover { background: var(--tile-hover); }
-.floating-away-actions button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
+.floating-away-actions button:not(.lu-btn) { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
+.floating-away-actions button:not(.lu-btn):hover { background: var(--tile-hover); }
+.floating-away-actions button:not(.lu-btn):focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
 
-/* « Aperçu mobile »: beside the phone, in what the page leaves of the card; cut away when the card is too narrow to leave anything. */
-.phone-note { width: calc((100% - 390px) / 2); overflow: hidden; box-sizing: border-box; padding: var(--sp-3); color: var(--muted); font-size: var(--t-s); }
-.phone-note button { min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
+/* « Aperçu mobile »: beside the phone, in what the page leaves of the card. `--phone-width` follows the zoom of the page and of the interface
+   (PhoneNote.tsx). A narrow side closes the paddings up; too narrow for the words of the button, the note says nothing at all (the menu
+   and the command bar still leave the preview) rather than show a piece of it. */
+.phone-note { width: max(0px, calc((100% - var(--phone-width, 390px)) / 2)); container-type: inline-size; overflow: hidden; box-sizing: border-box; padding: var(--sp-3) clamp(var(--sp-1), calc((100% - var(--phone-width, 390px)) / 2 - 72px), var(--sp-3)); color: var(--muted); font-size: var(--t-s); }
+.phone-note button { max-width: 100%; min-height: var(--target); padding: var(--sp-1) var(--sp-3); overflow-wrap: anywhere; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
+@container (width < 72px) { .phone-note button { padding-inline: 0; } }
+@container (width < 48px) { .phone-note > * { display: none; } }
+/* In a split view, the room of one pane's page: the note measures itself against it, as against the card. */
+.phone-slot { position: absolute; overflow: hidden; }
 .phone-note button:hover { background: var(--tile-hover); }
 .phone-note button:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
 
@@ -63,7 +70,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 /* ---- Command bar overlay ---- */
 .overlay { background: transparent; }
 .backdrop [role='dialog']:focus, .backdrop [role='menu']:focus { outline: none; }
-.backdrop { position: fixed; inset: 0; height: 100%; background: var(--scrim); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.backdrop { position: fixed; inset: 0; height: 100%; background: var(--scrim); display: flex; justify-content: center; align-items: flex-start; padding: 12vh var(--page-r, 0px) 0 var(--page-l, 0px); }
 .palette {
   width: min(740px, calc(100% - 48px)); margin-top: 18vh; border-radius: 14px; overflow: hidden;
   background: var(--surface); border: 1px solid var(--line); color: var(--text);
@@ -97,7 +104,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 .card label, .field-label { display: block; margin: 12px 0 4px; color: var(--muted); font-size: 12px; }
 .muted { color: var(--muted); font-size: 12px; }
 .field {
-  width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line-strong);
+  width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--ligne-forte, var(--text-3)); /* a control's contour: 3:1 (WCAG 1.4.11) */
   background: var(--tile); color: var(--text); font: inherit; user-select: text;
 }
 .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
@@ -123,16 +130,18 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 /* ---- Split view, Glance, Tweaks ---- */
 .split-layer { position: absolute; inset: 0; }
-.divider { position: absolute; border-radius: 4px; touch-action: none; }
+.divider { position: absolute; touch-action: none; }
 .divider.horizontal { cursor: col-resize; }
 .divider.vertical { cursor: row-resize; }
-/* The handle of a divider, visible at rest (in place of a 2 x 24 px mark that nobody saw): 4 x 48 px, centred; swapped when the panes are
-   stacked. It takes the accent of the space under the pointer, while it is dragged and when it has the keyboard, and grows 16 px. A divider of a grid
-   sets --grip-x or --grip-y: in 2 x 2 the handles stay off the crossing. */
-.divider::after { content: ''; position: absolute; left: var(--grip-x, 50%); top: var(--grip-y, 50%); width: 4px; height: 48px; margin: -24px 0 0 -2px; border-radius: 2px; background: color-mix(in srgb, var(--text-on-space) 34%, transparent); transition: background 0.12s, height 0.12s, margin 0.12s; }
-.divider.vertical::after { width: 48px; height: 4px; margin: -2px 0 0 -24px; transition-property: background, width, margin; }
-.divider:hover::after, .divider:focus-visible::after { background: var(--accent); height: 64px; margin-top: -32px; }
-.divider.vertical:hover::after, .divider.vertical:focus-visible::after { height: 4px; margin-top: -2px; width: 64px; margin-left: -32px; }
+/* The line of a divider (spec 18.5): 1 px of --line, centred in the gap between two panes, which is the grip the pointer catches. */
+.divider::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--line); pointer-events: none; }
+.divider.vertical::before { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 1px; margin: -0.5px 0 0; }
+/* The handle: 4 x 24 px, radius 2, --line-strong, drawn under the pointer and when the divider has the keyboard; swapped when the panes are stacked.
+   A divider of a grid sets --grip-x or --grip-y: in 2 x 2 the handles stay off the crossing. No accent here: it is kept for the main action and the focus. */
+.divider::after { content: ''; position: absolute; left: var(--grip-x, 50%); top: var(--grip-y, 50%); width: 4px; height: 24px; margin: -12px 0 0 -2px; border-radius: 2px; background: var(--line-strong); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+.divider.vertical::after { width: 24px; height: 4px; margin: -2px 0 0 -12px; }
+.divider:hover::after, .divider:focus-visible::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .divider::after { transition: none; } }
 .divider:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 0; }
 /* Linked scrolling: a 20 px badge on the handle. */
 .divider-sync { position: absolute; left: var(--grip-x, 50%); top: var(--grip-y, 50%); width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); pointer-events: none; z-index: 1; }
@@ -170,13 +179,15 @@ browser-action-list::part(disabled) { opacity: 0.35; }
 .card .row.end { position: sticky; bottom: -18px; padding: 12px 0 2px; background: var(--surface); }
 
 /* ---- Extension side panel (docked on the right; the panel itself is a native view below the header) ---- */
+/* The header is 36 px, on --surface so that it follows the theme (design handoff § 14); the panel below is a native view of the same ground. */
 .side-panel-header {
   position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px;
-  border-radius: 12px 12px 0 0; background: rgb(30 30 36 / 0.92); color: #f1f1f5; -webkit-app-region: no-drag;  /* dark in every theme: the text must not follow a light one */
+  border-radius: 12px 12px 0 0; background: var(--surface); color: var(--texte); box-shadow: inset 0 -1px 0 var(--ligne); -webkit-app-region: no-drag;
 }
+.side-panel-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-petit); background: var(--accent-doux); color: var(--accent); font-size: var(--t-aide); font-weight: var(--g-fort); }
 .side-panel-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .side-panel-resize { position: absolute; top: 8px; bottom: 8px; width: 8px; cursor: col-resize; z-index: 4; -webkit-app-region: no-drag; }
-.side-panel-resize:hover { background: rgb(255 255 255 / 0.12); }
+.side-panel-resize:hover { background: var(--survol); }
 .side-panel-resize:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; border-radius: 4px; }
 
 /* ---- Mini window header ---- */
@@ -185,7 +196,6 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .chips { display: flex; gap: 6px; margin: 10px 0 2px; }
 .chip { padding: 4px 10px; border-radius: 999px; background: var(--hover); font-size: 12px; }
 .chip.current { background: var(--active); outline: 1px solid var(--line-strong); }
-.card label.inline-select { display: flex; align-items: center; gap: 10px; justify-content: space-between; color: var(--text); font-size: 13px; }
 .field.wide { width: 240px; }
 
 .capture-surface { position: fixed; inset: 0; cursor: crosshair; outline: none; background: var(--scrim); }
@@ -219,7 +229,6 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .scc-tile { height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--tile); box-shadow: 0 1px 0 var(--line); color: var(--text); }
 .scc-tile:hover { background: var(--tile-hover); }
 .scc-tile.small { width: 48px; font-size: 13px; font-weight: 600; }
-.scc-extensions { display: flex; gap: 8px; flex-wrap: wrap; }
 .scc-boost { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .scc-setting { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 2px; border-radius: 8px; text-align: left; }
 .scc-setting:hover { background: var(--tile); }
@@ -230,8 +239,6 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .scc-setting-text span { font-size: 12px; color: var(--text-3); }
 .scc-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); }
 .scc-secure { padding: 6px 10px; border-radius: 8px; background: var(--tile); font-size: 13px; font-weight: 600; }
-.scc-more { width: 32px; height: 32px; border-radius: 50%; background: var(--tile); }
-.scc-more:hover { background: var(--tile-hover); }
 
 /* ---- Split view in the sidebar and around the focused pane ---- */
 

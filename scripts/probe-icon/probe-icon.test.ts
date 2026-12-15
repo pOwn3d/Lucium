@@ -148,7 +148,7 @@ describe('the probe extension of the agent-style surface', () => {
     const suite = readFileSync(join(repo, 'src/main/smoke-extensions.ts'), 'utf8')
     expect(suite).toContain(`requireProbes(engine.listExtensions(), ['${manifest.name}'], check)`)
     expect(suite).toContain(`engine.listExtensions().find((e) => e.name === '${manifest.name}')`)
-    expect(suite).toContain("p.endsWith('/surface-probe')")
+    expect(suite).toContain("basename(p) === 'surface-probe'")
     // The reference of the engine names the checks of this probe as a run writes them.
     const baseline = readFileSync(join(repo, 'compat/baseline-electron-45.2.1.json'), 'utf8')
     expect(baseline).toContain('"extension loaded: surface-probe"')

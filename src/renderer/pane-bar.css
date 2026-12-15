@@ -1,0 +1,45 @@
+@import './ui/ui-tokens.css';
+/*
+ * The bar over a pane of a split view (SPEC § 18.5, PaneBar.tsx): 28 px (PANE_BAR_HEIGHT), the ground of the window for a pane at rest and the plain
+ * surface for the one that has the focus, a 1 px line under it. The icon of the site is 14 px, the domain 12/600 in the secondary text, cut; the three
+ * buttons are 22 px. The buttons show under the pointer, while the keyboard is in the bar, and always in the focused pane: hidden by their opacity only,
+ * they stay in the order of Tab. A bar of the top row sits at the foot of the row the window keeps above the stage (32 px): it touches its page.
+ */
+.pane-bar {
+  position: absolute; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 3px 0 8px;
+  background: var(--fenetre); box-shadow: inset 0 -1px 0 var(--ligne); border-radius: 8px 8px 0 0; color: var(--texte-2);
+}
+.pane-bar.focused { background: var(--surface); }
+/* Behind the rounded top corners of the page view, the ground of the bar goes on (as under the window's bar). */
+.pane-bar::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; background: inherit; pointer-events: none; }
+.pane-bar.draggable { -webkit-app-region: drag; }
+.pane-bar.draggable button { -webkit-app-region: no-drag; }
+
+.pb-icon { display: inline-flex; flex: none; width: 14px; height: 14px; }
+.pb-icon .favicon { width: 14px; height: 14px; border-radius: 3px; }
+.pb-icon .favicon.monogram { display: grid; place-items: center; color: var(--texte-inverse); font-size: 9px; font-weight: var(--g-fort); }
+.pb-icon .favicon.emoji-icon { display: grid; place-items: center; font-size: 12px; border-radius: 0; }
+.pb-private { display: inline-flex; flex: none; color: var(--texte-2); }
+
+.pb-domain {
+  min-width: 0; flex: 0 1 auto; height: 22px; padding: 0 4px; border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2);
+  font: inherit; font-size: 12px; font-weight: 600; line-height: 22px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;
+}
+.pb-domain:hover { background: var(--survol); color: var(--texte); }
+
+.pb-actions { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; opacity: 0; transition: opacity var(--duree-courte) var(--courbe); }
+.pane-bar:hover .pb-actions, .pane-bar:focus-within .pb-actions, .pane-bar.focused .pb-actions { opacity: 1; }
+.pb-button {
+  display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--r-petit);
+  background: transparent; color: var(--texte-2); cursor: default;
+}
+.pb-button:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
+.pb-button:active:not(:disabled) { background: var(--presse); }
+.pb-button:disabled { opacity: 0.45; }
+.pb-domain:focus-visible, .pb-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -1px; }
+
+@media (prefers-reduced-motion: reduce) { .pb-actions { transition: none; } }
+:root[data-motion='reduce'] .pb-actions { transition: none; }
+/* More contrast: the line under the bar is the strong one. */
+@media (prefers-contrast: more) { .pane-bar { box-shadow: inset 0 -1px 0 var(--ligne-forte); } }
+:root[data-contrast='more'] .pane-bar { box-shadow: inset 0 -1px 0 var(--ligne-forte); }

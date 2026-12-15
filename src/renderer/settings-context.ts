@@ -1,8 +1,9 @@
-// What the rows of the Settings window read from the window around them (the settings, the card that is open, the part of the page, the search) instead of being
+// What the rows of the Settings window read from the window around them (the settings, the part of the page, the search) instead of being
 // handed it through every pane.
 
 import { createContext } from 'react'
 import type { SettingsPane, SettingsSubpage } from '@shared/ipc'
+import type { FeatureView } from '@shared/features-sections'
 import type { Settings } from '@shared/model'
 import type { PlatformId } from '@shared/platform'
 import type { SettingKey } from '@shared/settings-catalog'
@@ -18,13 +19,6 @@ export const PlatformContext = createContext<PlatformId | null>(null)
  * writes) and offers to undo it. Absent in a pane drawn alone (a test): no row offers it then.
  */
 export const ResetContext = createContext<((keys: readonly SettingKey[], label?: string) => void) | null>(null)
-
-/** Which card is open (one at a time), and how a row opens or closes its own. */
-export interface IllustrationState {
-  open: SettingKey | null
-  toggle: (key: SettingKey) => void
-}
-export const IllustrationContext = createContext<IllustrationState | null>(null)
 
 /**
  * Which part of a page is being drawn. A page is drawn twice: once for its top (`page`: a group draws the rows placed there, shared/settings-placement.ts),
@@ -85,4 +79,4 @@ export type FeatureFilter = 'all' | 'on' | 'off'
  * The filter of « Fonctions en option », held by the window (SettingsWindow.tsx), which puts it back to « Toutes » whenever it leads somewhere: a result
  * of a search, an address, another page. Without it (the page drawn alone), the page keeps its own.
  */
-export const FeatureFilterContext = createContext<{ filter: FeatureFilter; choose: (filter: FeatureFilter) => void } | null>(null)
+export const FeatureFilterContext = createContext<{ filter: FeatureFilter; choose: (filter: FeatureFilter) => void; view: FeatureView; setView: (view: FeatureView) => void } | null>(null)

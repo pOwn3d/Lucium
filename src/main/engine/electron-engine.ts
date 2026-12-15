@@ -13,7 +13,7 @@ import { sessionDecisions } from './error-pages'
 import { containerIdOfDir, containerPartition, containerScopeKey, isContainerId, containerSessionOf, CONTAINER_DIR_PREFIX } from '@shared/container-id'
 import { containerFolderLastWrite, removeContainerFolders, wipeFailure, wipeSession, containerFolders } from './container-store'
 import type { PrivacyOptions } from '@shared/privacy'
-import { type EphemeralEngine, type Engine, type ExtensionTabHooks, type OpenedWindow, type Page, type PageEvents, type InnerGuardProvider, type PageGuardProvider, type RequestBlocker, type ResponsePolicy, NO_DOWNLOAD_POLICY } from './types'
+import { type EphemeralEngine, type Engine, type ExtensionTabHooks, type OpenedWindow, type Page, type PageEvents, type GenericLocaleProvider, type InnerGuardProvider, type PageGuardProvider, type RequestBlocker, type ResponsePolicy, NO_DOWNLOAD_POLICY } from './types'
 import { ElectronPage } from './electron-page'
 import { ElectronOpenedWindow } from './popup-windows'
 import { installInternalPages } from './internal-pages'
@@ -197,7 +197,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // The Extensions page never opens in a private window: whatever asks for it in this session is refused (engine/internal-pages.ts).
     installInternalPages(ses, 'refuse')
     const key = `ephemeral:${n}`
-    const scope: Scope = { key, routeProfile, prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
+    const scope: Scope = { key, routeProfile, prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, genericLocale: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
     this.routeScope(scope)
     // No answer is held for a tab of a private context: what is answered there is used once and kept nowhere.
     this.installPermissions(ses, () => scope.policy, undefined, false)
@@ -223,7 +223,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     // Nor in a tab container, whose session is not its profile's.
     installInternalPages(ses, 'refuse')
     const key = containerScopeKey(containerId)
-    const scope: Scope = { key, routeProfile: parsed.profileId ?? 'default', prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
+    const scope: Scope = { key, routeProfile: parsed.profileId ?? 'default', prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, genericLocale: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
     this.routeScope(scope)
     this.installPermissions(ses, () => scope.policy)
     this.installDisplayMedia(ses)
@@ -314,6 +314,11 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
   }
 
   /** @internal For `EphemeralScope`. */
+  scopeSetGenericLocale(scope: Scope, provider: GenericLocaleProvider | null): void {
+    scope.genericLocale = provider
+  }
+
+  /** @internal For `EphemeralScope`. */
   scopeSetPrivacy(scope: Scope, options: PrivacyOptions | null): void {
     scope.privacy = options
     this.installRequestBlocker(scope.session, () => scope.blocker, scope.prefix, () => scope.privacy)
@@ -333,6 +338,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.syncPageGuard(scope.session, false)
     scope.guard = null
     scope.innerGuard = null
+    scope.genericLocale = null
     this.syncInnerGuards(scope.session, false)
     this.syncGuardListener()
     scope.privacy = null

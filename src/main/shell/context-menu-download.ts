@@ -6,6 +6,7 @@ import type { MenuTarget } from '@shared/ipc'
 import { canPauseDownload, offersResume } from '@shared/downloads-view'
 import { applicationName, fileTypeOf, mayOpenWithApplication } from '@shared/open-with'
 import { t } from '@shared/i18n'
+import { trashLabel } from '@shared/platform'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { currentPlatform } from '../platform'
@@ -42,7 +43,7 @@ export function downloadMenuItems(target: Extract<MenuTarget, { kind: 'download'
         ? ([{ label: t('ctx.reprendre-le-telechargement'), click: () => browser.resumeDownload(download.id) }] satisfies MenuItemConstructorOptions[])
         : []),
     { label: t('ctx.retirer-de-la-liste'), enabled: download.state !== 'progressing', click: () => browser.clearDownload(download.id) },
-    { label: t('ctx.mettre-a-la-corbeille'), enabled: done, click: () => void shell.trashItem(download.path).then(() => browser.clearDownload(download.id)).catch(fail('move to the trash')) },
+    { label: trashLabel(currentPlatform().id), enabled: done, click: () => void shell.trashItem(download.path).then(() => browser.clearDownload(download.id)).catch(fail('move to the trash')) },
     { label: t('ctx.annuler-le-telechargement'), enabled: download.state === 'progressing', click: () => browser.cancelDownload(download.id) }
   ]
 }

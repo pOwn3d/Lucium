@@ -7,6 +7,7 @@ import { createInitialState } from '@shared/sidebar'
 import { setLockService } from '../lock-service'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { frenchSpaces } from '@shared/french-typography'
+import { resetFirstSessionForTest, showLaunchSheet } from './launch-sheets'
 
 // The zoom of the layer of panels: the zoom of the interface times the factor of the panels while a sheet in the middle of the window is open, the zoom of the
 // interface alone for everything else. The methods of the class Browser run here on a stand-in (browser-fake.test-support.ts); the screen is the one
@@ -193,6 +194,7 @@ describe('the notice about the size of the panels, in a window', () => {
     const own: Record<string, unknown> = {
       isPrivate: () => options.priv === true,
       overlayRequest: options.request ?? null,
+      toast: null,
       store: { get: () => ({ ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), panelSizes: {} } }) },
       win: {
         isVisible: () => true,
@@ -261,6 +263,20 @@ describe('the notice about the size of the panels, in a window', () => {
     expect(t.look()).toBeNull()
     expect(t.toasts).toEqual([])
     expect(t.dispatched).toEqual([])
+  })
+
+  it('waits for the whole first session: never while the first-launch guide of a new profile has been shown in this run (SPEC § 19.5)', () => {
+    resetFirstSessionForTest()
+    showLaunchSheet({ newProfile: true, settings: () => defaultSettings(), update: () => undefined, open: () => undefined }, '1.0.0')
+    try {
+      const t = noticing()
+      expect(t.look()).toBeNull()
+      expect(t.toasts).toEqual([])
+      expect(t.dispatched).toEqual([])
+    } finally {
+      resetFirstSessionForTest()
+    }
+    expect(noticing().look()).toBe('wide')
   })
 
   it('is not offered in a private window (its settings are not kept: once would be every time), nor looked at', () => {

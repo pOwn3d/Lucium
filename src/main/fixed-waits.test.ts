@@ -74,6 +74,8 @@ const KNOWN: Readonly<Record<string, readonly [concluding: number, all: number]>
   'smoke-tabsui.ts': [0, 15],
   'smoke-themes.ts': [0, 12],
   'smoke-translate.ts': [0, 2],
+  // A probe run alone, outside the chain: it measures what a page reads some time after a command of the protocol, so its waits are the measure.
+  'smoke-tz-locale.ts': [0, 6],
   'smoke-usage.ts': [3, 24],
   'smoke-webhardware.ts': [0, 3],
   'smoke-webstore.ts': [2, 11],

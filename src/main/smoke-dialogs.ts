@@ -181,7 +181,7 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
   }
   /** The panel is up and drawn. */
   const shown = async (b: Browser = browser, panelUi: WebContents = ui) =>
-    (await waitFor(() => b.currentPanel() === 'dialog', 6000)) && (await waitFor(async () => (await evaluate<boolean>(panelUi, `!!document.querySelector('.adlg-prompt input.adlg-field')`).catch(() => false)) === true, 6000))
+    (await waitFor(() => b.currentPanel() === 'dialog', 6000)) && (await waitFor(async () => (await evaluate<boolean>(panelUi, `!!document.querySelector('[data-page-dialog] input[name="value"]')`).catch(() => false)) === true, 6000))
   const gone = (b: Browser = browser) => waitFor(() => b.currentPanel() !== 'dialog', 6000)
   /** The page answers a script: it is not blocked. */
   const isBlocked = async (wc: WebContents): Promise<boolean> => Promise.race([evaluate(wc, '1', 20_000).then(() => false), sleep(700).then(() => true)])
@@ -199,7 +199,7 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
     evaluate<Rect | null>(panelUi, `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
   /** The box of alert() or confirm() is up and drawn. */
   const shownBox = async (kind: 'alert' | 'confirm') =>
-    (await waitFor(() => browser.currentPanel() === 'dialog' && request()?.kind === kind, 6000)) && (await waitFor(async () => (await evaluate<boolean>(ui, `!!document.querySelector('.adlg-prompt[data-kind="${kind}"] .adlg-confirm')`).catch(() => false)) === true, 6000))
+    (await waitFor(() => browser.currentPanel() === 'dialog' && request()?.kind === kind, 6000)) && (await waitFor(async () => (await evaluate<boolean>(ui, `!!document.querySelector('[data-page-dialog="${kind}"] .lu-dialog footer .lu-btn.primary')`).catch(() => false)) === true, 6000))
   /**
    * Electron's own sheet of `alert()` and `confirm()` (its internal event `-run-dialog`, on the contents of the page) is taken over while `run` goes:
    * each call is recorded and answered OK, so that no sheet of macOS waits for a click. Electron's listeners are put back after. `hooked` says
@@ -246,16 +246,16 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
     check('dialogs: the box names the host of the page in full, with the port, and carries the message and the default value of the call', first?.host === host && first.message === PROMPT_TEXT && first.defaultValue === 'défaut' && first.offerSuppress === false, JSON.stringify(first))
     const dom = await evaluate<{ title: string; message: string; value: string; focused: boolean; selected: boolean; buttons: string[]; type: string }>(
       ui,
-      `(() => { const i = document.querySelector('.adlg-prompt input.adlg-field'); return { title: document.querySelector('.adlg-prompt .adlg-title')?.textContent ?? '', message: document.querySelector('.adlg-prompt .adlg-message')?.textContent ?? '', value: i.value, focused: document.activeElement === i, selected: i.selectionStart === 0 && i.selectionEnd === i.value.length, buttons: [...document.querySelectorAll('.adlg-prompt .adlg-btn')].map((b) => b.textContent), type: i.type } })()`
+      `(() => { const i = document.querySelector('[data-page-dialog] input[name="value"]'); return { title: document.querySelector('[data-page-dialog] .lu-dialog-from')?.textContent ?? '', message: document.querySelector('[data-page-dialog] .lu-dialog h2')?.textContent ?? '', value: i.value, focused: document.activeElement === i, selected: i.selectionStart === 0 && i.selectionEnd === i.value.length, buttons: [...document.querySelectorAll('[data-page-dialog] .lu-dialog footer .lu-btn')].map((b) => b.textContent), type: i.type } })()`
     )
     check('dialogs: the box reads "<hôte> demande :", shows the message, a text field holding the default value (selected, focused), and Annuler / OK', dom.title === frenchSpaces(`${host} demande :`) && dom.message === PROMPT_TEXT && dom.value === 'défaut' && dom.focused && dom.selected && dom.type === 'text' && dom.buttons.length === 2 && dom.buttons[0]!.startsWith('Annuler') && dom.buttons[1]!.startsWith('OK'), JSON.stringify(dom))
-    const card = await rectOf(ui, '.adlg-prompt')
+    const card = await rectOf(ui, '[data-page-dialog] .lu-dialog')
     const view = await evaluate<{ w: number; h: number }>(ui, `({ w: innerWidth, h: innerHeight })`)
     check('dialogs: the box is wholly inside the window', !!card && card.x >= 0 && card.y >= 0 && card.x + card.width <= view.w && card.y + card.height <= view.h, JSON.stringify({ card, view }))
     await shot(ui, 'prompt-default')
     check('dialogs: the page is blocked while the box is open (as in any browser)', await isBlocked(a.wc))
     await typeText(ui, TYPED)
-    check('dialogs: typing in the box replaces the selected default value', (await evaluate<string>(ui, `document.querySelector('.adlg-prompt input.adlg-field').value`)) === TYPED)
+    check('dialogs: typing in the box replaces the selected default value', (await evaluate<string>(ui, `document.querySelector('[data-page-dialog] input[name="value"]').value`)) === TYPED)
     await press(ui, 'Enter')
     check('dialogs: Return closes the box', await gone())
     await waitFor(async () => (await resultOf(a.wc)).after === 'ran', 8000)
@@ -273,7 +273,7 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
 
     await clickOn(a.wc, '#ask')
     await shown()
-    const cancel = await rectOf(ui, '.adlg-prompt .adlg-cancel')
+    const cancel = await rectOf(ui, '[data-page-dialog] .lu-dialog footer .lu-btn:not(.primary)')
     mouse(ui, 'mouseMove', cancel!.x + cancel!.width / 2, cancel!.y + cancel!.height / 2)
     mouse(ui, 'mouseDown', cancel!.x + cancel!.width / 2, cancel!.y + cancel!.height / 2)
     mouse(ui, 'mouseUp', cancel!.x + cancel!.width / 2, cancel!.y + cancel!.height / 2)
@@ -302,12 +302,12 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
     await clickOn(a.wc, '#long')
     await shown()
     const long = request()
-    const longDom = await evaluate<{ title: string; message: string; img: boolean; xss: unknown }>(ui, `({ title: document.querySelector('.adlg-prompt .adlg-title').textContent, message: document.querySelector('.adlg-prompt .adlg-message').textContent, img: !!document.querySelector('.adlg-prompt img'), xss: window.__xss })`)
+    const longDom = await evaluate<{ title: string; message: string; img: boolean; xss: unknown }>(ui, `({ title: document.querySelector('[data-page-dialog] .lu-dialog-from').textContent, message: document.querySelector('[data-page-dialog] .lu-dialog h2').textContent, img: !!document.querySelector('[data-page-dialog] img'), xss: window.__xss })`)
     check('dialogs: a very long message is cut (about 1000 characters, then an ellipsis)', !!long && long.message.length === 1001 && long.message.endsWith('…'), String(long?.message.length))
     check('dialogs: the message is shown as plain text: markup in it is text, nothing runs', longDom.message.includes('<img src=x onerror=window.__xss=1>') && !longDom.img && longDom.xss === undefined, JSON.stringify({ ...longDom, message: longDom.message.slice(0, 60) }))
     check('dialogs: the title still names the real host, whatever the message says (it opens with another host\'s name here)', longDom.message.startsWith('bank.example demande :') && longDom.title === frenchSpaces(`${host} demande :`) && long?.host === host, longDom.title)
-    const longRect = await rectOf(ui, '.adlg-prompt')
-    const longButtons = await rectOf(ui, '.adlg-prompt .adlg-actions')
+    const longRect = await rectOf(ui, '[data-page-dialog] .lu-dialog')
+    const longButtons = await rectOf(ui, '[data-page-dialog] .lu-dialog footer')
     const longView = await evaluate<{ h: number }>(ui, `({ h: innerHeight })`)
     check('dialogs: a long message scrolls inside the box: the buttons stay in the window', !!longRect && !!longButtons && longRect.y >= 0 && longButtons.y + longButtons.height <= longView.h, JSON.stringify({ longRect, longButtons, longView }))
     await shot(ui, 'prompt-long')
@@ -492,13 +492,13 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
       await shown()
       offered.push(request()?.offerSuppress === true)
       if (i === 2) {
-        const box = await rectOf(ui, '.adlg-prompt .adlg-suppress input')
-        check('dialogs: from the third box in a row the user is offered to stop the page, with its sentence', offered[2] === true && !!box && (await evaluate<string>(ui, `document.querySelector('.adlg-prompt .adlg-suppress').textContent`)) === 'Empêcher cette page de créer d’autres boîtes de dialogue', JSON.stringify(offered))
+        const box = await rectOf(ui, '[data-page-dialog] .lu-check input')
+        check('dialogs: from the third box in a row the user is offered to stop the page, with its sentence', offered[2] === true && !!box && (await evaluate<string>(ui, `document.querySelector('[data-page-dialog] .lu-check').textContent`)) === 'Empêcher cette page de créer d’autres boîtes de dialogue', JSON.stringify(offered))
         await shot(ui, 'prompt-suppress')
         mouse(ui, 'mouseMove', box!.x + box!.width / 2, box!.y + box!.height / 2)
         mouse(ui, 'mouseDown', box!.x + box!.width / 2, box!.y + box!.height / 2)
         mouse(ui, 'mouseUp', box!.x + box!.width / 2, box!.y + box!.height / 2)
-        check('dialogs: the box can be ticked', await waitFor(async () => (await evaluate<boolean>(ui, `document.querySelector('.adlg-prompt .adlg-suppress input').checked`)) === true))
+        check('dialogs: the box can be ticked', await waitFor(async () => (await evaluate<boolean>(ui, `document.querySelector('[data-page-dialog] .lu-check input').checked`)) === true))
       }
       await press(ui, 'Enter')
       await gone()
@@ -526,10 +526,10 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
       await clickOn(spam.wc, '#many')
       await shown()
       if (i === 2) {
-        const box = await rectOf(ui, '.adlg-prompt .adlg-suppress input')
+        const box = await rectOf(ui, '[data-page-dialog] .lu-check input')
         mouse(ui, 'mouseDown', box!.x + box!.width / 2, box!.y + box!.height / 2)
         mouse(ui, 'mouseUp', box!.x + box!.width / 2, box!.y + box!.height / 2)
-        await waitFor(async () => (await evaluate<boolean>(ui, `document.querySelector('.adlg-prompt .adlg-suppress input').checked`)) === true)
+        await waitFor(async () => (await evaluate<boolean>(ui, `document.querySelector('[data-page-dialog] .lu-check input').checked`)) === true)
         await press(ui, 'Escape')
       } else await press(ui, 'Enter')
       await gone()
@@ -637,9 +637,9 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
         check('alert/confirm: the box of confirm() names the host of the page and carries the message of the call, with no field', asked?.kind === 'confirm' && asked.host === host && asked.message === 'Supprimer ce fichier ?' && asked.defaultValue === '', JSON.stringify(asked))
         const look = await evaluate<{ title: string; buttons: string[]; field: boolean; focused: boolean }>(
           ui,
-          `(() => { const box = document.querySelector('.adlg-prompt[data-kind="confirm"]'); return { title: box.querySelector('.adlg-title')?.textContent ?? '', buttons: [...box.querySelectorAll('.adlg-btn')].map((b) => b.textContent), field: !!box.querySelector('input.adlg-field'), focused: document.activeElement === box.querySelector('.adlg-confirm') } })()`
+          `(() => { const box = document.querySelector('[data-page-dialog="confirm"]'); return { title: box.querySelector('.lu-dialog-from')?.textContent ?? '', buttons: [...box.querySelectorAll('.lu-dialog footer .lu-btn')].map((b) => b.textContent), field: !!box.querySelector('input[name="value"]'), focused: document.activeElement === box.querySelector('.lu-dialog footer .lu-btn.primary') } })()`
         )
-        check('alert/confirm: it reads "<hôte> indique :", with Annuler and OK, and the keyboard on OK', look.title === frenchSpaces(`${host} indique :`) && !look.field && look.buttons.length === 2 && look.buttons[0]!.startsWith('Annuler') && look.buttons[1]!.startsWith('OK') && look.focused, JSON.stringify(look))
+        check('alert/confirm: it reads "<hôte> demande :", with Annuler and OK, and the keyboard on OK', look.title === frenchSpaces(`${host} demande :`) && !look.field && look.buttons.length === 2 && look.buttons[0]!.startsWith('Annuler') && look.buttons[1]!.startsWith('OK') && look.focused, JSON.stringify(look))
         await shot(ui, 'confirm')
         check('alert/confirm: the page is blocked while the box of confirm() is open (as in any browser)', await isBlocked(ac.wc))
         pressReturn(ui)
@@ -659,7 +659,7 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
         await evaluate(ac.wc, `window.__r = 'unset'; window.__after = 'again'`)
         await clickOn(ac.wc, '#confirm')
         await shownBox('confirm')
-        const cancelButton = await rectOf(ui, '.adlg-prompt .adlg-cancel')
+        const cancelButton = await rectOf(ui, '[data-page-dialog] .lu-dialog footer .lu-btn:not(.primary)')
         if (cancelButton) {
           mouse(ui, 'mouseMove', cancelButton.x + cancelButton.width / 2, cancelButton.y + cancelButton.height / 2)
           mouse(ui, 'mouseDown', cancelButton.x + cancelButton.width / 2, cancelButton.y + cancelButton.height / 2)
@@ -674,9 +674,9 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
         check('alert/confirm: a click on a button that calls alert() puts the box of Lucium over the tab (kind alert)', (await shownBox('alert')) && request()?.message === 'Enregistré.' && request()?.host === host, JSON.stringify(request()))
         const alertLook = await evaluate<{ title: string; buttons: string[]; focused: boolean }>(
           ui,
-          `(() => { const box = document.querySelector('.adlg-prompt[data-kind="alert"]'); return { title: box.querySelector('.adlg-title')?.textContent ?? '', buttons: [...box.querySelectorAll('.adlg-btn')].map((b) => b.textContent), focused: document.activeElement === box.querySelector('.adlg-confirm') } })()`
+          `(() => { const box = document.querySelector('[data-page-dialog="alert"]'); return { title: box.querySelector('.lu-dialog-from')?.textContent ?? '', buttons: [...box.querySelectorAll('.lu-dialog footer .lu-btn')].map((b) => b.textContent), focused: document.activeElement === box.querySelector('.lu-dialog footer .lu-btn.primary') } })()`
         )
-        check('alert/confirm: the box of alert() reads "<hôte> indique :" and has OK alone, with the keyboard on it', alertLook.title === frenchSpaces(`${host} indique :`) && alertLook.buttons.length === 1 && alertLook.buttons[0]!.startsWith('OK') && alertLook.focused, JSON.stringify(alertLook))
+        check('alert/confirm: the box of alert() reads "<hôte> demande :" and has OK alone, with the keyboard on it', alertLook.title === frenchSpaces(`${host} demande :`) && alertLook.buttons.length === 1 && alertLook.buttons[0]!.startsWith('OK') && alertLook.focused, JSON.stringify(alertLook))
         await shot(ui, 'alert')
         check('alert/confirm: the page is blocked while the box of alert() is open', await isBlocked(ac.wc))
         pressReturn(ui)
@@ -777,7 +777,7 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
     const pui = privateUi()
     check('dialogs: a private window shows the box too, in its own window and not in the main one', priv.browser.currentPanel() === 'dialog' && browser.currentPanel() === null && request(priv.browser)?.host === host && !!pui, JSON.stringify({ priv: priv.browser.currentPanel(), main: browser.currentPanel() }))
     if (pui) {
-      await waitFor(async () => (await evaluate<boolean>(pui, `!!document.querySelector('.adlg-prompt input.adlg-field')`).catch(() => false)) === true)
+      await waitFor(async () => (await evaluate<boolean>(pui, `!!document.querySelector('[data-page-dialog] input[name="value"]')`).catch(() => false)) === true)
       await typeText(pui, 'privé')
       await press(pui, 'Enter')
       await waitFor(async () => (await resultOf(privateTab.wc)).after === 'ran')

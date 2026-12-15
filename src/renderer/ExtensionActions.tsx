@@ -5,6 +5,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { ACTION_ICON_WIDTH, actionListKey, planActionBar, rightGroupRoom, samePlan, type ActionBarPlan } from '@shared/extension-overflow'
 import { api, useSnapshot } from './api'
+import { dressActionTiles } from './extension-action-tile'
 import { tipProps } from './tooltip'
 import { t } from '@shared/i18n'
 
@@ -21,6 +22,12 @@ interface Props {
   bar: RefObject<HTMLDivElement | null>
   left: RefObject<HTMLDivElement | null>
   right: RefObject<HTMLDivElement | null>
+}
+
+/** The popover of the extensions hangs from the button that opened it (window coordinates). */
+export function openExtensionsPopover(button: HTMLElement): void {
+  const { x, y, width, height } = button.getBoundingClientRect()
+  api().openOverlay({ panel: 'extmenu', anchor: { x, y, width, height } })
 }
 
 /** `»`: two chevrons, in the line style of the other toolbar glyphs. */
@@ -45,6 +52,8 @@ export function ExtensionActions({ partition, profileId, bar, left, right }: Pro
   // arrived late, a second render came by itself when the list changed; a snapshot already there at the first render left the bar without its plan.)
   const [committed, setCommitted] = useState(false)
   useLayoutEffect(() => setCommitted(true), [])
+  // An extension with no icon is a tile of the interface, not the library's grey letter. Again for each list: a new key makes a new element.
+  useLayoutEffect(() => dressActionTiles(list.current?.shadowRoot), [listKey])
 
   useLayoutEffect(() => {
     const [host, root, leftGroup, rightGroup, wrap] = [list.current, bar.current, left.current, right.current, wrapper.current]
@@ -97,7 +106,7 @@ export function ExtensionActions({ partition, profileId, bar, left, right }: Pro
       {/* Keyed by the partition (and by whether the profile has an extension, see actionListKey): the element keeps its buttons while it fetches another profile's list, which showed (and let click) the icons of the previous profile for a moment. */}
       <browser-action-list key={listKey} ref={list} partition={partition} alignment="bottom left" />
       {enabled && overflow.length > 0 && (
-        <button className="tb-button tb-overflow" aria-label={t('extension-actions.autres-extensions')} {...tipProps(t('extension-actions.autres-extensions'))} onClick={() => api().showMenu({ kind: 'extensions', id: 'overflow', hidden: overflow })}>
+        <button className="tb-button tb-overflow" aria-label={t('extension-actions.autres-extensions')} aria-haspopup="dialog" {...tipProps(t('extension-actions.autres-extensions'))} onClick={(e) => openExtensionsPopover(e.currentTarget)}>
           <OverflowIcon />
         </button>
       )}

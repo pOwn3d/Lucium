@@ -182,7 +182,7 @@ const INVENTORY: Entry[] = [
   { kind: 'subscription to the state', file: 'store.ts', count: 1, why: 'the store itself: the subscription every other one goes through' },
   { kind: 'subscription to the state', file: 'shell/app-menu-wiring.ts', count: 1, why: "the application's base: the menu, rebuilt only when what it shows changed (`menuKey`)" },
   { kind: 'subscription to the state', file: 'shell/password-wiring.ts', count: 1, why: "the application's base: a subscriber of the lock, which closes the vault with the application" },
-  { kind: 'subscription to the state', file: 'index.ts', count: 5, why: "the application's base: the lock's view, the gates of the application (`gates.gate(...)`), the block exception handlers registration, the lock's own subscribers, and the two of the synchronisation: the one that closes its window when the application locks (`sync.lockChanged()`: it does nothing while no window is open, and no window is open until the person opens one by hand, docs/synchronisation.md §6.1; sync-service.test.ts), and the handed port by which its marks follow the state (`session.subscribe`), which the service subscribes to only while the switch is on (sync-service-session.test.ts: « subscribes when it is turned on, and lets go when it is turned off »)" },
+  { kind: 'subscription to the state', file: 'index.ts', count: 7, why: "the application's base: the lock's view, the gates of the application (`gates.gate(...)`), the block exception handlers registration, the lock's own subscribers, the two of the synchronisation, and the two of the folder shared by the Macs (the handed port, which the folder service subscribes to only while its switch is on with a folder and a passphrase, and `macFolder.lockChanged`, which only forgets the passphrase and does nothing while it is off: mac-folder.test.ts); the two of the synchronisation: the one that closes its window when the application locks (`sync.lockChanged()`: it does nothing while no window is open, and no window is open until the person opens one by hand, docs/synchronisation.md §6.1; sync-service.test.ts), and the handed port by which its marks follow the state (`session.subscribe`), which the service subscribes to only while the switch is on (sync-service-session.test.ts: « subscribes when it is turned on, and lets go when it is turned off »)" },
   { kind: 'subscription to the state', file: 'offline-copies.ts', count: 1, why: "the offline copies of « Lire plus tard »: `followReadLater` compares the setting at each change of the state and, while it is off, touches no file (offline-copies.test.ts)" },
   { kind: 'subscription to the state', file: 'page-index.ts', count: 1, why: "the full-text index of the pages: `eraseIndexWhenSwitchedOff` compares two booleans at each change of the state and erases the index only when the setting goes off; it reads nothing and keeps nothing while the setting is off (page-index.test.ts)" },
   { kind: 'subscription to the state', file: 'shell/annotate-wiring.ts', count: 1, why: "the system-wide ⌥⌘M of the page annotation (part of main()), which follows its setting (a comparison of two booleans; nothing is held while the setting is off), and the position, the clearing and the keys of one letter of its bar" },
@@ -201,6 +201,7 @@ const INVENTORY: Entry[] = [
   { kind: 'subscription to the state', file: 'shell/little-shortcut.ts', count: 1, why: "gate 'little-shortcut' (feature-wiring.test.ts)" },
   { kind: 'subscription to the state', file: 'shell/thumbnails.ts', count: 1, why: "made with the thumbnails, which exist only while 'hover-cards' is on (gate in shell/ipc.ts, smoke-features.ts)" },
   { kind: 'listener on the system settings', file: 'shell/system-scroll-bars.ts', count: 2, why: "« Toujours afficher les barres de défilement » (macOS): the one notification the system posts when the setting changes, read as a base of the interface with no setting of its own (the interface follows the system, as it does for the appearance); it costs nothing until the setting is changed, and a Mac that is not a Mac never subscribes (system-scroll-bars.test.ts)" },
+  { kind: 'subscription to the state', file: 'sync/mac-folder.ts', count: 1, why: "the folder shared by the Macs (off by default): `run()` subscribes only while the switch is on with a folder and a passphrase in memory, and `halt()` lets go when the switch goes off, the passphrase is forgotten or Lucium quits; nothing is subscribed otherwise (mac-folder.test.ts)" },
   { kind: 'listener on the system settings', file: 'index.ts', count: 1, why: 'the setting above is read again each time the application becomes active, in case the notification was missed: one read of a user default, nothing while the application is in the background (launch-wiring.test.ts)' },
   { kind: 'listener on the system settings', file: 'shell/windows-wiring.ts', count: 1, why: 'the windows of the application come forward together when it is switched to (⌘⇥, a click): a base behavior of macOS applications with no setting of its own; one pass over the open windows per activation, nothing while the application is in the background (dock-click-wiring.test.ts)' },
 
@@ -233,6 +234,7 @@ const INVENTORY: Entry[] = [
   { kind: 'code run in a page', file: 'shell/portrait.ts', count: 1, why: "the application's own window: waits for its images before a capture" },
   { kind: 'code run in a page', file: 'shell/space-images-electron.ts', count: 1, why: 'the throw-away view that shrinks a picture the user chose for a space' },
   { kind: 'code run in a page', file: 'shell/tooltip.ts', count: 1, why: "the application's own tooltip window" },
+  { kind: 'code run in a page', file: 'shell/link-bubble.ts', count: 1, why: "the bubble's own page, never a web page: made at the first link a person points at in a window, it is given the address and measures its width, once for each link the pointer reaches (link-bubble.test.ts); nothing while no link is hovered" },
   { kind: 'code run in a page', file: 'shell/fullscreen-notice.ts', count: 1, why: "the notice's own page, made when a web page takes the window in full screen and closed five seconds later or with the full screen: it measures its own size once (fullscreen-notice.test.ts); never otherwise" }
 ]
 
@@ -396,6 +398,21 @@ describe('the wiring that keeps a function out of the sessions while it is off',
     expect(electronWorld.ipcOn.has(MEDIA_BRIDGE.pip)).toBe(false)
     constructed.setMediaBridge(true)
     expect(electronWorld.ipcOn.has(MEDIA_BRIDGE.pip)).toBe(true)
+  })
+
+  it('hears the track actions of a site from the main frame of a page only', async () => {
+    const constructed = (await constructEngine()) as unknown as { pageByContents: Map<number, string>; pages: Map<string, unknown> }
+    const reportTrackActions = vi.fn()
+    constructed.pageByContents.set(7, 'tab')
+    constructed.pages.set('tab', { reportTrackActions })
+    const main = { id: 'main' }
+    const actions = electronWorld.ipcOn.get(MEDIA_BRIDGE.actions) as (event: unknown, raw: unknown) => void
+    expect(actions).toBeTypeOf('function')
+    // A frame of another site inside the page reaches no page.
+    actions({ senderFrame: { id: 'child' }, sender: { id: 7, mainFrame: main } }, { play: true })
+    expect(reportTrackActions).not.toHaveBeenCalled()
+    actions({ senderFrame: main, sender: { id: 7, mainFrame: main } }, { play: true })
+    expect(reportTrackActions).toHaveBeenCalledWith({ play: true })
   })
 
   it('loads the Web Store library for a profile only when something installed from the store is to be updated', () => {

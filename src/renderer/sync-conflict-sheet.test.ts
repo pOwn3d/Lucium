@@ -112,7 +112,7 @@ describe('the sheet « Conflit réglé »', () => {
 
   it('never asks a question: « D’accord » is its only main button, and it only closes the sheet', () => {
     const view = sheet(entries())
-    expect(markup(view)).toMatch(/<button type="submit" class="tk-btn primary">D’accord<\/button>/)
+    expect(markup(view)).toMatch(/<button type="submit" class="lu lu-btn primary">D’accord<\/button>/)
     expect(markup(view)).not.toContain('Annuler')
     view.submit()
     expect(view.calls.closed).toBe(1)

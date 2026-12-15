@@ -48,7 +48,7 @@ export function fakeBrowser(own: Record<string, unknown> = {}): FakeBrowser {
 /** A window with no panel open, no Eraser mode under way, and these settings: what `openOverlay` reads before it shows a panel. */
 export function overlayHost(settings: Partial<Settings> = {}, own: Record<string, unknown> = {}): FakeBrowser {
   const state = { ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), ...settings } }
-  return fakeBrowser({ zapping: false, overlayRequest: null, littleBarOpener: null, store: { get: () => state }, ...own })
+  return fakeBrowser({ zapping: false, overlayRequest: null, littleBarOpener: null, pageInsetsCss: () => ({ left: 0, right: 0 }), store: { get: () => state }, ...own })
 }
 
 /** Whether the stand-in sent this panel to the layer of the window. */

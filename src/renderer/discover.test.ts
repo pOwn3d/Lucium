@@ -128,7 +128,7 @@ describe('the panel', () => {
     show()
     const card = cardNamed('Captures')
     expect(card.querySelector('.dv-where')?.textContent).toContain('Où')
-    expect(card.querySelector('.dv-where')?.textContent).toContain('Fichier › Capturer')
+    expect(card.querySelector('.dv-where')?.textContent).toContain('Page › Capturer')
     expect(card.querySelector('.dv-badge.level')?.textContent).toBe('Pour débuter')
     expect(cardNamed('Capture de la page entière').textContent).toContain('Nouveau')
     expect(cardNamed('Captures').textContent).not.toContain('Nouveau')
@@ -156,13 +156,13 @@ describe('« Essayer »', () => {
   it('opens the panel the card leads to, after closing this one', () => {
     show()
     click(button(cardNamed('Barre de commandes'), 'Essayer'))
-    expect(holder.asked).toEqual([['closeOverlay', []], ['openOverlay', [{ panel: 'commandbar', mode: 'new', initial: '' }]]])
+    expect(holder.asked).toEqual([['closeOverlay', ['discover']], ['openOverlay', [{ panel: 'commandbar', mode: 'new', initial: '' }]]])
   })
 
   it('makes the call the interface already makes for a capture of the whole page, a save as Markdown, a private tab', () => {
     show({ privateTabs: true })
     click(button(cardNamed('Capture de la page entière'), 'Essayer'))
-    expect(holder.asked).toEqual([['closeOverlay', []], ['captureFullPage', []]])
+    expect(holder.asked).toEqual([['closeOverlay', ['discover']], ['captureFullPage', []]])
     click(button(cardNamed('Enregistrer la page en Markdown'), 'Essayer'))
     expect(calls('markdownExport')).toEqual([['save']])
     click(button(cardNamed('Onglet privé'), 'Essayer'))
@@ -170,6 +170,23 @@ describe('« Essayer »', () => {
     expect(calls('openOverlay')).toEqual([])
     // The panel is closed before each of the three calls: a tab, a capture or a save box opened behind a modal dialog would show nothing.
     expect(holder.asked.map(([name]) => name)).toEqual(['closeOverlay', 'captureFullPage', 'closeOverlay', 'markdownExport', 'closeOverlay', 'newPrivateTab'])
+  })
+
+  it('asks for the way back each time it leaves the panel (closeOverlay(\'discover\')), from a card and from the path', () => {
+    show({ privateTabs: true })
+    click(button(cardNamed('Capture de la page entière'), 'Essayer'))
+    click(button(cardNamed('Barre de commandes'), 'Essayer'))
+    click(button(host.querySelector('.dv-path')!, 'Essayer'))
+    expect(calls('closeOverlay')).toHaveLength(3)
+    for (const args of calls('closeOverlay')) expect(args).toEqual(['discover'])
+  })
+
+  it('does not ask for it when the panel is left by « Régler », « Fermer » or Escape: nothing was tried', () => {
+    show()
+    click(button(cardNamed('Captures'), 'Régler'))
+    click(button(host.querySelector('footer')!, 'Fermer')!)
+    for (const args of calls('closeOverlay')) expect(args).toEqual([])
+    expect(calls('closeOverlay')).toHaveLength(2)
   })
 
   it('is offered on no card that only gives a way to start (a click on a tab, a page) or is a setting', () => {
@@ -280,7 +297,12 @@ describe('the keyboard', () => {
 
   it('has a button to close, named, and every control is a real button or field that Tab reaches (no clickable box)', () => {
     show()
-    expect(button(host, '')?.getAttribute('aria-label')).toContain('Fermer')
+    // « Fermer » in the foot, no « × » in the header (SPEC § 4.6).
+    const close = button(host.querySelector('footer')!, 'Fermer')
+    expect(close).toBeDefined()
+    expect(button(host, '')).toBeUndefined()
+    click(close!)
+    expect(calls('closeOverlay')).toEqual([[]])
     expect(host.querySelectorAll('[onclick], [role="button"], div[tabindex="0"]:not(.dv-body)')).toHaveLength(0)
     for (const b of host.querySelectorAll('button')) expect(b.getAttribute('type')).toBe('button')
     expect(host.querySelector('.dv-body')?.getAttribute('tabindex')).toBe('0')
@@ -300,7 +322,7 @@ describe('in English', () => {
     expect([...host.querySelectorAll('section.dv-group > h3')].map((h) => h.textContent).slice(0, 2)).toEqual(['Go faster', 'Organize my tabs'])
     expect(button(cardNamed('Screenshots'), 'Try it')).toBeDefined()
     expect(button(cardNamed('Screenshots'), 'Adjust')).toBeDefined()
-    expect(cardNamed('Screenshots').querySelector('.dv-where')?.textContent).toContain('Menu File › Capture')
+    expect(cardNamed('Screenshots').querySelector('.dv-where')?.textContent).toContain('Menu Page › Capture')
   })
 })
 

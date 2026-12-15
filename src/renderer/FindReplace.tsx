@@ -3,7 +3,6 @@ import { FIND_REPLACE_PANEL } from '@shared/ipc'
 import { api, useSnapshot } from './api'
 import './find-replace.css'
 
-const GLYPH = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 /**
  * Edit › Find › Find and Replace. The field and the counter are those of the find panel (same search in the page); a second field and
@@ -66,10 +65,7 @@ export function FindReplace() {
       >
         <div className="fr-line">
           <span className="fr-icon">
-            <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH}>
-              <circle cx="7" cy="7" r="5" />
-              <path d="m11 11 3.500 3.500" />
-            </svg>
+            <SizedIcon name="search" size={13} />
           </span>
           <input
             ref={input}
@@ -102,20 +98,14 @@ export function FindReplace() {
           >
             Aa
           </button>
-          <button className="fr-btn" title={t('panels.occurrence-precedente')} aria-label={t('menu.occurrence-precedente')} disabled={matches === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => step(false)}>
-            <svg viewBox="0 0 12 12" width="11" height="11" {...GLYPH}>
-              <path d="m2.500 7.500 3.500-3.500 3.500 3.500" />
-            </svg>
+          <button className="fr-btn" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => step(false)}>
+            <SizedIcon name="chevron-up" size={11} />
           </button>
-          <button className="fr-btn" title={t('panels.occurrence-suivante')} aria-label={t('menu.occurrence-suivante')} disabled={matches === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => step(true)}>
-            <svg viewBox="0 0 12 12" width="11" height="11" {...GLYPH}>
-              <path d="m2.500 4.500 3.500 3.500 3.500-3.500" />
-            </svg>
+          <button className="fr-btn" title={t('panels.occurrence-suivante')} aria-label={t('panels.occurrence-suivante')} disabled={matches === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => step(true)}>
+            <SizedIcon name="chevron" size={11} />
           </button>
-          <button className="fr-btn" title={t('cmd.fermer-echap')} aria-label={t('translate.close')} onClick={() => act.closeOverlay()}>
-            <svg viewBox="0 0 12 12" width="10" height="10" {...GLYPH}>
-              <path d="m2.500 2.500 7 7m0-7-7 7" />
-            </svg>
+          <button className="fr-btn" title={t('cmd.fermer-echap')} aria-label={t('cmd.fermer-echap')} onClick={() => act.closeOverlay()}>
+            <SizedIcon name="close" size={10} />
           </button>
         </div>
         <div className="fr-line">
@@ -150,3 +140,4 @@ export function FindReplace() {
 }
 
 import { t } from '@shared/i18n'
+import { SizedIcon } from './ui/SizedIcon'

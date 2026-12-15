@@ -63,12 +63,12 @@ export const ACTION_ICON_GAP = 6
 export const OVERFLOW_BUTTON_WIDTH = 24
 /** The least room the address keeps between the two groups of buttons. */
 export const MIN_ADDRESS_WIDTH = 180
-/** The address sits 11 px inside the wider group on both sides (toolbar.css `.tb-address`). */
+/** The address keeps 8 px on each side of it, and the bar 5 px of padding (toolbar.css `.tb-address`): the 22 px kept here are a little more than that. */
 export const ADDRESS_GUTTER = 22
 
 /**
- * The widest the group on the right may be before the address gets less than its minimum. The address is centred, so both groups
- * count as the wider one: the right group may grow up to the left group's width for nothing, then at half of what is left.
+ * The widest the group on the right may be before the address gets less than its minimum. This is a cautious bound, kept from the time the address
+ * was centred (both groups then counted as the wider one): the right group may grow up to the left group's width, then at half of what is left.
  * `bar` and `left` are the measured widths of the bar and of its left group.
  */
 export function rightGroupRoom(bar: number, left: number): number {

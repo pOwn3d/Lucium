@@ -6,7 +6,7 @@ import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExtensionReviewRequest } from '@shared/extension-review'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
-import arcDialogCss from './arc-dialog.css?raw'
+import uiCss from './ui/ui.css?raw'
 
 const answered = vi.fn<(id: string, allow: boolean, proxy?: boolean) => void>()
 vi.mock('./api', () => ({ api: () => ({ answerExtensionReview: answered }) }))
@@ -33,7 +33,7 @@ const request = (id: string, mode: 'install' | 'update' | 'optional'): Extension
 })
 
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
-const yes = () => mounted!.container.querySelector<HTMLButtonElement>('.adlg-confirm')!
+const yes = () => mounted!.container.querySelector<HTMLButtonElement>('[data-action="allow"]')!
 const greyed = () => yes().getAttribute('aria-disabled') === 'true'
 
 describe('the yes of the extension review', () => {
@@ -53,7 +53,7 @@ describe('the yes of the extension review', () => {
 
   it('takes a refusal at once', async () => {
     mounted = mount(createElement(ExtensionReview, { request: request('r1', 'optional') }))
-    await click(mounted.container.querySelector('.adlg-cancel')!)
+    await click(mounted.container.querySelector('[data-action="refuse"]')!)
     expect(answered.mock.calls).toEqual([['r1', false]])
   })
 
@@ -99,7 +99,7 @@ describe('the yes of the extension review', () => {
 
   it('hands over nothing with a refusal', async () => {
     mounted = mount(createElement(ExtensionReview, { request: offering('r1') }))
-    await click(mounted.container.querySelector('.adlg-cancel')!)
+    await click(mounted.container.querySelector('[data-action="refuse"]')!)
     expect(answered.mock.calls).toEqual([['r1', false, false]])
   })
 
@@ -112,6 +112,6 @@ describe('the yes of the extension review', () => {
   })
 
   it('draws the greyed button faded, with no hover', () => {
-    expect(arcDialogCss).toMatch(/\.adlg-btn\[aria-disabled='true'\]\s*\{[^}]*opacity:\s*0\.5;[^}]*filter:\s*none/)
+    expect(uiCss).toMatch(/\.lu-btn\[aria-disabled='true'\][^{]*\{[^}]*opacity:\s*0\.45;[^}]*background-image:\s*none/)
   })
 })

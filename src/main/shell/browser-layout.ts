@@ -2,12 +2,13 @@
 // views with the state, the stage, the split view, the overlay, the traffic lights, the sliding sidebar.
 
 import { Menu, screen, type View } from 'electron'
-import { FIND_REPLACE_PANEL, PEEK_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, type OverlayRequest } from '@shared/ipc'
+import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
 import { phoneBounds } from '@shared/phone-preview'
-import { DOCK_WIDTH, floatingBox, frameLayout, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
+import { messagesBounds } from '@shared/message-view'
+import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
 import { resolveAppearance } from '@shared/theme'
 import { findPanelFor } from '@shared/regex-find'
@@ -26,7 +27,7 @@ import { toolbarIsLight } from '@shared/toolbar'
 import { appMenuAnchor, controlsOverlay } from '@shared/window-controls'
 import { pageMargin } from '@shared/window-look'
 import { activeTab, splitFor } from '@shared/sidebar'
-import { PERMISSION_LAYER } from '@shared/permissions'
+import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
 import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
@@ -36,6 +37,7 @@ import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH 
 import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
 import { scrollMemory } from '../scroll-memory-store'
+import { drawnMenus } from './drawn-menu'
 
 export abstract class BrowserLayout extends BrowserPages {
   /** The site and Escape, said for a few seconds over a page that took the window in full screen (shared/fullscreen-notice.ts). */
@@ -145,6 +147,10 @@ export abstract class BrowserLayout extends BrowserPages {
     for (const id of [...this.summaryTabs]) if (!tabsNow.some((t) => t.id === id)) this.summaryTabs.delete(id)
     this.blankTabs.watch(previous, this.shownTabId)
     if (changed) this.reconcileSidePanel()
+    // A menu drawn by Lucium is about the tab that was on screen: a shortcut that changes the tab while it is open closes it.
+    if (changed) drawnMenus()?.closeIn(this.win)
+    // The bubble of a hovered link was about the page that left the screen.
+    if (changed) this.linkBubble.hide()
     this.reconcileWebPanel()
     for (const id of nextVisible) {
       const tab = state.tabs.find((t) => t.id === id)
@@ -312,6 +318,11 @@ export abstract class BrowserLayout extends BrowserPages {
     return uiFactor(this.store.get().settings.uiScale)
   }
 
+  /** What the page card leaves of the window at each side, in CSS pixels of the interface (the command bar is centred between them). */
+  protected pageInsetsCss(): { left: number; right: number } {
+    return pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))
+  }
+
   /** A rectangle of points on the screen, in the CSS pixels of the zoomed interface. */
   protected toCss(b: Bounds): Bounds {
     const k = this.k()
@@ -326,7 +337,7 @@ export abstract class BrowserLayout extends BrowserPages {
 
   /** The panes of a split view inside `stage`, in points: laid out in CSS pixels (gaps and strips are measured there), then scaled. */
   protected splitPanes(stage: Bounds, split: SplitView): Bounds[] {
-    const panes = splitLayout(splitPaneStage(this.toCss(stage), split), split, undefined, TOOLBAR_BAR_HEIGHT)
+    const panes = splitLayout(splitPaneStage(this.toCss(stage), split), split, undefined, PANE_BAR_HEIGHT)
     return this.k() === 1 ? panes : panes.map((pane) => this.fromCss(pane))
   }
 
@@ -365,7 +376,7 @@ export abstract class BrowserLayout extends BrowserPages {
     if (!force && this.uiZoom === k && this.layerZoom === layer) return
     this.uiZoom = k
     this.layerZoom = layer
-    for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k]] as const) {
+    for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k], [this.messagesView?.current()?.webContents, k]] as const) {
       if (wc && !wc.isDestroyed() && Math.abs(wc.getZoomFactor() - factor) > 0.001) wc.setZoomFactor(factor)
     }
   }
@@ -380,7 +391,7 @@ export abstract class BrowserLayout extends BrowserPages {
     if (!active || splitFor(state, active.id)) return false
     const space = state.spaces.find((s) => s.id === active.spaceId)
     const appearance = space ? resolveAppearance(space.theme, this.systemDark) : 'dark'
-    return toolbarIsLight(this.runtime.tabs[active.id]?.color, appearance)
+    return toolbarIsLight(appearance)
   }
 
   private overlayBounds(request: OverlayRequest): Bounds {
@@ -417,13 +428,15 @@ export abstract class BrowserLayout extends BrowserPages {
         height: CYCLE_PANEL.height + CYCLE_PANEL.shadow * 2
       })
     }
-    if (request.panel === 'permission') {
-      // The bubble under the toolbar: the layer starts at the top edge of the page card and is centred on it; it holds the bubble and the margin of its shadow.
+    if (request.panel === 'permission' || request.panel === 'auth') {
+      // The popover under the toolbar (§ 10): the layer starts at the top edge of the page card and is centred on it; it holds the popover and the margin of
+      // its shadow. A sign-in is the same popover with two fields, so its layer is taller.
+      const layer = request.panel === 'auth' ? AUTH_LAYER : PERMISSION_LAYER
       return {
-        x: stage.x + Math.round((stage.width - f(PERMISSION_LAYER.width)) / 2),
+        x: stage.x + Math.round((stage.width - f(layer.width)) / 2),
         y: stage.y,
-        width: f(PERMISSION_LAYER.width),
-        height: Math.min(f(PERMISSION_LAYER.height), stage.height)
+        width: f(layer.width),
+        height: Math.min(f(layer.height), stage.height)
       }
     }
     // Command bar, downloads, space editor, Tweak editor and Glance are modal: they cover the window.
@@ -462,7 +475,6 @@ export abstract class BrowserLayout extends BrowserPages {
       scale: this.k(),
       toolbar: state.settings.showToolbar && !overSidebar,
       split: !!active && !!splitFor(state, active.id),
-      pageColor: active ? this.runtime.tabs[active.id]?.color : undefined,
       appearance: space ? resolveAppearance(space.theme, this.systemDark) : 'dark',
       privateBar: this.isPrivate()
     })
@@ -493,6 +505,25 @@ export abstract class BrowserLayout extends BrowserPages {
     const tail = children.slice(Math.max(0, children.length - views.length))
     if (tail.length === views.length && tail.every((child, index) => child === views[index])) return
     for (const view of views) this.win.contentView.addChildView(view)
+  }
+
+  /**
+   * The view of the notice: kept while a notice shows (made before the first one, released a few minutes after the last), laid at the foot of the page area when
+   * `allowed`, taken off otherwise. `onTop` is where the views that stay above the pages are gathered.
+   */
+  private layoutMessages(onTop: View[], stage: Bounds, k: number, allowed: boolean): void {
+    const host = this.messagesView
+    if (!host) return
+    host.want(this.toast !== null)
+    const bounds = this.toast !== null && allowed ? messagesBounds(stage, this.messagesSize ?? undefined, k) : null
+    if (bounds) {
+      const view = host.ensure()
+      view.setBounds(bounds)
+      onTop.push(view)
+      return
+    }
+    const live = host.current()
+    if (live && this.win.contentView.children.includes(live)) this.win.contentView.removeChildView(live)
   }
 
   /** Where the traffic lights are meant to be and whether they show (the engine test reads it: Electron has no getter). */
@@ -529,7 +560,7 @@ export abstract class BrowserLayout extends BrowserPages {
     } else if (split) {
       // Worked out in CSS pixels (the gaps, strips and rings are measured there, and the interface draws them the same way), then put in points.
       // The bar of a split view of two panes takes its strip off the foot of the stage: no page goes under it.
-      const panes = splitLayout(splitPaneStage(this.toCss(stage), split), split, undefined, TOOLBAR_BAR_HEIGHT)
+      const panes = splitLayout(splitPaneStage(this.toCss(stage), split), split, undefined, PANE_BAR_HEIGHT)
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
@@ -577,6 +608,9 @@ export abstract class BrowserLayout extends BrowserPages {
       this.overlay.setBounds(this.overlayBounds(this.overlayRequest))
       onTop.push(this.overlay)
     }
+    // The notice of the window, over the page at its bottom left (§ 4.9): a view of its own, as big as its stack, made while a notice shows. Under the page in full
+    // screen, which fills the window (its notice is said by `fullscreenNotice`).
+    this.layoutMessages(onTop, stage, k, fullscreenPage === undefined)
     // Above everything, the page in full screen included: what the page draws cannot cover it, and it never takes the keyboard from the page.
     const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, state.tabs.find((t) => t.id === this.fullscreenTab)?.url, this.win.getContentBounds())
     if (notice) {

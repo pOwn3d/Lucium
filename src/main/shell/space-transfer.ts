@@ -14,23 +14,6 @@ import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { noteExport } from './file-library'
 
-/** The phrase that seals the file: asked twice in the window's panel, null when the user gives up. */
-async function chooseSealPhrase(browser: Browser): Promise<string | null> {
-  let problem: string | null = null
-  for (;;) {
-    const first = await browser.askPassphrase(t('space-transfer.phrase-secrete'), t('space-transfer.choisissez-la-phrase-qui-chiffrera-le-fichier'), problem)
-    if (first === null) return null
-    if ([...first.normalize('NFKC')].length < PASSPHRASE_MIN) {
-      problem = t('export-crypto.la-phrase-secrete-doit-faire-au-moins', { PASSPHRASE_MIN })
-      continue
-    }
-    const again = await browser.askPassphrase(t('space-transfer.phrase-secrete'), t('space-transfer.saisissez-la-une-seconde-fois-pour-la-confirmer'), null)
-    if (again === null) return null
-    if (again === first) return first
-    problem = t('passwords-panel.les-deux-phrases-ne-sont-pas-identiques')
-  }
-}
-
 export async function exportSpace(browser: Browser, store: StateStore, win: BrowserWindow, spaceId: string): Promise<void> {
   if (browser.isPrivate()) return browser.showToast(t('space-transfer.un-espace-ne-se-transfere-pas-depuis-une-fenetre-privee'))
   // The state of every window, as « Exporter les données » reads it: this window's view may list its own tabs only.
@@ -40,19 +23,14 @@ export async function exportSpace(browser: Browser, store: StateStore, win: Brow
   // Asked before any box: a locked space, or a too large one, is refused at once instead of after the passphrase and the file name.
   const refusal = spaceTransferRefusal(state, spaceId, getLockService()?.lockedSpaces() ?? [])
   if (refusal !== null) return void dialog.showErrorBox(t('space-transfer.exportation-impossible'), refusal)
-  const seal = await dialog.showMessageBox(win, {
-    type: 'question',
-    message: t('space-transfer.chiffrer-le-fichier-de-l-espace'),
-    detail: t('space-transfer.le-fichier-garde-les-onglets-et-les-dossiers'),
-    buttons: [t('space-transfer.chiffrer'), t('space-transfer.sans-chiffrement'), t('confirm-box.annuler')],
-    defaultId: 0,
-    cancelId: 2
-  })
-  if (seal.response === 2) return
+  // One sheet in the window's panel for the whole question (what the file holds, sealed or not, the phrase twice): the answer is the phrase, an empty text
+  // for the file without encryption, or null when the user gives up. The sheet keeps its button off for a short phrase; this checks what comes back all the same.
+  const answer = await browser.askPassphrase(t('space-transfer.exporter-l-espace-name', { name: space.name }), t('space-transfer.le-fichier-garde-les-onglets-et-les-dossiers'), null, true)
+  if (answer === null) return
   let passphrase: string | null = null
-  if (seal.response === 0) {
-    passphrase = await chooseSealPhrase(browser)
-    if (passphrase === null) return
+  if (answer !== '') {
+    if ([...answer.normalize('NFKC')].length < PASSPHRASE_MIN) return void dialog.showErrorBox(t('space-transfer.exportation-impossible'), t('export-crypto.la-phrase-secrete-doit-faire-au-moins', { PASSPHRASE_MIN }))
+    passphrase = answer
   }
   const saved = await dialog.showSaveDialog(win, {
     title: t('space-transfer.exporter-l-espace-name', { name: space.name }),

@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The bridge between the extensions and the tabs:
 // the window the user is in, the hooks of the shell, the clipboard, the chrome.* shims, the relayed events, the facts of a tab.
 
+import { readShimRequest } from '@shared/shim-call'
 import { recentGesture } from '@shared/web-auth'
 import { readFile, stat } from 'node:fs/promises'
 import { app, clipboard, ClipboardItem, ipcMain, WebContentsView, type Session, type WebContents, webContents as allWebContents, webFrameMain, type WebFrameMain } from 'electron'
@@ -13,7 +14,7 @@ import { Channel } from '@shared/ipc-channels'
 import { updateContextMenuItem, WINDOW_ID_NONE } from './ece-router'
 import { insideFolder } from './extension-net'
 import { TabCaptures, type TabCaptureEvent } from './tab-capture'
-import { LENT_PAYLOAD_MAX, sizeAtMost } from '@shared/lent-tab-runtime'
+import { LENT_PAYLOAD_MAX, TOO_LONG, sizeAtMost } from '@shared/lent-tab-runtime'
 import { LentAsks } from './lent-asks'
 import { LentTabs } from './lent-tabs'
 import { openCaptureHelper, openHelperPage } from './tab-capture-helper'
@@ -656,6 +657,8 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
         return net.availableStaticRuleCount(extensionId)
       case 'declarativeNetRequest.getMatchedRules':
         return net.matchedRules(extensionId, args[0])
+      case 'declarativeNetRequest.setExtensionActionOptions':
+        return net.setActionOptions(extensionId, args[0])
       case 'webRequest.listen':
         return net.listen(extensionId, context, args[0], args[1], args[2], args[3] === true)
       case 'webRequest.answer':
@@ -739,8 +742,17 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     return { partitionKey }
   }
 
-  /** The id an extension claims must be the one of the context that sent the call. */
-  protected async dispatchShim(senderExtensionId: string, profileId: string, claimedId: string, api: string, method: string, args: unknown[], context: string, sender?: WebContents): Promise<unknown> {
+  /** Both entries of SHIM_CALL_CHANNEL end here: what was sent is read again, and the id an extension claims must be the one of the context that sent the call. */
+  protected async dispatchShim(senderExtensionId: string, profileId: string, sentId: unknown, sentApi: unknown, sentMethod: unknown, sentArgs: unknown, context: string, sender?: WebContents): Promise<unknown> {
+    const request = readShimRequest(sentId, sentApi, sentMethod, sentArgs)
+    if (typeof request === 'string') {
+      console.warn(`[ext-shim] refused a call of ${senderExtensionId} (${context}): ${request}`)
+      // An answer of a worker refused for its size still ends the ask it answers, with the error of a text too long: the script of the lent tab is told now,
+      // instead of waiting for ANSWER_WAIT_MS. Only an ask of this extension in this profile can be ended so (LentAsks.answer checks it), and nothing is read of the value.
+      if (sentApi === 'lentTab' && sentMethod === 'answer' && context.startsWith('worker:') && sentId === senderExtensionId && Array.isArray(sentArgs)) this.lentAsks.answer(profileId, senderExtensionId, sentArgs[0], { ok: false, error: TOO_LONG }, -1)
+      throw new Error(`Malformed chrome.* call: ${request}`)
+    }
+    const { extensionId: claimedId, api, method, args } = request
     if (senderExtensionId !== claimedId) throw new Error('Extension id mismatch')
     if (!this.shimHandler) throw new Error('chrome.* shims are not ready')
     // An API is only defined for an extension that declared its permission; the extension side of the shim does not decide that.

@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { PROXY_MODES, PROXY_MODE_LABELS, cleanBypass, describeProxyTest, parseProxyAddress, type ProxyMode, type ProxySetting, type ProxyTestResult } from '@shared/proxy'
 import { api } from './api'
 import { Row } from './settings-parts'
+import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 
 /** `title` names the network this editor sets: a profile's own by default; the general one (Vie privée et sécurité › DNS chiffré et proxy) says it is not a profile's. */
@@ -31,23 +32,17 @@ export function ProxyEditor({ value, onChange, name, title }: { value: ProxySett
   return (
     <>
       <Row label={title ?? t('proxy-editor.reseau-de-ce-profil')} hint={mode === 'manual' ? undefined : mode === 'direct' ? t('proxy-editor.aucun-proxy-meme-si-le-systeme-en-impose-un') : t('proxy-editor.le-proxy-regle-dans-les-reglages-du-systeme')}>
-        <select
-          className="field pop"
-          aria-label={t('proxy-editor.proxy-name', { name })}
+        <Select<ProxyMode>
+          className="pop"
+          label={t('proxy-editor.proxy-name', { name })}
           value={mode}
-          onChange={(e) => {
-            const next = e.target.value as ProxyMode
+          options={PROXY_MODES.map((m) => ({ value: m, label: PROXY_MODE_LABELS[m] }))}
+          onChange={(next) => {
             setMode(next)
             setTest(null)
             commit(next, address, bypass)
           }}
-        >
-          {PROXY_MODES.map((m) => (
-            <option key={m} value={m}>
-              {PROXY_MODE_LABELS[m]}
-            </option>
-          ))}
-        </select>
+        />
       </Row>
       {mode === 'manual' && (
         <>

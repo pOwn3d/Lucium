@@ -81,6 +81,15 @@
   WriteRegStr SHELL_CONTEXT "Software\Classes\.svg\OpenWithProgids" "LuciumImage" ""
   WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".svg" "LuciumImage"
 
+  ; The Tweak files (`.lucium-boost`): Explorer starts Lucium with the path after "--", and Lucium opens the import sheet of the settings (nothing is switched on).
+  ; Like the other kinds it is added to « Open with » and never takes the extension's default value (a Tweak file is
+  ; opened by choosing Lucium once, as the system asks).
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumTweak" "" "${PRODUCT_NAME} Tweak"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumTweak\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\LuciumTweak\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" -- "%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.lucium-boost\OpenWithProgids" "LuciumTweak" ""
+  WriteRegStr SHELL_CONTEXT "${LUCIUM_CLIENT_KEY}\Capabilities\FileAssociations" ".lucium-boost" "LuciumTweak"
+
   ; Makes the capabilities findable: the name of the entry, the key that holds them.
   WriteRegStr SHELL_CONTEXT "Software\RegisteredApplications" "${PRODUCT_NAME}" "${LUCIUM_CLIENT_KEY}\Capabilities"
   ; Tells Explorer that the associations changed (SHCNE_ASSOCCHANGED), so that « Open with » is right without signing out.
@@ -110,6 +119,8 @@
   DeleteRegValue SHELL_CONTEXT "Software\Classes\.webp\OpenWithProgids" "LuciumImage"
   DeleteRegValue SHELL_CONTEXT "Software\Classes\.svg\OpenWithProgids" "LuciumImage"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\LuciumImage"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.lucium-boost\OpenWithProgids" "LuciumTweak"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\LuciumTweak"
   ; A key of Lucium's own for native messaging hosts (Software\Lucium\NativeMessagingHosts\<host>): not read today (only Chrome's keys are, under a
   ; setting), deleted so that the day it is, an uninstall leaves nothing.
   DeleteRegKey SHELL_CONTEXT "Software\${PRODUCT_NAME}\NativeMessagingHosts"

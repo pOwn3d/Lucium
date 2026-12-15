@@ -5,6 +5,7 @@
 import type { WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import { parseLockConfig, parseUnlockRequest, type LockReply } from '@shared/lock'
+import { phraseConfirmationMessage, phraseConfirmationProblem } from '@shared/phrase-confirmation'
 import { getLockService } from '../lock-service'
 import type { ScopedIpc } from './ipc-scope'
 import type { Browser } from './browser'
@@ -35,6 +36,11 @@ export function registerLockIpc(ipcMain: ScopedIpc, guard: (sender: WebContents,
     const lock = getLockService()
     const config = parseLockConfig(raw)
     if (!lock || !config) return { ok: false, message: t('feature.demande-invalide') }
+    // A phrase is set only when it was typed twice: the interface checks it, and this revalidates it for any request that did not come from it.
+    if (config.op === 'set-phrase') {
+      const problem = phraseConfirmationProblem(config.phrase, config.confirmation)
+      if (problem) return { ok: false, message: phraseConfirmationMessage(problem), reason: problem }
+    }
     return lock.configure(config)
   })
 }

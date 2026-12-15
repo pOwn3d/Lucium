@@ -1,6 +1,5 @@
 // The menus of the bar about what the sidebar holds: Espaces (the spaces, their profiles, the web panels, a space put aside, the lock), Onglets
-// (the tab on screen, its folder and its branch, the ⌘1 … ⌘9 rows) and Archive (back and forward, history, archive, downloads, the data of the
-// site). Built from what menu-bar-kit.ts reads once for the whole bar.
+// (the tab on screen, its folder and its branch, the ⌘1 … ⌘9 rows). Page, Historique and Outils are in menu-bar-page.ts. Built from what menu-bar-kit.ts reads once for the whole bar.
 
 import type { MenuItemConstructorOptions } from 'electron'
 import { activeTab, stepSpace } from '@shared/sidebar'
@@ -37,7 +36,7 @@ export function spacesMenu({ browser, store, actions, options, state, acc, kept,
     submenu: [
       { label: t('menu.nouvel-espace'), accelerator: acc('newSpace'), ...kept, click: () => browser.openOverlay({ panel: 'spacecreate' }) },
       { label: t('menu.modifier-le-theme'), accelerator: acc('editTheme'), ...kept, click: () => browser.openOverlay({ panel: 'theme', spaceId: state().activeSpaceId }) },
-      { label: t('menu.renommer-l-espace'), accelerator: acc('renameSpace'), ...kept, click: () => browser.openOverlay({ panel: 'space', spaceId: state().activeSpaceId, focus: 'name' }) },
+      { label: t('ctx.personnaliser-l-espace'), accelerator: acc('renameSpace'), ...kept, click: () => browser.openOverlay({ panel: 'space', spaceId: state().activeSpaceId, focus: 'name' }) },
       {
         label: t('menu.changer-de-profil'),
         ...kept,
@@ -157,44 +156,28 @@ export function tabsMenu({ browser, store, actions, options, state, acc, kept, o
         enabled: state().settings.tabTree && tabNow !== undefined && state().tabs.some((t) => t.parentId === tabNow.id),
         click: withTab((tab) => browser.dispatch({ type: 'tab/tree-collapse', id: tab.id }))
       },
+      // MENUS.md § 3: the moves of the tab, and the nine rows of the sidebar, each in a submenu.
       {
-        label: t('menu.sortir-l-onglet-de-son-parent'),
-        accelerator: acc('detachTab'),
-        visible: state().settings.tabTree,
-        enabled: state().settings.tabTree && tabNow?.parentId !== undefined,
-        click: withTab((tab) => browser.dispatch({ type: 'tab/tree-detach', id: tab.id }))
+        label: t('menu.deplacer-l-onglet'),
+        submenu: [
+        {
+          label: t('menu.sortir-l-onglet-de-son-parent'),
+          accelerator: acc('detachTab'),
+          visible: state().settings.tabTree,
+          enabled: state().settings.tabTree && tabNow?.parentId !== undefined,
+          click: withTab((tab) => browser.dispatch({ type: 'tab/tree-detach', id: tab.id }))
+        },
+        { label: t('menu.deplacer-l-onglet-vers-l-espace-suivant'), accelerator: acc('moveTabNextSpace'), enabled: tabNow !== undefined && nextSpace !== null, click: () => moveTabAcross(nextSpace) },
+        { label: t('menu.deplacer-l-onglet-vers-l-espace-precedent'), accelerator: acc('moveTabPreviousSpace'), enabled: tabNow !== undefined && previousSpace !== null, click: () => moveTabAcross(previousSpace) },
+        { label: t('menu.deplacer-l-onglet-vers-le-haut'), accelerator: acc('moveTabUp'), ...onTab, click: moveTabStep(-1) },
+        { label: t('menu.deplacer-l-onglet-vers-le-bas'), accelerator: acc('moveTabDown'), ...onTab, click: moveTabStep(1) },
+        ]
       },
-      { label: t('menu.deplacer-l-onglet-vers-l-espace-suivant'), accelerator: acc('moveTabNextSpace'), enabled: tabNow !== undefined && nextSpace !== null, click: () => moveTabAcross(nextSpace) },
-      { label: t('menu.deplacer-l-onglet-vers-l-espace-precedent'), accelerator: acc('moveTabPreviousSpace'), enabled: tabNow !== undefined && previousSpace !== null, click: () => moveTabAcross(previousSpace) },
-      { label: t('menu.deplacer-l-onglet-vers-le-haut'), accelerator: acc('moveTabUp'), ...onTab, click: moveTabStep(-1) },
-      { label: t('menu.deplacer-l-onglet-vers-le-bas'), accelerator: acc('moveTabDown'), ...onTab, click: moveTabStep(1) },
       { type: 'separator' },
-      ...tabShortcuts,
+      { label: t('menu.aller-a-un-element'), submenu: tabShortcuts },
       { type: 'separator' },
       { label: t('menu.vider-les-onglets-du-jour'), accelerator: acc('clearToday'), click: dispatch({ type: 'today/clear' }) },
       { label: t('menu.reinitialiser-tous-les-onglets-epingles-de'), accelerator: acc('resetPinned'), ...kept, click: dispatch({ type: 'tabs/reset-pinned' }) }
-    ]
-  }
-}
-
-export function archiveMenu({ browser, actions, state, acc, kept, onTab, facts, report, withSecondKey }: MenuBarKit): MenuItemConstructorOptions {
-  return {
-    label: t('menu.archive'),
-    submenu: [
-      ...withSecondKey('back', { label: t('menu.page-precedente'), accelerator: acc('back'), enabled: facts.canGoBack, click: () => browser.nav('back') }),
-      ...withSecondKey('forward', { label: t('menu.page-suivante'), accelerator: acc('forward'), enabled: facts.canGoForward, click: () => browser.nav('forward') }),
-      { type: 'separator' },
-      { label: t('menu.afficher-l-historique'), accelerator: acc('history'), ...kept, click: () => browser.openOverlay({ panel: 'history' }) },
-      { label: t('menu.afficher-l-archive'), accelerator: acc('archive'), ...kept, click: () => browser.openOverlay({ panel: 'archive' }) },
-      { label: t('menu.afficher-les-telechargements'), accelerator: acc('downloads'), click: () => browser.openOverlay({ panel: 'downloads' }) },
-      { label: t('menu.bibliotheque-de-fichiers'), ...kept, click: () => browser.openOverlay({ panel: 'filelibrary' }) },
-      { type: 'separator' },
-      { label: t('menu.vider-l-archive'), accelerator: acc('clearArchive'), enabled: state().archive.length > 0, click: actions.clearArchive },
-      { label: t('menu.effacer-l-historique-de-navigation'), accelerator: acc('clearHistory'), ...kept, click: actions.clearHistory },
-      { label: t('menu.tout-effacer'), accelerator: acc('clearEverything'), ...kept, click: actions.clearEverything },
-      { label: t('menu.nouvelle-identite'), accelerator: acc('newIdentity'), ...kept, click: actions.newIdentity },
-      ...withSecondKey('clearSiteData', { label: t('menu.effacer-les-donnees-du-site'), accelerator: acc('clearSiteData'), ...onTab, click: () => browser.openOverlay({ panel: 'sitedata' }) }),
-      { label: t('menu.effacer-les-donnees-du-site-maintenant'), accelerator: acc('clearSiteDataNow'), ...onTab, click: () => void browser.quickClearSite().catch(report('clear site data')) }
     ]
   }
 }

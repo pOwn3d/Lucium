@@ -1,51 +1,11 @@
-/* "Quoi de neuf" (WhatsNewSheet.tsx): the headings of the version as tabs on the left, their changes on the right. It sits in the modal card,
-   centred; only the changes scroll. Tokens only. */
-.backdrop:has(> .card.news) { padding-top: 0; align-items: center; }
-.card.news { display: flex; width: min(860px, calc(100% - 48px)); height: min(560px, calc(100% - 48px)); max-height: none; padding: 0; overflow: hidden; border-radius: var(--r-xl); }
-
-.news-side { display: flex; flex-direction: column; flex: none; width: 272px; padding: var(--sp-5) var(--sp-4) var(--sp-4); overflow-y: auto; background: var(--surface-2); border-right: 1px solid var(--line); }
-.card.news h2 { margin: 0; font-size: var(--t-2xl); line-height: 1.15; letter-spacing: -0.02em; }
-.news-date { margin: var(--sp-1) 0 0; color: var(--text-2); font-size: var(--t-s); }
-.news-tabs { display: flex; flex-direction: column; gap: 2px; margin-top: var(--sp-5); }
-.news-tabs [role='tab'] { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 34px; padding: 0 var(--sp-3); border-radius: var(--r-s); text-align: left; }
-.news-tabs [role='tab']:hover { background: var(--tile-hover); }
-.news-tabs [role='tab'][aria-selected='true'] { background: var(--accent); color: var(--on-accent); font-weight: var(--w-semibold); }
-.news-count { color: var(--text-2); font-size: var(--t-s); font-variant-numeric: tabular-nums; }
-.news-tabs [aria-selected='true'] .news-count { color: var(--on-accent); }
-.news-links { display: flex; flex-direction: column; align-items: flex-start; margin-top: auto; padding-top: var(--sp-3); }
-.news-quiet { min-height: var(--target); color: var(--text-2); font-size: var(--t-s); text-align: left; }
-.news-quiet:hover { color: var(--text); text-decoration: underline; }
-.news-discover { color: var(--link); }
-.news-discover:hover { color: var(--link); }
-
-.news-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.news-body { flex: 1; min-height: 0; padding: var(--sp-5) var(--sp-5) var(--sp-3); overflow-y: auto; }
-.news-intro { margin: 0; padding-bottom: var(--sp-4); border-bottom: 1px solid var(--line); font-size: var(--t-l); line-height: 1.45; user-select: text; }
+/* "Quoi de neuf" (WhatsNewSheet.tsx): the sheet of ui/surfaces.tsx (720 px, design handoff § 9). The header, the segmented selector of the headings, the foot
+   and the scrolling of the body belong to the sheet; what follows draws the changes. Tokens only. */
+.news-body { padding: var(--e-2) var(--e-4) var(--e-3); }
+.news-intro { margin: 0; padding-bottom: var(--e-4); border-bottom: 1px solid var(--ligne); font-size: var(--t-texte); line-height: 1.45; user-select: text; }
 .news-points { list-style: none; margin: 0; padding: 0; }
-.news-points li { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-3) 0; font-size: var(--t-m); line-height: 1.45; user-select: text; }
-.news-points li + li { border-top: 1px solid var(--line); }
-.news-points b { font-weight: var(--w-semibold); }
-.news-points span { color: var(--text-2); }
-.news-empty { margin: 0; color: var(--text-2); font-size: var(--t-m); }
-/* With no note there is no tab panel: the one sentence stands in the middle. */
-.news-body:not([role='tabpanel']) { display: grid; place-content: center; text-align: center; }
-.news-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); }
-.news-lead { margin: 0; max-width: 46ch; color: var(--text-muted); font-size: var(--t-xs); }
-.news-foot .button.primary { flex: none; min-width: 104px; min-height: 32px; font-weight: var(--w-semibold); }
-
-.news button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
-/* The panel fills the card to its edge: its ring is drawn inside, or the card would cut it. */
-.news-body:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -3px; }
-
-/* A narrow layer (a small window, a zoomed panel): the headings become a row above the changes. */
-@media (max-width: 640px) {
-  .card.news { flex-direction: column; }
-  .news-side { width: auto; max-height: 45%; padding-block: var(--sp-4) var(--sp-2); border-right: 0; border-bottom: 1px solid var(--line); }
-  .news-tabs { flex-direction: row; flex-wrap: wrap; margin-top: var(--sp-3); }
-  .news-links { flex-direction: row; flex-wrap: wrap; gap: var(--sp-4); }
-  .news-main { min-height: 0; }
-}
-
-@media (forced-colors: active) {
-  .news-tabs [role='tab'][aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
-}
+.news-points li { display: flex; flex-direction: column; gap: 2px; padding: var(--e-3) 0; font-size: var(--t-texte); line-height: 1.45; user-select: text; }
+.news-points li + li { border-top: 1px solid var(--ligne); }
+.news-points b { font-weight: var(--g-fort); }
+.news-points span { color: var(--texte-2); }
+.news-empty { margin: 0; padding: var(--e-6) 0; color: var(--texte-2); font-size: var(--t-texte); text-align: center; }
+.news-lead { margin: var(--e-3) 0 0; color: var(--texte-3); font-size: var(--t-aide); line-height: 1.45; }

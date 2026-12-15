@@ -190,7 +190,7 @@ describe('Glance: its header and its controls', () => {
 // send what the user chose. What they call is tested in its own module.
 describe('the interface of the windows, as it is drawn', () => {
   it('has the interface draw the dividers and the bar in that same room, and the bar in the strip', () => {
-    expect(app).toMatch(/const room = splitPaneStage\(size, split\)\n\s+const panes = splitLayout\(room, split, undefined, TOOLBAR_BAR_HEIGHT\)/)
+    expect(app).toMatch(/const room = splitPaneStage\(size, split\)\n\s+const panes = splitLayout\(room, split, undefined, PANE_BAR_HEIGHT\)/)
     expect(app).toMatch(/const strip = splitBarRect\(size, split\)/)
     expect(app).toMatch(/\{strip && <SplitBar split=\{split\} scrollSync=\{scrollSync\} synced=\{synced\} style=\{/)
     // A drag is measured on what the panes share, not on the stage: the bar's strip is not theirs.
@@ -202,9 +202,10 @@ describe('the interface of the windows, as it is drawn', () => {
     expect(app).toMatch(/synced=\{snapshot\.scrollSyncedSplits\?\.includes\(activeSplit\.id\) === true\}/)
   })
 
-  it('gives every divider the keyboard, a double-click that shares equally, and the words a screen reader reads', () => {
+  it('gives every divider the keyboard, a double-click that opens the proportions of two panes or shares more equally, and the words a screen reader reads', () => {
     expect(app).toMatch(/role="separator"\n\s+tabIndex=\{0\}/)
-    expect(app).toMatch(/onDoubleClick=\{\(\) => void api\(\)\.dispatch\(\{ type: 'split\/ratios', id: split\.id, ratios: balancePair\(split\.ratios, i\) \}\)\}/)
+    // Between two panes the double click opens the popover of proportions (SPEC § 18.5); between more, it shares the two neighbours equally.
+    expect(app).toMatch(/onDoubleClick=\{\(e\) => \(hasRatioPicker\(split\) \? openRatios\(e\.currentTarget\) : void api\(\)\.dispatch\(\{ type: 'split\/ratios', id: split\.id, ratios: balancePair\(split\.ratios, i\) \}\)\)\}/)
     expect(app).toMatch(/dividerKeyRatios\(split\.ratios, i, e\.key, split\.orientation, e\.metaKey \|\| e\.ctrlKey \|\| e\.altKey\)/)
   })
 

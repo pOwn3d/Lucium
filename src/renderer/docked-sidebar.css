@@ -1,6 +1,7 @@
 /*
- * The docked sidebar (« barre collée », DockedSidebar.tsx): a column of 56 px (DOCK_WIDTH, shared/frame-layout.ts, given as --sidebar-width) of 40 px tiles,
- * the pinned tabs (the favourites when the space has none); « Nouvel onglet » and « Déplier » at its foot. The traffic lights stay at the window's top left corner, whatever
+ * The docked sidebar (« barre collée », the bar in icons only, DockedSidebar.tsx): a column of 52 px (DOCK_WIDTH, shared/frame-layout.ts, given as --sidebar-width) of 40 px tiles,
+ * the pinned tabs (the favourites when the space has none); at its foot (SPEC § 5.7) a column too: the media player's button when a media plays, the tile of the space, the
+ * tools (archive, history, library, downloads, « Nouvel espace »), « Nouvel onglet » and « Déplier ». The traffic lights stay at the window's top left corner, whatever
  * the side of the column: the tiles start under the row of the toolbar. Colours: the roles of the tokens, light or dark with the shell, and the accent of
  * the space. The column carries `.sidebar` too: it slides like the sidebar when it is hidden or shown, and its icons are drawn as the sidebar's.
  */
@@ -39,9 +40,12 @@
 }
 .sidebar .dock-dot { position: absolute; bottom: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
 
-/* « Nouvel onglet » and « Déplier », at the foot. */
-.sidebar .dock-tools { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding-top: var(--sp-2); }
-.sidebar .dock-tool { width: 32px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: var(--sb-glyph); }
+/* The foot, a column (§ 5.7): the media player's button, the tile of the space, the tools, « Nouvel onglet » and « Déplier ». The buttons are 26 px, as in the foot of the full bar. */
+.sidebar .dock-tools { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: var(--sp-2); }
+.sidebar .dock-tool { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: var(--sb-glyph); }
+.sidebar .dock-player { color: var(--espace-glyphe, var(--sb-text)); }
+/* The tile of the space is the whole button: 24 px in the full colour of the space, with its icon. */
+.sidebar .dock-space { width: 28px; height: 28px; }
 .sidebar .dock-tool:hover { color: var(--text-on-space); background: var(--tile-hover); }
 .sidebar .dock-tool:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 .sidebar.at-right .dock-unfold svg { transform: scaleX(-1); }

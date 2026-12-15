@@ -7,6 +7,7 @@ import { app } from 'electron'
 import { routeFor } from '@shared/routing'
 import { activeProfileId, profileSearch } from '@shared/profiles'
 import { isAutomationUrl } from '@shared/automation-url'
+import { communityFileFromArgv } from '@shared/boost-share'
 import type { LaunchWindow } from '@shared/launch-flags'
 import { isNavigableUrl } from '@shared/url'
 import { tp } from '@shared/i18n'
@@ -15,6 +16,7 @@ import type { LockService } from '../lock-service'
 import type { WindowView } from '../store'
 import { Automation, getAutomation, setAutomation } from './automation'
 import type { Browser } from './browser'
+import { openedCommunityFile } from './community-open'
 import type { LittleArc } from './little'
 import { handleFirstLaunchSwitches, handleSecondLaunch } from './single-instance'
 import type { WindowManager } from './windows'
@@ -107,12 +109,18 @@ export function installExternalLinks({ browser, store, lock, little, windowManag
     openLaunchWindow: (kind: LaunchWindow) => void (kind === 'private' ? windowManager.openPrivate({ commandBar: true }) : windowManager.newWindow({ commandBar: true }))
   }
   const listen = (): void => {
+    // A Tweak file opens the import sheet of the settings: the one the Finder handed over before the window existed, then the one of the command line of the
+    // very first launch (Windows and Linux). It is never switched on by being opened.
+    openedCommunityFile.connect({ isAppLocked: () => lock.isAppLocked(), showSettings: () => browser.openOverlay({ panel: 'settings', pane: 'tools' }) })
+    const firstFile = communityFileFromArgv(process.argv)
+    if (firstFile !== null) openedCommunityFile.offer(firstFile)
     openWaitingLinks(pendingExternalUrls)
     handleFirstLaunchSwitches(process.argv, launchSwitches)
     // A second launch hands its links over, or asks for a window of its own, which a locked application does not open (shell/single-instance.ts).
     app.on('second-instance', (_e, argv) =>
       handleSecondLaunch(argv, {
         openLink: (url) => openExternalUrl?.(url),
+        openCommunityFile: (path) => void openedCommunityFile.offer(path),
         newWindow: () => void windowManager.newWindow({ commandBar: true }),
         focusMain,
         ...launchSwitches

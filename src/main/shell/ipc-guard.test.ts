@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Channel, InternalChannel } from '@shared/ipc'
 import { OPEN_WHILE_LOCKED } from '@shared/lock'
 import { createInitialState } from '@shared/sidebar'
+import { HISTORY_URL_MAX, TAB_URL_MAX } from '@shared/state-clean'
 import { fakeBrowser } from './browser-fake.test-support'
 import { invokeFrom, ipcHost, sendFrom, senderOf } from './ipc-fake.test-support'
 
@@ -47,7 +48,7 @@ const state = {
 const store = { get: () => state, subscribe: () => () => {}, root: () => store, dispatch: () => {} } as never
 
 /** The lock of the application: on or off as the test says, and how many times a handler asked it. */
-const lock = { locked: false, asked: 0, windowLocked: false }
+const lock = { locked: false, asked: 0, windowLocked: false, spaces: [] as string[] }
 const browser = fakeBrowser({
   snapshot: () => ({ state: { ...state, tabs: [] }, runtime: { tabs: {} }, extensions: [] }),
   navigationHistory: () => [],
@@ -57,7 +58,7 @@ const browser = fakeBrowser({
 })
 const lockService = fakeBrowser({
   isAppLocked: () => (lock.asked++, lock.locked),
-  lockedSpaces: () => [],
+  lockedSpaces: () => lock.spaces,
   view: () => undefined
 })
 setLockService(lockService.self as never)
@@ -82,6 +83,7 @@ const pageChannels = (): string[] => [...new Set([...ipcHost.on.keys(), ...ipcHo
 beforeEach(() => {
   lock.locked = false
   lock.windowLocked = false
+  lock.spaces = []
   lock.asked = 0
   browser.calls.length = 0
   lockService.calls.length = 0
@@ -269,6 +271,42 @@ describe('the door of a window while the application is locked', () => {
     expect(browser.names()).not.toContain('searchPageContent')
   })
 
+  /** One refusal, said in the journal with the channel and the length, and never with the text: it is browsing data. */
+  function expectRefusalLogged(channel: string, length: number): void {
+    expect(vi.mocked(console.warn).mock.calls).toEqual([[`[ipc] ${channel} refused: ${length} characters, more than ${length - 1}`]])
+  }
+  const webAddress = (length: number): string => 'https://a.example/'.padEnd(length, 'z')
+
+  it('searches the history for a query of 500 characters, and refuses a longer one', async () => {
+    await message(UI, Channel.searchHistory, 'z'.repeat(500), 5, 'work')
+    expect(browser.calls).toEqual([{ name: 'searchHistory', args: ['z'.repeat(500), 5, 'work'] }])
+    expect(console.warn).not.toHaveBeenCalled()
+    browser.calls.length = 0
+    expect(await message(UI, Channel.searchHistory, 'z'.repeat(501), 5, 'work')).toEqual([])
+    expect(browser.names()).toEqual([])
+    expectRefusalLogged(Channel.searchHistory, 501)
+  })
+
+  it('forgets a page of an address the history can hold, and refuses a longer one', async () => {
+    await message(UI, Channel.forgetHistory, webAddress(HISTORY_URL_MAX), 'work')
+    expect(browser.calls).toEqual([{ name: 'forgetHistory', args: [webAddress(HISTORY_URL_MAX), 'work', false] }])
+    expect(console.warn).not.toHaveBeenCalled()
+    browser.calls.length = 0
+    await message(UI, Channel.forgetHistory, webAddress(HISTORY_URL_MAX + 1), 'work')
+    expect(browser.names()).toEqual([])
+    expectRefusalLogged(Channel.forgetHistory, HISTORY_URL_MAX + 1)
+  })
+
+  it('submits what the bar sends up to the longest address a tab holds, and refuses a longer text', async () => {
+    await message(UI, Channel.submitUrl, webAddress(TAB_URL_MAX), 'current', false, true)
+    expect(browser.calls).toEqual([{ name: 'submitUrl', args: [webAddress(TAB_URL_MAX), 'current', false, true] }])
+    expect(console.warn).not.toHaveBeenCalled()
+    browser.calls.length = 0
+    await message(UI, Channel.submitUrl, webAddress(TAB_URL_MAX + 1), 'current', false, true)
+    expect(browser.names()).toEqual([])
+    expectRefusalLogged(Channel.submitUrl, TAB_URL_MAX + 1)
+  })
+
   it('puts a page back in the history only for a web address and a profile id, and only from the interface', async () => {
     lock.locked = false
     await message(UI, Channel.putBackHistory, 'https://a.example/', 'work')
@@ -311,22 +349,6 @@ describe('the door of a window while the application is locked', () => {
     expect(browser.names()).not.toContain('forgetHistoryRange')
     lock.locked = false
   })
-
-  it('forgets a day of the history only between the bounds of one day, in a profile that is named', async () => {
-    lock.locked = false
-    const DAY = 86_400_000
-    const from = new Date(2026, 9, 28).getTime()
-    await message(UI, Channel.forgetHistoryDay, from, from + DAY, 'work')
-    expect(browser.calls.find((call) => call.name === 'forgetHistoryDay')?.args).toEqual([from, from + DAY, 'work'])
-    browser.calls.length = 0
-    // A span wider than a day (it would empty the history), what is not a moment, no profile: refused, said in the journal.
-    for (const args of [[0, Number.MAX_SAFE_INTEGER, 'work'], [from, from + 40 * DAY, 'work'], [from, from, 'work'], [String(from), from + DAY, 'work'], [from, null, 'work'], [from, from + DAY], [from, from + DAY, { id: 'work' }]]) {
-      vi.mocked(console.warn).mockClear()
-      expect(await message(UI, Channel.forgetHistoryDay, ...args), JSON.stringify(args)).toBe(0)
-      expect(browser.names(), JSON.stringify(args)).not.toContain('forgetHistoryDay')
-      expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('a request to forget a day of the history was refused'))
-    }
-  })
 })
 
 describe('the door of a window that holds a lock of its own (a private window left alone)', () => {
@@ -368,14 +390,28 @@ describe('the door of a window that holds a lock of its own (a private window le
 })
 
 describe('the door of a window while a space is locked', () => {
-  /** The requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space. */
+  /**
+   * The requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space, and the
+   * requests on one tab (its sound, its address, its sleep, its floating video, its capture, what it blocked, what it uses).
+   */
   const requests: ReadonlyArray<readonly [string, unknown[]]> = [
     [Channel.showMenu, [{ kind: 'nav', id: 'back' }]],
-    [Channel.toggleReadable, ['tab-1']],
     [Channel.togglePhonePreview, ['tab-1']],
-    [Channel.moveTabsToSpace, [['tab-1'], 'other-space']]
+    [Channel.moveTabsToSpace, [['tab-1'], 'other-space']],
+    [Channel.tabMute, ['tab-1']],
+    [Channel.tabAddress, ['tab-1', 'https://elsewhere.example/']],
+    [Channel.sleepTab, ['tab-1']],
+    [Channel.floatingVideoTab, ['tab-1', 'show']],
+    [Channel.stopTabCapture, ['tab-1']],
+    [Channel.blockedHosts, ['tab-1']],
+    [Channel.blockedCount, ['tab-1']],
+    [Channel.tabResources, ['tab-1']]
   ]
   const hides = (hidden: boolean): void => void (browser.self['namesLockedTarget'] = () => hidden)
+  // A page behind « Précédent »: since the menus of the redesign, an empty list opens no menu at all (context-menus.ts), so the request for a tab
+  // that shows would do nothing either and the refusal could not be told from it.
+  beforeEach(() => void (browser.self['navigationHistory'] = () => [{ index: 0, url: 'https://before.example/', title: 'Avant' }]))
+  afterEach(() => void (browser.self['navigationHistory'] = () => []))
 
   it.each(requests)('%s does nothing when it names what the lock hides: the interface never saw it', async (channel, args) => {
     // The menu of a tab draws its icons, which the fake Electron does not have: what it says of them is not the subject.
@@ -406,5 +442,60 @@ describe('the mark of a tab an extension captures the sound of', () => {
     lock.locked = true
     await message(UI, Channel.stopTabCapture, 'tab-1')
     expect(browser.names()).not.toContain('stopTabCapture')
+  })
+})
+
+describe('the erasure of the data of a profile', () => {
+  const profile = initial.spaces[0]!.profileId
+  const clearCalls = (): unknown[] => browser.calls.filter((call) => call.name === 'clearProfile').map((call) => call.args)
+
+  it('is made for the profile the interface names, when no space that uses it is locked', async () => {
+    await message(UI, Channel.clearProfile, profile)
+    expect(clearCalls()).toEqual([[profile]])
+  })
+
+  it('is refused for a profile a locked space uses, and says why: the lock keeps that data, the interface was not asked to unlock', async () => {
+    lock.spaces = [initial.spaces[0]!.id]
+    await expect(message(UI, Channel.clearProfile, profile)).rejects.toThrow(/verrouill|locked|bloquead/i)
+    expect(clearCalls()).toEqual([])
+    // A profile no locked space uses is still erased: the refusal is the lock's, not a ban on the channel.
+    await message(UI, Channel.clearProfile, 'work')
+    expect(clearCalls()).toEqual([['work']])
+  })
+})
+
+describe('the ids the interface names', () => {
+  const TAB = 'tab-1'
+  const long = (): string => 'x'.repeat(257)
+  /** The requests that name one id, with the call each makes on the browser. */
+  const requests: ReadonlyArray<readonly [string, (id: unknown) => unknown[], string]> = [
+    [Channel.tabMute, (id) => [id], 'toggleMute'],
+    [Channel.sleepTab, (id) => [id], 'sleepNow'],
+    [Channel.thawTab, (id) => [id], 'thawTab'],
+    [Channel.tabAddress, (id) => [id, 'https://a.example/'], 'setTabAddress'],
+    [Channel.floatingVideoTab, (id) => [id, 'show'], 'floatingVideoTab'],
+    [Channel.stopTabCapture, (id) => [id], 'stopTabCapture'],
+    [Channel.togglePhonePreview, (id) => [id], 'togglePhonePreview'],
+    [Channel.blockedHosts, (id) => [id], 'blockedHosts'],
+    [Channel.blockedCount, (id) => [id], 'blockedCount'],
+    [Channel.tabResources, (id) => [id], 'tabResources'],
+    [Channel.answerPermission, (id) => [id, true, false], 'answerPermissionFromPanel'],
+    [Channel.answerAuth, (id) => [id, { username: 'a', password: 'b' }], 'answerAuth'],
+    [Channel.answerDialog, (id) => [id, { value: 'x' }], 'answerDialog'],
+    [Channel.answerLeave, (id) => [id, true], 'answerLeave'],
+    [Channel.answerPassphrase, (id) => [id, 'x'], 'answerPassphrase'],
+    [Channel.answerExtensionReview, (id) => [id, true], 'answerExtensionReviewFromPanel'],
+    [Channel.setScrollSynced, (id) => [id, true], 'setScrollSynced'],
+    [Channel.zapStart, (id) => ['a.example', id], 'startZap']
+  ]
+
+  it.each(requests)('%s takes an id of a request, and no text of a document, a number or an empty text', async (channel, argsOf, call) => {
+    await message(UI, channel, ...argsOf(TAB))
+    expect(browser.names(), channel).toContain(call)
+    for (const wrong of [long(), 'x'.repeat(5_000_000), '', '__proto__', 12, null, {}, [TAB]]) {
+      browser.calls.length = 0
+      await message(UI, channel, ...argsOf(wrong))
+      expect(browser.names(), `${channel}: ${typeof wrong}`).not.toContain(call)
+    }
   })
 })

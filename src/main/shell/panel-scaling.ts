@@ -100,6 +100,8 @@ interface Tracked {
   base: WindowSizes
   /** The factor its page is zoomed at and its size was multiplied by. */
   factor: number
+  /** True when « Automatique » leaves the window at 100 % (only a size the person chose applies). */
+  manualOnly: boolean
 }
 
 /** The windows of their own, scaled. Nothing is listened to while none is open. */
@@ -118,26 +120,28 @@ export class PanelScaling {
   /**
    * Makes a window of its own: `make` is given the options of the window with its size multiplied by the factor of the screen it opens on and placed in
    * the middle of that screen's work area, then the window is followed (its page zoomed, its size kept in step with the choice and with the screen it is on).
-   * `base` is the window at 100 %.
+   * `base` is the window at 100 %. With `manualOnly`, « Automatique » leaves the window at 100 % and only a size chosen for the screen applies (Réglages: a
+   * window the person resizes, whose text must stay at the size of the design).
    */
-  open<O extends WindowSizes, W extends PanelWindow>(base: O, make: (options: O & Partial<Rect>) => W): W {
+  open<O extends WindowSizes, W extends PanelWindow>(base: O, make: (options: O & Partial<Rect>) => W, manualOnly = false): W {
     const around = this.deps.around()
     const where = (around === null ? null : this.deps.displays.matching(around)) ?? this.deps.displays.primary()
     // No usable screen: the window opens as it always did, at 100 %.
-    const factor = where === null ? 1 : this.factorOn(where, base)
+    const factor = where === null ? 1 : this.factorOn(where, base, manualOnly)
     const options = where === null ? base : { ...base, ...scaledWindow(base, factor, where.area), ...centredIn(where.area, scaledWindow(base, factor, where.area)) }
     const win = make(options)
-    this.follow(win, base, factor)
+    this.follow(win, base, factor, manualOnly)
     return win
   }
 
-  private factorOn(where: ScreenSide, base: WindowSizes): number {
+  private factorOn(where: ScreenSide, base: WindowSizes, manualOnly: boolean): number {
+    if (manualOnly && this.deps.store.get().settings.panelSizes[where.screen.key]?.percent == null) return 1
     // What a window needs, in CSS pixels, is its smallest size: the factor is the most that still lets it be made that small in the work area.
     return panelFactor({ sizes: this.deps.store.get().settings.panelSizes, screen: where.screen, room: where.area, need: { width: base.minWidth ?? base.width, height: base.minHeight ?? base.height } })
   }
 
-  private follow(win: PanelWindow, base: WindowSizes, factor: number): void {
-    const entry: Tracked = { win, base, factor }
+  private follow(win: PanelWindow, base: WindowSizes, factor: number, manualOnly: boolean): void {
+    const entry: Tracked = { win, base, factor, manualOnly }
     this.tracked.add(entry)
     this.arm()
     // The page is zoomed once it has a document (before that there is nothing to zoom), and again at every navigation: Chromium remembers a zoom per page
@@ -213,7 +217,7 @@ export class PanelScaling {
     if (!this.alive(entry)) return
     const where = this.deps.displays.matching(entry.win.getBounds()) ?? this.deps.displays.primary()
     if (where === null) return
-    const factor = this.factorOn(where, entry.base)
+    const factor = this.factorOn(where, entry.base, entry.manualOnly)
     if (factor === entry.factor) return this.zoom(entry)
     const from = entry.factor
     entry.factor = factor

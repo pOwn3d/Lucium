@@ -118,7 +118,7 @@ export abstract class BrowserTools extends BrowserMedia {
   }
 
   /**
-   * File › Surveiller cette page: the page on screen joins the list of watched pages (every hour at first; the list in Réglages changes
+   * Page › Surveiller cette page: the page on screen joins the list of watched pages (every hour at first; the list in Réglages changes
    * that). With `zone`, the user first points at the part of the page to watch. The notice says what happened, a refusal included.
    */
   async watchPage(zone: boolean): Promise<void> {

@@ -71,8 +71,8 @@ describe('the interval', () => {
     expect(autoReloadLabel(5400)).toBe(frenchSpaces('1 h 30 min'))
     expect(autoReloadLabel(3605)).toBe(frenchSpaces('1 h 5 s'))
     expect(autoReloadLabel(86_400)).toBe(frenchSpaces('24 h'))
-    expect(autoReloadTooltip(30)).toBe(frenchSpaces('Recharge toutes les 30 s'))
-    expect(autoReloadTooltip(300)).toBe(frenchSpaces('Recharge toutes les 5 min'))
+    expect(autoReloadTooltip(30)).toBe(frenchSpaces('Actualise toutes les 30 s'))
+    expect(autoReloadTooltip(300)).toBe(frenchSpaces('Actualise toutes les 5 min'))
   })
 
   it('says the time left on a row: seconds under a minute, minutes and seconds under an hour, rounded up, never negative', () => {
@@ -318,16 +318,16 @@ describe('the command bar', () => {
   const actionsFor = (state: typeof opened, query: string) => rankCandidates(query, state).filter((c): c is Extract<Candidate, { kind: 'action' }> => c.kind === 'action' && c.action.startsWith('auto-reload'))
 
   it('offers to set the automatic reload of the tab on screen when typed, and opens its panel', () => {
-    const found = actionsFor(opened, 'recharger')
+    const found = actionsFor(opened, 'actualiser')
     expect(found.map((c) => c.action)).toEqual(['auto-reload'])
-    expect(found[0]!.detail).toBe('Action')
+    expect(found[0]!.detail).toBe('')
     expect(actionToDispatch('auto-reload', opened)).toBeNull()
     expect(actionsFor(opened, 'automatiquement').map((c) => c.action)).toEqual(['auto-reload'])
   })
 
   it('offers to stop it when it is on, and says the interval', () => {
     const on = run(opened, { type: 'tab/auto-reload', id, seconds: 90 })
-    const found = actionsFor(on, 'recharger')
+    const found = actionsFor(on, 'actualiser')
     expect(found.map((c) => c.action)).toEqual(['auto-reload', 'auto-reload-off'])
     expect(found[0]!.detail).toBe(frenchSpaces('Actif · toutes les 1 min 30 s'))
     expect(actionToDispatch('auto-reload-off', on)).toEqual({ type: 'tab/auto-reload', id, seconds: null })
@@ -335,7 +335,7 @@ describe('the command bar', () => {
   })
 
   it('is not offered for a page that cannot be reloaded, nor on an empty bar', () => {
-    expect(actionsFor(run(opened, { type: 'tab/update', id, patch: { url: 'about:blank' } }), 'recharger')).toEqual([])
+    expect(actionsFor(run(opened, { type: 'tab/update', id, patch: { url: 'about:blank' } }), 'actualiser')).toEqual([])
     expect(actionsFor(opened, '')).toEqual([])
   })
 

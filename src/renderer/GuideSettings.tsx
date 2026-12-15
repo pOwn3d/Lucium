@@ -7,9 +7,10 @@ import type { SettingsPane } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { t, tp } from '@shared/i18n'
 import { settingsPaneLabel } from '@shared/settings-catalog'
-import { GUIDE_QUESTIONS, answerOf, askedQuestions, checkedOf, guidePlan, guideQuestionsOf, profilesKeepingTheirOwn, stepForward, type GuideAnswers, type GuidePlan, type GuidePlanItem, type GuideRecord } from '@shared/settings-guide'
+import { answerOf, askedQuestions, checkedOf, guidePlan, guideQuestionsOf, profilesKeepingTheirOwn, stepForward, type GuideAnswers, type GuidePlan, type GuidePlanItem, type GuideRecord } from '@shared/settings-guide'
 import './settings-guide.css'
 import { PlatformContext } from './settings-context'
+import { Icon } from './ui/Icon'
 import { settingsPath } from '@shared/settings-path'
 
 export type GuideScope = SettingsPane | 'all'
@@ -20,7 +21,7 @@ function ProfilesNote({ names, id }: { names: readonly string[]; id?: string }) 
   const quoted = names.map((name) => t('guide.profil-nomme', { name })).join(', ')
   return (
     <p className="guide-note" id={id}>
-      {t(names.length === 1 ? 'guide.un-profil-garde' : 'guide.des-profils-gardent', { names: quoted, settingsPath: settingsPath('profiles') })}
+      {tp('guide.profils-gardent', names.length, { names: quoted, settingsPath: settingsPath('profiles') })}
     </p>
   )
 }
@@ -36,10 +37,12 @@ export function GuideCard({ pane, settings, last, onStart, onUndo }: { pane: Gui
   const questions = askedQuestions(guideQuestionsOf(pane, platform), settings, {})
   if (questions.length === 0) return null
   const topics = questions.map((question) => t(question.topic)).join(', ')
-  const said = pane === 'all' ? tp('guide.recherche-aide', questions.length) : t('guide.carte-resume', { questions: tp('guide.questions-count', questions.length), topics })
+  const said = pane === 'all' ? t('guide.recherche-aide') : t('guide.carte-resume', { questions: tp('guide.questions-count', questions.length), topics })
   return (
     <div className="guide-card" role="group" aria-labelledby={title}>
-      <span className="guide-card-mark" aria-hidden="true" />
+      <span className="guide-card-mark" aria-hidden="true">
+        <Icon name="sparkle" size={20} />
+      </span>
       <div className="guide-card-text">
         <b id={title}>{t('guide.titre')}</b>
         <span id={summary}>{said}</span>
@@ -71,7 +74,7 @@ export function GuideSearchResult({ onStart }: { onStart: () => void }) {
         <div className="pref-row two-lines" data-search="guidedSetup">
           <div className="pref-label">
             {t('guide.configuration-rapide')}
-            <div className="pref-hint">{tp('guide.recherche-aide', GUIDE_QUESTIONS.length)}</div>
+            <div className="pref-hint">{t('guide.recherche-aide')}</div>
           </div>
           <div className="pref-control">
             <button type="button" className="button" onClick={onStart}>

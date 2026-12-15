@@ -81,7 +81,7 @@ test('translate-local: the panel of the translation opens on a page while on; of
   await openTab(running, url('/a'), 'Page A')
   await setSettings(running.page, { translateLocal: true })
   await requestPanel(running.page, { panel: 'translate' })
-  await waitForPanel(running.app, '.card.translate-panel')
+  await waitForPanel(running.app, '[data-sheet="translate"]')
   await closePanel()
   await setSettings(running.page, { translateLocal: false })
   await opensNothing({ panel: 'translate' })
@@ -90,7 +90,7 @@ test('translate-local: the panel of the translation opens on a page while on; of
 test('password-manager: the panel of the passwords opens while on; off, nothing opens', async () => {
   await setSettings(running.page, { passwordManager: true })
   await requestPanel(running.page, { panel: 'passwords' })
-  await waitForPanel(running.app, '.card.passwords')
+  await waitForPanel(running.app, '[data-sheet="passwords"]')
   await closePanel()
   await setSettings(running.page, { passwordManager: false })
   await opensNothing({ panel: 'passwords' })
@@ -99,7 +99,7 @@ test('password-manager: the panel of the passwords opens while on; off, nothing 
 test('live-folders: the sheet of a new live folder opens while on; off, nothing opens', async () => {
   await setSettings(running.page, { liveFolders: true })
   await requestPanel(running.page, { panel: 'livefolder' })
-  await waitForPanel(running.app, '.card.livefolder')
+  await waitForPanel(running.app, '[data-sheet="livefolder"]')
   await closePanel()
   await setSettings(running.page, { liveFolders: false })
   await opensNothing({ panel: 'livefolder' })

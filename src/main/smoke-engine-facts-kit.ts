@@ -107,6 +107,9 @@ export function webGpuVerdict(answer: unknown): FactVerdict {
 
 // ---------------------------------------------------------------- 78. the device mode ----------------------------------------------------------------
 
+/** The page the measures run in. Without its `meta viewport`, a page under mobile emulation lays out 980 pixels wide whatever the screen asked for. */
+export const ENGINE_FACTS_PAGE = '<meta name="viewport" content="width=device-width, initial-scale=1"><title>engine facts</title><body>engine facts</body>'
+
 /** What a page reads of the screen and of the pointer: the size, the density, the touch points, the pointer kind and the identity. */
 export const deviceReadScript = (): string => `({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio, touchPoints: navigator.maxTouchPoints, coarse: matchMedia('(pointer: coarse)').matches, hoverNone: matchMedia('(hover: none)').matches, mobileUa: /Mobile/.test(navigator.userAgent) })`
 
@@ -168,9 +171,25 @@ export function holdsFieldValue(pdf: Buffer, value: string): boolean {
   return new RegExp(`/V\\s*\\(${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`).test(text) || new RegExp(`/V\\s*<${hex}>`, 'i').test(text)
 }
 
-/** The typed text in the saved file: kept, not found (the typing may have missed the field: the detail says what else was seen), or no file. */
-export function pdfFormVerdict(seen: { viewer: boolean; saved: Buffer | null }, value: string = FORM_VALUE): FactVerdict {
+/** Where the plugin of the viewer is in its frame, or what was there in its place. */
+export type PdfPlugin = { found: true; x: number; y: number; w: number; h: number } | { found: false; seen: string }
+
+/** Run in the frame of the viewer: the `embed` that draws the document is in the shadow root of `pdf-viewer`, like the toolbar. */
+export const pdfPluginScript = (): string => `(() => {
+  const viewer = document.querySelector('pdf-viewer')
+  if (!viewer) return { found: false, seen: 'no pdf-viewer element' }
+  if (!viewer.shadowRoot) return { found: false, seen: 'pdf-viewer has no shadow root' }
+  const embed = viewer.shadowRoot.querySelector('embed')
+  if (!embed) return { found: false, seen: 'no embed in the shadow root of pdf-viewer, which holds [' + Array.from(viewer.shadowRoot.querySelectorAll('*'), (e) => e.localName).slice(0, 20).join(', ') + ']' }
+  const r = embed.getBoundingClientRect()
+  if (!(r.width > 0 && r.height > 0)) return { found: false, seen: 'the embed has no size (' + r.width + 'x' + r.height + ')' }
+  return { found: true, x: r.x, y: r.y, w: r.width, h: r.height }
+})()`
+
+/** The typed text in the saved file: kept, not found (the typing may have missed the field: the detail says what else was seen), no plugin, or no file. */
+export function pdfFormVerdict(seen: { viewer: boolean; saved: Buffer | null; noEmbed?: string }, value: string = FORM_VALUE): FactVerdict {
   if (!seen.viewer) return { ok: false, state: 'no-viewer', detail: 'the PDF did not open in the viewer of Chromium, so nothing could be typed' }
+  if (seen.noEmbed !== undefined) return { ok: false, state: 'no-embed', detail: `the viewer showed no plugin to type into in 15 s: ${seen.noEmbed}` }
   if (seen.saved === null) return { ok: false, state: 'no-file', detail: 'the viewer saved no file in 15 s' }
   const kept = holdsFieldValue(seen.saved, value)
   return { ok: true, state: kept ? 'value-kept' : 'value-not-found', detail: `the saved file (${seen.saved.length} bytes) ${kept ? 'holds' : 'does not hold'} "${value}" as the value of a field` }

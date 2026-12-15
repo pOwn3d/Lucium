@@ -95,3 +95,20 @@ export function button(container: Element, label: string): HTMLButtonElement {
   if (!found) throw new Error(`no button "${label}" among: ${all.map((one) => one.textContent?.trim()).join(' | ')}`)
   return found
 }
+
+/** The drop-down (ui/Select.tsx, § 8.3) named `label`, or an error that lists the drop-downs there are. */
+export function dropDownIn(container: Element, label: string): HTMLButtonElement {
+  const all = [...container.querySelectorAll<HTMLButtonElement>('[role="combobox"]')]
+  const found = all.find((one) => one.getAttribute('aria-label') === label)
+  if (!found) throw new Error(`no drop-down "${label}" among: ${all.map((one) => one.getAttribute('aria-label')).join(' | ')}`)
+  return found
+}
+
+/** Chooses `value` in the drop-down named `label` as the pointer does: the button opens the list, then the option is clicked. */
+export async function choose(container: Element, label: string, value: string | number): Promise<void> {
+  const control = dropDownIn(container, label)
+  await click(control)
+  const option = container.ownerDocument.getElementById(control.getAttribute('aria-controls') ?? '')?.querySelector<HTMLElement>(`[role="option"][data-value="${String(value)}"]`)
+  if (!option) throw new Error(`no option "${String(value)}" in the drop-down "${label}"`)
+  await click(option)
+}

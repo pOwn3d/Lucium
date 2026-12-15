@@ -25,7 +25,7 @@ English · [Français](README.fr.md)
 
 ## What Lucium is
 
-Lucium is a web browser for macOS: free software under the GPL-3.0-or-later, free of charge, with no account, no telemetry and no AI assistant. The only exception to that last point is a page summary written by a model that runs on your own computer: it is optional, and off by default.
+Lucium is a web browser for macOS: free software under the GPL-3.0-or-later, free of charge, with no account, no telemetry and no AI assistant. The only exception to that last point is a page summary written by a model that runs on your own computer, or on another computer of your local network: it is optional, and off by default.
 
 - **Free for good.** There is no paid edition, no advertising and no affiliate link, and there will not be any.
 - **No account.** Nothing to sign in to, and nothing synchronized through a server.
@@ -37,7 +37,7 @@ Lucium does not fork Chromium. It runs on [Electron](https://www.electronjs.org)
 
 ## Download and install
 
-**What you need:** a Mac with Apple silicon (M1 or later) and macOS 13 Ventura or later. There is no build for Intel Macs. For Windows and Linux, see the [unsigned beta](#windows-and-linux-unsigned-beta) below; the rest of this section is about the Mac, except where it says otherwise.
+**What you need:** a Mac with Apple silicon (M1 or later) and macOS 13 Ventura or later. Intel Macs have an x64 beta only, never tried on an Intel Mac (see the [FAQ](#is-there-a-version-for-windows-linux-or-intel-macs)). For Windows and Linux, see the [unsigned beta](#windows-and-linux-unsigned-beta) below; the rest of this section is about the Mac, except where it says otherwise.
 
 1. Download the disk image from [lucium.app/en/download](https://lucium.app/en/download/): `Lucium-<version>-arm64.dmg`.
 2. Open it and drag Lucium to the Applications folder.
@@ -47,15 +47,15 @@ Lucium does not fork Chromium. It runs on [Electron](https://www.electronjs.org)
 
 ### Windows and Linux (unsigned beta)
 
-**Beta, unsigned.** The current beta is Lucium 1.1.16 (Release of 6 December 2026). Its files are attached to the [v1.1.16 Release](https://github.com/pOwn3d/Lucium/releases/tag/v1.1.16), and the [download page](https://lucium.app/en/download/) links to them:
+**Beta, unsigned.** The files of the beta are attached to the Release of their version on the [Releases page](https://github.com/pOwn3d/Lucium/releases) (the Release notes say which one carries them), and the [download page](https://lucium.app/en/download/) links to them. The file names carry the version:
 
-- Windows, x64: `Lucium-Setup-1.1.16-x64-beta-unsigned.exe`;
-- Linux, x64 and arm64: `Lucium-1.1.16-linux-<arch>-beta-unsigned.deb` or `.AppImage`;
+- Windows, x64: `Lucium-Setup-<version>-x64-beta-unsigned.exe`;
+- Linux, x64 and arm64: `Lucium-<version>-linux-<arch>-beta-unsigned.deb` or `.AppImage`;
 - the SHA-256 sums: `SHA256SUMS.txt`. Compare them before you run a file.
 
-Nothing is signed: Windows shows a SmartScreen warning at each install (**More info**, then **Run anyway**). **Updates are done by hand**: no update file is published for these systems, so download the newer files and install them over the old version.
+Nothing is signed: Windows shows a SmartScreen warning at each install (**More info**, then **Run anyway**). **Updates are done by hand**: there is no stable update feed for these systems, so download the newer files and install them over the old version.
 
-The beta is built by GitHub Actions. For 1.1.16, the Release records no hand trial: the installer was not tried on a real Windows x64 machine, and the Linux x64 packages were built and tested in CI and in virtual machines. Protected videos are not expected to play (no Widevine module), and some features are for the Mac only; the download page lists them and the install commands ([docs/plateformes.md](docs/plateformes.md), in French).
+The beta is built by GitHub Actions. No real machine has been used: the installer was not tried on a real Windows x64 PC, and the Linux packages were built and tested in CI and in virtual machines. Protected videos are not expected to play (no Widevine module), and some features are for the Mac only; the download page lists them and the install commands ([docs/plateformes.md](docs/plateformes.md), in French).
 
 ### Check the download
 
@@ -101,7 +101,7 @@ No update file is published for Windows or Linux yet: the [beta](#windows-and-li
 
 **On Windows** the same signed file names the installer of the system (`win32-x64`). By default Lucium never looks by itself there: *Lucium › Check for Updates…* (or the button of the About window) is the only look. *Settings › About and updates › Updates* has a switch of its own for Windows, “Check for updates automatically”, **off by default** (the macOS switch decides nothing there): switched on, Lucium reads the signed file 20 seconds after launch, then once a day, with one request to lucium.app, and says so in a notice at the foot of the sidebar. After your click on “Download and Install” the installer is downloaded to a temporary folder of Lucium and kept only if its size and its SHA-256 are the ones the signed file gives; it is run, silently, only after a second click on “Install and Restart”, once the file and the signed file have been checked again (a version withdrawn meanwhile is not run). The first installation still shows the SmartScreen warning: the installer has no code-signing certificate yet.
 
-**On Linux** the signed file depends on how Lucium is installed: one file for the AppImage and one for the .deb package, each in a folder of its own on lucium.app, and a copy reads only its own. The switch is the same as on Windows (“Check for updates automatically”, **off by default**; *Check for Updates…* looks when you ask). An **AppImage** is downloaded next to the file you run, only after your click, and kept only if its size and its SHA-256 are the ones the signed file gives; it replaces the running file only after a second click on “Install and Restart” (the file it replaces is kept until the new one has started). Where the folder of the AppImage cannot be written, Lucium only points to the download page. A **.deb** is never installed by Lucium, because installing a package needs administrator rights and Lucium never raises its own: the notice and the box give the version, the SHA-256 and the exact command (`sudo apt install ./Lucium-<version>-linux-<arch>.deb`), and “Download the package” puts the checked file in your Downloads folder. A copy that is neither (a run from the sources) reads nothing and says where to download the latest version.
+**On Linux** the signed file depends on how Lucium is installed: one file for the AppImage and one for the .deb package, each in a folder of its own on lucium.app, and a copy reads only its own. An **.rpm** package for Fedora (x64) is also built by CI; it is attached to no version yet, and behaves like the .deb, with `sudo dnf install`. The switch is the same as on Windows (“Check for updates automatically”, **off by default**; *Check for Updates…* looks when you ask). An **AppImage** is downloaded next to the file you run, only after your click, and kept only if its size and its SHA-256 are the ones the signed file gives; it replaces the running file only after a second click on “Install and Restart” (the file it replaces is kept until the new one has started). Where the folder of the AppImage cannot be written, Lucium only points to the download page. A **.deb** is never installed by Lucium, because installing a package needs administrator rights and Lucium never raises its own: the notice and the box give the version, the SHA-256 and the exact command (`sudo apt install ./Lucium-<version>-linux-<arch>.deb`), and “Download the package” puts the checked file in your Downloads folder. A copy that is neither (a run from the sources) reads nothing and says where to download the latest version.
 
 ## Features
 
@@ -120,9 +120,9 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 
 **Pages**
 
-- **Tweaks**: your own CSS and JavaScript for a site, and elements hidden with the Eraser. A Tweak or a theme can be shared as a file or a link, with no server; a script that comes in is stored switched off until you have read and enabled it.
+- **Tweaks**: your own CSS and JavaScript for a site, and elements hidden with the Eraser. A Tweak or a theme can be shared as a file or a link, with no server; a script that comes in is stored switched off until you have read and enabled it. A Tweak file received from someone else (CSS and settings only) opens with a double-click in a sheet that shows it whole, and comes in switched off.
 - **Reader mode**, a built-in **PDF viewer**, a zoom level remembered per site, and **Page Contrast**, which darkens or lightens a site while keeping its hues.
-- **Open in Another Browser** (File menu, or right-click a tab): sends the address of a page to another browser installed on the computer, for a site that refuses Lucium. A private tab is asked about first.
+- **Open in Another Browser** (Page menu, or right-click a tab): sends the address of a page to another browser installed on the computer, for a site that refuses Lucium. A private tab is asked about first.
 - **Translation of a page on your Mac**: by the translation of macOS (macOS 26 and later) or by models downloaded on request. No online translation service is involved ([docs/traduction-locale.md](docs/traduction-locale.md), in French).
 - **Tab sleep**: an inactive tab frees its memory after 30 minutes (a setting); "Freeze" keeps a page in memory and stops its activity.
 - Quick notes, a read-later list, named sessions of tabs, and automatic local copies of your spaces and tabs.
@@ -210,7 +210,7 @@ Two more things about privacy on iOS. The removal of **tracking parameters** wor
 
 ## Using Lucium
 
-The interface is in **French** or in **English**: it follows the language of macOS, and *Settings › Start here › Language* chooses it ("Automatic (system language)" by default). The menu names below are the English ones.
+The interface is in **French**, in **English** or in **Spanish**: it follows the language of macOS, and *Settings › Start here › Language* chooses it ("Automatic (system language)" by default). The menu names below are the English ones.
 
 | Shortcut | Action |
 |---|---|
@@ -308,7 +308,7 @@ The limits, plainly:
 - Manifest V2 extensions are refused when installed from the Chrome Web Store. A Manifest V2 folder can be loaded unpacked (Settings or the Extensions page), with a warning that its format is old and that some features may be missing.
 - `chrome.storage.sync` keeps its data on your Mac: nothing is synchronized.
 - An extension cannot replace the new tab page, nor capture the screen (`chrome.desktopCapture`) or the picture of a tab (`chrome.tabCapture.capture`).
-- **An extension can capture the sound of a tab, never its picture** (`chrome.tabCapture.getMediaStreamId`, then `getUserMedia` with `chromeMediaSource: 'tab'` in a page of the extension, an offscreen document for example). It is off for every extension until you switch it on in the extension's details (Extensions page, « Can capture a tab's sound »), and the whole function can be switched off in Settings. It works only on an ordinary web page of the extension's profile that you handed to the extension by a click on its icon or its shortcut, for two tabs at most at the same time. While it runs, the tab is silent for you, a mark on its row and in the bar says which extension listens, and you can stop it from that mark or from the menu of the tab. Lucium sends nothing anywhere: a small hidden page of Lucium's reads the sound of the tab and hands it to the page of the extension through the application itself, and the stream stays in memory; what the extension does with the sound is up to it. Verified in code and unit tests; the engine check (`smoke-tabcapture.ts`) is written and has not been run yet.
+- **An extension can capture the sound of a tab, never its picture** (`chrome.tabCapture.getMediaStreamId`, then `getUserMedia` with `chromeMediaSource: 'tab'` in a page of the extension, an offscreen document for example). It is off for every extension until you switch it on in the extension's details (Extensions page, « Can capture a tab's sound »), and the whole function can be switched off in Settings. It works only on an ordinary web page of the extension's profile that you handed to the extension by a click on its icon or its shortcut, for two tabs at most at the same time. While it runs, the tab is silent for you, a mark on its row and in the bar says which extension listens, and you can stop it from that mark or from the menu of the tab. Lucium sends nothing anywhere: a small hidden page of Lucium's reads the sound of the tab and hands it to the page of the extension through the application itself, and the stream stays in memory; what the extension does with the sound is up to it. Verified in code, unit tests and the engine check (`smoke-tabcapture.ts`, recorded in the Electron 45.5.0 baseline).
 - **An offscreen document of an extension cannot ask for the microphone, the camera or the screen.** Electron 45 stops (a crash or a hang) on such a request made from an offscreen document, so Lucium refuses it with a message instead (« use a popup or an options page »). An extension that needs the microphone has to ask from a popup or an options page.
 - No extension runs in a private window.
 
@@ -316,7 +316,7 @@ The limits, plainly:
 
 ### Is there a version for Windows, Linux or Intel Macs?
 
-For Windows and Linux, yes, as an [unsigned beta](#windows-and-linux-unsigned-beta). Lucium is written and measured on macOS with Apple silicon; Windows and Linux have been tried in virtual machines and by automatic tests, not on real hardware. For Intel Macs, no: packages are configured in the repository, and none is handed out ([docs/plateformes.md](docs/plateformes.md), in French). No date is promised.
+For Windows and Linux, yes, as an [unsigned beta](#windows-and-linux-unsigned-beta). Lucium is written and measured on macOS with Apple silicon; Windows and Linux have been tried in virtual machines and by automatic tests, not on real hardware. For Intel Macs, there is an x64 beta on the test channel of lucium.app (not on the Releases page), never tried on an Intel Mac, so protected videos such as Netflix are not verified on it ([docs/plateformes.md](docs/plateformes.md), in French). No date is promised for anything more. What is missing: a trial on a real Intel Mac.
 
 ### How does Lucium update?
 
@@ -339,7 +339,7 @@ No: synchronization would need a server, and Lucium has none. The encrypted expo
 - **A few things the web can do are missing or reduced**: notifications pushed while the page is closed (Web Push), Bluetooth, client certificates, sharing a single tab, or sound, on macOS. The list and the reasons are in [`docs/limites-web.md`](docs/limites-web.md) (in French).
 - **Page annotation**: the page reads neither the strokes nor the text you put on it, with one exception. A page that was already listening to the keyboard before the annotation started still gets the keys: the text of an annotation typed on that page can be read by it. Type nothing confidential there ([docs/fonctions.md](docs/fonctions.md), "⌥⌘M et l'annotation de la page", in French).
 - **Passkeys**: the passkeys of the Mac work on the one Mac they were tried on (a MacBook Pro with Touch ID, macOS 27): macOS shows its own window, and creating or using a passkey succeeds once you approve it with Touch ID or your password. Not tried yet: real accounts on real sites (the test was a local page), a security key (USB or NFC), a phone through a QR code, other Macs and other versions of macOS. Until that is measured, keep a password or another sign-in method on the accounts you open in Lucium ([`docs/cles-d-acces.md`](docs/cles-d-acces.md), in French).
-- **The technical documentation in `docs/` is in French.** This README, the contribution guide, the governance and the trademark policy exist in both languages; the security policy, the code of conduct and the support page are in English. Translations are welcome ([docs/community/translations.md](docs/community/translations.md)).
+- **The technical documentation in `docs/` is in French.** This README, the contribution guide, the governance, the trademark policy and the media notice exist in both languages; the security policy, the code of conduct and the support page are in English. Translations are welcome ([docs/community/translations.md](docs/community/translations.md)).
 
 ## License, copyright and trademark
 

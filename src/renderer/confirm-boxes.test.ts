@@ -9,55 +9,56 @@ import { ConfirmActions } from './ConfirmActions'
 import { listenReviewKeys } from './ExtensionReview'
 import extensionReviewSource from './ExtensionReview.tsx?raw'
 import { focusNextIn } from './templates/useFocusScope'
-import arcDialogCss from './arc-dialog.css?raw'
-import authPanelCss from './auth-panel.css?raw'
-import promptPanelCss from './prompt-panel.css?raw'
-import extensionReviewCss from './extension-review.css?raw'
 
 const noop = () => undefined
 const box = (props: { danger?: boolean; items?: string[] } = {}): string =>
   renderToStaticMarkup(createElement(ArcDialog, { title: 'Supprimer ?', message: 'Irréversible.', confirmLabel: 'Supprimer', onCancel: noop, onConfirm: noop, ...props }))
 
-/** The opening tag of the first button whose class list holds `className`. */
-const buttonTag = (markup: string, className: string): string => {
-  const found = new RegExp(`<button[^>]*class="[^"]*\\b${className}\\b[^"]*"[^>]*>`).exec(markup)
-  if (!found) throw new Error(`no button of class ${className} in ${markup}`)
+/** The opening tag of the button of this action. */
+const actionTag = (markup: string, action: 'cancel' | 'confirm'): string => {
+  const found = new RegExp(`<button[^>]*data-action="${action}"[^>]*>`).exec(markup)
+  if (!found) throw new Error(`no ${action} button in ${markup}`)
   return found[0]
 }
 
 describe('ArcDialog', () => {
+  it('is the shared dialog of the interface, not a box of its own', () => {
+    const markup = box()
+    expect(markup).toContain('lu-dialog')
+    expect(markup).toContain('lu-scrim')
+    expect(markup).not.toContain('adlg')
+  })
+
   it('opens on "Annuler" when it erases or deletes (the default), so that Return keeps things', () => {
     const markup = box()
-    expect(buttonTag(markup, 'adlg-cancel')).toContain('autofocus')
-    expect(buttonTag(markup, 'adlg-danger')).not.toContain('autofocus')
+    expect(actionTag(markup, 'cancel')).toContain('data-autofocus')
+    expect(actionTag(markup, 'confirm')).not.toContain('data-autofocus')
+    expect(actionTag(markup, 'confirm')).toContain('danger')
   })
 
-  it('writes no Return key on the red button, which Return does not press; Escape stays written on "Annuler"', () => {
-    const markup = box()
-    expect(markup).toContain('<kbd>ESC</kbd>')
-    expect(markup).not.toContain('↩')
+  it('writes no key on the buttons', () => {
+    expect(box()).not.toContain('<kbd>')
   })
 
-  it('opens on the confirmation, with its Return key written, when the question costs nothing', () => {
+  it('opens on the confirmation when the question costs nothing', () => {
     const markup = box({ danger: false })
-    expect(buttonTag(markup, 'adlg-confirm')).toContain('autofocus')
-    expect(buttonTag(markup, 'adlg-cancel')).not.toContain('autofocus')
-    expect(markup).toContain('↩')
+    expect(actionTag(markup, 'confirm')).toContain('data-autofocus')
+    expect(actionTag(markup, 'cancel')).not.toContain('data-autofocus')
+    expect(actionTag(markup, 'confirm')).toContain('primary')
   })
 
-  it('lists what it will erase under the message, in a taller box', () => {
+  it('lists what it will erase under the message', () => {
     const markup = box({ items: ['Travail', 'Clients'] })
-    expect(markup).toContain('adlg-list')
-    expect(markup).toMatch(/<ul class="adlg-items"><li[^>]*>Travail<\/li><li[^>]*>Clients<\/li><\/ul>/)
-    expect(box()).not.toContain('adlg-list')
-    expect(box({ items: [] })).not.toContain('adlg-items')
+    expect(markup).toMatch(/<ul class="lu-dialog-items"><li[^>]*>Travail<\/li><li[^>]*>Clients<\/li><\/ul>/)
+    expect(box()).not.toContain('lu-dialog-items')
+    expect(box({ items: [] })).not.toContain('lu-dialog-items')
   })
 
   it('reads "Cancel" in English by default', async () => {
     const { setLanguage } = await import('@shared/i18n')
     setLanguage('en')
     try {
-      expect(box()).toContain('Cancel<kbd>ESC</kbd>')
+      expect(box()).toContain('>Cancel</button>')
     } finally {
       setLanguage('fr')
     }
@@ -156,30 +157,18 @@ describe('the keys of the sheet that reviews an extension (aria-modal)', () => {
   })
 
   it('is what the sheet listens with, on its own box', () => {
-    expect(extensionReviewSource).toContain('useEffect(() => listenReviewKeys(window, { box: () => box.current, active: () => document.activeElement,')
-    expect(extensionReviewSource).toMatch(/<div ref=\{box\} className="adlg adlg-ext" role="alertdialog" aria-modal="true"/)
+    // The sheet is the one of the new interface (role "dialog", modal): the keys go round the whole of it, its foot included.
+    expect(extensionReviewSource).toContain("useEffect(() => listenReviewKeys(window, { box: () => mark.current?.closest<HTMLElement>('.lu-sheet') ?? null, active: () => document.activeElement,")
+    expect(extensionReviewSource).toMatch(/<Sheet\s+width=\{460\}\s+name="extension-review"/)
   })
 })
 
-describe('the layout of the box (arc-dialog.css and the boxes drawn like it)', () => {
-  const rules = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! }))
-  const all = [arcDialogCss, authPanelCss, promptPanelCss, extensionReviewCss].flatMap(rules).filter((rule) => /\.adlg(?![-\w]*scrim)/.test(rule.selector) && !rule.selector.includes('.adlg-scrim'))
-
-  it('has no fixed height: a message of four lines (the deletion of a container with open tabs) makes the box taller', () => {
-    const fixed = all.filter((rule) => /(?:^|[;\s])height:\s*\d/.test(rule.body) && /\.adlg(?:\.adlg-[\w-]+)?\s*$/.test(rule.selector))
-    expect(fixed.map((rule) => rule.selector)).toEqual([])
-    expect(rules(arcDialogCss).find((rule) => rule.selector === '.adlg')!.body).toMatch(/min-height:\s*273px/)
-  })
-
-  it('lays the icon, the title, the message, the list and the buttons in the flow: none sits at a fixed offset over another', () => {
-    const absolute = all.filter((rule) => /position:\s*absolute/.test(rule.body))
-    expect(absolute.map((rule) => rule.selector)).toEqual([])
-    const actions = rules(arcDialogCss).find((rule) => rule.selector === '.adlg-actions')!.body
-    // The buttons stay at the foot of a box whose text is short, and keep clear of the text of one whose text is long.
-    expect(actions).toMatch(/margin-top:\s*auto/)
-    expect(actions).toMatch(/padding-top:\s*12px/)
-  })
-})
+/** The opening tag of the first button whose class list holds `className`. */
+const buttonTag = (markup: string, className: string): string => {
+  const found = new RegExp(`<button[^>]*class="[^"]*\\b${className}\\b[^"]*"[^>]*>`).exec(markup)
+  if (!found) throw new Error(`no button of class ${className} in ${markup}`)
+  return found[0]
+}
 
 describe('ConfirmActions (the clearing panels)', () => {
   const actions = renderToStaticMarkup(createElement(ConfirmActions, { cancelLabel: 'Annuler', cancelClass: 'sitedata-cancel', confirmLabel: 'Effacer', confirmClass: 'sitedata-clear', onCancel: noop, onConfirm: noop }))

@@ -14,7 +14,9 @@ import { t, tp } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import { radioGroupKeys } from './radio-keys'
 import { Sheet, SheetField, useSpaceHue } from './templates'
+import { Select } from './ui/Select'
 import './work-views.css'
+import { Icon } from './ui/Icon'
 
 /** The icons offered for a view: one line of a day's work each, eight to a row. */
 export const WORK_VIEW_EMOJIS = ['💼', '☀️', '🌙', '📧', '📅', '💬', '📝', '📚', '🛠️', '🪚', '🎧', '🧪', '🎨', '🛒', '💰', '🚀']
@@ -22,10 +24,7 @@ export const WORK_VIEW_EMOJIS = ['💼', '☀️', '🌙', '📧', '📅', '💬
 /** Two panes side by side: the glyph of the sheet. */
 function WorkViewGlyph() {
   return (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2.500" y="4" width="8" height="12" rx="2" />
-      <rect x="12.500" y="4" width="5" height="12" rx="2" />
-    </svg>
+    <Icon name="work-view" size={20} />
   )
 }
 
@@ -227,13 +226,13 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
                     value={site.text}
                     onChange={(e) => change(withSites(current, current.sites.map((each, i) => (i === at ? { ...each, text: e.target.value } : each))))}
                   />
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.monter-le-site', { n: at + 1 })} disabled={at === 0} onClick={() => move(at, -1)}>
+                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.monter-le-site', { n: at + 1 })} title={t('work-view.monter-le-site', { n: at + 1 })} disabled={at === 0} onClick={() => move(at, -1)}>
                     ↑
                   </button>
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.descendre-le-site', { n: at + 1 })} disabled={at === count - 1} onClick={() => move(at, 1)}>
+                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.descendre-le-site', { n: at + 1 })} title={t('work-view.descendre-le-site', { n: at + 1 })} disabled={at === count - 1} onClick={() => move(at, 1)}>
                     ↓
                   </button>
-                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.retirer-le-site', { n: at + 1 })} disabled={count <= WORK_VIEW_PANES_MIN} onClick={() => change(withSites(current, current.sites.filter((_, i) => i !== at)))}>
+                  <button type="button" className="tk-btn quiet" aria-label={t('work-view.retirer-le-site', { n: at + 1 })} title={t('work-view.retirer-le-site', { n: at + 1 })} disabled={count <= WORK_VIEW_PANES_MIN} onClick={() => change(withSites(current, current.sites.filter((_, i) => i !== at)))}>
                     ✕
                   </button>
                 </li>
@@ -287,17 +286,22 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
           <div className="sh-field" role="radiogroup" aria-label={t('work-view.ou-l-ouvrir')}>
             <span>{t('work-view.ou-l-ouvrir')}</span>
             {(['shown', 'space', 'new-space', 'window'] as const).map((place) => (
-              <label key={place} className="wv-choice">
-                <input type="radio" name="wv-place" checked={current.place === place} disabled={place === 'space' && spacesOfProfile.length === 0} onChange={() => change({ ...current, place })} />
-                {t(PLACE_LABELS[place])}
+              // The drop-down sits beside its label, not in it: a click on a row of the list would bubble to the label and reach the radio.
+              <div key={place} className="wv-choice">
+                <label className="wv-choice-pick">
+                  <input type="radio" name="wv-place" checked={current.place === place} disabled={place === 'space' && spacesOfProfile.length === 0} onChange={() => change({ ...current, place })} />
+                  {t(PLACE_LABELS[place])}
+                </label>
                 {place === 'space' && (
-                  <select className="tk-field" aria-label={t('work-view.toujours-dans-l-espace')} value={current.spaceId} disabled={current.place !== 'space'} onChange={(e) => change({ ...current, spaceId: e.target.value })}>
-                    {spacesOfProfile.map((space) => (
-                      <option key={space.id} value={space.id}>{`${space.emoji} ${space.name}`}</option>
-                    ))}
-                  </select>
+                  <Select
+                    label={t('work-view.toujours-dans-l-espace')}
+                    value={current.spaceId}
+                    disabled={current.place !== 'space'}
+                    onChange={(spaceId) => change({ ...current, spaceId })}
+                    options={spacesOfProfile.map((space) => ({ value: space.id, label: `${space.emoji} ${space.name}` }))}
+                  />
                 )}
-              </label>
+              </div>
             ))}
             <p className="wv-note">{t('work-view.aide-ou-l-ouvrir')}</p>
           </div>

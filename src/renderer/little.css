@@ -1,14 +1,14 @@
 @import './palette.css';
 /*
- * The header of the mini window: 40 px tall, with the page's icon, title and
+ * The header of the mini window: 32 px tall (SPEC § 18.6), with the page's icon, title and
  * address, and a 28 px banner for the archiving delay under it (shared/ipc.ts: LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT).
  * Loaded after styles.css, which still holds the older `.little-*` rules: the la- prefix keeps them out of the way.
  */
 body.little { background: var(--fixed-17171c); }
 .la {
-  position: fixed; inset: 0; background: var(--bg-gradient, linear-gradient(155deg, var(--fixed-282150), var(--fixed-28112d)));
-  /* --la-host: the address of the page, 12 px, on the ground: 4.5:1 or more on the darkest and the lightest of the gradient (stylesheets.test.ts). */
-  --la-fg: var(--fixed-d9d8dc); --la-glyph: var(--fixed-787681); --la-host: var(--fixed-9a98a4); --la-field: var(--fixed-ffffff-08); --la-hover: var(--fixed-ffffff-08);
+  position: fixed; inset: 0; background: var(--espace, linear-gradient(155deg, var(--fixed-282150), var(--fixed-28112d)));
+  /* Before a space is known: the address (12 px) at 4.5:1 and the glyphs at 3:1 in the field, on both ends of the gradient (split-little-contrast.test.ts). */
+  --la-fg: var(--fixed-d9d8dc); --la-glyph: var(--fixed-8b8c9a); --la-host: var(--fixed-a8a6b2); --la-field: var(--fixed-ffffff-08); --la-hover: var(--fixed-ffffff-08);
   color: var(--la-fg); font: 500 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none;
 }
 .la.light { --la-fg: var(--fixed-2a2a31); --la-glyph: var(--fixed-6a6a74); --la-host: var(--fixed-6a6a74); --la-field: var(--fixed-000000-07); --la-hover: var(--fixed-000000-08); }
@@ -21,19 +21,19 @@ body.little { background: var(--fixed-17171c); }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .la.themed { --la-glyph: var(--text-on-space); --la-host: var(--text-on-space); }
 
-/* The header of the mini window: 40 px, the page's icon, title and address, "Ouvrir dans <espace>" and the pin "Garder ouvert". The
+/* The header of the mini window: 32 px, the page's icon, title and address, « Ouvrir dans la fenêtre » and the pin "Garder ouvert". Its buttons are 24 px. The
    room on the left is the traffic lights'. The whole header drags the window; what can be clicked does not. */
 .la-header { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 calc(8px + var(--lights-room, 72px)); -webkit-app-region: drag; }
 .la-header button { -webkit-app-region: no-drag; color: inherit; }
 
-.la-field { position: relative; flex: 1; min-width: 96px; height: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 3px 0 8px; border-radius: 10px; background: var(--la-field); }
+.la-field { position: relative; flex: 1; min-width: 96px; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 8px; border-radius: 8px; background: var(--la-field); }
 .la-field .wa-icon { width: 16px; height: 16px; border-radius: 4px; }
 .la-field .wa-icon.fallback { font-size: 9px; }
 /* Back, forward and reload close the field, before the copy button; reload only shows while the pointer is on the field (its place is kept, so that nothing moves). */
 .la-nav { display: flex; gap: 2px; flex: none; margin-left: auto; }
-.la-sq { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: var(--la-glyph); flex: none; }
+.la-sq { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--la-glyph); flex: none; }
 .la-sq:hover { background: var(--la-hover); color: var(--la-fg); }
-.la-sq:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }
+.la-sq:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .la-reload { opacity: 0; }
 .la-field:hover .la-reload, .la-reload:focus-visible { opacity: 1; }
 /* The title leads and gives way first; the address (when the page has a title of its own) is a quieter word after it. A long host gives way by its
@@ -41,29 +41,29 @@ body.little { background: var(--fixed-17171c); }
 .la-title { min-width: 24px; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .la-host { min-width: 0; max-width: 40%; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--la-host); }
 
-/* "Open in <space>": the main button and the "other spaces" chevron hover on their own. The pill is as wide as its words (the name of the space gives way). */
-.la-open { flex: none; max-width: 240px; min-width: 0; height: 32px; display: grid; grid-template-columns: minmax(0, 1fr) 1px 29px; border-radius: 10px; overflow: hidden; background: var(--fixed-060627); color: var(--fixed-828394); }
-.la-open button { height: 32px; }
-.la-open-main { display: flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; min-width: 0; text-align: left; font-size: 13px; }
-.la-open-main:hover { background: var(--fixed-ffffff-06); }
-.la-open-label { flex: none; font-weight: 400; color: var(--fixed-828394); }
-.la-open-space { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--fixed-e8f2e4); }
-.la-open-main kbd { flex: none; margin-left: auto; padding: 0 5px; height: 18px; display: grid; place-items: center; border-radius: 4px; background: var(--fixed-1d1d3b); color: var(--fixed-8b8c9a); font: 500 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-.la-open-sep { background: var(--fixed-1d1f39); }
-.la-open-more { display: grid; place-items: center; color: var(--fixed-9a9bb0); }
-.la-open-more:hover { background: var(--fixed-000000-30); color: var(--fixed-e8f2e4); }
-.la-open button:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }
+/* « Ouvrir dans la fenêtre » is the main action of the window (spec 18.6): the accent of the space and the ink laid on it (--on-accent), the pair of every main
+   button; the space it opens in is said by its tooltip. The main button and the "other spaces" chevron hover on their own. The pill is as wide as its words. */
+.la-open { flex: none; max-width: 240px; min-width: 0; height: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 1px 24px; border-radius: 6px; overflow: hidden; background: var(--accent); color: var(--on-accent); }
+.la-open button { height: 24px; }
+.la-open-main { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; min-width: 0; text-align: left; font-size: 13px; }
+/* Under the pointer the stronger accent, darker in light and lighter in dark: a wash of the ink would bring the button closer to its words. */
+.la-open-main:hover, .la-open-more:hover { background: var(--accent-strong); }
+.la-open-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.la-open-main kbd { flex: none; margin-left: auto; padding: 0 5px; height: 16px; display: grid; place-items: center; border-radius: 4px; background: transparent; box-shadow: inset 0 0 0 1px currentColor; color: inherit; font: 500 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.la-open-sep { background: color-mix(in srgb, var(--on-accent) 30%, transparent); }
+.la-open-more { display: grid; place-items: center; }
+.la-open button:focus-visible { outline: var(--focus-width) solid var(--on-accent); outline-offset: -3px; }
 
-/* A narrow window (the minimum is 480 px) gives the title the room of the words "Ouvrir dans": the button keeps the name of the space and the key. The address
+/* A narrow window (the minimum is 480 px) gives the title the room of the key: the button keeps its words, and its tooltip still says ⌘O. The address
    stays at every width: this header is the only place of the window that says whose page it is, and the title is the page's own words. */
 .la { container-type: inline-size; container-name: la; }
-@container la (max-width: 560px) { .la-open-label { display: none; } }
+@container la (max-width: 560px) { .la-open-main kbd { display: none; } }
 
-/* The pin "Garder ouvert": a 32 px square; pressed, it takes the navy of the "Open in" pill and its green. */
-.la-pin { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--la-field); color: var(--la-glyph); }
+/* The pin "Garder ouvert": a 24 px square; pressed, it takes the soft accent of the tokens and its ink (the accent itself is the main button's). */
+.la-pin { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--la-field); color: var(--la-glyph); }
 .la-pin:hover { background: var(--la-hover); color: var(--la-fg); }
-.la-pin[aria-pressed='true'] { background: var(--fixed-060627); color: var(--fixed-e8f2e4); }
-.la-pin:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }
+.la-pin[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
+.la-pin:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* The banner under the header: what becomes of a window that is forgotten, and the link to the delay. The page starts under it (28 px). */
 .la-strip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg); background: var(--fixed-000000-14); border-top: 1px solid var(--fixed-ffffff-08); border-bottom: 1px solid var(--fixed-000000-20); }
@@ -74,7 +74,7 @@ body.little { background: var(--fixed-17171c); }
 .la-strip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .la-strip-link { flex: none; margin-left: auto; min-height: 22px; padding: 0 8px; border-radius: 6px; font: inherit; font-weight: 700; color: var(--la-fg); text-decoration: underline; text-underline-offset: 2px; }
 .la-strip-link:hover { background: var(--la-hover); }
-.la-strip-link:focus-visible { outline: 2px solid var(--fixed-ffffff-60); outline-offset: -2px; }
+.la-strip-link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ---- Space picker: a 244 x 230 popover in the top right corner of a transparent layer ---- */
 body.little-picker { background: transparent; }

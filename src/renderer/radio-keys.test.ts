@@ -174,9 +174,13 @@ describe('the groups of radios drawn as buttons', () => {
       ...buttonGroups(elementsOf(createElement(ThemeEditor, { spaceId: state.spaces[0]!.id })))
     ]
     const names = groups.map((element) => element.props['aria-label'])
-    for (const name of ['Icône de l’application', 'Voile', 'Forme du voile', 'Couleur du texte', 'Couleur précise du texte', 'Icône de l’onglet', 'Harmonie']) expect(names, name).toContain(name)
+    for (const name of ['Icône de l’application', 'Voile', 'Forme du voile', 'Couleur du texte', 'Couleur précise du texte', 'Icône de l’onglet', 'Translucidité']) expect(names, name).toContain(name)
     expect(groups.length).toBeGreaterThanOrEqual(8)
-    expect(groups.filter((element) => element.props['onKeyDown'] !== radioGroupKeys).map((element) => element.props['aria-label'])).toEqual([])
+    // The segmented selector of the new interface (ui/controls.tsx, « Afficher les fonctions » since § 8) moves with the arrows by its own rule,
+    // nextSegment, which ui/components.test.ts presses: it is held to having one; every other group to radioGroupKeys.
+    const segmented = (element: Element): boolean => String(element.props['className']).split(' ').includes('lu-segmented')
+    expect(groups.filter((element) => (segmented(element) ? typeof element.props['onKeyDown'] !== 'function' : element.props['onKeyDown'] !== radioGroupKeys)).map((element) => element.props['aria-label'])).toEqual([])
+    expect(groups.filter(segmented).map((element) => element.props['aria-label'])).toContain('Afficher les fonctions')
   })
 })
 

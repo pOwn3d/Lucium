@@ -6,7 +6,7 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 
 - [reglages.md](reglages.md) : la fenêtre des Réglages en une page (« Pour commencer », la recherche, les préréglages, « Plus de réglages », « Réglages modifiés », les sous-pages, « Fonctions en option »).
 - [fonctions.md](fonctions.md) : chaque fonction optionnelle, son réglage, sa valeur par défaut, ce qu'elle coûte et ce que libère sa désactivation.
-- [synchronisation.md](synchronisation.md) : la synchronisation Mac ↔ iPhone sur le réseau local (phase 2 de la version iOS, [ios.md](ios.md) §13) : appairage par QR, TLS 1.3 épinglé, messages, fusion à trois voies, ce qui ne se synchronise jamais ; **spécification, rien n'est implémenté**.
+- [synchronisation.md](synchronisation.md) : la synchronisation Mac ↔ iPhone sur le réseau local (phase 2 de la version iOS, [ios.md](ios.md) §13) : appairage par QR, TLS 1.3 épinglé, messages, fusion à trois voies, ce qui ne se synchronise jamais ; **spécification, en grande partie implémentée** (Mac et iPhone ; ce qui reste à brancher est dit en tête du document).
 - [recherche.md](recherche.md) : la barre de commandes (sources des propositions, mots-clés « ! », calculatrice) et la recherche dans la page.
 - [gestionnaire-mots-de-passe.md](gestionnaire-mots-de-passe.md) : le coffre de mots de passe local, son modèle de menace et ses choix.
 - [traduction-locale.md](traduction-locale.md) : la traduction des pages sur la machine et l'interface traduite.
@@ -38,6 +38,19 @@ Les documents de ce dossier sont en français. Pour installer, construire et uti
 - [licences-tierces.md](licences-tierces.md) : les licences des composants tiers.
 - [images/](images/README.md) : les règles des captures d'écran de la documentation.
 - [captures-du-site.md](captures-du-site.md) : les captures et le film du site public (`pnpm captures:site`, `pnpm film:site`).
+
+## Études et rapports datés
+
+Chacun est écrit à une date et n'est pas remis à jour : à lire comme l'état du jour, pas comme la description du code d'aujourd'hui. Une étude ne dit pas que la chose est en place.
+
+- [etude-mode-strict-fuseau-langue.md](etude-mode-strict-fuseau-langue.md) : le mode strict, le fuseau et la langue au niveau du moteur (15 décembre 2026).
+- [etude-rust.md](etude-rust.md) : passer des parties de Lucium en Rust ; l'avis de l'étude est de ne pas en introduire, la décision est celle du responsable (§ 7).
+- [etude-synchro-mac.md](etude-synchro-mac.md) : synchroniser les Mac d'une même personne sans compte ni serveur (carte 1590, 14 décembre 2026) ; étude seule.
+- [securite-synchronisation.md](securite-synchronisation.md) : la revue de sécurité de la synchronisation Mac et iPhone (carte 448, 18 et 19 novembre 2026).
+- [fonctionnalites-manquantes-2026-11.md](fonctionnalites-manquantes-2026-11.md) : ce qui manque à Lucium face aux autres navigateurs (21 novembre 2026) ; une liste, rien n'est codé.
+- [fonctionnalites-manquantes-filtre-2026-11.md](fonctionnalites-manquantes-filtre-2026-11.md) : la même liste, filtrée sur les principes et l'identité du projet (carte 744).
+- [maj-auto-windows-linux-2026-11.md](maj-auto-windows-linux-2026-11.md) : les mises à jour automatiques sur Windows et Linux (carte 819, 23 novembre 2026) ; étude seule.
+- [signature-windows-signpath-2026-11.md](signature-windows-signpath-2026-11.md) : la signature gratuite de l'installeur Windows par la SignPath Foundation (carte 822, 23 novembre 2026) ; étude seule.
 
 ## Communauté (en anglais)
 

@@ -23,7 +23,7 @@ interface MenuContext {
   report: (what: string, message?: string) => (error: unknown) => void
 }
 
-/** File › Mini-fenêtre d'appel: one call opens it directly; several are listed by name, the one that is out ticked (choosing it shows its window). */
+/** Page › Mini-fenêtre d'appel: one call opens it directly; several are listed by name, the one that is out ticked (choosing it shows its window). */
 function callFileItems(browser: Browser, calls: MenuFacts['calls']): MenuItemConstructorOptions[] {
   // `Array.isArray`: the menu tests stand in for the browser with objects that answer anything.
   const menu = callMenu(Array.isArray(calls) ? calls : [])
@@ -33,12 +33,11 @@ function callFileItems(browser: Browser, calls: MenuFacts['calls']): MenuItemCon
   return [{ label: t('call-window.menu'), submenu: menu.calls.map((call): MenuItemConstructorOptions => ({ label: call.label.replace(/&/g, '&&'), type: 'checkbox', checked: call.out, click: choose(call) })) }]
 }
 
-/** File ›: the QR code of the page, and watching the page for changes. */
+/** Page ›: translating, the QR code of the page, Picture in Picture, the calls under way, and watching the page for changes. */
 export function webToolsFileItems({ browser, store, acc, page, report, facts, private: isPrivate }: MenuContext): MenuItemConstructorOptions[] {
   const { settings } = store.get()
   const items: MenuItemConstructorOptions[] = []
   if (settings.qrCode) items.push({ label: t('menu.code-qr-de-cette-page'), accelerator: acc('qrCode'), enabled: page !== null, click: () => page !== null && browser.openOverlay({ panel: 'qr', text: page }) })
-  if (settings.jsonFormatter) items.push({ label: t('json-panel.titre'), accelerator: acc('jsonFormatter'), click: () => browser.openOverlay({ panel: 'json' }) })
   // Local page translation: on a web page only. A private window may translate (it writes nothing); the panel says what it cannot do there. A page in another
   // language than the target gets « Traduire en <langue> », done at once without the panel, and a translated one « Afficher l'original » (`facts.translate`);
   // every other page « Traduire cette page… », the panel.
@@ -57,32 +56,42 @@ export function webToolsFileItems({ browser, store, acc, page, report, facts, pr
   if (settings.pageWatch && !isPrivate) {
     // Nor for a private tab of a normal window: its address would be written down, and looked at with the cookies of the profile.
     const watchable = page !== null && activeTab(store.get())?.private !== true
-    items.push(
-      { label: t('menu.surveiller-cette-page'), accelerator: acc('watchPage'), enabled: watchable, click: () => void browser.watchPage(false).catch(report('page watch', t('web-tools-menu.la-page-n-a-pas-pu-etre-mise-sous-surveillance'))) },
-      { label: t('menu.surveiller-une-zone-de-la-page'), enabled: watchable, click: () => void browser.watchPage(true).catch(report('page watch of a zone', t('web-tools-menu.la-zone-n-a-pas-pu-etre-mise-sous-surveillance'))) }
-    )
+    items.push({
+      label: t('menu.surveiller'),
+      submenu: [
+        { label: t('menu.surveiller-cette-page'), accelerator: acc('watchPage'), enabled: watchable, click: () => void browser.watchPage(false).catch(report('page watch', t('web-tools-menu.la-page-n-a-pas-pu-etre-mise-sous-surveillance'))) },
+        { label: t('menu.surveiller-une-zone-de-la-page'), enabled: watchable, click: () => void browser.watchPage(true).catch(report('page watch of a zone', t('web-tools-menu.la-zone-n-a-pas-pu-etre-mise-sous-surveillance'))) }
+      ]
+    })
   }
   return items
 }
 
-/** View ›: synchronized scrolling of the split view, and the battery saver. */
-export function webToolsViewItems({ browser, store, acc, facts }: MenuContext): MenuItemConstructorOptions[] {
-  const { settings } = store.get()
-  const items: MenuItemConstructorOptions[] = []
+/** Outils ›: the JSON formatter, optional (a setting that is off by default). */
+export function webToolsJsonItems({ browser, store, acc }: MenuContext): MenuItemConstructorOptions[] {
+  return store.get().settings.jsonFormatter ? [{ label: t('json-panel.titre'), accelerator: acc('jsonFormatter'), click: () => browser.openOverlay({ panel: 'json' }) }] : []
+}
+
+/** View › Vue scindée: synchronized scrolling of the split view (optional, a setting that is off by default). */
+export function webToolsScrollSyncItems({ browser, store, acc, facts }: MenuContext): MenuItemConstructorOptions[] {
+  if (!store.get().settings.scrollSync) return []
   const tab = activeTab(store.get())
   const split = tab ? splitFor(store.get(), tab.id) : undefined
-  if (settings.scrollSync) {
-    items.push({
+  return [
+    {
       label: t('menu.defilement-synchronise-des-volets'),
       accelerator: acc('scrollSync'),
       type: 'checkbox',
       checked: facts.scrollSynced === true,
       enabled: split !== undefined,
       click: () => split && browser.setScrollSynced(split.id, !browser.isScrollSynced(split.id))
-    })
-  }
-  if (settings.batterySaver) {
-    items.push({ label: t('menu.mode-economie-de-batterie'), accelerator: acc('batterySaver'), type: 'checkbox', checked: facts.saverAsked === true, click: () => browser.toggleBatterySaverAsked() })
-  }
-  return items
+    }
+  ]
 }
+
+/** View ›: the battery saver (optional, a setting that is off by default). */
+export function webToolsViewItems({ browser, store, acc, facts }: MenuContext): MenuItemConstructorOptions[] {
+  if (!store.get().settings.batterySaver) return []
+  return [{ label: t('menu.mode-economie-de-batterie'), accelerator: acc('batterySaver'), type: 'checkbox', checked: facts.saverAsked === true, click: () => browser.toggleBatterySaverAsked() }]
+}
+

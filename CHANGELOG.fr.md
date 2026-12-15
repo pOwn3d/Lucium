@@ -2,6 +2,285 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.21] - 2026-12-16
+
+Une interface redessinée : menus, feuilles, bulles et panneaux dessinés par Lucium lui-même, une fenêtre Réglages avec un aperçu en direct, une barre latérale plus calme, et un panneau du site qui redonne ses actions sous forme de tuiles. Nouveau aussi : une barre de commandes qui peut prendre jusqu’à 90 % de la fenêtre, des fichiers de Retouche faits par quelqu’un d’autre que l’on lit en entier avant de les accepter (un seul site chacun, désactivés), un haut-parleur sur le bouton du son d’un onglet qui en émet, le certificat d’une page dont le certificat a été refusé, un paquet .rpm pour Fedora, et un fichier pour emporter vos données d’un Mac à l’autre.
+
+Les Mac Intel (x64) restent en bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
+
+Windows et Linux restent une bêta non signée, sans mise à jour automatique stable : téléchargez la nouvelle version à la main. Les nouveautés de cette version n’y ont pas été essayées sur une vraie machine. Si vous venez de la 1.1.16, ce que les sections 1.1.17 à 1.1.20 ci-dessous disent de votre système est nouveau pour vous aussi.
+
+Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordonnées comprises, s’ouvre avec sa phrase secrète seulement), ni la traduction du système, ni l’app Raccourcis et AppleScript, ni deux des sources d’import du Mac (dont le navigateur livré avec macOS), ni l’icône du Dock ou l’effet de verre, ni le menu de partage du système, et la vidéo protégée (Netflix) n’y est pas attendue.
+
+### Ajouts
+
+- **« Copier l’adresse » dans la barre de commandes** : tapez-le pour copier l’adresse de l’onglet affiché ; la barre reste ouverte et dit que la copie est faite.
+- **« Ouvrir ici » dans la barre de commandes** : la ligne d’un onglet ouvert dans un autre espace a un bouton qui en ouvre une copie dans l’espace courant, sans déplacer l’onglet ni changer d’espace ou de fenêtre.
+- **Largeur de la barre de commandes en part de la fenêtre** : Réglages › Apparence de la barre de commandes › Largeur en % de la fenêtre (20 à 90 %), pour les écrans ultra-larges. Le texte et les lignes grandissent avec elle, et la barre ne dépasse jamais la fenêtre. « Rétablir » redonne la main à la taille.
+- **Barre de commandes plus grande pour les écrans ultra-larges** : Réglages › Apparence de la barre de commandes › Taille propose une nouvelle taille « Immense (XXL) », environ un quart plus grande que XL ; la barre ne dépasse toujours pas la fenêtre.
+- **Fichiers de retouche dans les Réglages** : déposez un fichier `.lucium-boost` sur la nouvelle zone pour lire toute la retouche (auteur, avant / après, CSS, sites) avant son arrivée, désactivée.
+- **Sites sensibles signalés** : une retouche visant une banque, une messagerie, la santé, un gestionnaire de mots de passe le dit avant l’import.
+- **Retouches importées dans la liste** : elles disent qui les a faites, non vérifié, et se suppriment depuis leur menu.
+- **Retouches de la communauté, le modèle** : Lucium lit un fichier de Retouche fait par quelqu’un d’autre (CSS et réglages seulement : pas de JavaScript, aucune adresse, un seul site, 200 Ko au plus), le montre en entier et l’installe désactivé. Deux écrans s’en servent : la zone des fichiers de Retouche des réglages et le double-clic sur un fichier.
+- **Un fichier de retouche s’ouvre d’un double-clic** : un fichier `.lucium-boost` ouvert avec Lucium (Finder, Explorateur, « Ouvrir avec », ou en ligne de commande) affiche la feuille d’import des Réglages, avec la retouche en entier et l’interrupteur coupé. Ouvrir un fichier ne l’active jamais.
+- **Progression des téléchargements sur l’icône** : pendant qu’un fichier se télécharge, l’icône de Lucium dans le Dock ou la barre des tâches montre la progression globale. Les téléchargements des fenêtres et onglets privés n’y apparaissent jamais.
+- **Formulaires pour les extensions** : `chrome.webRequest` donne un formulaire envoyé (urlencoded et multipart) en `formData` aux extensions qui le demandent.
+- **Règles sur les en-têtes d’une réponse** : les règles de `declarativeNetRequest` peuvent dépendre des en-têtes de la réponse (`responseHeaders`, `excludedResponseHeaders`).
+- **Compteur sur le bouton de l’extension** : `setExtensionActionOptions` affiche le nombre d’actions des règles sur un onglet dans le badge du bouton de l’extension.
+- **Redémarrer sans extensions** a désormais sa fiche dans Découvrir Lucium.
+- **Adresse d’un lien survolé** : pendant que le pointeur est sur un lien, son adresse s’affiche dans une bulle en bas à gauche de la page (en bas à droite si le pointeur y est), et disparaît dès qu’il le quitte.
+- **Profil d’un espace sur iPhone et iPad** : on peut maintenant le changer depuis la fiche de l’espace. Ses onglets se rechargent avec les cookies du nouveau profil.
+- **Un paquet .rpm pour Fedora (x64)** : installé avec `dnf`, il se met à jour comme le .deb (Lucium le signale, avec la commande, et ne l’installe jamais). Essayé en conteneurs Fedora, pas sur un vrai bureau Fedora.
+- **Entre deux Mac, par un fichier** : « Aide › Exporter pour un autre Mac… » écrit un fichier chiffré par une phrase que vous choisissez, « Aide › Fusionner depuis un fichier… » le fusionne sur l’autre Mac après un résumé et une copie de vos données. Ce que seul ce Mac a est gardé ; rien ne passe par le réseau. Sur macOS seulement.
+- **Quitter et garder les fenêtres** : une nouvelle entrée du menu Lucium (⌥⌘Q) quitte et ramène les fenêtres au prochain lancement, quel que soit le réglage.
+- **Clic droit sur la barre latérale** : l’en-tête « Aujourd’hui », la ligne « Nouvel onglet » et les boutons du bas ont maintenant un menu.
+- **Réglages depuis un clic droit** : « Changer le délai d’archivage… » et « Réglages des téléchargements… » ouvrent les Réglages sur leur ligne, éclairée un instant.
+- **Certificat du site** : un bouton « Certificat » sur la ligne de la connexion du panneau du site. Pour l’instant il couvre une page dont le certificat a été refusé (à qui il est émis et par qui, ses dates, ses empreintes et la raison du refus) et une page en http (la feuille dit qu’elle n’en a pas).
+- **Icône dans la liste des espaces** : le menu de changement d’espace montre maintenant l’icône de chaque espace (émoji, lettres colorées ou image) avant son nom ; la pastille de couleur suit le nom.
+- **Proportions de la vue scindée** : un double-clic sur le séparateur de deux panneaux, ou Entrée, ouvre un sélecteur : 50/50, 60/40, 70/30, 1/3 et « Inverser les côtés ».
+- **Bulle des proportions** : pendant que vous faites glisser le séparateur, une bulle affiche les proportions, par exemple « 62 / 38 ».
+- **Fuseau horaire et langue génériques** : nouvelle option du mode strict de la protection contre l’empreinte, coupée par défaut. Les sites protégés lisent l’heure UTC et l’anglais américain, demandés au moteur pour la page, ses cadres et ses workers dédiés, sans réécrire de fonction dans la page.
+- **Contraste dans l’éditeur de thème** : quand la couleur de l’espace est trop pâle pour se lire en texte sur sa propre teinte, l’éditeur dit « Ce texte manque de contraste. » et « Corriger » la remplace par la couleur la plus proche qui se lit.
+- **Composant message** : le kit de l’interface a le message de la remise (une ligne de 60 caractères, trois empilés au plus, 5 s ou 8 s avec une action, en bas à gauche de la zone de page), prêt pour les écrans qui montrent encore leur avis dans la barre latérale.
+- **Windows sur ARM** : un installeur ARM64 natif est préparé à côté de l’installeur x64 ; comme lui, il n’est pas signé.
+
+### Changements
+
+- **Palette d’annotation du partage de fenêtre** : c’est maintenant un popover sans barre de titre, que l’on déplace par son en-tête. Son bouton ou Échap la ferme, termine le partage et rend le clavier à la fenêtre où vous étiez. Elle reste au-dessus des autres fenêtres, hors de la barre des tâches, du menu Fenêtre et de Mission Control.
+- **Palette d’annotation du partage de fenêtre** : elle prend l’allure d’un popover de Lucium de 280 px de large, aux couleurs du thème. Ses contrôles font au moins 26 px de haut et ses textes au moins 12 px. Les outils tiennent sur deux rangées.
+- **Largeur de la barre de commandes** : « Auto » est de 46 % de la zone de page, entre 560 et 1200 px, et un pourcentage choisi dans les réglages s’arrête aussi à 1200 px. La colonne d’aperçu demande une barre d’au moins 900 px et en prend 40 %.
+- **Réglages de la barre de commandes** : les tailles S à XXL sont une rangée de lettres qui règlent le texte, le curseur de largeur garde sa valeur dans une case fixe avec « Rétablir » à côté du libellé, et le bouton « Privé », quand il est actif, est l’inverse de la fenêtre au lieu de l’accent.
+- **Commandes de la barre de commandes** : chaque commande a son icône, le suffixe « — Action » disparaît et le raccourci est dessiné en touches à droite de la ligne.
+- **Actions de page** : rechercher, traduire, capturer, annoter, la retouche, partager, les notes et la vue scindée sont dans le menu « Plus d’actions », en liste.
+- **Fenêtre privée** : elle passe au premier plan avec le focus et montre son propre état vide, « Navigation privée », avec un nouvel onglet privé. Sa barre latérale ne dit plus « Aucun onglet du jour ».
+- **Barre de commandes privée** : elle écarte les commandes sans objet : nouvel espace, vider Aujourd’hui, modifier l’espace et son thème.
+- **Mode compact** : l’adresse remonte en tête de la barre latérale flottante, dans un champ de 28 px sous Précédent et Actualiser, avec le cadenas et l’étoile des favoris ; l’onglet affiché garde son titre.
+- **Boîtes de confirmation** : les questions des réglages et de l’éditeur de Retouches (supprimer, effacer, rétablir) utilisent désormais le même dialogue que le reste de l’interface : même fond, même voile, mêmes boutons, même focus et même Échap.
+- **Retour après « Essayer » dans Découvrir Lucium** : quand « Essayer » ferme le panneau pour laisser essayer une fonction, un message propose « Revenir à la liste » pendant trente secondes, et le panneau se rouvre d’un clic ou au clavier.
+- **Menus déroulants dessinés par Lucium** : les menus des Réglages, des panneaux, des feuilles et de « Partager une fenêtre » sont ceux de Lucium, suivent le thème et se manient au clavier (flèches, Début et Fin, première lettre, Entrée, Échap). Les valeurs ne changent pas.
+- **Menu du clic droit dans une page** : Lucium le dessine lui-même, avec douze entrées au plus (le reste sous « Plus »), puis celles des extensions ; sur macOS, « Menu du système… » ouvre en dernier le menu de macOS (Saisie automatique, Services, outils d’écriture).
+- **Menus de la barre latérale et de la barre d’outils** : Lucium les dessine lui-même, comme le menu d’une page : douze entrées au plus, le reste sous « Plus » (qui n’ouvre aucun sous-menu à son tour), « Archiver l’onglet » et « Fermer l’onglet » toujours au premier niveau.
+- **Menus longs** : un menu plus haut que la fenêtre défile avec une flèche en haut et en bas, et il se ferme quand un raccourci change d’onglet.
+- **Menu de Précédent et Suivant** : il liste 15 pages au plus, et ne s’ouvre plus quand il n’y a aucune page où aller.
+- **Extensions dans le menu d’une page** : l’entrée d’une extension porte l’icône de l’extension.
+- **« E-mail » écrit d’une seule façon** : les textes en français n’emploient plus « courriel » ni « adresse mail ».
+- **Fenêtre vide** : une fenêtre sans onglet montre le nom de son espace, « Rien d’ouvert pour l’instant. », « Nouvel onglet » avec son raccourci, « Importer depuis un navigateur » et « Découvrir Lucium ».
+- **Premier lancement** : la case « Ensuite, régler le reste… » devient le lien « Régler le reste en quelques questions… » de la fenêtre vide.
+- **Espagnol** : les textes de la fenêtre vide ont été écrits sans relecteur hispanophone.
+- **Panneau des extensions** : les lignes font 36 px, les extensions épinglées passent d’abord puis les autres par ordre alphabétique, et la liste défile au-delà de huit. Sans extension installée, le panneau dit « Aucune extension », propose un bouton qui ouvre le Chrome Web Store dans un onglet et garde « Gérer les extensions… » en bas.
+- **Bouton « Extensions »** : un seul panneau sous le bouton, à la place du menu et de son sous-menu. Chaque extension a sa ligne (son icône, son nom) : un clic ouvre sa fenêtre, et l’épingle à droite l’ajoute à la barre d’outils ou l’en retire. « Gérer les extensions… » est en bas, après un filet. Une extension désactivée est atténuée.
+- **Premier lancement** : le guide est une feuille de 440 px avec « Étape 1 sur 3 » et trois segments, les navigateurs en cartes, l’apparence en sélecteur segmenté, les couleurs nommées sous leurs pastilles, et deux interrupteurs pour la protection (le bloqueur et les bannières de cookies).
+- **Boutons du premier lancement** : « Plus tard » est à gauche du pied, « Retour » et « Commencer » à droite. La bienvenue de Aide › Premier lancement reprend la même feuille.
+- **Phrase du verrou et export d’un espace** : la phrase du verrou est une feuille de 420 px avec sa jauge de force et ses deux règles lues en direct, et l’avertissement que le verrou ne chiffre aucun fichier ; l’export d’un espace tient en une seule feuille (chiffré ou non, la phrase deux fois) au lieu d’une question du système puis d’un panneau.
+- **Sites qui ne répondent plus** : le message dit « 3 sites ne répondent plus » avec un seul bouton « Voir » ; un dossier en direct en échec porte une pastille `!` et le mot « Erreur » (la cause dans son info-bulle), et son menu propose « Réessayer » en premier.
+- **Traduire cette page** : une feuille de 300 px avec les deux menus et « Annuler » / « Traduire » ; quand le système n’a pas la paire de langues, un avertissement le dit et « Ouvrir Réglages Système » devient le bouton principal, l’autre moteur (Bergamot) et les modèles étant repliés dessous.
+- **Glisser un onglet sur la page** : le côté ou le coin visé prend la couleur d’accent et dit ce que fait le dépôt (« Scinder à droite », « Passer en grille ») ; le voile ne bouge plus quand les animations sont réduites.
+- **Fenêtre de bienvenue** : les trois étapes sont plus calmes. Les cartes de l’étape 1 n’affichent que le nom du navigateur, et la carte choisie a un fin contour d’accent et une pastille cochée. La fenêtre s’ouvre sans anneau de focus sur « Suivant » et la liste ne défile plus dans la fenêtre.
+- **Les surfaces flottantes suivent la fenêtre** : la barre de commandes, les feuilles, les popovers, les menus et le panneau du site prennent l’apparence de la fenêtre sur laquelle ils s’ouvrent (celle de l’espace s’il impose clair ou sombre, sinon celle de l’application). Seuls les Réglages suivent l’application seule.
+- **Personnaliser l’espace** : la touche « Échap » dessinée au pied disparaît ; Échap se lit dans l’info-bulle de « Terminé ».
+- **Coup d’œil** : le bouton principal s’appelle maintenant « Ouvrir en onglet ».
+- **Panneau du bouclier** : la rangée d’extensions n’y est plus ; elles restent dans le popover du bouton puzzle.
+- **Popover des retouches** : il fait 480 px de large dans toutes les vues, la vue Style comprise, et ne saute plus quand on change de vue.
+- **Aide des réglages** : une aide de 90 caractères ou moins reste dans sa ligne sans « i » ; une aide plus longue garde sa première phrase dans la ligne et le reste derrière le « i ».
+- **Couleurs de la refonte, ajoutées à côté des anciennes** : les nouveaux rôles et couleurs d'espace sont dans les jetons ; seuls l'anneau de focus, le contour d'un contrôle et le texte d'aide changent.
+- **Historique : « Aujourd’hui · Tout » à la place de la colonne des jours** : le panneau Historique liste un seul ensemble de pages sous un choix « Aujourd’hui » / « Tout » (il s’ouvre sur « Tout » quand rien n’a été visité aujourd’hui), et son pied ne garde que « Effacer une période… ».
+- **Textes très longs** : une recherche dans l’historique de plus de 500 caractères ne propose plus de résultat, et la barre d’adresse ignore un envoi de plus de 65 536 caractères.
+- **Une seule famille d’icônes** : la barre de commandes et les petites marques de la barre latérale (fermer, chevrons, plus, archive, gel, bouclier, téléchargement, coche, avertissement, actualiser) utilisent désormais les mêmes icônes au trait que le reste de l’interface, avec le même trait en clair et en sombre.
+- **Une seule famille d’icônes** : la plupart des icônes restantes (Réglages, feuilles, panneaux, barre d’outils, recherche dans la page, mini-fenêtre) reprennent les mêmes icônes au trait que le reste de l’interface, avec le même trait en clair et en sombre.
+- **Erreurs de l’export Markdown** : le message brut du système ou de la page est désormais introduit par « Détail : ».
+- **Barre des menus en douze menus** : « Page » et « Outils » sont nouveaux, « Archive » devient « Historique », et « Fichier » ne garde que les nouveaux onglets et fenêtres, les sessions et la fermeture. Les entrées rares d’« Affichage » et d’« Onglets » passent en sous-menus. Aucune action perdue, aucun raccourci changé.
+- **La suggestion de taille des panneaux** s’affiche maintenant avec les autres messages, en bas à gauche, et non plus à une place à part.
+- **Menus Lucium et Aide** : « Partager Lucium » et « Politique de confidentialité » passent dans Aide.
+- **Les textes d’aide suivent les nouveaux menus** : les lignes d’aide, le guide et les documents nomment les entrées par leur place dans les douze menus (« Page › Capturer », « Outils › Mots de passe… », « Historique › Afficher l’historique »…).
+- **Menus du clic droit de la barre latérale** : les menus d’un onglet, d’un onglet épinglé, d’un favori, d’un dossier et d’un espace suivent les mêmes cinq groupes (ouvrir, copier et partager, organiser, personnaliser, archiver et fermer), avec douze entrées au plus et le reste dans « Plus ».
+- **Supprimer un dossier** : « Supprimer le dossier… » demande maintenant s’il faut garder les onglets ou les supprimer avec le dossier.
+- **Avis en bas à gauche de la page** : l’avis qui s’affichait au pied de la barre latérale (annuler, erreur, progression) s’affiche désormais dans le composant de message, en bas à gauche de la zone de page, au-dessus de la page. Il reste tant que le pointeur le survole, et son action et sa croix fonctionnent comme avant.
+- **Mini-fenêtre** : la barre du haut est plus fine (32 px) et ses boutons font 24 px. Le bouton principal s’appelle « Ouvrir dans la fenêtre » ; l’espace visé reste indiqué dans son info-bulle.
+- **Fenêtres et boîtes de dialogue** : « Quitter ce site ? », la demande d’appairage d’un iPhone, « Effacer les données du site », « Cookies par site » et « Partager avec… » ont désormais le même fond, le même voile, les mêmes boutons, le même focus et la même touche Échap que les autres fenêtres.
+- **Fenêtres de même facture** : « Notifications récentes », « Importer depuis un autre navigateur » et la fenêtre du dossier en direct reprennent la feuille commune : même fond, mêmes boutons, même focus et même Échap que les autres fenêtres.
+- **Petits éditeurs de même facture** : les éditeurs d’un onglet, d’un favori, d’un espace, du nom de la fenêtre, du rechargement d’une page, du code QR et d’autres reprennent la feuille commune, et ceux accrochés à un élément la bulle commune : même fond, mêmes boutons, même focus et même Échap que les autres fenêtres.
+- **Mise à jour disponible** : « Lucium {version} est disponible » devient une feuille de Lucium (la version utilisée, la taille du téléchargement, trois points des nouveautés au plus) avec « Toutes les nouveautés », « Plus tard » et « Télécharger et installer ». La boîte du système reste quand un autre panneau est ouvert.
+- **Données d’une version plus récente** : annoncées dans une feuille d’avertissement, avec une note sur la copie complète faite avant tout changement et « Afficher la copie dans le Finder » (l’Explorateur de fichiers, le dossier). Le chemin du fichier n’est plus écrit dans le texte. Une boîte de dialogue reste quand la feuille ne peut pas s’afficher.
+- **Autorisations d’une extension** : une feuille de 460 px, une étiquette « Sensible » ou « Accès étendu » sur les lignes qui en ont besoin, le profil concerné, et « Refuser » / « Autoriser » pour une autorisation demandée plus tard.
+- **Panneau latéral** : son en-tête fait 36 px, suit le thème, et montre la première lettre de l’extension dans une tuile avant son nom, avec le même bouton de fermeture que le reste de l’interface.
+- **Avis de rendu sans carte graphique (Linux)** : « Ne plus me le dire » est la croix du message, à côté de « Relancer Lucium », au lieu d’un second bouton de texte.
+- **Écrans ponctuels, nouveau dessin** : « Signaler un problème », « Nouveautés » et l'aide des raccourcis utilisent la feuille de la nouvelle interface. « Signaler un problème » a « Copier » et « Enregistrer… » à gauche du pied et « Ouvrir la page Communauté » en action principale ; les nouveautés montrent leurs rubriques en sélecteur segmenté.
+- **« Découvrir Lucium » et le popover des téléchargements** : « Découvrir Lucium » est plus étroit, avec son icône et un bouton « Fermer » dans le pied. Le popover des téléchargements prend le rayon et l'en-tête des autres popovers, avec les icônes de la famille et un état vide.
+- **Modifier l'onglet** : seuls le nom et l'icône restent ; l'adresse se change dans la barre d'adresse. « Nommer la fenêtre », « Code QR », « Traduire » et « Dossier en direct » gardent leur entrée ailleurs. La grille montre 24 emojis, puis « Tous les émojis… » et « Choisir une image… ».
+- **Panneaux Archive et Sessions** : Archive a « Vider l’archive… » au pied, avec une confirmation d’abord ; Sessions a un bouton d’info dans son en-tête et « Copies automatiques… » au pied, qui mène aux copies.
+- **Panneaux** : Historique, Archive, Notes, Sessions, Signets, Espaces et la Bibliothèque partagent le même cadre de feuille (icône, titre, compteur en texte simple, recherche, un pied avec un seul bouton « Fermer »), Lire plus tard et Cookies sont des feuilles avec un état vide, et les titres de groupe ne sont plus en capitales.
+- **Pages d’erreur** : un seul gabarit pour toutes les pages d’erreur, avec une tuile d’icône, un bouton principal, un bouton secondaire et les détails techniques repliés.
+- **Recherche dans la page** : une barre flottante avec un compteur, et « Aucun résultat » annoncé à voix haute quand rien ne correspond.
+- **Bande des sites locaux et sites sans réponse** : dessinés avec les jetons de la nouvelle interface.
+- **Écran de verrouillage et sélecteur de partage d’écran** : dessinés avec les jetons de la nouvelle interface.
+- **Feuilles et listes** : elles sont assombries par le même voile et centrées sur la zone de page, ou sur la fenêtre si cette zone fait moins de 560 px.
+- **Bouton Fermer** : « Fermer » est un bouton secondaire dans tous les panneaux.
+- **États vides** : « Aucun téléchargement », « Rien à lire plus tard », « Aucun fichier » ; une action sans objet, comme « Tout effacer… », est masquée.
+- **Champs de recherche** : ils disent « Rechercher » seul et font au moins 220 px de large.
+- **Éditeur de Retouches** : un popover de 360 px, des contrôles de 26 px au moins, un texte de 12 px au moins, et « Exporter… » seulement s’il y a quelque chose à exporter.
+- **Suggestion de taille** : « Les panneaux vous semblent trop petits ? » n’apparaît jamais pendant la première session.
+- **Apparence claire** : la barre de commandes, le panneau du site et la fenêtre des téléchargements sont désormais clairs en apparence claire, toujours teintés par la page située derrière.
+- **États vides** : la tuile de l’icône est neutre, sans la couleur d’accent.
+- **Fenêtre des mots de passe** : « Mots de passe… » utilise désormais la même fenêtre que les autres (fond, voile, boutons, focus, touche Échap). Ses formulaires ne sont plus imbriqués ; Entrée crée, déverrouille ou enregistre comme avant.
+- **Avis sur vos fichiers** : chaque message est traduit en phrases entières, sans morceaux assemblés ; le texte affiché ne change pas.
+- **Comptes dans les messages** : les messages et boutons qui comptent des onglets, des liens ou des pages affichent désormais le nombre même pour un seul (« 1 onglet archivé »).
+- **Bandeau du proxy** : le bandeau du proxy qu’une extension impose à votre profil se masque désormais tout seul après quelques secondes et ne revient pas avant le prochain lancement, même si l’extension change de proxy. « Arrêter » reste utilisable tant qu’il est affiché ; le proxy lui-même ne change pas.
+- **Un seul verbe pour recharger** : en français, pages, onglets et interface disent désormais partout « Actualiser ».
+- **Liste des sites sensibles** : deux domaines erronés de la liste sont corrigés (le compte formation et la messagerie Orange), et un sous-domaine comme `login.paypal.com` compte désormais comme son site listé, ce qui n'est pas le cas des noms qui y ressemblent.
+- **Fenêtre des Réglages** : elle s’ouvre en 920 × 760, se réduit jusqu’à 720 × 520, retient sa taille et sa place, et garde sa colonne à 720 px à côté de la navigation.
+- **Fonctions en option** : les étiquettes de coût sont à côté de chaque nom, la phrase sur le coût n’est dite qu’une fois, et le « i » n’apparaît que pour une aide longue.
+- **Choix et focus** : un bouton choisi est dessiné en relief, jamais en anneau, et un champ montre son anneau clavier à la place de son contour.
+- **Pages des Réglages** : « Rétablir les valeurs par défaut » se masque si rien n’a changé, Retouches a un glyphe neutre, et le guide de « Pour commencer » tient en une phrase.
+- **Réglages, redessinés page par page** : l’aide longue d’une ligne ou d’un groupe se trouve maintenant derrière un petit « i » à droite de son nom et s’ouvre dans une bulle, au lieu d’un lien « En savoir plus » répété sur chaque ligne.
+- **Réglages modifiés** : un réglage qui n’est pas à sa valeur par défaut porte l’étiquette « Modifié », écrite en toutes lettres, à côté de « Rétablir » ; la barre latérale perd ses points et mesure 200 px, et « Réglages modifiés » affiche son nombre en simple texte.
+- **Profil et recherche dans les Réglages** : la mention « profil « … » » sous chaque ligne est remplacée par une seule ligne en tête de page, « Pour le profil « … » ». Les compteurs après les titres des groupes disparaissent, et les mots trouvés par une recherche sont surlignés en accent doux.
+- **Taille de l’interface** : un curseur de 220 px avec ses crans à 100, 110, 125 et 150 %.
+- **Réglages : l’aperçu en direct remplace « Voir l’effet »** : les lignes d’Apparence, d’Onglets et fenêtres et de Pour commencer n’ont plus de bouton « Voir l’effet » ; la carte « Aperçu en direct » en tête de ces pages montre le changement au fur et à mesure.
+- **« Fonctions en option » dans les Réglages** : chaque thème est une section repliable qui dit combien de ses fonctions sont allumées ; seule la première est ouverte au départ, et ce que vous ouvrez ou fermez est retenu.
+- **Filtrer les fonctions en option** : un champ « Filtrer les fonctions » et des étiquettes de coût (Sans coût, Mémoire, Réseau, Disque, Minuteur, Programme, Événements) gardent les lignes qui y répondent et ouvrent les sections qui en ont. Une ligne dit son coût par des étiquettes, et la page dit une fois qu’une fonction coupée ne coûte rien.
+- **« Aperçu en direct » dans les Réglages** : Pour commencer, Apparence et Onglets et fenêtres s’ouvrent sur une petite fenêtre dessinée d’après vos réglages (côté de la barre latérale, thème clair ou sombre, barres masquées, mode compact), qui change avec eux. Un lecteur d’écran est informé de ce qu’elle montre.
+- **Réglages** : la page « Recherche », où l’on règle la taille, la forme et la largeur en % de la barre de commandes, affiche maintenant en tête la carte « Aperçu en direct », avec la barre dessinée comme vous la réglez.
+- **Partager avec un site** : la feuille n’écrit plus les touches du clavier sous ses boutons. Les flèches, Entrée, Échap et la recherche au clavier marchent comme avant.
+- **Onglet affiché** : tout onglet affiché, épinglé ou du jour, se détache maintenant en relief dans la barre latérale (un fond à lui, un fin contour et une petite ombre) au lieu d’un lavis de couleur.
+- **Dossiers de la barre latérale** : un dossier ouvert est un seul bloc teinté, et chaque dossier, ouvert ou fermé, indique le nombre de liens qu’il contient (ceux des dossiers qu’il renferme compris). Un lecteur d’écran annonce « 3 liens » après le nom. L’anneau du clavier d’une ligne de dossier est celui de Lucium.
+- **Onglet épinglé affiché** : il est en relief (surface, contour et ombre légère, titre en semi-gras) au lieu d’être teinté. Les onglets du jour ne changent pas.
+- **Favoris** : un favori s’éclaire sous le pointeur avec le même fond qu’une ligne. La bulle du nom et l’anneau du clavier restent ce qu’ils étaient.
+- **Lecteur multimédia** : il suit le thème clair et le thème sombre au lieu du bleu nuit fixe, avec l’anneau du clavier sur ses boutons et son curseur. Un lecteur d’écran l’annonce « Lecteur : titre, site ».
+- **« Aujourd’hui » dans la barre latérale** : le titre est écrit en casse normale (12 px, semi-gras) au lieu de capitales espacées, et le contenu d’un dossier est décalé pour s’aligner sous son nom.
+- **Bas de la barre latérale** : deux rangées. Au-dessus, le nom de l’espace (un clic ouvre la liste des espaces, un clic droit son menu) et un point par espace, ou un compteur « 1 / 10 » au-delà de six espaces. En dessous, Archives, Historique, Bibliothèque, Lire plus tard, Téléchargements et « Nouvel espace ».
+- **Icône des téléchargements** : l’anneau disparaît. L’icône remplit une ligne sous sa flèche pendant qu’un fichier arrive (un petit segment la parcourt quand la taille est inconnue, et reste immobile avec moins d’animations), devient verte à la fin et rouge en cas d’échec, et son nom dit combien arrivent et où ils en sont.
+- **Lecteur multimédia** : une rangée de 40 px avec la vignette du site, le titre et le site, puis précédent, lecture ou pause et suivant. La vitesse, l’image dans l’image, le volume et la croix restent, une rangée plus bas, au pointeur ou au clavier.
+- **Lecteur multimédia dans une petite fenêtre** : la rangée se replie en un bouton du bas qui ouvre les mêmes commandes dans une fenêtre flottante.
+- **Barre en icônes seules** : 52 px de large, avec la tuile de l’espace, les outils et le bouton du lecteur empilés en bas.
+- **En-tête d’Aujourd’hui** : il tient sur une seule ligne, et « Tout archiver » ne devient une icône que lorsque ses mots ne tiennent plus ; les onglets privés n’y sont plus comptés (ils ont leur section).
+- **Pied de la barre latérale** : les outils sont dans l’ordre Archives, Historique, Lire plus tard, Bibliothèque, Téléchargements, et Téléchargements vient en dernier.
+- **Menus** : aucune ligne n’est allumée quand un menu s’ouvre à la souris, ils font de 200 à 320 px sans couper un libellé, et « Fermer l’onglet » n’est plus rouge.
+- **Dossiers** : un nouveau dossier ouvre son nom à la saisie, et un dossier vide n’affiche plus « 0 ».
+- **Fenêtre sans onglet** : la zone de page prend la couleur de la fenêtre, pas celle de l’espace.
+- **Mesures de la barre latérale** : la barre fait 280 px de large par défaut (une largeur que vous avez choisie est gardée), ses lignes font 32 px de haut (28 en mode compact) avec une icône de 16 px et un texte de 13 px, les favoris sont des tuiles de 36 px, et un filet sépare les onglets épinglés d’Aujourd’hui.
+- **Onglets en veille** : le titre garde sa couleur normale ; l’icône est atténuée et porte une petite lune, et l’info-bulle dit « En veille : se recharge à l’ouverture ».
+- **Boutons d’une ligne** : toujours dans le même ordre (vidéo flottante, son, fermer) ; seul le bouton de son reste visible au repos, les autres viennent avec le pointeur, le focus du clavier et l’onglet affiché.
+- **Aujourd’hui** : l’en-tête dit « Aujourd’hui » et le nombre d’onglets, ceux rangés dans les dossiers d’Aujourd’hui compris, avec « dont 2 dans des dossiers » dans l’info-bulle ; sous 240 px, « Tout archiver » devient un bouton-icône.
+- **Bouton de son d’un onglet qui joue** : les trois barres grises laissent place à un haut-parleur avec ses ondes, puis à un haut-parleur barré une fois l’onglet muet. Les deux états se distinguent par la forme et la pastille, et l’info-bulle dit « Couper le son de cet onglet » / « Réactiver le son de cet onglet ».
+- **Panneau du site** : le pied n’affiche plus que l’état de la connexion (le lien « Réglages du site… » et le bouton « Effacer ? » disparaissent, leurs fonctions restent dans les sections au-dessus et dans les Réglages), et le panneau est plus large pour qu’aucune réponse d’une liste ne soit coupée.
+- **Actions rapides du panneau du site** : le bouclier montre de nouveau ses actions de page en tuiles tout en haut, au-dessus de « Blocage » : rechercher, capturer, la retouche, partager, la vue scindée et les autres. Le panneau fait de nouveau 420 px.
+- **Panneau du bouclier à la couleur de l’espace** : le panneau « Infos et protection du site » prend la couleur de l’espace depuis lequel on l’ouvre : sa carte, ses tuiles et les pastilles des réglages actifs la suivent, en clair comme en sombre.
+- **Demandes d'un site, nouveau dessin** : quand un site demande votre position, la caméra, le micro, les notifications, d'ouvrir une autre application ou un identifiant, la question est un popover sous l'adresse, intitulé « {site} veut… » avec l'icône de ce qu'il demande.
+- **Répondre à un site** : « Refuser » vient en premier et a le focus, « Autoriser » attend toujours une demi-seconde avant de compter, et Échap ou un clic à côté refuse. La page reste utilisable à côté, y compris pendant une demande d'identifiant.
+- **Boîtes d'une page** (`alert`, `confirm`, `prompt`) : le dialogue de l'interface, avec « {site} demande : » au-dessus du texte de la page. Il se lit pareil pour les trois boîtes (il disait « {site} indique : » pour `alert` et `confirm`).
+- **Page qui ne répond plus** : son avis montre l'adresse comme les autres pages d'erreur, et les détails techniques sont repliés à la fin.
+- **Couleur d’un espace** : un espace de couleur personnalisée reçoit maintenant les mêmes quatre teintes que les dix couleurs nommées (teinte de la barre, icône d’un espace inactif, couleur pleine de l’espace actif et ce qui s’y dessine), par le même calcul. La couleur enregistrée ne change pas.
+- **Couleur d’espace en aplat** : la fenêtre et l’aperçu d’un thème peignent une seule couleur, la première couleur de l’espace adoucie, au lieu d’un dégradé ; un espace enregistré avec un dégradé garde ses couleurs et s’affiche avec la première. Le contraste du texte de la barre latérale est mesuré sur cette couleur.
+- **Une seule porte vers l’espace** : le bouton d’espace en bas ouvre un popover unique, avec les espaces et les actions de l’espace actif. L’en-tête au-dessus des onglets est masqué par défaut.
+- **Glisser un onglet sur la page** : la zone qui montre où l’onglet ira n’apparaît qu’après 150 ms sur la page ; un onglet qui ne fait que traverser la page n’ouvre plus de case au passage. Avec « Réduire les animations », la zone prend sa place sans mouvement.
+- **Vue scindée, nouvelle apparence** : le séparateur entre deux panneaux est un trait fin, et sa poignée n’apparaît que sous le pointeur ou au clavier. Le panneau actif a un contour discret à la place de l’accent. Dans la barre de disposition, la proportion choisie n’est plus dessinée en accent.
+- **Mini-fenêtre** : « Ouvrir dans » devient le bouton principal, à l’accent de l’espace, et les boutons du champ d’adresse font 24 px.
+- **Coup d’œil** : la barre fait 36 px de haut et les coins sont plus arrondis.
+- **Vue scindée, barre de chaque volet** : la barre au-dessus de chaque volet est plus légère (28 px) : l’icône et le domaine du site, puis « Agrandir ce volet », « Plus d’actions » et « Fermer ce volet ». Ces boutons restent visibles dans le volet actif, et sous le pointeur dans l’autre. Un clic sur le domaine permet toujours de modifier l’adresse.
+- Aucune fonction n’est retirée : Précédent, Suivant et les pages derrière eux, Actualiser, Modifier l’adresse, Annoter, Toutes les notes, Traduction de la page, Contraste de la page, Infos et réglages du site, les extensions et le retour à la taille réelle sont dans « Plus d’actions », avec les options de la vue scindée.
+- **Vue scindée en apparence claire** : la barre au-dessus de chaque panneau est désormais claire, comme le reste de la fenêtre.
+- **Éditeur de thème** : la fenêtre est d’une seule couleur unie, les réglages du dégradé disparaissent (deuxième et troisième couleurs, harmonie, direction, intensité). Les thèmes enregistrés gardent leurs données et s’exportent à l’identique.
+- **Thèmes importés** : un thème collé ou importé depuis un fichier dont la couleur se lit mal indique maintenant, une fois, qu’il a été ajusté pour rester lisible.
+- **Les vingt thèmes prêts** : chacun donne maintenant son fond et son accent aux rôles de l’interface redessinée, et les fonds restent ceux de la palette.
+- **Contraste des thèmes** : chaque texte, anneau de focus et contour qu’un thème dessine tient le contraste du dessin (4,5:1 pour un texte, 3:1 pour un anneau de focus ou un contour) : une couleur qui ne se lisait pas est déplacée, le moins qu’il faut.
+- **Champ d’adresse** : l’adresse est maintenant un champ aligné à gauche, avec un cadenas pour une page arrivée en https et un avertissement pour une page qui ne l’est pas, le zoom et le bouton de copie en bout de champ, et « Navigation privée » avec un masque avant l’adresse d’une page privée.
+- **Barre de commandes** : une rangée de filtres (Tout, Onglets, Signets, Historique, Actions) que ⇥ parcourt, un pied de trois rappels au plus, et l’aperçu seulement pour un calcul ou une page.
+- **Espaces et recherches vides dans la barre de commandes** : le nom d’un espace n’apparaît que sur un onglet d’un autre espace, et une phrase vient sous une recherche à laquelle aucun onglet, signet ni page de l’historique ne répond.
+- **Barre d’outils** : la rangée de boutons de page entre l’adresse et « Extensions » disparaît (Retoucher, Partager, Annoter, Traduire…). Chaque action est désormais une tuile en haut du panneau du bouclier (« Infos et réglages du site ») ; les raccourcis et les entrées de menu ne changent pas.
+- **Extensions épinglées dans la barre d’outils** : leurs icônes sont désormais après un filet, juste avant « Extensions », et une extension sans icône montre sa première lettre sur une tuile de la couleur d’accent au lieu d’un carré gris.
+- **Barre d’outils** : les boutons font 28 px et prennent les icônes de la nouvelle famille. « Actualiser » devient « Arrêter le chargement » pendant le chargement de la page.
+- **Opacité de la fenêtre** : l’opacité de la barre latérale va désormais de 85 % à 100 % (elle descendait jusqu’à 40 %). En dessous de 85 %, le contraste du texte dépendait trop du bureau derrière la fenêtre. Une valeur plus basse déjà enregistrée est ramenée à 85 % ; la fenêtre reste opaque tant qu’aucun matériau n’est choisi.
+- **Un seul site par retouche importée** : un fichier de retouche qui vise tous les sites (`*`), un joker (`*.example.com`) ou plusieurs sites est désormais refusé avec une phrase claire, et la feuille d’import nomme le site unique que la retouche modifie.
+- **Raccourcis globaux sous Wayland** : sous Linux avec Wayland, les réglages des raccourcis de la mini-fenêtre et de l’annotation, la barre d’annotation et la commande de partage disent désormais que le raccourci peut rester sans effet. Non essayé sur un vrai bureau Wayland.
+- **Libellés anglais plus naturels** : en anglais, le réglage de l’apparence des sites, l’activation des Retouches et la mention d’une extension désactivée dans le rapport de problème sont reformulés.
+- **Nom de l’espace dans la liste des fenêtres** : le menu Fenêtre, « Déplacer vers la fenêtre » et les titres de fenêtre listés par le système affichent « Espace — titre », sauf en fenêtre privée, invité ou verrouillée.
+- **Police de l’interface sous Windows et Linux** : les écrans qui ne sont pas encore passés à la nouvelle interface prennent aussi Segoe UI Variable sous Windows, et Cantarell ou Noto Sans sous Linux, comme les autres.
+- **Bouton du menu sous Windows** : le bouton « ≡ » est désormais en tête de la barre latérale quand elle est affichée ; il passe dans la barre d’outils quand la barre latérale est masquée ou pliée en colonne d’icônes.
+
+### Suppressions
+
+- **Jauge mémoire** : le rond gris après Téléchargements et son panneau disparaissent, avec leur réglage dans Réglages ; un fichier enregistré qui contient encore ce réglage se charge sans lui.
+- **Boutons de la barre de commandes** : « Notifications », « Copier », « Coller » et « Raccourcis » ne sont plus dans la barre ; « Notifications récentes » reste une action à taper, et le champ copie et colle avec les touches du système.
+
+### Corrections
+
+- **Boutons rouges au survol** : le texte d’un bouton destructif discret atteint désormais 4,5 : 1 quand le pointeur est dessus, en clair comme en sombre.
+- **Menus des lignes au clavier** : la touche Menu et Maj+F10 ouvrent désormais le menu d’un onglet, d’un onglet de vue scindée, d’un dossier, d’un favori, d’un espace, d’une carte de la grille et d’un téléchargement, comme un clic droit.
+- **Champs et interrupteurs bien visibles** : le contour d’un champ et la piste d’un interrupteur éteint atteignent 3 : 1 contre ce qui les entoure, en clair comme en sombre (Réglages, panneaux, traduction, données du site, Retouches).
+- **Rechargement automatique d’un onglet** : les chiffres du compte à rebours ne sont plus estompés, et le bouton est nommé avec le temps restant, pas seulement avec son action.
+- **Dossiers en direct au clavier** : quand aucun onglet n’est à l’écran, Tab atteint désormais le premier élément d’un dossier en direct.
+- **Luminosité d’une couleur au clavier** : l’éditeur de thème a un curseur Luminosité à côté de Saturation, sur la même plage que le pavé de couleurs.
+- **Interface agrandie** : au-delà de 125 %, les icônes de 16 px sont dessinées à 20 px.
+- **Onglet dont l’appel est sorti** : les mots sont ceux de la maquette, et les deux boutons gardent leur apparence au survol.
+- **Capture de la page entière** : une page qui défile dans un bloc est maintenant capturée depuis le haut de ce bloc, avec ce qui ne se charge qu’une fois à l’écran.
+- **Barre de commandes centrée sur la page** : la barre se place au milieu de la zone de page, et non de toute la fenêtre, que la barre latérale soit ouverte, fermée ou à droite.
+- **Barre de commandes** : le bouton « Privé » retrouve ses lunettes sur une carte étroite ; il s'affichait en carré gris vide. Il reste nommé « Privé » pour un lecteur d'écran.
+- **Barre de commandes sur un onglet privé** : quand on clique l’adresse d’un onglet privé, le bouton « Privé » de la barre est désormais activé, pour savoir que l’onglet est privé. Il s’ouvrait auparavant décoché.
+- **Taille du texte de la barre de commandes** : quand la largeur est réglée en part de la fenêtre, le texte et les lignes suivent désormais le réglage « Taille » (S à XXL) au lieu de grandir avec la largeur de la fenêtre.
+- **Découvrir Lucium tient dans la fenêtre** : le panneau ne dépasse plus le bord bas, ses boutons « Essayer » et « Régler » ont la même taille, et les étapes du parcours s’alignent sur leurs cases.
+- **Téléchargements à plusieurs fenêtres** : la demande « Enregistrer sous », ou celle d’un fichier exécutable, s’ouvre maintenant sur la fenêtre de la page qui a lancé le téléchargement.
+- **Connexion et gestionnaire de mots de passe des extensions** : `chrome.identity.getAuthToken` et les autres appels de compte répondent par une erreur claire (Lucium n’a pas de compte de navigateur) au lieu de planter, et une extension qui tente d’éteindre le gestionnaire de mots de passe apprend clairement qu’elle ne le peut pas.
+- **Mots-clés d’extension** : quand le réglage est actif, ce que vous tapez après le mot-clé d’une extension n’est plus envoyé au moteur de recherche pour les suggestions.
+- **Avertissement du proxy d’extension** : il précise que les onglets privés, les fenêtres privées et les conteneurs concernés sont ceux du profil, et que l’adresse gardée est l’adresse IP.
+- **Couper le son d’un favori** : « Couper le son », dans le menu d’une tuile de favori, agit désormais quand le favori a une page ouverte, et devient « Réactiver le son » une fois le son coupé.
+- **Bibliothèque de fichiers en fenêtre étroite** : les noms de fichiers s’affichent en entier, la taille passe dessous et la note de bas de liste est courte.
+- **Recherche dans la page** : le rectangle bleu qui restait autour du champ de recherche, dans la pastille arrondie, a disparu. Une règle générale de focus clavier le dessinait sur le champ lui-même ; seule la pastille montre désormais le focus, et le mode contraste forcé garde son contour.
+- **Guide de premier lancement** : le guide, l’accueil ou les nouveautés pouvaient parfois ne jamais s’ouvrir au lancement.
+- **Contraste élevé** : le favori actif, la ligne courante de la vue scindée, le profil courant, la carte sélectionnée et les anneaux de focus restent visibles.
+- **Comptes et erreurs dans votre langue** : le journal du moteur et les onglets visibles disent « 1 ligne » et « 1 onglet » au lieu de « 1 lignes », et le refus d’une extension qui demande l’historique quand cet interrupteur est coupé s’écrit dans la langue de l’interface.
+- **Info-bulles des boutons-icônes** : hors des Réglages et des barres, l’info-bulle d’un bouton-icône dit maintenant ce que lit un lecteur d’écran, suivi au plus de son raccourci : la note à supprimer, l’onglet à archiver ou à fermer, l’espace à déplacer, la couleur d’un thème et son code.
+- **Info-bulles de la barre d’outils et de la mini-fenêtre** : Précédent, Suivant, Actualiser, Annoter la page, Contraste de la page, Traduction de la page, les points des espaces, la copie de l’adresse et le repli de la liste des espaces montrent maintenant le nom que dit un lecteur d’écran, puis le raccourci.
+- **Paquet pour Mac Intel** : l’application pour Mac Intel n’embarque plus un composant destiné aux Mac Apple silicon.
+- **Synchronisation sur iPhone et iPad** : quand elle change le profil d’un espace, ses onglets ouverts se rechargent avec les cookies du nouveau profil, et non plus avec ceux de l’ancien.
+- **Quitter un site** : en anglais, le bouton qui quitte une page demandant confirmation affiche « Leave » au lieu de « Quit ».
+- **Demande « Réseau local » sur Mac** : macOS affiche maintenant la phrase en français, en anglais ou en espagnol, selon la langue du Mac, au lieu du seul français.
+- **Mini-fenêtre** : trois textes qui l’appelaient « petite fenêtre » emploient maintenant son nom.
+- **Aperçu mobile sur une page zoomée** : la mention et le bouton qui quitte l’aperçu restent à côté du téléphone au lieu de passer dessous.
+- **Windows et Linux, les bons mots** : sous Windows, le menu d’un téléchargement parle de la corbeille sous son nom (en anglais, « Move to Recycle Bin »). Sous Windows et Linux, le message de synchronisation ne parle plus de trousseau.
+- **Aperçu mobile en vue scindée** : chaque volet en aperçu montre désormais sa mention et le bouton qui quitte l’aperçu, quand il reste de la place à côté du téléphone.
+- **Popups** : l’aide de « Sites qui ne répondent plus » retrouve sa marge, la confirmation et le renommage d’une retouche dans le panneau du site sont mis en forme, et les deux boutons de la palette de partage passent à la ligne au lieu de déborder de ses 280 px.
+- **Mots-clés d’extension en onglet privé** : avec un onglet privé à l’écran, ↩ n’envoie plus à l’extension le texte tapé après un mot-clé, et la barre de commandes n’y propose plus cette ligne.
+- **Navigation privée** : une adresse d’une fenêtre ou d’un onglet privé ne s’ouvre plus en mini-fenêtre normale.
+- **Bandeau du proxy** : la ligne « Proxy : … Arrêter » au-dessus du bouton d'espace est centrée dans sa rangée et alignée sur les marges du pied de la barre latérale ; « Arrêter » et le bouton de réduction gardent une cible de 24 px.
+- **Accessibilité de la nouvelle interface** : avec « Augmenter le contraste », les lignes et le texte le plus discret des nouveaux composants prennent les valeurs renforcées et l'anneau de focus s'épaissit ; avec « Réduire les animations », les menus, feuilles et messages apparaissent en fondu sans bouger.
+- **Contraste élevé** : les menus, feuilles, dialogues, interrupteurs et états choisis gardent un bord ou une marque.
+- **Fenêtre en verre** : activer « Réduire la transparence » ou « Augmenter le contraste » dans les réglages d'accessibilité de Lucium rend la fenêtre opaque, quels que soient le matériau et l'opacité choisis.
+- **Grandes tailles d'interface** : l'en-tête et le pied des feuilles, des dialogues et des popovers passent à la ligne au lieu d'être coupés.
+- **Lecteurs d'écran** : le bouton qui arrête la capture du son d'un onglet par une extension a désormais le même nom et la même info-bulle, et dit qui capture dans sa description.
+- **Champs de recherche des panneaux** : le second rectangle bleu autour du texte dans le champ de recherche arrondi (À lire plus tard, Cookies, Raccourcis, Fonctions) a disparu. Seul le champ arrondi montre désormais le focus, et son contour reste en contraste forcé.
+- **Champs des Réglages plus lisibles** : les champs de texte des Réglages ont le fond blanc des autres champs, où leur contour se voit mieux en clair.
+- **Aperçu en direct des Réglages** : la fenêtre de la carte suit désormais la taille de l’interface, la bordure, l’opacité et le contour de la fenêtre, ainsi que la carte de la barre de commandes (taille, forme, largeur en pourcentage), et plus seulement la barre latérale, la barre d’outils et le thème.
+- **Feuilles ouvertes depuis les Réglages** : la feuille « Phrase du verrou » et les boîtes de confirmation sont désormais dessinées au-dessus de la page : les lignes des Réglages ne transparaissent plus à travers, et la page derrière est atténuée.
+- **Taille de la fenêtre des Réglages** : sur un grand écran, la fenêtre des Réglages n’est plus agrandie par « Automatique » dans « Taille des fenêtres et des panneaux » ; elle reste à 100 % sauf si vous choisissez une taille pour l’écran.
+- **Feuilles et dialogues centrés sur la page** : les confirmations, les feuilles et les questions se placent au milieu de la zone de page, et non de toute la fenêtre, que la barre latérale soit ouverte, fermée ou à droite.
+- **Panneau du bouclier et Réglages** : les tuiles du panneau ont toutes la même hauteur (« Rechercher dans la page » n’agrandit plus sa rangée), et le curseur de largeur de la barre de commandes affiche « Auto » pour que la ligne ne bouge plus.
+- **Barre latérale sur une image ou une vidéo** : l’image se voit nette, comme avant la refonte. Plus de voile automatique, de flou ni d’estompe sombre par-dessus ; un voile réglé par vous dans le panneau Fond est gardé. Les boutons d’une vidéo n’ont plus de flou non plus.
+- **Contraste élevé dans la barre latérale** : sous le pointeur, le nom d’un favori et le nombre de liens d’un dossier restent lisibles à 4,5:1 sur toutes les couleurs d’espace, « Sable » et « Rose » en sombre compris.
+- **Menus de la barre latérale au clavier** : le menu d’« Aujourd’hui », de « Nouvel onglet » et des boutons du bas de la barre latérale s’ouvre aussi avec la touche Menu et Maj+F10, comme le clic droit.
+- **Dossier ouvert dans la barre latérale** : un dossier ouvert n’est plus enfermé dans un panneau gris ; ses onglets reviennent sur le fond de la barre, décalés de 16 px, comme avant.
+- **Infos du site sur petit écran** : le panneau ne sort plus par le bas de la fenêtre ; sa liste défile et son pied reste visible.
+- **« Space » en anglais** : dans l’interface anglaise, les espaces de Lucium prennent partout une majuscule.
+- **Barre de la vue scindée** : la barre de commandes ouverte pour le second volet d’une vue scindée est maintenant centrée comme les autres, au lieu d’être collée au bord droit de la fenêtre.
+- **Vue scindée et mini-fenêtre, contrastes** : le texte de la proportion choisie reste lisible, le contour du focus de la mini-fenêtre prend l’accent de l’espace, « Ouvrir dans la fenêtre » fonce au survol.
+- **Vue scindée avec un onglet épinglé ou d’un autre espace** : le choisir dans la liste du volet de droite ouvre désormais une copie de sa page dans l’espace courant, à côté de la page affichée, et laisse l’original en place. Une page qui ne peut pas être scindée le dit maintenant.
+- **Sous-menus des menus** : « Vue scindée avec… », « Déplacer vers l’espace », « Déplacer vers la fenêtre » et les autres s’ouvrent à côté de leur ligne, à gauche si la place manque, et non plus sous le menu.
+- **Barre d’outils, champ d’adresse** : le champ occupe toute la rangée entre les boutons de gauche et ceux de droite, avec une marge de chaque côté ; il ne peut plus recouvrir un bouton.
+- **Couleur de la barre d’adresse** : la barre garde la couleur de votre thème Lucium et ne passe plus du blanc au noir selon la page visitée (sa couleur de thème déclarée). Elle reste la même en thème clair, sombre ou forcé, et le texte reste lisible.
+- **Raccourcis dans les infobulles de la barre d’outils sous Windows et Linux** : les infobulles disent maintenant le raccourci de leur commande, en toutes lettres après le texte (« Actualiser la page (Ctrl+R) »), comme sur macOS avec les touches. Rien ne change sur macOS.
+- **Fenêtre translucide** : la fenêtre est dessinée opaque quand macOS a « Réduire la transparence » ou « Augmenter le contraste » activé, quel que soit le réglage de l’application.
+- **Notifications sous Windows** : Lucium dit désormais à Windows quelle application il est, avec l’identifiant de ses raccourcis installés, pour que ses notifications lui soient rattachées.
+
+### Sécurité
+
+- **Espaces verrouillés** : les onglets d’un espace verrouillé n’indiquent plus les adresses bloquées ni leur nombre.
+- **Fichiers de bureau à distance et archives Python** : les téléchargements `.rdp`, `.pyz` et `.pyzw` sont désormais traités comme des fichiers exécutables, donc jamais ouverts par une application mémorisée ni sans être d’abord enregistrés.
+- **Fonds d’espace** : une image n’est acceptée que si son contenu correspond à son type. Un fichier renommé avec la mauvaise extension (un PNG nommé `.jpg`, par exemple) est maintenant refusé.
+- **Téléchargements sous Windows** : le moteur marquait déjà un fichier téléchargé comme venu d’Internet ; Lucium remplace maintenant cette marque par une version sans adresse complète (au plus le nom du site, aucune depuis une fenêtre privée), et la pose dès que le téléchargement est en cours.
+
+### Limites connues
+
+- **Fuseau et langue génériques** : un service worker sans page de son site lit vos vraies valeurs ; quand la page qui les tenait part, son processus les relit un court instant ; une extension qui débogue la page les retire à ses cadres. Mesuré sur macOS seulement.
+
 ## [1.1.20] - 2026-12-12
 
 Copiez une adresse depuis la barre de commandes, glissez un téléchargement ou une capture hors de Lucium, et gardez sous vos sites en développement leur adresse complète et quatre outils. Les extensions proposent leurs suggestions dans la barre de commandes, et l’import reprend aussi les espaces d’un navigateur basé sur Gecko. Nouveau aussi : le copier-coller et le clic droit rendus à un site, un site rendu muet pour de bon, une copie hors ligne dans « Lire plus tard », un aperçu mobile, une bibliothèque de fichiers et une page ouverte dans un autre navigateur.

@@ -549,7 +549,7 @@ describe('"Effacer les données du site maintenant"', () => {
   })
 
   it('says which shortcut it has and runs without a panel or an action of the reducer', () => {
-    expect(now('effacer')[0]).toMatchObject({ label: 'Effacer les données du site maintenant', detail: 'Action · ⌥⇧⌘X' })
+    expect(now('effacer')[0]).toMatchObject({ label: 'Effacer les données du site maintenant', detail: '', keys: '⌥⇧⌘X' })
     expect(actionToDispatch('clear-site-now', state)).toBeNull()
   })
 })
@@ -566,7 +566,7 @@ describe('"Actualiser tous les onglets"', () => {
   })
 
   it('runs without a panel or an action of the reducer: the main process reloads the pages', () => {
-    expect(all('actualiser tous')[0]).toMatchObject({ label: 'Actualiser tous les onglets', detail: 'Action' })
+    expect(all('actualiser tous')[0]).toMatchObject({ label: 'Actualiser tous les onglets', detail: '' })
     expect(actionToDispatch('reload-all', state)).toBeNull()
   })
 })
@@ -581,7 +581,7 @@ describe('"Ouvrir le Chrome Web Store"', () => {
     expect(store('web store')).toHaveLength(1)
     expect(store('zzzz')).toEqual([])
     expect(store('')).toEqual([])
-    expect(store('chrome web store')[0]).toMatchObject({ label: 'Ouvrir le Chrome Web Store', detail: 'Action' })
+    expect(store('chrome web store')[0]).toMatchObject({ label: 'Ouvrir le Chrome Web Store', detail: '' })
   })
 
   it('is not offered while installing from the store is switched off, nor in a private window', () => {
@@ -614,7 +614,7 @@ describe('sharing Tweaks and themes', () => {
 
   it('runs without a panel or an action of the reducer: the main process shows the dialogs', () => {
     for (const action of ['import-boost', 'paste-boost', 'import-theme', 'export-theme'] as const) expect(actionToDispatch(action, state)).toBeNull()
-    expect(share('importer une retouche')[0]).toMatchObject({ kind: 'action', action: 'import-boost', detail: 'Action' })
+    expect(share('importer une retouche')[0]).toMatchObject({ kind: 'action', action: 'import-boost', detail: '' })
   })
 
   it('is not offered when sharing is switched off', () => {

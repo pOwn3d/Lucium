@@ -43,6 +43,8 @@ import { captureOffLine, captureSwitch } from '@shared/tab-capture'
 import { userScriptsSwitch } from '@shared/extension-user-scripts'
 import { api, useSnapshot } from './api'
 import { SearchGlyph } from './templates/glyphs'
+import { SizedIcon } from './ui/SizedIcon'
+import { Select } from './ui/Select'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { ipcErrorText } from '@shared/ipc-error'
 import { followJournal, journalAtEnd } from './journal-scroll'
@@ -69,15 +71,10 @@ function navigate(target: ExtensionsTarget): void {
 
 // ---- small pieces ----
 
-const glyph = (d: string, size = 14) => (
-  <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" focusable="false">
-    <path d={d} />
-  </svg>
-)
-const BackGlyph = () => glyph('M10 3 5 8l5 5')
-const ForwardGlyph = () => glyph('m6 3 5 5-5 5', 12)
-const MenuGlyph = () => glyph('M2.5 4.5h11M2.5 8h11M2.5 11.5h11', 16)
-const ReloadGlyph = () => glyph('M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3')
+const BackGlyph = () => <SizedIcon name="chevron-left" size={14} />
+const ForwardGlyph = () => <SizedIcon name="chevron-right" size={12} />
+const MenuGlyph = () => <SizedIcon name="more" size={16} />
+const ReloadGlyph = () => <SizedIcon name="reload" size={14} />
 
 /** One "Supprimer" for both kinds: a Web Store extension is uninstalled from its profile, a folder is taken out of every profile. */
 function removalOf(info: ExtensionInfo): { request: ExtensionsRequest; title: string } {
@@ -150,7 +147,7 @@ function MainMenu({ view, webStore }: { view: ExtensionsTarget['view']; webStore
         }
       }}
     >
-      <button ref={button} className="tk-btn quiet xp-icon" aria-label={t('extpage.menu-principal')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <button ref={button} className="tk-btn quiet xp-icon" aria-label={t('extpage.menu-principal')} title={t('extpage.menu-principal')} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <MenuGlyph />
       </button>
       <nav ref={nav} id={id} className="xp-pop" hidden={!open} aria-label={t('extpage.menu-principal')}>
@@ -347,7 +344,7 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
         )}
         <span className="xp-end">
           {dev && (
-            <button className="tk-btn quiet xp-icon" aria-label={t('extpage.recharger')} aria-describedby={nameId} disabled={busy || row.state === 'disabled'} title={t('extpage.decharge-l-extension-et-la-recharge-depuis-son-dossier')} onClick={() => void act({ op: 'reload', profileId: info.profileId, extensionId: info.id })}>
+            <button className="tk-btn quiet xp-icon" aria-label={t('extpage.recharger')} aria-describedby={nameId} aria-description={t('extpage.decharge-l-extension-et-la-recharge-depuis-son-dossier')} disabled={busy || row.state === 'disabled'} title={t('extpage.recharger')} onClick={() => void act({ op: 'reload', profileId: info.profileId, extensionId: info.id })}>
               <ReloadGlyph />
             </button>
           )}
@@ -894,13 +891,12 @@ export function ExtensionsPage() {
       {noticeBar}
       {profiles.length > 1 && profile !== undefined && (
         <div className="xp-bar">
-          <select className="xp-profile" aria-label={t('extpage.profil')} value={profile} onChange={(e) => setChosen(e.target.value)}>
-            {profiles.map((id) => (
-              <option key={id} value={id}>
-                {profileLabel(settings, id)} · {tp('extpage.count-extensions', infos.filter((e) => e.profileId === id).length)}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t('extpage.profil')}
+            value={profile}
+            onChange={setChosen}
+            options={profiles.map((id) => ({ value: id, label: `${profileLabel(settings, id)} · ${tp('extpage.count-extensions', infos.filter((e) => e.profileId === id).length)}` }))}
+          />
           <p className="xp-note">{t('extpage.les-extensions-sont-propres-a-chaque-profil', { profile: profileLabel(settings, profile) })}</p>
         </div>
       )}

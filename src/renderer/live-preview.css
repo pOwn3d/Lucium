@@ -1,0 +1,40 @@
+/* « Aperçu en direct » (LivePreview.tsx, design handoff § 18.9): a card with a schematic window of 168 x 96 drawn with the tokens of the interface. The
+   change of a setting fades in 120 ms, and not at all when the system asks for less motion. */
+.preview-card { display: flex; align-items: center; gap: var(--sp-3); margin: 0 0 var(--sp-3); padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
+.preview-text { min-width: 0; }
+.preview-title { font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
+.preview-help { margin-top: 2px; font-size: var(--t-s); color: var(--text-3); }
+
+.preview-thumb { display: flex; flex: none; width: 168px; height: 96px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); color-scheme: light dark; }
+.preview-thumb[data-side='right'] { flex-direction: row-reverse; }
+.preview-thumb > * { transition: background-color 120ms, width 120ms, opacity 120ms; }
+
+.pv-sidebar { display: flex; flex: none; flex-direction: column; gap: 4px; width: calc(44px * var(--pv-scale, 1)); max-width: 60%; overflow: hidden; padding: 6px 4px 0; background: color-mix(in srgb, var(--space-a) calc(var(--pv-opacity, 100) * 1%), transparent); }
+.preview-thumb[data-sidebar='strip'] .pv-sidebar { width: 12px; padding: 6px 2px 0; }
+.pv-favorites { display: flex; flex-wrap: wrap; gap: 2px; }
+.pv-favorite { width: 8px; height: 6px; border-radius: 2px; background: var(--tile-hover); }
+.preview-thumb[data-sidebar='strip'] .pv-favorite { width: 6px; }
+.pv-tabs { display: flex; flex: 1; flex-direction: column; gap: 2px; }
+.pv-tab { display: block; flex: none; height: calc(4px * var(--pv-scale, 1)); border-radius: 2px; background: color-mix(in srgb, var(--text-3) 40%, transparent); }
+.preview-thumb[data-rows='3'] .pv-tab { height: calc(3px * var(--pv-scale, 1)); }
+.pv-tab.active { background: var(--surface); box-shadow: var(--shadow-s); }
+.pv-foot { display: flex; flex-direction: column; gap: 2px; height: 12px; padding-bottom: 1px; }
+.pv-foot > span { display: block; flex: 1; border-radius: 2px; background: var(--tile-hover); }
+
+.pv-main { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: calc(var(--pv-border, 10) * 0.25px); background: color-mix(in srgb, var(--space-a) calc(var(--pv-opacity, 100) * 1%), transparent); }
+/* The page and its toolbar, inside the border of the window; the hairline is the setting « Contour de la carte ». */
+.pv-card { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; border-radius: 2px; }
+.preview-thumb[data-outline='true'] .pv-card { outline: 1px solid var(--text-3); outline-offset: 0; }
+.pv-toolbar { display: flex; flex: none; align-items: center; justify-content: center; height: calc(10px * var(--pv-scale, 1)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.pv-address { display: block; width: 60px; height: 5px; border-radius: 3px; background: var(--tile); }
+.pv-page { position: relative; display: flex; flex: 1; min-height: 0; overflow: hidden; flex-direction: column; gap: 4px; padding: 10px 8px; background: var(--surface); }
+.pv-page > span { display: block; flex: none; height: 3px; border-radius: 2px; background: var(--tile-hover); }
+.pv-page > span:nth-child(2) { width: 80%; }
+.pv-page > span:nth-child(3) { width: 55%; }
+
+/* The command bar: a card at the top of the page, as wide and as tall (shares of the window) as the Search settings make it. */
+.pv-bar { position: absolute; top: 8%; left: 50%; display: flex; flex-direction: column; gap: 2px; width: var(--pv-bar-width, 50%); height: var(--pv-bar-height, 55%); max-width: 96%; max-height: 88%; padding: 3px; transform: translateX(-50%); border: 1px solid var(--line); border-radius: 3px; background: var(--surface); box-shadow: var(--shadow-s); transition: width 120ms, height 120ms; }
+.pv-bar-field { display: block; flex: none; height: 4px; border-radius: 2px; background: var(--tile); }
+.pv-bar-row { display: block; flex: none; height: 3px; border-radius: 2px; background: var(--tile-hover); }
+
+@media (prefers-reduced-motion: reduce) { .preview-thumb > *, .pv-bar { transition: none; } }

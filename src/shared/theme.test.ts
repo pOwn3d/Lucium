@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   backgroundColors, cleanTheme, defaultTheme, harmonize, hexToHsl, hslToHex, isHex, luminance, mix, noiseImage,
   colorAtPadPoint, pagePaletteCss, pagePaletteVars, parseCssColor, sitePaletteCss, resolveAppearance, themeFromArc, themeFromHue, themeHue, themeVars,
-  padPointOf, pageSchemeOf, themeSourceOf, toolbarTint, withColorAt, withColorCount, withHarmony,
-  SPACE_HOVER, SPACE_INK, SPACE_WASH, spaceInks, type ResolvedAppearance, type SpaceTheme
+  padPointOf, pageSchemeOf, themeSourceOf, withColorAt,
+  SPACE_HOVER, SPACE_INK, SPACE_WASH, spaceGround, spaceInks, type ResolvedAppearance, type SpaceTheme
 } from './theme'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, type Rgba } from './contrast'
 import { colorOf, tokenValues } from './design-tokens'
 import { presetTheme } from './space-creation'
 import { NAMED_COLORS } from './theme-colors'
 import { READY_THEMES } from './theme-presets'
-import { toolbarIsLight } from './toolbar'
 import tokensCss from '../renderer/tokens.css?raw'
 
 describe('colour maths', () => {
@@ -96,11 +95,17 @@ describe('rendering', () => {
     expect(backgroundColors({ ...t, intensity: 0 }, 'dark')[0]).toBe('#0d0d12')
   })
 
-  it('builds the gradient with the dial angle, and a readable text colour for each appearance', () => {
+  it('paints one flat colour, the first of the theme (§ 18.3), and a readable text colour for each appearance', () => {
     const t = { ...themeFromHue(30), angle: 200 }
     const dark = themeVars(t, 'dark')
     const light = themeVars(t, 'light')
-    expect(dark['--bg-gradient']).toMatch(/^linear-gradient\(200deg, #[0-9a-f]{6}, #[0-9a-f]{6}\)$/)
+    expect(t.baseColors.length).toBeGreaterThan(1)
+    expect(dark['--bg-gradient']).toBe(spaceGround(t, 'dark'))
+    expect(dark['--bg-gradient']).toMatch(/^#[0-9a-f]{6}$/)
+    // A space saved with a gradient keeps its colours and is painted with the first one: neither the angle nor the others change the ground.
+    for (const appearance of ['light', 'dark'] as const) expect(spaceGround({ ...t, angle: 10, baseColors: [t.baseColors[0]!] }, appearance)).toBe(spaceGround(t, appearance))
+    // The colour at 22 % over the light ground, at 16 % over the dark one (§ 1.2).
+    expect(spaceGround(cleanTheme({ ...defaultTheme(), baseColors: ['#ffffff'], harmony: 'custom' }), 'dark')).toBe('#3f3f47')
     expect(luminance(dark['--text']!)).toBeGreaterThan(luminance(light['--text']!))
     expect(themeHue(t)).toBe(30)
   })
@@ -207,34 +212,6 @@ describe('editing helpers', () => {
   // The number of base colours is the number of dots: two here, the second one derived from the first.
   const base = cleanTheme({ baseColors: ['#ff3300', '#000000'], harmony: 'complementary' })
 
-  it('switches harmony by re-deriving colours from the primary one', () => {
-    const triad = withHarmony(base, 'triadic')
-    expect(triad.baseColors).toHaveLength(3)
-    expect(triad.baseColors[0]).toBe('#ff3300')
-    expect(withHarmony(base, 'monochrome').baseColors).toHaveLength(2)
-  })
-
-  it('keeps the colours when switching to a custom harmony', () => {
-    const colors = withHarmony(base, 'custom').baseColors
-    expect(colors).toEqual(base.baseColors)
-  })
-
-  it('adds and removes colours within one to three, for derived and custom harmonies', () => {
-    expect(withColorCount(base, 3).baseColors).toHaveLength(3)
-    expect(withColorCount(base, 9).baseColors).toHaveLength(3)
-    expect(withColorCount(base, 0).baseColors).toEqual(['#ff3300'])
-    expect(withColorCount(base, 1).baseColors).toEqual(['#ff3300'])
-    const custom = cleanTheme({ baseColors: ['#112233', '#445566'], harmony: 'custom' })
-    const grown = withColorCount(custom, 3).baseColors
-    expect(grown.slice(0, 2)).toEqual(['#112233', '#445566'])
-    expect(grown).toHaveLength(3)
-    expect(grown[2]).not.toBe(grown[1])
-    expect(withColorCount(custom, 1).baseColors).toEqual(['#112233'])
-    // A custom palette is bounded too: never empty, never more than three.
-    expect(withColorCount(custom, 9).baseColors).toHaveLength(3)
-    expect(withColorCount(custom, 0).baseColors).toEqual(['#112233'])
-  })
-
   it('moves the primary dot and lets the others follow, but refuses to move a companion of a derived harmony', () => {
     const moved = withColorAt(base, 0, '#00FF88')!
     expect(moved.baseColors[0]).toBe('#00ff88')
@@ -264,75 +241,6 @@ describe('editing helpers', () => {
     expect(back.l).toBeCloseTo(hsl.l, 1)
   })
 
-})
-
-describe('toolbarTint', () => {
-  it('takes the page colour and keeps text readable on it: dark text on a light page, light text on a dark one', () => {
-    expect(toolbarTint('#ffffff')).toMatchObject({ '--toolbar-bg': '#ffffff', '--text': '#1c1c22' })
-    expect(toolbarTint('#101018')).toMatchObject({ '--toolbar-bg': '#101018', '--text': '#f1f1f5' })
-  })
-
-  it('switches between the two where black starts to contrast more than white (a mid grey already carries black)', () => {
-    expect(toolbarTint('#f0f0f0')['--text']).toBe('#1c1c22')
-    expect(toolbarTint('#202020')['--text']).toBe('#f1f1f5')
-    expect(toolbarTint('#808080')['--tb-icon']).toMatch(/^rgb\(0 0 0 \//)
-    expect(toolbarTint('#6a6a6a')['--tb-icon']).toMatch(/^rgb\(255 255 255 \//)
-  })
-
-  it("keeps the opacities read off the pixels where they are readable: white 67 / 75 / 62.5 % on a dark bar, black 55 / 60 % on a light one", () => {
-    expect(toolbarTint('#3f3f3f')).toMatchObject({ '--tb-icon': 'rgb(255 255 255 / 0.67)', '--tb-text': 'rgb(255 255 255 / 0.75)', '--tb-rest': 'rgb(255 255 255 / 0.625)', '--tb-icon-off': 'rgb(255 255 255 / 0.25)' })
-    expect(toolbarTint('#ffffff')).toMatchObject({ '--tb-icon': 'rgb(0 0 0 / 0.55)', '--tb-text': 'rgb(0 0 0 / 0.6)', '--tb-icon-off': 'rgb(0 0 0 / 0.25)' })
-  })
-
-  it('raises an opacity just enough where the design is under the minimum: the rest of the address on a white bar was black at 50 % (3.98:1)', () => {
-    expect(toolbarTint('#ffffff')['--tb-rest']).toBe('rgb(0 0 0 / 0.54)')
-    expect(contrastRatio('rgb(0 0 0 / 0.5)', '#ffffff')).toBeLessThan(AA_TEXT)
-    expect(contrastRatio('rgb(0 0 0 / 0.53)', '#ffffff')).toBeLessThan(AA_TEXT + 0.05)
-  })
-
-  /** What the bar draws with each ink, and what WCAG 2.2 AA asks of it: 3:1 for a glyph, 4.5:1 for text. */
-  const INKS: ReadonlyArray<[name: string, min: number]> = [['--tb-icon', AA_CONTROL], ['--tb-text', AA_TEXT], ['--tb-rest', AA_TEXT], ['--text', AA_TEXT], ['--muted', AA_TEXT]]
-  /** The inks of a bar under their minimum, as readable lines. */
-  const unreadable = (color: string, tint: Record<string, string> = toolbarTint(color)): string[] =>
-    INKS.filter(([name, min]) => contrastRatio(tint[name]!, color) < min).map(([name, min]) => `${color}: ${name} ${tint[name]} is ${contrastRatio(tint[name]!, color).toFixed(2)}:1, needs ${min}`)
-  // Colours that sites declare, which the design left under 3:1: mid-tone blues, reds and greens, and a mid grey.
-  const BRANDS = ['#1da1f2', '#ff0000', '#1877f2', '#ff4500', '#4285f4', '#34a853', '#1db954', '#25d366', '#5865f2', '#0a66c2', '#bbbbbb']
-
-  it('keeps the glyphs at 3:1 and the host, the rest of the address and the text at 4.5:1 on any colour a page can declare', () => {
-    const lines: string[] = BRANDS.flatMap((color) => unreadable(color))
-    // A grid of the whole cube, every 15 levels of each channel, and every grey.
-    const hex = (...channels: number[]): string => `#${channels.map((v) => v.toString(16).padStart(2, '0')).join('')}`
-    for (let r = 0; r < 256; r += 15) for (let g = 0; g < 256; g += 15) for (let b = 0; b < 256; b += 15) lines.push(...unreadable(hex(r, g, b)))
-    for (let grey = 0; grey < 256; grey++) lines.push(...unreadable(hex(grey, grey, grey)))
-    expect(lines.slice(0, 8)).toEqual([])
-  })
-
-  it('measures what it says: the opacities of the design alone, with white up to the middle of the luminance scale, fail on those colours', () => {
-    const designed = (color: string): Record<string, string> => {
-      const light = luminance(color) > 0.5
-      return { '--tb-icon': light ? 'rgb(0 0 0 / 0.55)' : 'rgb(255 255 255 / 0.67)', '--tb-text': light ? 'rgb(0 0 0 / 0.6)' : 'rgb(255 255 255 / 0.75)', '--tb-rest': light ? 'rgb(0 0 0 / 0.5)' : 'rgb(255 255 255 / 0.625)', '--text': light ? '#1c1c22' : '#f1f1f5', '--muted': light ? 'rgb(28 28 34 / 0.62)' : 'rgb(241 241 245 / 0.6)' }
-    }
-    for (const color of BRANDS) expect(unreadable(color, designed(color)).length, color).toBeGreaterThan(0)
-    expect(unreadable('#1da1f2', designed('#1da1f2'))[0]).toContain('--tb-icon rgb(255 255 255 / 0.67) is 2.02:1')
-  })
-
-  it('leaves the bar the colour of the page, and the line under it to the bars that toolbarIsLight calls light (the page is placed by that rule)', () => {
-    for (const color of [...BRANDS, '#ffffff', '#c0c0c0', '#808080', '#3f3f3f']) {
-      const tint = toolbarTint(color)
-      expect(tint['--toolbar-bg']).toBe(color)
-      expect(tint['--toolbar-line'] !== 'transparent', color).toBe(toolbarIsLight(color, 'dark'))
-    }
-  })
-
-  it("drops the window's texture: a page that declares its own colour is plain (the stripes of a private window are for a bar with no colour)", () => {
-    expect(toolbarTint('#ffffff')['--toolbar-texture']).toBe('none')
-    expect(toolbarTint('#3f3f3f')['--toolbar-texture']).toBe('none')
-  })
-
-  it('draws the 1 px line (black at 5 %: #f2f2f2 on white) under a light bar only, and hovers a light bar with the same 5 %', () => {
-    expect(toolbarTint('#ffffff')).toMatchObject({ '--toolbar-line': 'rgb(0 0 0 / 0.05)', '--tb-hover': 'rgb(0 0 0 / 0.05)' })
-    expect(toolbarTint('#3f3f3f')['--toolbar-line']).toBe('transparent')
-  })
 })
 
 describe('the two appearances of the settings', () => {
@@ -374,7 +282,7 @@ describe('the inks of a space, on the colours a person can choose', () => {
   }
 
   /**
-   * The texts under their minimum on the grounds of a theme, with the inks given: each end of its gradient, bare and under a tile. The secondary
+   * The texts under their minimum on the ground of a theme, with the inks given: the flat colour the window paints (§ 18.3), bare and under a tile. The secondary
    * text is the one written on the bare background; a tile has its own (`onTile`).
    */
   function unreadable(inksOf: (theme: SpaceTheme, appearance: ResolvedAppearance) => { text: string | Rgba; secondary: string | Rgba; onTile: string | Rgba; glyph?: string | Rgba }): string[] {
@@ -383,7 +291,7 @@ describe('the inks of a space, on the colours a person can choose', () => {
       for (const appearance of APPEARANCES) {
         const inks = inksOf(theme, appearance)
         const { tile } = tokens(appearance)
-        for (const color of backgroundColors(theme, appearance)) {
+        for (const color of [spaceGround(theme, appearance)]) {
           const bare = parseColor(color)!
           for (const [ground, under] of [['bare', bare], ['under a tile', compositeOver(tile, bare)]] as const) {
             for (const [name, ink, needed] of [['text', inks.text, AA_TEXT], ['secondary text', ground === 'bare' ? inks.secondary : inks.onTile, AA_TEXT], ['glyph', inks.glyph, AA_CONTROL]] as const) {
@@ -408,7 +316,7 @@ describe('the inks of a space, on the colours a person can choose', () => {
     }
   })
 
-  it('read at 4.5:1 (3:1 for a glyph) on both ends of the gradient, bare and under a tile, on every one of them', () => {
+  it('read at 4.5:1 (3:1 for a glyph) on the flat colour of the space, bare and under a tile, on every one of them', () => {
     expect(THEMES.length).toBeGreaterThan(200)
     expect(unreadable(spaceInks).slice(0, 8)).toEqual([])
   })
@@ -418,12 +326,12 @@ describe('the inks of a space, on the colours a person can choose', () => {
     const values = tokenValues(tokensCss, { scheme: appearance, hue: 250 })
     return { wash: colorOf(values, 'var(--tile-hover)', appearance), secondary: colorOf(values, 'var(--text-on-tile-hover-2)', appearance) }
   }
-  /** The themes where an ink is under 4.5:1 on an end of the gradient once the hover wash is laid. */
+  /** The themes where an ink is under 4.5:1 on the flat colour of the space once the hover wash is laid. */
   function unreadableUnderThePointer(inkOf: (theme: SpaceTheme, appearance: ResolvedAppearance) => string | Rgba): string[] {
     const lines: string[] = []
     for (const { id, theme } of THEMES) {
       for (const appearance of APPEARANCES) {
-        for (const color of backgroundColors(theme, appearance)) {
+        for (const color of [spaceGround(theme, appearance)]) {
           const ratio = contrastRatio(inkOf(theme, appearance), compositeOver(hoverTokens(appearance).wash, parseColor(color)!))
           if (ratio < AA_TEXT) lines.push(`secondary text on ${color} under the pointer (${id}, ${appearance}): ${ratio.toFixed(2)}:1`)
         }
@@ -445,22 +353,18 @@ describe('the inks of a space, on the colours a person can choose', () => {
     // The ink of the bare background would not do: it is what a sleeping title had under the pointer before.
     const before = unreadableUnderThePointer((theme, appearance) => spaceInks(theme, appearance).secondary).join('\n')
     expect(before).toMatch(/\(sand, dark\)/)
-    expect(before).toMatch(/\(night, light\)/)
-    // Where the soft ink cannot reach it under the wash, this text alone takes the plain one.
-    expect(spaceInks(presetTheme(NAMED_COLORS.find((color) => color.id === 'sand')!.hex), 'dark')).toMatchObject({ text: '#f1f2f6', onHover: expect.stringMatching(/^rgb\(255 255 255 \//) })
-    // And on the grey the wash brings to the middle, where white does not read either, the plain ink of the other appearance.
-    expect(spaceInks(cleanTheme({ ...defaultTheme(), baseColors: ['#ffffff'], harmony: 'custom' }), 'dark').onHover).toMatch(/^rgb\(0 0 0 \//)
+    expect(before).toMatch(/\(yellow, dark\)/)
+    // On the flat colour the hover ink of the tokens is enough (0.8): the soft ink stays, and no space takes the ink of the other appearance.
+    expect(spaceInks(presetTheme(NAMED_COLORS.find((color) => color.id === 'sand')!.hex), 'dark')).toMatchObject({ text: '#f1f2f6', onHover: 'rgb(241 242 246 / 0.8)' })
+    expect(spaceInks(cleanTheme({ ...defaultTheme(), baseColors: ['#ffffff'], harmony: 'custom' }), 'dark').onHover).toBe('rgb(241 242 246 / 0.8)')
     for (const appearance of APPEARANCES) expect(themeVars(defaultTheme(), appearance)['--text-on-tile-hover-2']).toBe(spaceInks(defaultTheme(), appearance).onHover)
   })
 
   it('read at 4.5:1 under the pointer on every one of them for the text of a hovered row as well (the title of an awake tab)', () => {
     expect(unreadableUnderThePointer((theme, appearance) => spaceInks(theme, appearance).onHoverText).slice(0, 8)).toEqual([])
-    // The text of the rest of the sidebar falls short there on « Sable » in the dark appearance (4.46:1), and on other light colours chosen in dark.
-    expect(unreadableUnderThePointer((theme, appearance) => spaceInks(theme, appearance).text).join('\n')).toMatch(/\(sand, dark\)/)
-    // Only the hovered row changes, and by one step: the soft ink becomes the plain one, the text at rest keeps the soft one.
-    expect(spaceInks(presetTheme(NAMED_COLORS.find((color) => color.id === 'sand')!.hex), 'dark')).toMatchObject({ text: '#f1f2f6', onHoverText: '#ffffff' })
-    // On the grey the wash brings to the middle, where white does not read, the plain ink of the other appearance.
-    expect(spaceInks(cleanTheme({ ...defaultTheme(), baseColors: ['#ffffff'], harmony: 'custom' }), 'dark').onHoverText).toBe('#000000')
+    // On the flat colour the text of the space reads under the pointer too, on every one of them: the hovered row keeps it.
+    for (const { id, theme } of THEMES) for (const appearance of APPEARANCES) expect(spaceInks(theme, appearance).onHoverText, `${id} ${appearance}`).toBe(spaceInks(theme, appearance).text)
+    expect(spaceInks(cleanTheme({ ...defaultTheme(), baseColors: ['#ffffff'], harmony: 'custom' }), 'dark').onHoverText).toBe('#f1f2f6')
     // A theme where the text reads keeps it, to the digit; the stylesheet's own value is the text of the space.
     for (const appearance of APPEARANCES) {
       expect(spaceInks(defaultTheme(), appearance).onHoverText).toBe(spaceInks(defaultTheme(), appearance).text)
@@ -470,14 +374,10 @@ describe('the inks of a space, on the colours a person can choose', () => {
     }
   })
 
-  it('measure what they say: the secondary text of the tokens alone is under 4.5:1 on « Sable » and « Jaune » in the dark appearance, and on « Nuit » in the light one', () => {
+  it('measure what they say: the secondary text of the tokens alone is under 4.5:1 under a tile on white and on pale yellow chosen in the dark appearance', () => {
     const lines = unreadable((_theme, appearance) => ({ text: tokens(appearance).text, secondary: tokens(appearance).secondary, onTile: tokens(appearance).secondary })).join('\n')
-    expect(lines).toMatch(/secondary text on #[0-9a-f]{6} bare \(sand, dark\)/)
-    expect(lines).toMatch(/secondary text on #[0-9a-f]{6} bare \(yellow, dark\)/)
-    expect(lines).toMatch(/secondary text on #[0-9a-f]{6} under a tile \(night, light\)/)
-    expect(lines).toMatch(/secondary text on #[0-9a-f]{6} under a tile \(hue 250, dark\)/)
-    // And the soft ink itself does not reach it on the lightest background of the dark appearance (white, shaded).
-    expect(lines).toMatch(/\ntext on #[0-9a-f]{6} under a tile \(#ffffff alone, dark\)/)
+    expect(lines).toMatch(/secondary text on #[0-9a-f]{6} under a tile \(#ffffff alone, dark\)/)
+    expect(lines).toMatch(/secondary text on #[0-9a-f]{6} under a tile \(#ffffb8 alone, dark\)/)
   })
 
   it('leave a theme that already reads as the tokens write it, to the digit', () => {
@@ -490,17 +390,18 @@ describe('the inks of a space, on the colours a person can choose', () => {
     expect(kept.length).toBeGreaterThan(36)
   })
 
-  it('raise the opacity only as far as needed (more under a tile than on the bare background), and take the plain ink only where the soft one cannot read', () => {
-    const sand = spaceInks(presetTheme(NAMED_COLORS.find((color) => color.id === 'sand')!.hex), 'dark')
-    expect(sand.text).toBe('#f1f2f6')
+  it('raise the opacity only as far as needed (more under a tile than on the bare background)', () => {
+    const whiteTheme = cleanTheme({ ...defaultTheme(), baseColors: ['#ffffff'], harmony: 'custom' })
+    const white = spaceInks(whiteTheme, 'dark')
+    expect(white.text).toBe('#f1f2f6')
     const opacity = (ink: string): number => Number(/\/ ([\d.]+)\)$/.exec(ink)![1])
-    expect(opacity(sand.secondary)).toBeGreaterThan(0.7)
-    expect(opacity(sand.onTile)).toBeGreaterThan(opacity(sand.secondary))
-    expect(opacity(sand.onTile)).toBeLessThan(1)
+    // White chosen in the dark appearance: the bare ground reads with the tokens, a tile asks a little more.
+    expect(opacity(white.secondary)).toBe(SPACE_INK.dark.secondary)
+    expect(opacity(white.onTile)).toBeGreaterThan(opacity(white.secondary))
+    expect(opacity(white.onTile)).toBeLessThan(1)
     // One hundredth less would be under the minimum: the raise stops at the first opacity that reads.
-    const [bare] = backgroundColors(presetTheme(NAMED_COLORS.find((color) => color.id === 'sand')!.hex), 'dark')
-    expect(contrastRatio(sand.secondary.replace(/[\d.]+\)$/, `${opacity(sand.secondary) - 0.02})`), bare!)).toBeLessThan(AA_TEXT + 0.05)
-    expect(spaceInks(cleanTheme({ ...defaultTheme(), baseColors: ['#ffffff'], harmony: 'custom' }), 'dark').text).toBe('#ffffff')
+    const tiled = mix(spaceGround(whiteTheme, 'dark'), SPACE_WASH.dark.color, SPACE_WASH.dark.amount)
+    expect(contrastRatio(white.onTile.replace(/[\d.]+\)$/, `${opacity(white.onTile) - 0.02})`), tiled)).toBeLessThan(AA_TEXT + 0.05)
   })
 
   it('are what the window is given: the roles of the tokens for the text on the space, and the same secondary ink for --muted (the empty page, the layout bar of a split view)', () => {

@@ -80,16 +80,28 @@ describe('a tab row, with the state marks on', () => {
     expect(markup).toContain('aria-label="Notes de réunion, Erreur"')
   })
 
-  it('gives the sound button its bubble ("Couper le son de l’onglet") in place of the slow native title, and the name of its state once muted', () => {
+  it('gives the sound button its bubble ("Couper le son de cet onglet") in place of the slow native title, and the name of its state once muted', () => {
     const playing = row(true, { ...awake, audible: true })
-    expect(playing).toMatch(/class="tab-button tab-sound"[^>]*data-label="Couper le son de l’onglet"/)
+    expect(playing).toMatch(/class="tab-button tab-sound"[^>]*data-label="Couper le son de cet onglet"/)
     expect(playing).not.toMatch(/class="tab-button tab-sound"[^>]*title=/)
-    expect(row(true, { ...awake, muted: true })).toContain('data-label="Réactiver le son de l’onglet"')
+    expect(row(true, { ...awake, muted: true })).toContain('data-label="Réactiver le son de cet onglet"')
+  })
+
+  it('draws the sound button as the speaker of the icon family (waves while it plays, crossed once muted), no longer as three bars', () => {
+    const playing = row(true, { ...awake, audible: true })
+    const muted = row(true, { ...awake, muted: true })
+    expect(playing).toContain('speaker-on')
+    expect(muted).toContain('speaker-muted')
+    // The waves are a second path the crossed speaker does not have; the slash is a path the playing one does not have.
+    expect(playing).toContain('M10.5 6.1a2.6 2.6 0 0 1 0 3.8')
+    expect(muted).toContain('m10.75 6.25 3.5 3.5')
+    expect(playing).not.toContain('m10.75 6.25 3.5 3.5')
+    expect(playing + muted).not.toContain('equalizer')
   })
 
   it('names the sound button by what it does, with its pressed state: a state alone ("Son coupé") does not say that a press brings the sound back', () => {
-    expect(row(true, { ...awake, audible: true })).toMatch(/class="tab-button tab-sound"[^>]*aria-label="Couper le son de l’onglet" aria-pressed="false"/)
-    expect(row(true, { ...awake, muted: true })).toMatch(/class="tab-button tab-sound"[^>]*aria-label="Couper le son de l’onglet" aria-pressed="true"/)
+    expect(row(true, { ...awake, audible: true })).toMatch(/class="tab-button tab-sound"[^>]*aria-label="Couper le son de cet onglet" aria-pressed="false"/)
+    expect(row(true, { ...awake, muted: true })).toMatch(/class="tab-button tab-sound"[^>]*aria-label="Couper le son de cet onglet" aria-pressed="true"/)
   })
 
   it('does not dim the page on screen (as before) and draws nothing for a tab with nothing to tell', () => {
@@ -225,7 +237,7 @@ describe('a tab row, with the state marks off', () => {
     expect(classesOf(markup).filter((name) => name.startsWith('st-'))).toEqual([])
     expect(markup).not.toMatch(/tab-zz|tab-frozen|tab-error-dot|data-label/)
     expect(markup).toContain('aria-label="Notes de réunion"')
-    expect(markup).toMatch(/class="tab-button tab-sound"[^>]*title="Couper le son de l’onglet"/)
+    expect(markup).toMatch(/class="tab-button tab-sound"[^>]*title="Couper le son de cet onglet"/)
     // A sleeping page is dimmed whatever the switch says (it always was), and a frozen one, which it never told apart, too.
     expect(classesOf(markup)).toContain('asleep')
     expect(classesOf(row(false, { ...awake, awake: false, frozen: true }))).toContain('asleep')
@@ -293,7 +305,7 @@ describe('the unread badge of a row', () => {
 
 describe('the bar above the page', () => {
   const bar = (badges: boolean, info: TabRuntime): string =>
-    html(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime: runtimeOf(info), sidebarVisible: true, fullUrl: false, draggable: false, canSplit: true, badges }))
+    html(createElement(Toolbar, { space: { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), profileId: 'default' } as never, current: tab, runtime: runtimeOf(info), sidebarVisible: true, fullUrl: false, draggable: false, badges }))
 
   it('draws a line of loading under it while the page loads, with the marks on', () => {
     expect(bar(true, { ...awake, loading: true })).toContain('<div class="tb-progress" role="progressbar" aria-label="Chargement"></div>')
@@ -356,12 +368,15 @@ describe('the downloads button of the footer', () => {
     expect(html(createElement(FooterDownloads, props({ enabled: false, downloads: [] })))).not.toContain('footer-count')
   })
 
-  it('is the chip with the switch on: a ring at 62 %, the count, the file in its name, and a live region', () => {
+  it('is the chip with the switch on: the line under the arrow filled to 62 %, how many come in its name, the file in its bubble, and a live region', () => {
     const markup = html(createElement(FooterDownloads, props()))
     expect(markup).toContain('dlc-group progress')
-    expect(markup).toContain('style="--p:62"')
-    expect(markup).toContain(frenchSpaces('aria-label="rapport-octobre.pdf · 62 %"'))
-    expect(markup).toContain('<span class="dlc-n">1</span>')
+    // § 5.6: the name says how many and how far; the ring and the count are gone (one download: no count).
+    expect(markup).toContain(frenchSpaces('aria-label="Téléchargements : 1 en cours, 62 %"'))
+    expect(markup).toContain('d="M2.75 13.25h6.51"')
+    expect(markup).not.toMatch(/dlc-arc|dlc-n|--p:/)
+    expect(markup).not.toContain('footer-count')
+    expect(markup).toContain(frenchSpaces('data-tip="rapport-octobre.pdf · 62 %"'))
     expect(markup).toMatch(/<span class="st-live" role="status" aria-live="polite">rapport-octobre\.pdf · 50\u00a0%<\/span>/)
   })
 
@@ -386,12 +401,28 @@ describe('the downloads button of the footer', () => {
     expect(markup.match(/<button/g)).toHaveLength(2)
   })
 
-  it('turns the ring when the size is not known, and takes the colours of the end and of the failure', () => {
-    expect(html(createElement(DownloadChip, { view: chipView([running({ totalBytes: 0 })], noStatus()), onOpenPanel: noop, onCancel: noop }))).toContain('dlc-arc progress unknown')
+  it('slides a segment along the line when the size is not known, and says so without a percentage', () => {
+    const unknown = html(createElement(DownloadChip, { view: chipView([running({ totalBytes: 0 })], noStatus()), onOpenPanel: noop, onCancel: noop }))
+    expect(unknown).toContain('dlc-segment unknown')
+    expect(unknown).toContain('d="M2.75 13.25h3.00"')
+    expect(unknown).toContain(frenchSpaces('aria-label="Téléchargements : 1 en cours"'))
+  })
+
+  it('takes the icon and the name of the end (green) and of the failure (red)', () => {
     const done = html(createElement(DownloadChip, { view: chipView([running({ state: 'completed' })], { seen: {}, bubble: { kind: 'done', id: 'd1', until: 1 } }), onOpenPanel: noop, onCancel: noop }))
-    expect(done).toContain('dlc-arc done')
+    expect(done).toContain('footer-side footer-downloads dlc busy done')
+    expect(done).toContain(frenchSpaces('aria-label="Téléchargements : terminé"'))
+    expect(done).toContain('d="m4.75 6.75 2.25 2.25 4.25-4.5M2.75 13.25h10.5"')
     const failed = html(createElement(DownloadChip, { view: chipView([running({ state: 'interrupted' })], { seen: {}, bubble: { kind: 'fail', id: 'd1', until: null } }), onOpenPanel: noop, onCancel: noop }))
-    expect(failed).toContain('dlc-arc fail')
+    expect(failed).toContain('footer-side footer-downloads dlc busy fail')
+    expect(failed).toContain(frenchSpaces('aria-label="Téléchargements : échec"'))
+  })
+
+  it('draws the icon of the family at rest, with no ring and no count', () => {
+    const idle = html(createElement(DownloadChip, { view: chipView([], noStatus()), onOpenPanel: noop, onCancel: noop }))
+    expect(idle).toContain('class="lu-icon"')
+    expect(idle).toContain('d="M8 2.25v7.5M5 6.9 8 9.9l3-3M2.75 13.25h10.5"')
+    expect(idle).not.toMatch(/dlc-segment|footer-count/)
   })
 })
 

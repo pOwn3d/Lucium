@@ -121,7 +121,7 @@ describe('the report « Signaler un problème »', () => {
     expect(report).toContain('Lucium support report —')
     expect(report).toContain('Nothing was sent: read it before you share it.')
     expect(report).toContain('Lucium 0.2.12 · Electron 45.0.0 · Chromium 156.0.8078.48 · DRM (castLabs) variant')
-    expect(report).toContain('Extensions (2)\n  uBlock Origin 1.60.0\n  Dark Reader 4.9.90 (disabled)')
+    expect(report).toContain('Extensions (2)\n  uBlock Origin 1.60.0\n  Dark Reader 4.9.90 (off)')
     expect(report).toContain('Features on (')
     expect(report).toContain('Error log (2 lines; paths reduced to the file name, addresses to the site name)')
     for (const french of ['Rapport', 'Fonctions', 'Journal', 'désactivée', 'variante']) expect(report, french).not.toContain(french)

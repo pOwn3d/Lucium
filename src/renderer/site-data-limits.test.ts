@@ -113,8 +113,8 @@ describe('the question « Effacer les données ? »', () => {
     const container = await sheet({ siteDataConfirm: true })
     type(input(container), 'a.example ')
     await click(container.querySelector('.sd-cta')!)
-    const no = container.querySelector<HTMLButtonElement>('.sd-no')!
-    const yes = container.querySelector<HTMLButtonElement>('.sd-yes')!
+    const no = container.querySelector<HTMLButtonElement>('[data-dialog="site-data-confirm"] [data-action="cancel"]')!
+    const yes = container.querySelector<HTMLButtonElement>('[data-dialog="site-data-confirm"] [data-action="confirm"]')!
     yes.focus()
     const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
     yes.dispatchEvent(tab)

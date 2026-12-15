@@ -14,6 +14,7 @@ import { planDrop, veilFor, veilRefusal, type DropHost, type SplitDropZone, type
 import { gridPictures } from '@shared/tab-grid'
 import { firstSelection, stepSelection, visibleRecentCards, type CycleKey } from '@shared/tab-cycle'
 import { heldModifiers, physicalKey } from '@shared/keybindings'
+import { PAGE_CENTRED_PANELS } from '@shared/frame-layout'
 import { currentPlatform } from '../platform'
 import { activeTab, splitFor, splitIsFull, tabOpenedSince } from '@shared/sidebar'
 import { isNavigableUrl, isNonWebAddress, resolveInput } from '@shared/url'
@@ -28,6 +29,7 @@ import { ACTION_NOTICE_MS } from '@shared/toast'
 import { panelIsScaled, screenOf } from '@shared/panel-scale'
 import { isFindPanel, SPLIT_DRAG_GRACE_MS, VEIL_JPEG_QUALITY } from './browser-base'
 import { ScreenWatch, SETTLE_DELAY_MS, SHOWN_DELAY_MS } from './screen-notice'
+import { isFirstSession } from './launch-sheets'
 import { BrowserSite } from './browser-site'
 import { expectLookalikeWarning } from './typo-warn'
 import { typoGate } from '../engine/typo-gate'
@@ -44,11 +46,16 @@ export abstract class BrowserOverlay extends BrowserSite {
       this.screenWatch = new ScreenWatch({
         screen: () => screenOf(screen.getDisplayMatching(this.win.getBounds())),
         sizes: () => this.store.get().settings.panelSizes,
-        busy: () => this.overlayRequest !== null || getLockService()?.isAppLocked() === true || this.isWindowLocked() || !this.win.isVisible() || this.win.isMinimized(),
+        // A sheet or a dialog open, and the whole first session, hold the suggestion back (SPEC § 19.5): it is looked at again at the next event.
+        busy: () => this.overlayRequest !== null || this.toast !== null || isFirstSession() || getLockService()?.isAppLocked() === true || this.isWindowLocked() || !this.win.isVisible() || this.win.isMinimized(),
         show: (kind, info) => {
           // Remembered first: whatever happens to the notice, it is not offered twice.
           this.dispatch({ type: 'panel-size/noticed', screen: info })
-          this.showToast(t(kind === 'wide' ? 'panel-size.notice-petits' : 'panel-size.notice-grands'), { label: t('panel-size.regler'), run: () => this.openOverlay({ panel: 'settings', pane: 'appearance', anchor: 'panelsize' }) })
+          // One of the messages (§ 4.9), at the bottom left of the page area, with the others: no surface of its own (design answers of 15 December, § 23).
+          this.showToast(t(kind === 'wide' ? 'panel-size.notice-petits' : 'panel-size.notice-grands'), {
+            label: t('panel-size.regler'),
+            run: () => this.openOverlay({ panel: 'settings', pane: 'appearance', anchor: 'panelsize' })
+          })
         },
         setTimer: (run, ms) => setTimeout(run, ms),
         clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout)
@@ -154,6 +161,10 @@ export abstract class BrowserOverlay extends BrowserSite {
     const wasPlus = this.overlayRequest?.panel === 'plus'
     // Seen once, from wherever it was opened: it then no longer opens by itself after an import (shared/arc-guide.ts).
     if (request.panel === 'arcguide' && !this.store.get().settings.arcGuideSeen) this.dispatch({ type: 'settings/update', patch: { arcGuideSeen: true } })
+    // The command bar is centred on the page area, not on the window: the sidebar (open, closed or at the right) is not part of the page.
+    if (request.panel === 'commandbar' && request.mode !== 'little') request = { ...request, page: this.pageInsetsCss() }
+    // The sheets and dialogs are centred the same way. A page in full screen has the whole window: nothing to leave out.
+    if (PAGE_CENTRED_PANELS.has(request.panel) && !this.fullscreenTab) request = { ...request, page: this.pageInsetsCss() }
     this.overlayRequest = request
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
     // A yes that also hands over the proxy waits like the yes to a permission: it must have been seen.
@@ -212,6 +223,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     // Dismissing « Partager avec … » without answering is refusing the share.
     if (closing.panel === 'share') this.shareQuestions.cancel(closing.request.id)
     if (closing.panel === 'extreview') this.answerExtensionReview(closing.request.id, false, true)
+    // Leaving the sheet of an update with no choice is « Plus tard »: nothing is downloaded, and the offer is made again at the next check.
+    if (closing.panel === 'updateoffer') this.updateAnswer = null
     if (closing.panel === 'passphrase') this.answerPassphrase(closing.request.id, null, true)
     // Closing the editor while erasing puts the page back as it was (the picks so far are kept).
     if (closing.panel === 'boost' && this.zapping) this.endZap()
@@ -324,7 +337,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     const hidden = privately || knownOnlyPrivately(this.store.get(), resolved.url)
     // Asked for privately: a new private tab, whatever the bar was opened for (the tab on screen is not private).
     if (privately) return this.dispatch({ type: 'tab/open', url: resolved.url, private: true })
-    if (mode === 'little' && !hidden) return this.littleOpener?.(resolved.url, { spaceId: this.store.get().activeSpaceId, from: this.windowBounds() })
+    // A mini window browses normally: what a private window or a private tab typed never goes there, it opens where it was asked.
+    if (mode === 'little' && !hidden && !this.isPrivate()) return this.littleOpener?.(resolved.url, { spaceId: this.store.get().activeSpaceId, from: this.windowBounds() })
     if (mode === 'current' && page) return page.loadURL(resolved.url)
     const beside = mode === 'split' ? activeTab(this.store.get()) : undefined
     const before = this.store.get()
@@ -339,6 +353,9 @@ export abstract class BrowserOverlay extends BrowserSite {
         this.dispatch({ type: 'split/create', tabId: before ? opened.id : beside.id, withTabId: before ? beside.id : opened.id, orientation: pending.orientation, focus: before ? 'first' : 'second' })
       } else this.dispatch({ type: 'split/create', tabId: beside.id, withTabId: opened.id })
     }
+    // The state holds the same tabs when it refuses a split view (a full one, a tab it cannot pair) and when it refuses the address: said, never silent.
+    // The page that was asked for, if it opened, stays a tab of its own.
+    if (beside && (!opened || !splitFor(this.store.get(), opened.id))) this.showToast(t('browser.scission-impossible'))
   }
 
   // ---- ⌃Tab: the tabs in the order they were used, with a panel of pictures while ⌃ is held (rules: shared/tab-cycle.ts) ----

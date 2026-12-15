@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { MenuButton } from './ui/MenuButton'
 import { historyOwnerLine } from '@shared/history-scope'
 import { HISTORY_RANGES, HISTORY_RANGE_TEXTS, isHistoryRange } from '@shared/history-range'
-import { ALL_DAYS, DAY_UNDO, RANGE_UNDO, dayBounds, historyColumns, visitTime, type HistoryColumns } from '@shared/history-days'
+import { RANGE_UNDO, historyList, visitTime, type HistoryFilter, type HistoryList as HistoryRows } from '@shared/history-days'
 import type { HistoryEntry } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import type { PlusAnchor } from '@shared/plus-menu'
@@ -13,14 +14,17 @@ import { radioGroupKeys } from './radio-keys'
 import { SpaceMark } from './SpaceMark'
 import { TabMark } from './TabPicture'
 import { pictureNote } from '@shared/space-customize'
+import { emojiOnlyChoice } from '@shared/space-icon'
+import { IconPicker } from './IconPicker'
 import { useActionNotice } from './notice-hold'
-import { ArchiveGlyph, ClockGlyph, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
+import { ArchiveGlyph, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
+import { Icon as UiIcon } from './ui/Icon'
 import './manage-panels.css'
 import './space-manage.css'
 import { actionName } from './action-name'
 
-// ---------- History (Archive › Afficher l'historique) ----------
-// A list panel in two columns: the days on the left, the pages of the chosen day on the right. ↑↓ go through the days or the pages,
+// ---------- History (Historique › Afficher l'historique) ----------
+// A list panel under the filter « Aujourd'hui · Tout » (SPEC § 9): the pages of today or every page found. ↑↓ go through the pages,
 // ↩ opens the page (in a new tab, and the panel closes), ⌘↩ opens it in a new tab behind and keeps the panel, ⌫ forgets it with eight seconds to take it back.
 
 const HISTORY_ROWS = 500
@@ -46,51 +50,38 @@ export function latestHistorySearch(search: (query: string) => Promise<HistoryEn
 }
 
 interface HistoryViewProps {
-  columns: HistoryColumns
+  list: HistoryRows
   query: string
-  onPick: (day: string) => void
   onOpen: (entry: HistoryEntry) => void
   onForget: (entry: HistoryEntry, index: number) => void
 }
 
-/** The days column and the pages column, as the panel draws them from what the search found. */
-export function HistoryView({ columns, query, onPick, onOpen, onForget }: HistoryViewProps) {
-  const { alive, days, day, rows } = columns
+/** The pages of the filter shown, as the panel draws them from what the search found. */
+export function HistoryView({ list, query, onOpen, onForget }: HistoryViewProps) {
+  const { alive, filter, rows } = list
   if (alive.length === 0) {
-    return <ListEmpty icon={<ClockGlyph />} title={query ? t('manage-panels.aucun-resultat') : t('manage-panels.aucune-page-visitee')} />
+    return query ? <ListEmpty icon={<UiIcon name="search" size={20} />} title={t('manage-panels.aucun-resultat')} /> : <ListEmpty icon={<UiIcon name="history" size={20} />} title={t('empty.history.title')} hint={t('empty.history.text')} />
   }
   return (
-    <div className="hist-cols">
-      <nav className="hist-days" aria-label={t('history-days.jour')}>
-        {days.map((entry) => (
-          <button key={entry.key} type="button" aria-current={entry.key === day} onClick={() => onPick(entry.key)}>
-            {entry.label} <span>{entry.count}</span>
-          </button>
+    <div className="hist-pages">
+      <ListGroup>
+        {rows.map((entry, index) => (
+          <ListRow
+            key={entry.url}
+            icon={(hostOf(entry.url)[0] ?? '·').toUpperCase()}
+            title={entry.title || entry.url}
+            subtitle={hostOf(entry.url)}
+            hint={entry.url}
+            meta={visitTime(entry.lastVisitAt, filter === 'all')}
+            onOpen={() => onOpen(entry)}
+            actions={
+              <button type="button" className="tk-btn quiet small" aria-label={actionName(t('manage-panels.oublier'), entry.title || entry.url)} onClick={() => onForget(entry, index)}>
+                {t('manage-panels.oublier')}
+              </button>
+            }
+          />
         ))}
-        <button type="button" aria-current={day === ALL_DAYS} onClick={() => onPick(ALL_DAYS)}>
-          {t('history-days.tout')} <span>{alive.length}</span>
-        </button>
-      </nav>
-      <div className="hist-pages">
-        <ListGroup>
-          {rows.map((entry, index) => (
-            <ListRow
-              key={entry.url}
-              icon={(hostOf(entry.url)[0] ?? '·').toUpperCase()}
-              title={entry.title || entry.url}
-              subtitle={hostOf(entry.url)}
-              hint={entry.url}
-              meta={visitTime(entry.lastVisitAt, day === ALL_DAYS)}
-              onOpen={() => onOpen(entry)}
-              actions={
-                <button type="button" className="tk-btn quiet small" aria-label={actionName(t('manage-panels.oublier'), entry.title || entry.url)} onClick={() => onForget(entry, index)}>
-                  {t('manage-panels.oublier')}
-                </button>
-              }
-            />
-          ))}
-        </ListGroup>
-      </div>
+      </ListGroup>
     </div>
   )
 }
@@ -100,16 +91,16 @@ export function HistoryView({ columns, query, onPick, onOpen, onForget }: Histor
  * open panel, the list is made again for that profile (the key), and what the old list still had to send (a page forgotten within its six
  * seconds) names the profile it was listed from: it never lands on the history of the new one.
  */
-export function HistoryPanel() {
+export function HistoryPanel({ clearRange = false }: { clearRange?: boolean }) {
   const snapshot = useSnapshot()
   const profileId = snapshot ? activeProfileId(snapshot.state) : null
-  return profileId === null ? null : <HistoryList key={profileId} profileId={profileId} />
+  return profileId === null ? null : <HistoryList key={profileId} profileId={profileId} clearRange={clearRange} />
 }
 
-function HistoryList({ profileId }: { profileId: string }) {
+function HistoryList({ profileId, clearRange }: { profileId: string; clearRange: boolean }) {
   const [query, setQuery] = useState('')
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<HistoryFilter | null>(null)
   const [rangeFailed, setRangeFailed] = useState(false)
   const refocus = useRef<number | null>(null)
   const act = api()
@@ -133,8 +124,8 @@ function HistoryList({ profileId }: { profileId: string }) {
     refocus.current = null
   })
 
-  const columns = historyColumns(entries ?? [], undo.hidden, chosen, query !== '', Date.now())
-  const { alive, days, day, rows } = columns
+  const list = historyList(entries ?? [], undo.hidden, chosen, query !== '', Date.now())
+  const { alive, filter, rows } = list
 
   const open = (url: string, behind = false) => {
     void act.dispatch({ type: 'tab/open', url, ...(behind ? { background: true } : {}) })
@@ -149,25 +140,6 @@ function HistoryList({ profileId }: { profileId: string }) {
       void act.forgetHistory(entry.url, profileId).then(() => setEntries((current) => current && current.filter((other) => other.url !== entry.url)), (error: unknown) => console.warn('[history] the page could not be forgotten:', error))
     )
   }
-  // Every page of the day goes at once, and comes back together within the six seconds. The panel loads the newest pages only (`HISTORY_ROWS`),
-  // so the day is forgotten by the main process, over the whole history of the profile: the rows on screen may be a part of it. During a
-  // search the day shows the pages found, and only those go.
-  const forgetDay = () => {
-    const urls = new Set(rows.map((entry) => entry.url))
-    const bounds = query === '' ? dayBounds(day) : null
-    undo.remove(DAY_UNDO + day, t('history-days.jour-oublie', { day: days.find((candidate) => candidate.key === day)?.label ?? '' }), () => {
-      const forgotten = bounds ? act.forgetHistoryDay(bounds.from, bounds.to, profileId) : Promise.all([...urls].map((url) => act.forgetHistory(url, profileId)))
-      void forgotten.then(
-        () => (bounds ? reload() : setEntries((current) => current && current.filter((other) => !urls.has(other.url)))),
-        (error: unknown) => {
-          console.warn('[history] the day could not be forgotten:', error)
-          // Some of its pages may be gone, the others not: the list is read again.
-          reload()
-        }
-      )
-    })
-  }
-
   // « Effacer une période… »: every page of the span goes at once (the main process works the span out and forgets it over the whole history of the
   // profile, searched or not), and comes back together within the six seconds. A failure says so and the list is read again.
   const forgetRange = (range: string) => {
@@ -182,19 +154,9 @@ function HistoryList({ profileId }: { profileId: string }) {
     })
   }
 
-  // The keys of a page: ⌘↩ opens it behind, ⌫ forgets it. The days column goes through the days with ↑↓ (the panel's own arrows would leave it for the pages).
+  // The keys of a page: ⌘↩ opens it behind, ⌫ forgets it.
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement
-    const nav = target.closest('.hist-days')
-    if (nav && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-      event.preventDefault()
-      event.stopPropagation()
-      const buttons = Array.from(nav.querySelectorAll<HTMLButtonElement>('button'))
-      const next = buttons[(buttons.indexOf(target as HTMLButtonElement) + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]
-      next?.focus()
-      next?.click()
-      return
-    }
     const item = target.closest('li.lp-row')
     if (!item || !target.classList.contains('lp-main')) return
     const index = Array.from(item.parentElement?.children ?? []).indexOf(item)
@@ -212,7 +174,7 @@ function HistoryList({ profileId }: { profileId: string }) {
   return (
     <ListPanel
       className="hist-panel"
-      icon={<ClockGlyph />}
+      icon="history"
       title={t('manage-panels.historique')}
       count={entries === null ? undefined : alive.length}
       hue={snapshot ? activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId) : undefined}
@@ -223,24 +185,21 @@ function HistoryList({ profileId }: { profileId: string }) {
           setChosen(null)
         },
         label: t('manage-panels.rechercher-dans-l-historique'),
-        placeholder: t('manage-panels.rechercher-dans-l-historique'),
         onSubmit: (behind) => rows[0] && open(rows[0].url, behind)
       }}
       state={entries === null ? 'loading' : 'ready'}
+      // One filter at a time (SPEC § 9): a segmented selector, which the arrows move and choose. A search lists every page, so « Tout » is the one shown.
+      filtersRole="radiogroup"
+      filtersLabel={t('history-days.jour')}
+      filters={(['today', 'all'] as const).map((id) => (
+        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} onClick={() => setChosen(id)}>
+          {t(id === 'today' ? 'history-days.aujourd-hui' : 'history-days.tout')}
+        </button>
+      ))}
       footStart={
-        <>
-          <button type="button" className="tk-btn quiet danger" disabled={day === ALL_DAYS || rows.length === 0} onClick={forgetDay}>
-            {t('history-days.oublier-ce-jour')}
-          </button>
-          <select className="tk-btn quiet danger" aria-label={t('history-days.effacer-une-periode')} value="" onChange={(event) => forgetRange(event.target.value)}>
-            <option value="">{t('history-days.effacer-une-periode')}</option>
-            {HISTORY_RANGES.map((range) => (
-              <option key={range} value={range}>
-                {t(HISTORY_RANGE_TEXTS[range].label)}
-              </option>
-            ))}
-          </select>
-        </>
+        <MenuButton variant="text-danger" above openAtStart={clearRange} entries={HISTORY_RANGES.map((range) => ({ id: range, label: t(HISTORY_RANGE_TEXTS[range].label) }))} onChoose={forgetRange}>
+          {t('history-days.effacer-une-periode')}
+        </MenuButton>
       }
       onDone={() => act.closeOverlay()}
       undo={undo.panel}
@@ -251,7 +210,7 @@ function HistoryList({ profileId }: { profileId: string }) {
         {rangeFailed && <p className="tk-status" role="alert">{t('history-days.periode-echec')}</p>}
         {/* The list is cut at its limit (always far more than one page): said, so that an old day does not pass for complete. */}
         {query === '' && entries !== null && entries.length >= HISTORY_ROWS && <p className="tk-status">{t('history-days.liste-coupee', { count: HISTORY_ROWS })}</p>}
-        <HistoryView columns={columns} query={query} onPick={setChosen} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />
+        <HistoryView list={list} query={query} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />
       </div>
       <PageContentResults enabled={snapshot?.state.settings.pageContentIndex === true} query={query} profileId={profileId} onOpen={(url) => open(url)} />
       </>
@@ -347,12 +306,12 @@ export function SpacesPanel() {
   return (
     <ListPanel
       className="sm-panel"
-      icon={<SpacesGlyph />}
+      icon="space"
       title={t('manage-panels.gerer-les-espaces')}
       count={summary}
-      hue={activeSpaceHue(state.spaces, state.activeSpaceId)}
-      action={
-        <button type="button" className="tk-btn" onClick={() => act.openOverlay({ panel: 'spacecreate' })}>
+      // The secondary action of the sheet (handoff § 9): « Nouvel espace… » in the foot, as a text button.
+      footStart={
+        <button type="button" className="tk-btn quiet" onClick={() => act.openOverlay({ panel: 'spacecreate' })}>
           {t('space-manage.nouvel-espace')}
         </button>
       }
@@ -411,13 +370,13 @@ export function SpacesPanel() {
               </span>
             </button>
             <span className="lp-actions">
-              <button type="button" className="tk-btn quiet icon" disabled={index === 0} aria-label={t('space-manage.monter-name', { name: space.name })} title={t('space-manage.monter-aide')} onClick={() => move(space.id, stepIndex(state.spaces, space.id, -1), false)}>
+              <button type="button" className="tk-btn quiet icon" disabled={index === 0} aria-label={t('space-manage.monter-name', { name: space.name })} title={`${t('space-manage.monter-name', { name: space.name })} (⌥↑)`} onClick={() => move(space.id, stepIndex(state.spaces, space.id, -1), false)}>
                 <ArrowGlyph up />
               </button>
-              <button type="button" className="tk-btn quiet icon" disabled={index === spaces.length - 1} aria-label={t('space-manage.descendre-name', { name: space.name })} title={t('space-manage.descendre-aide')} onClick={() => move(space.id, stepIndex(state.spaces, space.id, 1), false)}>
+              <button type="button" className="tk-btn quiet icon" disabled={index === spaces.length - 1} aria-label={t('space-manage.descendre-name', { name: space.name })} title={`${t('space-manage.descendre-name', { name: space.name })} (⌥↓)`} onClick={() => move(space.id, stepIndex(state.spaces, space.id, 1), false)}>
                 <ArrowGlyph />
               </button>
-              <button type="button" className="tk-btn quiet icon" aria-label={t('space-manage.personnaliser-name', { name: space.name })} title={t('space-manage.personnaliser-aide')} onClick={() => personalize(space.id)}>
+              <button type="button" className="tk-btn quiet icon" aria-label={t('space-manage.personnaliser-name', { name: space.name })} title={`${t('space-manage.personnaliser-name', { name: space.name })} (↩)`} onClick={() => personalize(space.id)}>
                 <EditGlyph />
               </button>
               <button
@@ -425,12 +384,12 @@ export function SpacesPanel() {
                 className="tk-btn quiet icon"
                 disabled={archiveRefusal(state, hidden, space.id) !== null}
                 aria-label={t('space-manage.mettre-name-de-cote', { name: space.name })}
-                title={archiveRefusal(state, hidden, space.id) ?? t('space-manage.mettre-de-cote-aide')}
+                title={archiveRefusal(state, hidden, space.id) ?? t('space-manage.mettre-name-de-cote', { name: space.name })}
                 onClick={() => archive(space.id, space.name)}
               >
                 <ArchiveGlyph />
               </button>
-              <button type="button" className="tk-btn quiet icon danger" disabled={!canDeleteSpace(state, hidden, space.id)} aria-label={t('space-manage.supprimer-name', { name: space.name })} title={!canDeleteSpace(state, hidden, space.id) ? t('space-customize.le-dernier-espace-ne-peut-pas-etre-supprime') : t('space-manage.supprimer-aide')} onClick={() => remove(space.id, space.name, space.tabs)}>
+              <button type="button" className="tk-btn quiet icon danger" disabled={!canDeleteSpace(state, hidden, space.id)} aria-label={t('space-manage.supprimer-name', { name: space.name })} title={!canDeleteSpace(state, hidden, space.id) ? t('space-customize.le-dernier-espace-ne-peut-pas-etre-supprime') : `${t('space-manage.supprimer-name', { name: space.name })} (⌫)`} onClick={() => remove(space.id, space.name, space.tabs)}>
                 <TrashGlyph />
               </button>
             </span>
@@ -459,7 +418,7 @@ export function SpacesPanel() {
                   <RestoreGlyph />
                   {t('space-manage.rouvrir')}
                 </button>
-                <button type="button" className="tk-btn quiet icon danger" aria-label={t('space-manage.supprimer-name', { name: space.name })} title={t('space-manage.supprimer-mis-de-cote-aide')} onClick={() => forget(space.sessionId, space.name)}>
+                <button type="button" className="tk-btn quiet icon danger" aria-label={t('space-manage.supprimer-name', { name: space.name })} title={t('space-manage.supprimer-name', { name: space.name })} onClick={() => forget(space.sessionId, space.name)}>
                   <TrashGlyph />
                 </button>
               </span>
@@ -471,60 +430,28 @@ export function SpacesPanel() {
   )
 }
 
-function SpacesGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <rect x="2" y="2.500" width="12" height="11" rx="2.500" />
-      <path d="M6 2.500v11M3.500 6h1M3.500 8h1" />
-    </svg>
-  )
-}
 function GripGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <g fill="currentColor" stroke="none">
-        <circle cx="6" cy="4" r="1" />
-        <circle cx="10" cy="4" r="1" />
-        <circle cx="6" cy="8" r="1" />
-        <circle cx="10" cy="8" r="1" />
-        <circle cx="6" cy="12" r="1" />
-        <circle cx="10" cy="12" r="1" />
-      </g>
-    </svg>
-  )
+  return <UiIcon name="grip" />
 }
 function ArrowGlyph({ up }: { up?: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <path d={up ? 'M8 13V3.500M4 7l4-4 4 4' : 'M8 3v9.500M4 9l4 4 4-4'} />
-    </svg>
-  )
+  return <UiIcon name={up ? 'arrow-up' : 'arrow-down'} />
 }
 function EditGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <path d="M10.500 2.500a1.400 1.400 0 0 1 2 2L5 12l-2.500.500L3 10z" />
-    </svg>
-  )
+  return <UiIcon name="rename" />
 }
 function RestoreGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-      <path d="M2.500 8a5.500 5.500 0 1 0 1.800-4.100L2.500 5.500" />
-      <path d="M2.500 2.500v3h3" />
-    </svg>
-  )
+  return <UiIcon name="reload" />
 }
 
 // ---------- Tab name and icon (tab menu › Renommer… / Changer l'icône…) ----------
 
-const TAB_EMOJIS = ['🏠', '💼', '📚', '🛠️', '🎧', '💬', '📧', '📅', '📝', '💡', '🎨', '🎬', '🎮', '🛒', '💰', '✈️', '🍳', '🏋️', '🧪', '🚀', '⭐', '🔥', '❤️', '🔒', '🌍', '🧠', '📷', '🔗', '⚡', '✅', '📌', '🐞']
+/** The 24 emoji the editor shows (design handoff § 9); « Tous les émojis… » opens the rest. */
+export const TAB_EMOJIS = ['🏠', '💼', '📚', '🛠️', '🎧', '💬', '📧', '📅', '📝', '💡', '🎨', '🎬', '🎮', '🛒', '💰', '✈️', '🍳', '🏋️', '🧪', '🚀', '⭐', '🔥', '❤️', '🔒']
 
 /**
  * The name and the icon of a tab: the sheet of the small editors, hung from the row that was right-clicked when it knows it (`anchor`).
- * Nothing is kept before "Enregistrer": Escape, "Annuler" and a click outside leave the tab as it was. One of the four bubbles that takes the
- * place of the editor keeps the name and the icon chosen so far, never the address: that would send the tab to another page on a click
- * that asked for something else.
+ * Nothing is kept before "Enregistrer": Escape, "Annuler" and a click outside leave the tab as it was. The address is not edited here (§ 9):
+ * the address bar does it.
  */
 export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; focus?: 'name' | 'icon'; anchor?: PlusAnchor }) {
   const snapshot = useSnapshot()
@@ -532,25 +459,14 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
   const [name, setName] = useState<string | null>(null)
   // '' is "the icon of the site"; null is "not touched".
   const [icon, setIcon] = useState<string | null>(null)
-  // The address as typed, null while it is untouched: saved only when it differs from the page's.
-  const [address, setAddress] = useState<string | null>(null)
   // « Choisir une image… »: the dialog of the main process is open; what went wrong, in words.
   const [picking, setPicking] = useState(false)
   const [pictureMessage, setPictureMessage] = useState('')
+  // « Tous les émojis… »: the whole catalogue in place of the 24 proposed.
+  const [allEmojis, setAllEmojis] = useState(false)
   const hue = useSpaceHue()
   const act = api()
   if (!snapshot || !tab) return null
-
-  // A bubble replaces this editor: the name and the icon it holds are saved first, so that they are not lost. The address is not: the tab stays
-  // on its page (the QR code shown is the one of that page).
-  const anchorOf = (el: HTMLElement) => {
-    const box = el.getBoundingClientRect()
-    return { x: box.x, y: box.y, width: box.width, height: box.height }
-  }
-  const openBubble = (request: OverlayRequest) => {
-    keep()
-    act.openOverlay(request)
-  }
 
   // The tab's picture stands for it while no emoji and not the site's icon has been chosen here; an emoji under it is not the one shown.
   const pictured = icon === null && tab.image !== undefined
@@ -577,7 +493,6 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
   }
   const save = () => {
     keep()
-    if (address !== null && address.trim() !== '' && address.trim() !== tab.url) act.setTabAddress(tab.id, address.trim())
     act.closeOverlay()
   }
 
@@ -602,25 +517,28 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
       <SheetField label={t('templates.nom')} help={t('manage-panels.laissez-vide-pour-reprendre-le-titre-de-la-page')}>
         {(field) => <input className="tk-field" {...field} value={name ?? tab.customTitle ?? ''} placeholder={tab.title} data-autofocus={focus === 'name' ? '' : undefined} onChange={(e) => setName(e.target.value)} />}
       </SheetField>
-      <SheetField label={t('manage-panels.adresse')}>
-        {(field) => <input className="tk-field" {...field} type="text" spellCheck={false} value={address ?? tab.url} onChange={(e) => setAddress(e.target.value)} />}
-      </SheetField>
-      {/* Four bubbles anchored on their buttons: the tab's name, its QR code, its translation, its live folder. The editor saves what it holds first. */}
-      <div className="tab-editor-bubbles" role="group" aria-label={t('manage-panels.actions-de-l-onglet')}>
-        <button type="button" className="tk-btn quiet" onClick={(e) => openBubble({ panel: 'windowname', anchor: anchorOf(e.currentTarget) })}>{t('window-name.nommer-la-fenetre')}</button>
-        <button type="button" className="tk-btn quiet" onClick={() => openBubble({ panel: 'qr', text: tab.url })}>{t('qr-panel.code-qr')}</button>
-        <button type="button" className="tk-btn quiet" onClick={() => openBubble({ panel: 'translate' })}>{t('translate.translate')}</button>
-        <button type="button" className="tk-btn quiet" onClick={() => openBubble({ panel: 'livefolder' })}>{t('ctx.bloc-dossier-en-direct')}</button>
-      </div>
+      {/* The name and the icon only (design handoff § 9): the address is changed in the address bar, and « Nommer la fenêtre », « Code QR », « Traduire » and
+          « Dossier en direct » are no longer buttons of this editor; each has its own entry (the menu of the window, the web tools, the translation popover,
+          the live folders). */}
       <div className="sh-field" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('manage-panels.icone-de-l-onglet')}>
-        <span>{t('settings.pane-icon')}</span>
-        <div className="emoji-grid">
-          {TAB_EMOJIS.map((emoji) => (
-            <button key={emoji} type="button" role="radio" aria-checked={emoji === shownIcon} data-autofocus={emoji === iconFocus ? '' : undefined} className={`emoji ${emoji === shownIcon ? 'current' : ''}`} onClick={() => setIcon(emoji)}>
-              {emoji}
-            </button>
-          ))}
-        </div>
+        <span className="tab-editor-icon-head">
+          {t('settings.pane-icon')}
+          <button type="button" className="tk-btn quiet small" aria-expanded={allEmojis} onClick={() => setAllEmojis(!allEmojis)}>
+            {t('space-create.tous-les-emojis')}
+          </button>
+        </span>
+        {allEmojis ? (
+          // The whole catalogue, with its search and the recent ones: the picker of the icon of a folder, which takes an emoji and nothing else.
+          <IconPicker emojiOnly choice={emojiOnlyChoice(shownIcon)} onChange={(next) => setIcon(next.emoji)} />
+        ) : (
+          <div className="emoji-grid">
+            {TAB_EMOJIS.map((emoji) => (
+              <button key={emoji} type="button" role="radio" aria-checked={emoji === shownIcon} data-autofocus={emoji === iconFocus ? '' : undefined} className={`emoji ${emoji === shownIcon ? 'current' : ''}`} onClick={() => setIcon(emoji)}>
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
         {/* A picture of the user's own, in place of an emoji: shown here while it stands for the tab. A private tab is written nowhere, so it keeps none. */}
         <div className="tab-editor-picture">
           {pictured && (
@@ -643,4 +561,3 @@ export function TabEditor({ tabId, focus = 'name', anchor }: { tabId: string; fo
 }
 
 import { t, tp } from '@shared/i18n'
-import type { OverlayRequest } from '@shared/ipc'

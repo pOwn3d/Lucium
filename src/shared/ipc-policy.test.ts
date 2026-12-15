@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DOWNLOAD_FOLDERS_MAX, DownloadFolders, interfaceMayDispatch, MAIN_ONLY_ACTIONS } from './ipc-policy'
+import { DOWNLOAD_FOLDERS_MAX, DownloadFolders, interfaceMayDispatch, MAIN_ONLY_ACTIONS, MAIN_ONLY_ACTION_TYPES, MAIN_ONLY_SETTING_KEYS } from './ipc-policy'
+import { AGREEMENT_ACTION_TYPES, CHECKED_SETTING_KEYS, INTERFACE_ACTION_TYPES, INTERFACE_SETTING_KEYS } from './ipc-dispatch-classes'
+import { defaultSettings } from './model-defaults'
 import { createInitialState, reduce } from './sidebar'
 import type { Action } from './sidebar-actions'
 
@@ -196,8 +198,10 @@ describe('the calls of the preload', () => {
       .join('\n')
     const uncalled = methods.filter((method) => !new RegExp(`\\b${method}\\b`).test(interfaceCode))
     // `unusedProfiles` is called through the object the settings hand to shared/profile-purge.ts; `importRun` by the engine suites of the
-    // import only (the interface previews, then confirms).
-    expect(uncalled.sort()).toEqual(['importRun', 'unusedProfiles'])
+    // import only (the interface previews, then confirms); `setTabAddress` by the end-to-end tests only, which load an address in a given
+    // tab through it since the tab editor kept only the name and the icon. `resourcePanel`, `onResources` and `resourceAction` are what is left of the
+    // sidebar's resource panel, removed with its component (the resource gauge door was retired): the main side still serves them, and they go with the watch of resource-ipc.ts.
+    expect(uncalled.sort()).toEqual(['importRun', 'onResources', 'resourceAction', 'resourcePanel', 'setTabAddress', 'unusedProfiles'])
   })
 })
 
@@ -237,5 +241,43 @@ describe('what the reducer keeps of an action the interface sends', () => {
   it('counts a choice of the command bar only under a text', () => {
     expect(send({ type: 'commandbar/used', key: 'url:https://a.example/' }).commandBarUsage).toEqual({ default: { 'url:https://a.example/': 1 } })
     for (const key of [['url:https://a.example/'], { length: 3 }, 12, null]) expect(send({ type: 'commandbar/used', key }), JSON.stringify(key)).toBe(start)
+  })
+})
+
+describe('every action and every setting is classed for the dispatch channel', () => {
+  // The members of the union `Action` and of the interface `Settings`, read from their source: a new one is in no class until someone decides.
+  const actionTypes = [...new Set([...readFileSync(join(__dirname, 'sidebar-actions.ts'), 'utf8').matchAll(/type: '([^']+)'/g)].map((match) => match[1]!))]
+  const settingsSource = readFileSync(join(__dirname, 'model-settings.ts'), 'utf8')
+  const settingsBody = settingsSource.slice(settingsSource.indexOf('export interface Settings {'), settingsSource.indexOf('\n}\n', settingsSource.indexOf('export interface Settings {')))
+  const settingKeys = [...new Set([...[...settingsBody.matchAll(/^  (\w+)\??:/gm)].map((match) => match[1]!), ...Object.keys(defaultSettings())])]
+  const actionClasses: Record<string, readonly string[]> = { interface: INTERFACE_ACTION_TYPES, agreement: AGREEMENT_ACTION_TYPES, main: MAIN_ONLY_ACTION_TYPES }
+  const settingClasses: Record<string, readonly string[]> = { interface: INTERFACE_SETTING_KEYS, checked: CHECKED_SETTING_KEYS, main: MAIN_ONLY_SETTING_KEYS }
+  const classesOf = (classes: Record<string, readonly string[]>, name: string) => Object.keys(classes).filter((name_) => classes[name_]!.includes(name))
+
+  it('puts every type of the reducer in exactly one class, and no class names a type the reducer does not have', () => {
+    expect(actionTypes.length).toBeGreaterThan(150)
+    for (const type of actionTypes) expect(classesOf(actionClasses, type), type).toHaveLength(1)
+    for (const type of Object.values(actionClasses).flat()) expect(actionTypes, type).toContain(type)
+  })
+
+  it('puts every key of the settings in exactly one class, and no class names a key the settings do not have', () => {
+    expect(settingKeys.length).toBeGreaterThan(250)
+    for (const key of settingKeys) expect(classesOf(settingClasses, key), key).toHaveLength(1)
+    for (const key of Object.values(settingClasses).flat()) expect(settingKeys, key).toContain(key)
+  })
+
+  it('lets each action of the interface through and refuses every other type, known to the reducer or not (this fails if the list of types is not closed)', () => {
+    for (const type of INTERFACE_ACTION_TYPES) if (type !== 'settings/update') expect(interfaceMayDispatch({ type }, known), type).toBe(true)
+    for (const type of MAIN_ONLY_ACTION_TYPES) expect(interfaceMayDispatch({ type }, known), type).toBe(false)
+    for (const type of ['tab/frobnicate', 'state/replace', 'settings/set', 'constructor', 'toString']) expect(interfaceMayDispatch({ type }, known), type).toBe(false)
+  })
+
+  it('lets each setting of the interface through and refuses every other key, alone or next to an ordinary one (this fails if the list of keys is not closed)', () => {
+    const defaults = defaultSettings() as unknown as Record<string, unknown>
+    for (const key of INTERFACE_SETTING_KEYS) expect(interfaceMayDispatch({ type: 'settings/update', patch: { [key]: defaults[key] } }, known), key).toBe(true)
+    for (const key of [...MAIN_ONLY_SETTING_KEYS, 'notASetting', 'constructor', 'extensionDirs']) {
+      expect(interfaceMayDispatch({ type: 'settings/update', patch: { [key]: true } }, known), key).toBe(false)
+      expect(interfaceMayDispatch({ type: 'settings/update', patch: { sidebarWidth: 300, [key]: true } }, known), key).toBe(false)
+    }
   })
 })

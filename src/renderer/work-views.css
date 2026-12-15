@@ -18,7 +18,7 @@
 .sidebar .split-view-mark { flex: none; display: grid; place-items: center; width: 18px; margin-left: 6px; font-size: var(--t-s); line-height: 1; }
 
 /* ---- the sheet ---- */
-.work-view-sheet { width: min(520px, calc(100vw - 32px)); }
+.lu-sheet.work-view-sheet, .lu-popover.work-view-sheet { width: min(520px, calc(100vw - 32px)); }
 .work-view-sheet .wv-summary { margin: 0; color: var(--text-2); font-size: var(--t-s); }
 .work-view-sheet .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .work-view-sheet .emoji { height: 30px; border: 0; border-radius: 6px; background: transparent; font-size: 17px; line-height: 1; cursor: default; }
@@ -32,5 +32,6 @@
 .work-view-sheet .wv-share { width: 64px; }
 .work-view-sheet .wv-share-label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--t-s); }
 .work-view-sheet .wv-note { margin: 0; color: var(--text-2); font-size: var(--t-xs); }
-.work-view-sheet .wv-choice { display: flex; align-items: center; gap: 8px; font-size: var(--t-s); }
+.work-view-sheet :is(.wv-choice, .wv-choice-pick) { display: flex; align-items: center; gap: 8px; font-size: var(--t-s); }
+.work-view-sheet .wv-choice .lu-select { flex: 1; }
 .work-view-sheet .sh-error { margin: 0; }

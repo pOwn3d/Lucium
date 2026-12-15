@@ -11,6 +11,7 @@ import { SITE_CLEAR_MAX, setClearedOnClose } from '@shared/site-clear'
 import { SITE_DATA_ANIMATIONS, SITE_DATA_ANIMATION_GLYPHS, SITE_DATA_ANIMATION_LABELS } from '@shared/site-data-overlay'
 import { api } from './api'
 import { Check, Group, Row, Subpage } from './settings-parts'
+import { Select } from './ui/Select'
 import { StrokeGlyph } from './stroke-glyph'
 import { t } from '@shared/i18n'
 import { radioGroupKeys } from './radio-keys'
@@ -54,7 +55,7 @@ export function SiteForm({ label, known, normalize, max, onAdd, children }: { la
 }
 
 // Read when the pane draws, not when the module loads: the names follow the language chosen.
-const modeChoices = () => AUTOPLAY_MODES.map((mode) => ({ mode, name: AUTOPLAY_LABELS[mode].name }))
+const modeChoices = () => AUTOPLAY_MODES.map((mode) => ({ value: mode, label: AUTOPLAY_LABELS[mode].name }))
 
 /**
  * The autoplay for every site, at the top of Autorisations des sites. The choice of a site of its own is offered by « Infos et réglages du site » and
@@ -66,13 +67,13 @@ export function AutoplaySettings({ snapshot, update }: { snapshot: UiSnapshot; u
   return (
     <Group title={t('site-privacy-settings.lecture-automatique')} footnote={t('site-privacy-settings.un-changement-s-applique-aux-nouveaux')} more={t('site-privacy-settings.electron-laisse-tout-demarrer-seul')}>
       <Row settingKey="autoplayPolicy" label={t('site-privacy-settings.pour-tous-les-sites')} hint={AUTOPLAY_LABELS[settings.autoplayPolicy].hint} more={AUTOPLAY_LABELS[settings.autoplayPolicy].more}>
-        <select className="field pop" aria-label={t('site-privacy-settings.lecture-automatique-pour-tous-les-sites')} value={settings.autoplayPolicy} onChange={(e) => update({ autoplayPolicy: e.target.value as AutoplayMode })}>
-          {modeChoices().map((choice) => (
-            <option key={choice.mode} value={choice.mode}>
-              {choice.name}
-            </option>
-          ))}
-        </select>
+        <Select<AutoplayMode>
+          className="pop"
+          label={t('site-privacy-settings.lecture-automatique-pour-tous-les-sites')}
+          value={settings.autoplayPolicy}
+          options={modeChoices()}
+          onChange={(autoplayPolicy) => update({ autoplayPolicy })}
+        />
       </Row>
     </Group>
   )
@@ -93,24 +94,17 @@ export function SiteAutoplayList({ snapshot }: { snapshot: UiSnapshot }) {
       )}
       {sites.map(([host, own]) => (
         <Row key={host} label={<code>{host}</code>} hint={t('site-privacy-settings.ses-sous-domaines-suivent')}>
-          <select className="field pop" aria-label={t('site-privacy-settings.lecture-automatique-sur-host', { host })} value={own} onChange={(e) => choose(host, e.target.value === 'default' ? null : (e.target.value as AutoplayMode))}>
-            {modeChoices().map((choice) => (
-              <option key={choice.mode} value={choice.mode}>
-                {choice.name}
-              </option>
-            ))}
-            <option value="default">{t('site-privacy-settings.par-defaut-reglage-general')}</option>
-          </select>
+          <Select<AutoplayMode | 'default'>
+            className="pop"
+            label={t('site-privacy-settings.lecture-automatique-sur-host', { host })}
+            value={own}
+            options={[...modeChoices(), { value: 'default', label: t('site-privacy-settings.par-defaut-reglage-general') }]}
+            onChange={(chosen) => choose(host, chosen === 'default' ? null : chosen)}
+          />
         </Row>
       ))}
       <SiteForm label={t('site-privacy-settings.site-a-regler')} known={Object.keys(settings.siteAutoplay)} normalize={autoplayKeyOf} max={500} onAdd={(host) => choose(host, mode)}>
-        <select className="field narrow" aria-label={t('site-privacy-settings.reglage-du-nouveau-site')} value={mode} onChange={(e) => setMode(e.target.value as AutoplayMode)}>
-          {modeChoices().map((choice) => (
-            <option key={choice.mode} value={choice.mode}>
-              {choice.name}
-            </option>
-          ))}
-        </select>
+        <Select<AutoplayMode> className="narrow" label={t('site-privacy-settings.reglage-du-nouveau-site')} value={mode} options={modeChoices()} onChange={setMode} />
       </SiteForm>
     </Group>
   )

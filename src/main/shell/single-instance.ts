@@ -2,6 +2,7 @@
 // in index.ts) and must do nothing else: its `main()` would load the state, install the quit handlers and write the state file on its way
 // out, over what the first instance has been keeping up to date.
 
+import { communityFileFromArgv } from '@shared/boost-share'
 import { linksFromArgv } from '@shared/platform'
 import { launchWindowsFromArgv, type LaunchWindow } from '@shared/launch-flags'
 
@@ -14,6 +15,8 @@ export interface SecondLaunchDeps {
   newWindow(): void
   /** Brings the main window forward. */
   focusMain(): void
+  /** A Tweak file (`.lucium-boost`) of the command line: the import sheet of the settings, never a switched-on Tweak. */
+  openCommunityFile?(path: string): void
   /** The setting `urlAutomation`: `--new-window` and `--private-window` drive the application from outside, so they obey the switch of the commands by address. */
   windowSwitchesAllowed(): boolean
   /** A window the command line asked for: a new one with the command bar, or a private one. */
@@ -44,6 +47,9 @@ export function handleSecondLaunch(argv: readonly string[], deps: SecondLaunchDe
   // The web addresses and the commands by address (`lucium://`): what the system gives a link from another app, here in the command line.
   const addresses = linksFromArgv(argv, process.platform !== 'darwin')
   for (const arg of addresses) deps.openLink(arg)
+  // A Tweak file asks for the import sheet, not for a window of its own: it counts as an address for what follows.
+  const tweakFile = communityFileFromArgv(argv)
+  if (tweakFile !== null && deps.openCommunityFile) deps.openCommunityFile(tweakFile)
   // `--new-window` and `--private-window`: only while the setting of the commands by address is on, and never while locked (a locked application opens no window of its own).
   const asked = launchWindowsFromArgv(argv, process.platform === 'win32')
   if (asked.length > 0 && !deps.windowSwitchesAllowed()) console.warn('[launch] --new-window and --private-window ignored: they need the setting « Commandes par adresse » (urlAutomation), which is off')
@@ -52,7 +58,7 @@ export function handleSecondLaunch(argv: readonly string[], deps: SecondLaunchDe
     return
   }
   // A launch with no address (`open -n`, the program started again) asks for a window of its own, as "Nouvelle fenêtre" of the Dock does.
-  if (addresses.length === 0) {
+  if (addresses.length === 0 && tweakFile === null) {
     // A locked application opens no window of its own: the one that is there shows the lock screen, and the launch only brings it forward.
     if (deps.isAppLocked()) return deps.focusMain()
     deps.newWindow()

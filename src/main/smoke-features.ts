@@ -7,6 +7,7 @@
 // does: there is no "Fonctions" pane any more, each feature is switched in the category of its setting.
 // `LUCIUM_SMOKE_ONLY=features` runs only this file (see index.ts).
 
+import { autoUpdateKey } from '@shared/platform'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
@@ -15,7 +16,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain, net, session, type WebContents } from 'electron'
 import { adsBlockingPatch } from '@shared/blocker'
-import { costSentence, defaultFeaturesPatch, featureById, featurePatch, FEATURES, isFeatureOn, isFeatureShownOn, type FeatureId } from '@shared/features'
+import { costTagsOf } from '@shared/features-sections'
+import { t } from '@shared/i18n'
+import { defaultFeaturesPatch, featureById, featurePatch, FEATURES, isFeatureOn, isFeatureShownOn, type FeatureId } from '@shared/features'
 import { SETTINGS_PAGES, type SettingsPage } from '@shared/ipc'
 import { MEDIA_BRIDGE } from '@shared/media-player'
 import { defaultSettings, type Settings } from '@shared/model'
@@ -362,7 +365,7 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
     const updater = new AutoUpdater({
       settings,
       version: '1.0.0',
-      feed: (current) => (current.autoUpdate ? 'https://feed.example/latest' : null),
+      feed: (current) => (current[autoUpdateKey(process.platform)] ? 'https://feed.example/latest' : null),
       delays: { firstMs: 150, periodMs: 400 },
       fetchFeed: async () => {
         // Asked the way the application asks its feed (net.fetch). Node's own fetch keeps the connection open for a few seconds under a timer of its
@@ -373,20 +376,20 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
       notify: () => true,
       remember: () => undefined
     })
-    set({ autoUpdate: false })
+    set({ [autoUpdateKey(process.platform)]: false })
     // No wait: the gate decides as it is made (feature-gate.ts), and the feed is asked only from the two timers it would start, counted here.
     gateAutoUpdate(gates, updater)
     check('auto-update: with the setting off the feed is never asked and no timer exists', feed.hits.length === 0 && tracker.count(/this\.check\(\)/) === 0, `${feed.hits.length} ${tracker.describe(/this\.check\(\)/)}`)
-    set({ autoUpdate: true })
+    set({ [autoUpdateKey(process.platform)]: true })
     check('auto-update: switched on, it owns its two timers', tracker.count(/this\.check\(\)/) === 2, tracker.describe(/this\.check\(\)/))
     check('auto-update: …and asks the feed soon, then again at each period', await waitFor(() => feed.hits.length >= 2, 4000), `${feed.hits.length} requests`)
     // No wait: switching off clears the two timers at once (auto-update.ts, `stop`), and they are the only way the feed is asked.
-    set({ autoUpdate: false })
+    set({ [autoUpdateKey(process.platform)]: false })
     const asks = feed.hits.length
     check('auto-update: switched off, no timer is left and the feed is not asked again', tracker.count(/this\.check\(\)/) === 0 && feed.hits.length === asks, `${feed.hits.length}/${asks} ${tracker.describe(/this\.check\(\)/)}`)
-    set({ autoUpdate: true })
+    set({ [autoUpdateKey(process.platform)]: true })
     check('auto-update: switched on again, it asks again', await waitFor(() => feed.hits.length > asks, 4000), `${feed.hits.length}/${asks}`)
-    set({ autoUpdate: false })
+    set({ [autoUpdateKey(process.platform)]: false })
 
     // ---- 7. the memory of the windows: the real window and the real manager, in a throw-away file ----
     const windowsFile = join(copiesDir, 'windows.json')
@@ -514,9 +517,9 @@ async function smokePane(ctx: SmokeContext, check: Check, set: (patch: Partial<S
   check('Fonctions en option is shown', await show('features'), JSON.stringify(await current()))
   const lines = await run<Array<{ key: string; checked: boolean; label: string; cost: string }>>(
     wc,
-    `[...document.querySelectorAll('.settings-content .pref-feature')].map((row) => ({ key: row.dataset.setting, checked: row.querySelector('input[role=switch]').checked, label: row.querySelector('input[role=switch]').getAttribute('aria-label'), cost: row.querySelector('.pref-cost')?.textContent ?? '' }))`
+    `[...document.querySelectorAll('.settings-content .pref-feature')].map((row) => ({ key: row.dataset.setting, checked: row.querySelector('input[role=switch]').checked, label: row.querySelector('input[role=switch]').getAttribute('aria-label'), cost: [...row.querySelectorAll('.pref-cost li')].map((tag) => tag.textContent).join('|') }))`
   )
-  const expected = CATALOGUE_FEATURES.map((id) => ({ key: featureById(id).key, checked: isFeatureShownOn(settings(), id), label: labelOf(id), cost: costSentence(featureById(id)) }))
+  const expected = CATALOGUE_FEATURES.map((id) => ({ key: featureById(id).key, checked: isFeatureShownOn(settings(), id), label: labelOf(id), cost: costTagsOf(featureById(id)).map((tag) => t(`settings.fonctions-cout-${tag}`)).join('|') }))
   check('…one line for each feature to add, in its order, with its name, the state of its setting and its cost in a sentence', JSON.stringify(lines) === JSON.stringify(expected), JSON.stringify(lines.filter((line, n) => JSON.stringify(line) !== JSON.stringify(expected[n]))))
 
   // The lock changes only through its own handler (the interface is refused a patch that names it): Vie privée et sécurité shows it with a button that

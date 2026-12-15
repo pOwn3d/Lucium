@@ -24,7 +24,7 @@ function storage(initial: Record<string, string> = {}, failing: { get?: boolean;
 
 describe('the defaults', () => {
   it('open the blocker and fold the rest, so that the panel stays short', () => {
-    expect(DEFAULT_SECTIONS).toEqual({ blocking: true, permissions: false, data: false, display: false, boosts: false, extensions: false })
+    expect(DEFAULT_SECTIONS).toEqual({ blocking: true, permissions: false, data: false, display: false, boosts: false })
     expect(Object.keys(DEFAULT_SECTIONS)).toEqual([...SITE_SECTION_IDS])
   })
 })
@@ -78,15 +78,15 @@ describe('what is remembered', () => {
 
 describe('toggleSection', () => {
   it('opens what was folded and folds what was open, one section at a time', () => {
-    const open = toggleSection(DEFAULT_SECTIONS, 'extensions')
-    expect(open.extensions).toBe(true)
+    const open = toggleSection(DEFAULT_SECTIONS, 'boosts')
+    expect(open.boosts).toBe(true)
     expect(open.blocking).toBe(true)
-    expect(toggleSection(open, 'extensions')).toEqual(DEFAULT_SECTIONS)
+    expect(toggleSection(open, 'boosts')).toEqual(DEFAULT_SECTIONS)
   })
 })
 
 describe('sectionSummary', () => {
-  const none: SiteFacts = { blocking: 'on', allowed: 0, denied: 0, clearOnClose: false, displayOn: 0, boosts: 0, boostsOn: 0, extensions: 0 }
+  const none: SiteFacts = { blocking: 'on', allowed: 0, denied: 0, clearOnClose: false, displayOn: 0, boosts: 0, boostsOn: 0 }
 
   it('says whether the blocker works on this site, with a dot that the words repeat', () => {
     expect(sectionSummary('blocking', none)).toEqual({ text: 'Activé', tone: 'ok' })
@@ -108,12 +108,10 @@ describe('sectionSummary', () => {
     expect(sectionSummary('display', { ...none, displayOn: 3 })).toEqual({ text: '3 actifs' })
     expect(sectionSummary('boosts', { ...none, boosts: 2, boostsOn: 1 })).toEqual({ text: '1 actif', tone: 'ok' })
     expect(sectionSummary('boosts', { ...none, boosts: 2, boostsOn: 0 })).toEqual({ text: 'Désactivé' })
-    expect(sectionSummary('extensions', { ...none, extensions: 4 })).toEqual({ text: '4' })
-    expect(sectionSummary('extensions', none)).toBeNull()
   })
 
   it('has a title for each section, in the words the panel already used for Tweaks and Extensions', () => {
-    expect(SITE_SECTION_IDS.map(sectionTitle)).toEqual(['Blocage', 'Autorisations', 'Cookies et données', 'Affichage', 'Retouches', 'Extensions'])
+    expect(SITE_SECTION_IDS.map(sectionTitle)).toEqual(['Blocage', 'Autorisations', 'Cookies et données', 'Affichage', 'Retouches'])
   })
 })
 

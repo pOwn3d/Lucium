@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { mountRoot } from './root'
 import { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, type LittleState, type UiSnapshot } from '@shared/ipc'
-import { littleStrip, littleStripText } from '@shared/little'
+import { littleStrip, littleStripText, littleWindowVars } from '@shared/little'
 import { LITTLE_PICKER, filterSpaces, moveHighlight, openInCommand } from '@shared/little-picker'
 import { trayRows } from '@shared/little-tray'
 import { bubbleDownload } from '@shared/little-bubble'
 import { downloadProgress, downloadStatus, fileExtension } from '@shared/downloads-view'
 import { addressLabel, hostOf } from '@shared/url'
-import { resolveAppearance, themeVars } from '@shared/theme'
+import { resolveAppearance } from '@shared/theme'
 import { api } from './api'
 import { CommandBar } from './CommandBar'
 import { HostText } from './HostText'
 import './styles.css'
 import './forced-colors.css'
 import './little.css'
+import { Icon } from './ui/Icon'
+import { SizedIcon } from './ui/SizedIcon'
 import { lockDocumentDrops } from './surface'
 import { setKeyPlatform, t } from '@shared/i18n'
 import { followLanguage } from './document-language'
@@ -27,8 +29,6 @@ import './window-controls.css'
 import { iconSource } from '@shared/site-icon'
 
 lockDocumentDrops()
-
-const GLYPH = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 /** The space ⌘O opens the page in: the one the main window is on, or failing that the first one. */
 function targetSpace(state: LittleState | null, snapshot: UiSnapshot | null) {
@@ -84,7 +84,7 @@ function LittleArc() {
   const full = snapshot?.state.spaces.find((s) => s.id === space?.id)
   const dark = useSystemDark()
   const appearance = full ? resolveAppearance(full.theme, dark) : 'dark'
-  const vars = full ? themeVars(full.theme, appearance) : {}
+  const vars = full ? littleWindowVars(full.theme, appearance) : {}
 
   // Where the address is read, only the address speaks (`addressLabel`): the title is the page's own words. This header is the one place of this window
   // that says whose page it is, so the host is always drawn, at every width.
@@ -115,7 +115,9 @@ function LittleArc() {
   if (state ? state.bar : barFromQuery) return <LittleBar id={id} />
 
   return (
-    <div className={['la', appearance === 'light' && 'light', full && 'themed'].filter(Boolean).join(' ')} style={vars as CSSProperties}>
+    // The tokens read the scheme of the element: the header follows the appearance of the space, which the main button (the accent) is drawn with.
+    // The component sets it, as for the cards drawn over a page: a stylesheet forces no scheme (stylesheets.test.ts, decision R6b).
+    <div className={['la', appearance === 'light' && 'light', full && 'themed'].filter(Boolean).join(' ')} style={{ ...vars, colorScheme: appearance === 'light' ? 'light' : 'dark' } as CSSProperties}>
       <header className="la-header" style={{ height: LITTLE_HEADER_HEIGHT }}>
         <div className="la-field" title={state?.url}>
           <AppIcon name={host} icon={state?.faviconUrl} />
@@ -124,58 +126,42 @@ function LittleArc() {
           <div className="la-nav">
             {state?.canGoBack && (
               <button className="la-sq" title={withKey(t('toolbar.precedent'), 'back')} aria-label={t('toolbar.precedent')} onClick={() => act.littleAction(id, 'back')}>
-                <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH} strokeWidth={1.8}>
-                  <path d="M10 3 5 8l5 5" />
-                </svg>
+                <SizedIcon name="chevron-left" size={13} />
               </button>
             )}
             {state?.canGoForward && (
               <button className="la-sq" title={withKey(t('toolbar.suivant'), 'forward')} aria-label={t('toolbar.suivant')} onClick={() => act.littleAction(id, 'forward')}>
-                <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH} strokeWidth={1.8}>
-                  <path d="m6 3 5 5-5 5" />
-                </svg>
+                <SizedIcon name="chevron-right" size={13} />
               </button>
             )}
             <button className="la-sq la-reload" title={withKey(t('sidebar.recharger'), 'reload')} aria-label={t('sidebar.recharger')} onClick={() => act.littleAction(id, 'reload')}>
-              <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH} strokeWidth={1.8}>
-                <path d="M13 8a5 5 0 1 1-1.500-3.500M13 2.500v3h-3" />
-              </svg>
+              <SizedIcon name="reload" size={13} />
             </button>
           </div>
-          <button className="la-sq la-copy" title={copied ? t('panels.adresse-copiee') : withKey(t('panels.copier-l-adresse'), 'copyUrl')} aria-label={t('panels.copier-l-adresse')} onClick={copy}>
-            <svg viewBox="0 0 16 16" width="14" height="14" {...GLYPH}>
-              {copied ? <path d="m3 8.500 3.200 3.200L13 4.800" /> : <path d="M7 9a3 3 0 0 0 4.200 0l2-2A3 3 0 0 0 9 2.800l-.800.800M9 7a3 3 0 0 0-4.200 0l-2 2A3 3 0 0 0 7 13.200l.800-.800" />}
-            </svg>
+          <button className="la-sq la-copy" title={copied ? t('panels.adresse-copiee') : withKey(t('panels.copier-l-adresse'), 'copyUrl')} aria-label={copied ? t('panels.adresse-copiee') : t('panels.copier-l-adresse')} onClick={copy}>
+            <SizedIcon name={copied ? 'check' : 'link'} size={14} />
           </button>
         </div>
 
         <div className="la-open">
           <button className="la-open-main" title={space ? t('littlearc.ouvrir-dans-name-o', { name: space.name }) : t('littlearc.ouvrir-dans-la-fenetre-principale-o')} onClick={openHere}>
-            <span className="la-open-label">{t('littlearc.ouvrir-dans')}</span>
-            <span className="la-open-space">{space ? `${space.emoji} ${space.name}`.trim() : ''}</span>
+            <span className="la-open-label">{t('littlearc.ouvrir-dans-la-fenetre')}</span>
             <kbd>{commandPress('O', platformOf(snapshot?.platform))}</kbd>
           </button>
           <span className="la-open-sep" />
           <button className="la-open-more" title={t('littlearc.autres-espaces')} aria-label={t('littlearc.autres-espaces')} aria-haspopup="menu" onClick={() => act.littleAction(id, 'move-menu')}>
-            <svg viewBox="0 0 16 16" width="16" height="16" {...GLYPH} strokeWidth={1.8}>
-              <path d="m4 6.500 4 4 4-4" />
-            </svg>
+            <Icon name="chevron" />
           </button>
         </div>
 
         {/* The pin: "Garder ouvert" leaves this window out of the archiving of the forgotten ones. */}
-        <button className="la-pin" aria-pressed={kept} title={t('littlearc.garder-ouvert')} aria-label={t('littlearc.garder-ouvert-aide')} onClick={() => act.littleAction(id, kept ? 'keep:off' : 'keep:on')}>
-          <svg viewBox="0 0 16 16" width="16" height="16" {...GLYPH}>
-            <path d="M10 2 14 6l-3 1-2.500 2.500L9 13l-3-3-4 4 4-4-3-3 3.500.5L9 5l1-3Z" />
-          </svg>
+        <button className="la-pin" aria-pressed={kept} title={t('littlearc.garder-ouvert')} aria-label={t('littlearc.garder-ouvert')} aria-description={t('littlearc.garder-ouvert-aide')} onClick={() => act.littleAction(id, kept ? 'keep:off' : 'keep:on')}>
+          <Icon name="pin" />
         </button>
       </header>
       {/* What becomes of the window if it is forgotten: the delay of the setting, or "kept" while the pin is on. */}
       <div className={`la-strip ${kept ? 'kept' : ''}`} style={{ height: LITTLE_STRIP_HEIGHT }} role="status">
-        <svg className="la-strip-icon" viewBox="0 0 16 16" width="14" height="14" {...GLYPH}>
-          <circle cx="8" cy="8" r="5.500" />
-          <path d="M8 5v3l2 1.500" />
-        </svg>
+        <SizedIcon name="history" size={14} className="la-strip-icon" />
         <span className="la-strip-text">{strip ?? ''}</span>
         <button className="la-strip-link" onClick={() => act.littleAction(id, 'archive-delay')}>
           {t('littlearc.modifier-le-delai')}
@@ -221,24 +207,16 @@ function WebAppHeader() {
         </div>
         <div className="wa-nav">
           <button className="la-sq" title={t('toolbar.precedent')} aria-label={t('toolbar.precedent')} disabled={!state?.canGoBack} onClick={() => act.littleAction(id, 'back')}>
-            <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH} strokeWidth={1.8}>
-              <path d="M10 3 5 8l5 5" />
-            </svg>
+            <SizedIcon name="chevron-left" size={13} />
           </button>
           <button className="la-sq" title={t('toolbar.suivant')} aria-label={t('toolbar.suivant')} disabled={!state?.canGoForward} onClick={() => act.littleAction(id, 'forward')}>
-            <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH} strokeWidth={1.8}>
-              <path d="m6 3 5 5-5 5" />
-            </svg>
+            <SizedIcon name="chevron-right" size={13} />
           </button>
           <button className="la-sq" title={t('sidebar.recharger')} aria-label={t('sidebar.recharger')} onClick={() => act.littleAction(id, 'reload')}>
-            <svg viewBox="0 0 16 16" width="13" height="13" {...GLYPH} strokeWidth={1.8}>
-              <path d="M13 8a5 5 0 1 1-1.500-3.500M13 2.500v3h-3" />
-            </svg>
+            <SizedIcon name="reload" size={13} />
           </button>
-          <button className="la-sq" title={t('littlearc.ouvrir-dans-un-onglet-o')} aria-label={t('littlearc.ouvrir-dans-un-onglet')} onClick={() => act.littleAction(id, 'open-in-main')}>
-            <svg viewBox="0 0 16 16" width="14" height="14" {...GLYPH}>
-              <path d="M9.500 2.500h4v4M13.500 2.500 8 8M6.500 3.500h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3" />
-            </svg>
+          <button className="la-sq" title={t('littlearc.ouvrir-dans-un-onglet')} aria-label={t('littlearc.ouvrir-dans-un-onglet')} onClick={() => act.littleAction(id, 'open-in-main')}>
+            <SizedIcon name="external" size={14} />
           </button>
         </div>
       </header>
@@ -291,10 +269,7 @@ function SpacePicker() {
         }}
       >
         <div className="lp-search" style={{ height: LITTLE_PICKER.searchHeight }}>
-          <svg className="lp-lens" viewBox="0 0 16 16" width="14" height="14" {...GLYPH}>
-            <circle cx="7" cy="7" r="5" />
-            <path d="m11 11 3.500 3.500" />
-          </svg>
+          <SizedIcon name="search" size={14} className="lp-lens" />
           <input
             className="lp-input"
             role="combobox"
@@ -312,10 +287,8 @@ function SpacePicker() {
               setHighlight(0)
             }}
           />
-          <button className="lp-fold" title={t('littlearc.replier-echap')} aria-label={t('littlearc.replier-la-liste-des-espaces')} onClick={close}>
-            <svg viewBox="0 0 16 16" width="14" height="14" {...GLYPH} strokeWidth={1.8}>
-              <path d="m4 10 4-4 4 4" />
-            </svg>
+          <button className="lp-fold" title={t('littlearc.replier-echap')} aria-label={t('littlearc.replier-echap')} onClick={close}>
+            <SizedIcon name="chevron-up" size={14} />
           </button>
         </div>
         <ul ref={list} id="lp-spaces" className="lp-list" role="listbox" aria-label={t('menu.espaces')}>
@@ -336,7 +309,6 @@ function SpacePicker() {
 
 // ---------- Downloads tray ----------
 
-const TRAY_GLYPH = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 /**
  * The files the page of this window downloaded, in a card at the bottom of the window (a view of its own, over the page). Reveal and
@@ -366,9 +338,7 @@ function DownloadsTray() {
       {bubble && (
         <div className="lt-bubble" role="status" onPointerEnter={() => act.littleAction(id, 'bubble-hold')} onPointerLeave={() => act.littleAction(id, 'bubble-release')}>
           <span className="lt-bubble-done" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="12" height="12" {...TRAY_GLYPH} strokeWidth={2}>
-              <path d="m3.500 8.500 3 3L12.500 5" />
-            </svg>
+            <SizedIcon name="check" size={12} />
           </span>
           <span className="lt-bubble-text">{t('littlearc.telecharge')}</span>
           <button className="lt-bubble-btn primary" onClick={() => afterBubble('open')}>
@@ -377,10 +347,8 @@ function DownloadsTray() {
           <button className="lt-bubble-btn" title={revealLabel(platform)} onClick={() => afterBubble('reveal')}>
             {bubbleRevealLabel(platform)}
           </button>
-          <button className="lt-btn" title={t('translate.close')} aria-label={t('littlearc.fermer-la-bulle')} onClick={() => act.littleAction(id, 'bubble-close')}>
-            <svg viewBox="0 0 20 20" width="16" height="16" {...TRAY_GLYPH}>
-              <path d="m6 6 8 8M14 6l-8 8" />
-            </svg>
+          <button className="lt-btn" title={t('littlearc.fermer-la-bulle')} aria-label={t('littlearc.fermer-la-bulle')} onClick={() => act.littleAction(id, 'bubble-close')}>
+            <Icon name="close" />
           </button>
         </div>
       )}
@@ -406,15 +374,10 @@ function DownloadsTray() {
             {d.state === 'completed' && (
               <>
                 <button className="lt-btn" title={revealLabel(platform)} aria-label={revealLabel(platform)} onClick={() => act.downloadAction(d.id, 'reveal')}>
-                  <svg viewBox="0 0 20 20" width="16" height="16" {...TRAY_GLYPH}>
-                    <circle cx="9" cy="9" r="5" />
-                    <path d="m13 13 4 4" />
-                  </svg>
+                  <Icon name="search" />
                 </button>
                 <button className="lt-btn" title={t('panels.ouvrir')} aria-label={t('panels.ouvrir')} onClick={() => act.downloadAction(d.id, 'open')}>
-                  <svg viewBox="0 0 20 20" width="16" height="16" {...TRAY_GLYPH}>
-                    <path d="M7 13 13 7M8 6h5v5" />
-                  </svg>
+                  <Icon name="external" />
                 </button>
               </>
             )}
@@ -424,9 +387,7 @@ function DownloadsTray() {
               aria-label={running ? t('ctx.annuler-le-telechargement') : t('littlearc.retirer-du-plateau')}
               onClick={() => (running ? act.downloadAction(d.id, 'cancel') : act.littleAction(id, `dismiss-download:${d.id}`))}
             >
-              <svg viewBox="0 0 20 20" width="16" height="16" {...TRAY_GLYPH}>
-                <path d="m6 6 8 8M14 6l-8 8" />
-              </svg>
+              <Icon name="close" />
             </button>
           </div>
         )

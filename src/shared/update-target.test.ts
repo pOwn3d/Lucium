@@ -66,7 +66,6 @@ describe('readFeedIdentity: a file is read only by the system it is for', () => 
     expect(readFeedIdentity(says(WINDOWS, 'zip'), WINDOWS).ok).toBe(false)
     expect(readFeedIdentity(says(WINDOWS, 'appimage'), WINDOWS).ok).toBe(false)
     expect(readFeedIdentity(says(LINUX_X64, 'nsis'), LINUX_X64).ok).toBe(false)
-    expect(readFeedIdentity(says(LINUX_X64, 'rpm'), LINUX_X64).ok).toBe(false)
     expect(readFeedIdentity(says(MAC, 'nsis'), MAC).ok).toBe(false)
     expect(readFeedIdentity(says(WINDOWS), WINDOWS).ok).toBe(false)
     expect(readFeedIdentity(says(LINUX_X64), LINUX_X64).ok).toBe(false)
@@ -112,6 +111,18 @@ describe('readFeedIdentity: a Linux copy reads the feed of its own packaging, an
     expect(readFeedIdentity(says(LINUX_X64, 'deb'), DEB_COPY)).toEqual({ ok: true, kind: 'deb', legacy: false })
     expect(readFeedIdentity(says(LINUX_X64, 'deb'), APPIMAGE_COPY).ok).toBe(false)
     expect(readFeedIdentity(says(LINUX_X64, 'appimage'), DEB_COPY).ok).toBe(false)
+  })
+
+  it('takes the file of the .rpm for a copy installed by it, on x64 only, and no file of another packaging', () => {
+    const rpmCopy: FeedTarget = { ...LINUX_X64, kind: 'rpm' }
+    expect(readFeedIdentity(says(LINUX_X64, 'rpm'), rpmCopy)).toEqual({ ok: true, kind: 'rpm', legacy: false })
+    expect(readFeedIdentity(says(LINUX_X64, 'deb'), rpmCopy).ok).toBe(false)
+    expect(readFeedIdentity(says(LINUX_X64, 'appimage'), rpmCopy).ok).toBe(false)
+    expect(readFeedIdentity(says(LINUX_X64, 'rpm'), DEB_COPY).ok).toBe(false)
+    expect(readFeedIdentity(says(LINUX_X64, 'rpm'), APPIMAGE_COPY).ok).toBe(false)
+    // No .rpm is built for arm64: a file that names one is refused, even by an arm64 copy, and an x64 copy refuses a file for arm64.
+    expect(readFeedIdentity(says(LINUX_ARM, 'rpm'), LINUX_ARM).ok).toBe(false)
+    expect(readFeedIdentity(says(LINUX_ARM, 'rpm'), rpmCopy).ok).toBe(false)
   })
 
   it('still reads the system and the architecture first: the right kind for another architecture is refused', () => {

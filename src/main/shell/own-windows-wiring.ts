@@ -2,7 +2,7 @@
 // the floating video (« Image dans l'image »), Réglages, the task manager and À propos, with what tells the browser and the
 // engine how to open them. Called once, after the first window and its browser exist. (The Extensions page is no window: it is a tab, Browser.openExtensionsTab.)
 
-import { BrowserWindow, nativeTheme, screen, WebContentsView, type WebContents, type WebPreferences } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { FLOATING_MIN_WIDTH } from '@shared/floating-video'
 import { t } from '@shared/i18n'
 import type { SettingsAnchor, SettingsPane } from '@shared/ipc'
@@ -14,13 +14,18 @@ import type { currentPlatform } from '../platform'
 import type { StateStore, WindowView } from '../store'
 import type { Browser } from './browser'
 import { FloatingVideo } from './floating-video'
+import { DrawnMenus, setDrawnMenus } from './drawn-menu'
 import { keyboardLayout } from './keyboard-layout'
 import { CallWindow } from './call-window'
 import { CALL_WINDOW_MIN } from '@shared/call-window'
+import { LITTLE_TRAFFIC_LIGHTS } from '@shared/little-window'
 import { LittleArc } from './little'
 import { electronDisplays, PanelScaling } from './panel-scaling'
 import { setTaskManagerOpener } from './resource-ipc'
 import { SETTINGS_WINDOW_OPTIONS, SettingsWindow } from './settings-window'
+import { fileMemory } from './settings-window-memory'
+import { defaultSettingsHeight } from '@shared/settings-window-bounds'
+import { join } from 'node:path'
 import type { Surface } from './surface-load'
 import { TaskManager } from './task-manager'
 import { getSyncService } from '../sync/registry'
@@ -73,7 +78,9 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
         resizable: !bar,
         show: false,
         backgroundColor: bar ? '#18171b' : '#17171c',
-        ...platform.windowFrame({ x: 12, y: 16 }),
+        // The window buttons in the middle of the 32 px header the window draws (shared/little-window.ts). Its corners and its shadow are the system's:
+        // a window with a title bar takes no radius of its own (`roundedCorners` only switches them off on a frameless one).
+        ...platform.windowFrame(LITTLE_TRAFFIC_LIGHTS),
         webPreferences
       })
       load(lw.webContents, { page: 'littlearc', query: bar ? { id, bar: '1' } : { id } })
@@ -125,6 +132,21 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
     beforeFloat: () => callWindow.release()
   })
   browser.setFloatingVideo(floatingVideo)
+  // The menu of a page drawn by Lucium (shell/drawn-menu.ts): one view of the interface, transparent, laid over the window whose page was clicked. Not in
+  // the engine checks: they read the entries of the page's menu from the system's menu (`Menu.buildFromTemplate`), which has the same ones.
+  if (!process.argv.includes('--smoke')) {
+    setDrawnMenus(
+      new DrawnMenus({
+        trusted,
+        createView: () => {
+          const view = new WebContentsView({ webPreferences })
+          view.setBackgroundColor('#00000000')
+          load(view.webContents, { page: 'drawn-menu' })
+          return view
+        }
+      })
+    )
+  }
   // The call mini window: the whole page of a tab in a call under a band of the interface (shell/call-window.ts). One floating window at a time.
   const callWindow = new CallWindow({
     windows,
@@ -172,8 +194,13 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
   const settings = new SettingsWindow({
     browser,
     trusted,
+    // The size and the place it was left at (SPEC § 19.4), in the data folder.
+    memory: fileMemory(join(app.getPath('userData'), 'settings-window.json'), () => screen.getAllDisplays().map((display) => display.workArea)),
     createWindow: (pane: SettingsPane, anchor?: SettingsAnchor) => {
-      const sw = panelScaling.open(SETTINGS_WINDOW_OPTIONS, (options) => new BrowserWindow({ ...options, backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors), webPreferences }))
+      // 760 high, or 85 % of the screen it opens on when that is shorter.
+      const around = BrowserWindow.getFocusedWindow()?.getBounds()
+      const area = (around ? screen.getDisplayMatching(around) : screen.getPrimaryDisplay()).workArea
+      const sw = panelScaling.open({ ...SETTINGS_WINDOW_OPTIONS, height: defaultSettingsHeight(area.height) }, (options) => new BrowserWindow({ ...options, backgroundColor: panelWindowBackground(nativeTheme.shouldUseDarkColors), webPreferences }), true)
       load(sw.webContents, { page: 'settings', hash: settingsHash(pane, anchor) })
       return sw
     },

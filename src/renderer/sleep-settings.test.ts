@@ -10,11 +10,12 @@ import type { UiSnapshot } from '@shared/ipc'
 import { defaultSettings, type Settings } from '@shared/model'
 import { SLEEP_LEVELS } from '@shared/sleep'
 import { SleepSettings } from './TabsSettings'
+import { dropDown, type DrawnDropDown } from './render.test-support'
 
 const snapshotWith = (patch: Partial<Settings>): UiSnapshot => ({ state: { settings: { ...defaultSettings(), ...patch } } }) as unknown as UiSnapshot
 const drawn = (patch: Partial<Settings> = {}): string => renderToStaticMarkup(createElement(SleepSettings, { snapshot: snapshotWith(patch), update: () => undefined }))
-const menu = (markup: string, label: string): string => new RegExp(`<select[^>]*aria-label="${label}"[^>]*>.*?</select>`).exec(markup)?.[0] ?? ''
-const selected = (select: string): string | undefined => /<option value="([^"]*)"[^>]*selected=""/.exec(select)?.[1]
+const menu = (markup: string, label: string): DrawnDropDown => dropDown(markup, label)!
+const selected = (select: DrawnDropDown): string | undefined => select.options.find((option) => option.selected)?.value
 const LEVEL = 'Mettre en veille les onglets inactifs'
 /** The buttons of the level, as `option: checked`. */
 const levels = (markup: string): Record<string, boolean> => {
@@ -55,8 +56,8 @@ describe('the preset of the sleep', () => {
     expect(selected(menu(markup, 'Onglets éveillés en arrière-plan, au plus'))).toBe('12')
     expect(selected(menu(markup, 'Geler d’abord les onglets cachés'))).toBe('0')
     const off = drawn({ sleepAfterMinutes: 0 })
-    expect(menu(off, 'Onglets éveillés en arrière-plan, au plus')).toContain('disabled=""')
-    expect(menu(off, 'Geler d’abord les onglets cachés')).toContain('disabled=""')
-    expect(menu(markup, 'Onglets éveillés en arrière-plan, au plus')).not.toContain('disabled=""')
+    expect(menu(off, 'Onglets éveillés en arrière-plan, au plus').disabled).toBe(true)
+    expect(menu(off, 'Geler d’abord les onglets cachés').disabled).toBe(true)
+    expect(menu(markup, 'Onglets éveillés en arrière-plan, au plus').disabled).toBe(false)
   })
 })

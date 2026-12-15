@@ -25,12 +25,9 @@
 /* Why "Enregistrer" kept the form open, right under the address it is about. */
 .bookmarks .bookmark-form .bookmark-problem { margin: 4px 0 0; color: var(--danger-ink); font-size: 12px; line-height: 1.4; }
 
-/* The sheet of a live folder (LiveFolderSheet.tsx) shares this file: it is a card of the same overlay. */
-.card.livefolder { width: min(520px, calc(100% - 48px)); }
-.livefolder label { display: block; margin: 10px 0 0; color: var(--muted); font-size: 12px; }
-.livefolder label .field { margin-top: 3px; }
-.livefolder label.inline-select { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.livefolder label.inline-select .field { width: auto; margin: 0; }
-.livefolder .livefolder-problem { margin: 8px 0 0; color: var(--danger); }
-.livefolder .livefolder-note { margin: 12px 0 0; line-height: 1.45; }
-.livefolder .row.end { justify-content: flex-end; margin-top: 14px; position: static; padding: 0; background: none; }
+/* The sheet of a live folder (LiveFolderSheet.tsx): the window is the shared Sheet; these rules lay out its body. */
+.livefolder { display: flex; flex-direction: column; gap: var(--sp-3); }
+/* "Suivre": the drop-down sits at the end of its row. It is a div, not a label (a click in the list would reach a label and press the button again). */
+.livefolder .inline-select { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--text); font-size: var(--t-m); }
+.livefolder .livefolder-problem { margin: 0; color: var(--danger); font-size: var(--t-s); }
+.livefolder .livefolder-note { margin: 0; color: var(--text-2); font-size: var(--t-s); line-height: 1.45; }

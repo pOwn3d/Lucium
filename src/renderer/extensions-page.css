@@ -35,8 +35,6 @@
 .settings-window .xp-devbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-4)) var(--sp-3); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); background: var(--surface); }
 .settings-window .xp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .settings-window .xp-bar .xp-note { margin: 0; }
-.settings-window .xp-profile { min-height: var(--target); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-s); }
-.settings-window .xp-profile:disabled { opacity: 1; color: var(--text-2); }
 .settings-window .xp-note { margin: var(--sp-1) 0 0; font-size: var(--t-s); color: var(--text-3); }
 
 .settings-window .xp-notice { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--accent-soft); border: 1px solid var(--line); }

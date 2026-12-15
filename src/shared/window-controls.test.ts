@@ -22,25 +22,30 @@ describe('the ink of the symbols of the system buttons', () => {
     expect(controlsSymbolColor(back({ appearance: 'dark' }))).toBe(CONTROLS_SYMBOL.onDark)
   })
 
-  it('reads on the colour a page chose for its bar, whatever the window: the ink that contrasts more', () => {
-    expect(controlsSymbolColor(back({ appearance: 'dark', pageColor: '#ffffff' }))).toBe(CONTROLS_SYMBOL.onLight)
-    expect(controlsSymbolColor(back({ appearance: 'light', pageColor: '#101010' }))).toBe(CONTROLS_SYMBOL.onDark)
-    // A mid-tone brand blue carries the dark ink (white would stay under 3:1 on it), as the toolbar's glyphs do.
-    expect(controlsSymbolColor(back({ appearance: 'dark', pageColor: '#3b82f6' }))).toBe(CONTROLS_SYMBOL.onLight)
+  it('ignores the colour a page declares for its bar (theme-color): the bar keeps the colour of the theme, so the ink does not flip from page to page', () => {
+    const declared = (appearance: 'light' | 'dark', pageColor: string): ControlsBackdrop => ({ ...back({ appearance }), pageColor }) as ControlsBackdrop
+    expect(controlsSymbolColor(declared('dark', '#ffffff'))).toBe(CONTROLS_SYMBOL.onDark)
+    expect(controlsSymbolColor(declared('light', '#101010'))).toBe(CONTROLS_SYMBOL.onLight)
+    expect(controlsSymbolColor(declared('dark', '#3b82f6'))).toBe(CONTROLS_SYMBOL.onDark)
   })
 
-  it('is light over the strips of a split view, which are always dark, even in a light window', () => {
-    expect(controlsSymbolColor(back({ appearance: 'light', split: true }))).toBe(CONTROLS_SYMBOL.onDark)
+  it('follows the window over the strips of a split view, whatever the colour of the page: dark ink on a light window', () => {
+    expect(controlsSymbolColor(back({ appearance: 'light', split: true }))).toBe(CONTROLS_SYMBOL.onLight)
+    expect(controlsSymbolColor(back({ appearance: 'light', split: true }))).toBe(CONTROLS_SYMBOL.onLight)
   })
 
-  it('is light over the blue bar of a private window, unless the page has a colour of its own', () => {
+  it('follows the window over the strips of a split view: light ink on a dark window', () => {
+    expect(controlsSymbolColor(back({ appearance: 'dark', split: true }))).toBe(CONTROLS_SYMBOL.onDark)
+    expect(controlsSymbolColor(back({ appearance: 'dark', split: true }))).toBe(CONTROLS_SYMBOL.onDark)
+  })
+
+  it('is light over the blue bar of a private window, whatever the page declares', () => {
     expect(controlsSymbolColor(back({ appearance: 'light', privateBar: true }))).toBe(CONTROLS_SYMBOL.onDark)
-    expect(controlsSymbolColor(back({ appearance: 'light', privateBar: true, pageColor: '#ffffff' }))).toBe(CONTROLS_SYMBOL.onLight)
   })
 
   it('follows the window itself, not a bar that is not there, when the toolbar is hidden', () => {
-    expect(controlsSymbolColor(back({ toolbar: false, appearance: 'light', pageColor: '#101010', split: true, privateBar: true }))).toBe(CONTROLS_SYMBOL.onLight)
-    expect(controlsSymbolColor(back({ toolbar: false, appearance: 'dark', pageColor: '#ffffff' }))).toBe(CONTROLS_SYMBOL.onDark)
+    expect(controlsSymbolColor(back({ toolbar: false, appearance: 'light', split: true, privateBar: true }))).toBe(CONTROLS_SYMBOL.onLight)
+    expect(controlsSymbolColor(back({ toolbar: false, appearance: 'dark' }))).toBe(CONTROLS_SYMBOL.onDark)
   })
 })
 

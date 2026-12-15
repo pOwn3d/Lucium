@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BOOST_BUNDLE_MAX, BOOST_BUNDLE_MAX_BYTES, SHARE_FILE_MAX_BYTES, THEME_FILE_MAX_BYTES, boostFileText, boostLink, parseBoostFiles, themeFileText, type ImportPreview, type SharedBoost } from '@shared/boost-share'
+import { BOOST_BUNDLE_MAX, BOOST_BUNDLE_MAX_BYTES, COMMUNITY_FILE_MAX_BYTES, SHARE_FILE_MAX_BYTES, THEME_FILE_MAX_BYTES, boostFileText, boostLink, parseBoostFiles, themeFileText, type ImportPreview, type SharedBoost } from '@shared/boost-share'
 import type { Boost, SidebarState } from '@shared/model'
 import { NEUTRAL_TINT } from '@shared/model'
 import { createInitialState, reduce, type Action, type Ctx } from '@shared/sidebar'
@@ -16,6 +17,9 @@ import {
   exportThemeToFile,
   importBoostFromClipboard,
   importBoostFromFile,
+  importCommunityBoostFromPath,
+  readCommunityBoostFromPath,
+  takeOpenedCommunityFile,
   importThemeFromFile,
   runBoostShareRequest,
   runThemeFileRequest,
@@ -186,6 +190,9 @@ describe('importing a Tweak from a file', () => {
       ['loads a picture', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'example.com', css: 'a { background: url(https://evil.example/?l) }' } }), /url\(…\)/],
       ['hides what it loads by an escape', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'example.com', css: 'a { background: \\75 rl(https://evil.example/) }' } }), /url\(…\)/],
       ['aims at a bare word', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'com' } }), /nom de site valide/],
+      ['aims at every site', JSON.stringify({ format: 1, kind: 'boost', boost: { host: '*' } }), /plusieurs sites ou un joker/],
+      ['aims at a wildcard subdomain', JSON.stringify({ format: 1, kind: 'boost', boost: { host: '*.example.com' } }), /plusieurs sites ou un joker/],
+      ['aims at two sites', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'a.example.com, b.example.com' } }), /plusieurs sites ou un joker/],
       ['aims at a public suffix', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'co.uk' } }), /trop large/],
       ['aims at a hosting family', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'github.io' } }), /trop large/],
       ['has a zoom out of bounds', JSON.stringify({ format: 1, kind: 'boost', boost: { host: 'example.com', zoom: 50 } }), /taille du texte/],
@@ -546,6 +553,15 @@ describe('a theme as a file', () => {
     expect(encodeThemeCode(w.state.spaces[0]!.theme)).toBe(encodeThemeCode(DRACULA))
     expect(w.log.dispatched.map((a) => a.type)).toEqual(['space/update'])
     expect(w.log.reads).toEqual([{ path: THEME_PATH, max: THEME_FILE_MAX_BYTES }])
+  })
+
+  it('says once that a theme file whose colour does not read was applied adjusted', async () => {
+    const weak = { ...DRACULA, baseColors: ['#f2e46b', ...DRACULA.baseColors.slice(1)], appearance: 'light' as const }
+    const w = environment({ openChoice: THEME_PATH, files: { [THEME_PATH]: themeFileText(weak, 'Jaune') } })
+    const reply = await importThemeFromFile(w.env, w.state.spaces[0]!.id)
+    expect(reply).toEqual({ ok: true, message: frenchSpaces('Thème « Jaune » appliqué, ajusté pour rester lisible') })
+    expect(w.log.toasts).toEqual([reply.message])
+    expect(w.state.spaces[0]!.theme.baseColors[0]).toBe('#f2e46b')
   })
 
   it('shows the theme in French on the sheet: its colours, harmony, appearance and texture', async () => {
@@ -928,5 +944,203 @@ describe('the theme of a locked space and a theme file', () => {
     expect(await importThemeFromFile(w.env, space.id)).toEqual({ ok: false, message: LOCKED })
     expect(w.log.themeSheets).toHaveLength(1)
     expect(w.log.dispatched).toEqual([])
+  })
+})
+
+describe('importing a file of the community', () => {
+  const DROPPED = '/Users/me/Downloads/calme.lucium-boost'
+  const ABOUT = { description: 'A calmer reading column.', author: 'Alice', license: 'CC0-1.0' }
+  const MOTIF = frenchSpaces('Ce fichier contient du JavaScript ou une adresse externe : il ne peut pas être importé.')
+  const COMMUNITY = { name: 'Colonne calme', host: 'example.com', css: 'body { max-width: 40em }', zoom: 1.2, about: ABOUT }
+  const fileOf = (over: Record<string, unknown> = {}): string => JSON.stringify({ format: 1, kind: 'boost', boost: { ...COMMUNITY, ...over } })
+  const digestOf = (text: string): string => createHash('sha256').update(text).digest('hex')
+
+  // The file the system opens with Lucium (double-click, « Ouvrir avec »): same reading as a dropped one, no switch turned on by the opening.
+  describe('a file the system opened with Lucium', () => {
+    const waiting = (text: string, path: string | null = DROPPED) => {
+      const w = environment({ files: { [DROPPED]: text } })
+      return { ...w, env: { ...w.env, takeOpenedFile: () => path } }
+    }
+
+    it('is read like a dropped file and answered with its path, off, with nothing installed', async () => {
+      const text = fileOf()
+      const w = waiting(text)
+      const reply = await takeOpenedCommunityFile(w.env)
+      expect(reply).toMatchObject({ ok: true, openedPath: DROPPED })
+      expect(reply.community?.digest).toBe(digestOf(text))
+      expect(reply.community?.preview.startsEnabled).toBe(false)
+      expect(w.log.dispatched).toEqual([])
+      expect(w.log.reads).toEqual([{ path: DROPPED, max: 200 * 1024 }])
+    })
+
+    it('answers nothing when no file waits', async () => {
+      expect(await takeOpenedCommunityFile(waiting(fileOf(), null).env)).toEqual({ ok: false, message: '', cancelled: true })
+      expect(await takeOpenedCommunityFile(environment().env)).toEqual({ ok: false, message: '', cancelled: true })
+    })
+
+    it('is refused with the same rules as a dropped one (a script), and the path still comes back for the banner', async () => {
+      const reply = await takeOpenedCommunityFile(waiting(fileOf({ js: 'alert(1)' })).env)
+      expect(reply).toMatchObject({ ok: false, message: MOTIF, openedPath: DROPPED })
+      expect(reply.community).toBeUndefined()
+    })
+
+    it('judges the path again in the shell: a path that is not a Tweak file is refused whatever the slot holds', async () => {
+      const w = waiting(fileOf(), '/etc/passwd')
+      const reply = await takeOpenedCommunityFile(w.env)
+      expect(reply.ok).toBe(false)
+      expect(w.log.reads).toEqual([])
+    })
+
+    it('is requested by the interface with the one word `take-opened-file`, and nothing else', async () => {
+      expect((await runBoostShareRequest(waiting(fileOf()).env, { kind: 'take-opened-file' })).openedPath).toBe(DROPPED)
+    })
+  })
+
+  it.each([['every site', '*'], ['a wildcard subdomain', '*.example.com'], ['two sites', 'a.example.com, b.example.com'], ['a list of sites', ['a.example.com', 'b.example.com']]])(
+    'refuses a file that aims at %s, with the precise reason, and shows nothing',
+    async (_name, host) => {
+      const w = environment({ files: { [DROPPED]: fileOf({ host }) } })
+      const reply = await runBoostShareRequest(w.env, { kind: 'read-community-file', path: DROPPED })
+      expect(reply).toMatchObject({ ok: false, message: frenchSpaces('Ce fichier vise plusieurs sites ou un joker : une retouche importée vise un site exact.') })
+      expect(reply.community).toBeUndefined()
+      expect(w.log.dispatched).toEqual([])
+    }
+  )
+
+  it('reads the file for the sheet, whole, and installs nothing: no dialog, no change of the state', async () => {
+    const text = fileOf()
+    const w = environment({ files: { [DROPPED]: text } })
+    const reply = await readCommunityBoostFromPath(w.env, DROPPED)
+    expect(reply).toMatchObject({ ok: true, message: '' })
+    expect(reply.community?.digest).toBe(digestOf(text))
+    expect(reply.community?.preview).toMatchObject({ name: 'Colonne calme', css: 'body { max-width: 40em }', about: ABOUT, targets: [{ host: 'example.com', sensitive: false }], caution: null, startsEnabled: false })
+    expect(w.log.dispatched).toEqual([])
+    expect(w.log.problems).toEqual([])
+    expect(w.log.toasts).toEqual([])
+    expect(w.state.boosts).toEqual([])
+  })
+
+  it('reads the file by its path within 200 KB, the limit of a community file, and asks for no dialog', async () => {
+    const w = environment({ files: { [DROPPED]: fileOf() } })
+    await readCommunityBoostFromPath(w.env, DROPPED)
+    expect(w.log.reads).toEqual([{ path: DROPPED, max: COMMUNITY_FILE_MAX_BYTES }])
+    expect(w.log.chosenToOpen).toBe(0)
+  })
+
+  it('installs it switched OFF when the person imports it from the sheet, and says it is off', async () => {
+    const text = fileOf()
+    const w = environment({ files: { [DROPPED]: text } })
+    const reply = await importCommunityBoostFromPath(w.env, DROPPED, digestOf(text), false)
+    expect(reply).toEqual({ ok: true, message: frenchSpaces('Retouche « Colonne calme » installée, désactivée : activez-la quand vous l’avez lue'), boostId: 'import-1' })
+    expect(w.log.dispatched).toEqual([{ type: 'boost/import', id: 'import-1', boost: expect.objectContaining({ host: 'example.com', js: '' }), profile: 'community' }])
+    expect(w.state.boosts).toHaveLength(1)
+    expect(w.state.boosts[0]).toMatchObject({ id: 'import-1', host: 'example.com', enabled: false, js: '', imported: { at: 1, author: 'Alice' } })
+    expect(w.log.toasts).toEqual([reply.message])
+  })
+
+  it('switches it on only when the person turned the switch of the sheet on', async () => {
+    const text = fileOf()
+    const w = environment({ files: { [DROPPED]: text } })
+    const reply = await importCommunityBoostFromPath(w.env, DROPPED, digestOf(text), true)
+    expect(reply).toMatchObject({ ok: true, message: frenchSpaces('Retouche « Colonne calme » installée'), boostId: 'import-1' })
+    expect(w.state.boosts[0]).toMatchObject({ enabled: true, imported: { author: 'Alice' } })
+  })
+
+  it('installs nothing when the file is no longer the one that was shown', async () => {
+    const shown = fileOf()
+    const w = environment({ files: { [DROPPED]: fileOf({ css: 'body { display: none }' }) } })
+    const reply = await importCommunityBoostFromPath(w.env, DROPPED, digestOf(shown), false)
+    expect(reply).toEqual({ ok: false, message: frenchSpaces('Le fichier a changé depuis sa lecture : déposez-le à nouveau.') })
+    expect(w.log.dispatched).toEqual([])
+    expect(w.state.boosts).toEqual([])
+  })
+
+  it.each([
+    ['a script', { js: 'document.title = "x"' }],
+    ['an address in url()', { css: 'a { background: url(https://evil.example/?x) }' }],
+    ['an @import', { css: '@import "https://evil.example/x.css";' }],
+    ['a remote @font-face', { css: '@font-face { font-family: X; src: url(https://evil.example/x.woff2) }' }]
+  ])('refuses %s with its own reason, in the banner and not in a dialog, and installs nothing', async (_what, over) => {
+    const text = fileOf(over)
+    const w = environment({ files: { [DROPPED]: text } })
+    expect(await readCommunityBoostFromPath(w.env, DROPPED)).toEqual({ ok: false, message: MOTIF })
+    expect(await importCommunityBoostFromPath(w.env, DROPPED, digestOf(text), false)).toEqual({ ok: false, message: MOTIF })
+    expect(w.log.problems).toEqual([])
+    expect(w.log.dispatched).toEqual([])
+  })
+
+  it('refuses a file that is not a Tweak, a Tweak with no about block, a file of several Tweaks and a Tweak for a family of sites, each for its own reason', async () => {
+    const bundle = JSON.stringify({ format: 1, kind: 'boosts', boosts: [COMMUNITY] })
+    const cases: Array<[string, RegExp]> = [
+      [JSON.stringify({ hello: 'world' }), /n’est pas une retouche Lucium/],
+      ['not json at all', /n’est pas une retouche Lucium/],
+      [fileOf({ about: undefined }), /dire qui l’a fait/],
+      [bundle, /qu’un seul site/],
+      [fileOf({ host: 'co.uk' }), /trop large/]
+    ]
+    for (const [text, expected] of cases) {
+      const w = environment({ files: { [DROPPED]: text } })
+      const reply = await readCommunityBoostFromPath(w.env, DROPPED)
+      expect(reply.ok).toBe(false)
+      expect(reply.message).toMatch(expected)
+      expect(reply.message).not.toBe(MOTIF)
+      expect(reply.community).toBeUndefined()
+      expect(w.log.dispatched).toEqual([])
+    }
+  })
+
+  it('refuses a file that is over the 200 KB, as the reader does for a text that was read, with the sentence of the banner', async () => {
+    const TOO_HEAVY = frenchSpaces('Fichier trop lourd (200 Ko au plus)')
+    const heavy = `${fileOf()}${' '.repeat(COMMUNITY_FILE_MAX_BYTES)}`
+    const read = environment({ files: { [DROPPED]: heavy } })
+    expect(await readCommunityBoostFromPath(read.env, DROPPED)).toEqual({ ok: false, message: TOO_HEAVY })
+    expect(read.log.dispatched).toEqual([])
+    const bounded = environment({ files: { [DROPPED]: { ok: false, reason: 'too-large' } } })
+    expect(await readCommunityBoostFromPath(bounded.env, DROPPED)).toEqual({ ok: false, message: TOO_HEAVY })
+  })
+
+  it('judges the path again, and reads nothing that is not a Tweak file', async () => {
+    for (const path of ['/etc/passwd', 'relative.lucium-boost', '/tmp/x.json', '/tmp/x.lucium-boost\u0000.txt', '']) {
+      const w = environment({ files: { [path]: fileOf() } })
+      expect(await readCommunityBoostFromPath(w.env, path), path).toMatchObject({ ok: false })
+      expect(await importCommunityBoostFromPath(w.env, path, digestOf(fileOf()), true), path).toMatchObject({ ok: false })
+      expect(w.log.reads, path).toEqual([])
+      expect(w.log.dispatched, path).toEqual([])
+    }
+  })
+
+  it('says why a file that is gone, a folder or a pipe could not be read', async () => {
+    const w = environment({ files: { [DROPPED]: { ok: false, reason: 'not-a-file' } } })
+    expect(await readCommunityBoostFromPath(w.env, DROPPED)).toMatchObject({ ok: false, message: expect.stringMatching(/pas un fichier ordinaire/) })
+    const gone = environment()
+    expect(await readCommunityBoostFromPath(gone.env, DROPPED)).toMatchObject({ ok: false, message: expect.stringMatching(/n’existe plus/) })
+  })
+
+  it('is not available in a private window, nor when sharing is off: no read, no change', async () => {
+    const text = fileOf()
+    const priv = environment({ isPrivate: true, files: { [DROPPED]: text } })
+    const off = environment({ settings: { boostSharing: false }, files: { [DROPPED]: text } })
+    for (const w of [priv, off]) {
+      expect((await readCommunityBoostFromPath(w.env, DROPPED)).ok).toBe(false)
+      expect((await importCommunityBoostFromPath(w.env, DROPPED, digestOf(text), false)).ok).toBe(false)
+      expect(w.log.reads).toEqual([])
+      expect(w.log.dispatched).toEqual([])
+    }
+  })
+
+  it('is served by the two requests of the interface, and by no other kind', async () => {
+    const text = fileOf()
+    const w = environment({ files: { [DROPPED]: text } })
+    const read = await runBoostShareRequest(w.env, { kind: 'read-community-file', path: DROPPED })
+    expect(read.community?.digest).toBe(digestOf(text))
+    const reply = await runBoostShareRequest(w.env, { kind: 'import-community-file', path: DROPPED, digest: read.community!.digest, activate: false })
+    expect(reply).toMatchObject({ ok: true, boostId: 'import-1' })
+    expect(w.state.boosts[0]).toMatchObject({ enabled: false })
+  })
+
+  it('leaves a Tweak of one’s own, chosen in the dialog, switched on', async () => {
+    const w = environment({ files: { [FILE]: boostFileText(BOOST) } })
+    await importBoostFromFile(w.env)
+    expect(w.state.boosts[0]).toMatchObject({ enabled: true })
   })
 })

@@ -80,7 +80,7 @@ describe('the sheet to pick up where Lucium left off', () => {
   it('keeps them all with « Tout garder » without asking the main process for anything', () => {
     const { state, ids } = fixture()
     const view = sheet(state, new Set([ids[1]!]))
-    const keepAll = view.elements.find((element) => element.type === 'button' && element.props['children'] === 'Tout garder')!
+    const keepAll = view.elements.find((element) => element.props['children'] === 'Tout garder' && typeof element.props['onClick'] === 'function')!
     ;(keepAll.props['onClick'] as () => void)()
     expect(view.dispatched()).toEqual([])
     expect(view.asked()).toEqual(['closeOverlay'])

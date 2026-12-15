@@ -9,6 +9,7 @@ import type { KeyInput } from '@shared/little-bar'
 import type { PageTools, ToolMessage } from '@shared/page-tools'
 import type { Submission } from '@shared/passwords'
 import type { ShareChoice } from '@shared/display-media'
+import type { DrawnEntry } from '@shared/page-menu'
 
 /** What the user answered in the picker of what to share: the source picked, and whether the box for the sound of the computer was left ticked. */
 export interface ShareAnswer {
@@ -71,6 +72,19 @@ export interface PageMenuOptions {
 
 export const NO_MENU_OPTIONS: Readonly<PageMenuOptions> = Object.freeze({ qrCode: false, readAloud: false })
 
+/** The page's menu as the engine hands it to the shell to draw: entries without actions, and the way back to them. */
+export interface DrawnPageMenu {
+  entries: DrawnEntry[]
+  /** Where the pointer was, in the coordinates of the window's content. */
+  at: { x: number; y: number }
+  /** The name of the menu, for screen readers. */
+  label: string
+  /** The entry `id` was chosen (the shell checked that the menu has it). */
+  choose(id: string): void
+  /** The menu went without a choice: the page gets the keyboard back. */
+  dismissed(): void
+}
+
 /** A window a page opened that waits for its tab: the engine's own, the shell only hands it back to `Engine.createPage`. */
 export interface OpenedWindow {
   /** Whether a page was made of it. */
@@ -92,6 +106,11 @@ export interface PageEvents {
    */
   openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage?: boolean, chromium?: string, features?: string): void
   /**
+   * The error page asks for a mini window, which browses normally. True when this page is private (its window or its tab): the address then
+   * stays private, and the shell has dealt with it.
+   */
+  keptPrivate?(url: string): boolean
+  /**
    * The page opened an empty window it holds a handle to (`opensScriptWindow`, shared/popup.ts): the tab made for it must be that very window,
    * `Engine.createPage` taking it as `adopt` before this returns, or the engine closes it. A shell that cannot (a mini window, a web app, a
    * panel) leaves this out, and the request is an `openWindow` as any other.
@@ -108,6 +127,11 @@ export interface PageEvents {
   mediaChanged?(): void
   /** The page went full screen (a video's own button, `requestFullscreen()`) or left it. Electron puts the window in full screen but leaves the page where it was: the shell gives the page the window. Only wired for the pages of tabs. */
   fullscreen?(on: boolean): void
+  /**
+   * The address of the link under the pointer changed (Chromium's `update-target-url`): '' when the pointer left the link. The shell shows it in a bubble at
+   * the foot of the page while the pointer is on the link (docs/refonte/SPEC.md § 6.2). Only wired for the pages of tabs.
+   */
+  hoverLink?(url: string): void
   /** Whether the page menu of a link offers "Ouvrir sans l’enregistrer" now (the setting is on). Asked each time the menu opens. */
   canOpenUnsaved?(): boolean
   /** Escape was pressed inside this page. Only wired when provided (the Glance preview closes on it). */
@@ -187,6 +211,11 @@ export interface PageEvents {
   pageTools?(): PageTools
   /** Which entries the page's menu adds (see `PageMenuOptions`); absent: none. */
   menuOptions?(): PageMenuOptions
+  /**
+   * Shows the page's menu drawn by Lucium (shell/drawn-menu.ts) and answers whether it did; absent, or false: the engine shows the system's menu
+   * instead, with the same entries.
+   */
+  drawMenu?(menu: DrawnPageMenu): boolean
   /** Whether the language of each document is read for the translation entry (the translation is on); absent: never read. */
   readsLanguage?(): boolean
   /** Whether an address is on a site in Developer Mode (`developerHosts`): its invalid certificate is let through without a question. Absent: none is. */

@@ -13,6 +13,7 @@ import { encodeQr, qrPath } from '@shared/qr'
 import { syncSummary } from '@shared/settings-subpages'
 import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type SyncCategory, type SyncRequest, type SyncStatus } from '@shared/sync-ipc'
 import { api } from './api'
+import { Dialog } from './ui/surfaces'
 import { Check, Group, Row, Subpage, SubpageEntry } from './settings-parts'
 import './sync-settings.css'
 
@@ -187,44 +188,34 @@ function Panel() {
             </Group>
           )}
           {status.confirm !== null && (
-            <div className="sync-confirm" role="alertdialog" aria-labelledby="sync-confirm-title" aria-describedby="sync-confirm-text">
-              <p className="sync-confirm-title" id="sync-confirm-title">
-                {t(status.confirm.waiting ? 'sync.confirm-waiting-title' : 'sync.confirm-title')}
-              </p>
-              <p className="sync-confirm-text" id="sync-confirm-text">
-                {t(status.confirm.waiting ? 'sync.confirm-waiting-body' : 'sync.confirm-body', { name: status.confirm.name })}
-              </p>
-              <p className="sync-confirm-code">
-                <span>{t('sync.confirm-code')}</span> <strong className="sync-code">{status.confirm.code}</strong>
-              </p>
-              {!status.confirm.waiting && (
-                <label className="sync-confirm-share">
-                  <input type="checkbox" checked={shareToday && status.categories.structure} disabled={!status.categories.structure} onChange={(event) => setShareToday(event.target.checked)} />
-                  <span>{t('sync.confirm-share-today')}</span>
-                  <span className="pref-hint">{status.categories.structure ? t('sync.confirm-share-today-hint') : t('sync.category-todaytabs-needs')}</span>
-                </label>
-              )}
-              {status.confirm.address !== '' && <p className="pref-hint">{t('sync.confirm-address', { address: status.confirm.address })}</p>}
-              <p className="pref-hint" role="timer">
-                {t(status.confirm.waiting ? 'sync.confirm-waiting-timer' : 'sync.confirm-timer', { time: countdown(status.confirm.remainingMs) })}
-              </p>
-              <div className="sync-buttons">
-                {status.confirm.waiting ? (
-                  <button type="button" className="button" onClick={() => void ask({ kind: 'answer', allow: false })}>
-                    {t('sync.confirm-cancel')}
-                  </button>
-                ) : (
-                  <>
-                    <button type="button" className="button primary" onClick={() => void ask({ kind: 'answer', allow: true, ...(shareToday && status.categories.structure ? { shareToday: true } : {}) })}>
-                      {t('sync.confirm-allow')}
-                    </button>
-                    <button type="button" className="button" onClick={() => void ask({ kind: 'answer', allow: false })}>
-                      {t('sync.confirm-refuse')}
-                    </button>
-                  </>
+            <Dialog
+              name="sync-confirm"
+              gravity="info"
+              focus="cancel"
+              title={t(status.confirm.waiting ? 'sync.confirm-waiting-title' : 'sync.confirm-title')}
+              cancelLabel={status.confirm.waiting ? undefined : t('sync.confirm-refuse')}
+              confirmLabel={status.confirm.waiting ? t('sync.confirm-cancel') : t('sync.confirm-allow')}
+              onCancel={() => void ask({ kind: 'answer', allow: false })}
+              onConfirm={() => void ask(status.confirm?.waiting ? { kind: 'answer', allow: false } : { kind: 'answer', allow: true, ...(shareToday && status.categories.structure ? { shareToday: true } : {}) })}
+            >
+              <div className="sync-confirm">
+                <p className="sync-confirm-text">{t(status.confirm.waiting ? 'sync.confirm-waiting-body' : 'sync.confirm-body', { name: status.confirm.name })}</p>
+                <p className="sync-confirm-code">
+                  <span>{t('sync.confirm-code')}</span> <strong className="sync-code">{status.confirm.code}</strong>
+                </p>
+                {!status.confirm.waiting && (
+                  <label className="sync-confirm-share">
+                    <input type="checkbox" checked={shareToday && status.categories.structure} disabled={!status.categories.structure} onChange={(event) => setShareToday(event.target.checked)} />
+                    <span>{t('sync.confirm-share-today')}</span>
+                    <span className="pref-hint">{status.categories.structure ? t('sync.confirm-share-today-hint') : t('sync.category-todaytabs-needs')}</span>
+                  </label>
                 )}
+                {status.confirm.address !== '' && <p className="pref-hint">{t('sync.confirm-address', { address: status.confirm.address })}</p>}
+                <p className="pref-hint" role="timer">
+                  {t(status.confirm.waiting ? 'sync.confirm-waiting-timer' : 'sync.confirm-timer', { time: countdown(status.confirm.remainingMs) })}
+                </p>
               </div>
-            </div>
+            </Dialog>
           )}
         </>
       )}

@@ -39,7 +39,7 @@ describe('the report of the import', () => {
       await act(async () => root.render(createElement(ImportSheet)))
       await act(async () => host.querySelector<HTMLInputElement>('input[type="radio"]')!.click())
       expect(scrolled).toEqual([])
-      await act(async () => host.querySelector<HTMLButtonElement>('.button.primary')!.click())
+      await act(async () => host.querySelector<HTMLButtonElement>('.lu-btn.primary')!.click())
       expect(scrolled).toEqual(['refus'])
     } finally {
       await act(async () => root.unmount())
@@ -50,7 +50,7 @@ describe('the report of the import', () => {
 
   it('gives its floor to a list that has several browsers, and none to a list of one, which keeps its own height', async () => {
     const floored = [...sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*min-height[^{}]*)\}/g)].map((rule) => rule[1]!.trim()).filter((selector) => selector.includes('import-sources'))
-    expect(floored).toEqual(['.card.import > .import-sources.several'])
+    expect(floored).toEqual(['.import > .import-sources.several'])
     const found: boolean[] = []
     for (const count of [1, 2]) {
       holder.sources = count
@@ -66,7 +66,7 @@ describe('the report of the import', () => {
   })
 
   it('is not what gives up height: the list of browsers is, and the report keeps clear of the buttons when scrolled to', () => {
-    expect(sheet).toMatch(/\.card\.import \{[^}]*flex-direction: column/)
+    expect(sheet).toMatch(/\.import \{[^}]*flex-direction: column/)
     expect(sheet).toMatch(/\.import > \* \{ flex: none; \}/)
     expect(sheet).toMatch(/\.import-report \{ scroll-margin-bottom: \d+px; \}/)
   })

@@ -1,0 +1,8 @@
+/* The size suggestion (SizeSuggestion.tsx): the layer is a strip at the bottom centre of the page area, and the notice sits at the foot of it. */
+.size-suggestion { position: fixed; left: 50%; bottom: var(--e-3); display: flex; align-items: center; gap: var(--e-2); box-sizing: border-box; max-width: calc(100vw - 2 * var(--e-6)); padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); transform: translateX(-50%); border-radius: var(--r-grand); background: var(--surface); color: var(--texte); box-shadow: var(--ombre); font-size: var(--t-texte); font-family: var(--police); }
+.size-suggestion-text { min-width: 0; overflow-wrap: anywhere; }
+.size-suggestion-action, .size-suggestion-close { flex: none; display: inline-grid; place-items: center; min-height: var(--cible); padding: 0 var(--e-2); border-radius: var(--r-petit); background: transparent; color: var(--texte); font-weight: var(--g-fort); }
+.size-suggestion-action { background: var(--surface-2); }
+.size-suggestion-action:hover, .size-suggestion-close:hover { background: var(--surface-3); }
+.size-suggestion-close { width: var(--cible); padding: 0; color: var(--texte-2); }
+.size-suggestion :focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }

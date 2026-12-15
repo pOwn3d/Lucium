@@ -17,6 +17,7 @@ import { IconPicker } from './IconPicker'
 import { SidebarThumb, thumbStyle } from './SidebarThumb'
 import { SpaceMark } from './SpaceMark'
 import { Sheet, SheetField, activeSpaceHue } from './templates'
+import { Select } from './ui/Select'
 import './spacecreate.css'
 import { useSystemDark } from './system-dark'
 
@@ -195,7 +196,7 @@ function SpaceSheet({ state }: { state: SidebarState }) {
         </div>
         <div className="sc-emoji" role="group" aria-labelledby="sc-icon-label">
           {draft.icon.kind === 'letter' && (
-            <button type="button" aria-pressed="true" aria-label={cleanIconLetter(draft.icon.letter) ?? ''} onClick={() => setView('icon')}>
+            <button type="button" aria-pressed="true" aria-label={cleanIconLetter(draft.icon.letter) ?? ''} title={cleanIconLetter(draft.icon.letter) ?? ''} onClick={() => setView('icon')}>
               <SpaceMark space={iconMark} className="header" />
             </button>
           )}
@@ -235,14 +236,15 @@ function SpaceSheet({ state }: { state: SidebarState }) {
 
       <SheetField label={t('space-create.profil')} help={draft.profile === NEW_PROFILE ? undefined : t('space-create.profil-aide')}>
         {(field) => (
-          <select {...field} className="tk-field" value={draft.profile} onChange={(e) => patch({ profile: e.target.value })}>
-            {knownProfiles(state).map((id) => (
-              <option key={id} value={id}>
-                {profileLabel(state.settings, id)}
-              </option>
-            ))}
-            <option value={NEW_PROFILE}>{t('ctx.nouveau-profil')}</option>
-          </select>
+          // The label of the field has no id to point at, so the control is named by the same text.
+          <Select
+            id={field.id}
+            describedBy={field['aria-describedby']}
+            label={t('space-create.profil')}
+            value={draft.profile}
+            onChange={(profile) => patch({ profile })}
+            options={[...knownProfiles(state).map((id) => ({ value: id, label: profileLabel(state.settings, id) })), { value: NEW_PROFILE, label: t('ctx.nouveau-profil') }]}
+          />
         )}
       </SheetField>
       {draft.profile === NEW_PROFILE && (

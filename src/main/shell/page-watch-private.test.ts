@@ -50,11 +50,12 @@ describe('watching the page of a private tab', () => {
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'settings/update', patch: { pageWatches: [expect.objectContaining({ url: URL_OF_PAGE })] } }))
   })
 
-  it('is greyed out in the File menu for a private tab', () => {
+  it('is greyed out in the Page menu for a private tab', () => {
     const entries = (tabIsPrivate: boolean) => {
       const { state } = windowWith(tabIsPrivate)
       const items = webToolsFileItems({ browser: {} as never, store: { get: () => state } as never, acc: () => undefined, page: URL_OF_PAGE, facts: {} as never, private: false, report: () => () => undefined })
-      return items.filter((item) => item.label === t('menu.surveiller-cette-page') || item.label === t('menu.surveiller-une-zone-de-la-page')).map((item) => item.enabled)
+      // The two entries are in the submenu « Surveiller » of the Page menu.
+      return items.flatMap((item) => (item.submenu ?? []) as Array<{ label?: string; enabled?: boolean }>).filter((item) => item.label === t('menu.surveiller-cette-page') || item.label === t('menu.surveiller-une-zone-de-la-page')).map((item) => item.enabled)
     }
     expect(entries(true)).toEqual([false, false])
     expect(entries(false)).toEqual([true, true])

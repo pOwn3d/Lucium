@@ -1,4 +1,4 @@
-// The small editors and the permission prompt as bubbles hung from the element that opened them, and the history in two columns:
+// The small editors and the permission prompt as bubbles hung from the element that opened them, and the history under its filter:
 // rendered to markup, with the interface's snapshot replaced by a small one (no window). What is measured is what a person finds on screen.
 
 import { readFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { HistoryEntry, PermissionRequest } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
-import { historyColumns } from '@shared/history-days'
+import { historyList } from '@shared/history-days'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { setLanguage } from '@shared/i18n'
 
@@ -22,6 +22,7 @@ const { FavoriteEditor } = await import('./FavoriteEditor')
 const { WindowName } = await import('./WindowName')
 const { AutoReloadPanel } = await import('./AutoReloadPanel')
 const { PermissionPrompt } = await import('./Panels')
+const { Icon: UiIcon } = await import('./ui/Icon')
 
 const html = (node: Parameters<typeof renderToStaticMarkup>[0]): string => renderToStaticMarkup(node)
 const row = { x: 12, y: 300, width: 220, height: 32 }
@@ -34,8 +35,8 @@ describe('AnchoredBubble', () => {
 
   it('is what a sheet becomes when it is given the element, and is not there without one (the centred sheet)', () => {
     const sheet = (props: object): string => html(createElement(Sheet, { title: 'Modifier', onCancel: () => undefined, ...props }))
-    expect(sheet({ anchor: row, side: 'bottom' })).toMatch(/^<div class="ab ab-bottom"[^>]*><form class="sh tk-panel/)
-    expect(sheet({})).toMatch(/^<form class="sh tk-panel/)
+    expect(sheet({ anchor: row, side: 'bottom' })).toMatch(/^<div class="ab ab-bottom"[^>]*><div class="lu lu-popover[^"]* sh"/)
+    expect(sheet({})).toMatch(/^<div class="lu lu-scrim"><form class="lu lu-sheet sh"/)
   })
 })
 
@@ -46,11 +47,11 @@ describe('the small editors', () => {
   it('the tab editor is a sheet with "Enregistrer" as its main action, the name focused, and a bubble beside the row when it has one', () => {
     const markup = html(createElement(TabEditor, { tabId, anchor: row }))
     expect(markup).toMatch(/^<div class="ab ab-right"/)
-    expect(markup).toMatch(/class="sh tk-panel[^"]* tab-editor"/)
-    expect(markup).toMatch(/<button type="submit" class="tk-btn primary">Enregistrer<\/button>/)
+    expect(markup).toMatch(/class="lu lu-popover[^"]* sh[^"]* tab-editor"/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary">Enregistrer<\/button>/)
     expect(markup).toMatch(/<input class="tk-field"[^>]*data-autofocus=""/)
     expect(markup).toContain('role="radiogroup"')
-    expect(html(createElement(TabEditor, { tabId }))).toMatch(/^<form class="sh tk-panel[^"]* tab-editor"/)
+    expect(html(createElement(TabEditor, { tabId }))).toMatch(/^<div class="lu lu-scrim"><form class="lu lu-sheet sh[^"]* tab-editor"/)
   })
 
   it('opened on the icon, the focus starts on the icon and not on the name', () => {
@@ -62,8 +63,8 @@ describe('the small editors', () => {
   it('the favourite, the window name and the automatic reload are sheets too, under the element that opened them or beside it', () => {
     expect(html(createElement(FavoriteEditor, { favoriteId, anchor: row }))).toMatch(/^<div class="ab ab-bottom".*Renommer le favori/)
     expect(html(createElement(WindowName, { anchor: row }))).toMatch(/^<div class="ab ab-bottom".*Nommer la fenêtre/)
-    expect(html(createElement(AutoReloadPanel, { tabId, anchor: row }))).toMatch(/^<div class="ab ab-right".*Recharger automatiquement/)
-    expect(html(createElement(WindowName, {}))).toMatch(/^<form class="sh tk-panel/)
+    expect(html(createElement(AutoReloadPanel, { tabId, anchor: row }))).toMatch(/^<div class="ab ab-right".*Actualiser automatiquement/)
+    expect(html(createElement(WindowName, {}))).toMatch(/^<div class="lu lu-scrim"><form class="lu lu-sheet sh[^"]*"/)
   })
 
   it('the automatic reload keeps its "Désactiver" on the left, greyed out while nothing is on', () => {
@@ -73,33 +74,48 @@ describe('the small editors', () => {
   })
 })
 
-describe('the permission bubble', () => {
+describe('the permission popover', () => {
   const ask = (props: Partial<PermissionRequest> = {}): string => html(createElement(PermissionPrompt, { request: { id: 'perm-1', origin: 'https://exemple.org', permission: 'geolocation', ...props } }))
 
-  it('is a bubble under the toolbar that names the site in bold, with "Refuser" before "Autoriser" and the page left undimmed', () => {
+  // § 10: a popover under the address, 340 px, the title « {site} veut… », the page left undimmed, « Refuser » then « Autoriser » in its foot.
+  it('is a popover under the toolbar that says « {site} veut… », with "Refuser" before "Autoriser" and the page left undimmed', () => {
     const markup = ask()
     expect(markup).toMatch(/^<div class="ab ab-bottom"/)
-    expect(markup).not.toContain('iv-scrim')
-    expect(markup).toContain('<strong>exemple.org</strong> souhaite connaître votre position')
+    expect(markup).toContain('class="lu lu-popover wide with-icon"')
+    expect(markup).not.toContain('scrim')
+    expect(markup).toMatch(/<h2[^>]*>exemple\.org veut connaître votre position<\/h2>/)
     expect(markup.indexOf('Refuser')).toBeLessThan(markup.indexOf('Autoriser'))
-    expect(markup).toContain('Tant que l’onglet reste ouvert.')
+    expect(markup.indexOf('lu-popover-foot')).toBeLessThan(markup.indexOf('Refuser'))
+    expect(markup).toContain('<p class="lu-popover-help">Tant que l’onglet reste ouvert.</p>')
   })
 
-  it('says one whole sentence of the catalogue, the site alone in bold wherever the language puts it', () => {
-    expect(ask()).toContain('<strong>exemple.org</strong> souhaite connaître votre position.<')
-    setLanguage('en')
-    try {
-      expect(ask()).toContain('<strong>exemple.org</strong> would like to know your location.<')
-    } finally {
-      setLanguage('fr')
+  it('says one whole sentence of the catalogue, wherever the language puts the site, in the three languages', () => {
+    expect(ask()).toMatch(/<h2[^>]*>exemple\.org veut connaître votre position<\/h2>/)
+    for (const [language, title] of [['en', 'exemple.org wants to know your location'], ['es', 'exemple.org quiere conocer tu ubicación']] as const) {
+      setLanguage(language)
+      try {
+        expect(ask()).toMatch(new RegExp(`<h2[^>]*>${title}</h2>`))
+      } finally {
+        setLanguage('fr')
+      }
     }
+  })
+
+  it('draws the icon of what is asked for, and the plain one for the others', () => {
+    const icon = (name: string): string => html(createElement(UiIcon, { name }))
+    expect(ask({ permission: 'geolocation' })).toContain(icon('location'))
+    expect(ask({ permission: 'media' })).toContain(icon('video'))
+    expect(ask({ permission: 'notifications' })).toContain(icon('bell'))
+    expect(ask({ permission: 'openExternal:zoommtg:', detail: 'zoommtg:' })).toContain(icon('external'))
+    expect(ask({ permission: 'midi' })).toContain(icon('info'))
+    expect(ask({ permission: 'midi' })).not.toContain('lu-popover-help')
   })
 
   // The bubble comes where a page can foresee, when the page chooses: a click that lands on « Autoriser » as it is drawn must not answer.
   it('does not let "Autoriser" answer as it appears: the button is off until the question has been on screen for a moment, "Refuser" is not', () => {
     const markup = ask()
-    expect(markup).toMatch(/<button type="submit" class="tk-btn primary" disabled="">Autoriser/)
-    expect(markup).toMatch(/<button type="button" class="tk-btn" data-dismiss="">Refuser/)
+    expect(markup).toMatch(/<button type="button" class="lu lu-btn primary" aria-disabled="true">Autoriser/)
+    expect(markup).toMatch(/<button type="button" class="lu lu-btn secondary" data-autofocus="true">Refuser/)
     expect(PERMISSION_ARM_MS).toBeGreaterThanOrEqual(400)
     const source = readFileSync(new URL('./Panels.tsx', import.meta.url), 'utf8')
     // The wait is one timer per question, and the answer itself is refused before it ends (Return in the bubble goes the same way as the button).
@@ -110,12 +126,12 @@ describe('the permission bubble', () => {
 
   // The yes of an unticked box is held for the tab that asked and goes with its page: the button names it. A private tab keeps nothing, so its button stays plain.
   it('names the yes that is held for the tab only: "Autoriser cette fois", in both languages, and the plain word where nothing is held', () => {
-    expect(ask()).toMatch(/class="tk-btn primary"[^>]*>Autoriser cette fois</)
-    expect(ask({ ephemeral: true })).toMatch(/class="tk-btn primary"[^>]*>Autoriser</)
-    expect(ask({ permission: 'openExternal' })).toMatch(/class="tk-btn primary"[^>]*>Autoriser</)
+    expect(ask()).toMatch(/class="lu lu-btn primary"[^>]*>Autoriser cette fois</)
+    expect(ask({ ephemeral: true })).toMatch(/class="lu lu-btn primary"[^>]*>Autoriser</)
+    expect(ask({ permission: 'openExternal' })).toMatch(/class="lu lu-btn primary"[^>]*>Autoriser</)
     setLanguage('en')
     try {
-      expect(ask()).toMatch(/class="tk-btn primary"[^>]*>Allow this time</)
+      expect(ask()).toMatch(/class="lu lu-btn primary"[^>]*>Allow this time</)
     } finally {
       setLanguage('fr')
     }
@@ -123,15 +139,15 @@ describe('the permission bubble', () => {
 
   it('offers "Se souvenir pour ce site" never ticked in advance', () => {
     const markup = ask()
-    expect(markup).toContain('<label class="iv-remember"><input type="checkbox"/>Se souvenir pour ce site</label>')
+    expect(markup).toContain('<label class="lu lu-check"><input type="checkbox"/>Se souvenir pour ce site</label>')
     expect(markup).not.toContain('checked')
   })
 
   // « Ouvrir dans <application> ? »: the box keeps the yes for the links of this type from this site, and is never ticked in advance.
   it('offers "Toujours ouvrir les liens de ce type depuis ce site" for a link to another application that a click explains, in both languages', () => {
     const markup = ask({ permission: 'openExternal:zoommtg:', detail: 'zoommtg:' })
-    expect(markup).toContain('<strong>exemple.org</strong> souhaite ouvrir une application externe (zoommtg:)')
-    expect(markup).toContain('<label class="iv-remember"><input type="checkbox"/>Toujours ouvrir les liens de ce type depuis ce site</label>')
+    expect(markup).toMatch(/<h2[^>]*>exemple\.org veut ouvrir une application externe \(zoommtg:\)<\/h2>/)
+    expect(markup).toContain('<label class="lu lu-check"><input type="checkbox"/>Toujours ouvrir les liens de ce type depuis ce site</label>')
     expect(markup).not.toContain('Se souvenir pour ce site')
     expect(markup).not.toContain('checked')
     setLanguage('en')
@@ -140,59 +156,63 @@ describe('the permission bubble', () => {
   })
 
   it('does not offer it for a private tab, nor for a scheme that never leaves the browser', () => {
-    expect(ask({ permission: 'openExternal:zoommtg:', detail: 'zoommtg:', ephemeral: true })).not.toContain('iv-remember')
-    expect(ask({ permission: 'openExternal:file:', detail: 'file:' })).not.toContain('iv-remember')
+    expect(ask({ permission: 'openExternal:zoommtg:', detail: 'zoommtg:', ephemeral: true })).not.toContain('lu-check')
+    expect(ask({ permission: 'openExternal:file:', detail: 'file:' })).not.toContain('lu-check')
   })
 
   it('does not offer to remember what cannot be kept: a private tab, a scheme asked each time, an origin that is no website', () => {
-    expect(ask({ ephemeral: true })).not.toContain('iv-remember')
-    expect(ask({ permission: 'openExternal', detail: 'mailto:' })).not.toContain('iv-remember')
-    expect(ask({ origin: 'file://' })).not.toContain('iv-remember')
+    expect(ask({ ephemeral: true })).not.toContain('lu-check')
+    expect(ask({ permission: 'openExternal', detail: 'mailto:' })).not.toContain('lu-check')
+    expect(ask({ origin: 'file://' })).not.toContain('lu-check')
   })
 
-  it('gives each kind of request its colour, and the others the plain one', () => {
-    expect(ask({ permission: 'geolocation' })).toContain('tk-glyph info')
-    expect(ask({ permission: 'notifications' })).toContain('tk-glyph warn')
-    expect(ask({ permission: 'media' })).toMatch(/class="tk-glyph"/)
-    expect(ask({ permission: 'midi' })).not.toContain('iv-lead')
+  // Escape and a click outside refuse, as the bubble did: the request is never left open by a key. Since the redesign both go through the
+  // `onClose` of the popover (ui/surfaces.tsx); permission-prompt-leave.test.ts presses them on the mounted prompt.
+  it('refuses on Escape and on a click outside, and says what it is to the screen readers', () => {
+    const source = readFileSync(new URL('./Panels.tsx', import.meta.url), 'utf8')
+    expect(source).toContain('onClose={() => answer(false)}')
+    expect(ask()).toContain('role="dialog"')
   })
 })
 
-describe('the history in two columns', () => {
+describe('the history under its filter', () => {
   const at = (day: number, hour: number): number => new Date(2026, 9, day, hour, 30).getTime()
   const page = (url: string, title: string, time: number): HistoryEntry => ({ url, title, visitCount: 1, lastVisitAt: time })
   const found = [page('https://a.example.org/', 'Tableau de bord', at(28, 15)), page('https://b.example.org/', 'Notes', at(28, 9)), page('https://c.example.org/', 'Météo', at(27, 18))]
-  const view = (hidden: string[] = [], query = '', chosen: string | null = null): string =>
-    html(createElement(HistoryView, { columns: historyColumns(found, new Set(hidden), chosen, query !== '', at(28, 16)), query, onPick: () => undefined, onOpen: () => undefined, onForget: () => undefined }))
+  const noop = (): void => undefined
+  const view = (hidden: string[] = [], query = '', chosen: 'today' | 'all' | null = null): string =>
+    html(createElement(HistoryView, { list: historyList(found, new Set(hidden), chosen, query !== '', at(28, 16)), query, onOpen: noop, onForget: noop }))
 
-  it('lists the days with their count on the left and the pages of the newest day on the right, with their time', () => {
+  it('lists the pages of today, with their time, and no column of days (SPEC § 9: the filter « Aujourd’hui · Tout » replaces it)', () => {
     const markup = view()
-    expect(markup).toMatch(/<nav class="hist-days"[^>]*><button type="button" aria-current="true">Aujourd’hui <span>2<\/span><\/button><button type="button" aria-current="false">Hier <span>1<\/span><\/button><button type="button" aria-current="false">Tout <span>3<\/span><\/button><\/nav>/)
     expect(markup).toContain('Tableau de bord')
     expect(markup).toContain('15:30')
     expect(markup).not.toContain('Météo')
+    expect(markup).not.toContain('hist-days')
+    expect(markup).not.toContain('hist-cols')
   })
 
-  it('shows every page, with its date, while a search is under way; and names each page\'s "Oublier"', () => {
-    const markup = view([], 'a')
-    expect(markup).toContain('Météo')
-    expect(markup).toContain('27 oct. 18:30')
-    // Each « Oublier » says which page it forgets (row-button-names.test.ts): the visible word, then the title of the page.
-    expect(markup).toMatch(/<button type="button" class="tk-btn quiet small" aria-label="Oublier[^"]*Météo">Oublier<\/button>/)
+  it('shows every page, with its date, under « Tout » and while a search is under way; and names each page\'s "Oublier"', () => {
+    for (const markup of [view([], '', 'all'), view([], 'a')]) {
+      expect(markup).toContain('Météo')
+      expect(markup).toContain('27 oct. 18:30')
+      // Each « Oublier » says which page it forgets (row-button-names.test.ts): the visible word, then the title of the page.
+      expect(markup).toMatch(/<button type="button" class="tk-btn quiet small" aria-label="Oublier[^"]*Météo">Oublier<\/button>/)
+    }
   })
 
-  it('does not draw a page or a day that is waiting to be forgotten, and says so when nothing is left', () => {
+  it('does not draw a page that is waiting to be forgotten, and says so when nothing is left', () => {
     expect(view(['https://b.example.org/'])).not.toContain('Notes')
-    expect(view(['day:2026-10-28'])).not.toContain('Tableau de bord')
-    const none = html(createElement(HistoryView, { columns: historyColumns([], new Set(), null, false, at(28, 16)), query: '', onPick: () => undefined, onOpen: () => undefined, onForget: () => undefined }))
-    expect(none).toContain('Aucune page visitée.')
-    expect(html(createElement(HistoryView, { columns: historyColumns([], new Set(), null, true, at(28, 16)), query: 'zzz', onPick: () => undefined, onOpen: () => undefined, onForget: () => undefined }))).toContain('Aucun résultat.')
+    const none = html(createElement(HistoryView, { list: historyList([], new Set(), null, false, at(28, 16)), query: '', onOpen: noop, onForget: noop }))
+    // The empty state of the redesign (handoff § 4.13): a title and one sentence, not a bare line.
+    expect(none).toContain('<b>Aucune page visitée</b><p>Les pages que vous ouvrez s’afficheront ici.</p>')
+    expect(html(createElement(HistoryView, { list: historyList([], new Set(), null, true, at(28, 16)), query: 'zzz', onOpen: noop, onForget: noop }))).toContain('Aucun résultat.')
   })
 
-  it('draws a skeleton and no day until the search has answered', () => {
+  it('draws a skeleton and no list until the search has answered', () => {
     const markup = html(createElement(HistoryPanel))
     expect(markup).toContain('aria-busy="true"')
     expect(markup).toContain('Chargement…')
-    expect(markup).not.toContain('hist-days')
+    expect(markup).not.toContain('hist-pages')
   })
 })

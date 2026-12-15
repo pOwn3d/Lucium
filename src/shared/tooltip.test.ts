@@ -31,7 +31,8 @@ describe('parseTooltip', () => {
   it('refuses too many keycaps, empty ones, or long ones', () => {
     expect(parseTooltip({ text: 'ok', keys: Array.from({ length: TOOLTIP_KEYS_MAX + 1 }, () => 'a'), x: 0, y: 0 })).toBeNull()
     expect(parseTooltip({ text: 'ok', keys: [''], x: 0, y: 0 })).toBeNull()
-    expect(parseTooltip({ text: 'ok', keys: ['abcd'], x: 0, y: 0 })).toBeNull()
+    expect(parseTooltip({ text: 'ok', keys: ['abcde'], x: 0, y: 0 })).toBeNull()
+    expect(parseTooltip({ text: 'ok', keys: ['Ctrl', 'R'], x: 0, y: 0 })?.keys).toEqual(['Ctrl', 'R'])
     expect(parseTooltip({ text: 'ok', keys: 'R', x: 0, y: 0 })).toBeNull()
   })
 })

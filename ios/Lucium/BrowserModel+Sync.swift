@@ -6,7 +6,7 @@ import SwiftUI
 /// the tab that is on screen, and the write of the file.
 extension BrowserModel {
     /// Writes the patch of a session into the state. A field the person changed since the session froze its snapshot keeps their change; a tab or a space that goes
-    /// takes its web view, its picture and its page state with it (a profile stays, with its cookies, as when a space is deleted by hand).
+    /// takes its web view, its picture and its page state with it (a profile stays, with its cookies, as when a space is deleted by hand). A tab that changes profile goes to sleep.
     @discardableResult
     func applySyncPatch(_ patch: SyncPatch) -> SyncApply.Outcome {
         let outcome = SyncApply.apply(patch, to: state, now: clock(), maxStateBytes: SyncApply.maxStateBytes)
@@ -45,6 +45,9 @@ extension BrowserModel {
             thumbnailCache[id] = nil
         }
         if !outcome.removedTabIDs.isEmpty { thumbnailRevision += 1 }
+        // A web view keeps the data store it was made with: an awake tab that changes profile is put to sleep, while the state still holds it.
+        let moved = state.tabsChangingStore(in: outcome.state).filter { webViews[$0] != nil }
+        for id in moved { putToSleep(id) }
         state = outcome.state
         lock?.reconcile(spaceIds: Set(state.spaces.map(\.id)))  // a space that went leaves the guarded ones
         ensureActiveTab()
@@ -54,7 +57,7 @@ extension BrowserModel {
             if case .string(let name)? = shownTab.rest["customTitle"], !name.isEmpty { title = name }
             syncClosedShownTab = SyncClosedShownTab(id: shownTab.id, title: title, closedAt: clock())
         }
-        if activeTab?.id != shown { arrive() }
+        if activeTab?.id != shown || moved.contains(where: { $0 == shown }) { arrive() }
         // Kept now, not 500 ms from now: the session says `commit` when this is written.
         flush()
         syncOrigin?.observe(state)

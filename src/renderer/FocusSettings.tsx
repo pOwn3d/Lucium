@@ -7,6 +7,7 @@ import { FOCUS_MINUTES_MAX, FOCUS_MINUTES_MIN, focusState, formatClock, parseClo
 import { t, tp } from '@shared/i18n'
 import { Check, Group, Row, Subpage } from './settings-parts'
 import { SiteList } from './KeyExtSettings'
+import { Select } from './ui/Select'
 
 interface Props {
   snapshot: UiSnapshot
@@ -35,13 +36,13 @@ export function FocusSettings({ snapshot, update }: Props) {
       <SiteList settingKey="focusSites" title={t('focus.sites-title')} footnote={t('focus.sites-footnote')} hosts={settings.focusSites} label={t('focus.site-label')} onChange={(focusSites) => update({ focusSites })} />
       <Group keys={['focusMinutes']} title={t('focus.timer-title')} footnote={t('focus.timer-footnote')}>
         <Row settingKey="focusMinutes" label={t('focus.timer-length')}>
-          <select className="field pop" aria-label={t('focus.timer-length')} value={settings.focusMinutes} onChange={(e) => update({ focusMinutes: Math.min(FOCUS_MINUTES_MAX, Math.max(FOCUS_MINUTES_MIN, Number(e.target.value))) })}>
-            {lengths.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {tp('focus.minutes', minutes)}
-              </option>
-            ))}
-          </select>
+          <Select<number>
+            className="pop"
+            label={t('focus.timer-length')}
+            value={settings.focusMinutes}
+            options={lengths.map((minutes) => ({ value: minutes, label: tp('focus.minutes', minutes) }))}
+            onChange={(minutes) => update({ focusMinutes: Math.min(FOCUS_MINUTES_MAX, Math.max(FOCUS_MINUTES_MIN, minutes)) })}
+          />
         </Row>
         <div className="pref-row pref-form">
           {running ? (

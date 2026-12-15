@@ -278,8 +278,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     ],
     overlay: { request: { panel: 'sessions', focus: 'save' }, wait: '.lp.sessions' }
   }, overlayCrop('.lp.sessions')),
-  direct('fn-rechargement', undefined, t('Rechargement automatique', 'Auto-reload'), t(
-    'Recharger automatiquement l’onglet de la météo : l’intervalle se choisit de 5 secondes à 24 heures',
+  direct('fn-rechargement', undefined, t('Actualisation automatique', 'Auto-reload'), t(
+    'Actualiser automatiquement l’onglet de la météo : l’intervalle se choisit de 5 secondes à 24 heures',
     'Auto-reload for the weather tab: the interval is chosen from 5 seconds to 24 hours'
   ), { space: 'work', tab: 'weather', overlay: { request: { panel: 'autoreload', tabId: '$tab' }, wait: '.auto-reload' } }, overlayCrop('.auto-reload')),
   shot('fn-lecture', undefined, t('Mode lecture', 'Reader mode'), 'reader-mode', t(
@@ -299,10 +299,8 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
       'la build de développement que l’outil pilote n’a pas le module de déchiffrement (seule la variante DRM empaquetée l’installe), et une vidéo protégée ' +
       'demande un service réel et un compte : la démonstration ne montre rien de juste ici'
   },
-  shot('fn-sleep', 'sleep', t('Mettre en veille les onglets inactifs', 'Put inactive tabs to sleep'), 'resource-panel-asleep', t(
-    'Le panneau des ressources juste après « Tout mettre en veille sauf l’onglet affiché » : 18 onglets mis en veille, leurs icônes pâlies, la mémoire plus basse',
-    'The resource panel right after “Put every other tab to sleep”: 18 tabs put to sleep, their icons faded, memory lower'
-  )),
+  // The demonstration turns sleep off (demo.ts); the row shows the default of the application. The resource panel that used to show it is gone.
+  setting('fn-sleep', 'sleep', t('Mettre en veille les onglets inactifs', 'Put inactive tabs to sleep'), 'tabs', 'sleepAfterMinutes', { patch: { sleepAfterMinutes: 30 }, why: background }),
   // The demonstration turns archiving off (demo.ts); the row shows the default of the application.
   setting('fn-auto-archive', 'auto-archive', t('Archiver les onglets du jour inactifs', 'Archive inactive tabs of the day'), 'tabs', 'autoArchiveHours', { label: t('Archiver les onglets du jour inactifs', 'Archive inactive Today tabs'), patch: { autoArchiveHours: 12 }, why: background }),
   // At the foot of the image, the rows of the split view above it: under it comes the group of the extension tab groups, whose row names the API of
@@ -591,11 +589,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'Les favoris en haut de la barre latérale, chacun avec son nom sous son icône',
     'The favorites at the top of the sidebar, each with its name under its icon'
   ), { space: 'work', tab: 'notes', patch: { favoriteNames: true } }, { page: 'shell', selectors: ['.favorites'], minWidth: 720 }),
-  direct('fn-resource-gauge', 'resource-gauge', t('Jauge des ressources au pied de la barre latérale', 'Resource gauge at the foot of the sidebar'), t(
-    'La jauge des ressources au pied de la barre latérale, ouverte : la mémoire et les onglets qui en prennent le plus',
-    'The resource gauge at the foot of the sidebar, open: the memory and the tabs that take the most'
-  ), { space: 'work', tab: 'board', resourcePanel: 'open' }, { page: 'shell', selectors: ['.rp-panel'], minWidth: 760 }),
-  setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
+  setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of Space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
   setting('fn-extension-overflow', 'extension-overflow', t('Menu des icônes d’extensions en trop', 'Extension icons overflow menu'), 'tools', 'extensionOverflow', { fold: true, why: needsExtension }),
   setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans Lire plus tard', 'Folders in Read Later'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer « Lire plus tard » dans des dossiers', 'Sort “Read Later” into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
   setting('fn-read-later-offline', 'read-later-offline', t('Copie hors ligne de « Lire plus tard »', 'Offline copy of “Read Later”'), 'files', 'readLaterOfflineCopy', { fold: true, label: t('Garder une copie hors ligne dans « Lire plus tard »', 'Keep an offline copy in “Read later”'), patch: { readLaterOfflineCopy: true }, on: true, why: 'la copie vient d’une vraie page enregistrée' }),
@@ -614,12 +608,12 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'The “Name window” sheet: the name shows in the Window menu'
   ), { space: 'work', tab: 'notes', patch: { nameWindows: true }, overlay: { request: { panel: 'windowname' }, wait: '.sh' } }, overlayCrop('.sh')),
   setting('fn-interface-language', 'interface-language', t('Interface traduite', 'Translated interface'), 'home', 'interfaceTranslated', { label: t('Langue de l’interface', 'Interface language'), why: 'la langue se voit partout : sa ligne dit d’où elle vient' }),
-  // A page in the other language than the interface's, and the button of the toolbar that offers to translate it, clicked. (The full panel names
+  // A page in the other language than the interface's, and the panel the « Translate » tile of the shield's panel opens. (The full panel names
   // the server the models of the other engine come from.)
   direct('fn-translate-local', 'translate-local', t('Traduire une page sur cet ordinateur', 'Translate a page on this computer'), t(
-    'Un article en anglais : le bouton de traduction de la barre d’outils propose de le traduire en français, sur ce Mac',
-    'An article in French: the translation button of the toolbar offers to translate it into English, on this Mac'
-  ), { space: 'projects', tab: 'maps', foreignPage: 'maps', click: { selector: '.tb-translate', wait: '.translate-pop' } }, overlayCrop('.translate-pop', 820)),
+    'Un article en anglais : la tuile « Traduire » du panneau du bouclier propose de le traduire en français, sur ce Mac',
+    'An article in French: the « Translate » tile of the panel of the shield offers to translate it into English, on this Mac'
+  ), { space: 'projects', tab: 'maps', foreignPage: 'maps', overlay: { request: { panel: 'translate' }, wait: '[data-sheet="translate"]' } }, overlayCrop('[data-sheet="translate"]', 820)),
   direct('fn-command-bar-calc', 'command-bar-calc', t('Calculatrice dans la barre de commandes', 'Calculator in the command bar'), t(
     'La barre de commandes calcule (48+12)/4 et donne le résultat en première ligne',
     'The command bar works out (48+12)/4 and gives the result on the first row'
@@ -627,7 +621,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
   direct('fn-shortcut-help', 'shortcut-help', t('Aide des raccourcis', 'Shortcut help'), t(
     'L’aide des raccourcis : chaque raccourci de Lucium, rangé par contexte, avec sa recherche',
     'Shortcut help: every Lucium shortcut, grouped by context, with its search'
-  ), { space: 'work', tab: 'notes', overlay: { request: { panel: 'shortcuts' }, wait: '.sk' } }, overlayCrop('.sk', 900)),
+  ), { space: 'work', tab: 'notes', overlay: { request: { panel: 'shortcuts' }, wait: '[data-sheet="shortcuts"] .sk-cols' } }, overlayCrop('[data-sheet="shortcuts"]', 900)),
   direct('fn-compact-mode', 'compact-mode', t('Mode compact', 'Compact mode'), t(
     'La fenêtre de Lucium en mode compact, le carnet de notes à l’écran',
     'The Lucium window in compact mode, the notebook on screen'
@@ -639,11 +633,6 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'La page Extensions, ouverte dans un onglet, avec l’extension Surligneur chargée depuis un dossier',
     'The Extensions page, open in a tab, with the Highlighter extension loaded from a folder'
   )),
-  // The panel is cropped whole: its section of the extensions is the one unfolded, with the puzzle-piece button at the end of the row.
-  direct('fn-extensions-page', undefined, t('Page Extensions depuis le panneau du site', 'Extensions page from the site panel'), t(
-    'Le panneau « Infos et réglages du site » : la rangée des extensions et son bouton en pièce de puzzle qui ouvre la page Extensions',
-    'The “Site Info and Settings” panel: the extensions row and its puzzle-piece button that opens the Extensions page'
-  ), { space: 'work', tab: 'notes', siteExtensions: true }, overlayCrop('.scc')),
   direct('fn-gestionnaire-taches', undefined, t('Gestionnaire de tâches', 'Task manager'), t(
     'Le gestionnaire de tâches de Lucium : chaque onglet et chaque processus, avec sa mémoire et son processeur',
     'The Lucium task manager: each tab and each process, with its memory and CPU'
@@ -847,7 +836,6 @@ export function shows(scenario: FeatureScenario): string {
   if (scene?.click) parts.push(`clic sur ${scene.click.selector}`)
   if (scene?.patch) parts.push(`${Object.keys(scene.patch).join(', ')} activé`)
   if (scene?.importBookmarks) parts.push(`import ${scene.importBookmarks}`)
-  if (scene?.resourcePanel) parts.push(`panneau des ressources ${scene.resourcePanel}`)
   return `${windowOf(scenario) === 'main' ? 'fenêtre principale' : `fenêtre ${windowOf(scenario)}`}${parts.length > 0 ? ` : ${parts.join(', ')}` : ''}`
 }
 

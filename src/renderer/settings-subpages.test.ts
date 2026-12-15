@@ -86,7 +86,7 @@ describe('the row that opens a subpage', () => {
 
   it('has the dot of a setting it holds that is not at its default, for a screen reader too; a list typed in is not « modified »', async () => {
     const window = await open('#protection', { proxyEnabled: true, blockExceptions: ['a.example'] })
-    expect(entryOf(window, 'network')?.querySelector('.pref-changed .sr-only')?.textContent).toBe('Modifié')
+    expect(entryOf(window, 'network')?.querySelector('.pref-changed')?.textContent).toBe('Modifié')
     expect(entryOf(window, 'exceptions')?.querySelector('.pref-changed')).toBeNull()
     expect(entryOf(window, 'filterlists')?.querySelector('.pref-changed')).toBeNull()
   })
@@ -234,7 +234,8 @@ describe('the search and « Réglages modifiés »', () => {
 
   it('count a setting of a subpage in the dot of its category, and put it back with the « Rétablir » of the category', async () => {
     const window = await open('#protection', { proxyEnabled: true })
-    expect(window.querySelector('[data-cat="protection"] .settings-cat-changed .sr-only')?.textContent).toBe('1 réglage modifié')
+    // The count is said to screen readers only, in a span of its own beside the name of the category (§ 8: no dot drawn any more).
+    expect(window.querySelector('[data-cat="protection"] .settings-cat-changed.sr-only')?.textContent).toBe('1 réglage modifié')
     await click(window.querySelector<HTMLButtonElement>('main .reset-bar button')!)
     expect(dispatch.mock.calls.map(([action]) => action)).toContainEqual({ type: 'settings/update', patch: { proxyEnabled: false } })
   })
@@ -257,7 +258,9 @@ describe('the scripts and the lock, whose subpage depends on their switch', () =
     await andArrive(() => click(entryOf(on, 'lockoptions')!))
     expect(heading(on)?.textContent).toBe('Options du verrouillage')
     await click(button(on, t('lock-settings.desactiver-le-verrouillage')))
-    type(on.querySelector<HTMLInputElement>(`main input[aria-label="${t('lock-settings.phrase-actuelle')}"]`)!, 'une phrase assez longue')
+    // The sheet of the phrase (§ 12.2) names its field by a label of its own.
+    const current = [...on.querySelectorAll('label')].find((label) => label.textContent === t('lock-settings.phrase-actuelle'))
+    type(on.querySelector<HTMLInputElement>(`input#${CSS.escape(current!.htmlFor)}`)!, 'une phrase assez longue')
     await andArrive(() => click(button(on, t('lock-settings.desactiver'))))
     expect(lockConfigure).toHaveBeenCalledWith({ op: 'disable', current: 'une phrase assez longue' })
     expect(location.hash).toBe('#protection')
@@ -327,7 +330,7 @@ describe('the autoplay of each site (D6)', () => {
     const sub = await open('#protection/permissions', { autoplayPerSite: false, siteAutoplay: { 'exemple.fr': 'allow' } })
     const list = sub.querySelector<HTMLElement>('main [data-setting="siteAutoplay"]')!
     expect(list.textContent).toContain('exemple.fr')
-    expect(list.querySelector('select')?.getAttribute('aria-label')).toBe(t('site-privacy-settings.lecture-automatique-sur-host', { host: 'exemple.fr' }))
+    expect(list.querySelector('[role="combobox"]')?.getAttribute('aria-label')).toBe(t('site-privacy-settings.lecture-automatique-sur-host', { host: 'exemple.fr' }))
   })
 
   it('adds a site from the subpage, whatever an older state file kept', async () => {

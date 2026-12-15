@@ -21,12 +21,15 @@ import stylesCss from './styles.css?raw'
 import themeEditorCss from './theme-editor.css?raw'
 import tokensCss from './tokens.css?raw'
 import toolbarCss from './toolbar.css?raw'
-import { popoverSurface } from '@shared/command-bar'
+import uiCss from './ui/ui.css?raw'
+import uiTokensCss from './ui/ui-tokens.css?raw'
+import { popoverSurface, spacePopoverSurface } from '@shared/command-bar'
+import { spaceTokens } from '@shared/theme-roles'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, relativeLuminance, type Rgba } from '@shared/contrast'
 import { colorOf, tokenValues, type Preference, type Scheme } from '@shared/design-tokens'
 import { privateTheme } from '@shared/private-window'
 import { presetTheme } from '@shared/space-creation'
-import { backgroundColors, cleanTheme, colorAtPadPoint, defaultTheme, hexToHsl, themeHue, themeVars, type SpaceTheme } from '@shared/theme'
+import { cleanTheme, colorAtPadPoint, defaultTheme, hexToHsl, hslToHex, mix, spaceGround, themeHue, themeVars, type SpaceTheme } from '@shared/theme'
 import { NAMED_COLORS } from '@shared/theme-colors'
 
 // Every test of this file that sweeps works the tokens out at hundreds of hues, in two appearances and three settings of contrast: up to a second of
@@ -121,7 +124,6 @@ const CARD_PARTS: readonly CardPart[] = [
   { name: 'bin of a Tweak under the pointer or the focus', css: sitePanelCss, selector: scc('.scc-boost-action.scc-delete:hover'), min: AA_CONTROL, grounds: ['card', '--tile'] },
   { name: 'glyph of a setting that is off', css: sitePanelCss, selector: scc('.scc-badge'), min: AA_CONTROL, grounds: ['--tile-active'] },
   { name: 'link that forgets a permission', css: sitePanelCss, selector: scc('.scc-perm-forget'), min: AA_TEXT, grounds: ['card'] },
-  { name: 'choice of a permission', css: sitePanelCss, selector: scc('.scc-perm-choice'), min: AA_TEXT, grounds: ['--tile'] },
   { name: 'connection', css: sitePanelCss, selector: scc('.scc-secure'), min: AA_TEXT, grounds: ['--tile'] },
   { name: 'status of a download', css: popoversCss, selector: '.dlpop .dlpop-status', min: AA_TEXT, grounds: ['card', '--tile'] },
   { name: 'no download', css: popoversCss, selector: '.dlpop .dlpop-empty', min: AA_TEXT, grounds: ['card'] },
@@ -130,14 +132,12 @@ const CARD_PARTS: readonly CardPart[] = [
   { name: 'button of a download', css: popoversCss, selector: '.dlpop .dlpop-button', min: AA_CONTROL, grounds: ['card', '--tile'] }
 ]
 
-/** The parts of the two cards under their minimum, for a stylesheet of tokens and a fill of the card. */
-function cardFailures(parts: readonly CardPart[], fillOf: (page: string) => string, tokens = tokensCss): string[] {
+/** The parts of the two cards under their minimum, for a stylesheet of tokens and a fill of the card, in one appearance. */
+function cardFailures(parts: readonly CardPart[], fillOf: (page: string) => string, scheme: Scheme = 'dark', hues: readonly number[] = HUES): string[] {
   const lines: string[] = []
-  // Both cards say `color-scheme: dark` (dark-glass-scheme.test.ts): their tokens are the dark ones whatever the appearance of the system.
-  const scheme: Scheme = 'dark'
   for (const contrast of CONTRASTS) {
-    for (const hue of HUES) {
-      const values = tokensAt(tokens, scheme, hue, contrast)
+    for (const hue of hues) {
+      const values = tokensAt(tokensCss, scheme, hue, contrast)
       // The hue only moves the accent: the other pages are measured at one hue.
       for (const page of hue === 250 ? PAGES : ['#ffffff']) {
         const card = parseColor(fillOf(page))!
@@ -163,9 +163,72 @@ describe('the site control center and the downloads popover, over any page', () 
     expect(cardFailures(CARD_PARTS, fill).slice(0, 8)).toEqual([])
   })
 
-  it('read the main text at 4.5:1 on the buttons of the top row', () => {
-    const text = colorOf(tokenValues(tokensCss, { scheme: 'dark', hue: 250 }), declared(sitePanelCss, scc('.scc-tile'), 'color'), 'dark')
-    for (const page of PAGES) expect(contrastRatio(text, popoverSurface(page).tile), page).toBeGreaterThanOrEqual(AA_TEXT)
+  it('read the same in the light appearance, on the light card', () => {
+    expect(cardFailures(CARD_PARTS, (page) => popoverSurface(page, 'light').fill, 'light').slice(0, 8)).toEqual([])
+  })
+
+  // The control center leans toward the colour of the active space: every ink keeps its contrast on that card, for every colour a space can have,
+  // in both appearances. The sweep covers the wheel every 15 degrees at full and at pale saturation, and white and black.
+  const SPACE_COLORS = [...Array.from({ length: 24 }, (_, i) => hslToHex({ h: i * 15, s: 1, l: 0.5 })), ...Array.from({ length: 24 }, (_, i) => hslToHex({ h: i * 15, s: 0.5, l: 0.85 })), '#ffffff', '#000000']
+  const spaceFailures = (scheme: Scheme, share?: number): string[] => {
+    const lines: string[] = []
+    for (const color of SPACE_COLORS) {
+      const fillOf = (page: string): string => {
+        const base = popoverSurface(page, scheme)
+        return share === undefined ? spacePopoverSurface(base, color, scheme).fill : mix(base.fill, color, share)
+      }
+      for (const line of cardFailures(CARD_PARTS, fillOf, scheme, [250])) lines.push(`space ${color}: ${line}`)
+    }
+    return lines
+  }
+
+  it.each(['dark', 'light'] as const)('read the same on the card tinted by the colour of the space, for every colour (%s)', (scheme) => {
+    expect(spaceFailures(scheme).slice(0, 8)).toEqual([])
+  })
+
+  it.each(['dark', 'light'] as const)('measure the tint: a card that takes half of the colour of the space fails (%s)', (scheme) => {
+    expect(spaceFailures(scheme, 0.6).length).toBeGreaterThan(0)
+  })
+
+  it.each(['dark', 'light'] as const)('read the glyph of a setting that is on at 3:1 on the solid colour of the space, for every colour (%s)', (scheme) => {
+    for (const color of SPACE_COLORS) {
+      const tokens = spaceTokens(color, scheme)
+      expect(contrastRatio(parseColor(tokens['sur-espace-plein'])!, parseColor(tokens['espace-plein'])!), color).toBeGreaterThanOrEqual(AA_CONTROL)
+    }
+    expect(declared(sitePanelCss, scc('.scc-badge.on'), 'background')).toBe('var(--espace-plein, var(--accent))')
+    expect(declared(sitePanelCss, scc('.scc-badge.on'), 'color')).toBe('var(--sur-espace-plein, var(--on-accent))')
+  })
+
+  // The choice of a permission is the drop-down of ui/Select.tsx: the sheet draws no ink or ground of its own for it, and the ink of the shared one
+  // is measured on its own ground, in both appearances, at every hue and contrast.
+  const dropDownFailures = (css: string): string[] => {
+    const lines: string[] = []
+    for (const scheme of ['light', 'dark'] as const) {
+      for (const contrast of CONTRASTS) {
+        for (const hue of HUES) {
+          const values = tokensAt(`${tokensCss}\n${uiTokensCss}`, scheme, hue, contrast)
+          const ratio = contrastRatio(colorOf(values, declared(css, '.lu-select-btn', 'color'), scheme), colorOf(values, declared(css, '.lu-select-btn', 'background'), scheme))
+          if (ratio < AA_TEXT) lines.push(`drop-down, ${scheme} hue ${hue}${label(contrast)}: ${ratio.toFixed(2)}:1`)
+        }
+      }
+    }
+    return lines
+  }
+
+  it('draws the choice of a permission with the shared drop-down, whose text reads at 4.5:1 on its own ground', () => {
+    expect(sitePanelCss).not.toMatch(/\.scc-perm-choice\s*\{[^}]*\b(color|background)\s*:/)
+    expect(dropDownFailures(uiCss).slice(0, 8)).toEqual([])
+  })
+
+  it('measures what it says: the text of the drop-down in the ink of a border is seen', () => {
+    const faint = uiCss.replace(/(\.lu-select-btn \{[^}]*\bcolor:\s*)var\(--texte\)/, '$1var(--ligne)')
+    expect(faint).not.toBe(uiCss)
+    expect(dropDownFailures(faint).length).toBeGreaterThan(0)
+  })
+
+  it.each(['light', 'dark'] as const)('read the main text at 4.5:1 on the buttons of the top row (%s)', (scheme) => {
+    const text = colorOf(tokenValues(tokensCss, { scheme, hue: 250 }), declared(sitePanelCss, scc('.scc-tile'), 'color'), scheme)
+    for (const page of PAGES) expect(contrastRatio(text, popoverSurface(page, scheme).tile), page).toBeGreaterThanOrEqual(AA_TEXT)
   })
 
   it('measure what they say: the lighter card, the help grey for a status and the fainter buttons each fail', () => {
@@ -190,64 +253,24 @@ describe('the site control center and the downloads popover, over any page', () 
 
 // ---------- the main button of the first-launch guide ----------
 
-/** The ratios of the button under 4.5:1, at rest and under the pointer, for a stylesheet. */
-function buttonFailures(css: string, hues: readonly number[]): string[] {
-  const rest = '.first-launch-nav .btn.primary'
-  const hover = '.first-launch-nav .btn.primary:hover:not(:disabled)'
-  const lines: string[] = []
-  for (const scheme of ['light', 'dark'] as const) {
-    for (const contrast of CONTRASTS) {
-      for (const hue of hues) {
-        const values = tokensAt(tokensCss, scheme, hue, contrast)
-        const sheet = colorOf(values, 'var(--surface)', scheme)
-        const ink = colorOf(values, declared(css, rest, 'color'), scheme)
-        const measure = (state: string, background: Rgba, opacity: number): void => {
-          // An opacity fades the whole button into the sheet behind it: the ink and its ground both.
-          const ground = compositeOver({ ...background, a: background.a * opacity }, sheet)
-          const ratio = contrastRatio({ ...ink, a: ink.a * opacity }, ground)
-          if (ratio < AA_TEXT) lines.push(`${state}, ${scheme} hue ${hue}${label(contrast)}: ${ratio.toFixed(2)}:1`)
-        }
-        measure('at rest', colorOf(values, declared(css, rest, 'background'), scheme), 1)
-        // Under the pointer the button keeps what the hover rule does not set again, and is drawn plain unless that rule fades it.
-        const background = declaredOrNone(css, hover, 'background') ?? declared(css, rest, 'background')
-        const opacity = Number(declaredOrNone(css, hover, 'opacity') ?? 1)
-        measure('under the pointer', colorOf(values, background, scheme), opacity)
-      }
-    }
-  }
-  return lines
-}
-
+// The guide's main button is the shared one of ui/ (§ 4.1, `.lu-btn.primary`: the ink of the accent on the accent): its contrast is measured with every
+// role in shared/ui-tokens.test.ts. What this sheet must not do any more is draw a button of its own, whose ink and fade nobody would measure.
 describe('the main button of the first-launch guide', () => {
-  /** Every half degree of the wheel, the ten named colours, the four colours the guide offers and the corners of the colour pad. */
   const chips = ['persimmon', 'bluegreen', 'deepviolet', 'sunburst'].map((name) => declared(firstLaunchCss, `.color-chip[data-color="${name}"]`, 'background'))
-  const pad = [0, 0.25, 0.5, 0.75, 1].flatMap((x) => [0, 1].map((y) => colorAtPadPoint(x, y, 1)))
-  const picked = [...NAMED_COLORS.map((color) => color.hex), ...chips, ...pad].map((hex) => Math.round(hexToHsl(hex).h))
-  const hues = [...new Set([...picked, ...Array.from({ length: 720 }, (_, i) => i / 2)])]
 
   it('offers four colours and knows the ten named ones', () => {
     expect(chips).toHaveLength(4)
     expect(NAMED_COLORS).toHaveLength(10)
   })
 
-  it('reads at 4.5:1 in the light and in the dark appearance, at every colour of a space, at rest and under the pointer', () => {
-    expect(buttonFailures(firstLaunchCss, hues).slice(0, 8)).toEqual([])
+  it('is the shared button: the sheet writes no button rule of its own, and the shared one is the ink of the accent on the accent', () => {
+    expect(firstLaunchCss).not.toMatch(/\.btn\b|\.first-launch-nav/)
+    expect(uiCss).toMatch(/\.lu-btn\.primary \{[^}]*background: var\(--accent\)[^}]*color: var\(--sur-accent\)/)
   })
 
-  it('measures what it says: white written in place fails in the dark appearance, and a button faded under the pointer fails too', () => {
-    const white = firstLaunchCss.replace(/(\.first-launch-nav \.btn\.primary \{[^}]*color:\s*)var\(--on-accent\)/, '$1white')
-    expect(white).not.toBe(firstLaunchCss)
-    const lines = buttonFailures(white, hues)
-    expect(lines.length).toBeGreaterThan(0)
-    // The accent of the light appearance is dark enough for white at every hue: only the dark appearance fails.
-    for (const line of lines) expect(line).toContain('dark hue')
-    expect(lines.filter((line) => line.startsWith('at rest')).length).toBeGreaterThanOrEqual(hues.length)
-
-    const faded = firstLaunchCss.replace(/(\.first-launch-nav \.btn\.primary:hover:not\(:disabled\) \{)[^}]*\}/, '$1 opacity: 0.9; }')
-    expect(faded).not.toBe(firstLaunchCss)
-    const hovered = buttonFailures(faded, hues)
-    expect(hovered.length).toBeGreaterThan(0)
-    for (const line of hovered) expect(line).toMatch(/^under the pointer/)
+  it('measures what it says: a button of its own written in the sheet is seen', () => {
+    expect(`${firstLaunchCss}\n.first-launch-nav .btn.primary { color: white; }`).toMatch(/\.btn\b|\.first-launch-nav/)
+    expect(uiCss.replace('color: var(--sur-accent)', 'color: white')).not.toMatch(/\.lu-btn\.primary \{[^}]*color: var\(--sur-accent\)/)
   })
 })
 
@@ -301,11 +324,15 @@ interface SpaceSheets {
 }
 
 const spaceParts = (s: SpaceSheets): readonly SpacePart[] => [
-  { name: 'title of a sleeping tab', ink: () => color(s.sidebar, '.sidebar .tab.asleep:not(.active):not(.selected) .tab-title'), min: AA_TEXT },
+  // A sleeping tab has the title of any tab (spec § 5.2: its moon says it sleeps): the colour of the row, no rule of its own.
+  { name: 'title of a sleeping tab', ink: () => color(s.sidebar, '.sidebar .tab'), min: AA_TEXT },
   { name: '« Aujourd’hui »', ink: () => color(s.sidebar, '.sidebar .today-head'), min: AA_TEXT },
   { name: 'title of a group of Today (« Onglets privés »)', ink: () => color(s.sidebar, '.sidebar .today-group'), min: AA_TEXT },
   { name: '« Nouvel onglet »', ink: () => color(s.sidebar, '.sidebar .new-tab'), min: AA_TEXT },
   { name: 'name of a favourite on its tile', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite', 'background') },
+  { name: 'name of a favourite under the pointer', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite:not(.active):hover .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite:not(.active):hover', 'background') },
+  { name: 'number of links of a closed folder', ink: () => color(s.sidebar, '.sidebar .folder-count'), min: AA_TEXT },
+  { name: 'number of links of a folder under the pointer', ink: () => color(s.sidebar, '.sidebar .folder-title:hover .folder-count'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .folder-title:hover', 'background') },
   { name: 'note of a private window', ink: () => color(s.sidebar, '.sidebar .private-note'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .private-note', 'background') },
   { name: 'text of the empty page', ink: () => color(s.styles, '.empty'), min: AA_TEXT },
   { name: 'layout bar of a split view', ink: () => color(s.splitBar, '.split-bar'), min: AA_TEXT, wash: (scheme) => (scheme === 'light' ? declared(s.splitBar, '.shell.light .split-bar', 'background') : declared(s.splitBar, '.split-bar', 'background')) },
@@ -331,7 +358,7 @@ function spaceFailures(sheets: SpaceSheets, inlineOf?: (theme: SpaceTheme, schem
     for (const scheme of ['light', 'dark'] as const) {
       for (const contrast of CONTRASTS) {
         const values = shellValues(theme, scheme, contrast, [sheets.sidebar, sheets.little], inlineOf?.(theme, scheme))
-        for (const ground of backgroundColors(theme, scheme)) {
+        for (const ground of [spaceGround(theme, scheme)]) {
           const bare = parseColor(ground)!
           for (const part of parts) {
             const under = part.wash ? compositeOver(colorOf(values, part.wash(scheme), scheme), bare) : bare
@@ -353,18 +380,17 @@ describe('what is written on the background of a space, whatever colour the spac
     expect(spaceFailures(sheets).slice(0, 8)).toEqual([])
   })
 
-  it('measures what it says: with the inks of the tokens alone, « Sable » and « Jaune » fail in the dark appearance, bare and on a tile', () => {
+  it('measures what it says: with the inks of the old window, the empty page fails in the light appearance and a tile on white chosen in dark', () => {
     // What the window gave before it measured its theme: no ink of its own for the space, and the --muted of the old themeVars.
     const before = (theme: SpaceTheme, scheme: Scheme): Record<string, string> => {
       const { '--text-on-space': _text, '--text-on-space-2': _secondary, '--text-on-tile-2': _tile, '--glyph-on-space': _glyph, ...rest } = themeVars(theme, scheme)
       return { ...rest, '--muted': scheme === 'dark' ? 'rgb(241 241 245 / 0.6)' : 'rgb(28 28 34 / 0.62)' }
     }
     const lines = spaceFailures(sheets, before).join('\n')
-    expect(lines).toMatch(/title of a sleeping tab on #[0-9a-f]{6} \(sand, dark\)/)
-    expect(lines).toMatch(/title of a sleeping tab on #[0-9a-f]{6} \(yellow, dark\)/)
-    expect(lines).toMatch(/name of a favourite on its tile on #[0-9a-f]{6} \(yellow, dark\)/)
+    // On the flat colour of the space (§ 18.3) the old --muted of the light appearance is under 4.5:1 on most tints, and a tile laid on white chosen in dark asks more than the tokens.
     expect(lines).toMatch(/text of the empty page on #[0-9a-f]{6} \(night, light\)/)
-    expect(lines).toMatch(/address of the mini window on #[0-9a-f]{6} \(sand, dark\)/)
+    expect(lines).toMatch(/text of the empty page on #[0-9a-f]{6} \(default, light\)/)
+    expect(lines).toMatch(/name of a favourite on its tile on #[0-9a-f]{6} \(#ffffff alone, dark\)/)
   })
 
   it('measures what it says: a sheet that goes back to the grey of a help text, to the bare ink on a tile or to the fixed greys of the mini window fails', () => {
@@ -379,7 +405,7 @@ describe('what is written on the background of a space, whatever colour the spac
 
     const favourite = spaceFailures({ ...sheets, sidebar: swap(sidebarCss, '--sb-dim-tile: var(--text-on-tile-2);', '--sb-dim-tile: var(--text-on-space-2);') })
     expect(favourite.length).toBeGreaterThan(0)
-    for (const line of favourite) expect(line).toMatch(/^(name of a favourite on its tile|note of a private window)/)
+    for (const line of favourite) expect(line).toMatch(/^(name of a favourite on its tile|note of a private window|number of links of an open folder)/)
 
     const bar = spaceFailures({ ...sheets, splitBar: swap(splitBarCss, 'border: 1px solid var(--fixed-ffffff-14); color: var(--text-on-tile-2);', 'border: 1px solid var(--fixed-ffffff-14); color: var(--muted);') })
     expect(bar.length).toBeGreaterThan(0)
@@ -401,11 +427,12 @@ describe('what is written on the background of a space, whatever colour the spac
   })
 
   it('marks the mini window that draws the gradient of a space, in the window itself', () => {
-    expect(readFileSync(new URL('./littlearc.tsx', import.meta.url), 'utf8')).toContain("<div className={['la', appearance === 'light' && 'light', full && 'themed'].filter(Boolean).join(' ')} style={vars as CSSProperties}>")
+    // The class says it, on the root of the window; the style beside it carries the inks of the space (and, since the redesign, the colour scheme).
+    expect(readFileSync(new URL('./littlearc.tsx', import.meta.url), 'utf8')).toMatch(/<div className=\{\['la', appearance === 'light' && 'light', full && 'themed'\]\.filter\(Boolean\)\.join\(' '\)\} style=\{\{? ?(\.\.\.)?vars\b/)
   })
 
   it('gives the mini window the inks of the space only when it draws the gradient of one', () => {
-    expect(littleCss).toMatch(/\.la \{[^}]*--la-host: var\(--fixed-9a98a4\)/)
+    expect(littleCss).toMatch(/\.la \{[^}]*--la-host: var\(--fixed-a8a6b2\)/)
     expect(declared(outsideMedia(littleCss), '.la.themed', '--la-host')).toBe('var(--text-on-tile-2)')
     // With « Increase contrast » the address and the glyphs are the text of the space itself.
     expect(declared(littleCss, '.la.themed', '--la-host')).toBe('var(--text-on-space)')
@@ -414,8 +441,8 @@ describe('what is written on the background of a space, whatever colour the spac
 
 // ---------- the address of a private window ----------
 
-describe('the toolbar of a private window, on its own blue', () => {
-  /** The inks of the bar under their minimum, for a toolbar sheet: on the blue and on its darker stripe. */
+describe('the toolbar of a private window, on its own ground (#24203F)', () => {
+  /** The inks of the bar under their minimum, for a toolbar sheet: on the ground and on its darker stripe. */
   function barFailures(css: string): string[] {
     const lines: string[] = []
     const scheme: Scheme = 'dark'
@@ -425,7 +452,7 @@ describe('the toolbar of a private window, on its own blue', () => {
       const ink = (name: string): Rgba => colorOf(base, declaredOrNone(css, 'html.private .shell', name) ?? `var(${name})`, scheme)
       const bar = colorOf(base, declared(css, 'html.private .shell', '--toolbar-bg'), scheme)
       const stripe = compositeOver(parseColor(/rgb\([^)]*\)/.exec(declared(css, 'html.private .shell', '--toolbar-texture'))![0])!, bar)
-      for (const [ground, under] of [['the blue', bar], ['its stripe', stripe]] as const) {
+      for (const [ground, under] of [['the ground', bar], ['its stripe', stripe]] as const) {
         for (const [name, min] of [['--tb-text', AA_TEXT], ['--tb-rest', AA_TEXT], ['--tb-icon', AA_CONTROL]] as const) {
           const ratio = contrastRatio(ink(name), under)
           if (ratio < min) lines.push(`${name} on ${ground}${label(contrast)}: ${ratio.toFixed(2)}:1, needs ${min}`)
@@ -443,12 +470,16 @@ describe('the toolbar of a private window, on its own blue', () => {
     expect(barFailures(toolbarCss)).toEqual([])
   })
 
-  it('measures what it says: with the opacities of the grey bar, the host and the rest of the address fail', () => {
-    const grey = toolbarCss.replace(/\n\s*--tb-text: color-mix\(in srgb, var\(--text-on-space\) 90%, transparent\);\n\s*--tb-rest: color-mix\(in srgb, var\(--text-on-space\) 82%, transparent\);/, '')
+  it('measures what it says: with faint opacities the host and the rest of the address fail', () => {
+    // The ground of the private window (#24203F) is dark enough for the opacities of the grey bar, so the check is made with fainter ones.
+    const grey = toolbarCss.replace(
+      /\n\s*--tb-text: color-mix\(in srgb, var\(--text-on-space\) 90%, transparent\);\n\s*--tb-rest: color-mix\(in srgb, var\(--text-on-space\) 82%, transparent\);/,
+      '\n  --tb-text: color-mix(in srgb, var(--text-on-space) 30%, transparent);\n  --tb-rest: color-mix(in srgb, var(--text-on-space) 25%, transparent);'
+    )
     expect(grey).not.toBe(toolbarCss)
     const lines = barFailures(grey)
-    expect(lines.some((line) => line.startsWith('--tb-text on the blue'))).toBe(true)
-    expect(lines.some((line) => line.startsWith('--tb-rest on the blue'))).toBe(true)
+    expect(lines.some((line) => line.startsWith('--tb-text on the ground'))).toBe(true)
+    expect(lines.some((line) => line.startsWith('--tb-rest on the ground'))).toBe(true)
     expect(lines.some((line) => line.startsWith('--tb-icon'))).toBe(false)
   })
 })
@@ -479,13 +510,17 @@ const RAISED_PARTS: readonly RaisedPart[] = [
   { name: 'language of a block of code in a note', css: notesCss, selector: '.nm-codeblock[data-lang]::before', ground: 'var(--surface-3)' }
 ]
 
+/** The tokens these texts are drawn with: tokens.css, then the tokens of the new interface (ui/ui-tokens.css, loaded by ui.css in every window that has
+ * them), whose `--texte-2` and `--texte-3` the redesigned sheets write. Only their `:root` blocks count: the six names they take inside `.lu` do not move here. */
+const RAISED_TOKENS = `${tokensCss}\n${uiTokensCss}`
+
 /** The parts under 4.5:1, at every hue (every 5 degrees and the named colours), in both appearances, with « Increase contrast » on or off. */
 function raisedFailures(parts: readonly RaisedPart[]): string[] {
   const lines: string[] = []
   for (const scheme of ['light', 'dark'] as const) {
     for (const contrast of CONTRASTS) {
       for (const hue of HUES) {
-        const values = tokensAt(tokensCss, scheme, hue, contrast)
+        const values = tokensAt(RAISED_TOKENS, scheme, hue, contrast)
         for (const part of parts) {
           const ink = colorOf(values, declared(part.css, part.selector, 'color'), scheme)
           for (const surface of ['--surface', '--surface-2']) {
@@ -506,10 +541,13 @@ describe('the small texts written on a tint of the accent, on a tile or in a sun
   })
 
   it('measure what they say: each of them fails in the grey of a help text', () => {
-    for (const part of RAISED_PARTS) {
-      // The same rule with the help grey for colour: found by its selector, whatever else the rule declares.
+    // The help grey of the handoff (--texte-3: #A9A7B7 in dark) now reads on a tile or a sunken field at every hue: these four texts no longer need the secondary text, so the grey no longer fails them.
+    const READS_IN_THE_NEW_GREY = new Set(['language of a block of code in a note', 'small word of a theme under the pointer', 'line of « Plus de réglages » under the pointer', 'small line of a shortcut under the pointer'])
+    for (const part of RAISED_PARTS.filter((entry) => !READS_IN_THE_NEW_GREY.has(entry.name))) {
+      // The same rule with the help grey for colour, in the names it was written with (`--text-2` becomes `--text-3`, `--texte-2` becomes `--texte-3`):
+      // found by its selector, whatever else the rule declares.
       const escaped = part.selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const grey = part.css.replace(new RegExp(`((?:^|[},])\\s*${escaped}\\s*(?:,[^{]*)?\\{[^}]*?color:\\s*)var\\(--text-2\\)`, 'm'), '$1var(--text-3)')
+      const grey = part.css.replace(new RegExp(`((?:^|[},])\\s*${escaped}\\s*(?:,[^{]*)?\\{[^}]*?color:\\s*)var\\(--(texte?)-2\\)`, 'm'), '$1var(--$2-3)')
       expect(grey, part.name).not.toBe(part.css)
       const lines = raisedFailures([{ ...part, css: grey }])
       expect(lines.length, part.name).toBeGreaterThan(0)
@@ -519,13 +557,12 @@ describe('the small texts written on a tint of the accent, on a tile or in a sun
 
 // ---------- the sidebar of the Settings ----------
 
-// The page shown in the sidebar is written in the accent as text on a tint of the accent, and the count of « Réglages modifiés » on the accent: both
-// read at 4.5:1 at every hue, in both appearances, with « Increase contrast » on or off.
+// The page shown in the sidebar is written in the accent as text on a tint of the accent: it reads at 4.5:1 at every hue, in both appearances, with
+// « Increase contrast » on or off. The count of « Réglages modifiés » is plain text (SPEC § 8.1), in the colour of the other quiet texts.
 describe('the sidebar of the Settings', () => {
   const PAIRS = [
     { name: 'page shown', selector: ".settings-cat[aria-current='page']", ground: ".settings-cat[aria-current='page']" },
-    { name: '« Réglages modifiés » shown', selector: ".settings-changed-link[aria-current='page']", ground: ".settings-changed-link[aria-current='page']" },
-    { name: 'count of the changed settings', selector: '.settings-changed-count', ground: '.settings-changed-count' }
+    { name: '« Réglages modifiés » shown', selector: ".settings-changed-link[aria-current='page']", ground: ".settings-changed-link[aria-current='page']" }
   ] as const
 
   it('reads at 4.5:1 at every hue, in both appearances', () => {
@@ -653,3 +690,6 @@ describe('the texts of the annotation bar', () => {
     expect(barFailures(letter).every((line) => line.startsWith('letter of a shortcut'))).toBe(true)
   })
 })
+
+// The bar of a pane of a split view (pane-bar.css) is drawn on the roles of the new interface: --texte-2 on --fenetre and on --surface, measured in
+// src/shared/ui-tokens.test.ts; pane-bar.test.ts keeps the sheet on those pairs.

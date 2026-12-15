@@ -237,10 +237,10 @@ describe('the menu bar', () => {
   })
 })
 
-describe('File › « Enregistrer la page sous… »', () => {
+describe('Page › Enregistrer sous › « Enregistrer la page sous… »', () => {
   it('offers the complete HTML page first, then MHTML, in its save box', () => {
     application()
-    const entry = (installed.menu ?? []).flatMap((item) => item.submenu ?? []).find((item) => item.label === t('menu.enregistrer-la-page-sous'))!
+    const entry = (installed.menu ?? []).flatMap((item) => item.submenu ?? []).flatMap((item) => item.submenu ?? [item]).find((item) => item.label === t('menu.enregistrer-la-page-sous'))!
     entry.click!()
     expect(saveBoxes).toEqual([expect.objectContaining({ defaultPath: 'Une page.html', filters: [expect.objectContaining({ extensions: ['html', 'htm'] }), expect.objectContaining({ extensions: ['mhtml', 'mht'] })] })])
   })

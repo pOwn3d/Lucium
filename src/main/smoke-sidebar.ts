@@ -14,7 +14,7 @@ import { FOLDER_MAX_DEPTH } from '@shared/folders'
 import { activeTab } from '@shared/sidebar'
 import { menuItems } from './shell/context-menus'
 import type { SmokeContext } from './smoke'
-import { skippedBecause, sleep, waiterOf } from './smoke-kit'
+import { skippedBecause, sleep, waiterOf, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 
@@ -66,9 +66,9 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   const rowRect = (name: string) =>
     evaluate<Rect | null>(`(() => { const el = [...document.querySelectorAll('.tab')].find((t) => t.querySelector('.tab-title')?.textContent === ${JSON.stringify(name)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
   const titles = (selector: string) => evaluate<string[]>(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((el) => el.querySelector('.tab-title')?.textContent ?? '')`)
-  const mouse = (type: 'mouseDown' | 'mouseMove' | 'mouseUp', x: number, y: number, modifiers: Array<'shift' | 'meta'> = []) =>
+  const mouse = (type: 'mouseDown' | 'mouseMove' | 'mouseUp', x: number, y: number, modifiers: Array<'shift' | 'meta' | 'control'> = []) =>
     chrome.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1, modifiers } as Electron.MouseInputEvent)
-  const clickRow = async (name: string, modifiers: Array<'shift' | 'meta'> = []) => {
+  const clickRow = async (name: string, modifiers: Array<'shift' | 'meta' | 'control'> = []) => {
     const r = await rowRect(name)
     if (!r) return false
     const x = r.x + r.width / 2
@@ -142,12 +142,12 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   check('the sidebar lists the six test tabs as rows', (await titles('.tab')).join() === names.join(), (await titles('.tab')).join())
   await clickRow('Bravo')
   check('a plain click shows the tab and selects nothing else', store.get().activeTabBySpace[spaceId] === idOf('Bravo') && (await titles('.tab.selected')).length === 0)
-  await clickRow('Delta', ['meta'])
+  await clickRow('Delta', [primaryModifier()])
   check('⌘-click adds a tab to the selection, with the tab being shown', (await titles('.tab.selected')).join() === 'Bravo,Delta', (await titles('.tab.selected')).join())
   check('and leaves the page being shown alone', store.get().activeTabBySpace[spaceId] === idOf('Bravo'))
-  await clickRow('Delta', ['meta'])
+  await clickRow('Delta', [primaryModifier()])
   check('⌘-click on a selected tab takes it out; one tab left is no selection', (await titles('.tab.selected')).length === 0, (await titles('.tab.selected')).join())
-  await clickRow('Charlie', ['meta'])
+  await clickRow('Charlie', [primaryModifier()])
   await clickRow('Echo', ['shift'])
   check('⇧-click selects the rows between the last clicked tab and the one clicked', (await titles('.tab.selected')).join() === 'Charlie,Delta,Echo', (await titles('.tab.selected')).join())
   const selectedRow = await evaluate<string>(`getComputedStyle(${rowEl('Delta')}).backgroundColor`)
@@ -280,7 +280,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
 
   // A multiple selection is dragged as one.
   await clickRow('Foxtrot')
-  await clickRow('Alpha', ['meta'])
+  await clickRow('Alpha', [primaryModifier()])
   check('two rows are selected to be dragged together', (await titles('.tab.selected')).join() === 'Foxtrot,Alpha', (await titles('.tab.selected')).join())
   const started = await evaluate<{ dragging: string; ghost: { className: string; text: string; hasClose: boolean; connected: boolean; width: number; badge: string | null } | null; ghostLeft: boolean }>(`(async () => {
     // What the browser is handed as the picture to drag along.
@@ -367,13 +367,13 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   const targetSpace = store.get().activeSpaceId
   browser.dispatch({ type: 'space/select', id: spaceId })
   await sleep(400)
-  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space[data-space="${targetSpace}"]')`, 0.5, { drop: false })
+  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space-dot[data-space="${targetSpace}"]')`, 0.5, { drop: false })
   check('a tab dragged over the icon of another space lights it up', flow.mark.startsWith('drop-inside:') && flow.prevented, flow.mark)
   const outsideFlow = await dragFlow(rowEl('Echo'), 'document.querySelector(".toolbar")', 0.5, { drop: true })
   check('a drop outside any target does nothing', !outsideFlow.prevented && tabs().some((t) => t.customTitle === 'Echo') && !(await evaluate<boolean>(`!!document.querySelector('.dragging, .drop-before, .drop-after, .drop-inside')`)), outsideFlow.mark)
-  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space[data-space="${spaceId}"]')`, 0.5, { drop: false })
+  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space-dot[data-space="${spaceId}"]')`, 0.5, { drop: false })
   check('the icon of the current space is not a target', !flow.prevented, flow.mark)
-  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space[data-space="${targetSpace}"]')`, 0.5, { drop: true })
+  flow = await dragFlow(rowEl('Echo'), `document.querySelector('.space-dot[data-space="${targetSpace}"]')`, 0.5, { drop: true })
   check('dropping a tab on a space moves it there', await waitFor(() => store.get().tabs.find((t) => t.customTitle === 'Echo')?.spaceId === targetSpace, 4000), String(store.get().tabs.find((t) => t.customTitle === 'Echo')?.spaceId))
   check('and it leaves this sidebar', !(await titles('.tab')).includes('Echo'))
 

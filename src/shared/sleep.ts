@@ -7,7 +7,7 @@ import { noWakeTabIds } from './folders'
 import { sidebarOrder } from './sidebar-selectors'
 import { matchesHost } from './url'
 import { cleanHostEntries, normalizeHostEntry } from './host-entry'
-import { t } from './i18n'
+import { t, tp } from './i18n'
 
 /** Why a tab is left awake. */
 export type SleepBlocker =
@@ -478,6 +478,6 @@ export function sleepToastAction(frozen = false): string {
 
 /** The notice after a sweep put tabs to sleep, or (`frozen`) froze them: a frozen page stays in memory, so it is not said to be asleep. */
 export function sleepToastMessage(count: number, frozen = false): string {
-  if (frozen) return count === 1 ? t('sleep.onglet-gele') : t('sleep.count-onglets-geles', { count })
-  return count === 1 ? t('sleep.onglet-mis-en-veille') : t('sleep.count-onglets-mis-en-veille', { count })
+  if (frozen) return tp('sleep.onglets-geles', count)
+  return tp('sleep.onglets-mis-en-veille', count)
 }

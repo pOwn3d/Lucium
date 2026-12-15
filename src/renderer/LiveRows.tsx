@@ -5,16 +5,12 @@ import { hostOf } from '@shared/url'
 import { api } from './api'
 import { focusSibling } from './SidebarRows'
 import './live-folders.css'
+import { SizedIcon } from './ui/SizedIcon'
 import { t } from '@shared/i18n'
 
 /** A page, small: the glyph at the head of an item of a live folder. */
 function ItemGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 2.500h5.500L12.500 5.500v8a1 1 0 0 1-1 1h-7.500a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z" />
-      <path d="M9.500 2.500v3h3M5.500 8.500h5M5.500 11h3.500" />
-    </svg>
-  )
+  return <SizedIcon name="document" size={14} />
 }
 
 /**
@@ -24,8 +20,11 @@ function ItemGlyph() {
  *
  * The row is not a button for assistive technology, it holds one (as a tab row does): Return and Space click that button, the click reaches the row,
  * and the arrows move between the rows of the sidebar, these ones included (`focusSibling` walks the `.tab > .tab-main` buttons).
+ *
+ * `tabbable`: the sidebar has no tab row to stop the Tab key on (`tabStop` is null: every tab is in a closed folder, or the space has none). The arrows
+ * can only start from a row that has the focus, so the first item of the folder is a stop of its own then; otherwise the items could not be reached.
  */
-export function LiveItems({ folder }: { folder: Folder & { live: LiveFolder } }) {
+export function LiveItems({ folder, tabbable = false }: { folder: Folder & { live: LiveFolder }; tabbable?: boolean }) {
   const act = api()
   const { items, failure, checkedAt } = folder.live
   const open = (url: string, background: boolean) => void act.dispatch({ type: 'tab/open', url, ...(background ? { background: true } : {}) })
@@ -37,9 +36,9 @@ export function LiveItems({ folder }: { folder: Folder & { live: LiveFolder } })
   const onClick = (url: string) => (e: MouseEvent<HTMLDivElement>) => open(url, e.metaKey || e.ctrlKey)
   return (
     <>
-      {items.map((item) => (
+      {items.map((item, index) => (
         <div key={item.url} className="tab live-item" data-live-item={folder.id} onClick={onClick(item.url)} onAuxClick={(e) => e.button === 1 && open(item.url, true)}>
-          <button type="button" className="tab-main" tabIndex={-1} title={`${item.title}\n${hostOf(item.url)}${item.at ? ` · ${liveItemDate(item.at)}` : ''}`} onKeyDown={onKey}>
+          <button type="button" className="tab-main" tabIndex={tabbable && index === 0 ? 0 : -1}title={`${item.title}\n${hostOf(item.url)}${item.at ? ` · ${liveItemDate(item.at)}` : ''}`} onKeyDown={onKey}>
             <span className="tab-icon live-glyph">
               <ItemGlyph />
             </span>

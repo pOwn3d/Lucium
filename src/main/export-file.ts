@@ -10,6 +10,7 @@ import { isRecord } from '@shared/record'
 import { EXPORT_FILE_MAX, ExportCryptoError, checkEnvelope, decryptExport, encryptExport, fromBase64, exportErrorMessage, isEncryptedExport, type EncryptOptions } from './export-crypto'
 import { capturesForExport, notesForExport } from './notes-store'
 import { t, tp } from '@shared/i18n'
+import { phraseConfirmationMessage, phraseConfirmationProblem, type PhraseConfirmationProblem } from '@shared/phrase-confirmation'
 
 /**
  * The text of the file for the state: sealed with the passphrase when there is one, plain JSON as before otherwise. The quick notes (notes.json, not part
@@ -26,13 +27,21 @@ export async function exportText(state: SidebarState, passphrase: string | null,
   return { text, encrypted: passphrase !== null }
 }
 
-/** What the interface may send with an export request: nothing, or `{ passphrase }` (a text; an empty one means "no encryption"). */
-export function parseExportRequest(raw: unknown): { ok: true; passphrase: string | null } | { ok: false; message: string } {
+/**
+ * What the interface may send with an export request: nothing, or `{ passphrase, confirmation }` (texts; an empty passphrase means "no encryption").
+ * A passphrase that seals the file must come with the same text typed a second time: without it, or with a different one, the request is refused
+ * (`reason` tells which), whatever sent it. The plain export asks for no confirmation.
+ */
+export function parseExportRequest(raw: unknown): { ok: true; passphrase: string | null } | { ok: false; message: string; reason?: PhraseConfirmationProblem } {
   if (raw === undefined || raw === null) return { ok: true, passphrase: null }
   if (typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, message: t('export-file.demande-d-exportation-invalide') }
-  const passphrase = (raw as { passphrase?: unknown }).passphrase
+  const { passphrase, confirmation } = raw as { passphrase?: unknown; confirmation?: unknown }
+  if (confirmation !== undefined && typeof confirmation !== 'string') return { ok: false, message: t('export-file.demande-d-exportation-invalide') }
   if (passphrase === undefined) return { ok: true, passphrase: null }
   if (typeof passphrase !== 'string') return { ok: false, message: t('export-file.demande-d-exportation-invalide') }
+  if (passphrase === '') return { ok: true, passphrase }
+  const problem = phraseConfirmationProblem(passphrase, confirmation)
+  if (problem) return { ok: false, message: phraseConfirmationMessage(problem), reason: problem }
   return { ok: true, passphrase }
 }
 

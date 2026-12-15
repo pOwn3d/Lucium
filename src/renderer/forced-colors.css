@@ -13,6 +13,7 @@
   .fb,
   .pk-card,
   .lp,
+  .media-player .mp-clip,
   body.little .la-header { outline: 1px solid CanvasText; outline-offset: -1px; }
 
   /* Selected and current states: a frame, since a fill is not shown. */
@@ -27,6 +28,15 @@
   .preset-buttons > button[aria-pressed='true'],
   .preset-buttons > button[aria-checked='true'],
   body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .sidebar .favorite.active,
+  .sidebar .split-row.current,
+  .profile-list button.current,
+  .sm-panel .sm-chip.current,
+  .tc-card.selected,
+  .pref-learn[aria-expanded='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* The rings that were a shadow (dropped by forced colours). */
+  .bx-thumb:focus-visible,
+  .pref-info:focus-visible::after { outline: 2px solid Highlight; outline-offset: 2px; }
 
   /* Switches: the track gets an edge, the checked one is Highlight, and the thumb stays visible on both. The sheets of the switches (settings.css, translate.css) are
      loaded after this one and write their rules with two or three classes: `:root` and a doubled class raise these above them (forced-colors.test.ts compares the weights). */
@@ -45,6 +55,37 @@
   :root input[type='checkbox'][role='switch']:disabled,
   :root .settings-window input[type='checkbox'][role='switch']:disabled,
   :root .translate-pop input[type='checkbox'][role='switch']:disabled { outline-color: GrayText; }
+
+  /* The components of the new interface (ui/ui.css, the root class `lu-`). Their rules carry a leading `:root` for the weight: ui.css names a fill or a state with
+     two classes, and a sheet that loads after this one must not win (forced-colors.test.ts compares the weights). */
+  /* Surfaces: an edge where a shadow made it. */
+  :root .lu-menu,
+  :root .lu-popover,
+  :root .lu-sheet,
+  :root .lu-dialog,
+  :root .lu-message,
+  :root .lu-banner { outline: 1px solid CanvasText; outline-offset: -1px; }
+  /* Buttons drawn by a fill alone get an edge; the text and icon buttons keep none, as at rest. */
+  :root .lu-btn.primary,
+  :root .lu-btn.danger,
+  :root .lu-btn.secondary { outline: 1px solid ButtonText; outline-offset: -1px; }
+  :root .lu-btn[aria-disabled='true'] { outline-color: GrayText; color: GrayText; }
+  /* The state that is chosen: a frame or a fill of the system, never the faint wash of the handoff. */
+  :root .lu-segmented button[aria-checked='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  :root .lu-row.selected { outline: 2px solid Highlight; outline-offset: -2px; }
+  :root .lu .lu-menu-row:focus,
+  :root .lu .lu-menu-row.danger:focus { background: Highlight; color: HighlightText; }
+  /* Switch, checkbox, radio, gauge: the edge at rest, Highlight when on, and the thumb or mark visible on both. */
+  :root .lu-switch { outline: 1px solid ButtonText; outline-offset: -1px; }
+  :root .lu-switch::after { background: ButtonText; }
+  :root .lu-switch[aria-checked='true'] { background: Highlight; outline-color: Highlight; }
+  :root .lu-switch[aria-checked='true']::after { background: HighlightText; }
+  :root .lu-switch[aria-disabled='true'] { outline-color: GrayText; }
+  :root .lu-check input[type='checkbox']:checked { background: Highlight; border-color: Highlight; }
+  :root .lu-check input[type='checkbox']:checked::after { border-color: HighlightText; }
+  :root .lu-check input[type='radio']:checked { border-color: Highlight; }
+  :root .lu-gauge span { outline: 1px solid ButtonText; outline-offset: -1px; }
+  :root .lu-gauge span.on { background: Highlight; }
 
   /* Buttons and links that are drawn without an edge. */
   .settings-window .button { outline: 1px solid ButtonText; outline-offset: -1px; }

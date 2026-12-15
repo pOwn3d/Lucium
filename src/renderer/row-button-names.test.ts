@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { frenchSpaces } from '@shared/french-typography'
 import { SETTINGS_PAGES, type SettingsPage, type UiSnapshot } from '@shared/ipc'
-import { historyColumns } from '@shared/history-days'
+import { historyList } from '@shared/history-days'
 import type { HistoryEntry, Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import { elementsOf, type Element } from './render.test-support'
@@ -112,7 +112,7 @@ describe('the buttons a list of the Settings repeats on its rows', () => {
 describe('the other repeated buttons', () => {
   it('« Oublier » of a page of the history says which page', () => {
     const entries = [{ url: 'https://a.exemple.fr/', title: 'Une page', lastVisitAt: 1, visitCount: 1 }, { url: 'https://b.exemple.fr/', title: '', lastVisitAt: 1, visitCount: 1 }] as unknown as HistoryEntry[]
-    const buttons = elementsOf(createElement(HistoryView, { columns: historyColumns(entries, new Set(), null, false, 2), query: '', onPick: noop, onOpen: noop, onForget: noop })).filter((element) => element.type === 'button' && element.props['children'] === 'Oublier')
+    const buttons = elementsOf(createElement(HistoryView, { list: historyList(entries, new Set(), null, false, 2), query: '', onOpen: noop, onForget: noop })).filter((element) => element.type === 'button' && element.props['children'] === 'Oublier')
     expect(buttons.map((element) => element.props['aria-label'])).toEqual([frenchSpaces('Oublier : Une page'), frenchSpaces('Oublier : https://b.exemple.fr/')])
   })
 

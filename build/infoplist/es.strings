@@ -1,0 +1,2 @@
+/* The sentence macOS shows when it asks for the "Local Network" permission (scripts/infoplist-strings.cjs). */
+"NSLocalNetworkUsageDescription" = "Lucium abre las páginas de los dispositivos de tu red local (domótica, NAS, impresora, servidor doméstico).";

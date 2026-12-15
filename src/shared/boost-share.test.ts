@@ -7,6 +7,11 @@ import {
   BOOST_JS_MAX,
   BOOST_LINK_MAX,
   BOOST_LINK_PREFIX,
+  ABOUT_AUTHOR_MAX,
+  ABOUT_DESCRIPTION_MAX,
+  ABOUT_LICENSES,
+  COMMUNITY_CSS_MAX,
+  COMMUNITY_PATH_MAX,
   SHARE_FILE_MAX_BYTES,
   boostFileText,
   boostLink,
@@ -17,6 +22,8 @@ import {
   importBundlePreview,
   importPreview,
   invisibleWarnings,
+  communityFileFromArgv,
+  isOpenedCommunityPath,
   parseBoostFile,
   parseBoostFiles,
   parseBoostLink,
@@ -31,6 +38,7 @@ import {
   shareableBoosts,
   themeFileText,
   type ShareRefusal,
+  type ShareProfile,
   type ShareRefusalReason,
   type SharedBoost
 } from './boost-share'
@@ -274,7 +282,6 @@ describe('the site a Tweak targets', () => {
     ['a query', 'example.com?x=1'],
     ['a space', 'exam ple.com'],
     ['an underscore', 'ex_ample.com'],
-    ['a star', '*.example.com'],
     ['a letter with an accent', 'exämple.com'],
     ['nothing', ''],
     ['spaces', '   '],
@@ -301,7 +308,24 @@ describe('the site a Tweak targets', () => {
   })
 
   it('refuses what is not a text', () => {
-    for (const value of [undefined, null, 5, {}, ['example.com']]) expect(refusal(parseShareHost(value)).reason).toBe('host-invalid')
+    for (const value of [undefined, null, 5, {}]) expect(refusal(parseShareHost(value)).reason).toBe('host-invalid')
+  })
+
+  // One site per Tweak: each way of aiming at several has its own reason, not the generic "not a valid name".
+  it.each([
+    ['every site', '*'],
+    ['a wildcard subdomain', '*.example.com'],
+    ['a wildcard extension', '*.com'],
+    ['a pattern', 'example.*'],
+    ['two sites with a comma', 'a.example.com,b.example.com'],
+    ['two sites with a comma and a space', 'a.example.com, b.example.com'],
+    ['two sites with a space', 'a.example.com b.example.com'],
+    ['two sites with a semicolon', 'a.example.com;b.example.com'],
+    ['two sites with a bar', 'a.example.com|b.example.com'],
+    ['a list', ['a.example.com', 'b.example.com']],
+    ['a list of one', ['example.com']]
+  ])('refuses %s as more than one site', (_name, text) => {
+    expect(refusal(parseShareHost(text))).toMatchObject({ reason: 'host-not-single', field: 'host' })
   })
 
   it('says what is wrong in a sentence', () => {
@@ -591,6 +615,7 @@ describe('the sentences of a refusal', () => {
     'invalid-field',
     'hidden-characters',
     'host-invalid',
+    'host-not-single',
     'host-too-wide',
     'css-too-large',
     'js-too-large',
@@ -646,7 +671,7 @@ describe('checking a Tweak that does not come from a file', () => {
 })
 
 describe('what the interface may ask', () => {
-  it('accepts the five requests and nothing else', () => {
+  it('accepts the requests that read no path and nothing else', () => {
     expect(parseBoostShareRequest({ kind: 'import-file' })).toEqual({ kind: 'import-file' })
     expect(parseBoostShareRequest({ kind: 'import-link' })).toEqual({ kind: 'import-link' })
     expect(parseBoostShareRequest({ kind: 'export-file', boostId: 'abc-123_X' })).toEqual({ kind: 'export-file', boostId: 'abc-123_X' })
@@ -674,6 +699,45 @@ describe('what the interface may ask', () => {
     { kind: 'export-all', boostId: 'a' },
     { kind: 'export-all', path: '/tmp/x' }
   ])('refuses %j', (raw) => {
+    expect(parseBoostShareRequest(raw)).toBeNull()
+  })
+
+  const DIGEST = 'a'.repeat(64)
+
+  it('accepts a dropped community file by its absolute path only, with the Tweak extension: to read it, then to import it with the digest of what was shown', () => {
+    for (const path of ['/Users/a/Downloads/dark.lucium-boost', '/tmp/UPPER.LUCIUM-BOOST', 'C:\\Users\\a\\dark.lucium-boost', 'C:/Users/a/dark.lucium-boost', '\\\\nas\\share\\dark.lucium-boost']) {
+      expect(parseBoostShareRequest({ kind: 'read-community-file', path }), path).toEqual({ kind: 'read-community-file', path })
+      expect(parseBoostShareRequest({ kind: 'import-community-file', path, digest: DIGEST, activate: false }), path).toEqual({ kind: 'import-community-file', path, digest: DIGEST, activate: false })
+    }
+    expect(parseBoostShareRequest({ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST, activate: true })).toMatchObject({ activate: true })
+  })
+
+  it.each([
+    [{ kind: 'read-community-file' }, 'no path'],
+    [{ kind: 'read-community-file', path: 5 }, 'not a text'],
+    [{ kind: 'read-community-file', path: '' }, 'empty'],
+    [{ kind: 'read-community-file', path: 'dark.lucium-boost' }, 'relative'],
+    [{ kind: 'read-community-file', path: '../dark.lucium-boost' }, 'relative, going up'],
+    [{ kind: 'read-community-file', path: '~/dark.lucium-boost' }, 'home, not expanded here'],
+    [{ kind: 'read-community-file', path: '/etc/passwd' }, 'not a Tweak file'],
+    [{ kind: 'read-community-file', path: '/tmp/dark.json' }, 'other extension'],
+    [{ kind: 'read-community-file', path: '/tmp/dark.lucium-boost.html' }, 'extension is not last'],
+    [{ kind: 'read-community-file', path: '/tmp/dark\u0000.txt.lucium-boost' }, 'NUL byte'],
+    [{ kind: 'read-community-file', path: '/tmp/dark\n.lucium-boost' }, 'line break'],
+    [{ kind: 'read-community-file', path: `/${'a'.repeat(COMMUNITY_PATH_MAX)}.lucium-boost` }, 'too long'],
+    [{ kind: 'read-community-file', path: '/tmp/a.lucium-boost', text: '{}' }, 'a text to read'],
+    [{ kind: 'read-community-file', path: '/tmp/a.lucium-boost', profile: 'own' }, 'a profile chosen by the interface'],
+    [{ kind: 'read-community-file', path: ['/tmp/a.lucium-boost'] }, 'a list'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost' }, 'no digest and no choice of the switch'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST }, 'no choice of the switch'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', activate: false }, 'no digest'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: 'abc', activate: false }, 'a digest that is not one'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST.toUpperCase(), activate: false }, 'a digest in capitals'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST, activate: 'yes' }, 'a switch that is not a flag'],
+    [{ kind: 'import-community-file', path: '/tmp/a.lucium-boost', digest: DIGEST, activate: false, profile: 'own' }, 'a profile chosen by the interface'],
+    [{ kind: 'import-community-file', path: '/etc/passwd', digest: DIGEST, activate: false }, 'not a Tweak file'],
+    [{ kind: 'import-community-file', path: '/tmp/dark.json', digest: DIGEST, activate: false }, 'other extension']
+  ])('refuses the dropped file %j (%s)', (raw, _why) => {
     expect(parseBoostShareRequest(raw)).toBeNull()
   })
 })
@@ -854,5 +918,224 @@ describe('what is said in English', () => {
     } finally {
       setLanguage('fr')
     }
+  })
+})
+
+describe('the community profile', () => {
+  const ABOUT = { description: 'A calmer reading column.', author: 'Alice', license: 'CC0-1.0' }
+  /** A file read with the community profile: the Tweak of `BOOST` with its `about`, some fields replaced. */
+  const community = (over: Record<string, unknown> = {}, top: Record<string, unknown> = {}): string => fileWith({ about: ABOUT, ...over }, top)
+  const read = (text: string): ReturnType<typeof parseBoostFile> => parseBoostFile(text, 'community')
+  /** A stylesheet of exactly this many characters that the scanner accepts (one comment). */
+  const cssOf = (length: number): string => `/*${'x'.repeat(length - 4)}*/`
+
+  it('accepts a complete file and carries its about block', () => {
+    const parsed = read(community())
+    expect(parsed).toEqual({ ok: true, boost: { ...BOOST, about: ABOUT } })
+  })
+
+  it('refuses a script in a community file, whatever its length, and names the field', () => {
+    for (const js of ['document.title = "x"', ' ', '\n']) {
+      const result = refusal(read(community({ js })))
+      expect(result.reason, JSON.stringify(js)).toBe('js-in-community-file')
+      expect(result.field).toBe('js')
+    }
+    expect(reasonOf(read(community({ js: undefined })))).toBe('ok')
+    expect(reasonOf(read(community({ js: '' })))).toBe('ok')
+  })
+
+  it('refuses a script that is also too long for any file with the older reason, not a silent pass', () => {
+    expect(reasonOf(read(community({ js: 'x'.repeat(BOOST_JS_MAX + 1) })))).toBe('js-too-large')
+  })
+
+  it('keeps the script of a file of one’s own, with its limits', () => {
+    const own = parseBoostFile(fileWith({ js: 'document.title = "x"' }))
+    expect(own).toMatchObject({ ok: true, boost: { js: 'document.title = "x"' } })
+    expect(reasonOf(parseBoostFile(fileWith({ js: 'x'.repeat(BOOST_JS_MAX + 1) })))).toBe('js-too-large')
+  })
+
+  it('refuses a stylesheet of more than 20 000 characters, and takes one of exactly 20 000', () => {
+    expect(COMMUNITY_CSS_MAX).toBe(20_000)
+    expect(reasonOf(read(community({ css: cssOf(COMMUNITY_CSS_MAX) })))).toBe('ok')
+    const over = refusal(read(community({ css: cssOf(COMMUNITY_CSS_MAX + 1) })))
+    expect(over).toMatchObject({ reason: 'css-too-large', field: 'css', detail: '20001', max: COMMUNITY_CSS_MAX })
+  })
+
+  it('leaves a file of one’s own its 100 000 characters of stylesheet', () => {
+    expect(reasonOf(parseBoostFile(fileWith({ css: cssOf(BOOST_CSS_MAX) })))).toBe('ok')
+    expect(reasonOf(parseBoostFile(fileWith({ css: cssOf(BOOST_CSS_MAX + 1) })))).toBe('css-too-large')
+    expect(reasonOf(read(community({ css: cssOf(BOOST_CSS_MAX) })))).toBe('css-too-large')
+  })
+
+  it('applies the rules of a stylesheet that loads something, as for any file', () => {
+    expect(reasonOf(read(community({ css: '@import "https://example.com/x.css"' })))).toBe('external-in-community-file')
+    expect(reasonOf(parseBoostFile(fileWith({ css: '@import "https://example.com/x.css"' })))).toBe('css-forbidden')
+  })
+
+  it('refuses a file of several Tweaks, and reads one that holds a single Tweak', () => {
+    const bundle = JSON.stringify({ format: 1, kind: 'boosts', boosts: [{ ...BOOST, about: ABOUT }, { ...BOOST, host: 'other.example', about: ABOUT }] })
+    expect(refusal(parseShareText(bundle, SHARE_FILE_MAX_BYTES, 'community'))).toMatchObject({ reason: 'bundle-in-community-file', field: 'boosts' })
+    expect(reasonOf(parseBoostFiles(bundle, 'community'))).toBe('bundle-in-community-file')
+    expect(parseBoostFiles(bundle)).toMatchObject({ ok: true, bundle: true })
+    expect(parseBoostFiles(community(), 'community')).toMatchObject({ ok: true, bundle: false })
+  })
+
+  it('does not let a one-entry bundle pass for a Tweak', () => {
+    const bundle = JSON.stringify({ format: 1, kind: 'boosts', boosts: [{ ...BOOST, about: ABOUT }] })
+    expect(reasonOf(parseBoostFiles(bundle, 'community'))).toBe('bundle-in-community-file')
+  })
+
+  it('refuses a file without about, or with an empty one, and a file without a name', () => {
+    expect(refusal(read(community({ about: undefined })))).toMatchObject({ reason: 'about-missing', field: 'about' })
+    expect(refusal(read(community({ about: {} })))).toMatchObject({ reason: 'invalid-field', field: 'about.description' })
+    expect(refusal(read(community({ name: undefined })))).toMatchObject({ reason: 'invalid-field', field: 'name' })
+    expect(refusal(read(community({ name: '   ' })))).toMatchObject({ reason: 'invalid-field', field: 'name' })
+  })
+
+  it.each<[string, Record<string, unknown>, string, string]>([
+    ['an empty description', { description: '' }, 'invalid-field', 'about.description'],
+    ['a description of blanks', { description: '   ' }, 'invalid-field', 'about.description'],
+    ['a description that is missing', { description: undefined }, 'invalid-field', 'about.description'],
+    ['a description of 201 characters', { description: 'x'.repeat(ABOUT_DESCRIPTION_MAX + 1) }, 'invalid-field', 'about.description'],
+    ['a description that is not text', { description: 12 }, 'invalid-field', 'about.description'],
+    ['a description with a hidden character', { description: `nice${ZERO_WIDTH}one` }, 'hidden-characters', 'about.description'],
+    ['a description that reorders its text', { description: `nice${RTL_OVERRIDE}one` }, 'hidden-characters', 'about.description'],
+    ['an empty author', { author: '' }, 'invalid-field', 'about.author'],
+    ['an author that is missing', { author: undefined }, 'invalid-field', 'about.author'],
+    ['an author of 61 characters', { author: 'x'.repeat(ABOUT_AUTHOR_MAX + 1) }, 'invalid-field', 'about.author'],
+    ['an author that is not text', { author: ['Alice'] }, 'invalid-field', 'about.author'],
+    ['an author with a hidden character', { author: `Al${ZERO_WIDTH}ice` }, 'hidden-characters', 'about.author'],
+    ['a licence that is missing', { license: undefined }, 'invalid-field', 'about.license'],
+    ['a licence outside the list', { license: 'Proprietary' }, 'invalid-field', 'about.license'],
+    ['a licence of another case', { license: 'cc0-1.0' }, 'invalid-field', 'about.license'],
+    ['a licence that is not text', { license: true }, 'invalid-field', 'about.license'],
+    ['a licence with a hidden character', { license: `MIT${ZERO_WIDTH}` }, 'hidden-characters', 'about.license']
+  ])('refuses %s', (_label, about, reason, field) => {
+    const result = refusal(read(community({ about: { ...ABOUT, ...about } })))
+    expect(result.reason).toBe(reason)
+    expect(result.field).toBe(field)
+  })
+
+  it.each<[string, unknown]>([
+    ['a text', 'by Alice'],
+    ['a list', [ABOUT]],
+    ['a number', 3],
+    ['null', null]
+  ])('refuses an about block that is %s', (_label, about) => {
+    expect(refusal(read(community({ about })))).toMatchObject({ reason: 'invalid-field', field: 'about' })
+  })
+
+  it('takes a description of 200 characters, an author of 60 and each licence of the list', () => {
+    const edge = { description: 'd'.repeat(ABOUT_DESCRIPTION_MAX), author: 'a'.repeat(ABOUT_AUTHOR_MAX), license: 'MIT' }
+    expect(read(community({ about: edge }))).toMatchObject({ ok: true, boost: { about: edge } })
+    expect(ABOUT_LICENSES).toEqual(['CC0-1.0', 'CC-BY-4.0', 'MIT', 'GPL-3.0-or-later'])
+    for (const license of ABOUT_LICENSES) expect(reasonOf(read(community({ about: { ...ABOUT, license } }))), license).toBe('ok')
+  })
+
+  it('copies only the three fields of about', () => {
+    const parsed = read(community({ about: { ...ABOUT, url: 'https://example.com', __proto__: { polluted: true } } }))
+    expect(parsed).toMatchObject({ ok: true, boost: { about: ABOUT } })
+    expect(Object.keys((parsed as { boost: { about: object } }).boost.about).sort()).toEqual(['author', 'description', 'license'])
+  })
+
+  it('refuses a site that is not one and takes a real one', () => {
+    for (const host of ['com', 'localhost:3000', 'a b.com', 'https://example.com', '']) expect(reasonOf(read(community({ host }))), host).toBe('host-invalid')
+    expect(reasonOf(read(community({ host: undefined })))).toBe('host-invalid')
+    expect(read(community({ host: 'Www.Example.com' }))).toMatchObject({ ok: true, boost: { host: 'example.com' } })
+  })
+
+  it('reads a file with the profile the caller chose, never the one the file claims', () => {
+    const claims = { profile: 'own', about: { ...ABOUT, profile: 'own' } }
+    const withScript = community({ js: 'alert(1)', profile: 'own' }, claims)
+    expect(refusal(read(withScript)).reason).toBe('js-in-community-file')
+    expect(refusal(read(community({ about: undefined, profile: 'own' }, { profile: 'own' }))).reason).toBe('about-missing')
+    expect(refusal(read(community({ css: cssOf(COMMUNITY_CSS_MAX + 1), profile: 'own' }, { profile: 'own' }))).reason).toBe('css-too-large')
+    // The same file read as one's own is taken, and its `profile` field is not carried.
+    const own = parseBoostFile(withScript)
+    expect(own).toMatchObject({ ok: true })
+    expect(Object.keys((own as { boost: object }).boost)).not.toContain('profile')
+  })
+
+  it('refuses a community file of another format, or of none, before it reads a field', () => {
+    for (const format of [2, 0, '1', null]) expect(refusal(read(community({}, { format }))).reason, String(format)).toBe('unknown-format')
+    const noFormat = JSON.stringify({ kind: 'boost', boost: { ...BOOST, about: ABOUT } })
+    expect(refusal(read(noFormat)).reason).toBe('not-a-share')
+    // A theme file is not a Tweak, whatever the profile.
+    expect(refusal(read(JSON.stringify({ format: 1, kind: 'theme', code: encodeThemeCode(READY_THEMES[0]!.theme) }))).reason).toBe('wrong-kind')
+  })
+
+  it('reads a profile it does not know as the strictest one', () => {
+    const unknown = 'whatever' as ShareProfile
+    expect(reasonOf(parseBoostFile(community({ js: 'alert(1)' }), unknown))).toBe('js-in-community-file')
+    expect(reasonOf(parseBoostFile(fileWith({}), unknown))).toBe('about-missing')
+    expect(reasonOf(parseBoostFile(community(), unknown))).toBe('ok')
+  })
+
+  it('checks an object the same way, with the profile as a second argument', () => {
+    expect(reasonOf(checkSharedBoost({ ...BOOST, about: ABOUT }, 'community'))).toBe('ok')
+    expect(reasonOf(checkSharedBoost({ ...BOOST, about: ABOUT, js: 'x' }, 'community'))).toBe('js-in-community-file')
+    expect(reasonOf(checkSharedBoost({ ...BOOST, js: 'x' }))).toBe('ok')
+  })
+
+  it('leaves a file of one’s own free of about, and checks it strictly when there is one', () => {
+    expect(parseBoostFile(fileWith({}))).toEqual({ ok: true, boost: BOOST })
+    expect(parseBoostFile(fileWith({ about: { description: 'Mine' } }))).toMatchObject({ ok: true, boost: { about: { description: 'Mine' } } })
+    expect(parseBoostFile(fileWith({ about: {} }))).toEqual({ ok: true, boost: BOOST })
+    expect(refusal(parseBoostFile(fileWith({ about: { license: 'Proprietary' } }))).field).toBe('about.license')
+    expect(refusal(parseBoostFile(fileWith({ about: { author: `A${ZERO_WIDTH}` } }))).reason).toBe('hidden-characters')
+    expect(refusal(parseBoostFile(fileWith({ about: { description: 'x'.repeat(ABOUT_DESCRIPTION_MAX + 1) } }))).field).toBe('about.description')
+    expect(refusal(parseBoostFile(fileWith({ about: 'me' }))).field).toBe('about')
+  })
+
+  it('says each new refusal in a full sentence, and the limit that was passed', () => {
+    for (const reason of ['js-in-community-file', 'external-in-community-file', 'about-missing', 'bundle-in-community-file'] as const) {
+      const sentence = shareRefusalMessage({ ok: false, reason })
+      expect(sentence.length, reason).toBeGreaterThan(20)
+      expect(sentence.endsWith('.'), reason).toBe(true)
+      expect(sentence, reason).not.toMatch(/undefined|\[object/)
+    }
+    expect(shareRefusalMessage({ ok: false, reason: 'css-too-large', detail: '20001', max: COMMUNITY_CSS_MAX })).toContain('20000')
+    expect(shareRefusalMessage({ ok: false, reason: 'css-too-large', detail: '100001' })).toContain('100000')
+    expect(shareRefusalMessage({ ok: false, reason: 'invalid-field', field: 'about.license', detail: 'unknown' })).toContain('licence')
+  })
+})
+
+describe('the Tweak file the system opens with Lucium', () => {
+  it('is taken from the command line as an absolute path, or as the file address of a desktop entry', () => {
+    expect(communityFileFromArgv(['/opt/Lucium/lucium', '--no-sandbox', '/home/a/calme.lucium-boost'])).toBe('/home/a/calme.lucium-boost')
+    expect(communityFileFromArgv(['C:\\Lucium\\Lucium.exe', '--', 'C:\\Users\\a\\Calme.LUCIUM-BOOST'])).toBe('C:\\Users\\a\\Calme.LUCIUM-BOOST')
+    expect(communityFileFromArgv(['lucium', 'file:///home/a/ma%20retouche.lucium-boost'])).toBe('/home/a/ma retouche.lucium-boost')
+    expect(communityFileFromArgv(['lucium', 'file:///C:/Users/a/calme.lucium-boost'])).toBe('C:/Users/a/calme.lucium-boost')
+  })
+
+  it.each([
+    ['a web address', ['lucium', 'https://example.org/a.lucium-boost']],
+    ['a page of the disk', ['lucium', '/home/a/page.html']],
+    ['another extension', ['lucium', '/home/a/calme.lucium-boost.json']],
+    ['a relative path', ['lucium', 'calme.lucium-boost']],
+    ['a switch', ['lucium', '--lucium-boost']],
+    ['a file address of another computer', ['lucium', 'file://nas/share/calme.lucium-boost']],
+    ['a network share, as a path', ['lucium', '\\\\nas\\share\\calme.lucium-boost']],
+    ['a network share, with two slashes', ['lucium', '//nas/share/calme.lucium-boost']],
+    ['an address that cannot be decoded', ['lucium', 'file:///home/a/%E0%A4%A.lucium-boost']],
+    ['no argument', []]
+  ])('finds none in %s', (_what, argv) => {
+    expect(communityFileFromArgv(argv)).toBeNull()
+  })
+
+  it('takes the first Tweak file, and skips what is not one', () => {
+    expect(communityFileFromArgv(['lucium', 'file:///home/a/%E0%A4%A.lucium-boost', '/home/a/b.lucium-boost', '/home/a/c.lucium-boost'])).toBe('/home/a/b.lucium-boost')
+  })
+
+  it('is offered only from a local path (the drop of a person accepts a share, the system does not)', () => {
+    expect(isOpenedCommunityPath('/Users/a/x.lucium-boost')).toBe(true)
+    expect(isOpenedCommunityPath('\\\\nas\\s\\x.lucium-boost')).toBe(false)
+    expect(isOpenedCommunityPath('//nas/s/x.lucium-boost')).toBe(false)
+    expect(isOpenedCommunityPath(5)).toBe(false)
+  })
+
+  it('is asked for by the interface with the word `take-opened-file`, and nothing more', () => {
+    expect(parseBoostShareRequest({ kind: 'take-opened-file' })).toEqual({ kind: 'take-opened-file' })
+    expect(parseBoostShareRequest({ kind: 'take-opened-file', path: '/etc/passwd' })).toBeNull()
   })
 })

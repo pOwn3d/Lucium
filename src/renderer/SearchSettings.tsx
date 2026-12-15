@@ -6,13 +6,16 @@
 import { useState } from 'react'
 import { BUILTIN_BANGS } from '@shared/bangs'
 import type { UiSnapshot } from '@shared/ipc'
-import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, SEARCH_ENGINES, type CommandBarShape, type CommandBarSize, type Settings, type SiteSearch } from '@shared/model'
+import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, COMMAND_BAR_WIDTH_PERCENT_MAX, COMMAND_BAR_WIDTH_PERCENT_MIN, COMMAND_BAR_WIDTH_PERCENT_STEP, SEARCH_ENGINES, type CommandBarShape, type CommandBarSize, type Settings, type SiteSearch } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import { restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, siteSearchProblemText } from '@shared/site-search'
 import { ArcDialog } from './ArcDialog'
 import { EngineRows } from './CurrentProfileSettings'
 import { OmniboxKeywordSettings } from './KeyExtSettings'
+import { LivePreview } from './LivePreview'
 import { Check, Group, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
+import { Select } from './ui/Select'
+import { Segmented } from './ui/controls'
 import { t, tp } from '@shared/i18n'
 
 interface PaneProps {
@@ -20,12 +23,8 @@ interface PaneProps {
   update: (patch: Partial<Settings>) => void
 }
 
-/** The arrow of « Rétablir », in the box that asks before the default searches come back (the box's own glyph is a bin, for what deletes). */
-const RESTORE_ICON = (
-  <svg viewBox="0 0 34 34" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M8 13a10 10 0 1 1-1 8M8 6v7h7" />
-  </svg>
-)
+/** Where the slider of the width stands while no share is chosen (« Auto » is 46 %, the nearest step is 45). */
+const BAR_WIDTH_PERCENT_START = 45
 
 /**
  * « Rétablir les recherches par défaut », under the list of the searches of a site: after a question, the default searches that are not in the list come
@@ -68,7 +67,6 @@ export function DefaultSiteSearches({ list, update }: { list: readonly SiteSearc
         <ArcDialog
           title={t('search-settings.retablir-les-recherches-par-defaut-titre')}
           message={tp('search-settings.retablir-les-recherches-par-defaut-message', plan.added)}
-          icon={RESTORE_ICON}
           danger={false}
           confirmLabel={t('search-settings.retablir')}
           onCancel={() => setAsking(false)}
@@ -84,7 +82,8 @@ const BAR_SIZE_NAME: Record<CommandBarSize, () => string> = {
   s: () => t('search-settings.petite-s'),
   m: () => t('search-settings.moyenne-m'),
   l: () => t('search-settings.grande-l'),
-  xl: () => t('search-settings.tres-grande-xl')
+  xl: () => t('search-settings.tres-grande-xl'),
+  xxl: () => t('search-settings.immense-xxl')
 }
 const BAR_SHAPE_NAME: Record<CommandBarShape, () => string> = {
   balanced: () => t('search-settings.equilibree'),
@@ -101,21 +100,20 @@ function PrivateEngineRow({ settings, update }: { settings: Settings; update: (p
   const value = own === SAME_ENGINE ? SAME_ENGINE : (SEARCH_ENGINES.find((e) => e.url === own)?.name ?? OTHER_ENGINE)
   return (
     <Row settingKey="privateSearchUrlTemplate" label={t('settings-profiles.moteur-des-fenetres-privees')} hint={t('settings-profiles.ce-moteur-ne-sert-que-dans-les-fenetres-privees-et-invite')}>
-      <select
-        className="field pop"
-        aria-label={t('settings-profiles.moteur-des-fenetres-privees')}
+      <Select
+        className="pop"
+        label={t('settings-profiles.moteur-des-fenetres-privees')}
         value={value}
-        onChange={(e) => {
-          if (e.target.value === OTHER_ENGINE) return
-          update({ privateSearchUrlTemplate: e.target.value === SAME_ENGINE ? '' : SEARCH_ENGINES.find((x) => x.name === e.target.value)!.url })
+        options={[
+          { value: SAME_ENGINE, label: t('settings-profiles.comme-les-autres-fenetres') },
+          ...SEARCH_ENGINES.map((e) => ({ value: e.name, label: e.name })),
+          ...(value === OTHER_ENGINE ? [{ value: OTHER_ENGINE, label: t('menu.personnalise') }] : [])
+        ]}
+        onChange={(chosen) => {
+          if (chosen === OTHER_ENGINE) return
+          update({ privateSearchUrlTemplate: chosen === SAME_ENGINE ? '' : SEARCH_ENGINES.find((x) => x.name === chosen)!.url })
         }}
-      >
-        <option value={SAME_ENGINE}>{t('settings-profiles.comme-les-autres-fenetres')}</option>
-        {SEARCH_ENGINES.map((e) => (
-          <option key={e.name}>{e.name}</option>
-        ))}
-        {value === OTHER_ENGINE && <option value={OTHER_ENGINE}>{t('menu.personnalise')}</option>}
-      </select>
+      />
     </Row>
   )
 }
@@ -127,6 +125,8 @@ export function SearchSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   return (
     <>
+      {/* The page also holds the size, the shape and the width of the command bar (CommandBarSettings, below): the card draws the bar as they set it. */}
+      <LivePreview settings={settings} />
       <Group id="engine" title={t('settings-profiles.moteur-de-recherche')}>
         <EngineRows snapshot={snapshot} update={update} profileId={activeProfileId(snapshot.state)} place="category" />
         <PrivateEngineRow settings={settings} update={update} />
@@ -162,22 +162,38 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
       {/* The card of the bar, at the size and in the shape one wants: the bar reads them when it opens (shared/command-bar.ts, `barBox`) and never goes beyond the window. */}
       <Group title={t('search-settings.apparence-de-la-barre-de-commandes')}>
         <Row settingKey="commandBarSize" label={t('search-settings.taille')} hint={t('search-settings.agrandit-ou-reduit-la-barre-de-commandes')} more={t('search-settings.hint-taille')}>
-          <select className="field pop" aria-label={t('search-settings.taille-de-la-barre-de-commandes')} value={settings.commandBarSize} onChange={(e) => update({ commandBarSize: e.target.value as CommandBarSize })}>
-            {COMMAND_BAR_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {BAR_SIZE_NAME[size]()}
-              </option>
-            ))}
-          </select>
+          {/* The letters alone are drawn; a screen reader says « Petite », « Moyenne »… (SPEC § 19.8). */}
+          <Segmented<CommandBarSize>
+            label={t('search-settings.taille-de-la-barre-de-commandes')}
+            value={settings.commandBarSize}
+            options={COMMAND_BAR_SIZES.map((size) => ({ value: size, label: size.toUpperCase(), name: BAR_SIZE_NAME[size]() }))}
+            onChange={(commandBarSize) => update({ commandBarSize })}
+          />
+        </Row>
+        {/* « Auto » (46 % of the page area) or a share of it; « Rétablir » has its own place beside the label, the value its own 56 px cell, so that nothing moves. */}
+        <Row resetBeside settingKey="commandBarWidthPercent" label={t('search-settings.largeur-en-pourcentage')} hint={t('search-settings.hint-largeur-pourcentage')} more={t('search-settings.more-largeur-pourcentage')}>
+          <input
+            type="range"
+            className="ui-scale-slider"
+            aria-label={t('search-settings.largeur-en-pourcentage')}
+            min={COMMAND_BAR_WIDTH_PERCENT_MIN}
+            max={COMMAND_BAR_WIDTH_PERCENT_MAX}
+            step={COMMAND_BAR_WIDTH_PERCENT_STEP}
+            value={settings.commandBarWidthPercent || BAR_WIDTH_PERCENT_START}
+            onChange={(e) => update({ commandBarWidthPercent: Number(e.target.value) })}
+          />
+          <span className="ui-scale-value bar-width-value" aria-live="polite">
+            {settings.commandBarWidthPercent === 0 ? t('search-settings.largeur-selon-la-taille') : t('resources.pourcent', { n: settings.commandBarWidthPercent })}
+          </span>
         </Row>
         <Row settingKey="commandBarShape" label={t('search-settings.forme')} hint={t('search-settings.hint-forme')}>
-          <select className="field pop" aria-label={t('search-settings.forme-de-la-barre-de-commandes')} value={settings.commandBarShape} onChange={(e) => update({ commandBarShape: e.target.value as CommandBarShape })}>
-            {COMMAND_BAR_SHAPES.map((shape) => (
-              <option key={shape} value={shape}>
-                {BAR_SHAPE_NAME[shape]()}
-              </option>
-            ))}
-          </select>
+          <Select<CommandBarShape>
+            className="pop"
+            label={t('search-settings.forme-de-la-barre-de-commandes')}
+            value={settings.commandBarShape}
+            options={COMMAND_BAR_SHAPES.map((shape) => ({ value: shape, label: BAR_SHAPE_NAME[shape]() }))}
+            onChange={(commandBarShape) => update({ commandBarShape })}
+          />
         </Row>
         <SubpageEntry id="sitesearches" snapshot={snapshot} />
       </Group>

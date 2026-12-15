@@ -8,16 +8,19 @@ import type { Settings } from '@shared/model'
 import { api, useSnapshot } from './api'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import { t } from '@shared/i18n'
+import { Button, Segmented } from './ui/controls'
+import { Sheet } from './ui/surfaces'
 import './welcome-sheet.css'
 
 /** The browsers the sheet names: the ones people come from. The import sheet itself lists more. */
 export const WELCOME_SOURCES = ['arc', 'chrome', 'safari', 'firefox'] as const
 
 type Appearance = Settings['interfaceAppearance']
+// The order of the segmented selector of the handoff (§ 11): « Automatique », « Clair », « Sombre ».
 const APPEARANCES: ReadonlyArray<{ value: Appearance; label: () => string; hint: () => string }> = [
+  { value: 'auto', label: () => t('menu.automatique'), hint: () => t('welcome.suit-le-mac') },
   { value: 'light', label: () => t('menu.clair'), hint: () => t('welcome.toujours-clair') },
-  { value: 'dark', label: () => t('menu.sombre'), hint: () => t('welcome.toujours-sombre') },
-  { value: 'auto', label: () => t('menu.automatique'), hint: () => t('welcome.suit-le-mac') }
+  { value: 'dark', label: () => t('menu.sombre'), hint: () => t('welcome.toujours-sombre') }
 ]
 
 interface ViewProps {
@@ -34,68 +37,75 @@ interface ViewProps {
   onDiscover?: () => void
 }
 
-/** The sheet as it is drawn from what it is given (the container below fetches it). */
+/**
+ * The sheet as it is drawn from what it is given (the container below fetches it). The sheet of 440 px of the first launch (design handoff § 11):
+ * « Plus tard » at the left of the foot, « Découvrir » and the main button at the right; the look is the segmented selector, its words under it.
+ */
 export function WelcomeView({ sources, appearance, isDefault, onImport, onAppearance, onDefault, onClose, onDiscover }: ViewProps) {
   const found = (sources ?? []).filter((source) => (WELCOME_SOURCES as readonly string[]).includes(source.id) && source.found)
+  const look = APPEARANCES.find((one) => one.value === appearance)
   return (
-    <div className="card welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" aria-describedby="welcome-lead">
-      <h2 id="welcome-title">{t('welcome.bienvenue-dans-lucium')}</h2>
-      <p className="muted welcome-lead" id="welcome-lead">
-        {t('welcome.reprenez-vos-donnees-d-un-autre-navigateur-ou')}
-      </p>
-
-      <section className="welcome-block" aria-labelledby="welcome-data">
-        <h3 id="welcome-data">{t('welcome.reprendre-vos-donnees')}</h3>
-        <p className="welcome-found" role="status">
-          {sources === null ? t('import-sheet.recherche-des-navigateurs') : found.length > 0 ? t('welcome.trouves-sur-ce-mac-names', { names: found.map((source) => source.name).join(', ') }) : t('welcome.aucun-autre-navigateur-trouve-sur-ce-mac')}
-        </p>
-        <button type="button" className="button" onClick={onImport}>
-          {t('welcome.importer-mes-donnees')}
-        </button>
-        <p className="muted welcome-fine">{t('welcome.non-repris-mots-de-passe-et-cookies-vous-vous')}</p>
-      </section>
-
-      <section className="welcome-block" aria-labelledby="welcome-look">
-        <h3 id="welcome-look">{t('welcome.apparence')}</h3>
-        <div className="welcome-looks" role="radiogroup" aria-labelledby="welcome-look">
-          {APPEARANCES.map((look) => (
-            <label key={look.value} className={`welcome-look ${look.value === appearance ? 'chosen' : ''}`}>
-              <input type="radio" name="welcome-look" value={look.value} checked={look.value === appearance} onChange={() => onAppearance(look.value)} />
-              <b>{look.label()}</b>
-              <small>{look.hint()}</small>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <section className="welcome-block" aria-labelledby="welcome-default">
-        <h3 id="welcome-default">{t('welcome.navigateur-par-defaut')}</h3>
-        {isDefault === true ? (
-          <p className="welcome-found" role="status">
-            {t('welcome.lucium-est-votre-navigateur-par-defaut')}
-          </p>
-        ) : (
-          <button type="button" className="button" disabled={isDefault === null} onClick={onDefault}>
-            {t('settings.definir-lucium-par-defaut')}
-          </button>
-        )}
-      </section>
-
-      <div className="row end">
-        <span className="muted welcome-again">{t('welcome.aide-premier-lancement-rouvre-cette-feuille')}</span>
-        {onDiscover && (
-          <button type="button" className="button" onClick={onDiscover}>
-            {t('discover.lien-bienvenue')}
-          </button>
-        )}
-        <button type="button" className="button" onClick={onClose}>
+    <Sheet
+      width={440}
+      name="welcome"
+      icon="sparkle"
+      title={t('welcome.bienvenue-dans-lucium')}
+      onCancel={onClose}
+      footStart={
+        <Button variant="text" onClick={onClose}>
           {t('welcome.plus-tard')}
-        </button>
-        <button type="button" className="button primary" onClick={onClose} autoFocus>
-          {t('welcome.c-est-pret')}
-        </button>
+        </Button>
+      }
+      actions={
+        <>
+          {onDiscover && <Button onClick={onDiscover}>{t('discover.lien-bienvenue')}</Button>}
+          <Button variant="primary" onClick={onClose} autoFocus>
+            {t('welcome.c-est-pret')}
+          </Button>
+        </>
+      }
+    >
+      <div className="lu-sheet-form">
+        <p id="welcome-lead">{t('welcome.reprenez-vos-donnees-d-un-autre-navigateur-ou')}</p>
+
+        <section className="wc-block" aria-labelledby="welcome-data">
+          <h3 id="welcome-data">{t('welcome.reprendre-vos-donnees')}</h3>
+          <p role="status">{sources === null ? t('import-sheet.recherche-des-navigateurs') : found.length > 0 ? t('welcome.trouves-sur-ce-mac-names', { names: found.map((source) => source.name).join(', ') }) : t('welcome.aucun-autre-navigateur-trouve-sur-ce-mac')}</p>
+          <span>
+            <Button onClick={onImport}>{t('welcome.importer-mes-donnees')}</Button>
+          </span>
+          <p className="lu-help">{t('welcome.non-repris-mots-de-passe-et-cookies-vous-vous')}</p>
+        </section>
+
+        <section className="wc-block" aria-labelledby="welcome-look">
+          <h3 id="welcome-look">{t('welcome.apparence')}</h3>
+          <span>
+            <Segmented<Appearance>
+              label={t('welcome.apparence')}
+              options={APPEARANCES.map((one) => ({ value: one.value, label: one.label() }))}
+              value={appearance}
+              onChange={onAppearance}
+            />
+          </span>
+          {look && <p className="lu-help">{look.hint()}</p>}
+        </section>
+
+        <section className="wc-block" aria-labelledby="welcome-default">
+          <h3 id="welcome-default">{t('welcome.navigateur-par-defaut')}</h3>
+          {isDefault === true ? (
+            <p role="status">{t('welcome.lucium-est-votre-navigateur-par-defaut')}</p>
+          ) : (
+            <span>
+              <Button disabled={isDefault === null} onClick={onDefault}>
+                {t('settings.definir-lucium-par-defaut')}
+              </Button>
+            </span>
+          )}
+        </section>
+
+        <p className="lu-help">{t('welcome.aide-premier-lancement-rouvre-cette-feuille')}</p>
       </div>
-    </div>
+    </Sheet>
   )
 }
 

@@ -3,11 +3,10 @@
 
 import { afterEach, describe, expect, it } from 'vitest'
 import { CATALOGUES, setLanguage } from './i18n'
-import { COMMANDS, acceleratorKeys, commandHeld, formatAccelerator, labelWithShortcut, shortcutSuffix, toolbarKeys } from './keybindings'
-import { ariaKeyShortcut, commandPress, modifierCaps } from './platform'
+import { COMMANDS, acceleratorKeys, commandHeld, formatAccelerator, labelWithShortcut, shortcutSuffix, toolbarKeys, toolbarSuffixes } from './keybindings'
+import { ariaKeyShortcut, commandPress } from './platform'
 import { isPeekOpenKey } from './peek'
 import { PLUS_GROUPS, plusShortcut } from './plus-menu'
-import { illustrationOf, illustrationTip } from './settings-illustrations'
 import { shortcutSheet } from './shortcut-help'
 import { assignShortcut, otherUseNotes, recordingStep } from './shortcut-view'
 import { SPACE_MENU_ENTRIES, spaceMenuShortcut } from './space-menu'
@@ -66,7 +65,7 @@ describe('the shortcuts the functions of the keybindings draw', () => {
     expect(labelWithShortcut('Recharger', 'reload', undefined, 'linux')).toBe('Recharger (Ctrl+R)')
     expect(acceleratorKeys('CmdOrCtrl+Alt+E', 'darwin')).toEqual(['⌥', '⌘', 'E'])
     expect(toolbarKeys(undefined, 'darwin').reload).toEqual(['⌘', 'R'])
-    // A capsule of a tooltip holds three characters at most (shared/tooltip.ts): away from macOS the words do not fit, and the tooltip says its text alone, never a symbol of macOS.
+    // A capsule of a tooltip holds four characters at most (shared/tooltip.ts): away from macOS it draws the words, never a symbol of macOS.
     for (const platform of ['linux', 'win32'] as const) expect(Object.values(toolbarKeys(undefined, platform)).flat().filter((key) => MAC_SYMBOLS.test(key))).toEqual([])
   })
 
@@ -74,6 +73,53 @@ describe('the shortcuts the functions of the keybindings draw', () => {
     // On macOS ⌘D is « Épingler », on the other systems the pin keeps Ctrl+D too, but the dock of the sidebar and others have their own (shared/platform.ts).
     expect(shortcutSuffix('blankWindow', undefined, 'darwin')).toBe(' (⌃⌘N)')
     expect(shortcutSuffix('blankWindow', undefined, 'linux')).toBe('')
+  })
+})
+
+describe('the tooltips of the toolbar: the shortcut in words where a capsule cannot hold a key', () => {
+  it('are empty on macOS, where the capsules draw the keys', () => {
+    expect(Object.values(toolbarSuffixes(undefined, 'darwin')).filter((suffix) => suffix !== '')).toEqual([])
+  })
+
+  it('are empty away from macOS for the default shortcuts: their words fit a capsule of four characters', () => {
+    for (const platform of ['linux', 'win32'] as const) {
+      expect(Object.values(toolbarSuffixes(undefined, platform)).filter((suffix) => suffix !== '').filter((suffix) => !/Entrée|Espace|Suppr|Retour/.test(suffix)), platform).toEqual([])
+    }
+  })
+
+  it('follow the text for a key too long for a capsule, and never say a shortcut twice', () => {
+    for (const platform of ['linux', 'win32'] as const) {
+      expect(toolbarKeys({ reload: 'CmdOrCtrl+Alt+Return' }, platform).reload, platform).toEqual([])
+      expect(toolbarSuffixes({ reload: 'CmdOrCtrl+Alt+Return' }, platform).reload, platform).toBe(' (Ctrl+Alt+Entrée)')
+      const capsules = toolbarKeys(undefined, platform) as Record<string, readonly string[]>
+      for (const [id, suffix] of Object.entries(toolbarSuffixes(undefined, platform))) if (suffix !== '') expect(capsules[id] ?? [], `${platform} ${id}`).toEqual([])
+    }
+  })
+
+  it('are empty for a command left without a shortcut or one a capsule holds', () => {
+    expect(toolbarSuffixes({ reload: 'CmdOrCtrl+Alt+R' }, 'linux').reload).toBe('')
+    expect(toolbarSuffixes({ reload: '' }, 'linux').reload).toBe('')
+    expect(toolbarSuffixes({ reload: 'F5' }, 'linux').reload).toBe('')
+    expect(toolbarKeys({ reload: 'F5' }, 'linux').reload).toEqual(['F5'])
+  })
+})
+
+describe('the capsules of the tooltips of the toolbar away from macOS', () => {
+  it('draw the words of the shortcut, « Ctrl » included (the limit is four characters, as shared/tooltip.ts reads it)', () => {
+    for (const platform of ['linux', 'win32'] as const) {
+      expect(toolbarKeys({ toggleSidebar: 'CmdOrCtrl+Shift+S' }, platform).toggleSidebar, platform).toEqual(['Ctrl', 'Maj', 'S'])
+      expect(toolbarKeys(undefined, platform).reload, platform).toEqual(['Ctrl', 'R'])
+    }
+  })
+
+  it('keep the capsules of macOS as they were', () => {
+    expect(toolbarKeys({ toggleSidebar: 'CmdOrCtrl+Shift+S' }, 'darwin').toggleSidebar).toEqual(['⇧', '⌘', 'S'])
+    expect(toolbarKeys(undefined, 'darwin').reload).toEqual(['⌘', 'R'])
+  })
+
+  it('refuse a key of five characters or more: the tooltip says its text alone', () => {
+    expect(acceleratorKeys('CmdOrCtrl+Return', 'linux')).toEqual([])
+    expect(acceleratorKeys('CmdOrCtrl+Space', 'win32')).toEqual([])
   })
 })
 
@@ -103,13 +149,6 @@ describe('the menus and the sheets that print a shortcut', () => {
     expect(row).toMatchObject({ keys: ['Ctrl+Alt+R'], custom: true, was: 'Ctrl+R' })
   })
 
-  it('draw the tip of a setting with the keys of the system, and no tip when the system is not known', () => {
-    const archive = illustrationOf('autoArchiveHours')!
-    expect(illustrationTip(archive, {}, 'linux')).toContain('Ctrl+')
-    expect(illustrationTip(archive, {}, 'linux')).not.toMatch(MAC_SYMBOLS)
-    expect(illustrationTip(archive, {}, undefined)).toBeNull()
-    expect(illustrationTip(illustrationOf('sleepAfterMinutes')!, {}, undefined)).toBe('Un clic sur l’onglet le recharge.')
-  })
 })
 
 describe('a shortcut recorded for a command, away from macOS', () => {
@@ -148,7 +187,7 @@ describe('a shortcut recorded for a command, away from macOS', () => {
 })
 
 describe('the sentences that speak of « ce Mac »', () => {
-  // Touch ID and the translation of macOS are things of a Mac: their sentences say so. Everything else is a function of every system, and says « cet ordinateur ».
+  // Touch ID, the translation of macOS and the file passed between two Macs are things of a Mac: their sentences say so. Everything else is a function of every system, and says « cet ordinateur ».
   const MAC_ONLY = new Set([
     'lock-settings.touch-id-n-est-pas-disponible-sur-ce-mac',
     'pwd-touch.indisponible',
@@ -162,10 +201,17 @@ describe('the sentences that speak of « ce Mac »', () => {
     'translate.models-other-engine',
     'translate.system-notice',
     'translate.system-notice-selection',
-    'guide.traduction-macos-effet'
+    'guide.traduction-macos-effet',
+    // The file passed by hand from one Mac to another, offered on macOS only (main/shell/menu-bar-app.ts).
+    'mac-sync.ce-fichier-a-ete-ecrit-par-ce-mac',
+    'mac-sync.ce-fichier-n-est-pas-plus-recent-que-le-dernier-fusionne',
+    'mac-sync.le-fichier-ecrit-le-date-contient',
+    'mac-sync.rien-a-changer-name',
+    'mac-sync.suppressions.one',
+    'mac-sync.suppressions.other'
   ])
 
-  it('are, in French and in English, the sentences of Touch ID and of the translation of macOS and no other', () => {
+  it('are, in French and in English, the sentences of Touch ID, of the translation of macOS and of the file between two Macs, and no other', () => {
     for (const [language, pattern] of [['fr', /\bce Mac\b/], ['en', /\bthis Mac\b/]] as const) {
       const found = Object.entries(CATALOGUES[language]!).filter(([, text]) => pattern.test(text ?? '')).map(([key]) => key)
       expect(found.filter((key) => !MAC_ONLY.has(key)), language).toEqual([])
@@ -178,13 +224,9 @@ describe('the sentences that speak of « ce Mac »', () => {
   })
 })
 
-describe('ariaKeyShortcut and modifierCaps', () => {
-  it('name the main modifier as the system does: Meta and symbols on macOS, Control and words elsewhere', () => {
+describe('ariaKeyShortcut', () => {
+  it('name the main modifier as the system does: Meta on macOS, Control elsewhere', () => {
     expect(ariaKeyShortcut('Z', 'darwin')).toBe('Meta+Z')
     expect(ariaKeyShortcut('Z', 'linux')).toBe('Control+Z')
-    expect(modifierCaps('darwin')).toEqual({ ctrl: '⌃', alt: '⌥', cmd: '⌘', tab: '⇥', mac: true })
-    expect(modifierCaps('win32')).toMatchObject({ ctrl: 'Ctrl', alt: 'Alt', cmd: 'Ctrl', tab: 'Tab', mac: false })
-    // No system told: no symbol of macOS either.
-    expect(modifierCaps(null).cmd).toBe('Ctrl')
   })
 })

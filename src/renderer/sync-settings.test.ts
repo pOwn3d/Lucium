@@ -139,7 +139,10 @@ describe('the subpage', () => {
     const page = await openPage('#files/sync')
     const boxes = [...page.querySelectorAll<HTMLInputElement>('main input[type="checkbox"]')].slice(1)
     expect(boxes.map((box) => box.checked)).toEqual([true, false, false, false])
-    expect(page.textContent).toContain(t('sync.category-todaytabs-hint'))
+    // A help longer than the line is cut after its first sentence and the rest goes behind the « i » (SPEC § 22, answer 7; helpOf in settings-parts.tsx):
+    // the row draws the first sentence in its line.
+    const hint = t('sync.category-todaytabs-hint')
+    expect(page.textContent).toContain(hint.split(/(?<=[.!?…])\s+/u)[0])
     expect(page.textContent).toContain(t('sync.categories-never'))
     await click(boxes[2]!)
     expect(b.requests).toContainEqual({ kind: 'category', category: 'archive', on: true })

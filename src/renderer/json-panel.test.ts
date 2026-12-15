@@ -18,19 +18,19 @@ describe('JsonPanel', () => {
   it('is a small editor with its own class: Formater is the main action, Fermer the other, Effacer on the left', () => {
     setLanguage('fr')
     const markup = render()
-    expect(markup).toMatch(/<form class="sh tk-panel json-panel"[^>]*role="dialog"/)
+    expect(markup).toMatch(/<form class="lu lu-sheet sh json-panel"[^>]*role="dialog"/)
     expect(markup).toContain(`<h2`)
     expect(markup).toContain(t('json-panel.titre'))
-    expect(markup).toMatch(/<button type="submit" class="tk-btn primary">Formater<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary">Formater<\/button>/)
     expect(markup).toContain('>Fermer</button>')
-    expect(markup).toMatch(/<span class="sh-start"><button[^>]*>Effacer<\/button>/)
+    expect(markup).toMatch(/<span class="lu-foot-start"><button[^>]*>Effacer<\/button>/)
   })
 
   it('opens on the empty state: nothing to format, Copier and Compacter inert, the field in focus and told to take a paste', () => {
     setLanguage('fr')
     const markup = render()
     expect(markup).toContain('Rien à formater')
-    expect(markup).toMatch(/aria-disabled="true"[^>]*>(<svg[\s\S]*?<\/svg>)?Copier</)
+    expect(markup).toMatch(/aria-disabled="true"[^>]*>(<span class="lu-icon"[^>]*><svg[\s\S]*?<\/svg><\/span>)?Copier</)
     expect(markup).toMatch(/aria-disabled="true"[^>]*>Compacter</)
     expect(markup).toContain('data-autofocus')
     expect(markup).toContain(`placeholder="${t('json-panel.saisie-placeholder')}"`)

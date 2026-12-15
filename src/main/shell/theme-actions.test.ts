@@ -96,6 +96,23 @@ describe('pasting', () => {
     expect(w.toasts.map((t) => t.message)).toEqual(['Thème collé'])
   })
 
+  it('says once that a theme whose colour does not read was adjusted, and keeps the colour it came with', async () => {
+    const weak: SpaceTheme = { ...DRACULA, baseColors: ['#f2e46b', ...DRACULA.baseColors.slice(1)], appearance: 'light' }
+    const w = environment({ clipboard: encodeThemeCode(weak) })
+    expect(await pasteTheme(w.env, w.state.spaces[1]!.id)).toEqual({ ok: true, message: 'Thème collé, ajusté pour rester lisible' })
+    expect(w.toasts.map((t) => t.message)).toEqual(['Thème collé, ajusté pour rester lisible'])
+    expect(themeOf(w, 1).baseColors[0]).toBe('#f2e46b')
+  })
+
+  it('judges an automatic theme in the scheme of the system', async () => {
+    const weak: SpaceTheme = { ...DRACULA, baseColors: ['#f2e46b', ...DRACULA.baseColors.slice(1)], appearance: 'auto' }
+    const light = environment({ clipboard: encodeThemeCode(weak) })
+    expect((await pasteTheme(light.env, light.state.spaces[1]!.id)).message).toBe('Thème collé, ajusté pour rester lisible')
+    const dark = environment({ clipboard: encodeThemeCode(weak) })
+    dark.env.systemDark = () => true
+    expect((await pasteTheme(dark.env, dark.state.spaces[1]!.id)).message).toBe('Thème collé')
+  })
+
   it('applies the text of the editor field in place of the clipboard when there is one', async () => {
     const w = environment({ clipboard: new Error('never read') })
     expect((await pasteTheme(w.env, w.state.spaces[0]!.id, DRACULA_CODE)).ok).toBe(true)

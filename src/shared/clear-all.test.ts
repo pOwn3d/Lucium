@@ -70,7 +70,7 @@ describe('the confirmation', () => {
   it('says what goes and what the tabs do, and names the profile only when there are several', () => {
     const one = clearAllPrompt(single, 'default', 'everything')
     expect(one.message).toBe(frenchSpaces('Tout effacer ?'))
-    expect(one.detail).toContain('Les onglets ouverts se rechargent.')
+    expect(one.detail).toContain('Les onglets ouverts s’actualisent.')
     expect(one.detail).not.toContain('tous les profils')
     expect(clearAllPrompt(several, 'travail', 'everything').message).toBe(frenchSpaces('Tout effacer dans le profil « Travail » ?'))
     expect(clearAllPrompt(several, 'travail', 'everything').detail).toContain('Effacer tous les profils')
@@ -86,7 +86,7 @@ describe('the confirmation', () => {
     const identity = clearAllPrompt(single, 'default', 'identity')
     expect(identity.message).toBe(frenchSpaces('Nouvelle identité ?'))
     expect(identity.detail).toContain('se ferment')
-    expect(identity.detail).not.toContain('se rechargent')
+    expect(identity.detail).not.toContain('s’actualisent')
   })
 })
 
