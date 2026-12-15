@@ -7,7 +7,7 @@ import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerVal
 import { PANE_BAR_HEIGHT, type UiSnapshot } from '@shared/ipc'
 import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, toolbarLeading } from '@shared/frame-layout'
 import { sidebarPlacement } from '@shared/window-sidebar'
-import { drawnLook, isTranslucent, pageMargin, windowLookVars } from '@shared/window-look'
+import { drawnLook, isTranslucent, pageMargin, windowLookVars, type SystemLook } from '@shared/window-look'
 import { zoomMark } from '@shared/site-zoom'
 import { resolveAppearance, themeVars } from '@shared/theme'
 import { readyThemeRoleVars, spaceColorVars } from '@shared/theme-roles'
@@ -30,6 +30,7 @@ import { FLOATING, Sidebar } from './Sidebar'
 import './window.css'
 import './sidebar-right.css'
 import { useSystemDark } from './system-dark'
+import { useSystemLook } from './system-look'
 import { useControlsOverlay } from './window-controls'
 import { sidebarHoldsMenu, stripHoldsMenu, stripUnderControls } from '@shared/window-controls'
 import './window-controls.css'
@@ -272,14 +273,15 @@ function useActionClickPanels(panelOnClick: Record<string, boolean> | undefined)
 export function App() {
   const snapshot = useSnapshot()
   const systemDark = useSystemDark()
+  const systemLook = useSystemLook()
   useActionClickPanels(snapshot?.state.sidePanelBehavior)
   if (!snapshot || snapshot.state.spaces.length === 0) return null
   // Locked, the window is the lock screen and nothing else (the state it was given is a skeleton). The floating sidebar's own surface stays empty.
   if (snapshot.lock?.appLocked) return FLOATING ? null : <LockScreen snapshot={snapshot} kind="app" systemDark={systemDark} />
-  return <Shell snapshot={snapshot} systemDark={systemDark} />
+  return <Shell snapshot={snapshot} systemDark={systemDark} systemLook={systemLook} />
 }
 
-function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boolean }) {
+function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; systemDark: boolean; systemLook: SystemLook }) {
   const { state, runtime, sidePanel } = snapshot
   const act = api()
   // Windows: the buttons of the system lie over the window's top right and the window has no menu bar (window-controls.ts); false on every other system, and on the
@@ -299,10 +301,10 @@ function Shell({ snapshot, systemDark }: { snapshot: UiSnapshot; systemDark: boo
   const appearance = resolveAppearance(space.theme, systemDark)
   // The twenty ready themes also give the roles of the new interface (repaired to their contrasts); any other theme leaves them to the stylesheet.
   // Whatever the theme, the colour of the space gives its four tokens (`--espace`...: § 1.2), the ten named colours and a custom one by the same calculation.
-  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform)) } as CSSProperties
+  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform, systemLook)) } as CSSProperties
   const margin = pageMargin(state.settings)
   // Classes only for a window that was changed: the default window has none of them.
-  const look = `${isTranslucent(drawnLook(state.settings, snapshot.platform)) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`
+  const look = `${isTranslucent(drawnLook(state.settings, snapshot.platform, systemLook)) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`
   const sidebar = <Sidebar snapshot={snapshot} space={space} />
 
   if (FLOATING) {

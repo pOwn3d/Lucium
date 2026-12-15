@@ -73,6 +73,18 @@ describe.each(['darwin', undefined])('on macOS with the glass (platform %s)', (p
   })
 })
 
+describe.each(['darwin', undefined])('on macOS with the system preferences (platform %s)', (platform) => {
+  it.each(['reduceTransparency', 'highContrast'] as const)('draws an opaque window when the system asks for %s, whatever the settings', (key) => {
+    expect(isTranslucent(drawnLook(changed, platform, { [key]: true }))).toBe(false)
+    expect(drawnLook(changed, platform, { [key]: true }).windowVibrancy).toBe('none')
+  })
+
+  it('keeps the glass when the system asks for neither', () => {
+    expect(drawnLook(changed, platform, { reduceTransparency: false, highContrast: false })).toBe(changed)
+    expect(drawnLook(changed, platform, {})).toBe(changed)
+  })
+})
+
 describe.each(['darwin', undefined])('on macOS (platform %s)', (platform) => {
   it('keeps every row, count, answer, card and the glass', () => {
     expect(keys.filter((key) => !settingShown(key, platform))).toEqual([])

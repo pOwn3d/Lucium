@@ -714,6 +714,8 @@ async function main(): Promise<void> {
   browser.setSystemDark(nativeTheme.shouldUseDarkColors)
   nativeTheme.on('updated', () => {
     for (const { browser: each } of windowManager.list()) each.setSystemDark(nativeTheme.shouldUseDarkColors)
+    // « Réduire la transparence » / « Augmenter le contraste » of the system: the window turns opaque (or clear again) at once.
+    for (const { browser: each } of windowManager.list()) each.refreshSystemLook()
   })
   // Before any page exists (a page would create a missing profile's storage again): spaces whose profile lost its data go back to the default one.
   // The state file is still the one that was read: it is copied first, so that a folder of profiles that comes back does not leave every space to be put back by hand.

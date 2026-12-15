@@ -4,11 +4,16 @@ import { defaultSettings } from '@shared/model'
 import { played, resetPlayedPlatform } from '../platform/platform.test-support'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
-vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
+const nativeTheme = { prefersReducedTransparency: false, shouldUseHighContrastColors: false }
+vi.mock('electron', () => new Proxy({}, { has: () => true, get: (_target, key) => (key === 'nativeTheme' ? nativeTheme : {}) }))
 vi.mock('../platform', async (original) => (await import('../platform/platform.test-support')).playedPlatform(await original()))
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
-afterEach(resetPlayedPlatform)
+afterEach(() => {
+  resetPlayedPlatform()
+  nativeTheme.prefersReducedTransparency = false
+  nativeTheme.shouldUseHighContrastColors = false
+})
 
 function backgrounds(): unknown[] {
   const settings = { ...defaultSettings(), windowVibrancy: 'sidebar' as const, sidebarOpacity: 90 }
@@ -25,6 +30,13 @@ describe('the background of a window by system', () => {
 
   it.each(['win32', 'linux'] as const)('stays as it is on %s', (platform) => {
     played.id = platform
+    expect(backgrounds()).toEqual([])
+  })
+})
+
+describe('the background of a window when the system asks for an opaque one', () => {
+  it.each(['prefersReducedTransparency', 'shouldUseHighContrastColors'] as const)('stays opaque on macOS when nativeTheme.%s is on', (flag) => {
+    nativeTheme[flag] = true
     expect(backgrounds()).toEqual([])
   })
 })
