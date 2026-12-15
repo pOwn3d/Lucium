@@ -4,7 +4,7 @@ How a version of Lucium is published: what people download, where it is made, an
 
 **Who.** The maintainer builds, signs, notarizes and publishes a version, on their own Mac ([GOVERNANCE.md](../../GOVERNANCE.md)). No workflow does any of it and none holds a signing, notarization or server secret. Nobody else publishes. One narrow exception: the maintainer's own assistant, on that Mac, for one version at a time and only after the maintainer's go for it ([below](#the-maintainers-assistant-and-the-go-for-a-version)).
 
-**State today.** The 0.2.x versions were published on lucium.app only, from the private repository that came before the public one: they have no tag and no GitHub Release. Tags and Releases start with the public repository. The Release workflow has therefore never run on a tag: the first public version is its first real run. Until then, only its script that reads the sums is run, by the unit tests, on annotations made for them (`src/main/workflow-hygiene.test.ts`); what can be tried on GitHub is [below](#try-the-release-workflow-without-releasing-once-before-the-first-tag).
+**State today.** The 0.2.x versions were published on lucium.app only, from the private repository that came before the public one: they have no tag and no GitHub Release. Tags and Releases start with the public repository. Public versions have tags and Releases (the Release of 1.1.10 is named further down), and the Release workflow runs on each `v*` tag. Its script that reads the sums is also run by the unit tests, on annotations made for them (`src/main/workflow-hygiene.test.ts`); what can be tried on GitHub without releasing is [below](#try-the-release-workflow-without-releasing-once-before-the-first-tag).
 
 ## Engine checks on Linux and Windows
 
