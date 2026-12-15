@@ -47,7 +47,7 @@ Fait : les quatre jetons d'espace, le voile automatique, et depuis le 15 décemb
 
 Reste :
 
-- **§ 18.3, aplat** : la fenêtre lit toujours `--bg-gradient` ; l'aplat `--espace` et la migration « un espace qui avait un dégradé garde sa première couleur » ne sont pas faits.
+- **§ 18.3, aplat** : fait le 15 décembre (`2ad0f829`) : la fenêtre, le mode translucide et l'aperçu d'un thème peignent `--espace`, la première couleur de l'espace (le format enregistré ne change pas) ; les encres de la barre et les tests de contraste sont mesurés sur cet aplat. Reste : `sidebar.css` (barre flottante) et `little.css` (mini-fenêtre) lisent encore `--bg-gradient`, qui porte désormais le même aplat, à passer à `--espace` par leurs cartes ; l'éditeur de thème garde ses réglages de dégradé (deuxième et troisième couleurs, angle, intensité), qui n'ont plus d'effet sur la fenêtre ; le contrôle moteur `smoke-themes` adapté n'a pas été lancé ; rendu non vu.
 - `sidebar.css` lit encore surtout les anciens jetons (relevé du vérificateur : 14 nouveaux, 96 anciens) ; seule la classe `.veil-auto` bascule ses variables.
 - Non vérifié : mesure réelle du voile (canvas, vidéo une fois par seconde), lisibilité sur une photo claire ou sombre, « Réduire la transparence ».
 
@@ -57,7 +57,7 @@ Fait : contours en `--ligne-forte`, pistes d'interrupteurs, rechargement automat
 
 Reste :
 
-- Environ quatre-vingts boutons dont le `title` diffère du nom accessible (liste dans `docs/accessibilite.md`) ; le test ne couvre pas tout le critère « aucun title différent de aria-label ».
+- Boutons dont le `title` diffère du nom accessible : corrigés le 15 décembre (`d175eadb`) hors des Réglages, des barres, de la vue scindée et de la mini-fenêtre ; `a11y-source.test.ts` lit maintenant tout bouton-icône, quel que soit son nom. Restent : les fichiers de ces quatre cartes (exclus du test par `OTHER_CARDS`) ; « Recharger » de la page des extensions, gardé avec sa raison ; les boutons à texte visible gardent leur `title` comme complément (description), ce que la SPEC permet.
 - Écart carte / SPEC sur les icônes au-delà de 125 % (la carte disait « plafonnées », la SPEC § 2 dit 20 px) : appliqué selon la SPEC, à juger à l'écran.
 - Non vérifié : rendu réel, lecteur d'écran.
 
@@ -87,4 +87,4 @@ Reste :
 ## Tests encore rouges, hors de ce lot
 
 - **Barre latérale, menus, barre d'outils** (corrigés à part, branche `travail/fix3-1215`) : `docked-sidebar-window`, `seen-surfaces-contrast` (5), `sidebar-badges`, `sidebar-bottom`, `sidebar-finishes`, `sleep-contrast`, `toolbar-readable`, `toolbar-shortcuts` (2).
-- **Synchronisation entre Mac** (`acd8a0c1`, hors refonte) : `src/shared/keys-off-mac.test.ts` et `src/shared/off-mac-texts.test.ts` (Linux et Windows) refusent les phrases `mac-sync.*` qui nomment le Mac. Le menu Aide les montre sur tous les systèmes (`src/main/shell/menu-bar-app.ts`) : il faut choisir entre cacher ces entrées hors de macOS et leur écrire des variantes `.hors-mac` dans les trois catalogues.
+- **Synchronisation entre Mac** : réglé le 15 décembre (`6e5f3cfd`) : les deux entrées du menu Aide n'existent que sur macOS, et les phrases `mac-sync.*` sont listées comme jamais lues ailleurs. Le bouton Touch ID de l'écran de verrouillage et « Afficher la copie dans le Finder » (§ 14) sont listés de même (`47a51a17`).
