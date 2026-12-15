@@ -528,3 +528,7 @@
 
 /* The stand-in icon of a page with no icon of its own: a letter on a colour of its own. */
 .sidebar .favicon.monogram { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; color: var(--tone-on-dark); font-size: 10px; font-weight: 700; line-height: 1; user-select: none; }
+
+/* The icons of the family drawn at the small sizes of the rows (sidebar-icons.tsx): the size is the row's, the stroke stays 1.5 (§ 3). */
+.sb-glyph { --glyph-size: 14px; display: inline-flex; flex: none; }
+.sb-glyph svg { width: var(--glyph-size); height: var(--glyph-size); }

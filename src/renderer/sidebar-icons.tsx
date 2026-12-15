@@ -2,27 +2,30 @@ import { t } from '@shared/i18n'
 // The pictograms of the sidebar, drawn here: thin strokes in `currentColor`, at these sizes
 // (closed folder 19 x 19, open folder 22 x 16, library button 14 x 16, "+" 14 x 14).
 
+import type { CSSProperties } from 'react'
+import { Icon } from './ui/Icon'
 import { containerHex } from '@shared/containers'
 import type { ProxyMarkReason } from '@shared/proxy-mark'
+
+/** An icon of the family (§ 3) at the size a row of the sidebar gives it; `turn` rotates it (the open branch of the tab tree). */
+function Glyph({ name, size, turn = 0, className }: { name: string; size: number; turn?: number; className?: string }) {
+  return (
+    <span className={className ? `sb-glyph ${className}` : 'sb-glyph'} style={{ '--glyph-size': `${size}px`, transform: turn ? `rotate(${turn}deg)` : undefined } as CSSProperties}>
+      <Icon name={name} />
+    </span>
+  )
+}
 
 const base = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 /** The cross of a row: 11 x 12, centred 17 px from the right edge of the row. */
 export function CloseGlyph() {
-  return (
-    <svg viewBox="0 0 12 12" width="12" height="12" {...base} strokeWidth="1.9">
-      <path d="M2 2l8 8M10 2 2 10" />
-    </svg>
-  )
+  return <Glyph name="close" size={12} />
 }
 
 /** The chevron of a branch of the tab tree: pointing down while its children show, to the right once they are folded away. */
 export function ChevronGlyph({ folded }: { folded: boolean }) {
-  return (
-    <svg viewBox="0 0 10 10" width="10" height="10" {...base} strokeWidth="1.6" style={{ transform: folded ? 'none' : 'rotate(90deg)' }}>
-      <path d="M3.4 1.8 6.6 5 3.4 8.2" />
-    </svg>
-  )
+  return <Glyph name="chevron-right" size={10} turn={folded ? 0 : 90} />
 }
 
 /**
@@ -56,11 +59,7 @@ export function DownloadsIcon() {
 
 /** The plus of the footer and of the new-tab row: a thin cross, 14 x 14 in the footer, 18 x 18 in a row. */
 export function PlusGlyph({ size = 14 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 14 14" width={size} height={size} {...base} strokeWidth="1.3">
-      <path d="M7 1.8v10.4M1.8 7h10.4" />
-    </svg>
-  )
+  return <Glyph name="plus" size={size} />
 }
 
 /** The mark of a tab whose video floats in Lucium's window (« Image dans l'image »): a small window over a larger one, filled. */
@@ -170,12 +169,7 @@ export function ProxyBadge({ reason }: { reason: ProxyMarkReason }) {
 
 /** A frozen page: a snowflake, 14 px, in the colour the row gives it. */
 export function FrozenGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" {...base} strokeWidth="1.6">
-      <path d="M8 1.5v13M2.2 4.75l11.6 6.5M13.8 4.75 2.2 11.25" />
-      <path d="M6.1 2.9 8 4.7l1.9-1.8M6.1 13.1 8 11.3l1.9 1.8M2.9 6.3l.5 2.5M2.9 6.3l2.4-.6M13.1 9.7l-.5-2.5M13.1 9.7l-2.4.6" />
-    </svg>
-  )
+  return <Glyph name="freeze" size={16} />
 }
 
 /** « Dégeler l'onglet »: a drop, what the snowflake becomes (14 px), in the colour the row gives it. */
@@ -212,91 +206,48 @@ export function ReloadedGlyph() {
 
 /** The archive in the footer: a box with its lid (16 px). */
 export function ArchiveBoxGlyph({ small = false }: { small?: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" width={small ? 13 : 16} height={small ? 13 : 16} {...base} strokeWidth="1.5">
-      <rect x="2" y="3" width="12" height="3.500" rx="1" />
-      <path d="M3 6.500v6a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-6M6.500 9.500h3" />
-    </svg>
-  )
+  return <Glyph name="archive" size={small ? 13 : 16} />
 }
 
 /** The list of "Lire plus tard" in the footer: a clock (the context menu's glyph for the action), the strokes of the archive box beside it. */
 export function ReadLaterGlyph() {
-  return (
-    <svg viewBox="0 0 16 16" width={16} height={16} {...base} strokeWidth="1.5">
-      <circle cx="8" cy="8" r="5.500" />
-      <path d="M8 5.200V8l1.900 1.300" />
-    </svg>
-  )
+  return <Glyph name="book" size={16} />
 }
 
 /** "Ranger les onglets…": a folder with lines of tabs in it (the same strokes as the archive box beside it). */
 export function TidyGlyph({ small = false }: { small?: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" width={small ? 13 : 16} height={small ? 13 : 16} {...base} strokeWidth="1.5">
-      <path d="M2 4.2c0-.7.6-1.2 1.2-1.2h2.6l1.4 1.6h5.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H3.2c-.6 0-1.2-.5-1.2-1.2z" />
-      <path d="M5 8h6M5 10.3h3.5" />
-    </svg>
-  )
+  return <Glyph name="clean" size={small ? 13 : 16} />
 }
 
 /** The arrow of a download in the chip and in the bubbles. */
 /** A shield: the proxy of the profile, once its banner is folded. */
 export function ShieldGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 1.8 13.2 3.8v3.9c0 3.1-2.1 5.3-5.2 6.5-3.1-1.2-5.2-3.4-5.2-6.5V3.8z" />
-    </svg>
-  )
+  return <Glyph name="shield" size={16} />
 }
 
 export function ArrowDownGlyph({ size = 14 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 16 16" width={size} height={size} {...base} strokeWidth="1.5">
-      <path d="M8 2.500v8M4.500 7.500 8 11l3.500-3.500M3 13h10" />
-    </svg>
-  )
+  return <Glyph name="download" size={size} />
 }
 
 /** A tick (a download that came to its end) and a warning triangle (one that did not): the colour is never the only signal. */
 export function TickGlyph({ size = 12 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 16 16" width={size} height={size} {...base} strokeWidth="1.8">
-      <path d="m3.500 8.500 3 3 6-7" />
-    </svg>
-  )
+  return <Glyph name="check" size={size} />
 }
 export function WarnGlyph({ size = 12 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 16 16" width={size} height={size} {...base} strokeWidth="1.6">
-      <path d="M8 2.200 14.500 13.500h-13zM8 6.500v3.200M8 11.600v.01" />
-    </svg>
-  )
+  return <Glyph name="warning" size={size} />
 }
 
 /** "Reprendre": an arrow that turns back on itself. */
 export function RetryGlyph({ size = 14 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 16 16" width={size} height={size} {...base} strokeWidth="1.5">
-      <path d="M13 8a5 5 0 1 1-1.500-3.600M13 3v3h-3" />
-    </svg>
-  )
+  return <Glyph name="reload" size={size} />
 }
 
 /** « Mettre en veille » in the resource panel: a crescent moon, in the strokes of the glyphs beside it. */
 export function MoonGlyph({ size = 12 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 16 16" width={size} height={size} {...base} strokeWidth="1.6">
-      <path d="M13.500 9.800A5.800 5.800 0 0 1 6.200 2.500a5.800 5.800 0 1 0 7.300 7.300z" />
-    </svg>
-  )
+  return <Glyph name="sleep" size={size} />
 }
 
 /** The chevron of the header of a space: it says the name is a button that opens a menu. */
 export function ChevronDownGlyph() {
-  return (
-    <svg className="space-header-chevron" viewBox="0 0 16 16" width="12" height="12" {...base} strokeWidth="1.8">
-      <path d="m4 6 4 4 4-4" />
-    </svg>
-  )
+  return <Glyph name="chevron" size={12} className="space-header-chevron" />
 }

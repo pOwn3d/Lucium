@@ -26,6 +26,14 @@ describe('the icons of the new interface', () => {
     expect(wrong.map(([name]) => name)).toEqual([])
   })
 
+  // One family: line only. A dot (fill with stroke none) is a point of the line; a solid shape is the mark of an active state (§ 3), two icons only.
+  it('are lines, but star-filled and theme-auto', () => {
+    const solid = Object.keys(files)
+      .map((path) => path.replace('./icons/lucium-', '').replace('.svg', ''))
+      .filter((name) => iconShapes(name).some(({ props }) => props.fill === 'currentColor' && props.stroke !== 'none'))
+    expect(solid.sort()).toEqual(['star-filled', 'theme-auto'])
+  })
+
   it('are drawn whole: every shape of every file, with its attributes', () => {
     const lost = Object.entries(files).filter(([path, svg]) => iconShapes(path.replace('./icons/lucium-', '').replace('.svg', '')).length !== (svg.match(/<(path|circle|rect)\b/g) ?? []).length)
     expect(lost.map(([path]) => path)).toEqual([])
