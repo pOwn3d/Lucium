@@ -407,6 +407,14 @@ export function spaceLookRefusal(spaceId: string, lockedSpaces: readonly string[
 }
 
 /**
+ * Why the data of a profile may not be erased from the interface now (a space that uses it is locked and its phrase was not given), or null when it may.
+ * A locked space's cookies, storage and history are what the lock keeps: erasing them is not a thing to do behind it.
+ */
+export function profileClearRefusal(state: Pick<SidebarState, 'spaces'>, lockedSpaces: readonly string[], profileId: string): string | null {
+  return state.spaces.some((space) => space.profileId === profileId && lockedSpaces.includes(space.id)) ? t('lock.deverrouillez-l-espace-d-abord') : null
+}
+
+/**
  * Why no folder may be made in a space now (it is locked and its phrase was not given), or null when one may. The menus that offer « Nouveau
  * dossier » grey the entry out and say this, rather than leave a click that `lockRefuses` turns down.
  */

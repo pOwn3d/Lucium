@@ -48,7 +48,7 @@ const state = {
 const store = { get: () => state, subscribe: () => () => {}, root: () => store, dispatch: () => {} } as never
 
 /** The lock of the application: on or off as the test says, and how many times a handler asked it. */
-const lock = { locked: false, asked: 0, windowLocked: false }
+const lock = { locked: false, asked: 0, windowLocked: false, spaces: [] as string[] }
 const browser = fakeBrowser({
   snapshot: () => ({ state: { ...state, tabs: [] }, runtime: { tabs: {} }, extensions: [] }),
   navigationHistory: () => [],
@@ -58,7 +58,7 @@ const browser = fakeBrowser({
 })
 const lockService = fakeBrowser({
   isAppLocked: () => (lock.asked++, lock.locked),
-  lockedSpaces: () => [],
+  lockedSpaces: () => lock.spaces,
   view: () => undefined
 })
 setLockService(lockService.self as never)
@@ -83,6 +83,7 @@ const pageChannels = (): string[] => [...new Set([...ipcHost.on.keys(), ...ipcHo
 beforeEach(() => {
   lock.locked = false
   lock.windowLocked = false
+  lock.spaces = []
   lock.asked = 0
   browser.calls.length = 0
   lockService.calls.length = 0
@@ -458,6 +459,25 @@ describe('the mark of a tab an extension captures the sound of', () => {
     lock.locked = true
     await message(UI, Channel.stopTabCapture, 'tab-1')
     expect(browser.names()).not.toContain('stopTabCapture')
+  })
+})
+
+describe('the erasure of the data of a profile', () => {
+  const profile = initial.spaces[0]!.profileId
+  const clearCalls = (): unknown[] => browser.calls.filter((call) => call.name === 'clearProfile').map((call) => call.args)
+
+  it('is made for the profile the interface names, when no space that uses it is locked', async () => {
+    await message(UI, Channel.clearProfile, profile)
+    expect(clearCalls()).toEqual([[profile]])
+  })
+
+  it('is refused for a profile a locked space uses, and says why: the lock keeps that data, the interface was not asked to unlock', async () => {
+    lock.spaces = [initial.spaces[0]!.id]
+    await expect(message(UI, Channel.clearProfile, profile)).rejects.toThrow(/verrouill|locked|bloquead/i)
+    expect(clearCalls()).toEqual([])
+    // A profile no locked space uses is still erased: the refusal is the lock's, not a ban on the channel.
+    await message(UI, Channel.clearProfile, 'work')
+    expect(clearCalls()).toEqual([['work']])
   })
 })
 

@@ -26,6 +26,7 @@ import {
   spaceLookRefusal,
   sparingLockedSpaces,
   parseLockConfig,
+  profileClearRefusal,
   namesHiddenId,
   parseUnlockRequest,
   redactForLock,
@@ -594,5 +595,23 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
   it('gives the same object back when the lock is off', () => {
     const snapshot = full(sample())
     expect(redactSnapshotForLock(snapshot, undefined)).toBe(snapshot)
+  })
+})
+
+describe('profileClearRefusal', () => {
+  const state = (): SidebarState => {
+    const base = sample()
+    return { ...base, spaces: [{ ...base.spaces[0]!, profileId: 'default' }, { ...base.spaces[1]!, profileId: 'travail' }] }
+  }
+
+  it('refuses the erasure of a profile a locked space uses, with the words of the lock', () => {
+    expect(profileClearRefusal(state(), ['work'], 'travail')).toBe(spaceLookRefusal('work', ['work']))
+    expect(profileClearRefusal(state(), ['work'], 'travail')).not.toBeNull()
+  })
+
+  it('lets the others be erased: a profile of an open space, one no space uses, and every profile while nothing is locked', () => {
+    expect(profileClearRefusal(state(), ['work'], 'default')).toBeNull()
+    expect(profileClearRefusal(state(), ['work'], 'ancien')).toBeNull()
+    expect(profileClearRefusal(state(), [], 'travail')).toBeNull()
   })
 })

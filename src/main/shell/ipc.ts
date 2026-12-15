@@ -20,7 +20,7 @@ import {
 import { credentialsOf } from '@shared/http-auth'
 import { parseBookmarksExportRequest } from '@shared/bookmarks-html'
 import { PROMPT_CANCELLED, parsePromptAnswer } from '@shared/page-dialog'
-import { OPEN_WHILE_LOCKED, hiddenIds } from '@shared/lock'
+import { OPEN_WHILE_LOCKED, hiddenIds, profileClearRefusal } from '@shared/lock'
 import { DownloadFolders, interfaceMayDispatch } from '@shared/ipc-policy'
 import { isPlusAnchor } from '@shared/plus-menu'
 import { hasRatioPicker } from '@shared/split-bar'
@@ -319,7 +319,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   ipcMain.handle(Channel.setDefaultBrowser, async (e): Promise<DefaultBrowserOutcome> => (guard(e.sender, Channel.setDefaultBrowser) ? makeDefaultBrowser(systemDefaultBrowserPorts()) : 'failed'))
   ipcMain.handle(Channel.appIconIssue, (e) => (guard(e.sender, Channel.appIconIssue) ? appIconIssue() : null))
   ipcMain.handle(Channel.clearProfile, async (e, profileId: unknown) => {
-    if (guard(e.sender, Channel.clearProfile) && typeof profileId === 'string') await browser.clearProfile(profileId)
+    if (!guard(e.sender, Channel.clearProfile) || typeof profileId !== 'string') return
+    // The erasure of a profile a locked space uses is the lock's to refuse, as every other request on that space (« Tout effacer » asks in the main process).
+    const refusal = profileClearRefusal(store.get(), getLockService()?.lockedSpaces() ?? [], profileId)
+    if (refusal !== null) throw new Error(refusal)
+    await browser.clearProfile(profileId)
   })
   ipcMain.handle(Channel.deleteProfile, async (e, profileId: unknown) => {
     if (guard(e.sender, Channel.deleteProfile) && typeof profileId === 'string') await browser.deleteProfile(profileId)
