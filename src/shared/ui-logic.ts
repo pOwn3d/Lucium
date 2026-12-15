@@ -42,6 +42,76 @@ export function menuEntryByLetter(current: number, labels: readonly (string | un
   return -1
 }
 
+/** Rows a page key moves by in a drop-down list. */
+export const SELECT_PAGE = 8
+
+/** Where the list of a drop-down opens: under the button, or above it when the room under it is short and the room above is larger; from the left edge of
+ *  the button, or from its right edge when a list of `width` would leave the window. */
+export function listPlacement(button: { top: number; bottom: number; left: number; right: number }, viewport: { width: number; height: number }, wanted: { width: number; height: number }): { above: boolean; end: boolean; maxHeight: number } {
+  const below = viewport.height - button.bottom - 8
+  const over = button.top - 8
+  const above = below < wanted.height && over > below
+  const end = button.left + wanted.width > viewport.width - 8 && button.right - wanted.width >= 8
+  return { above, end, maxHeight: Math.max(120, Math.floor(above ? over : below)) }
+}
+
+export interface SelectKeyInput {
+  open: boolean
+  /** The option the keys reach while the list is open (-1: none). */
+  active: number
+  /** The option that holds the value (-1: none). */
+  chosen: number
+  reachable: readonly boolean[]
+  labels: readonly string[]
+  key: string
+  altKey?: boolean
+  ctrlKey?: boolean
+  metaKey?: boolean
+}
+
+/** What a key does to a drop-down: nothing, open the list on `index`, move to `index`, choose `index`, or close the list. */
+export interface SelectKeyOutcome {
+  action: 'none' | 'open' | 'move' | 'choose' | 'close'
+  index: number
+  /** The default action of the key is cancelled (a key left to the page, like Tab, is not). */
+  prevent: boolean
+  /** The key stops here: Escape closes the list and does not close the sheet around it. */
+  stop: boolean
+}
+
+const NO_KEY: SelectKeyOutcome = { action: 'none', index: -1, prevent: false, stop: false }
+
+/**
+ * The keys of the select-only combobox of WAI-ARIA (design handoff § 8.3), shared by the drop-down of React (ui/Select.tsx) and by the one drawn without
+ * React (ui/select-dom.ts): closed, the arrows, Enter and Space open it on the chosen option and a letter on the option it starts; open, the arrows,
+ * Home, End and the page keys move, Enter and Space choose, Escape closes it alone, Tab leaves without changing anything.
+ */
+export function selectKeyOutcome({ open, active, chosen, reachable, labels, key, altKey, ctrlKey, metaKey }: SelectKeyInput): SelectKeyOutcome {
+  const start = chosen >= 0 && reachable[chosen] ? chosen : nextMenuEntry(-1, reachable, 'ArrowDown')
+  const modified = Boolean(metaKey || ctrlKey || altKey)
+  if (!open) {
+    if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Enter' || key === ' ') return { ...NO_KEY, action: 'open', index: start, prevent: true }
+    if (key === 'Home' || key === 'End') return { ...NO_KEY, action: 'open', index: nextMenuEntry(start, reachable, key), prevent: true }
+    const byLetter = modified ? -1 : menuEntryByLetter(start, labels, reachable, key)
+    return byLetter < 0 ? NO_KEY : { ...NO_KEY, action: 'open', index: byLetter, prevent: true }
+  }
+  if (key === 'Escape') return { action: 'close', index: -1, prevent: true, stop: true }
+  if (key === 'Tab') return { ...NO_KEY, action: 'close' }
+  if (key === 'Enter' || key === ' ' || (key === 'ArrowUp' && altKey)) return { ...NO_KEY, action: 'choose', index: active, prevent: true }
+  if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') return { ...NO_KEY, action: 'move', index: nextMenuEntry(active, reachable, key), prevent: true }
+  if (key === 'PageDown' || key === 'PageUp') {
+    let next = active
+    for (let step = 0; step < SELECT_PAGE; step++) {
+      const moved = nextMenuEntry(next, reachable, key === 'PageDown' ? 'ArrowDown' : 'ArrowUp')
+      if ((key === 'PageDown' && moved < next) || (key === 'PageUp' && moved > next)) break
+      next = moved
+    }
+    return { ...NO_KEY, action: 'move', index: next, prevent: true }
+  }
+  const byLetter = modified ? -1 : menuEntryByLetter(active, labels, reachable, key)
+  return byLetter < 0 ? NO_KEY : { ...NO_KEY, action: 'move', index: byLetter, prevent: true }
+}
+
 /** Messages stacked at most (§ 4.9): the oldest leaves first. */
 export const MESSAGES_MAX = 3
 

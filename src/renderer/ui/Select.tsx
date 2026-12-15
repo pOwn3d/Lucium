@@ -4,7 +4,7 @@
 // reach is its aria-activedescendant. The list is always in the page, hidden while closed, so that aria-controls names it and a check can read it.
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { menuEntryByLetter, nextMenuEntry } from '@shared/ui-logic'
+import { listPlacement, nextMenuEntry, selectKeyOutcome } from '@shared/ui-logic'
 import { Icon } from './Icon'
 import './ui.css'
 
@@ -34,18 +34,8 @@ export interface SelectProps<T extends string | number> {
   dataField?: string
 }
 
-/** Rows a page key moves by. */
-const PAGE = 8
-
-/** Where the list opens: under the button, or above it when the room under it is short and the room above is larger; from the left edge of the
- *  button, or from its right edge when a list of `width` would leave the window. */
-export function listPlacement(button: { top: number; bottom: number; left: number; right: number }, viewport: { width: number; height: number }, wanted: { width: number; height: number }): { above: boolean; end: boolean; maxHeight: number } {
-  const below = viewport.height - button.bottom - 8
-  const over = button.top - 8
-  const above = below < wanted.height && over > below
-  const end = button.left + wanted.width > viewport.width - 8 && button.right - wanted.width >= 8
-  return { above, end, maxHeight: Math.max(120, Math.floor(above ? over : below)) }
-}
+// The placement of the list and the keys are the shared rules of src/shared/ui-logic.ts, which the drop-down drawn without React uses too.
+export { listPlacement }
 
 export function Select<T extends string | number>({ label, labelledBy, describedBy, id, options, value, onChange, disabled, icon, className, dataField }: SelectProps<T>) {
   const base = useId()
@@ -85,43 +75,14 @@ export function Select<T extends string | number>({ label, labelledBy, described
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
     if (disabled) return
-    const { key } = event
-    const start = chosen >= 0 && reachable[chosen] ? chosen : nextMenuEntry(-1, reachable, 'ArrowDown')
-    if (!open) {
-      if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Enter' || key === ' ') show(start)
-      else if (key === 'Home' || key === 'End') show(nextMenuEntry(start, reachable, key))
-      else {
-        const byLetter = event.metaKey || event.ctrlKey || event.altKey ? -1 : menuEntryByLetter(start, labels, reachable, key)
-        if (byLetter < 0) return
-        show(byLetter)
-      }
-      event.preventDefault()
-      return
-    }
-    if (key === 'Escape') {
-      // Escape closes the list only: the sheet or the popover around it stays open.
-      event.stopPropagation()
-      close()
-    } else if (key === 'Tab') {
-      // Leaving with Tab changes nothing.
-      close()
-      return
-    } else if (key === 'Enter' || key === ' ' || (key === 'ArrowUp' && event.altKey)) choose(active)
-    else if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') setActive(nextMenuEntry(active, reachable, key))
-    else if (key === 'PageDown' || key === 'PageUp') {
-      let next = active
-      for (let step = 0; step < PAGE; step++) {
-        const moved = nextMenuEntry(next, reachable, key === 'PageDown' ? 'ArrowDown' : 'ArrowUp')
-        if ((key === 'PageDown' && moved < next) || (key === 'PageUp' && moved > next)) break
-        next = moved
-      }
-      setActive(next)
-    } else {
-      const byLetter = event.metaKey || event.ctrlKey || event.altKey ? -1 : menuEntryByLetter(active, labels, reachable, key)
-      if (byLetter < 0) return
-      setActive(byLetter)
-    }
-    event.preventDefault()
+    const outcome = selectKeyOutcome({ open, active, chosen, reachable, labels, key: event.key, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey })
+    if (outcome.action === 'open') show(outcome.index)
+    else if (outcome.action === 'move') setActive(outcome.index)
+    else if (outcome.action === 'choose') choose(outcome.index)
+    else if (outcome.action === 'close') close()
+    // Escape closes the list only: the sheet or the popover around it stays open.
+    if (outcome.stop) event.stopPropagation()
+    if (outcome.prevent) event.preventDefault()
   }
 
   const shown = options[chosen]?.label ?? ''

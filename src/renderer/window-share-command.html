@@ -16,9 +16,9 @@
       </header>
 
       <section class="ws-section" aria-labelledby="window-share-label">
-        <label id="window-share-label" class="ws-caption" for="window-share-windows"></label>
+        <p id="window-share-label" class="ws-caption"></p>
         <div class="ws-row">
-          <select id="window-share-windows"></select>
+          <div id="window-share-windows-host" class="ws-select-host"></div>
           <button id="window-share-refresh" type="button" class="ws-icon-button"></button>
         </div>
         <p id="window-share-current" class="ws-muted"></p>
@@ -181,16 +181,18 @@
         align-items: center;
         gap: var(--e-2);
       }
-      .ws-row > select {
+      /* The list of the windows is the drop-down of the new interface (ui/select-dom.ts), as wide as the room the row leaves it. */
+      .ws-select-host {
         flex: 1;
+        display: flex;
         min-width: 0;
-        height: 28px;
-        padding: 0 var(--e-2);
-        border: 1px solid var(--ligne-forte);
-        border-radius: var(--r-moyen);
-        background: var(--surface);
-        color: var(--texte);
-        font: inherit;
+      }
+      .ws-select-host > .lu-select {
+        flex: 1;
+      }
+      .ws-select-host .lu-select-btn {
+        flex: 1;
+        max-width: none;
       }
       .ws-row-actions > .ws-button {
         min-width: 0;

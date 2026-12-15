@@ -31,6 +31,15 @@ describe('the command window', () => {
     expect(commandHtml).toMatch(/<header class="ws-head">[\s\S]*id="window-share-close"[\s\S]*<\/header>/)
   })
 
+  // § 8.3: no native drop-down in the interface. The list of the windows is the drawn one (ui/select-dom.ts), built by the script into its host.
+  it('holds the list of the windows in the drawn drop-down, not in a native select', () => {
+    expect(commandHtml).not.toMatch(/<select\b/i)
+    expect(commandHtml).toMatch(/id="window-share-windows-host"/)
+    expect(commandScript).toContain("from './ui/select-dom'")
+    expect(commandScript).toMatch(/createDomSelect\(\{[^}]*labelledBy: 'window-share-label'/)
+    expect(commandScript).not.toMatch(/HTMLSelectElement|new Option\(/)
+  })
+
   it('shows the notice of the source in its page, hidden until it is needed', () => {
     expect(commandHtml).toMatch(/id="window-share-notice"[^>]*\shidden/)
   })

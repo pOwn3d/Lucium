@@ -14,6 +14,7 @@ import { lockDocumentDrops } from './surface'
 import { NBSP } from '@shared/french-typography'
 import { UI_ERROR_PREFIX } from '@shared/ui-errors'
 import { describeUiError, installUiErrorLog } from './ui-error-log'
+import { createDomSelect } from './ui/select-dom'
 
 // This page is not mounted by the root of the React surfaces: what fails in it and nothing catches is written to the log from here.
 installUiErrorLog()
@@ -26,8 +27,10 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 const title = $<HTMLHeadingElement>('window-share-title')
 const pill = $<HTMLParagraphElement>('window-share-pill')
 const closeButton = $<HTMLButtonElement>('window-share-close')
-const label = $<HTMLLabelElement>('window-share-label')
-const select = $<HTMLSelectElement>('window-share-windows')
+const label = $<HTMLParagraphElement>('window-share-label')
+// The list of the windows is the drop-down of the new interface, named by the caption above it; its value is the id of the window.
+const select = createDomSelect({ id: 'window-share-windows', labelledBy: 'window-share-label' })
+$<HTMLDivElement>('window-share-windows-host').append(select.element)
 const status = $<HTMLParagraphElement>('window-share-status')
 const refresh = $<HTMLButtonElement>('window-share-refresh')
 const toggle = $<HTMLButtonElement>('window-share-toggle')
@@ -248,14 +251,14 @@ async function listWindows(): Promise<void> {
   // The list could not be asked for: it stays as it is, with the sentence that says so.
   if (!result) return
   if (result.ok) {
-    select.replaceChildren(...result.windows.map((source) => new Option(source.name || source.id, source.id)))
+    select.setOptions(result.windows.map((source) => ({ value: source.id, label: source.name || source.id })))
     // A refresh keeps the message about a closed window: it stays until another window is chosen.
     if (!missing) say(result.windows.length === 0 ? t('window-share.aucune-fenetre') : '')
   } else {
-    select.replaceChildren()
+    select.setOptions([])
     if (!missing) say(result.reason === 'permission' ? t('window-share.permission') : t('window-share.echec'))
   }
-  toggle.disabled = sharing === null && select.options.length === 0
+  toggle.disabled = sharing === null && select.count === 0
 }
 
 /** Closes the palette (and so ends the share, as closing its window always did). */
@@ -316,7 +319,7 @@ api.onState((state: ShareState) => {
     say(t('window-share.source-fermee'))
     void listWindows()
   } else say(sharing ? t(state.pass ? 'window-share.passage-actif' : 'window-share.en-cours') : t('window-share.arrete'))
-  toggle.disabled = sharing === null && select.options.length === 0
+  toggle.disabled = sharing === null && select.count === 0
   passing = state.pass
   passNote = state.passNote
   // The switch keeps the choice of the user: a shortcut that is not held says who has it, it does not untick the switch.

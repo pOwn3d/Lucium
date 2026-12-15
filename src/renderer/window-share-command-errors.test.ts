@@ -42,13 +42,6 @@ beforeEach(() => {
     addListener(type, listener, options)
   })
   setLanguage('fr')
-  // The document of the tests has no `Option` constructor, which the script builds the list of the windows with: the same element, made the long way.
-  vi.stubGlobal('Option', function (text: string, value: string) {
-    const option = document.createElement('option')
-    option.textContent = text
-    option.value = value
-    return option
-  })
   logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   api = {
     list: vi.fn(async () => ({ ok: true as const, windows: [{ id: 'window:1', name: 'Notes' }] })),
@@ -69,7 +62,6 @@ beforeEach(() => {
 afterEach(() => {
   for (const [type, listener] of onDocument.splice(0)) document.removeEventListener(type, listener)
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
   document.body.innerHTML = ''
 })
 
@@ -96,6 +88,20 @@ describe('a request of the command window that fails', () => {
     tell(SHARING)
     await press('window-share-toggle')
     expect(status()).toBe(t('window-share.arrete'))
+  })
+
+  it('starts the window chosen in the drawn list of the windows', async () => {
+    api.list.mockImplementation(async () => ({ ok: true as const, windows: [{ id: 'window:1', name: 'Notes' }, { id: 'window:2', name: 'Terminal' }] }))
+    await page()
+    tell(IDLE)
+    const list = document.getElementById('window-share-windows')!
+    expect(list.getAttribute('role')).toBe('combobox')
+    expect(list.textContent).toBe('Notes')
+    list.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    document.querySelector<HTMLElement>('[role="option"][data-value="window:2"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(list.textContent).toBe('Terminal')
+    await press('window-share-toggle')
+    expect(api.start).toHaveBeenCalledWith('window:2')
   })
 
   it('is said when the share cannot be started', async () => {
