@@ -76,10 +76,12 @@
   .sidebar .sidebar-reload-all.busy svg { animation: none; }
 }
 
-/* Only when the toolbar of the pages is hidden: the address and the favourite star move into the sidebar. */
+/* Only when the toolbar of the pages is hidden (compact mode included): the address and the favourite star move into the sidebar. */
 .sidebar .urlbar { display: flex; gap: 4px; align-items: center; margin: 0 8px 6px; }
 .sidebar .url-pill { flex: 1; min-width: 0; text-align: left; padding: 7px 10px; border-radius: 9px; background: var(--tile); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sidebar .url-pill:hover { background: var(--tile-hover); }
+/* Compact mode (spec § 6.3): the address is at the head of the floating sidebar, a field of 28 px under Précédent and Actualiser; the tab on screen keeps its title. */
+.sidebar.compact .url-pill { height: 28px; padding: 0 10px; border-radius: 8px; line-height: 28px; }
 
 /* ---- favourites: 4 tiles 36 px high, 6 px apart; under the pointer the tile takes the wash of a row (no button: the menu is the right click) ---- */
 .sidebar .favorites { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 8px 8px; }

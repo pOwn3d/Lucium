@@ -119,10 +119,9 @@ export interface RowsContextData {
   /** Setting `tabStateBadges`: a row draws its state marks only with it (a switch that changes must redraw the rows). */
   badges?: boolean | undefined
   tree?: boolean | undefined
-  compact?: { fullUrl: boolean } | undefined
 }
 
 /** The content of the rows' context: two contexts with the same key are the same one, whatever objects they are made of. */
 export function rowsContextKey(data: RowsContextData): string {
-  return JSON.stringify([[...data.selected], [...data.dragging], data.mark ?? null, data.developerHosts, data.containers, data.proxyMarks ? [...data.proxyMarks] : [], data.badges === true, data.tree === true, data.compact ? data.compact.fullUrl : null])
+  return JSON.stringify([[...data.selected], [...data.dragging], data.mark ?? null, data.developerHosts, data.containers, data.proxyMarks ? [...data.proxyMarks] : [], data.badges === true, data.tree === true])
 }

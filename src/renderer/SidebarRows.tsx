@@ -7,10 +7,8 @@ import { tabName, type Folder, type RuntimeState, type TabItem } from '@shared/m
 import type { Container } from '@shared/containers'
 import type { ProxyMarkReason } from '@shared/proxy-mark'
 import type { Located } from '@shared/dnd'
-import { compactAddress } from '@shared/compact'
 import type { TreeRow } from '@shared/tab-tree'
 import { rowsContextKey, sameSplitRow, sameTabRow } from '@shared/row-equality'
-import { CONNECTION_MARKS, connectionState } from '@shared/url'
 import { isDeveloperUrl } from '@shared/developer-mode'
 import { tabStateClasses, tabStateLabel, tabStates } from '@shared/tab-state'
 import { splitCloseActions, tabCloseAction } from '@shared/tab-close'
@@ -63,8 +61,6 @@ export interface SidebarUi {
   hoverEnd(): void
   /** The tab tree is on: the rows say whether they are pinned (a drop on a pinned tab never means "under it"). Absent: the rows are the default ones. */
   tree?: boolean
-  /** Mode compact, in the floating sidebar: the tab on screen shows its address in place of its title, and a click on it edits the address. Absent: the rows are the default ones. */
-  compact?: { fullUrl: boolean; edit(tab: TabItem): void; siteInfo(): void }
 }
 
 export const SidebarUiContext = createContext<SidebarUi | null>(null)
@@ -107,8 +103,7 @@ export function useStableUi(next: SidebarUi): SidebarUi {
       ...(now.proxyMarks ? { proxyMarks: now.proxyMarks } : {}),
       badges: now.badges,
       ...calls.current!,
-      ...(now.tree ? { tree: true } : {}),
-      ...(now.compact ? { compact: { fullUrl: now.compact.fullUrl, edit: (tab: TabItem) => latest.current.compact?.edit(tab), siteInfo: () => latest.current.compact?.siteInfo() } } : {})
+      ...(now.tree ? { tree: true } : {})
     }
     // The key is the content of everything but the functions.
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the key is the content of everything but the functions
@@ -247,9 +242,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   const frozen = info?.frozen === true
   // With a speaker, a "back" or a thaw button on the row, the cross keeps its place (hidden) so nothing moves under the pointer when it arrives.
   const aux = !!(info?.audible || info?.muted) || info?.capturedBy !== undefined || away || frozen || info?.floating === true || info?.callOut !== undefined
-  // Compact mode: the tab on screen is the address (its title is a click away in the menu: Renommer…).
-  const address = active ? ui.compact : undefined
-  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', address && 'address', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
+  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
   // « Actualiser tous les onglets » marks the rows it covers: to come (a quiet ring), under way (the loading ring, from the start of its turn), and
   // « Actualisé » a moment after (a sleeping tab is asleep again by then: the mark is what says it was reloaded). Not on a page still loading or that failed.
   const reloadMark = runtime.reloadMarks?.[tab.id]
@@ -305,15 +298,8 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
       data-pinned={ui.tree ? String(tab.pinned) : undefined}
       onDragStart={(e) => ui.dragStartRow(tab, e)}
       onDragEnd={ui.dragEnd}
-      onClick={(e) => {
-        // The tab on screen is the address: a plain click edits it (the command bar, on the address); with a modifier it is a row like the others.
-        if (address && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-          ui.hoverEnd()
-          address.edit(tab)
-        } else ui.clickRow(tab, e)
-      }}
+      onClick={(e) => ui.clickRow(tab, e)}
       onDoubleClick={(e) => {
-        if (address) return
         if ((e.target as HTMLElement).closest('.tab-button')) return
         e.preventDefault()
         ui.hoverEnd()
@@ -335,7 +321,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
       ) : (
         <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined} aria-current={active ? 'true' : undefined} onKeyDown={onKey}>
           {icon}
-          <span className="tab-title">{address ? compactAddress(tab.url, address.fullUrl) : tabName(tab)}</span>
+          <span className="tab-title">{tabName(tab)}</span>
         </button>
       )}
       {tab.autoReload && <AutoReloadMark tabId={tab.id} autoReload={tab.autoReload} reloadAt={info?.reloadAt} />}
@@ -352,19 +338,6 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
         >
           <ChevronGlyph folded={tree.folded} />
           {tree.folded && <span className="tree-count">{tree.below}</span>}
-        </button>
-      )}
-      {address && (
-        <button
-          className="tab-button site-info"
-          title={t('toolbar.infos-et-reglages-du-site')}
-          aria-label={t('toolbar.infos-et-reglages-du-site')}
-          onClick={(e) => {
-            e.stopPropagation()
-            address.siteInfo()
-          }}
-        >
-          {CONNECTION_MARKS[connectionState(tab.url, info?.untrustedCertificate === true)]}
         </button>
       )}
       {(info?.loading || reloading) && (

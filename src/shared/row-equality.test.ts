@@ -117,7 +117,7 @@ describe('the toolbar', () => {
 })
 
 describe('the context of the rows', () => {
-  const base = (): RowsContextData => ({ selected: new Set(['a', 'b']), dragging: new Set<string>(), mark: { at: 'tab:a', edge: 'before', target: { kind: 'tab', id: 'a' } }, developerHosts: ['localhost'], containers: [{ id: 'c1', name: 'Travail', color: '#fff' }], tree: false, compact: undefined })
+  const base = (): RowsContextData => ({ selected: new Set(['a', 'b']), dragging: new Set<string>(), mark: { at: 'tab:a', edge: 'before', target: { kind: 'tab', id: 'a' } }, developerHosts: ['localhost'], containers: [{ id: 'c1', name: 'Travail', color: '#fff' }], tree: false })
 
   it('is the same for a copy of the same content (the sidebar builds a new object at each render)', () => {
     const before = base()
@@ -142,9 +142,7 @@ describe('the context of the rows', () => {
     ['a container', (d: RowsContextData) => ({ ...d, containers: [{ id: 'c1', name: 'Perso', color: '#fff' }] })],
     ['the tab tree', (d: RowsContextData) => ({ ...d, tree: true })],
     ['the tabs that wear the mark of a profile’s proxy', (d: RowsContextData) => ({ ...d, proxyMarks: new Map([['a', 'container']]) })],
-    ['the state marks of the rows (tabStateBadges)', (d: RowsContextData) => ({ ...d, badges: true })],
-    ['the compact mode', (d: RowsContextData) => ({ ...d, compact: { fullUrl: false } })],
-    ['the compact mode showing the whole address', (d: RowsContextData) => ({ ...d, compact: { fullUrl: true } })]
+    ['the state marks of the rows (tabStateBadges)', (d: RowsContextData) => ({ ...d, badges: true })]
   ])('is another one when %s changes', (_what, change) => {
     expect(rowsContextKey(change(base()))).not.toBe(rowsContextKey(base()))
   })
@@ -153,9 +151,5 @@ describe('the context of the rows', () => {
     const before = { tab: tab('a'), active: false, inSplit: false, runtime: runtime({ a: awake }) }
     expect(sameTabRow(before, { ...copy(before), runtime: runtime({ a: { ...awake, awake: false, frozen: true } }) })).toBe(false)
     expect(sameTabRow(before, { ...copy(before), runtime: runtime({ a: { ...awake, failed: true } }) })).toBe(false)
-  })
-
-  it('tells the compact mode with and without the whole address apart', () => {
-    expect(rowsContextKey({ ...base(), compact: { fullUrl: true } })).not.toBe(rowsContextKey({ ...base(), compact: { fullUrl: false } }))
   })
 })

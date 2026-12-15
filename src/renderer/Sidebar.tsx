@@ -13,7 +13,7 @@ import { tabStep } from '@shared/tab-step'
 import { TIDY_GROUP_MIN, tidyCandidates } from '@shared/tab-grouping'
 import { favoritesOfSpace } from '@shared/favorite-scope'
 import { shownWorkViews } from '@shared/work-views'
-import { isCompact } from '@shared/compact'
+import { compactAddress, isCompact } from '@shared/compact'
 import { foldedAway, treeRows } from '@shared/tab-tree'
 import { isNarrowSidebar, todayCount } from '@shared/today-count'
 import { CONNECTION_MARKS, addressLabel, connectionState, hostOf } from '@shared/url'
@@ -387,13 +387,12 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const todayNormal = groupPrivate ? shownToday.filter((t) => t.private !== true) : shownToday
   const todayPrivate = groupPrivate ? shownToday.filter((t) => t.private === true) : []
   const firstToday = groupPrivate ? todayNormal[0] ?? todayPrivate[0] : today[0]
-  // Mode compact, in the floating sidebar (the real one is hidden then): the tab on screen is the address.
+  // Mode compact, in the floating sidebar (the real one is hidden then): the address goes up to the head of the sidebar, a field of 28 px under Précédent and
+  // Actualiser (spec § 5.7, § 6.3); the tab on screen keeps its title.
   const compact = FLOATING && isCompact(state.settings)
 
   // The rows on screen, top to bottom: a ⇧-click ranges over these, not over tabs hidden in a collapsed folder.
   const order = visibleTabOrder(state, space.id).map((t) => t.id)
-  // The address takes the place of the tab on screen only when that tab has a row of its own on screen (not in a split view, a closed folder or a folded branch): else the bar stays.
-  const addressRow = compact && current !== undefined && order.includes(current.id) && !splitTabIds.has(current.id)
   const live = pruneSelection(selection, new Set(order))
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- checked after every draw on purpose; it sets the state only when the selection lost a row
   useEffect(() => {
@@ -622,16 +621,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     clearSelection: () => setSelection(NO_SELECTION),
     hoverStart: (tab: TabItem, row: HTMLElement, event: MouseEvent) => hover.start(tab.id, row, event.clientX),
     hoverEnd: hover.leave,
-    ...(tree ? { tree: true } : {}),
-    ...(compact
-      ? {
-          compact: {
-            fullUrl: state.settings.fullUrlInToolbar,
-            edit: (tab: TabItem) => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: displayAddress(tab.url) }),
-            siteInfo: () => act.openOverlay({ panel: 'site' })
-          }
-        }
-      : {})
+    ...(tree ? { tree: true } : {})
   }
   const rowsUi = useStableUi(ui)
   const hoveredTab = hover.anchor ? state.tabs.find((t) => t.id === hover.anchor!.tabId) : undefined
@@ -765,10 +755,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           </button>
         </div>
 
-        {!showToolbar && !addressRow && (
+        {!showToolbar && (
           <div className="urlbar">
             <button className="url-pill" aria-label={current && addressLabel(current.url) ? t('toolbar.modify-address', { host: addressLabel(current.url) }) : undefined} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })}>
-              {current ? hostOf(current.url) ? <HostText host={hostOf(current.url)} /> : addressLabel(current.url) : t('sidebar.rechercher-ou-saisir-une-adresse')}
+              {/* In compact mode the field stands for the toolbar that is away: it follows « Afficher l’adresse complète » as the toolbar would. */}
+              {current ? compact && state.settings.fullUrlInToolbar ? compactAddress(current.url, true) : hostOf(current.url) ? <HostText host={hostOf(current.url)} /> : addressLabel(current.url) : t('sidebar.rechercher-ou-saisir-une-adresse')}
             </button>
             {current && (
               <button className="icon" title={tip(t('toolbar.infos-et-reglages-du-site'), key('siteInfo'))} aria-label={t('toolbar.infos-et-reglages-du-site')} onClick={() => act.openOverlay({ panel: 'site' })}>

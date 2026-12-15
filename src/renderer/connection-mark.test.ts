@@ -1,5 +1,5 @@
-// The three places that tell the state of the connection (the mark of the address row in compact mode, the mark of the pill when the toolbar is away,
-// the footer of the site panel) follow `connectionState` (src/shared/url.ts, tested there): a page that is not on the web (`file:`, `about:blank`) has no
+// The places that tell the state of the connection (the mark beside the pill of the address when the toolbar is away, compact mode included, where the
+// address is at the head of the sidebar: sidebar-compact.test.ts; the footer of the site panel) follow `connectionState` (src/shared/url.ts, tested there): a page that is not on the web (`file:`, `about:blank`) has no
 // connection to warn about, and a scheme written in capitals or behind `view-source:` is still the scheme it names. Drawn with the
 // real components, no window.
 
@@ -16,7 +16,7 @@ const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
 vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => undefined }), useSnapshot: () => holder.snapshot }))
 
 import { Sidebar } from './Sidebar'
-import { SidebarUiContext, TabRow, type SidebarUi } from './SidebarRows'
+import { SidebarUiContext, type SidebarUi } from './SidebarRows'
 import { SitePanel } from './SitePanel'
 import { Toolbar } from './Toolbar'
 
@@ -28,10 +28,8 @@ const LOCAL = ['file:///Users/moi/page.html', 'about:blank']
 const noop = (): void => undefined
 const runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
 
-function ui(compact: boolean): SidebarUi {
-  return { selected: new Set(), dragging: new Set(), mark: null, developerHosts: [], containers: [], badges: false, clickRow: noop, menuRow: noop, dragStartRow: noop, dragStartFolder: noop, dragEnd: noop, clearSelection: noop, hoverStart: noop, hoverEnd: noop, ...(compact ? { compact: { fullUrl: false, edit: noop, siteInfo: noop } } : {}) }
-}
-const underUi = (compact: boolean) => (probe: ReactElement): ReactElement => createElement(SidebarUiContext.Provider, { value: ui(compact) }, probe)
+const ui: SidebarUi = { selected: new Set(), dragging: new Set(), mark: null, developerHosts: [], containers: [], badges: false, clickRow: noop, menuRow: noop, dragStartRow: noop, dragStartFolder: noop, dragEnd: noop, clearSelection: noop, hoverStart: noop, hoverEnd: noop }
+const underUi = (probe: ReactElement): ReactElement => createElement(SidebarUiContext.Provider, { value: ui }, probe)
 const text = (element: Element | undefined): string => String(element?.props['children'] ?? '')
 
 /** One window with one tab on `url`, on screen, the setting given. */
@@ -50,21 +48,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the mark of the connection', () => {
-  it('is the mark of the address row of a tab in compact mode', () => {
-    const mark = (url: string): string => {
-      const tab: TabItem = { id: 't', spaceId: 's', url, title: 'Page', pinned: false, createdAt: 1, lastActiveAt: 2 }
-      return text(elementsOf(createElement(TabRow, { tab, active: true, inSplit: false, runtime }), undefined, underUi(true)).find((element) => element.type === 'button' && String(element.props['className']).includes('site-info')))
-    }
-    for (const url of SECURE) expect(mark(url), url).toBe('🔒')
-    for (const url of INSECURE) expect(mark(url), url).toBe('⚠')
-    for (const url of LOCAL) expect(mark(url), url).toBe('ⓘ')
-  })
-
   it('is the mark beside the pill of the address when the toolbar is away', () => {
     const mark = (url: string): string => {
       const state = stateOn(url, { showToolbar: false })
       const snapshot = { state, runtime, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false } as unknown as UiSnapshot
-      const buttons = elementsOf(createElement(Sidebar, { snapshot, space: state.spaces[0]! }), undefined, underUi(false)).filter((element) => element.type === 'button' && element.props['title'] === `${t('toolbar.infos-et-reglages-du-site')} · ⇧⌘I`)
+      const buttons = elementsOf(createElement(Sidebar, { snapshot, space: state.spaces[0]! }), undefined, underUi).filter((element) => element.type === 'button' && element.props['title'] === `${t('toolbar.infos-et-reglages-du-site')} · ⇧⌘I`)
       expect(buttons, url).toHaveLength(1)
       return text(buttons[0])
     }
@@ -90,18 +78,11 @@ describe('the mark of the connection', () => {
     const tab: TabItem = { id: 't', spaceId: 's', url: URL_OF_PAGE, title: 'Préprod', pinned: false, createdAt: 1, lastActiveAt: 2 }
     const untrusted: RuntimeState = { tabs: { t: { loading: false, audible: false, muted: false, awake: true, untrustedCertificate: true } }, canGoBack: false, canGoForward: false }
 
-    it('is the warning sign in the address row of a tab, not the padlock', () => {
-      const mark = (state: RuntimeState): string =>
-        text(elementsOf(createElement(TabRow, { tab, active: true, inSplit: false, runtime: state }), undefined, underUi(true)).find((element) => element.type === 'button' && String(element.props['className']).includes('site-info')))
-      expect(mark(runtime)).toBe('🔒')
-      expect(mark(untrusted)).toBe('⚠')
-    })
-
     it('is the warning sign beside the pill of the address', () => {
       const state = stateOn(URL_OF_PAGE, { showToolbar: false })
       const id = state.tabs[0]!.id
       const snapshot = { state, runtime: { ...untrusted, tabs: { [id]: untrusted.tabs['t']! } }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false } as unknown as UiSnapshot
-      const buttons = elementsOf(createElement(Sidebar, { snapshot, space: state.spaces[0]! }), undefined, underUi(false)).filter((element) => element.type === 'button' && element.props['title'] === `${t('toolbar.infos-et-reglages-du-site')} · ⇧⌘I`)
+      const buttons = elementsOf(createElement(Sidebar, { snapshot, space: state.spaces[0]! }), undefined, underUi).filter((element) => element.type === 'button' && element.props['title'] === `${t('toolbar.infos-et-reglages-du-site')} · ⇧⌘I`)
       expect(text(buttons[0])).toBe('⚠')
     })
 

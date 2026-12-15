@@ -13,7 +13,3 @@
 
 /* Dropped under a tab: the row lights up, as a folder does. */
 .sidebar .tab.drop-inside { background: var(--row-active); box-shadow: inset 0 0 0 1.5px var(--text-on-space); }
-
-/* ---- compact mode: the tab on screen is its address ---- */
-.sidebar .tab.address .tab-title { font-weight: var(--w-semibold); }
-.sidebar .tab.address .site-info { font-size: 12px; line-height: 1; }

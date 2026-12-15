@@ -2,7 +2,7 @@
 //  - the tab tree (Réglages › Fonctions › Arbre d’onglets): a tab opened by a real click on a link hangs under its opener, indented, with a
 //    chevron that folds the branch; the menu entry, a drop on the middle of a row, closing the parent, and the setting switched off;
 //  - the compact mode (Mode compact): the menu entry (hidden while the function is off), both bars away with one command, the floating
-//    sidebar that shows the address in place of the tab on screen, a click on it that opens the command bar, and the way back.
+//    sidebar with the address at its head (a field of 28 px, the tab on screen under its own title), a click on it that opens the command bar, and the way back.
 // With both functions off the sidebar must be exactly the default one: no extra element in the rows, no entry in the menus, rows where they were.
 // A local server, a space of its own (removed at the end), the settings put back. Rows are measured in pixels of page (Retina: 2 pixels each).
 // The drag of the operating system cannot be driven by synthetic input (see smoke-navigation.ts): the drag events are dispatched on the real
@@ -14,6 +14,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Menu, type MenuItem, type WebContents } from 'electron'
 import { compactAddress } from '@shared/compact'
+import { tabName } from '@shared/model'
 import { TREE_INDENT } from '@shared/tab-tree'
 import type { SmokeContext } from './smoke'
 import { noteCheck, recorderOf, sleep, waiterOf, FACTS } from './smoke-kit'
@@ -259,22 +260,26 @@ export async function smokeTabsUi(ctx: SmokeContext, check: Check): Promise<void
     check('tabs-ui: compact: the page card is against the window’s border on its top and left (no bar left)', pageView.x === margin && pageView.y === stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: false, margin, controls: FACTS.controlsOverlay }), JSON.stringify(pageView))
     check('tabs-ui: compact: the entry now offers the way back', await waitFor(() => findMenuItem('Quitter le mode compact')?.visible === true && findMenuItem('Passer en mode compact') === undefined))
 
-    // The pointer at the edge brings the floating sidebar, which shows the address in place of the tab on screen
+    // The pointer at the edge brings the floating sidebar, with the address at its head (spec § 6.3) and the tab on screen under its own title
     browser.hotEdge(true)
     check('tabs-ui: compact: the pointer at the edge brings the floating sidebar', await waitFor(() => browser.isFloatingSidebarShown(), 3000))
     await sleep(500)
     const floatView = win.contentView.children.map((v) => v as Electron.WebContentsView).find((v) => v.webContents.getURL().includes('#float'))
     const float = floatView?.webContents
     const address = compactAddress(current.url, false)
-    const shown = float ? await evaluate<{ title: string | null; urlbar: number; lock: boolean }>(float, `(() => { const row = document.querySelector('.tab.address'); return { title: row?.querySelector('.tab-title')?.textContent ?? null, urlbar: document.querySelectorAll('.urlbar').length, lock: !!row?.querySelector('.site-info') } })()`) : null
-    check('tabs-ui: compact: in the floating sidebar the tab on screen shows its address, not its title, with the button of the site’s settings', shown?.title === address && shown.lock, JSON.stringify({ shown, address }))
-    check('tabs-ui: compact: the address bar of the sidebar is not shown twice', shown?.urlbar === 0, JSON.stringify(shown))
-    const others = float ? await evaluate<string[]>(float, `[...document.querySelectorAll('.tab:not(.address) .tab-title')].map((e) => e.textContent)`) : []
-    check('tabs-ui: compact: the other tabs keep their titles', others.length > 0 && !others.includes(address), JSON.stringify(others))
+    const shown = float
+      ? await evaluate<{ pill: string | null; height: number; urlbar: number; lock: boolean; title: string | null; headFirst: boolean }>(
+          float,
+          `(() => { const bar = document.querySelector('.urlbar'); const pill = bar?.querySelector('.url-pill'); const row = document.querySelector('.tab.active'); return { pill: pill?.textContent ?? null, height: pill ? Math.round(pill.getBoundingClientRect().height) : 0, urlbar: document.querySelectorAll('.urlbar').length, lock: !!bar?.querySelector('button.icon'), title: row?.querySelector('.tab-title')?.textContent ?? null, headFirst: !!bar && !!row && !!(bar.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) } })()`
+        )
+      : null
+    check('tabs-ui: compact: the address is a field of 28 px at the head of the floating sidebar, with the button of the site’s settings', shown?.pill === address && shown.height === 28 && shown.lock && shown.headFirst, JSON.stringify({ shown, address }))
+    check('tabs-ui: compact: the address bar of the sidebar is shown once', shown?.urlbar === 1, JSON.stringify(shown))
+    check('tabs-ui: compact: the tab on screen keeps its title', shown?.title === tabName(current), JSON.stringify({ shown, title: tabName(current) }))
 
     // A click on the address opens the command bar on it
-    const row = float ? await rectIn(float, '.tab.address .tab-title') : null
-    if (float && row) await click(float, row)
+    const field = float ? await rectIn(float, '.urlbar .url-pill') : null
+    if (float && field) await click(float, field)
     const barOpen = await waitFor(() => browser.currentPanel() === 'commandbar', 3000)
     check('tabs-ui: compact: a click on the address opens the command bar, filled with the page’s address', barOpen && (browser.currentOverlay() as { initial?: string } | null)?.initial === current.url, JSON.stringify(browser.currentOverlay()))
     browser.closeOverlay()

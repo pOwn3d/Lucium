@@ -22,8 +22,8 @@ import { Toolbar } from './Toolbar'
 const noop = (): void => undefined
 
 /** What the rows of the sidebar read from the sidebar that holds them. */
-const ui = (compact: boolean): SidebarUi => ({ selected: new Set(), dragging: new Set(), mark: null, developerHosts: [], containers: [], badges: false, clickRow: noop, menuRow: noop, dragStartRow: noop, dragStartFolder: noop, dragEnd: noop, clearSelection: noop, hoverStart: noop, hoverEnd: noop, ...(compact ? { compact: { fullUrl: false, edit: noop, siteInfo: noop } } : {}) })
-const underUi = (probe: ReactElement): ReactElement => createElement(SidebarUiContext.Provider, { value: ui(false) }, probe)
+const ui: SidebarUi = { selected: new Set(), dragging: new Set(), mark: null, developerHosts: [], containers: [], badges: false, clickRow: noop, menuRow: noop, dragStartRow: noop, dragStartFolder: noop, dragEnd: noop, clearSelection: noop, hoverStart: noop, hoverEnd: noop }
+const underUi = (probe: ReactElement): ReactElement => createElement(SidebarUiContext.Provider, { value: ui }, probe)
 const runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
 
 beforeEach(() => {
