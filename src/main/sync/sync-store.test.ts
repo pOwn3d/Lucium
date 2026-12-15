@@ -205,19 +205,19 @@ describe('SyncStore: the shared folder of the Macs', () => {
     const store = new SyncStore(path)
     expect(store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
     store.setMacFolderEnabled(true)
-    store.setMacFolderPath('/Users/moi/Dossier partagé')
+    store.setMacFolderPath('/Users/example/Dossier partagé')
     store.setMacFolderIdentity('c2VhbGVk')
     store.recordMacFolderWritten(3)
     store.recordMacFolderWritten(2)
     store.recordMacFolderSeen('mac-b', 7)
     store.recordMacFolderSeen('mac-b', 5)
-    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: '/Users/moi/Dossier partagé', sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
+    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: '/Users/example/Dossier partagé', sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
     // A new identifier starts its own sequence.
     store.setMacFolderIdentity('YXV0cmU=')
     expect(store.macFolder().sequence).toBe(0)
   })
 
-  it.each(['relatif/dossier', '/Users/moi/../autre', '/Users/./moi', '/Users/moi\nx', `/${'a'.repeat(1024)}`, 42])('refuses %j as a folder', (bad) => {
+  it.each(['relatif/dossier', '/Users/example/../autre', '/Users/./example', '/Users/example\nx', `/${'a'.repeat(1024)}`, 42])('refuses %j as a folder', (bad) => {
     const store = new SyncStore(fresh().path)
     expect(() => store.setMacFolderPath(bad as string)).toThrow('absolute path')
     expect(store.macFolder().path).toBeNull()

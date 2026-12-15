@@ -37,7 +37,7 @@ export const BINARY = /\.(?:png|jpe?g|gif|webp|ico|icns|woff2?|ttf|otf|mp4|webm|
 export const SECRET_FILE = /(?:^|\/)(?:\.env(?:\.(?!example$)[^/]*)?|[^/]*\.(?:p12|p8|pem|cer|key|keychain|mobileprovision|provisionprofile)|id_(?:rsa|ed25519|ecdsa))$/i
 
 /** The home folders the tests and the examples invent. Any other name after /Users/ or /home/ is taken for a real one. */
-const INVENTED_HOMES = new Set(['me', 'moi', 'jane', 'x', 'u', 'someone', 'ana', 'janedoe', 'jdupont', 'jane.doe', 'autre', 'web_user', '..'])
+const INVENTED_HOMES = new Set(['me', 'moi', 'jane', 'x', 'u', 'someone', 'ana', 'janedoe', 'jdupont', 'jane.doe', 'autre', 'example', 'web_user', '.', '..'])
 
 /** The axes of the reports. A later reading of the same axis adds its number to the name, and a hypothesis is numbered apart, after an H. */
 const AXIS = '(?:SEC|PERF|PRF|PUB|REP|COD|CMP|DAT|PRV|TXT|ACC)'
