@@ -78,7 +78,6 @@ export const Channel = {
   /** The band of the call mini window (shell/call-window.ts) asks it something; its state comes back on the next channel. */
   callWindowAction: 'lucium:call-window-action',
   callWindowState: 'lucium:call-window-state',
-  clearSiteData: 'lucium:clear-site-data',
   siteCookieCount: 'lucium:site-cookie-count',
   clearSites: 'lucium:clear-sites',
   clearSiteNow: 'lucium:clear-site-now',

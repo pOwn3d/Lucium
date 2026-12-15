@@ -427,6 +427,8 @@ Tous en feuille (§ 4.6), sauf Téléchargements (popover) et Infos du site (pop
 
 Les états vides suivent § 4.13 (textes dans `textes.csv`, préfixe `empty.`).
 
+Infos du site (popover) : 420 px, bornée à la fenêtre (`max-width: calc(100vw - 26px)`), pour qu'aucun libellé des listes (« Réglage général », « Comme partout », « Igual que en todas partes ») ne soit coupé en français, en anglais ni en espagnol. Son pied ne porte que l'état de la connexion : les réglages du site sont dans les sections du panneau (Autorisations, Cookies et données) et dans Réglages › Protection ; l'effacement passe par « Effacer les données » (section Cookies et données) et la commande « Effacer les données du site » (⇧⌘X).
+
 Le « Modifier l'onglet » (éditeur d'onglet) ne garde que **Nom** et **Icône** ; « Nommer la fenêtre », « Code QR », « Traduire » et « Dossier en direct » restent dans le menu de l'onglet. La grille d'icônes montre 24 emojis puis « Tous les emojis… » et « Choisir une image… ».
 
 ---

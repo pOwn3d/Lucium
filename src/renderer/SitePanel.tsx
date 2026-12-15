@@ -383,7 +383,6 @@ export function SiteSection({ id, open, summary, onToggle, children }: { id: Sit
 export function SitePanel({ closing = false }: { closing?: boolean }) {
   const scheme = useCardScheme()
   const snapshot = useSnapshot()
-  const [confirmClear, setConfirmClear] = useState(false)
   // A Tweak of the list being renamed in place, or waiting for the answer to "Supprimer ?" (one at a time).
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -817,41 +816,6 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
           </svg>
           {connection === 'secure' ? t('site-panel.securise') : untrusted && connection === 'insecure' ? t('site-panel.non-securise-certificat-accepte') : connection === 'insecure' ? t('site-panel.non-securise') : t('site-panel.page-locale')}
         </span>
-        {/* The settings that are about sites (permissions, autoplay, data erased on close) are one group of Réglages: the panel leaves for it. */}
-        <button
-          type="button"
-          className="scc-site-settings"
-          onClick={() => {
-            act.closeOverlay()
-            act.openOverlay({ panel: 'settings', pane: 'protection', anchor: 'permissions' })
-          }}
-        >
-          {t('site-panel.reglages-du-site')}
-        </button>
-        {confirmClear ? (
-          // It takes the place of the button that was clicked, and its focus: the answer is one key away, not at the start of the panel again.
-          // The keys say that these are two buttons: the focus is given, not left to whether React keeps the same element for both.
-          <button
-            key="clear-confirm"
-            className="button"
-            autoFocus
-            title={t('site-panel.supprimer-les-cookies-et-le-stockage-de-origin', { origin: url.origin })}
-            onClick={() => {
-              act.clearSiteData()
-              act.closeOverlay()
-            }}
-          >
-            {t('site-panel.effacer-question')}
-          </button>
-        ) : (
-          <button key="clear-arm" className="scc-more" title={t('site-panel.effacer-les-cookies-et-donnees-du-site')} aria-label={t('site-panel.effacer-les-cookies-et-donnees-du-site')} onClick={() => setConfirmClear(true)}>
-            <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
-              <circle cx="4.500" cy="10" r="1.300" />
-              <circle cx="10" cy="10" r="1.300" />
-              <circle cx="15.500" cy="10" r="1.300" />
-            </svg>
-          </button>
-        )}
       </div>
     </div>
   )

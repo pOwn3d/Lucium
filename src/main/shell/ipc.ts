@@ -668,10 +668,6 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (typeof host === 'string' && host.length > 0 && host.length < 254 && isId(id)) void browser.startZap(host, id)
   })
 
-  on<[]>(Channel.clearSiteData, () => {
-    void browser.clearSiteData().catch((error: unknown) => console.error('[site] cannot clear site data:', error))
-  })
-
   ipcMain.handle(Channel.siteCookieCount, (e, host: unknown, subdomains: unknown) =>
     guard(e.sender, Channel.siteCookieCount) && typeof host === 'string' && parseSiteHost(host) ? browser.siteCookieCount(host, subdomains === true) : 0
   )

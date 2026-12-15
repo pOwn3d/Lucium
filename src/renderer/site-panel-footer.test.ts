@@ -1,6 +1,6 @@
-// The foot of the panel of the site holds a line that can be long (« Non sécurisé : certificat non valide accepté ») beside « Réglages du site… »
-// and the round button. It used to be a row of fixed 32 px pills: the long line wrapped into two lines inside 32 px and overflowed, and the button
-// wrapped beside it. The rules below are the ones that keep it readable at any panel width.
+// The foot of the panel of the site holds one line that can be long (« Non sécurisé : certificat non valide accepté »). « Réglages du site… » and the
+// « Effacer ? » button are gone from it (the settings are in the sections and in Réglages, the erasing in « Cookies et données »). It used to be a
+// row of fixed 32 px pills: the long line wrapped into two lines inside 32 px and overflowed. The rules below keep it readable at any panel width.
 
 import { describe, expect, it } from 'vitest'
 import panelCss from './site-panel.css?raw'
@@ -24,10 +24,9 @@ describe('the foot of the panel of the site', () => {
     expect(secure).toMatch(/min-width:\s*0/)
   })
 
-  it('keeps « Réglages du site… » and the round button on one line each, at their size', () => {
-    expect(rule('body.overlay .scc-site-settings')).toMatch(/white-space:\s*nowrap/)
-    expect(rule('body.overlay .scc-site-settings')).toMatch(/flex:\s*none/)
-    expect(rule('body.overlay .scc-more')).toMatch(/flex:\s*none/)
+  it('has no rule left for the removed « Réglages du site… » link and round button', () => {
+    expect(panelCss).not.toContain('.scc-site-settings')
+    expect(panelCss).not.toContain('.scc-more')
   })
 
   it('leaves air between the row of the extensions and the line above the foot', () => {

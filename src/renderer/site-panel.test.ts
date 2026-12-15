@@ -8,10 +8,9 @@ import { createElement, isValidElement, type ReactElement, type ReactNode } from
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
-import type { OverlayRequest } from '@shared/ipc'
 import type { SidebarState } from '@shared/model'
 import { createInitialState, reduce } from '@shared/sidebar'
-import { settingsHash } from '@shared/settings-target'
+import { sectionTitle } from '@shared/site-sections'
 
 /** What the panel asked of the bridge, in order. */
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, asked: [] as Array<{ call: string; request?: unknown }> }))
@@ -117,15 +116,15 @@ describe('the JSON formatter action of the site panel', () => {
   })
 })
 
-describe('"Réglages du site…" in the foot of the site panel', () => {
-  it('is there, and leaves for the group of Réglages that holds the settings about sites', () => {
-    expect(page()).toMatch(/class="scc-site-settings"[^>]*>Réglages du site…<\/button>/)
-    click({}, (props) => props['className'] === 'scc-site-settings')
-    // The panel is closed first, then the settings open.
-    expect(holder.asked).toEqual([{ call: 'closeOverlay' }, { call: 'openOverlay', request: { panel: 'settings', pane: 'protection', anchor: 'permissions' } }])
-    // The anchor is one the Settings window scrolls to (a wrong one would open the category at its top).
-    const { pane, anchor } = holder.asked[1]!.request as Extract<OverlayRequest, { panel: 'settings' }>
-    expect(settingsHash(pane!, anchor)).toBe('protection/permissions')
+describe('the foot of the site panel', () => {
+  it('holds the state of the connection only: no « Réglages du site… » link and no « Effacer ? » button (both exist elsewhere)', () => {
+    const markup = page()
+    expect(markup).toContain('class="scc-footer"')
+    expect(markup).toContain('class="scc-secure')
+    expect(markup).not.toContain('scc-site-settings')
+    expect(markup).not.toContain('scc-more')
+    // The settings and the erasing live in the sections above (permissions, « Cookies et données »), which stay.
+    expect(markup).toContain(sectionTitle('data'))
   })
 })
 

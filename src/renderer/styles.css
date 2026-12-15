@@ -240,8 +240,6 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .scc-setting-text span { font-size: 12px; color: var(--text-3); }
 .scc-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line); }
 .scc-secure { padding: 6px 10px; border-radius: 8px; background: var(--tile); font-size: 13px; font-weight: 600; }
-.scc-more { width: 32px; height: 32px; border-radius: 50%; background: var(--tile); }
-.scc-more:hover { background: var(--tile-hover); }
 
 /* ---- Split view in the sidebar and around the focused pane ---- */
 

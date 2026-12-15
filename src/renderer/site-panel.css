@@ -1,7 +1,7 @@
 /*
  * The site control center: a card with 20 px corners, 33 px discs for the
  * settings and a bump pointing at the toolbar button; it grows out of that button in 0.22 s (2 % past its size) and folds back in 0.15 s. The card
- * is 340 px wide, not 236 (no label is cut any more): the labelled actions in a grid, then the settings in foldable sections
+ * is 420 px wide, not 236 and not 340 (no label is cut any more, in French, English and Spanish): the labelled actions in a grid, then the settings in foldable sections
  * whose titles say what is inside; the part under the actions scrolls when the sections are open and the window is short.
  *
  * styles.css still holds the older rules and is loaded after this file: every selector starts with `body.overlay`.
@@ -19,7 +19,9 @@ body.overlay .scc {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 61px);
-  width: 340px;
+  /* Wide enough for the longest answer of the lists (« Igual que en todas partes ») beside the name of a permission; never wider than the window. */
+  width: 420px;
+  max-width: calc(100vw - 26px);
   padding: 9px 9px 10px;
   border: 0;
   border-radius: 20px;
@@ -130,13 +132,9 @@ body.overlay .scc-setting-text { display: flex; flex-direction: column; min-widt
 body.overlay .scc-setting-text strong { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.overlay .scc-setting-text span { font-size: 12px; font-weight: 500; color: var(--text-2); }
 
-/* A separator, then the connection on the left and a round button on the right. */
-body.overlay .scc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-1); margin: -5px 1px 0; padding-top: 10px; border-top: 1px solid var(--line-strong); }
+/* A separator, then the state of the connection: the foot holds nothing else (the settings of the site are in the sections above and in Réglages). */
+body.overlay .scc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-2) var(--sp-1); margin: -5px 1px 0; padding-top: 10px; border-top: 1px solid var(--line-strong); }
 body.overlay .scc-secure { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; min-width: 0; padding: 4px 10px 4px 9px; line-height: 1.25; border-radius: 9px; background: var(--tile); font-size: 13px; font-weight: 700; color: var(--text); }
-body.overlay .scc-more { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--tile); color: var(--text); }
-body.overlay .scc-more:hover { background: var(--tile-hover); }
-body.overlay .scc-site-settings { flex: none; margin: 0 8px 0 auto; white-space: nowrap; height: 32px; padding: 0 10px; border-radius: 9px; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; }
-body.overlay .scc-site-settings:hover { background: var(--tile-hover); }
 
 body.overlay .shields-note { margin: -4px 0 10px; }
 
@@ -159,7 +157,8 @@ body.overlay .scc-section-body > .scc-setting:last-child, body.overlay .scc-sect
 /* One line for each permission of the site: the disc, its name and what it was answered, and the choice in place. */
 body.overlay .scc-perm { display: flex; align-items: center; gap: 7px; min-height: 33px; margin: 0 0 10px; }
 body.overlay .scc-perm .scc-setting-text { flex: 1; }
-body.overlay .scc-perm-choice { flex: none; max-width: 112px; }
+/* The choice is as wide as its longest answer: the name and the line under it give way (they wrap), the list never cuts « Comme partout ». */
+body.overlay .scc-perm-choice { flex: none; max-width: none; }
 body.overlay .scc-perm-forget:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 body.overlay .scc-perm-forget { padding: 0; border: 0; background: transparent; color: var(--accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
 body.overlay .scc-section-body > .scc-perm:last-child { margin-bottom: 0; }

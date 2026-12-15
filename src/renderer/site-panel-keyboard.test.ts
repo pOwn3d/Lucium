@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
-// The panel of the site, mounted and used with the keyboard in mind: the button that arms the clearing of the site's data is named after what
-// it does, the confirmation that takes its place takes its focus (and the bin of a Tweak takes it back when « Supprimer ? » is answered
-// « Annuler »), the row of a Tweak has its switch then three buttons named after it and is renamed with F2 or a double-click on its name, the
+// The panel of the site, mounted and used with the keyboard in mind: its foot holds no button (the bin of a Tweak takes the focus back when
+// « Supprimer ? » is answered « Annuler »), the row of a Tweak has its switch then three buttons named after it and is renamed with F2 or a double-click on its name, the
 // row of automatic Picture in Picture says that it is for every site and is not counted as a setting of this one, and an extension the main
 // process cannot add is said.
 
@@ -43,20 +42,14 @@ const open = async (container: Element, id: SiteSectionId): Promise<void> => {
   if (head(container, id).getAttribute('aria-expanded') !== 'true') await click(head(container, id))
 }
 
-describe('the button that clears the data of the site', () => {
-  it('is named after what it does, not « Plus »', async () => {
+describe('the foot of the panel', () => {
+  it('has no button that arms the clearing of the data: « Effacer les données » of the section « Cookies et données » does it', async () => {
     const container = await panel()
-    const more = container.querySelector('.scc-more')!
-    expect(more.getAttribute('aria-label')).toBe(t('site-panel.effacer-les-cookies-et-donnees-du-site'))
-  })
-
-  it('hands its focus to the confirmation that takes its place', async () => {
-    const container = await panel()
-    const more = container.querySelector<HTMLElement>('.scc-more')!
-    more.focus()
-    await click(more)
-    const confirm = button(container, t('site-panel.effacer-question'))
-    expect(document.activeElement).toBe(confirm)
+    expect(container.querySelector('.scc-more')).toBeNull()
+    expect(container.querySelector('.scc-site-settings')).toBeNull()
+    expect(container.querySelector('.scc-footer button')).toBeNull()
+    await open(container, 'data')
+    expect([...container.querySelectorAll('.scc-setting strong')].map((one) => one.textContent)).toContain(t('site-panel.effacer-les-donnees'))
   })
 })
 

@@ -160,8 +160,6 @@ export interface LuciumApi {
   activateExtension(extensionId: string): void
   /** Lets the user click an element of the current page to hide it for the host's Tweak. */
   zapStart(host: string, id: string): void
-  /** Removes the cookies and storage of the current site, then reloads it. */
-  clearSiteData(): void
   /** How many cookies a site has in the profile of the window (the panel "Effacer les données du site" shows it). */
   siteCookieCount(host: string, subdomains: boolean): Promise<number>
   /**

@@ -77,7 +77,6 @@ const api: LuciumApi = {
   openSidePanel: (extensionId) => ipcRenderer.send(Channel.openSidePanel, extensionId),
   activateExtension: (extensionId) => ipcRenderer.send(Channel.activateExtension, extensionId),
   zapStart: (host, id) => ipcRenderer.send(Channel.zapStart, host, id),
-  clearSiteData: () => ipcRenderer.send(Channel.clearSiteData),
   siteCookieCount: (host, subdomains) => ipcRenderer.invoke(Channel.siteCookieCount, host, subdomains),
   clearSites: (request) => ipcRenderer.invoke(Channel.clearSites, request),
   clearSiteNow: () => ipcRenderer.send(Channel.clearSiteNow),
