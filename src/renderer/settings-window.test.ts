@@ -190,6 +190,15 @@ describe('the category shown', () => {
     }
   })
 
+  it('says whose profile it is on every page that draws a row of the profile on screen, and on no other', () => {
+    for (const pane of SETTINGS_PAGES) {
+      const markup = draw(`#${pane}`)
+      // The help of « Clear browsing data » already names the profile.
+      if (pane === 'protection') continue
+      expect(markup.split('class="pref-profile"').length - 1, pane).toBe(markup.includes('data-profile=') ? 1 : 0)
+    }
+  })
+
   it('draws the rows each profile keeps on its own in the category of what they do, for the profile on screen, and again in Profils for the one picked', () => {
     // No mark on the row any more (the old « profil « … » » under its label): the page says it once, at its head (SPEC § 8.3).
     expect(draw('#navigation')).not.toMatch(/data-setting="searchUrlTemplate"[^>]*>[\s\S]*?<span class="pref-profile" title="[^"]+">profil «\u00a0Profil par défaut\u00a0»<\/span>/)
