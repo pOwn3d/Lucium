@@ -2722,7 +2722,6 @@ export const es: Record<MessageKey, string> = {
   'littlearc.ouvrir-dans-la-fenetre-principale-o': 'Abrir en la ventana principal (⌘O)',
   'littlearc.ouvrir-dans-name-o': 'Abrir en {name} (⌘O)',
   'littlearc.ouvrir-dans-un-onglet': 'Abrir en una pestaña',
-  'littlearc.ouvrir-dans-un-onglet-o': 'Abrir en una pestaña (⌘O)',
   'littlearc.progression-de-filename': 'Progreso de {filename}',
   'littlearc.rechercher-des-espaces': 'Buscar espacios…',
   'littlearc.rechercher-des-espaces-2': 'Buscar espacios',

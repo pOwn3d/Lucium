@@ -63,6 +63,7 @@
   :root .lu-popover,
   :root .lu-sheet,
   :root .lu-dialog,
+  :root .lu-message,
   :root .lu-banner { outline: 1px solid CanvasText; outline-offset: -1px; }
   /* Buttons drawn by a fill alone get an edge; the text and icon buttons keep none, as at rest. */
   :root .lu-btn.primary,

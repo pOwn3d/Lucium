@@ -2726,7 +2726,6 @@ export const fr = {
   'littlearc.ouvrir-dans-la-fenetre-principale-o': 'Ouvrir dans la fenêtre principale (⌘O)',
   'littlearc.ouvrir-dans-name-o': 'Ouvrir dans {name} (⌘O)',
   'littlearc.ouvrir-dans-un-onglet': 'Ouvrir dans un onglet',
-  'littlearc.ouvrir-dans-un-onglet-o': 'Ouvrir dans un onglet (⌘O)',
   'littlearc.progression-de-filename': 'Progression de {filename}',
   'littlearc.rechercher-des-espaces': 'Rechercher des espaces…',
   'littlearc.rechercher-des-espaces-2': 'Rechercher des espaces',

@@ -215,7 +215,7 @@ function WebAppHeader() {
           <button className="la-sq" title={t('sidebar.recharger')} aria-label={t('sidebar.recharger')} onClick={() => act.littleAction(id, 'reload')}>
             <SizedIcon name="reload" size={13} />
           </button>
-          <button className="la-sq" title={t('littlearc.ouvrir-dans-un-onglet-o')} aria-label={t('littlearc.ouvrir-dans-un-onglet-o')} onClick={() => act.littleAction(id, 'open-in-main')}>
+          <button className="la-sq" title={t('littlearc.ouvrir-dans-un-onglet')} aria-label={t('littlearc.ouvrir-dans-un-onglet')} onClick={() => act.littleAction(id, 'open-in-main')}>
             <SizedIcon name="external" size={14} />
           </button>
         </div>
