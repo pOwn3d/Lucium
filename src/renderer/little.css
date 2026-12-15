@@ -6,7 +6,7 @@
  */
 body.little { background: var(--fixed-17171c); }
 .la {
-  position: fixed; inset: 0; background: var(--bg-gradient, linear-gradient(155deg, var(--fixed-282150), var(--fixed-28112d)));
+  position: fixed; inset: 0; background: var(--espace, linear-gradient(155deg, var(--fixed-282150), var(--fixed-28112d)));
   /* --la-host: the address of the page, 12 px, on the ground: 4.5:1 or more on the darkest and the lightest of the gradient (stylesheets.test.ts). */
   --la-fg: var(--fixed-d9d8dc); --la-glyph: var(--fixed-787681); --la-host: var(--fixed-9a98a4); --la-field: var(--fixed-ffffff-08); --la-hover: var(--fixed-ffffff-08);
   color: var(--la-fg); font: 500 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none;

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { mountRoot } from './root'
 import { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, type LittleState, type UiSnapshot } from '@shared/ipc'
-import { littleStrip, littleStripText } from '@shared/little'
+import { littleStrip, littleStripText, littleWindowVars } from '@shared/little'
 import { LITTLE_PICKER, filterSpaces, moveHighlight, openInCommand } from '@shared/little-picker'
 import { trayRows } from '@shared/little-tray'
 import { bubbleDownload } from '@shared/little-bubble'
 import { downloadProgress, downloadStatus, fileExtension } from '@shared/downloads-view'
 import { addressLabel, hostOf } from '@shared/url'
-import { resolveAppearance, themeVars } from '@shared/theme'
+import { resolveAppearance } from '@shared/theme'
 import { api } from './api'
 import { CommandBar } from './CommandBar'
 import { HostText } from './HostText'
@@ -84,7 +84,7 @@ function LittleArc() {
   const full = snapshot?.state.spaces.find((s) => s.id === space?.id)
   const dark = useSystemDark()
   const appearance = full ? resolveAppearance(full.theme, dark) : 'dark'
-  const vars = full ? themeVars(full.theme, appearance) : {}
+  const vars = full ? littleWindowVars(full.theme, appearance) : {}
 
   // Where the address is read, only the address speaks (`addressLabel`): the title is the page's own words. This header is the one place of this window
   // that says whose page it is, so the host is always drawn, at every width.

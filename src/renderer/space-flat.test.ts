@@ -3,8 +3,11 @@
 // show text whose contrast nobody measured.
 
 import { describe, expect, it } from 'vitest'
+import { littleWindowVars } from '@shared/little'
 import { cleanTheme, defaultTheme, spaceGround, themeFromHue } from '@shared/theme'
 import { spaceColorVars } from '@shared/theme-roles'
+import littleCss from './little.css?raw'
+import sidebarCss from './sidebar.css?raw'
 import stylesCss from './styles.css?raw'
 import { thumbStyle } from './SidebarThumb'
 
@@ -29,6 +32,20 @@ describe('the colour of a space, painted flat (§ 18.3)', () => {
     expect(gradient.baseColors.length).toBeGreaterThan(1)
     for (const appearance of ['light', 'dark'] as const) {
       expect(spaceColorVars(gradient, appearance)['--espace']!.toLowerCase(), appearance).toBe(spaceGround(gradient, appearance))
+    }
+  })
+
+  it('is what the floating sidebar and the mini window paint, with their own ground until the space gives it', () => {
+    expect(background(rule(sidebarCss, '.floating-shell .sidebar'))).toBe('var(--espace, var(--surface-2))')
+    expect(background(rule(littleCss, '.la'))).toBe('var(--espace, linear-gradient(155deg, var(--fixed-282150), var(--fixed-28112d)))')
+    expect(sidebarCss).not.toContain('--bg-gradient')
+    expect(littleCss).not.toContain('--bg-gradient')
+  })
+
+  it('is given to the mini window as it is to the main window, the first colour of a theme saved with a gradient', () => {
+    const gradient = { ...themeFromHue(200), angle: 40 }
+    for (const appearance of ['light', 'dark'] as const) {
+      expect(littleWindowVars(gradient, appearance)['--espace']?.toLowerCase(), appearance).toBe(spaceGround(gradient, appearance))
     }
   })
 

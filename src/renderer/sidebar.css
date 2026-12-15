@@ -491,7 +491,7 @@
 
 /* ---- the floating copy (the sidebar is hidden and the pointer is at the left edge): a panel inset 5 px, with a 1 px edge and a soft shadow ---- */
 .floating-shell { position: relative; background: transparent; }
-.floating-shell .sidebar { position: absolute; top: 5px; bottom: 5px; left: 5px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--bg-gradient, var(--surface-2)); box-shadow: 9px 0 18px color-mix(in srgb, var(--scrim) 25%, transparent); overflow: hidden; }
+.floating-shell .sidebar { position: absolute; top: 5px; bottom: 5px; left: 5px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--espace, var(--surface-2)); box-shadow: 9px 0 18px color-mix(in srgb, var(--scrim) 25%, transparent); overflow: hidden; }
 
 /* ---- less motion: what slides or fades appears at once (the folders, the slot of the sidebar, the card, the toast and the floating panel) ---- */
 @media (prefers-reduced-motion: reduce) {
