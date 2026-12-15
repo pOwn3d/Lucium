@@ -2,7 +2,7 @@
 // behind (out of the ranking module, which the main process imports for the history). Pure.
 
 import type { Scheme } from './design-tokens'
-import { hexToRgb, isHex, mix } from './theme'
+import { hexToHsl, hexToRgb, hslToHex, isHex, mix } from './theme'
 
 // ---------- the card of the bar ----------
 
@@ -96,4 +96,29 @@ export function popoverSurface(pageColor?: string | null, scheme: Scheme = 'dark
   const page = isHex(pageColor) ? pageColor : DARK_PAGE
   const fill = mix('#000000', page, POPOVER_PAGE_SHARE)
   return { fill, tile: mix('#000000', fill, 0.33) }
+}
+
+/**
+ * How much of the colour of the active space the control center takes: it leans toward that colour so the panel reads as part of the space it is
+ * opened from. Small enough that every ink of the tokens keeps its contrast on it, at every hue (seen-surfaces-contrast.test.ts sweeps the wheel).
+ */
+export const SPACE_CARD_SHARE = { dark: 0.4, light: 0.2 } as const
+
+/** The colour of a space at a fixed low lightness, its hue and saturation kept: every colour then lifts the dark card by the same small amount. */
+function darkTint(color: string): string {
+  const { h, s } = hexToHsl(color)
+  return hslToHex({ h, s, l: 0.07 })
+}
+
+/**
+ * The surface of the control center in the colour of the active space: the fill and the tile of `popoverSurface` mixed toward that colour. Without a
+ * usable colour (a space with no colour of its own) the surface comes back as it was; the other cards (downloads, command bar) never call this.
+ */
+export function spacePopoverSurface(surface: PopoverSurface, spaceColor: string | null | undefined, scheme: Scheme = 'dark'): PopoverSurface {
+  if (!isHex(spaceColor)) return surface
+  const share = SPACE_CARD_SHARE[scheme]
+  // The colour is first taken toward the ground of the card (black on the dark one, white on the light one): laid as it is, a bright yellow would lift the dark card
+  // and a deep blue would sink the light one, each under the ink that reads on it (the red of the bin, the grey of a summary).
+  const tint = scheme === 'dark' ? darkTint(spaceColor) : mix(spaceColor, '#ffffff', 0.75)
+  return { fill: mix(surface.fill, tint, share), tile: mix(surface.tile, tint, share) }
 }

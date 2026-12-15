@@ -33,7 +33,7 @@ export { BAR_WIDTH, PREVIEW_WIDTH, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cle
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
 export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'
 export { footReminders, rowSpaceName, noLocalMatch, type FootReminder, type FootContext } from './command-bar-rows'
-export { COMMAND_BAR_CARD, commandBarHeight, type CardSurface, pageColorBehind, cardSurface, SITE_POPOVER_MOTION, type PopoverSurface, popoverSurface } from './command-bar-surface'
+export { COMMAND_BAR_CARD, commandBarHeight, type CardSurface, pageColorBehind, cardSurface, SITE_POPOVER_MOTION, type PopoverSurface, popoverSurface, SPACE_CARD_SHARE, spacePopoverSurface } from './command-bar-surface'
 
 const USAGE_BONUS_PER_PICK = 8
 const USAGE_BONUS_CAP = 5

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { pageColorBehind, popoverSurface } from '@shared/command-bar'
+import { pageColorBehind, popoverSurface, spacePopoverSurface } from '@shared/command-bar'
+import { spaceColorOf, spaceColorVars } from '@shared/theme-roles'
 import { activeTab } from '@shared/sidebar'
 import { opensMenu } from '@shared/menu-key'
 import type { Boost, PermissionDecision, Settings } from '@shared/model'
@@ -420,7 +421,10 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   const { state, extensions } = snapshot
   const tab = activeTab(state)
   const surface = popoverSurface(pageColorBehind(tab ? (snapshot.runtime.tabs[tab.id]?.color ?? null) : undefined), scheme)
-  const style = { colorScheme: scheme, '--scc-fill': surface.fill, '--scc-tile': surface.tile } as CSSProperties
+  // The card leans toward the colour of the active space, and its active discs and focus take that colour's solid tokens (the sidebar's own: --espace-plein).
+  const space = state.spaces.find((s) => s.id === state.activeSpaceId)
+  const tinted = spacePopoverSurface(surface, space ? spaceColorOf(space.theme) : null, scheme)
+  const style = { colorScheme: scheme, '--scc-fill': tinted.fill, '--scc-tile': tinted.tile, ...(space ? spaceColorVars(space.theme, scheme) : {}) } as CSSProperties
   const arrow = (
     <svg className="scc-arrow" width="30" height="9" viewBox="0 0 30 9" aria-hidden="true">
       <path d="M0 9C7 9 9.500 0 15 0s8 9 15 9Z" fill="currentColor" />

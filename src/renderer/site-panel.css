@@ -135,7 +135,8 @@ body.overlay .scc-boost-action:focus-visible { outline: var(--focus-width) solid
 /* The bin says what it does before the question: red under the pointer and with the focus of the keyboard. */
 body.overlay .scc-boost-action.scc-delete:hover, body.overlay .scc-boost-action.scc-delete:focus-visible { color: var(--danger); }
 body.overlay .scc-badge { width: 33px; height: 33px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--tile-active); color: var(--text-2); font-size: 0; }
-body.overlay .scc-badge.on { background: var(--accent); color: var(--on-accent); }
+/* The colour of the active space (--espace-plein and its ink come from the style of the card); the accent of the theme when the space has none. */
+body.overlay .scc-badge.on { background: var(--espace-plein, var(--accent)); color: var(--sur-espace-plein, var(--on-accent)); }
 body.overlay .scc-setting-text { display: flex; flex-direction: column; min-width: 0; line-height: 17px; }
 body.overlay .scc-setting-text strong { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.overlay .scc-setting-text span { font-size: 12px; font-weight: 500; color: var(--text-2); }

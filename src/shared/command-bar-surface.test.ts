@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { cardSurface, popoverSurface } from './command-bar-surface'
+import { cardSurface, popoverSurface, spacePopoverSurface } from './command-bar-surface'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, relativeLuminance } from './contrast'
 import { colorOf, tokenValues } from './design-tokens'
 
@@ -48,5 +48,32 @@ describe('the light cards', () => {
       }
     }
     expect(lines.slice(0, 8)).toEqual([])
+  })
+})
+
+describe('the control center in the colour of the active space', () => {
+  const colors = ['#ff0000', '#1da1f2', '#25d366']
+
+  it.each(['dark', 'light'] as const)('leans toward the colour of the space, a different card for three different spaces (%s)', (scheme) => {
+    const base = popoverSurface('#ffffff', scheme)
+    const fills = colors.map((color) => spacePopoverSurface(base, color, scheme).fill)
+    expect(new Set(fills).size).toBe(3)
+    for (const fill of fills) expect(fill).not.toBe(base.fill)
+    expect(colors.map((color) => spacePopoverSurface(base, color, scheme).tile)).not.toContain(base.tile)
+  })
+
+  it('comes back as it was without a usable colour, and the dark and light cards of the other panels are not touched', () => {
+    const base = popoverSurface('#ffffff')
+    expect(spacePopoverSurface(base, null)).toBe(base)
+    expect(spacePopoverSurface(base, 'not-a-colour')).toBe(base)
+    expect(popoverSurface('#ffffff')).toEqual(base)
+  })
+
+  it('is asked for by the site panel only: the downloads popover keeps the plain surface', () => {
+    const panel = readFileSync(new URL('../renderer/SitePanel.tsx', import.meta.url), 'utf8')
+    const downloads = readFileSync(new URL('../renderer/Panels.tsx', import.meta.url), 'utf8')
+    expect(panel).toContain('spacePopoverSurface(surface, space ? spaceColorOf(space.theme) : null, scheme)')
+    expect(panel).toContain('spaceColorVars(space.theme, scheme)')
+    expect(downloads).not.toContain('spacePopoverSurface')
   })
 })

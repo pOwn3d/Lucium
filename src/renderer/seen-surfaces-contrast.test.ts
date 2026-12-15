@@ -23,12 +23,13 @@ import tokensCss from './tokens.css?raw'
 import toolbarCss from './toolbar.css?raw'
 import uiCss from './ui/ui.css?raw'
 import uiTokensCss from './ui/ui-tokens.css?raw'
-import { popoverSurface } from '@shared/command-bar'
+import { popoverSurface, spacePopoverSurface } from '@shared/command-bar'
+import { spaceTokens } from '@shared/theme-roles'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, relativeLuminance, type Rgba } from '@shared/contrast'
 import { colorOf, tokenValues, type Preference, type Scheme } from '@shared/design-tokens'
 import { privateTheme } from '@shared/private-window'
 import { presetTheme } from '@shared/space-creation'
-import { cleanTheme, colorAtPadPoint, defaultTheme, hexToHsl, spaceGround, themeHue, themeVars, type SpaceTheme } from '@shared/theme'
+import { cleanTheme, colorAtPadPoint, defaultTheme, hexToHsl, hslToHex, mix, spaceGround, themeHue, themeVars, type SpaceTheme } from '@shared/theme'
 import { NAMED_COLORS } from '@shared/theme-colors'
 
 // Every test of this file that sweeps works the tokens out at hundreds of hues, in two appearances and three settings of contrast: up to a second of
@@ -132,10 +133,10 @@ const CARD_PARTS: readonly CardPart[] = [
 ]
 
 /** The parts of the two cards under their minimum, for a stylesheet of tokens and a fill of the card, in one appearance. */
-function cardFailures(parts: readonly CardPart[], fillOf: (page: string) => string, scheme: Scheme = 'dark'): string[] {
+function cardFailures(parts: readonly CardPart[], fillOf: (page: string) => string, scheme: Scheme = 'dark', hues: readonly number[] = HUES): string[] {
   const lines: string[] = []
   for (const contrast of CONTRASTS) {
-    for (const hue of HUES) {
+    for (const hue of hues) {
       const values = tokensAt(tokensCss, scheme, hue, contrast)
       // The hue only moves the accent: the other pages are measured at one hue.
       for (const page of hue === 250 ? PAGES : ['#ffffff']) {
@@ -164,6 +165,38 @@ describe('the site control center and the downloads popover, over any page', () 
 
   it('read the same in the light appearance, on the light card', () => {
     expect(cardFailures(CARD_PARTS, (page) => popoverSurface(page, 'light').fill, 'light').slice(0, 8)).toEqual([])
+  })
+
+  // The control center leans toward the colour of the active space: every ink keeps its contrast on that card, for every colour a space can have,
+  // in both appearances. The sweep covers the wheel every 15 degrees at full and at pale saturation, and white and black.
+  const SPACE_COLORS = [...Array.from({ length: 24 }, (_, i) => hslToHex({ h: i * 15, s: 1, l: 0.5 })), ...Array.from({ length: 24 }, (_, i) => hslToHex({ h: i * 15, s: 0.5, l: 0.85 })), '#ffffff', '#000000']
+  const spaceFailures = (scheme: Scheme, share?: number): string[] => {
+    const lines: string[] = []
+    for (const color of SPACE_COLORS) {
+      const fillOf = (page: string): string => {
+        const base = popoverSurface(page, scheme)
+        return share === undefined ? spacePopoverSurface(base, color, scheme).fill : mix(base.fill, color, share)
+      }
+      for (const line of cardFailures(CARD_PARTS, fillOf, scheme, [250])) lines.push(`space ${color}: ${line}`)
+    }
+    return lines
+  }
+
+  it.each(['dark', 'light'] as const)('read the same on the card tinted by the colour of the space, for every colour (%s)', (scheme) => {
+    expect(spaceFailures(scheme).slice(0, 8)).toEqual([])
+  })
+
+  it.each(['dark', 'light'] as const)('measure the tint: a card that takes half of the colour of the space fails (%s)', (scheme) => {
+    expect(spaceFailures(scheme, 0.6).length).toBeGreaterThan(0)
+  })
+
+  it.each(['dark', 'light'] as const)('read the glyph of a setting that is on at 3:1 on the solid colour of the space, for every colour (%s)', (scheme) => {
+    for (const color of SPACE_COLORS) {
+      const tokens = spaceTokens(color, scheme)
+      expect(contrastRatio(parseColor(tokens['sur-espace-plein'])!, parseColor(tokens['espace-plein'])!), color).toBeGreaterThanOrEqual(AA_CONTROL)
+    }
+    expect(declared(sitePanelCss, scc('.scc-badge.on'), 'background')).toBe('var(--espace-plein, var(--accent))')
+    expect(declared(sitePanelCss, scc('.scc-badge.on'), 'color')).toBe('var(--sur-espace-plein, var(--on-accent))')
   })
 
   // The choice of a permission is the drop-down of ui/Select.tsx: the sheet draws no ink or ground of its own for it, and the ink of the shared one
