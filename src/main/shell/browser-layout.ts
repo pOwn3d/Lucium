@@ -538,6 +538,8 @@ export abstract class BrowserLayout extends BrowserPages {
 
   /** Z-order, bottom to top: chrome UI, pages, floating sidebar, overlay panel, notice over a page in full screen, Glance page. */
   protected layout(): void {
+    // A timer (the end of a notice) can fire after the window is closed: there is nothing left to lay out.
+    if (this.win.isDestroyed()) return
     const state = this.store.get()
     const settings = state.settings
     this.sidebarTrace.placement(this.sidebarFacts())
