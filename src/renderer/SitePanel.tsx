@@ -30,17 +30,17 @@ import { settingsPath } from '@shared/settings-path'
 
 const GLYPH = { viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
+/**
+ * The quick actions of the panel: only the ones that have no button of their own elsewhere. Share and « Retoucher ce site » are buttons of the toolbar,
+ * and the capture and the QR code are in its « Plus d'actions » menu (context-menu-toolbar.ts `moreMenuItems`), so a tile for them here would be a duplicate.
+ */
 const SCC_TILES: Array<{ id: string; title: string; path: string }> = [
-  { id: 'share', get title() { return t('keybindings.partager') }, path: 'M10 12.500V3.500M6.500 6.500 10 3l3.500 3.500M4.500 10v6a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-6' },
-  { id: 'boost', get title() { return t('site-panel.retoucher-ce-site') }, path: 'M4 16 12 8M11 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM15 11l.6 1.200L17 13l-1.400.8L15 15l-.6-1.200L13 13l1.400-.8z' },
-  { id: 'capture', get title() { return t('menu.capturer') }, path: 'M3 6.500h2.500L7 4.500h6l1.500 2H17a0 0 0 0 1 0 0V15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM10 13.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z' },
   { id: 'find', get title() { return t('cmd.rechercher-dans-la-page') }, path: 'M4 7V5a1 1 0 0 1 1-1h2M13 4h2a1 1 0 0 1 1 1v2M16 13v2a1 1 0 0 1-1 1h-2M7 16H5a1 1 0 0 1-1-1v-2M7 8.500h6M7 11.500h4' }
 ]
 
-/** The actions of the web tools, shown beside the four above only while their function is on (Réglages › Outils web, Traduction): the main process refuses their panels when the function is off, whoever asks. */
+/** The actions of the web tools, shown beside the one above only while their function is on (Réglages › Outils web, Traduction): the main process refuses their panels when the function is off, whoever asks. */
 const TRANSLATE_TILE = { id: 'translate', get title() { return t('translate.translate') }, path: 'M3 5h8M7 3v2M5 5c0 3 2 5 5 6M9 5c0 2-2 5-5 6M11 17l3.500-8L18 17M12.200 14.500h4.600' }
 const JSON_TILE = { id: 'json', get title() { return t('json-panel.titre') }, path: 'M7.500 3.500C6 3.500 5.500 4.200 5.500 5.500V8c0 1-.700 1.700-2 2 1.300.300 2 1 2 2v2.500c0 1.300.500 2 2 2M12.500 3.500c1.500 0 2 .700 2 2V8c0 1 .700 1.700 2 2-1.300.300-2 1-2 2v2.500c0 1.300-.500 2-2 2' }
-const QR_TILE = { id: 'qr', get title() { return t('qr-panel.code-qr') }, path: 'M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2h-2zM16 12v5M12 16h2' }
 
 /** Glyphs of the setting rows, drawn in the disc: a hammer, a gear, an eraser, a bell, a moon, a speaker and two sheets. */
 const ROW_GLYPHS = {
@@ -495,7 +495,6 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     setSections(next)
     writeSections(pageStorage(), next)
   }
-  const platform = platformOf(snapshot.platform ?? 'darwin')
   // What the titles say of the sections, so that the state reads without opening them.
   const blocking = blockingFacts(tab.url, tab.private === true, state.settings)
   const decisions = [...permissions.map(([, decision]) => decision), ...(mediaAnswer ? [mediaAnswer] : [])]
@@ -512,16 +511,10 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
     boostsOn: boosts.filter((b) => b.enabled).length,
     extensions: profileExtensions.length
   }
-  const tiles = [...SCC_TILES.filter((tile) => tile.id !== 'share' || PLATFORM_FACTS[platform].shareSheet), ...(state.settings.translateLocal ? [TRANSLATE_TILE] : []), ...(state.settings.qrCode ? [QR_TILE] : []), ...(state.settings.jsonFormatter ? [JSON_TILE] : [])]
+  const tiles = [...SCC_TILES, ...(state.settings.translateLocal ? [TRANSLATE_TILE] : []), ...(state.settings.jsonFormatter ? [JSON_TILE] : [])]
   const run = (id: string) => {
-    if (id === 'share') {
-      act.closeOverlay()
-      act.shareSite()
-    } else if (id === 'boost') act.openOverlay({ panel: 'boost', host })
-    else if (id === 'capture') act.openOverlay({ panel: 'capture' })
-    else if (id === 'find') act.openOverlay({ panel: 'find' })
+    if (id === 'find') act.openOverlay({ panel: 'find' })
     else if (id === 'translate') act.openOverlay({ panel: 'translate' })
-    else if (id === 'qr') act.openOverlay({ panel: 'qr', text: tab.url })
     else if (id === 'json') act.openOverlay({ panel: 'json' })
   }
 
@@ -866,4 +859,4 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
 
 import { t } from '@shared/i18n'
 import { shortcutSuffix } from '@shared/keybindings'
-import { PLATFORM_FACTS, platformOf } from '@shared/platform'
+import { platformOf } from '@shared/platform'

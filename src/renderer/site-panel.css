@@ -1,7 +1,7 @@
 /*
  * The site control center: a card with 20 px corners, 33 px discs for the
  * settings and a bump pointing at the toolbar button; it grows out of that button in 0.22 s (2 % past its size) and folds back in 0.15 s. The card
- * is 340 px wide, not 236 (no label is cut any more): four labelled actions in a grid, then the settings in foldable sections
+ * is 340 px wide, not 236 (no label is cut any more): the labelled actions in a grid, then the settings in foldable sections
  * whose titles say what is inside; the part under the actions scrolls when the sections are open and the window is short.
  *
  * styles.css still holds the older rules and is loaded after this file: every selector starts with `body.overlay`.
@@ -57,6 +57,8 @@ body.overlay .scc .scc-arrow { position: absolute; top: -9px; right: 38px; width
 body.overlay .scc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 /* A label is never cut: "Rechercher dans la page" takes two lines when it does not fit beside its icon. */
 body.overlay .scc-tiles .scc-tile { display: flex; justify-content: flex-start; gap: var(--sp-2); width: auto; height: auto; min-height: 36px; padding: 5px 10px; font-size: var(--t-m); font-weight: var(--w-semibold); line-height: 1.2; text-align: left; }
+/* An odd count leaves one tile alone on the last row: it takes the whole row instead of leaving a hole beside it. */
+body.overlay .scc-tiles .scc-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 body.overlay .scc-tiles .scc-tile svg { flex: none; }
 body.overlay .scc-tiles .scc-tile span { min-width: 0; overflow-wrap: anywhere; }
 body.overlay .scc-tile {

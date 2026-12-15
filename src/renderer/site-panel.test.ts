@@ -2,6 +2,8 @@
 // footer leaves for the settings about sites. Rendered with the real component and a state with one open page (no window). What a button asks of the
 // bridge is read the way site-permissions.test.ts reads it: the component is called as a function, and the handler it hands to a button is called.
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -74,29 +76,31 @@ afterEach(() => {
 })
 
 describe('the actions of the site panel', () => {
-  it('are the four default ones while the web tools are off', () => {
-    const markup = page({ translateLocal: false })
-    expect(markup.match(/class="scc-tile"/g)).toHaveLength(4)
-    expect(markup).not.toContain('>Traduire<')
-    expect(markup).not.toContain('>Code QR<')
+  it('hold no duplicate of the toolbar or of its « Plus » menu: no Partager, Retoucher ce site, Capturer… nor Code QR', () => {
+    for (const markup of [page({ translateLocal: true, qrCode: true, jsonFormatter: true }), page({ translateLocal: false }), page({ qrCode: true })]) {
+      for (const gone of ['>Partager<', '>Retoucher ce site<', '>Capturer…<', '>Code QR<']) expect(markup, gone).not.toContain(gone)
+    }
   })
 
-  it('gain Traduire with the local translation, and Code QR with the QR code, each by its own switch', () => {
-    const translate = page({ translateLocal: true })
-    expect(translate).toContain('>Traduire<')
-    expect(translate).not.toContain('>Code QR<')
-    const qr = page({ qrCode: true, translateLocal: false })
-    expect(qr).toContain('>Code QR<')
-    expect(qr).not.toContain('>Traduire<')
-    expect(page({ translateLocal: true, qrCode: true }).match(/class="scc-tile"/g)).toHaveLength(6)
+  it('are Rechercher dans la page, plus Traduire and Formateur JSON each by its own switch', () => {
+    expect(page({ translateLocal: false, jsonFormatter: false }).match(/class="scc-tile"/g)).toHaveLength(1)
+    expect(page({ translateLocal: true, jsonFormatter: false })).toContain('>Traduire<')
+    expect(page({ translateLocal: true, jsonFormatter: false }).match(/class="scc-tile"/g)).toHaveLength(2)
+    expect(page({ translateLocal: false })).not.toContain('>Traduire<')
+    expect(page({ translateLocal: true, jsonFormatter: true }).match(/class="scc-tile"/g)).toHaveLength(3)
   })
 
-  it('open the translation panel, and the QR code of the address of the page', () => {
-    const on = { translateLocal: true, qrCode: true }
+  it('open the page search and the translation panel', () => {
+    const on = { translateLocal: true }
+    click(on, (props) => props['className'] === 'scc-tile' && props['aria-label'] === 'Rechercher dans la page')
+    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'find' } }])
     click(on, (props) => props['className'] === 'scc-tile' && props['aria-label'] === 'Traduire')
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'translate' } }])
-    click(on, (props) => props['className'] === 'scc-tile' && props['aria-label'] === 'Code QR')
-    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'qr', text: 'https://exemple.fr/a' } }])
+  })
+
+  it('leave no hole in the grid: a lone last tile takes the whole row', () => {
+    const css = readFileSync(join(__dirname, 'site-panel.css'), 'utf8')
+    expect(css).toMatch(/\.scc-tiles \.scc-tile:last-child:nth-child\(odd\)\s*\{\s*grid-column:\s*1 \/ -1/)
   })
 })
 
@@ -104,7 +108,7 @@ describe('the JSON formatter action of the site panel', () => {
   it('is there only while the function is on', () => {
     expect(page({ jsonFormatter: false })).not.toContain('>Formateur JSON<')
     expect(page({ jsonFormatter: true })).toContain('>Formateur JSON<')
-    expect(page({ jsonFormatter: true, translateLocal: false, qrCode: false }).match(/class="scc-tile"/g)).toHaveLength(5)
+    expect(page({ jsonFormatter: true, translateLocal: false }).match(/class="scc-tile"/g)).toHaveLength(2)
   })
 
   it('opens the same panel as File › Formateur JSON…', () => {
