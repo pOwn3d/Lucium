@@ -280,7 +280,12 @@ describe('the keyboard', () => {
 
   it('has a button to close, named, and every control is a real button or field that Tab reaches (no clickable box)', () => {
     show()
-    expect(button(host, '')?.getAttribute('aria-label')).toContain('Fermer')
+    // « Fermer » in the foot, no « × » in the header (SPEC § 4.6).
+    const close = button(host.querySelector('footer')!, 'Fermer')
+    expect(close).toBeDefined()
+    expect(button(host, '')).toBeUndefined()
+    click(close!)
+    expect(calls('closeOverlay')).toEqual([[]])
     expect(host.querySelectorAll('[onclick], [role="button"], div[tabindex="0"]:not(.dv-body)')).toHaveLength(0)
     for (const b of host.querySelectorAll('button')) expect(b.getAttribute('type')).toBe('button')
     expect(host.querySelector('.dv-body')?.getAttribute('tabindex')).toBe('0')
