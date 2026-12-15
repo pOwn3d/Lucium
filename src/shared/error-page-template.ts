@@ -80,7 +80,10 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:3px var(--sp-3);margin
 `
 
 /** The tokens, without their comments and indentation: what is put into the page. */
-const TOKENS = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{};])\s*/g, '$1')
+// The tokens of the new interface (the block that opens with its own comment) stay out: the frame reads the old names, and the page must not grow.
+const TOKENS = tokensCss
+  .replace(/\/\* ==== The tokens of the new interface[\s\S]*?(?=\/\* The parts that do not follow the system)/, '')
+  .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{};])\s*/g, '$1')
 
 /** The stylesheet of an error page: the design tokens, then the frame. */
 export const ERROR_PAGE_STYLE = `${TOKENS}${FRAME_STYLE.replace(/\n/g, '')}`

@@ -145,6 +145,8 @@ describe('the tokens of the new interface', () => {
     expect([light.get('--surface'), dark.get('--surface'), light.get('--danger'), dark.get('--info')]).toEqual(['#ffffff', '#1e2027', '#c93a2f', '#6ea2ff'])
     expect(light.get('--accent')).toMatch(/^hsl\(250 /)
     expect(light.get('--surface-2')).toMatch(/^hsl\(250 /)
-    expect(light.get('--focus')).toBe(light.get('--accent'))
+    // The ring of the keyboard is the one exception: it takes the value of the handoff everywhere at once (tokens-handoff.test.ts).
+    expect(light.get('--focus')).toBe('#3b2fc9')
+    expect(dark.get('--focus')).toBe('#9db2ff')
   })
 })
