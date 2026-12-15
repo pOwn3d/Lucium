@@ -171,7 +171,8 @@ describe('the room of the page under the strip', () => {
     methodsOf(Browser.prototype)['pageStage']!.call(fakeBrowser({ store: { get: () => state }, runtime: { tabs: { [shownTab(state)]: tabRuntime } }, k: () => 1, phoneRoom }).self, stage) as { height: number }
 
   it('is shorter by the strip on a local site, and whole elsewhere or switched off', () => {
-    expect(pageStage(stateAt('http://localhost:3000/')).height).toBe(562)
+    // 600 less the 28 px strip of SPEC § 18.7 and its 6 px gap.
+    expect(pageStage(stateAt('http://localhost:3000/')).height).toBe(566)
     expect(pageStage(stateAt('https://example.com/')).height).toBe(600)
     expect(pageStage(stateAt('http://localhost:3000/', { localSiteStrip: false })).height).toBe(600)
   })
@@ -196,7 +197,7 @@ describe('the room of the page under the strip', () => {
     })
     fake.self['pageStage'] = methodsOf(Browser.prototype)['pageStage']
     await methodsOf(Browser.prototype)['captureRegion']!.call(fake.self, { x: 0, y: 40, width: 100, height: 600 })
-    expect(capture).toHaveBeenCalledWith(false, { x: 0, y: 0, width: 100, height: 562 })
+    expect(capture).toHaveBeenCalledWith(false, { x: 0, y: 0, width: 100, height: 566 })
   })
 
   it('is whole in a split view, which has no strip', () => {
