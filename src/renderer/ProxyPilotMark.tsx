@@ -46,7 +46,11 @@ export function ProxyPilotMark({ onStop, onFold, ...of }: Of & { onStop: (extens
     rememberProxyMark(shownThisLaunch, profileId, extensionId)
     setShowing(key)
     const timer = setTimeout(() => setShowing((now) => (now === key ? null : now)), SHOWN_MS)
-    return () => clearTimeout(timer)
+    // The banner goes with its clock: once seen it must not come back with the proxy (the memory says it was shown), nor stay up without a clock.
+    return () => {
+      clearTimeout(timer)
+      setShowing((now) => (now === key ? null : now))
+    }
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- only the identity of the banner starts (and must not restart) the clock
   }, [key])
   if (!proxy || proxy.folded || !(due || showing === key)) return null
