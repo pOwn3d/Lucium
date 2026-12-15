@@ -27,6 +27,7 @@ import { appMenuAnchor, controlsOverlay } from '@shared/window-controls'
 import { pageMargin } from '@shared/window-look'
 import { activeTab, splitFor } from '@shared/sidebar'
 import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
+import { suggestionBounds } from '@shared/suggestion-layer'
 import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
@@ -427,6 +428,8 @@ export abstract class BrowserLayout extends BrowserPages {
         height: CYCLE_PANEL.height + CYCLE_PANEL.shadow * 2
       })
     }
+    // The size suggestion (§ 19.5): bottom centre of the page area; the page stays clickable around it.
+    if (request.panel === 'suggestion') return suggestionBounds(stage, this.k())
     if (request.panel === 'permission' || request.panel === 'auth') {
       // The popover under the toolbar (§ 10): the layer starts at the top edge of the page card and is centred on it; it holds the popover and the margin of
       // its shadow. A sign-in is the same popover with two fields, so its layer is taller.

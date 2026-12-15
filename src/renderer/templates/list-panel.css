@@ -60,9 +60,8 @@
 .lp-row:hover .lp-actions, .lp-row:focus-within .lp-actions, .lp-row.pinned .lp-actions { opacity: 1; }
 @media (hover: none) { .lp-actions { opacity: 1; } }
 
-/* The empty state (§ 4.13): an icon in a tile of the soft accent, a title, one sentence, an action. */
+/* The empty state (§ 4.13, § 19.2): an icon in a tile of --surface-2 (the template of primitives.css, no accent), a title, one sentence, an action. */
 .lp .tk-empty { gap: var(--e-2); padding: 56px var(--e-6); color: var(--texte-2); }
-.lp .tk-empty .tk-empty-ico { background: var(--accent-doux); color: var(--accent); }
 .lp .tk-empty b { font-size: var(--t-dialogue); color: var(--texte); }
 
 /* The notice of a deletion that can be taken back (§ 4.9): the inverted surface, above the foot. */

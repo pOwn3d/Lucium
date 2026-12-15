@@ -50,6 +50,7 @@ import { TabCycle } from './TabCycle'
 import { TabGrid } from './TabGrid'
 import { AutoReloadPanel } from './AutoReloadPanel'
 import { QrPanel } from './QrPanel'
+import { SizeSuggestion } from './SizeSuggestion'
 import { JsonPanel } from './JsonPanel'
 import { AnnotateSheet } from './AnnotateSheet'
 import { TranslatePanel } from './TranslatePanel'
@@ -297,6 +298,8 @@ export function OverlayHost() {
         return <PeekHeader key={version} rect={request.rect} stage={request.stage} />
       case 'permission':
         return <PermissionPrompt key={version} request={request.request} />
+      case 'suggestion':
+        return <SizeSuggestion key={version} kind={request.kind} />
       case 'auth':
         return <AuthPrompt key={version} request={request.request} />
       case 'extreview':

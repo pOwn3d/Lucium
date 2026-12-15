@@ -71,7 +71,7 @@
 
 /* ---- empty, loading, error ---- */
 .tk-empty { display: grid; justify-items: center; gap: 6px; padding: 56px var(--sp-4); text-align: center; color: var(--text-2); }
-.tk-empty .tk-empty-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--tile); color: var(--text-2); }
+.tk-empty .tk-empty-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-2); color: var(--texte-2); }
 .tk-empty .tk-empty-ico svg { width: 20px; height: 20px; }
 .tk-empty b { color: var(--text); font-weight: var(--w-semibold); }
 .tk-empty p { margin: 0; max-width: 300px; }

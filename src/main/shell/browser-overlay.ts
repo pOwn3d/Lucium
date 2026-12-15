@@ -51,7 +51,8 @@ export abstract class BrowserOverlay extends BrowserSite {
         show: (kind, info) => {
           // Remembered first: whatever happens to the notice, it is not offered twice.
           this.dispatch({ type: 'panel-size/noticed', screen: info })
-          this.showToast(t(kind === 'wide' ? 'panel-size.notice-petits' : 'panel-size.notice-grands'), { label: t('panel-size.regler'), run: () => this.openOverlay({ panel: 'settings', pane: 'appearance', anchor: 'panelsize' }) })
+          // Drawn at the bottom centre of the page area (§ 19.5), by its own small layer: the foot of the sidebar is the bottom bar's.
+          this.openOverlay({ panel: 'suggestion', kind })
         },
         setTimer: (run, ms) => setTimeout(run, ms),
         clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout)
@@ -177,7 +178,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     // A permission prompt must not steal the focus from the page the user is working in. The panel of ⌃Tab takes it: the page would never hear
     // ⌃ go up (see `cycleKeyFromPanel`). The veil of a drag takes it too: in the engine test a layer put back in the window without being
     // focused did not draw (the first draw after it was taken out), and the drag itself belongs to the operating system, not to the focus.
-    if (request.panel !== 'permission') this.overlay.webContents.focus()
+    if (request.panel !== 'permission' && request.panel !== 'suggestion') this.overlay.webContents.focus()
     // The panel is shown over the state it was asked with: what was published before it reaches the layer first, as it did, and so does the
     // state published while the layer was closed (it is not sent to a closed layer, see `publishHere`).
     this.publishQueue.flush()

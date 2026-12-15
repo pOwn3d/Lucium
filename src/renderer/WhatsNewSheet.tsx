@@ -75,7 +75,7 @@ export function WhatsNewView({ sheet, onClose, onNever, onDiscover }: { sheet: S
         </>
       }
       actions={
-        <Button variant="primary" type="submit" autoFocus>
+        <Button variant="secondary" type="submit" autoFocus>
           {t('translate.close')}
         </Button>
       }

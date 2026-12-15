@@ -283,6 +283,7 @@ export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'place
   shortcut: 'centred',
   peek: 'placed',
   permission: 'placed',
+  suggestion: 'placed',
   auth: 'centred',
   dialog: 'centred',
   leave: 'centred',

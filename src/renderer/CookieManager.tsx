@@ -176,7 +176,7 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
             </Button>
           </>
         ) : (
-          <Button variant="primary" onClick={() => act.closeOverlay()}>
+          <Button variant="secondary" onClick={() => act.closeOverlay()}>
             {t('extpage.fermer')}
           </Button>
         )

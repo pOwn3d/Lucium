@@ -168,7 +168,7 @@ export function PasswordsPanel() {
 
   if (failure !== null) {
     return (
-      <PasswordsSheet actions={<Button variant="primary" onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
+      <PasswordsSheet actions={<Button variant="secondary" onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
         <p className="muted warning" role="alert">
           {t('passwords-panel.le-gestionnaire-ne-repond-pas-failure', { failure })}
         </p>
@@ -177,14 +177,14 @@ export function PasswordsPanel() {
   }
   if (view === null) {
     return (
-      <PasswordsSheet actions={<Button variant="primary" onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
+      <PasswordsSheet actions={<Button variant="secondary" onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
         <p className="muted">{t('passwords-panel.lecture')}</p>
       </PasswordsSheet>
     )
   }
   if (!view.enabled) {
     return (
-      <PasswordsSheet actions={<Button variant="primary" autoFocus onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
+      <PasswordsSheet actions={<Button variant="secondary" autoFocus onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
         <p className="muted">{t('passwords-panel.gestionnaire-desactive', { settingsPath: settingsPath('passwords') })}</p>
       </PasswordsSheet>
     )
@@ -247,7 +247,7 @@ export function PasswordsPanel() {
               {t('passwords-panel.verrouiller')}
             </Button>
           )}
-          <Button variant="primary" onClick={() => api().closeOverlay()}>
+          <Button variant="secondary" onClick={() => api().closeOverlay()}>
             {t('passwords-panel.fermer')}
           </Button>
         </>

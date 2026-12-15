@@ -247,6 +247,8 @@ type OverlayPanelRequest =
   /** `rect` is the Glance card (header included); `stage` is the page card it floats over and dims (window coordinates). */
   | { panel: 'peek'; rect: { x: number; y: number; width: number; height: number }; stage?: { x: number; y: number; width: number; height: number } }
   | { panel: 'permission'; request: PermissionRequest }
+  /** « Les panneaux vous semblent trop petits ? » (SPEC § 19.5): a notice at the bottom centre of the page area, asked by the main process only (screen-notice.ts); the page stays usable around it. */
+  | { panel: 'suggestion'; kind: 'wide' | 'small' }
   /** A server (or a proxy) asks for a login: the panel answers with `answerAuth`, and closing it without answering cancels the request. */
   | { panel: 'auth'; request: AuthRequest }
   /** A page called `alert()`, `confirm()` or `prompt()` (`request.kind`): the panel answers with `answerDialog`, and closing it without answering cancels the box. */

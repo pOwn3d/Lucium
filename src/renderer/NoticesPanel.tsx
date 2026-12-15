@@ -19,7 +19,7 @@ export function NoticesView({ items, onClose }: { items: readonly NoticeEntry[];
       icon="bell"
       title={t('notices.notifications-recentes')}
       actions={
-        <Button variant="primary" autoFocus onClick={onClose}>
+        <Button variant="secondary" autoFocus onClick={onClose}>
           {t('translate.close')}
         </Button>
       }
