@@ -1,20 +1,22 @@
 // The reading of one file of the shared folder by the real disk (`nodeFolderFs.read`): its two bounds, each on its own. The first is the size the look gave (`fstat`), the
 // second the bytes the file really gives when it is read; a file that grows between the two is the one only the second stops, and the test makes the look lie to show it.
 
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { tempDir } from '../temp-dir'
 import { nodeFolderFs } from './mac-folder'
 
-const look = vi.hoisted(() => ({ size: null as number | null }))
+const look = vi.hoisted(() => ({ size: null as number | null, noFollowFlag: true }))
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()
   // The look at the open file says `look.size` bytes while a test wants it to: the file grew, or was swapped, after it.
-  return { ...actual, fstatSync: (fd: number) => (look.size === null ? actual.fstatSync(fd) : Object.assign(Object.create(actual.fstatSync(fd) as object) as object, { size: look.size })) }
+  // `constants.O_NOFOLLOW` is undefined on Windows: `look.noFollowFlag` false plays that system on any machine (as durable-write-no-follow.test.ts does).
+  const constants = { ...actual.constants, get O_NOFOLLOW() { return look.noFollowFlag ? actual.constants.O_NOFOLLOW : undefined } }
+  return { ...actual, constants, fstatSync: (fd: number) => (look.size === null ? actual.fstatSync(fd) : Object.assign(Object.create(actual.fstatSync(fd) as object) as object, { size: look.size })) }
 })
 
-afterEach(() => void (look.size = null))
+afterEach(() => void Object.assign(look, { size: null, noFollowFlag: true }))
 
 const fileOf = (bytes: number | Buffer): string => {
   const dir = tempDir('lucium-folder-read-')
@@ -51,6 +53,15 @@ describe('the reading of a file of the folder', () => {
     // The size of the file and one byte more, to see whether it gives more.
     expect(Math.max(...alloc.mock.calls.map(([size]) => size))).toBeLessThanOrEqual(11)
     alloc.mockRestore()
+  })
+
+  it('does not follow a link where open has no O_NOFOLLOW (Windows)', () => {
+    const target = fileOf(10)
+    const link = join(tempDir('lucium-folder-read-'), 'lucium-sync-mac-b.json')
+    symlinkSync(target, link)
+    look.noFollowFlag = false
+    expect(nodeFolderFs.read(link, 1000)).toEqual({ ok: false, reason: 'not-a-file' })
+    expect(nodeFolderFs.read(target, 1000)).toMatchObject({ ok: true })
   })
 
   it('refuses a folder, and says a file that is not there is gone', () => {

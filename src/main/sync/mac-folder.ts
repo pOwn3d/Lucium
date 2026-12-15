@@ -21,7 +21,7 @@ import { closeSync, constants, fstatSync, opendirSync, openSync, readSync, statS
 import { join } from 'node:path'
 import { MAC_FILE_CATEGORIES } from '../mac-sync-exchange'
 import { MacSyncError, checkMacSyncPassphrase, macSyncLimits, openMacSyncText, sealMacSyncFile, type MacSyncLimits, type MacSyncRead, type SealOptions } from '../mac-sync-file'
-import { replaceFileDurably } from '../durable-write'
+import { refuseLinkSync, replaceFileDurably } from '../durable-write'
 import { applyRemoteSnapshot, type SessionHost } from './apply-snapshot'
 import type { BaseStore } from './bases'
 import { hashOfSnapshot } from './bases'
@@ -141,6 +141,8 @@ export const nodeFolderFs: FolderFs = {
   read(path, maxBytes) {
     let fd: number
     try {
+      // Windows has no O_NOFOLLOW: the look for a link refuses it there.
+      refuseLinkSync(path)
       // No link followed; a pipe put under the name does not hold the process (O_NONBLOCK), and is refused below as not a file.
       fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
     } catch (error) {
@@ -154,7 +156,7 @@ export const nodeFolderFs: FolderFs = {
       if (!info.isFile()) return { ok: false, reason: 'not-a-file' }
       if (info.size > maxBytes) return { ok: false, reason: 'too-large' }
       // A file that has a size and no block on the disk is one whose content is elsewhere (fetched on demand): reading it would wait for it. To be tried on a real Mac (card 7).
-      // Windows reports no block count at all (always 0), so a file there is never taken for a placeholder.
+      // Windows reports no block for a small file kept inside the record of its folder entry (NTFS), so no file there is taken for a placeholder.
       if (process.platform !== 'win32' && info.size > 0 && info.blocks === 0) return { ok: false, reason: 'not-downloaded' }
       // Read to the end into a buffer of the size the look gave (and one byte more), never of the bound: a file that grew since the look is refused too, and what a hostile
       // file costs is what it weighs.
