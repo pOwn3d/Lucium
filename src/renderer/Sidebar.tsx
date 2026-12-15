@@ -1,7 +1,7 @@
 // The sidebar: toolbar corner, favourites, the space header, pinned tabs and folders, Today, the media player, toasts and the
 // footer (downloads, spaces, "+").
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent as ReactKeyEvent, type MouseEvent, type ReactNode } from 'react'
 import { isListedTab, isSpaceHeaderShown, type Folder, type Space, type TabItem } from '@shared/model'
 import { NO_DROP, canDrop, draggedIds, planDrop, showsFolderBottomZone, type DragSource, type DropPlan, type Located } from '@shared/dnd'
 import { folderLinkCount, sideOfFolder } from '@shared/folders'
@@ -643,13 +643,13 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const key = (command: string): string | undefined => effectiveAccelerator(command, state.settings.keyBindings, platform)
   const newTabKeys = key('newTab')
   // The right click on a part of the sidebar that has a menu of its own (MENUS.md § 1.9 to 1.11): the page of the part is the main process's to build.
-  const showPartMenu = (event: MouseEvent, id: SidebarPart): void => {
+  const showPartMenu = (event: MouseEvent | ReactKeyEvent, id: SidebarPart): void => {
     event.preventDefault()
     event.stopPropagation()
     act.showMenu({ kind: 'part', id })
   }
   // The five buttons of the foot share one handler: the button under the pointer says which menu it is (a private window's « + » is a new tab, with no menu).
-  const showFootMenu = (event: MouseEvent): void => {
+  const showFootMenu = (event: MouseEvent | ReactKeyEvent): void => {
     const hit = (event.target as HTMLElement).closest('.footer-archive, .footer-history, .footer-library, .footer-downloads, .footer-new-space')
     if (!hit) return
     if (hit.classList.contains('footer-new-space') && snapshot.private) return
@@ -886,7 +886,12 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             {hasPinned && <div className="section-divider" role="separator" />}
 
             <Section>
-              <div className="today-head" ref={headRef} onContextMenu={(event) => showPartMenu(event, 'today')}>
+              <div
+                className="today-head"
+                ref={headRef}
+                onContextMenu={(event) => showPartMenu(event, 'today')}
+                onKeyDown={(event) => opensMenu(event) && showPartMenu(event, 'today')}
+              >
                 <span className="today-title">{t('sidebar.aujourd-hui')}</span>
                 {/* « 5 onglets », the tabs of the folders of Today included; the bubble says how many of them are in folders. */}
                 <span className="today-count" title={todayTotals.inFolders > 0 ? tp('sidebar.aujourd-hui-dont-dossiers', todayTotals.inFolders) : undefined}>
@@ -923,6 +928,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 data-id="today"
                 data-before={firstToday?.id ?? ''}
                 onContextMenu={(event) => showPartMenu(event, 'newtab')}
+                onKeyDown={(event) => opensMenu(event) && showPartMenu(event, 'newtab')}
                 onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })}
               >
                 <span className="plus">
@@ -1085,7 +1091,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             )}
           </div>
           {/* Row 2 (§ 5.5): the tools, then « Nouvel espace » at the right. The archive had no button (only the menu and ⌥⌘A); the bubbles are immediate and name the shortcut. */}
-          <div className="footer-tools" onContextMenu={(event) => showFootMenu(event)}>
+          <div className="footer-tools" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>
             <button className="footer-side footer-archive" data-tip={tip(t('sidebar.bottom.archive'), archiveKeys)} aria-label={tip(t('sidebar.bottom.archive'), archiveKeys)} onClick={() => act.openOverlay({ panel: 'archive' })}>
               <Icon name="archive" />
             </button>
