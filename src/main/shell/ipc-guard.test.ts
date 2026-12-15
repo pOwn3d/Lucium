@@ -405,12 +405,23 @@ describe('the door of a window that holds a lock of its own (a private window le
 })
 
 describe('the door of a window while a space is locked', () => {
-  /** The requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space. */
+  /**
+   * The requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space, and the
+   * requests on one tab (its sound, its address, its sleep, its floating video, its capture, what it blocked, what it uses).
+   */
   const requests: ReadonlyArray<readonly [string, unknown[]]> = [
     [Channel.showMenu, [{ kind: 'nav', id: 'back' }]],
     [Channel.toggleReadable, ['tab-1']],
     [Channel.togglePhonePreview, ['tab-1']],
-    [Channel.moveTabsToSpace, [['tab-1'], 'other-space']]
+    [Channel.moveTabsToSpace, [['tab-1'], 'other-space']],
+    [Channel.tabMute, ['tab-1']],
+    [Channel.tabAddress, ['tab-1', 'https://elsewhere.example/']],
+    [Channel.sleepTab, ['tab-1']],
+    [Channel.floatingVideoTab, ['tab-1', 'show']],
+    [Channel.stopTabCapture, ['tab-1']],
+    [Channel.blockedHosts, ['tab-1']],
+    [Channel.blockedCount, ['tab-1']],
+    [Channel.tabResources, ['tab-1']]
   ]
   const hides = (hidden: boolean): void => void (browser.self['namesLockedTarget'] = () => hidden)
   // A page behind « Précédent »: since the menus of the redesign, an empty list opens no menu at all (context-menus.ts), so the request for a tab

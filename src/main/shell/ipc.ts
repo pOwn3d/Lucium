@@ -240,6 +240,9 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     ipcMain.on(channel, (e, ...args) => {
       if (guard(e.sender, channel)) handler(...(args as A))
     })
+  // A tab the interface names by its id, for a request that acts outside the reducer: the interface was never shown a tab a lock hides, so an id of one
+  // (forged, or kept from before the lock) reaches nothing, as for the menus and the readable mode.
+  const shownTab = (tabId: unknown): tabId is string => typeof tabId === 'string' && !browser.namesLockedTarget({ id: tabId })
 
   ipcMain.handle(Channel.getSnapshot, (e) => (guard(e.sender, Channel.getSnapshot) ? browser.snapshot() : null))
 
@@ -507,8 +510,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   browser.setThumbnailSource({ get: (tabId) => thumbnails.current()?.get(tabId) ?? null, forgetLocked: () => thumbnails.current()?.forgetLocked() })
   ipcMain.handle(Channel.tabThumbnail, (e, tabId: unknown) => (guard(e.sender, Channel.tabThumbnail) && typeof tabId === 'string' ? (thumbnails.current()?.get(tabId) ?? null) : null))
 
-  ipcMain.handle(Channel.blockedCount, (e, tabId: unknown) => (guard(e.sender, Channel.blockedCount) && typeof tabId === 'string' ? browser.blockedCount(tabId) : 0))
-  ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && typeof tabId === 'string' ? browser.blockedHosts(tabId) : []))
+  ipcMain.handle(Channel.blockedCount, (e, tabId: unknown) => (guard(e.sender, Channel.blockedCount) && shownTab(tabId) ? browser.blockedCount(tabId) : 0))
+  ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : []))
   ipcMain.handle(Channel.sessionBlockedCount, (e) => (guard(e.sender, Channel.sessionBlockedCount) ? browser.sessionBlockedCount() : 0))
   // The address is checked first: the request is made here, by the main process, and only to an address of this Mac or to a private one of the
   // local network (the rule of the summary, isOllamaAddress). Any other host is asked nothing, not even its list of models.
@@ -635,7 +638,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   // The card of a tab asks while it is open, a few times: the figures of the process of that tab's page, never another process's.
   ipcMain.handle(Channel.tabResources, (e, tabId: unknown) => {
     if (!guard(e.sender, Channel.tabResources)) return null
-    return typeof tabId === 'string' ? browser.tabResources(tabId, measureForCard) : null
+    return shownTab(tabId) ? browser.tabResources(tabId, measureForCard) : null
   })
   ipcMain.handle(Channel.killProcess, (e, pid: unknown) => {
     // Only the process of a tab's page can be ended from the task manager, never the browser, a service, or the renderer of an extension.
@@ -723,25 +726,25 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (characters) setKeyboardLayout(characters)
   })
 
-  on<[string]>(Channel.tabMute, (tabId) => {
-    if (typeof tabId === 'string') browser.toggleMute(tabId)
+  on<[unknown]>(Channel.tabMute, (tabId) => {
+    if (shownTab(tabId)) browser.toggleMute(tabId)
   })
   // The mark of a floating tab in the sidebar, and the place of its page: its window comes to the front, or its video comes back to the tab.
   on<[unknown, unknown]>(Channel.floatingVideoTab, (tabId, command) => {
-    if (typeof tabId === 'string' && (command === 'show' || command === 'back')) browser.floatingVideoTab(tabId, command)
+    if (shownTab(tabId) && (command === 'show' || command === 'back')) browser.floatingVideoTab(tabId, command)
   })
   // The mark of a tab an extension captures the sound of: the person stops the capture. Only a tab id is taken; the browser asks the engine what runs.
   on<[unknown]>(Channel.stopTabCapture, (tabId) => {
-    if (typeof tabId === 'string' && tabId.length > 0 && tabId.length <= 256) browser.stopTabCapture(tabId)
+    if (typeof tabId === 'string' && tabId.length > 0 && tabId.length <= 256 && shownTab(tabId)) browser.stopTabCapture(tabId)
   })
-  on<[string]>(Channel.sleepTab, (tabId) => {
-    if (typeof tabId === 'string') void browser.sleepNow(tabId)
+  on<[unknown]>(Channel.sleepTab, (tabId) => {
+    if (shownTab(tabId)) void browser.sleepNow(tabId)
   })
   on<[string]>(Channel.thawTab, (tabId) => {
     if (typeof tabId === 'string') void browser.thawTab(tabId)
   })
-  on<[string, string]>(Channel.tabAddress, (tabId, input) => {
-    if (typeof tabId === 'string' && typeof input === 'string') browser.setTabAddress(tabId, input.slice(0, 2048))
+  on<[unknown, unknown]>(Channel.tabAddress, (tabId, input) => {
+    if (shownTab(tabId) && typeof input === 'string') browser.setTabAddress(tabId, input.slice(0, 2048))
   })
 
   on<[PeekAction]>(Channel.peekAction, (action) => {

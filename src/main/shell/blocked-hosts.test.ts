@@ -48,9 +48,10 @@ describe('the hosts blocked on a tab, as the window gives them', () => {
 describe('the channel of the hosts blocked on a tab', () => {
   const source = (path: string): string => readFileSync(join(__dirname, path), 'utf8')
 
-  it('is named once, asked through the preload, and answered only to a guarded sender that sent a text', () => {
+  it('is named once, asked through the preload, and answered only to a guarded sender that sent the id of a tab no lock hides', () => {
     expect(Channel.blockedHosts).toBe('lucium:blocked-hosts')
     expect(source('../../preload/index.ts')).toContain('blockedHosts: (tabId) => ipcRenderer.invoke(Channel.blockedHosts, tabId)')
-    expect(source('ipc.ts')).toContain("ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && typeof tabId === 'string' ? browser.blockedHosts(tabId) : []))")
+    expect(source('ipc.ts')).toContain("ipcMain.handle(Channel.blockedHosts, (e, tabId: unknown) => (guard(e.sender, Channel.blockedHosts) && shownTab(tabId) ? browser.blockedHosts(tabId) : []))")
+    expect(source('ipc.ts')).toContain("const shownTab = (tabId: unknown): tabId is string => typeof tabId === 'string' && !browser.namesLockedTarget({ id: tabId })")
   })
 })
