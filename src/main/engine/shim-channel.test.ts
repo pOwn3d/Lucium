@@ -82,12 +82,14 @@ describe('what is sent on the chrome.* channel', () => {
       [EXT, 'history', 'x'.repeat(65), []],
       [EXT, 'history', { toString: () => 'search' }, []],
       [EXT, 'history', 'search', 'not a list'],
-      [EXT, 'history', 'search', new Array(33).fill(0)]
+      [EXT, 'history', 'search', new Array(33).fill(0)],
+      [EXT, 'history', 'search', ['x'.repeat(4 * 1024 * 1024 + 1)]]
     ]
     for (const entry of [fromPage, fromWorker]) for (const sent of malformed) await expect(entry(sent)).rejects.toThrow('Malformed chrome.* call: ')
     expect(shimHandler).not.toHaveBeenCalled()
     expect(warn.mock.calls.filter(([line]) => String(line).startsWith('[ext-shim]'))).toHaveLength(malformed.length * 2)
     expect(warn).toHaveBeenCalledWith(`[ext-shim] refused a call of ${EXT} (frame:5): the method name is not a short string`)
     expect(warn).toHaveBeenCalledWith(`[ext-shim] refused a call of ${EXT} (worker:1): there are too many arguments`)
+    expect(warn).toHaveBeenCalledWith(`[ext-shim] refused a call of ${EXT} (frame:5): the arguments are too large`)
   })
 })
