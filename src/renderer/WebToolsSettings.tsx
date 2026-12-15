@@ -10,6 +10,7 @@ import { cleanGestureActions, GESTURE_ACTIONS, GESTURE_STEP_INCREMENT, GESTURE_S
 import { PAGE_WATCH_MAX, pageWatchChoices, watchIntervalLabel, watchStatus } from '@shared/page-watch'
 import { checkSleepHost } from '@shared/sleep'
 import { Check, Group, Row, Subpage, SubpageEntry } from './settings-parts'
+import { Select } from './ui/Select'
 import { AISettings } from './AISettings'
 import { t } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
@@ -75,18 +76,13 @@ export function MouseGesturesSettings({ snapshot, update, children }: Props & { 
           <Group keys={['mouseGestureActions']} title={t('settings.sub-gestureshapes')}>
             {Object.keys(GESTURES).map((shape) => (
               <Row key={shape} label={gestureShapeLabel(shape)}>
-                <select
-                  className="field pop"
-                  aria-label={t('web-tools-settings.action-du-geste', { shape: gestureShapeLabel(shape) })}
+                <Select<GestureChoice>
+                  className="pop"
+                  label={t('web-tools-settings.action-du-geste', { shape: gestureShapeLabel(shape) })}
                   value={gestureChoice(shape, settings.mouseGestureActions)}
-                  onChange={(e) => update({ mouseGestureActions: cleanGestureActions({ ...settings.mouseGestureActions, [shape]: e.target.value as GestureChoice }) })}
-                >
-                  {[...GESTURE_ACTIONS, 'none' as const].map((choice) => (
-                    <option key={choice} value={choice}>
-                      {gestureChoiceLabel(choice)}
-                    </option>
-                  ))}
-                </select>
+                  options={[...GESTURE_ACTIONS, 'none' as const].map((choice) => ({ value: choice, label: gestureChoiceLabel(choice) }))}
+                  onChange={(choice) => update({ mouseGestureActions: cleanGestureActions({ ...settings.mouseGestureActions, [shape]: choice }) })}
+                />
               </Row>
             ))}
           </Group>
@@ -139,18 +135,13 @@ function WatchRow({ watch, update, all, now }: { watch: PageWatch; update: Props
   const choices = offered.some(([minutes]) => minutes === watch.minutes) ? offered : [...offered,[watch.minutes, t('web-tools-settings.toutes-les-interval', { interval: watchIntervalLabel(watch.minutes) })] as [number, string]]
   return (
     <Row label={watch.title} hint={`${host}${watch.selector ? ` · ${t('web-tools-settings.une-zone-de-la-page')}` : ''} · ${watchStatus(watch, now)}`}>
-      <select
-        className="field pop"
-        aria-label={t('web-tools-settings.frequence-de-la-surveillance-de-title', { title: watch.title })}
+      <Select<number>
+        className="pop"
+        label={t('web-tools-settings.frequence-de-la-surveillance-de-title', { title: watch.title })}
         value={watch.minutes}
-        onChange={(e) => update({ pageWatches: all.map((w) => (w.id === watch.id ? { ...w, minutes: Number(e.target.value) } : w)) })}
-      >
-        {choices.map(([minutes, text]) => (
-          <option key={minutes} value={minutes}>
-            {text}
-          </option>
-        ))}
-      </select>
+        options={choices.map(([minutes, text]) => ({ value: minutes, label: text }))}
+        onChange={(minutes) => update({ pageWatches: all.map((w) => (w.id === watch.id ? { ...w, minutes } : w)) })}
+      />
       <button className="link-button" onClick={() => update({ pageWatches: all.filter((w) => w.id !== watch.id) })} aria-label={t('web-tools-settings.ne-plus-surveiller-title', { title: watch.title })}>
         {t('settings.retirer')}
       </button>

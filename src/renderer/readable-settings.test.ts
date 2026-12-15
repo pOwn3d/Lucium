@@ -8,6 +8,7 @@ import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import { frenchSpaces } from '@shared/french-typography'
+import { Select } from './ui/Select'
 
 type El = ReactElement<Record<string, unknown>>
 
@@ -48,21 +49,22 @@ describe('the readable mode in the settings', () => {
     return { markup: renderToStaticMarkup(wrap(node)), elements, dispatched, updates }
   }
 
-  const choose = (select: El | undefined, value: string): void => (select!.props['onChange'] as (e: { target: { value: string } }) => void)({ target: { value } })
-  const labelled = (elements: El[], type: string, label: string): El | undefined => elements.find((element) => element.type === type && element.props['aria-label'] === label)
-  const optionsOf = (select: El | undefined): string[] => (expanded(select!.props['children'] as ReactNode).filter((element) => element.type === 'option').map((option) => String(option.props['value'])))
+  // A menu is a drop-down of ui/Select.tsx: its name is its `label`, its choices are `options`, and it hands the chosen value (not an event) to `onChange`.
+  const choose = (select: El | undefined, value: string): void => (select!.props['onChange'] as (value: string) => void)(value)
+  const labelled = (elements: El[], label: string): El | undefined => elements.find((element) => element.type === Select && element.props['label'] === label)
+  const optionsOf = (select: El | undefined): string[] => (select!.props['options'] as Array<{ value: unknown }>).map((option) => String(option.value))
 
   it('has a menu for the default of every site — Original, Sombre, Clair, Automatique — at the value it holds, and Original on a new profile', async () => {
     const { elements } = await appearance({})
-    const menu = labelled(elements, 'select', 'Contraste de la page pour tous les sites')
+    const menu = labelled(elements, 'Contraste de la page pour tous les sites')
     expect(menu?.props['value']).toBe('original')
     expect(optionsOf(menu)).toEqual(['original', 'dark', 'light', 'auto'])
-    expect(labelled((await appearance({ readableMode: 'auto' })).elements, 'select', 'Contraste de la page pour tous les sites')?.props['value']).toBe('auto')
+    expect(labelled((await appearance({ readableMode: 'auto' })).elements, 'Contraste de la page pour tous les sites')?.props['value']).toBe('auto')
   })
 
   it('writes the default through the settings, and names what each choice does under the menu', async () => {
     const { elements, updates, markup } = await appearance({ readableMode: 'light' })
-    const menu = labelled(elements, 'select', 'Contraste de la page pour tous les sites')
+    const menu = labelled(elements, 'Contraste de la page pour tous les sites')
     for (const value of ['original', 'dark', 'light', 'auto']) choose(menu, value)
     expect(updates).toEqual(['original', 'dark', 'light', 'auto'].map((readableMode) => ({ readableMode })))
     expect(markup).toContain('Les pages sombres sont éclaircies')
@@ -106,7 +108,7 @@ describe('the readable mode in the settings', () => {
 
   it('changes the mode of a site with its menu, by the action of the site', async () => {
     const { elements, dispatched } = await appearance({ siteReadableMode: { 'nuit.example': 'dark' } })
-    const menu = labelled(elements, 'select', 'Contraste de la page sur nuit.example')
+    const menu = labelled(elements, 'Contraste de la page sur nuit.example')
     expect(menu?.props['value']).toBe('dark')
     expect(optionsOf(menu)).toEqual(['original', 'dark', 'light'])
     for (const value of ['original', 'light', 'dark']) choose(menu, value)

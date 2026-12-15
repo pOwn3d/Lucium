@@ -7,6 +7,7 @@ import type { BoostShareRequest } from '@shared/boost-share'
 import type { BoostScriptImport, Settings } from '@shared/model'
 import { api } from './api'
 import { Check, Group, Row } from './settings-parts'
+import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 import { actionName } from './action-name'
 
@@ -88,13 +89,14 @@ export function BoostShareSettings({ snapshot, update }: { snapshot: UiSnapshot;
         </button>
       </Row>
       <Row label={t('boost-share-settings.exporter-des-retouches')} hint={boosts.length === 0 ? t('boostshare.aucune-retouche-a-exporter') : t('boost-share-settings.une-retouche-ou-toutes-dans-un-seul-fichier')}>
-        <select className="field pop" aria-label={t('boost-share-settings.retouche-a-exporter')} value={picked?.id ?? ''} disabled={unavailable || boosts.length === 0} onChange={(e) => setPickedId(e.target.value)}>
-          {boosts.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name} · {b.host}
-            </option>
-          ))}
-        </select>
+        <Select<string>
+          className="pop"
+          label={t('boost-share-settings.retouche-a-exporter')}
+          value={picked?.id ?? ''}
+          disabled={unavailable || boosts.length === 0}
+          options={boosts.map((b) => ({ value: b.id, label: `${b.name} · ${b.host}` }))}
+          onChange={setPickedId}
+        />
         <button className="button" disabled={unavailable || !picked} onClick={() => picked && run({ kind: 'export-file', boostId: picked.id })}>
           {t('boost-share-settings.exporter')}
         </button>
@@ -103,13 +105,14 @@ export function BoostShareSettings({ snapshot, update }: { snapshot: UiSnapshot;
         </button>
       </Row>
       <Row settingKey="boostScriptImport" label={t('boost-share-settings.importer-une-retouche-qui-contient-du-javascript')} hint={SCRIPT_HINTS[settings.boostScriptImport]} more={settings.boostScriptImport === 'ask' ? t('boost-share-settings.l-apercu-montre-le-debut-du-script-il-est') : undefined}>
-        <select className="field pop" aria-label={t('boost-share-settings.importer-une-retouche-qui-contient-du-javascript')} value={settings.boostScriptImport} disabled={!settings.boostSharing} onChange={(e) => update({ boostScriptImport: e.target.value === 'never' ? 'never' : 'ask' })}>
-          {scriptChoices().map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </select>
+        <Select<BoostScriptImport>
+          className="pop"
+          label={t('boost-share-settings.importer-une-retouche-qui-contient-du-javascript')}
+          value={settings.boostScriptImport}
+          disabled={!settings.boostSharing}
+          options={scriptChoices().map(([value, label]) => ({ value, label }))}
+          onChange={(boostScriptImport) => update({ boostScriptImport })}
+        />
       </Row>
     </Group>
   )

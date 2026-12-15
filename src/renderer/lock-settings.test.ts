@@ -11,7 +11,7 @@ import { defaultSettings } from '@shared/model'
 import { t } from '@shared/i18n'
 import { PASSPHRASE_MIN } from '@shared/ui-logic'
 import { LockSettings } from './LockSettings'
-import { button, click, mount, settle, type, type Mounted } from './dom.test-support'
+import { button, choose, click, dropDownIn, mount, settle, type, type Mounted } from './dom.test-support'
 
 const PHRASE = 'a phrase long enough to lock'
 
@@ -228,20 +228,18 @@ describe('a lock that is on', () => {
 
   it('offers the delay of the lock of a private window, « Jamais » at first, and sends the choice with the other changes of the lock', async () => {
     const { container } = panel({ on: true })
-    const select = container.querySelector<HTMLSelectElement>(`select[aria-label="${t('lock-settings.verrouiller-les-fenetres-privees-apres')}"]`)!
-    expect([...select.options].map((option) => option.textContent)).toEqual([t('lock-settings.jamais'), '1 minute', '5 minutes', '15 minutes', '30 minutes'])
-    expect(select.value).toBe('0')
-    await settle(() => {
-      const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!
-      set.call(select, '15')
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    const label = t('lock-settings.verrouiller-les-fenetres-privees-apres')
+    const select = dropDownIn(container, label)
+    const options = [...document.getElementById(select.getAttribute('aria-controls')!)!.querySelectorAll('[role="option"]')]
+    expect(options.map((option) => option.textContent)).toEqual([t('lock-settings.jamais'), '1 minute', '5 minutes', '15 minutes', '30 minutes'])
+    expect(select.getAttribute('data-value')).toBe('0')
+    await choose(container, label, 15)
     expect(lockConfigure).toHaveBeenLastCalledWith({ op: 'private-idle', minutes: 15 })
   })
 
   it('shows no such row while the lock is off (a phrase comes first)', () => {
     const off = panel()
-    expect(off.container.querySelector('select')).toBeNull()
+    expect(off.container.querySelector('[role="combobox"]')).toBeNull()
     off.unmount()
     mounted = null
   })

@@ -13,6 +13,7 @@ import { LivePreview } from './LivePreview'
 import { PRESETS } from '@shared/settings-presets'
 import { PresetRow } from './PresetSettings'
 import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
+import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 
 // Functions, not constants: the words are read when the pane is drawn, in the language of the moment.
@@ -61,10 +62,16 @@ export function SleepSettings({ snapshot, update }: PaneProps) {
           <Choice className="pop" label={t('settings.geler-d-abord-les-onglets-caches')} value={settings.sleepFreezeAfterMinutes} choices={freezeChoices()} disabled={off} onChange={(sleepFreezeAfterMinutes) => update({ sleepFreezeAfterMinutes })} />
         </Row>
         <Row settingKey="sleepMode" label={t('settings.mode-de-veille')} hint={settings.sleepMode === 'freeze' ? t('settings.la-page-reste-en-memoire-mais-ne-consomme') : t('settings.la-page-est-fermee-pour-liberer-la-memoire')}>
-          <select className="field pop" value={settings.sleepMode} aria-label={t('settings.mode-de-veille')} onChange={(e) => update({ sleepMode: e.target.value as SleepMode })}>
-            <option value="discard">{t('settings.liberer-la-memoire')}</option>
-            <option value="freeze">{t('settings.geler')}</option>
-          </select>
+          <Select<SleepMode>
+            className="pop"
+            label={t('settings.mode-de-veille')}
+            value={settings.sleepMode}
+            options={[
+              { value: 'discard', label: t('settings.liberer-la-memoire') },
+              { value: 'freeze', label: t('settings.geler') }
+            ]}
+            onChange={(sleepMode) => update({ sleepMode })}
+          />
         </Row>
         <Check settingKey="sleepSkipAudible" label={t('settings.ne-pas-mettre-en-veille-les-onglets-qui')} checked={settings.sleepSkipAudible} onChange={(sleepSkipAudible) => update({ sleepSkipAudible })} />
         <Check settingKey="sleepSkipPinned" label={t('settings.ne-pas-mettre-en-veille-les-onglets-epingles')} hint={t('settings.les-onglets-epingles-ne-sont-jamais-mis-en')} more={t('settings.ne-pas-mettre-en-veille-les-onglets-epingles-aide')} checked={settings.sleepSkipPinned} onChange={(sleepSkipPinned) => update({ sleepSkipPinned })} />
@@ -124,10 +131,16 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
         <Check settingKey="tidyPinnedTitles" label={t('settings.epurer-les-titres-des-onglets-epingles')} hint={t('settings.un-onglet-epingle-perd-le-compteur-de-son-titre')} more={t('settings.un-onglet-epingle-affiche-le-nom-du-site')} checked={settings.tidyPinnedTitles} onChange={(tidyPinnedTitles) => update({ tidyPinnedTitles })} />
         <FeatureSwitch id="tab-state-badges" snapshot={snapshot} update={update} />
         <Row settingKey="tidyFoldersPosition" label={t('tidy-panel.placer-les-nouveaux-dossiers')} hint={t('settings.ou-ranger-les-onglets-place-les-dossiers-qu')} more={t('settings.ou-ranger-les-onglets-met-les-dossiers')}>
-          <select className="field pop" aria-label={t('tidy-panel.placer-les-nouveaux-dossiers')} value={settings.tidyFoldersPosition} onChange={(e) => update({ tidyFoldersPosition: e.target.value === 'bottom' ? 'bottom' : 'top' })}>
-            <option value="top">{t('tidy-panel.en-haut')}</option>
-            <option value="bottom">{t('tidy-panel.en-bas')}</option>
-          </select>
+          <Select<Settings['tidyFoldersPosition']>
+            className="pop"
+            label={t('tidy-panel.placer-les-nouveaux-dossiers')}
+            value={settings.tidyFoldersPosition}
+            options={[
+              { value: 'top', label: t('tidy-panel.en-haut') },
+              { value: 'bottom', label: t('tidy-panel.en-bas') }
+            ]}
+            onChange={(tidyFoldersPosition) => update({ tidyFoldersPosition })}
+          />
         </Row>
       </Group>
 

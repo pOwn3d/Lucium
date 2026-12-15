@@ -13,6 +13,7 @@ import { ArcDialog } from './ArcDialog'
 import { EngineRows } from './CurrentProfileSettings'
 import { OmniboxKeywordSettings } from './KeyExtSettings'
 import { Check, Group, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
+import { Select } from './ui/Select'
 import { t, tp } from '@shared/i18n'
 
 interface PaneProps {
@@ -101,21 +102,20 @@ function PrivateEngineRow({ settings, update }: { settings: Settings; update: (p
   const value = own === SAME_ENGINE ? SAME_ENGINE : (SEARCH_ENGINES.find((e) => e.url === own)?.name ?? OTHER_ENGINE)
   return (
     <Row settingKey="privateSearchUrlTemplate" label={t('settings-profiles.moteur-des-fenetres-privees')} hint={t('settings-profiles.ce-moteur-ne-sert-que-dans-les-fenetres-privees-et-invite')}>
-      <select
-        className="field pop"
-        aria-label={t('settings-profiles.moteur-des-fenetres-privees')}
+      <Select
+        className="pop"
+        label={t('settings-profiles.moteur-des-fenetres-privees')}
         value={value}
-        onChange={(e) => {
-          if (e.target.value === OTHER_ENGINE) return
-          update({ privateSearchUrlTemplate: e.target.value === SAME_ENGINE ? '' : SEARCH_ENGINES.find((x) => x.name === e.target.value)!.url })
+        options={[
+          { value: SAME_ENGINE, label: t('settings-profiles.comme-les-autres-fenetres') },
+          ...SEARCH_ENGINES.map((e) => ({ value: e.name, label: e.name })),
+          ...(value === OTHER_ENGINE ? [{ value: OTHER_ENGINE, label: t('menu.personnalise') }] : [])
+        ]}
+        onChange={(chosen) => {
+          if (chosen === OTHER_ENGINE) return
+          update({ privateSearchUrlTemplate: chosen === SAME_ENGINE ? '' : SEARCH_ENGINES.find((x) => x.name === chosen)!.url })
         }}
-      >
-        <option value={SAME_ENGINE}>{t('settings-profiles.comme-les-autres-fenetres')}</option>
-        {SEARCH_ENGINES.map((e) => (
-          <option key={e.name}>{e.name}</option>
-        ))}
-        {value === OTHER_ENGINE && <option value={OTHER_ENGINE}>{t('menu.personnalise')}</option>}
-      </select>
+      />
     </Row>
   )
 }
@@ -162,22 +162,22 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
       {/* The card of the bar, at the size and in the shape one wants: the bar reads them when it opens (shared/command-bar.ts, `barBox`) and never goes beyond the window. */}
       <Group title={t('search-settings.apparence-de-la-barre-de-commandes')}>
         <Row settingKey="commandBarSize" label={t('search-settings.taille')} hint={t('search-settings.agrandit-ou-reduit-la-barre-de-commandes')} more={t('search-settings.hint-taille')}>
-          <select className="field pop" aria-label={t('search-settings.taille-de-la-barre-de-commandes')} value={settings.commandBarSize} onChange={(e) => update({ commandBarSize: e.target.value as CommandBarSize })}>
-            {COMMAND_BAR_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {BAR_SIZE_NAME[size]()}
-              </option>
-            ))}
-          </select>
+          <Select<CommandBarSize>
+            className="pop"
+            label={t('search-settings.taille-de-la-barre-de-commandes')}
+            value={settings.commandBarSize}
+            options={COMMAND_BAR_SIZES.map((size) => ({ value: size, label: BAR_SIZE_NAME[size]() }))}
+            onChange={(commandBarSize) => update({ commandBarSize })}
+          />
         </Row>
         <Row settingKey="commandBarShape" label={t('search-settings.forme')} hint={t('search-settings.hint-forme')}>
-          <select className="field pop" aria-label={t('search-settings.forme-de-la-barre-de-commandes')} value={settings.commandBarShape} onChange={(e) => update({ commandBarShape: e.target.value as CommandBarShape })}>
-            {COMMAND_BAR_SHAPES.map((shape) => (
-              <option key={shape} value={shape}>
-                {BAR_SHAPE_NAME[shape]()}
-              </option>
-            ))}
-          </select>
+          <Select<CommandBarShape>
+            className="pop"
+            label={t('search-settings.forme-de-la-barre-de-commandes')}
+            value={settings.commandBarShape}
+            options={COMMAND_BAR_SHAPES.map((shape) => ({ value: shape, label: BAR_SHAPE_NAME[shape]() }))}
+            onChange={(commandBarShape) => update({ commandBarShape })}
+          />
         </Row>
         <SubpageEntry id="sitesearches" snapshot={snapshot} />
       </Group>

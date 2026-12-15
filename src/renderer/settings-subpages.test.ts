@@ -330,7 +330,7 @@ describe('the autoplay of each site (D6)', () => {
     const sub = await open('#protection/permissions', { autoplayPerSite: false, siteAutoplay: { 'exemple.fr': 'allow' } })
     const list = sub.querySelector<HTMLElement>('main [data-setting="siteAutoplay"]')!
     expect(list.textContent).toContain('exemple.fr')
-    expect(list.querySelector('select')?.getAttribute('aria-label')).toBe(t('site-privacy-settings.lecture-automatique-sur-host', { host: 'exemple.fr' }))
+    expect(list.querySelector('[role="combobox"]')?.getAttribute('aria-label')).toBe(t('site-privacy-settings.lecture-automatique-sur-host', { host: 'exemple.fr' }))
   })
 
   it('adds a site from the subpage, whatever an older state file kept', async () => {

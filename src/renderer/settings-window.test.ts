@@ -15,6 +15,7 @@ import { settingsHash } from '@shared/settings-target'
 import { SITE_DATA_SETTINGS_REQUEST } from '@shared/site-data-sheet'
 import { SettingsView } from './SettingsWindow'
 import settingsCss from './settings.css?raw'
+import { dropDown } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
 const ctx = { now: 1, newId: () => 'id' }
@@ -397,8 +398,8 @@ describe('the sheet', () => {
 
 // The Settings can be set dark or light: the appearance was only in the menu bar (Affichage › Apparence). It is in Apparence now.
 describe('the appearances, in Apparence', () => {
-  const select = (markup: string, label: string) => new RegExp(`<select[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)<\\/select>`).exec(markup)?.[1] ?? ''
-  const options = (markup: string, label: string) => [...select(markup, label).matchAll(/<option value="([a-z]+)"[^>]*>([^<]*)</g)].map((m) => `${m[1]}:${m[2]}`)
+  const options = (markup: string, label: string) => dropDown(markup, label)?.options.map((o) => `${o.value}:${o.label}`) ?? []
+  const chosen = (markup: string, label: string) => dropDown(markup, label)?.options.filter((o) => o.selected).map((o) => `${o.value}:${o.label}`)
 
   it('are two rows with a name of their own, each with automatic, light and dark: Lucium’s, and the one asked of the websites', () => {
     const markup = draw('#appearance')
@@ -410,13 +411,13 @@ describe('the appearances, in Apparence', () => {
 
   it('show the choice that is made, each for its own setting', () => {
     for (const [value, label] of [['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']] as const) {
-      expect(select(draw('#appearance', { interfaceAppearance: value }), 'Apparence de Lucium')).toMatch(new RegExp(`<option value="${value}" selected=""[^>]*>${label}<`))
-      expect(select(draw('#appearance', { websiteAppearance: value }), 'Apparence demandée aux sites')).toMatch(new RegExp(`<option value="${value}" selected=""[^>]*>${label}<`))
+      expect(chosen(draw('#appearance', { interfaceAppearance: value }), 'Apparence de Lucium')).toEqual([`${value}:${label}`])
+      expect(chosen(draw('#appearance', { websiteAppearance: value }), 'Apparence demandée aux sites')).toEqual([`${value}:${label}`])
     }
     // One row does not show the other's value.
     const markup = draw('#appearance', { interfaceAppearance: 'auto', websiteAppearance: 'dark' })
-    expect(select(markup, 'Apparence de Lucium')).toMatch(/<option value="auto" selected=""/)
-    expect(select(markup, 'Apparence demandée aux sites')).toMatch(/<option value="dark" selected=""/)
+    expect(chosen(markup, 'Apparence de Lucium')).toEqual(['auto:Automatique'])
+    expect(chosen(markup, 'Apparence demandée aux sites')).toEqual(['dark:Sombre'])
   })
 })
 

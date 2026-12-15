@@ -21,6 +21,7 @@ import {
 } from '@shared/ollama'
 import { api } from './api'
 import { Check, Row } from './settings-parts'
+import { Select } from './ui/Select'
 import { t, tp } from '@shared/i18n'
 
 /** What a connection test that worked says: the first five models of the server, and how many more it has. */
@@ -149,18 +150,13 @@ export function AISettings({ settings, update }: AiProps) {
 
           <Row label={t('ollama-settings.model-label')} hint={t('ollama-settings.model-hint')}>
             {field === 'list' && listed?.status === 'ok' ? (
-              <select
-                className="field pop"
-                aria-label={t('ollama-settings.model-label')}
+              <Select<string>
+                className="pop"
+                label={t('ollama-settings.model-label')}
                 value={listed.models.find((name) => sameOllamaModel(name, config.model)) ?? config.model}
-                onChange={(e) => update({ ollamaConfig: { ...config, model: e.target.value } })}
-              >
-                {ollamaModelOptions(listed.models, config.model).map((m) => (
-                  <option key={m} value={m}>
-                    {listed.models.includes(m) ? m : t('ollama-settings.model-not-installed', { model: m })}
-                  </option>
-                ))}
-              </select>
+                options={ollamaModelOptions(listed.models, config.model).map((m) => ({ value: m, label: listed.models.includes(m) ? m : t('ollama-settings.model-not-installed', { model: m }) }))}
+                onChange={(model) => update({ ollamaConfig: { ...config, model } })}
+              />
             ) : (
               <input
                 className="field"

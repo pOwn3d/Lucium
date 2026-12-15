@@ -150,7 +150,7 @@ describe('« Réglages modifiés »', () => {
     const shownCategories = [...window.querySelectorAll<HTMLElement>('main [data-category-label]')].filter((one) => !one.hidden).map((one) => one.dataset['categoryLabel'])
     expect(shownCategories).toEqual(['Apparence', 'Onglets et fenêtres'])
     expect(rowOf(window, 'sleepMode').querySelector('.pref-open')?.textContent).toBe(t('settings.open-in', { path: 'Onglets et fenêtres › Mise en veille' }))
-    expect(rowOf(window, 'sleepMode').querySelector('select')).not.toBeNull()
+    expect(rowOf(window, 'sleepMode').querySelector('[role="combobox"]')).not.toBeNull()
   })
 
   it('puts everything back with « Tout rétablir », and « Annuler » puts it as it was', async () => {

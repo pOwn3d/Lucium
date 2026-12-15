@@ -12,6 +12,7 @@ import { FeatureSwitch } from './FeaturesSettings'
 import { MIN_FONT_SIZES } from '@shared/min-font-size'
 import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, type DrawsRows } from './settings-parts'
 import { t } from '@shared/i18n'
+import { Select } from './ui/Select'
 
 interface PaneProps {
   snapshot: UiSnapshot
@@ -180,11 +181,17 @@ export function InterfaceAppearanceRow({ snapshot, update, mirror }: PaneProps &
   const { settings } = snapshot.state
   return (
     <Row settingKey="interfaceAppearance" mirror={mirror} label={t('settings.apparence')} hint={t('settings.clair-sombre-ou-comme-le-mac-pour-les')} more={t('settings.clair-sombre-ou-celle-du-systeme-pour-les')}>
-      <select className="field pop" aria-label={t('settings.apparence')} value={settings.interfaceAppearance} onChange={(e) => update({ interfaceAppearance: e.target.value as Settings['interfaceAppearance'] })}>
-        <option value="auto">{t('menu.automatique')}</option>
-        <option value="light">{t('menu.clair')}</option>
-        <option value="dark">{t('menu.sombre')}</option>
-      </select>
+      <Select<Settings['interfaceAppearance']>
+        className="pop"
+        label={t('settings.apparence')}
+        value={settings.interfaceAppearance}
+        options={[
+          { value: 'auto', label: t('menu.automatique') },
+          { value: 'light', label: t('menu.clair') },
+          { value: 'dark', label: t('menu.sombre') }
+        ]}
+        onChange={(interfaceAppearance) => update({ interfaceAppearance })}
+      />
     </Row>
   )
 }

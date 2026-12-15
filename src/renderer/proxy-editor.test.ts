@@ -8,7 +8,7 @@ import type { LuciumApi } from '@shared/ipc'
 import { SYSTEM_PROXY, type ProxySetting } from '@shared/proxy'
 import { t } from '@shared/i18n'
 import { ProxyEditor } from './ProxyEditor'
-import { button, click, mount, type, type Mounted } from './dom.test-support'
+import { button, choose, click, mount, type, type Mounted } from './dom.test-support'
 
 let mounted: Mounted | null = null
 let saved: ProxySetting[] = []
@@ -20,13 +20,7 @@ function open(value: ProxySetting = SYSTEM_PROXY): HTMLElement {
 }
 
 /** Chooses a mode in the list, as a click on one of its lines does. */
-function choose(container: Element, mode: string): void {
-  const list = container.querySelector('select')!
-  act(() => {
-    list.value = mode
-    list.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-}
+const chooseMode = (container: Element, mode: string): Promise<void> => choose(container, t('proxy-editor.proxy-name', { name: 'Perso' }), mode)
 const addressField = (container: Element): HTMLInputElement => container.querySelector<HTMLInputElement>('input[aria-invalid]')!
 const unsaved = (container: Element): string | null => container.querySelector('[data-role="proxy-unsaved"]')?.textContent ?? null
 // React listens for `focusout` to call `onBlur`.
@@ -43,25 +37,25 @@ afterEach(() => {
 })
 
 describe('the address of a manual proxy', () => {
-  it('is not saved while it is typed: the valid addresses on the way to the whole one are sent nowhere', () => {
+  it('is not saved while it is typed: the valid addresses on the way to the whole one are sent nowhere', async () => {
     const container = open()
-    choose(container, 'manual')
+    await chooseMode(container, 'manual')
     for (const text of ['proxy.test:8', 'proxy.test:80', 'proxy.test:808', 'proxy.test:8080']) type(addressField(container), text)
     expect(saved).toEqual([])
   })
 
-  it('is saved when the field is left, once, as the whole address', () => {
+  it('is saved when the field is left, once, as the whole address', async () => {
     const container = open()
-    choose(container, 'manual')
+    await chooseMode(container, 'manual')
     type(addressField(container), 'proxy.test:80')
     type(addressField(container), 'proxy.test:8080')
     leave(addressField(container))
     expect(saved).toEqual([{ mode: 'manual', address: 'http://proxy.test:8080', bypass: '' }])
   })
 
-  it('is saved on Return, and on no other key', () => {
+  it('is saved on Return, and on no other key', async () => {
     const container = open()
-    choose(container, 'manual')
+    await chooseMode(container, 'manual')
     type(addressField(container), 'socks5://127.0.0.1:1080')
     press(addressField(container), 'a')
     expect(saved).toEqual([])
@@ -69,9 +63,9 @@ describe('the address of a manual proxy', () => {
     expect(saved).toEqual([{ mode: 'manual', address: 'socks5://127.0.0.1:1080', bypass: '' }])
   })
 
-  it('saves nothing for an address that is not valid, whatever ends the typing', () => {
+  it('saves nothing for an address that is not valid, whatever ends the typing', async () => {
     const container = open()
-    choose(container, 'manual')
+    await chooseMode(container, 'manual')
     type(addressField(container), 'user:secret@proxy.test:8080')
     press(addressField(container), 'Enter')
     leave(addressField(container))
@@ -81,10 +75,10 @@ describe('the address of a manual proxy', () => {
 })
 
 describe('what the editor says of a manual proxy that is not saved', () => {
-  it('says the setting before still applies from the moment « manuel » is chosen until a valid address is saved', () => {
+  it('says the setting before still applies from the moment « manuel » is chosen until a valid address is saved', async () => {
     const container = open()
     expect(unsaved(container)).toBeNull()
-    choose(container, 'manual')
+    await chooseMode(container, 'manual')
     // The list shows « manuel », and nothing was saved: the notice is what keeps the two apart.
     expect(saved).toEqual([])
     expect(unsaved(container)).toBe(t('proxy-editor.pas-encore-enregistre'))
@@ -104,9 +98,9 @@ describe('what the editor says of a manual proxy that is not saved', () => {
     expect(unsaved(container)).toBe(t('proxy-editor.pas-encore-enregistre'))
   })
 
-  it('saves the other modes at once and says nothing', () => {
+  it('saves the other modes at once and says nothing', async () => {
     const container = open({ mode: 'manual', address: 'http://proxy.test:8080', bypass: '' })
-    choose(container, 'direct')
+    await chooseMode(container, 'direct')
     expect(saved).toEqual([{ mode: 'direct', address: '', bypass: '' }])
     expect(unsaved(container)).toBeNull()
   })

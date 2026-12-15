@@ -6,7 +6,7 @@
 // (`FeatureCheck`): the rows of the preferences carry no mark of it. A list or an editor is a subpage (`Subpage`, shared/settings-subpages.ts), which its
 // page says by the row that opens it (`SubpageEntry`).
 
-import { Children, cloneElement, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Children, cloneElement, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { FEATURES, type Feature } from '@shared/features'
 import { illustrationOf } from '@shared/settings-illustrations'
 import type { SettingsSubpage, UiSnapshot } from '@shared/ipc'
@@ -21,6 +21,7 @@ import { FoldPassContext, GroupContext, IllustrationContext, MirrorsContext, Pan
 import { SettingIllustration } from './SettingIllustration'
 import { Tag } from './ui/controls'
 import { Icon } from './ui/Icon'
+import { Select } from './ui/Select'
 import { Popover } from './ui/surfaces'
 
 /** The settings whose change a row shows and puts back: the ones it says (`changeKeys`), else its own. */
@@ -491,7 +492,7 @@ const CONTROL_TAGS = new Set(['select', 'input', 'button', 'textarea'])
 /**
  * The controls of a row with the hint and the « i » of the row for description (`aria-describedby`), so that a screen reader says them with the
  * control and not only when its cursor walks over the text. Reaches the controls written in the row itself, inside plain elements or not, and the
- * menus drawn with `Choice`; a control that already says what describes it keeps its own answer.
+ * menus drawn with `Choice` or `Select`; a control that already says what describes it keeps its own answer.
  */
 export function describedControls(children: ReactNode, describedBy: string | undefined): ReactNode {
   // The children are walked the same way whether there is a description or not: a hint that comes and goes (it follows the value of the control)
@@ -500,6 +501,8 @@ export function describedControls(children: ReactNode, describedBy: string | und
     if (!isValidElement<{ children?: ReactNode; 'aria-describedby'?: string }>(child)) return child
     if (child.type === Fragment) return <Fragment key={child.key}>{describedControls(child.props.children, describedBy)}</Fragment>
     if ((typeof child.type === 'string' && CONTROL_TAGS.has(child.type)) || child.type === Choice) return child.props['aria-describedby'] || !describedBy ? child : cloneElement(child, { 'aria-describedby': describedBy })
+    // A drop-down of the new interface takes it under its own name (ui/Select.tsx), and puts it on its button.
+    if (child.type === Select) return (child.props as { describedBy?: string }).describedBy || !describedBy ? child : cloneElement(child as ReactElement<{ describedBy?: string }>, { describedBy })
     if (typeof child.type === 'string' && child.props.children !== undefined) return cloneElement(child, undefined, describedControls(child.props.children, describedBy))
     return child
   })
@@ -688,16 +691,8 @@ export function Choice({ value, choices, onChange, label, className, disabled, '
   // A value the menu does not list (a file of an older build, one edited by hand) is shown as it is: a menu with no matching entry would show its
   // first choice instead ("Jamais", "100 %"), which is not what the application does.
   const listed = choices.some(([v]) => v === value)
-  return (
-    <select className={`field ${className ?? ''}`} aria-label={label} aria-describedby={describedBy} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
-      {!listed && <option value={value}>{value}</option>}
-      {choices.map(([v, text]) => (
-        <option key={v} value={v}>
-          {text}
-        </option>
-      ))}
-    </select>
-  )
+  const options = [...(listed ? [] : [{ value, label: String(value) }]), ...choices.map(([v, text]) => ({ value: v, label: text }))]
+  return <Select className={className} label={label} describedBy={describedBy} options={options} value={value} disabled={disabled} onChange={onChange} />
 }
 
 /** A coloured square carrying a pictogram, the way the Advanced and Profiles panes label their rows. */

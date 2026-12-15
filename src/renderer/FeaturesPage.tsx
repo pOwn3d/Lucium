@@ -27,6 +27,7 @@ import { Check, Choice, Group, Row, SubpageEntry } from './settings-parts'
 import { FeatureFilterContext, SearchingContext, SettingsStateContext, type FeatureFilter } from './settings-context'
 import { SearchField, Segmented } from './ui/controls'
 import { Icon } from './ui/Icon'
+import { Select } from './ui/Select'
 import './settings-presets.css'
 
 interface PageProps {
@@ -95,11 +96,18 @@ function After({ id, snapshot, update }: PageProps & { id: FeatureId }) {
       return (
         <FeatureOptions on={settings.pdfWithSource} keys={['pdfMargins', 'pdfBackground']}>
           <Row settingKey="pdfMargins" label={t('download-settings.pdf-marges')}>
-            <select className="field pop" aria-label={t('download-settings.pdf-marges')} disabled={!settings.pdfWithSource} value={settings.pdfMargins} onChange={(e) => update({ pdfMargins: e.target.value as PdfMargins })}>
-              <option value="normal">{t('download-settings.pdf-marges-normales')}</option>
-              <option value="narrow">{t('download-settings.pdf-marges-etroites')}</option>
-              <option value="wide">{t('download-settings.pdf-marges-larges')}</option>
-            </select>
+            <Select<PdfMargins>
+              className="pop"
+              label={t('download-settings.pdf-marges')}
+              disabled={!settings.pdfWithSource}
+              value={settings.pdfMargins}
+              options={[
+                { value: 'normal', label: t('download-settings.pdf-marges-normales') },
+                { value: 'narrow', label: t('download-settings.pdf-marges-etroites') },
+                { value: 'wide', label: t('download-settings.pdf-marges-larges') }
+              ]}
+              onChange={(pdfMargins) => update({ pdfMargins })}
+            />
           </Row>
           <Check settingKey="pdfBackground" label={t('download-settings.pdf-fond')} hint={t('download-settings.pdf-fond-aide')} disabled={!settings.pdfWithSource} checked={settings.pdfBackground} onChange={(pdfBackground) => update({ pdfBackground })} />
         </FeatureOptions>

@@ -5,6 +5,7 @@ import { LANGUAGE_NAMES, t, type LanguageSetting } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { Group, Row } from './settings-parts'
+import { Select } from './ui/Select'
 
 export function LanguageSettings({ snapshot, update }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void }) {
   const { settings } = snapshot.state
@@ -14,12 +15,18 @@ export function LanguageSettings({ snapshot, update }: { snapshot: UiSnapshot; u
   return (
     <Group keys={['language', 'interfaceTranslated']} title={t('lang.langue')} footnote={t('lang.les-pages-web-et-les-noms-que-vous-donnez-ne')} more={t('lang.footnote')}>
       <Row label={t('lang.interface')} hint={t('lang.hint')}>
-        <select className="field pop" aria-label={t('lang.interface')} value={shown} onChange={(e) => choose(e.target.value as LanguageSetting)}>
-          <option value="auto">{t('lang.auto')}</option>
-          <option value="fr">{LANGUAGE_NAMES.fr}</option>
-          <option value="en">{LANGUAGE_NAMES.en}</option>
-          <option value="es">{LANGUAGE_NAMES.es}</option>
-        </select>
+        <Select<LanguageSetting>
+          className="pop"
+          label={t('lang.interface')}
+          value={shown}
+          options={[
+            { value: 'auto', label: t('lang.auto') },
+            { value: 'fr', label: LANGUAGE_NAMES.fr },
+            { value: 'en', label: LANGUAGE_NAMES.en },
+            { value: 'es', label: LANGUAGE_NAMES.es }
+          ]}
+          onChange={choose}
+        />
       </Row>
     </Group>
   )

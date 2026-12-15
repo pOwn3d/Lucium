@@ -17,6 +17,8 @@ vi.mock('./api', () => ({ api: () => holder.bridge, useSnapshot: () => holder.sn
 import { CommandBar } from './CommandBar'
 import { SettingsView } from './SettingsWindow'
 import { CommandBarSettings } from './SearchSettings'
+import { dropDown } from './render.test-support'
+import { Select } from './ui/Select'
 import { TabSearch } from './TabSearch'
 import commandBarCss from './command-bar.css?raw'
 
@@ -311,8 +313,9 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     vi.stubGlobal('location', { hash: '#navigation' })
     return renderToStaticMarkup(createElement(SettingsView, { snapshot: snapshotWith(patch), initialQuery: '', initialOpen: null }))
   }
-  const menu = (markup: string, label: string) => new RegExp(`<select[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)</select>`).exec(markup)?.[1] ?? ''
-  const options = (html: string) => [...html.matchAll(/<option value="([a-z]+)"( selected="")?[^>]*>([^<]*)</g)].map((m) => `${m[1]}:${m[3]}${m[2] ? '*' : ''}`)
+  // The options of the drop-down (ui/Select.tsx) named `label`, as « value:label », the chosen one marked with a star.
+  const menu = (markup: string, label: string) => dropDown(markup, label)?.options ?? []
+  const options = (list: ReturnType<typeof menu>) => list.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)
 
   it('has a group of its own, with a menu of the four sizes and a menu of the three shapes', () => {
     const markup = draw()
@@ -360,9 +363,9 @@ describe('Settings › Barre de commandes › Apparence de la barre de commandes
     }
     renderToStaticMarkup(createElement(Probe))
     const choose = (label: string, value: string): void => {
-      const field = elementsOf(tree).find((element) => element.type === 'select' && element.props['aria-label'] === label)
+      const field = elementsOf(tree).find((element) => element.type === Select && element.props['label'] === label)
       expect(field, label).toBeDefined()
-      ;(field!.props['onChange'] as (event: unknown) => void)({ target: { value } })
+      ;(field!.props['onChange'] as (value: string) => void)(value)
     }
     for (const size of COMMAND_BAR_SIZES) {
       choose('Taille de la barre de commandes', size)

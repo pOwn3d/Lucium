@@ -16,6 +16,7 @@ import { PrivacySettings } from './PrivacySettings'
 import { ProxyEditor } from './ProxyEditor'
 import { SYSTEM_PROXY } from '@shared/proxy'
 import { Choice } from './settings-parts'
+import { dropDown, dropDowns } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
 const ctx = { now: 1, newId: () => 'id' }
@@ -39,15 +40,16 @@ describe('Choice', () => {
   const choices: Array<[number, string]> = [[0, 'Jamais'], [5, '5 minutes'], [30, '30 minutes']]
   const show = (value: number): string => renderToStaticMarkup(createElement(Choice, { value, choices, onChange: () => undefined }))
 
+  const options = (value: number) => dropDowns(show(value))[0]!.options.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)
+
   it('selects the entry of the value it has', () => {
-    expect(show(30)).toMatch(/<option value="30" selected="">30 minutes<\/option>/)
-    expect(show(30)).not.toContain('<option value="30">30</option>')
+    expect(options(30)).toEqual(['0:Jamais', '5:5 minutes', '30:30 minutes*'])
+    expect(show(30)).toMatch(/<span class="lu-select-value">30 minutes<\/span>/)
   })
 
   it('shows a value the menu does not list as it is, instead of passing it off as the first choice', () => {
-    const markup = show(7)
-    expect(markup).toMatch(/<option value="7" selected="">7<\/option>/)
-    expect(markup).not.toMatch(/<option value="0" selected/)
+    expect(options(7)).toEqual(['7:7*', '0:Jamais', '5:5 minutes', '30:30 minutes'])
+    expect(show(7)).toMatch(/<span class="lu-select-value">7<\/span>/)
   })
 })
 
@@ -68,20 +70,20 @@ describe('Settings › Vie privée et sécurité › Plus de réglages › Filtr
 })
 
 describe('Settings › Vie privée et sécurité › Plus de réglages › Mode de blocage', () => {
-  /** The pop-up button of the mode, as it is drawn. */
-  const modeSelect = (markup: string): string => /<select[^>]*aria-label="Mode de blocage"[^>]*>/.exec(markup)![0]
+  /** The drop-down of the mode, as it is drawn. */
+  const modeSelect = (markup: string) => dropDown(markup, 'Mode de blocage')!
 
   it('is a working choice when only the cookie banners are blocked: the mode judges the requests of their lists too', () => {
     const select = modeSelect(render({ blockAds: false, blockTrackers: false, blockCookieBanners: true }))
-    expect(select).not.toContain('disabled')
+    expect(select.disabled).toBe(false)
   })
 
   it('is a working choice when only the ads are blocked', () => {
-    expect(modeSelect(render({ blockAds: true, blockCookieBanners: false }))).not.toContain('disabled')
+    expect(modeSelect(render({ blockAds: true, blockCookieBanners: false })).disabled).toBe(false)
   })
 
   it('is off the table when nothing is blocked', () => {
-    expect(modeSelect(render({ blockAds: false, blockTrackers: false, blockCookieBanners: false }))).toContain('disabled')
+    expect(modeSelect(render({ blockAds: false, blockTrackers: false, blockCookieBanners: false })).disabled).toBe(true)
   })
 
   it('dims its row only when nothing is blocked', () => {

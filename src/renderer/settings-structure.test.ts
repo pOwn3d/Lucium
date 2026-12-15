@@ -29,6 +29,7 @@ import { CategoryContent } from './SettingsCategories'
 import { FoldPassContext, IllustrationContext, SettingsStateContext, type FoldPass } from './settings-context'
 import illustrationsCss from './settings-illustrations.css?raw'
 import { frenchSpaces } from '@shared/french-typography'
+import { dropDown } from './render.test-support'
 
 const ctx = { now: 1, newId: () => 'id' }
 
@@ -771,7 +772,7 @@ describe('where the groups that the engine suites look for sit', () => {
   it('Apparence: « Espaces et fenêtre » holds the side of the sidebar, a menu of its two sides, and has no switch for the picture of a space; the web panels are in « Fonctions en option » › Barre latérale et fenêtres', () => {
     const switches = switchesOf('appearance', 'Espaces et fenêtre')
     const group = markup('appearance', snapshotWith()).split('<span class="pref-title">Espaces et fenêtre</span>')[1]?.split('</section>')[0] ?? ''
-    expect(group).toMatch(/<select class="field pop" aria-label="Côté de la barre latérale"[^>]*><option value="false" selected="">À gauche<\/option><option value="true">À droite<\/option><\/select>/)
+    expect(dropDown(group, 'Côté de la barre latérale')?.options.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)).toEqual(['false:À gauche*', 'true:À droite'])
     expect(switches).not.toContain('Côté de la barre latérale')
     expect(switches.some((label) => label.includes('image pour un espace') || label.includes('olets web'))).toBe(false)
     expect(switchesOf('features', 'Barre latérale et fenêtres')).toContain('Volets web')

@@ -50,6 +50,7 @@ import { SleepSettings, TabsSettings } from './TabsSettings'
 import { TranslateSettings } from './TranslateSettings'
 import { MouseGesturesSettings, WebToolsSettings } from './WebToolsSettings'
 import { Check, Choice, Group, Place, ROW_ICONS, Row, RowIcon, Subpage, SubpageEntry } from './settings-parts'
+import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 import { actionName } from './action-name'
 import { settingsPath } from '@shared/settings-path'
@@ -233,16 +234,17 @@ function SitesCategory({ snapshot, update }: PaneProps) {
       <Group title={t('settings.autorisations-memorisees')} searchKey="sitePermissions">
         <Check settingKey="allowScreenShare" label={t('settings.autoriser-les-sites-a-demander-le-partage')} hint={t('settings.un-site-peut-demander-a-partager-votre-ecran')} more={t('settings.un-site-ne-peut-le-demander-qu-apres-un')} checked={settings.allowScreenShare} onChange={(allowScreenShare) => update({ allowScreenShare })} />
         <Row label={t('settings.notifications-des-sites')} hint={t('settings.repond-a-la-demande-de-notification-de-tous-les-sites')}>
-          <select
-            className="field pop"
-            aria-label={t('settings.notifications-des-sites')}
+          <Select<'ask' | 'allow' | 'deny'>
+            className="pop"
+            label={t('settings.notifications-des-sites')}
             value={forNotifications}
-            onChange={(e) => void api().dispatch({ type: 'permission/set', origin: ALL_SITES, permission: 'notifications', decision: decisionOfChoice(e.target.value) })}
-          >
-            <option value="ask">{t('settings.demander-a-chaque-site')}</option>
-            <option value="allow">{t('settings.autoriser-sur-tous-les-sites')}</option>
-            <option value="deny">{t('settings.bloquer-sur-tous-les-sites')}</option>
-          </select>
+            options={[
+              { value: 'ask', label: t('settings.demander-a-chaque-site') },
+              { value: 'allow', label: t('settings.autoriser-sur-tous-les-sites') },
+              { value: 'deny', label: t('settings.bloquer-sur-tous-les-sites') }
+            ]}
+            onChange={(choice) => void api().dispatch({ type: 'permission/set', origin: ALL_SITES, permission: 'notifications', decision: decisionOfChoice(choice) })}
+          />
         </Row>
         <SubpageEntry id="permissions" snapshot={snapshot} />
       </Group>

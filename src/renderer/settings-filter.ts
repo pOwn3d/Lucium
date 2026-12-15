@@ -33,7 +33,7 @@ export interface Unit extends SearchUnit {
 const SAID_OF_EVERY_FEATURE = '.pref-cost, .pref-more-toggle, .pref-learn'
 
 /** What is inside a row and is not its name: its hint, the way to where it lives, its « i », the marks after its name, the cost and the whole text of a feature. */
-const NOT_LABEL = `.pref-hint, .pref-open, .pref-info, .pref-changed, .pref-profile, .pref-count, .sr-only, .pref-more-text, ${SAID_OF_EVERY_FEATURE}, select, option, textarea, script, style`
+const NOT_LABEL = `.pref-hint, .pref-open, .pref-info, .pref-changed, .pref-profile, .pref-count, .sr-only, .pref-more-text, ${SAID_OF_EVERY_FEATURE}, select, option, .lu-select, textarea, script, style`
 
 /** The text of the text nodes under `el`, without those inside what `skip` names. */
 function textUnder(el: Element, skip: string): string {
@@ -45,9 +45,9 @@ function textUnder(el: Element, skip: string): string {
   return parts.join(' ').replace(/\s+/g, ' ').trim()
 }
 
-/** The words of an element as a person reads them: its text without the entries of its menus, and the labels and tooltips of what it holds. */
+/** The words of an element as a person reads them: its text without the entries of its menus (the value a drop-down shows and its list), and the labels and tooltips of what it holds. */
 function textOf(el: Element): string {
-  const parts = [textUnder(el, `select, option, textarea, script, style, .pref-open, ${SAID_OF_EVERY_FEATURE}`)]
+  const parts = [textUnder(el, `select, option, .lu-select, textarea, script, style, .pref-open, ${SAID_OF_EVERY_FEATURE}`)]
   for (const holder of [el, ...Array.from(el.querySelectorAll('[aria-label], [title], [placeholder]'))]) {
     for (const name of ['aria-label', 'title', 'placeholder']) {
       const value = holder.getAttribute(name)
@@ -71,7 +71,7 @@ function labelOf(el: HTMLElement): string {
 }
 
 /** The choices the unit offers: the entries of its menus, and the buttons that pick one value among several (the icons of the application). */
-const choicesOf = (el: HTMLElement): string[] => Array.from(el.querySelectorAll('option, [role="radio"]'), (choice) => choice.textContent ?? '')
+const choicesOf = (el: HTMLElement): string[] => Array.from(el.querySelectorAll('option, [role="option"], [role="radio"]'), (choice) => choice.textContent ?? '')
 
 /** What is said of a choice between brackets (« 10 px (par défaut) », « Aucun (fenêtre opaque) »): a remark, not the name of the choice. */
 const REMARK = /\([^)]*\)/g
@@ -160,7 +160,7 @@ export function wordRanges(el: HTMLElement, words: readonly string[]): Range[] {
   const ranges: Range[] = []
   const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    if (node.parentElement?.closest(`select, option, textarea, script, style, .pref-open, .pref-count, ${SAID_OF_EVERY_FEATURE}`)) continue
+    if (node.parentElement?.closest(`select, option, .lu-select, textarea, script, style, .pref-open, .pref-count, ${SAID_OF_EVERY_FEATURE}`)) continue
     const text = node.nodeValue ?? ''
     // The folded text, and for each of its characters the index of the character of the screen it comes from.
     let folded = ''

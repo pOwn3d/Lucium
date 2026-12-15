@@ -12,6 +12,7 @@ import { platformOf } from '@shared/platform'
 import { LinksPresetRow } from './CategoryRows'
 import { LittleArcSettings } from './LittleArcSettings'
 import { Check, Choice, Group, Place, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
+import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 
 // Functions, not constants: the words are read when the pane is drawn, in the language of the moment.
@@ -57,14 +58,12 @@ export function LinkRoutes({ snapshot, update }: PaneProps) {
       {/* The form stands for the rules (a search that names them, « espaces » or « liens », finds it as it found the row that opened the box before). */}
       <div className="pref-row pref-form" data-setting="linkRoutes">
         <input className="field" placeholder={t('settings.site-ex-github-com')} aria-label={t('settings.site')} value={route.host} onChange={(e) => setRoute({ ...route, host: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} />
-        <select className="field" aria-label={t('settings.espace')} value={route.spaceId} onChange={(e) => setRoute({ ...route, spaceId: e.target.value })}>
-          <option value="">{t('settings.espace-2')}</option>
-          {spaces.map((sp) => (
-            <option key={sp.id} value={sp.id}>
-              {sp.emoji} {sp.name}
-            </option>
-          ))}
-        </select>
+        <Select<string>
+          label={t('settings.espace')}
+          value={route.spaceId}
+          options={[{ value: '', label: t('settings.espace-2') }, ...spaces.map((sp) => ({ value: sp.id, label: `${sp.emoji} ${sp.name}` }))]}
+          onChange={(spaceId) => setRoute({ ...route, spaceId })}
+        />
         <button className="button" disabled={!valid} onClick={add}>
           {t('settings.ajouter')}
         </button>

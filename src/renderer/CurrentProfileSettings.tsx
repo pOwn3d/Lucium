@@ -13,6 +13,7 @@ import { isSearchTemplate } from '@shared/url'
 import { api } from './api'
 import { ArcDialog } from './ArcDialog'
 import { Check, Choice, Dialog, Row, type DrawsRows } from './settings-parts'
+import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
 
 const CUSTOM_ENGINE = '__custom__'
@@ -149,21 +150,17 @@ export function EngineRows({ snapshot, update, profileId, place, engineOnly = fa
     <>
       <Row settingKey="searchUrlTemplate" label={t('settings-profiles.moteur-de-recherche')} hint={inherits && own.searchUrlTemplate === undefined ? t('settings-profiles.comme-le-profil-par-defaut') : undefined} {...marks}>
         <InheritLink inherits={inherits} own={own.searchUrlTemplate !== undefined} onClick={() => setProfile(profileId, { searchUrlTemplate: undefined })} />
-        <select
-          className="field pop"
-          aria-label={t('settings-profiles.moteur-de-recherche')}
+        <Select<string>
+          className="pop"
+          label={t('settings-profiles.moteur-de-recherche')}
           value={engineName}
-          onChange={(e) => {
+          options={[...SEARCH_ENGINES.map((e) => ({ value: e.name, label: e.name })), { value: CUSTOM_ENGINE, label: t('menu.personnalise') }]}
+          onChange={(name) => {
             // "Personnalisé" opens the box where the address of an engine of one's own is typed.
-            if (e.target.value === CUSTOM_ENGINE) return setCustom(true)
-            setProfile(profileId, { searchUrlTemplate: SEARCH_ENGINES.find((x) => x.name === e.target.value)!.url })
+            if (name === CUSTOM_ENGINE) return setCustom(true)
+            setProfile(profileId, { searchUrlTemplate: SEARCH_ENGINES.find((x) => x.name === name)!.url })
           }}
-        >
-          {SEARCH_ENGINES.map((e) => (
-            <option key={e.name}>{e.name}</option>
-          ))}
-          <option value={CUSTOM_ENGINE}>{t('menu.personnalise')}</option>
-        </select>
+        />
       </Row>
       {!engineOnly && <Check settingKey="searchSuggestions" label={t('settings-profiles.inclure-les-suggestions-de-recherche')} hint={t('settings.ce-que-vous-tapez-part-vers-le-moteur-choisi')} more={t('settings.envoie-ce-que-vous-tapez-au-moteur-choisi')} checked={search.suggestions} onChange={(searchSuggestions) => setProfile(profileId, { searchSuggestions })} {...marks} />}
       {custom && <SearchEngineDialog snapshot={snapshot} profileId={profileId} setProfile={setProfile} onClose={() => setCustom(false)} />}
@@ -259,16 +256,18 @@ export function DownloadDirRow({ snapshot, update, profileId, place }: ProfileRo
   return (
     <>
       <Row label={t('settings-profiles.dossier-de-telechargement')} hint={downloadDir} searchKey="downloadFolder" {...marksOf(snapshot, profileId, place)}>
-        <span className="pop-with-icon">
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.500" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 1.500v6M3.500 5.200 6 7.700l2.500-2.500M2 10.200h8" />
-          </svg>
-          <select className="field pop" aria-label={t('settings-profiles.dossier-de-telechargement')} value={downloadDir ? 'custom' : 'default'} onChange={(e) => choose(e.target.value)}>
-            <option value="default">{t('sidebar.telechargements')}</option>
-            {downloadDir && <option value="custom">{baseName(downloadDir)}</option>}
-            <option value="other">{t('settings-profiles.autre')}</option>
-          </select>
-        </span>
+        <Select<string>
+          className="pop"
+          icon="download"
+          label={t('settings-profiles.dossier-de-telechargement')}
+          value={downloadDir ? 'custom' : 'default'}
+          options={[
+            { value: 'default', label: t('sidebar.telechargements') },
+            ...(downloadDir ? [{ value: 'custom', label: baseName(downloadDir) }] : []),
+            { value: 'other', label: t('settings-profiles.autre') }
+          ]}
+          onChange={choose}
+        />
       </Row>
       {problem && (
         <div className="pref-row pref-message" role="alert">

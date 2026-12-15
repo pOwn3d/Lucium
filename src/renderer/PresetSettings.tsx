@@ -13,6 +13,7 @@ import { useActionNotice } from './notice-hold'
 import { radioGroupKeys } from './radio-keys'
 import { FLASH_MS } from './settings-anchor'
 import { Row } from './settings-parts'
+import { Select } from './ui/Select'
 import './settings-presets.css'
 
 export interface PresetProps {
@@ -60,7 +61,6 @@ export function PresetControl({ preset: id, settings, update, isFolded, label }:
   latest.current = current
   const [notice, setNotice] = useState<Notice | null>(null)
   const groupRef = useRef<HTMLDivElement>(null)
-  const selectRef = useRef<HTMLSelectElement>(null)
   const unlight = useRef<(() => void) | null>(null)
   const chosen = presetOf(preset, current)
   const option = preset.options.find((candidate) => candidate.id === chosen)
@@ -87,8 +87,8 @@ export function PresetControl({ preset: id, settings, update, isFolded, label }:
     const patch = undoPatch(notice.record, latest.current)
     if (Object.keys(patch).length > 0) write(patch)
     setNotice({ text: t('guide.remis') })
-    // The button goes with the notice: the focus goes back to the choice.
-    requestAnimationFrame(() => (selectRef.current ?? groupRef.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="radio"]'))?.focus())
+    // The button goes with the notice: the focus goes back to the choice. The drop-down (ui/Select.tsx) keeps its button to itself, so it is found by its role.
+    requestAnimationFrame(() => groupRef.current?.querySelector<HTMLElement>('[role="combobox"], [aria-checked="true"], [role="radio"]')?.focus())
   }
 
   return (
@@ -105,18 +105,14 @@ export function PresetControl({ preset: id, settings, update, isFolded, label }:
           })}
         </div>
       ) : (
-        <select ref={selectRef} className="field pop preset-menu" aria-label={name} aria-describedby={effectId} value={chosen ?? 'custom'} onChange={(e) => choose(e.target.value)}>
-          {chosen === null && (
-            <option value="custom" disabled>
-              {t('settings.personnalise')}
-            </option>
-          )}
-          {preset.options.map((candidate) => (
-            <option key={candidate.id} value={candidate.id}>
-              {t(candidate.label)}
-            </option>
-          ))}
-        </select>
+        <Select
+          className="pop preset-menu"
+          label={name}
+          describedBy={effectId}
+          value={chosen ?? 'custom'}
+          options={[...(chosen === null ? [{ value: 'custom', label: t('settings.personnalise'), disabled: true }] : []), ...preset.options.map((candidate) => ({ value: candidate.id, label: t(candidate.label) }))]}
+          onChange={choose}
+        />
       )}
       <p className="preset-effect" id={effectId}>
         {option ? (
