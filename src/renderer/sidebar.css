@@ -346,6 +346,19 @@
 /* ---- the notice of the window is no longer here: it is the view of the messages (messages.tsx, ui/ui.css § 4.9). `toast-in` stays: the bubble of a download uses it. ---- */
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
+/* The proxy a VPN extension holds the profile to (ProxyPilotMark.tsx). It sits on the 8 px margins of the foot, as the pill of the space does, and is one row of 32 px
+   (the height of that pill) whose three parts are centred on its middle; « Arrêter » and the fold button keep a target of 24 px (WCAG 2.5.8). The rules were lost
+   with the menu migration, which left the banner unstyled: flush left and high. */
+.sidebar .sb-proxy { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: var(--sp-2); box-sizing: border-box; min-height: 32px; margin: 0 var(--sp-2) var(--sp-1); padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-s); background: var(--tile); color: var(--text-on-space); font-size: var(--t-s); line-height: 16px; }
+.sidebar .sb-proxy-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sidebar .sb-proxy-stop { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 0 var(--sp-2); border-radius: 6px; color: var(--text-on-space); font-weight: var(--w-semibold); line-height: 16px; }
+.sidebar .sb-proxy-stop:hover { background: var(--tile-hover); }
+.sidebar .sb-proxy-stop:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.sidebar .sb-proxy-fold { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--text-on-space); }
+.sidebar .sb-proxy-fold:hover { background: var(--tile-hover); }
+.sidebar .sb-proxy-fold:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
+.sidebar .footer-side.footer-proxy { color: var(--text-on-space); }
+
 /* ---- the foot (SPEC § 5.5): the line of the list edge only when the list runs under it; two rows of 32 px, 4 px apart, 76 px in all (122 px under the media player's
    40 + 6: § 18.4 counts on that total). The spec's padding of 6 px and its 76 px do not add up with two rows of 32 and a gap of 4 (that is 80): the total is kept, the
    padding takes what is left (3 px above the line, 4 px below). ---- */
