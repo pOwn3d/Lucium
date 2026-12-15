@@ -206,6 +206,8 @@ type OverlayPanelRequest =
   | { panel: 'spacelist'; anchor: PlusAnchor }
   /** The media player as a popover of 280 px, from its button in the foot of the sidebar (a window too small for its row, SPEC § 18.4) or in the icons-only bar; `anchor` is that button. */
   | { panel: 'mediaplayer'; anchor: PlusAnchor }
+  /** The popover of the « Extensions » button of the toolbar (or of its » button): a row for each extension of the profile, its pin, « Gérer les extensions… »; `anchor` is that button. Never in a private window (it has no extension). */
+  | { panel: 'extmenu'; anchor: PlusAnchor }
   /** The popover of proportions of a split view of two (SPEC § 18.5), hung from its divider: 50/50 · 60/40 · 70/30 · 1/3 and « Inverser les côtés ». */
   | { panel: 'splitratios'; splitId: string; anchor: PlusAnchor }
   /** "Ranger les onglets…" (the button of the Today header): the folders proposed for the Today tabs of a space, to validate before anything moves (tab-grouping.ts). */
@@ -369,7 +371,6 @@ export type MenuTarget =
   /** Long press on back or forward: the page history of the current tab. */
   | { kind: 'nav'; id: 'back' | 'forward' }
   /** The « button of the toolbar: `hidden` are the extensions it holds (the ones that did not fit, and the ones unpinned). */
-  | { kind: 'extensions'; id: 'overflow'; hidden: string[] }
   /** The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page. */
   | { kind: 'toolbar'; id: 'more' }
 

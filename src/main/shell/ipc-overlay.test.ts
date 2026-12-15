@@ -133,6 +133,25 @@ describe('the popover of the media player the interface may open', () => {
   })
 })
 
+describe('the popover of the extensions the interface may open', () => {
+  const anchor = { x: 1100, y: 8, width: 28, height: 28 }
+
+  it('opens when it hangs from a button that is a rectangle of the window', () => {
+    expect(validOverlay({ panel: 'extmenu', anchor }, store)).toBe(true)
+  })
+
+  it('refuses a missing or mad anchor, and does not read a list of extensions from the request', () => {
+    for (const request of [{ panel: 'extmenu' }, { panel: 'extmenu', anchor: null }, { panel: 'extmenu', anchor: { x: 'a', y: 1, width: 1, height: 1 } }, { panel: 'extmenu', anchor: { x: 1e9, y: 1, width: 1, height: 1 } }]) {
+      expect(validOverlay(request, store), JSON.stringify(request)).toBe(false)
+    }
+  })
+
+  it('is not one of the panels a private window may open: it has no extension', async () => {
+    const { canOpenInPrivate } = await import('@shared/private-window')
+    expect(canOpenInPrivate('extmenu')).toBe(false)
+  })
+})
+
 describe('the popover of proportions of a split view the interface may open (SPEC § 18.5)', () => {
   const ctx = (() => {
     let n = 0

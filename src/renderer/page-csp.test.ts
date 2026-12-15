@@ -52,6 +52,15 @@ describe('the policy of every page of the interface', () => {
 })
 
 
+// The popover of the extensions button (overlay.html) draws each extension's icon from the same scheme; blob: and lucium-icon: are the other sources it had.
+describe('the policy of the overlay page', () => {
+  it('lets a picture come from the extension library (crx:) and from no remote origin', () => {
+    const sources = policyOf('overlay.html')['img-src']!
+    expect(sources).toContain('crx:')
+    expect(sources.filter((source) => /^https?:|^\*$/.test(source))).toEqual([])
+  })
+})
+
 // The drawn menu shows each extension with its own icon, served by the extension library under crx:. That scheme is the only origin
 // besides the page itself and inline data: a picture may come from; a remote origin would let injected markup beacon out.
 describe('the policy of the drawn menu page', () => {

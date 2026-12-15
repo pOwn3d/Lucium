@@ -377,14 +377,14 @@ export abstract class BrowserCommands extends BrowserOverlay {
     }
     // The worker first: a click on an idle worker is dropped (see wakeExtension in the engine).
     await this.engine.wakeExtension?.(extensionId)
-    // An icon that is in the « menu has no size: its popup opens under that button instead, as the library would anchor it under the icon.
+    // An icon that is not on the bar (unpinned, or too many) has no size: its popup opens under the » button (the popover of the extensions hangs from it too), else under the « Extensions » button.
     const found = await this.win.webContents.executeJavaScript(
       `(() => {
         const list = document.querySelector('browser-action-list')
         const b = list?.shadowRoot?.getElementById(${JSON.stringify(extensionId)})
         if (!b) return false
         if (b.getBoundingClientRect().width > 0) { b.click(); return true }
-        const anchor = (document.querySelector('.tb-overflow') ?? list).getBoundingClientRect()
+        const anchor = (document.querySelector('.tb-overflow') ?? document.querySelector('.tb-extensions') ?? list).getBoundingClientRect()
         window.browserAction.activate(b.partition || '_self', { eventType: 'click', extensionId: b.id, tabId: b.tab, alignment: b.alignment, anchorRect: { x: anchor.left, y: anchor.top, width: anchor.width, height: anchor.height } })
         return true
       })()`

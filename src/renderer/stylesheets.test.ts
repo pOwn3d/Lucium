@@ -47,6 +47,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'import-sheet.css': {},
   'find-replace.css': {},
   'extension-review.css': {},
+  'extensions-popover.css': {},
   'extensions-page.css': {},
   'insight.css': {},
   'shields.css': {},

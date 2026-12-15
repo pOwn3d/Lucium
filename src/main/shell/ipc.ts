@@ -103,7 +103,7 @@ const QR_TEXT_MAX = 4096
 const TAB_IDS_MAX = 1000
 const NAV_COMMANDS = new Set<NavCommand>(['back', 'forward', 'reload', 'stop'])
 const DOWNLOAD_COMMANDS = new Set<DownloadCommand>(['open', 'reveal', 'cancel', 'clear', 'pause', 'resume', 'open-with'])
-const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'extensions', 'toolbar'])
+const MENU_KINDS = new Set<MenuTarget['kind']>(['tab', 'space', 'folder', 'download', 'split', 'nav', 'favorite', 'workview', 'toolbar'])
 
 /** Panels the renderer may open. `permission` is main-only: a page must never be able to forge a prompt. */
 export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): request is OverlayRequest {
@@ -161,6 +161,8 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'spacelist':
     // The media player's popover: the bars it holds are the ones the snapshot says are open, whatever the request carries.
     case 'mediaplayer':
+    // The extensions popover: the rows come from the snapshot of the window, whatever the request carries; only the button it hangs from is read.
+    case 'extmenu':
       return isPlusAnchor(r.anchor)
     // The popover of proportions: a split view that exists and has two panes (the only one it can set), and the divider it hangs from.
     case 'splitratios':

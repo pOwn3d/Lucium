@@ -6,7 +6,7 @@ import { template, type MenuContext } from './context-menu-kit'
 import { tabMenuItems } from './context-menu-tab'
 import { favoriteMenuItems } from './context-menu-favorite'
 import { workViewMenuItems } from './context-menu-work-view'
-import { extensionsMenuItems, moreMenuItems, navMenuItems } from './context-menu-toolbar'
+import { moreMenuItems, navMenuItems } from './context-menu-toolbar'
 import { downloadMenuItems } from './context-menu-download'
 import { splitMenuItems } from './context-menu-split'
 import { spaceMenuItems, windowSidebarBlock } from './context-menu-space'
@@ -16,8 +16,8 @@ import { showDrawnTemplate } from './drawn-context-menu'
 // Each kind of menu is built in a module of its own (context-menu-*.ts), with what they share in context-menu-kit.ts.
 export { moveTabsToSpace, type MenuContext } from './context-menu-kit'
 
-/** The menus whose entries are a list (the pages behind Back and Forward, the extensions of the « button): they are not cut to twelve. */
-const LIST_MENUS: ReadonlySet<MenuTarget['kind']> = new Set(['nav', 'extensions'])
+/** The menus whose entries are a list (the pages behind Back and Forward): they are not cut to twelve. */
+const LIST_MENUS: ReadonlySet<MenuTarget['kind']> = new Set(['nav'])
 
 /**
  * Context menus for sidebar and toolbar items (tabs, spaces, folders…), drawn by Lucium (drawn-context-menu.ts); the system's menu where Lucium draws
@@ -53,8 +53,6 @@ export function menuItems(target: MenuTarget, browser: Browser, store: StateStor
   if (target.kind === 'workview') return workViewMenuItems(target, browser, store, context)
 
   if (target.kind === 'nav') return navMenuItems(target, browser)
-
-  if (target.kind === 'extensions') return extensionsMenuItems(target, browser, store)
 
   if (target.kind === 'toolbar') return moreMenuItems(target, browser, store)
 

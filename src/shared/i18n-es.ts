@@ -1160,7 +1160,6 @@ export const es: Record<MessageKey, string> = {
   'ctx.empiler-les-volets-vertical': 'Apilar los paneles (vertical)',
   'ctx.enregistrer-comme-session': 'Guardar como sesión…',
   'ctx.epingler': 'Fijar',
-  'ctx.epingler-a-la-barre-d-outils': 'Fijar en la barra de herramientas',
   'ctx.exporter-le-theme-dans-un-fichier': 'Exportar el tema a un archivo…',
   'ctx.fermer-l-onglet': 'Cerrar la pestaña',
   'ctx.fermer-les-autres-onglets-du-jour': 'Cerrar las demás pestañas de hoy',
@@ -7781,4 +7780,9 @@ export const es: Record<MessageKey, string> = {
   'update-offer.texte-sans-taille': 'Tiene la versión {current}.',
   'update-offer.nouveautes': 'Novedades de esta versión',
   'update-offer.toutes-les-nouveautes': 'Todas las novedades',
+  'extmenu.pin': 'Fijar',
+  'extmenu.unpin': 'Dejar de fijar',
+  'extmenu.pin-named': 'Fijar «{name}» en la barra de herramientas',
+  'extmenu.off-named': '«{name}» (desactivada)',
+  'extmenu.empty': 'No hay ninguna extensión en este perfil.',
 } as const

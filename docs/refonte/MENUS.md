@@ -313,7 +313,7 @@ Image dans l'image
 - **Adresse** : Copier l'adresse ⇧⌘C · Copier en Markdown ⌥⇧⌘C · Copier en citation ⌃⇧⌘C · Code QR de cette page · ── · Infos et réglages du site ⇧⌘I
 - **Précédent / Suivant** : l'historique de l'onglet, 15 pages au plus, avec icône et titre. Sans historique : rien, pas de bulle « Aucune page précédente ».
 - **Vide de la barre d'outils** : Masquer la barre d'outils ⇧⌘D · Mode compact
-- **Bouton « Extensions »** (puzzle) : titre « Extensions » (ligne de texte, non cliquable, seulement s'il y a des extensions masquées) · les extensions masquées, avec leur icône · ── · Épingler à la barre d'outils › (une coche discrète à droite pour chaque extension épinglée, l'icône et le nom atténués sinon) · ── · Gérer les extensions… (avec le glyphe d'engrenage). Le survol est un voile doux, jamais l'accent plein, et aucune ligne n'est surlignée tant que le pointeur ou une touche n'a pas touché le menu.
+- **Bouton « Extensions »** (puzzle) : ce n'est plus un menu mais un popover unique sous le bouton (`ExtensionsPopover`, panneau `extmenu`), au style des panneaux : titre « Extensions » · une ligne par extension du profil (icône, nom ; l'épingle à droite, creuse = non épinglée, pleine = épinglée ; un clic sur la ligne ouvre la fenêtre de l'extension ; extension désactivée = ligne atténuée) · filet · Gérer les extensions… (engrenage). Pas de sous-menu ni de coche. Le même popover s'ouvre depuis le bouton « » » des icônes qui ne tiennent pas.
 - **Icône d'extension** : nom de l'extension (titre, non cliquable) · ── · Épingler / Désépingler de la barre · Désactiver dans ce profil · Gérer les extensions… · Options [si l'extension en a]
 
 ### 2.8 Téléchargement (panneau)

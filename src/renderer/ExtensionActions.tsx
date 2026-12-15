@@ -24,6 +24,12 @@ interface Props {
   right: RefObject<HTMLDivElement | null>
 }
 
+/** The popover of the extensions hangs from the button that opened it (window coordinates). */
+export function openExtensionsPopover(button: HTMLElement): void {
+  const { x, y, width, height } = button.getBoundingClientRect()
+  api().openOverlay({ panel: 'extmenu', anchor: { x, y, width, height } })
+}
+
 /** `»`: two chevrons, in the line style of the other toolbar glyphs. */
 const OverflowIcon = (): ReactNode => (
   <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -100,7 +106,7 @@ export function ExtensionActions({ partition, profileId, bar, left, right }: Pro
       {/* Keyed by the partition (and by whether the profile has an extension, see actionListKey): the element keeps its buttons while it fetches another profile's list, which showed (and let click) the icons of the previous profile for a moment. */}
       <browser-action-list key={listKey} ref={list} partition={partition} alignment="bottom left" />
       {enabled && overflow.length > 0 && (
-        <button className="tb-button tb-overflow" aria-label={t('extension-actions.autres-extensions')} {...tipProps(t('extension-actions.autres-extensions'))} onClick={() => api().showMenu({ kind: 'extensions', id: 'overflow', hidden: overflow })}>
+        <button className="tb-button tb-overflow" aria-label={t('extension-actions.autres-extensions')} aria-haspopup="dialog" {...tipProps(t('extension-actions.autres-extensions'))} onClick={(e) => openExtensionsPopover(e.currentTarget)}>
           <OverflowIcon />
         </button>
       )}

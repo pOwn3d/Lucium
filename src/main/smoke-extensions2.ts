@@ -37,7 +37,7 @@ const RPC_PAGE = `<title>ext2-rpc</title><body>rpc page<script>
 const userScript = (name: string, body: string, header = ''): string => `// ==UserScript==\n// @name ${name}\n// @match http://127.0.0.1/*\n// @grant none\n// @run-at document-end\n${header}// ==/UserScript==\n${body}\n`
 
 export async function smokeExtensions2(ctx: SmokeContext, check: Check): Promise<'ran' | 'skipped'> {
-  const { browser, store, engine, history, win } = ctx
+  const { browser, store, engine, history, win, overlayView } = ctx
   const named = (name: string) => engine.listExtensions().find((e) => e.name === name)
   const allowed = named('Lucium Data API Probe')
   const denied = named('Lucium Data API Denied Probe')
@@ -319,25 +319,29 @@ export async function smokeExtensions2(ctx: SmokeContext, check: Check): Promise
       mouse('mouseDown', x, y, button)
       mouse('mouseUp', x, y, button)
     }
-    const nameOf = (id: string) => engine.listExtensions().find((e) => e.id === id)?.name ?? id
     try {
+      // The » button opens the popover of the extensions (an overlay hung from it): a row for each extension, a pin on each row, « Gérer les extensions… » in the foot.
+      const overlay = overlayView.webContents
+      const rowsOfPopover = () =>
+        overlay.executeJavaScript(`[...document.querySelectorAll('.xm-row')].map((row) => ({ id: row.dataset.extension, name: row.querySelector('.xm-name')?.textContent, pinned: row.dataset.pinned === 'true' }))`) as Promise<Array<{ id: string; name: string; pinned: boolean }>>
       click(narrow.button!)
-      await waitFor(() => captured.length > 0, 4000)
+      await waitFor(async () => browser.currentOverlay()?.panel === 'extmenu' && (await rowsOfPopover()).length > 0, 4000)
+      const listed = await rowsOfPopover()
       // An extension that opens its side panel on a click of its icon has its panel opened instead (browser-commands.ts): the checks of the anchor take another.
       const hiddenTarget = narrow.hidden.find((id) => store.get().sidePanelBehavior[id] !== true) ?? narrow.hidden[0]!
-      const shownNames = narrow.hidden.map(nameOf)
-      check('extensions2 O: a click on the « button opens a menu with the name of every hidden extension, then the pin submenu and the link to the settings', captured.length === 1 && shownNames.every((n) => captured[0]!.labels.includes(n)) && captured[0]!.labels.includes('Épingler à la barre d’outils') && captured[0]!.labels.includes('Gérer les extensions…'), JSON.stringify(captured[0]?.labels))
+      check('extensions2 O: a click on the » button opens the popover of the extensions, with a row for every hidden extension and « Gérer les extensions… »', listed.length >= narrow.hidden.length && narrow.hidden.every((id) => listed.some((row) => row.id === id)) && (await overlay.executeJavaScript(`document.querySelector('.xm-manage') !== null && document.querySelector('.lu-menu') === null`)) === true, JSON.stringify(listed))
       const activations: string[] = []
       const realActivate = browser.activateExtension.bind(browser)
       browser.activateExtension = (id: string) => {
         activations.push(id)
         return Promise.resolve()
       }
-      captured[0]!.click(nameOf(hiddenTarget))
+      await overlay.executeJavaScript(`document.querySelector('[data-extension="${hiddenTarget}"] .xm-main').click()`)
+      await waitFor(() => activations.length > 0, 4000)
       browser.activateExtension = realActivate
-      check('extensions2 O: choosing an extension in the menu activates it', activations.length === 1 && activations[0] === hiddenTarget, JSON.stringify(activations))
+      check('extensions2 O: clicking the row of an extension in the popover activates it', activations.length === 1 && activations[0] === hiddenTarget, JSON.stringify(activations))
 
-      // A hidden icon can still be activated, and its popup is anchored under the « button.
+      // A hidden icon can still be activated, and its popup is anchored under the » button.
       const router = (engine as unknown as { profiles: Map<string, { router: { handlers: Map<string, { callback: (...args: any[]) => unknown }> } }> }).profiles.get('default')!.router
       const handler = router.handlers.get('browserAction.activate')!
       const originalCallback = handler.callback
@@ -350,7 +354,7 @@ export async function smokeExtensions2(ctx: SmokeContext, check: Check): Promise
       handler.callback = originalCallback
       await sleep(300)
       const anchored = seen.find((s) => s.extensionId === hiddenTarget)
-      check('extensions2 O: an extension that is in the menu is activated under the « button, not at the corner of the window', !!anchored && Math.abs(anchored.anchorRect.x - narrow.button!.x) <= 1 && anchored.anchorRect.width > 0, JSON.stringify(anchored))
+      check('extensions2 O: an extension that is in the popover is activated under the » button, not at the corner of the window', !!anchored && Math.abs(anchored.anchorRect.x - narrow.button!.x) <= 1 && anchored.anchorRect.width > 0, JSON.stringify(anchored))
 
       // The menu of an icon offers to unpin it; unpinning takes the icon out of the bar into the « menu, even where there is room.
       const target = narrow.visible[0]!
@@ -363,10 +367,15 @@ export async function smokeExtensions2(ctx: SmokeContext, check: Check): Promise
       await waitFor(async () => store.get().settings.unpinnedExtensions.includes(target) && (await barState()).hidden.includes(target))
       const afterUnpin = await barState()
       check('extensions2 O: after "Désépingler" the icon is in the menu list and no longer in the bar, and the setting keeps it', store.get().settings.unpinnedExtensions.includes(target) && afterUnpin.hidden.includes(target) && !afterUnpin.visible.includes(target), JSON.stringify({ unpinned: store.get().settings.unpinnedExtensions, afterUnpin }))
-      captured.length = 0
       click(afterUnpin.button!)
-      await waitFor(() => captured.length > 0, 4000)
-      check('extensions2 O: ...and the « menu now lists it', captured[0]?.labels.includes(nameOf(target)) === true, JSON.stringify(captured[0]?.labels))
+      await waitFor(async () => browser.currentOverlay()?.panel === 'extmenu' && (await rowsOfPopover()).some((row) => row.id === target), 4000)
+      check('extensions2 O: ...and the popover of the extensions now lists it, not pinned', (await rowsOfPopover()).some((row) => row.id === target && !row.pinned), JSON.stringify(await rowsOfPopover()))
+      // The pin of its row puts it back on the bar, from the popover.
+      await overlay.executeJavaScript(`document.querySelector('[data-extension="${target}"] .xm-pin').click()`)
+      check('extensions2 O: the pin of its row in the popover pins it again, and the setting forgets it', await waitFor(() => !store.get().settings.unpinnedExtensions.includes(target), 4000), JSON.stringify(store.get().settings.unpinnedExtensions))
+      browser.closeOverlay()
+      browser.setExtensionPinned(target, false)
+      await waitFor(() => store.get().settings.unpinnedExtensions.includes(target), 4000)
       browser.setExtensionPinned(target, true)
       check('extensions2 O: pinning it again gives it its place back', await waitFor(async () => !store.get().settings.unpinnedExtensions.includes(target) && (await barState()).visible.includes(target)))
     } finally {

@@ -7,7 +7,7 @@ import { displayAddress } from '@shared/internal-page'
 import type { ToolbarKeys, ToolbarSuffixes } from '@shared/keybindings'
 import { api, useSnapshot } from './api'
 import { AppMenuButton } from './AppMenuButton'
-import { ExtensionActions } from './ExtensionActions'
+import { ExtensionActions, openExtensionsPopover } from './ExtensionActions'
 import { HostText } from './HostText'
 import { hideTooltip, tipProps } from './tooltip'
 import { t } from '@shared/i18n'
@@ -320,7 +320,7 @@ function BarEnd({ children, moreActions }: { children?: ReactNode; moreActions: 
       {children}
       {/* A private window has no extensions: nothing to pin or to manage there. The menu is the one of the « button, with no icon that did not fit. */}
       {snapshot?.private !== true && (
-        <button className="tb-button tb-extensions" aria-label={t('toolbar.extensions')} aria-haspopup="menu" {...tipProps(t('toolbar.extensions'))} onClick={() => act.showMenu({ kind: 'extensions', id: 'overflow', hidden: [] })}>
+        <button className="tb-button tb-extensions" aria-label={t('toolbar.extensions')} aria-haspopup="dialog" {...tipProps(t('toolbar.extensions'))} onClick={(e) => openExtensionsPopover(e.currentTarget)}>
           <UiIcon name="puzzle" />
         </button>
       )}

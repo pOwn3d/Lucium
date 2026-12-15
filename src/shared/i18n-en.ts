@@ -1160,7 +1160,6 @@ export const en: Record<MessageKey, string> = {
   'ctx.empiler-les-volets-vertical': 'Stack Panes (Vertical)',
   'ctx.enregistrer-comme-session': 'Save as Session…',
   'ctx.epingler': 'Pin',
-  'ctx.epingler-a-la-barre-d-outils': 'Pin to Toolbar',
   'ctx.exporter-le-theme-dans-un-fichier': 'Export Theme to File…',
   'ctx.fermer-l-onglet': 'Close Tab',
   'ctx.fermer-les-autres-onglets-du-jour': 'Close Other Today Tabs',
@@ -7781,4 +7780,9 @@ export const en: Record<MessageKey, string> = {
   'update-offer.texte-sans-taille': 'You have {current}.',
   'update-offer.nouveautes': 'What’s new in this version',
   'update-offer.toutes-les-nouveautes': 'All changes',
+  'extmenu.pin': 'Pin',
+  'extmenu.unpin': 'Unpin',
+  'extmenu.pin-named': 'Pin “{name}” to the toolbar',
+  'extmenu.off-named': '“{name}” (turned off)',
+  'extmenu.empty': 'No extension in this profile.',
 } as const

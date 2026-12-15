@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 1`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 1`] = `
 "- label="Ouvrir" type="header"
 - enabled=true label="Ouvrir en vue scindée" icon=split(template) click
 - label="Ouvrir dans une mini-fenêtre" icon=mini(template) click
@@ -22,7 +22,7 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - label="Retirer des favoris" icon=red:star click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 2`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 2`] = `
 "- label="Ouvrir" type="header"
 - enabled=true label="Ouvrir en vue scindée" icon=split(template) click
 - label="Ouvrir dans une mini-fenêtre" icon=mini(template) click
@@ -44,23 +44,12 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - label="Retirer des favoris" icon=red:star click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 3`] = `
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 3`] = `
 "- label="Premier" sublabel="one.example.org/" click
 - label="https://two.example.org/path" sublabel=undefined click"
 `;
 
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 4`] = `""`;
-
-exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward, of the hidden extensions 5`] = `
-"- enabled=false heading=true label="Extensions"
-- iconUrl="crx://extension-icon/ext-a/32/2?partition=persist%3Aprofile-default" label="Alpha" click
-- type="separator"
-- enabled=true glyph="pin" label="Épingler à la barre d’outils"
-  - checked=true iconUrl="crx://extension-icon/ext-a/32/2?partition=persist%3Aprofile-default" label="Alpha" type="checkbox" click
-  - checked=true iconUrl="crx://extension-icon/ext-b/32/2?partition=persist%3Aprofile-default" label="Beta" type="checkbox" click
-- type="separator"
-- glyph="settings" label="Gérer les extensions…" click"
-`;
+exports[`the context menus of the sidebar, as built > of a favourite, of the history of back and forward 4`] = `""`;
 
 exports[`the context menus of the sidebar, as built > of a folder and of a live folder 1`] = `
 "- label="Créer et copier" type="header"

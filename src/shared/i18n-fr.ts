@@ -1164,7 +1164,6 @@ export const fr = {
   'ctx.empiler-les-volets-vertical': 'Empiler les volets (vertical)',
   'ctx.enregistrer-comme-session': 'Enregistrer comme session…',
   'ctx.epingler': 'Épingler',
-  'ctx.epingler-a-la-barre-d-outils': 'Épingler à la barre d’outils',
   'ctx.exporter-le-theme-dans-un-fichier': 'Exporter le thème dans un fichier…',
   'ctx.fermer-l-onglet': 'Fermer l’onglet',
   'ctx.fermer-les-autres-onglets-du-jour': 'Fermer les autres onglets du jour',
@@ -7785,4 +7784,9 @@ export const fr = {
   'update-offer.texte-sans-taille': 'Vous avez la version {current}.',
   'update-offer.nouveautes': 'Nouveautés de cette version',
   'update-offer.toutes-les-nouveautes': 'Toutes les nouveautés',
+  'extmenu.pin': 'Épingler',
+  'extmenu.unpin': 'Désépingler',
+  'extmenu.pin-named': 'Épingler « {name} » à la barre d’outils',
+  'extmenu.off-named': '« {name} » (désactivée)',
+  'extmenu.empty': 'Aucune extension dans ce profil.',
 } as const
