@@ -196,8 +196,9 @@ describe('the calls of the preload', () => {
       .join('\n')
     const uncalled = methods.filter((method) => !new RegExp(`\\b${method}\\b`).test(interfaceCode))
     // `unusedProfiles` is called through the object the settings hand to shared/profile-purge.ts; `importRun` by the engine suites of the
-    // import only (the interface previews, then confirms).
-    expect(uncalled.sort()).toEqual(['importRun', 'unusedProfiles'])
+    // import only (the interface previews, then confirms); `setTabAddress` by the end-to-end tests only, which load an address in a given
+    // tab through it since the tab editor kept only the name and the icon.
+    expect(uncalled.sort()).toEqual(['importRun', 'setTabAddress', 'unusedProfiles'])
   })
 })
 

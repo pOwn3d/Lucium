@@ -72,7 +72,7 @@ Reste :
 
 - Non vérifié : rendu réel (720, 560, 320 px), états du popover Téléchargements face à `MENUS.md` § 2.8, filtre de thèmes de Découvrir.
 - `scripts/site-captures.mjs` lit aussi les titres de groupe de la barre de commandes par `.results li.group-title` : non rejoué sur la barre refaite.
-- La commande `setTabAddress` (canal `lucium:tab-address`) n'a plus d'appelant dans l'interface ; elle reste utilisée par `smoke-extensions-page.ts`.
+- La commande `setTabAddress` (canal `lucium:tab-address`) n'a plus d'appelant dans l'interface ; les tests de bout en bout (`tests/e2e/tabs-effects.spec.ts`, `tests/e2e/tools.spec.ts`) l'appellent encore par le préchargement, `smoke-extensions-page.ts` par le processus principal. Le 15 décembre, `src/shared/ipc-policy.test.ts` la liste avec cette raison parmi les canaux que l'interface n'appelle pas.
 
 ## Carte 1696 : demandes de site, dialogues, page figée (§ 10)
 
