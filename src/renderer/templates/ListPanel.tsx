@@ -31,9 +31,8 @@ import './list-panel.css'
 export interface ListSearch {
   value: string
   onChange: (value: string) => void
-  /** The name of the field for assistive technology: the full sentence, where the placeholder is short. */
+  /** The name of the field for assistive technology: the full sentence; the placeholder is « Rechercher » alone, the title of the panel says what is searched (SPEC § 20.5). */
   label: string
-  placeholder?: string
   /** Return in the field: open the first result. `modified` is ⌘Return (Ctrl on other systems), a different way of opening it. */
   onSubmit?: (modified: boolean) => void
 }
@@ -160,7 +159,7 @@ export function ListPanel({ title, icon, count, width = 560, className, search, 
               autoFocus
               spellCheck={false}
               aria-label={search.label}
-              placeholder={search.placeholder ?? t('templates.rechercher')}
+              placeholder={t('templates.rechercher')}
               value={search.value}
               onChange={(event) => search.onChange(event.target.value)}
               onKeyDown={(event) => event.key === 'Enter' && search.onSubmit?.(event.metaKey || event.ctrlKey)}
@@ -200,7 +199,7 @@ export function ListPanel({ title, icon, count, width = 560, className, search, 
         {footStart}
         <span className="lp-spacer" />
         {footOption}
-        <Button variant={primary ? 'secondary' : 'primary'} onClick={onDone}>
+        <Button variant="secondary" onClick={onDone}>
           {doneLabel ?? t('templates.fermer')}
         </Button>
         {primary}

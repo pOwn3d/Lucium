@@ -16,7 +16,10 @@ describe('sheets and dialogs centred on the page area', () => {
     for (const panel of ['whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite', 'leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
   })
   it('leaves out the panels that hang from a button and the centred ones still on the old frame', () => {
-    for (const panel of ['site', 'downloads', 'plus', 'commandbar', 'shortcut', 'auth', 'history', 'archive', 'notes', 'tabgrid']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
+    for (const panel of ['site', 'downloads', 'plus', 'commandbar', 'shortcut', 'auth', 'tabgrid']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
+  })
+  it('centres the lists and the library on the page area too, as the sheets (SPEC § 19.6)', () => {
+    for (const panel of ['filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover']) expect(PAGE_CENTRED_PANELS.has(panel), panel).toBe(true)
   })
   it('names every centred panel, in the set or in the table of the exceptions, so that none is forgotten', () => {
     const centred = Object.entries(PANEL_PLACEMENT).filter(([, placement]) => placement === 'centred').map(([panel]) => panel)
@@ -29,13 +32,14 @@ describe('sheets and dialogs centred on the page area', () => {
     const expected = [
       'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
       'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords',
-      'whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite'
+      'whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite',
+      'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover'
     ]
     expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())
   })
   it('does not keep a panel in the exceptions once its file draws the shared Sheet or Dialog', () => {
     // The panels that have a file of their own: a list or a form on the old frame never renders the shared surfaces.
-    const files: Record<string, string> = { filelibrary: 'FileLibrary', sessions: 'Sessions', bookmarks: 'Bookmarks', notes: 'NotesPanel', discover: 'Discover', tabgrid: 'TabGrid', shortcut: 'ShortcutSheet' }
+    const files: Record<string, string> = { tabgrid: 'TabGrid', shortcut: 'ShortcutSheet' }
     for (const [panel, file] of Object.entries(files)) {
       expect(panel in NOT_PAGE_CENTRED_PANELS, panel).toBe(true)
       expect(read(`../../renderer/${file}.tsx`), file).not.toMatch(/<(?:Sheet|SheetFrame|Dialog)\b/)
@@ -45,6 +49,7 @@ describe('sheets and dialogs centred on the page area', () => {
     expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)")
     expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-r', `${request?.page?.right ?? 0}px`)")
     const css = read('../../renderer/ui/ui.css')
+    expect(read('../../renderer/styles.css')).toMatch(/\.backdrop \{[^}]*padding: 12vh var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
     expect(css).toMatch(/\.lu-scrim \{[^}]*padding: 0 var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
     expect(css).toMatch(/\.backdrop:has\(> \.lu-scrim\) \{[^}]*padding: 0 var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
     expect(css).toMatch(/\.lu-sheet \{[^}]*max-width: calc\(100vw - var\(--page-l, 0px\) - var\(--page-r, 0px\) - var\(--e-6\)\)/)

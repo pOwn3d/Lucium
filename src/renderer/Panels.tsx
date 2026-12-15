@@ -229,8 +229,8 @@ export function DownloadsPanel() {
       {/* The empty state of § 4.13, kept in the width of the popover. */}
       {downloads.length === 0 && (
         <div className="dlpop-empty">
-          <EmptyState icon="download" title={t('sidebar.telechargements')}>
-            {t('panels.aucun-telechargement-depuis-le-lancement-de-lucium')}
+          <EmptyState icon="download" title={t('empty.downloads.title')}>
+            {t('empty.downloads.text')}
           </EmptyState>
         </div>
       )}
@@ -684,7 +684,7 @@ export function ArchivePanel() {
       title={t('menu.archive')}
       icon="archive"
       count={archive.length}
-      search={{ value: filter, onChange: setFilter, label: t('panels.filtrer-l-archive'), placeholder: t('panels.filtrer-l-archive'), onSubmit: () => shown[0] && restore(shown[0].id) }}
+      search={{ value: filter, onChange: setFilter, label: t('panels.filtrer-l-archive'), onSubmit: () => shown[0] && restore(shown[0].id) }}
       // One origin at a time (handoff § 9): a segmented selector, which the arrows move and choose.
       filtersRole="radiogroup"
       filtersLabel={t('panels.origine-de-l-archive')}
@@ -694,7 +694,7 @@ export function ArchivePanel() {
         </button>
       ))}
       footStart={
-        confirmClear ? (
+        archive.length === 0 ? undefined : confirmClear ? (
           <span className="archive-foot-start">
             <Button variant="text" dataAction="clear-cancel" onClick={() => setConfirmClear(false)}>
               {t('confirm-box.annuler')}
@@ -711,7 +711,7 @@ export function ArchivePanel() {
             </Button>
           </span>
         ) : (
-          <Button variant="text-danger" dataAction="clear" disabled={archive.length === 0} onClick={() => setConfirmClear(true)}>
+          <Button variant="text-danger" dataAction="clear" onClick={() => setConfirmClear(true)}>
             {t('panels.vider-l-archive')}
           </Button>
         )

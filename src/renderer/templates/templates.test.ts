@@ -61,7 +61,7 @@ describe('ListPanel', () => {
     const foot = markup.slice(markup.indexOf('<footer'))
     expect(foot.indexOf('Vider l’archive')).toBeLessThan(foot.indexOf('option'))
     expect(foot.indexOf('option')).toBeLessThan(foot.indexOf('Fermer'))
-    expect(foot).toContain('<button type="button" class="lu lu-btn primary">Fermer</button>')
+    expect(foot).toContain('<button type="button" class="lu lu-btn secondary">Fermer</button>')
   })
 
   it('has one main button: with a main action of its own, "Fermer" is a plain button and the action stands after it', () => {
@@ -81,11 +81,12 @@ describe('ListPanel', () => {
     }
   })
 
-  it('has a search field with its full name, and a short placeholder', () => {
-    const markup = list({ search: { value: 'sé', onChange: noop, label: 'Rechercher dans l’historique', placeholder: 'Titre ou adresse' } })
+  it('has a search field with its full name, and « Rechercher » alone as its placeholder (SPEC § 20.5)', () => {
+    const markup = list({ search: { value: 'sé', onChange: noop, label: 'Rechercher dans l’historique' } })
     expect(markup).toContain('type="search"')
     expect(markup).toContain('aria-label="Rechercher dans l’historique"')
-    expect(markup).toContain('placeholder="Titre ou adresse"')
+    expect(markup).toContain('placeholder="Rechercher"')
+    expect(markup).not.toContain('placeholder="Rechercher dans l’historique"')
     expect(markup).toContain('value="sé"')
     expect(list({ search: { value: '', onChange: noop, label: 'x' } })).toContain('placeholder="Rechercher"')
     expect(list()).not.toContain('type="search"')

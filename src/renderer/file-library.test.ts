@@ -85,7 +85,7 @@ describe('the file library', () => {
     await render()
     expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-busy')).toBe('true')
     await act(async () => answer(reply()))
-    expect(host.textContent).toContain('Aucun fichier pour l’instant')
+    expect(host.textContent).toContain('Aucun fichier')
   })
 
   it('says what could not be done', async () => {

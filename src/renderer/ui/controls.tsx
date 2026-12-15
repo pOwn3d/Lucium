@@ -2,6 +2,7 @@
 // reads it with t(). The root of each carries `lu`, which gives it the tokens of the new interface (tokens.css).
 
 import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { t } from '@shared/i18n'
 import { nextSegment, passphraseState } from '@shared/ui-logic'
 import { tipProps } from '../tooltip'
 import { Icon } from './Icon'
@@ -98,7 +99,7 @@ export function SearchField({ label, value, onChange, autoFocus, onEnter }: { la
   return (
     <span className="lu lu-search">
       <Icon name="search" />
-      <input type="search" aria-label={label} placeholder={label} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter && (event.preventDefault(), onEnter())} />
+      <input type="search" aria-label={label} placeholder={t('templates.rechercher')} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter && (event.preventDefault(), onEnter())} />
     </span>
   )
 }

@@ -71,7 +71,7 @@ export function ShortcutHelp() {
       }
       actions={
         // Not the submit button of the form: Return in the search must not close the sheet.
-        <Button variant="primary" onClick={leave}>
+        <Button variant="secondary" onClick={leave}>
           {t('templates.fermer')}
         </Button>
       }
