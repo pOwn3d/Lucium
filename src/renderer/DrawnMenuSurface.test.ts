@@ -64,6 +64,16 @@ describe('the drawn menu in its view', () => {
   })
 })
 
+describe('the entry of an extension', () => {
+  it('wears the icon of the extension at 16 px, in the column of the marks, hidden from screen readers', () => {
+    const PNG = 'data:image/png;base64,iVBORw0KGgo='
+    act(() => root.render(createElement(DrawnMenuSurface, { menu: { ...MENU, entries: [{ id: 'e0', label: 'Traduire la page', iconUrl: PNG }, { id: 'e1', label: 'Copier' }] }, choose: vi.fn(), close: vi.fn() })))
+    const images = [...host.querySelectorAll<HTMLImageElement>('img.lu-menu-img')]
+    expect(images.map((image) => [image.getAttribute('src'), image.getAttribute('width'), image.getAttribute('height'), image.getAttribute('alt')])).toEqual([[PNG, '16', '16', '']])
+    expect(images[0]!.closest('.lu-menu-mark')).not.toBeNull()
+  })
+})
+
 describe('a menu taller than the window', () => {
   /** The heights the layout would give the menu: happy-dom lays nothing out. */
   function tall(menu: HTMLElement, scrollHeight: number, clientHeight: number): void {

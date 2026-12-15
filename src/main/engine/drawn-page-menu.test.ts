@@ -1,19 +1,20 @@
 // The menu of a page handed to the shell to draw (SPEC § 4.5, § 18.8): the same entries as the system's menu, Lucium's first and the extensions' after them,
 // the editing entries done by the page's own commands, and the system's menu still shown when the shell draws none. A real ElectronPage over stand-ins
-// (electron-page.test-support.ts).
+// (electron-page.test-support.ts). An extension's entry carries the 16 px icon the extension gave it; that the view draws it at 16 px: renderer/DrawnMenuSurface.test.ts.
 
 import { describe, expect, it, vi } from 'vitest'
 import { makePage, menus } from './electron-page.test-support'
+import { extensionIcon } from './electron-page'
 import { editShortcut, type DrawnEntry } from '@shared/page-menu'
 import { platformOf } from '@shared/platform'
 import { t } from '@shared/i18n'
 import type { DrawnPageMenu } from './types'
 
-const extensionClick = vi.hoisted(() => vi.fn())
+const { extensionClick, EXTENSION_PNG } = vi.hoisted(() => ({ extensionClick: vi.fn(), EXTENSION_PNG: 'data:image/png;base64,iVBORw0KGgo=' }))
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ app: { isEmojiPanelSupported: () => false, showEmojiPanel: vi.fn() } }))
 vi.mock('electron-chrome-extensions', () => ({
   ElectronChromeExtensions: {
-    fromSession: () => ({ api: { contextMenus: { menus: new Map([['abcdefghijklmnopabcdefghijklmnop', {}]]) } }, getContextMenuItems: () => [{ label: 'From an extension', click: extensionClick }] })
+    fromSession: () => ({ api: { contextMenus: { menus: new Map([['abcdefghijklmnopabcdefghijklmnop', {}]]) } }, getContextMenuItems: () => [{ label: 'From an extension', click: extensionClick, icon: { isEmpty: () => false, toDataURL: () => EXTENSION_PNG } }] })
   }
 }))
 vi.mock('electron-chrome-web-store', () => ({}))
@@ -71,6 +72,21 @@ describe('the menu of a page drawn by Lucium', () => {
     const menu = drawMenu.mock.calls[0]![0]
     menu.choose(idOf(menu.entries, 'From an extension'))
     expect(extensionClick).toHaveBeenCalledOnce()
+  })
+
+  it('shows the 16 px icon the extension gave its entry, and none on Lucium’s entries', async () => {
+    const { wc, drawMenu } = await drawnPage()
+    wc.emit('context-menu', {}, { linkURL: '', srcURL: '', mediaType: 'none', isEditable: false, selectionText: '', misspelledWord: '', dictionarySuggestions: [], x: 10, y: 20, frame: wc.mainFrame })
+    const entries = drawMenu.mock.calls[0]![0].entries
+    expect(entries.filter((entry) => entry.iconUrl !== undefined).map((entry) => [entry.label, entry.iconUrl])).toEqual([['From an extension', EXTENSION_PNG]])
+  })
+
+  it('takes the icon of an extension’s entry from its picture only: none for no picture, an empty one, or a path in place of a picture', () => {
+    const picture = (empty: boolean) => ({ isEmpty: () => empty, toDataURL: () => EXTENSION_PNG }) as never
+    expect(extensionIcon({ icon: picture(false) })).toEqual({ iconUrl: EXTENSION_PNG })
+    expect(extensionIcon({})).toEqual({})
+    expect(extensionIcon({ icon: picture(true) })).toEqual({})
+    expect(extensionIcon({ icon: '/Users/quelqu-un/icone.png' })).toEqual({})
   })
 
   it('offers the spelling suggestions of a misspelled word, done by the page', async () => {
