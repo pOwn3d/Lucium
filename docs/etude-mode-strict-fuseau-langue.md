@@ -2,7 +2,7 @@
 
 Étude du 15 décembre 2026. Electron 45.5.0, Chromium 156.0.8078.109 (verrou du dépôt). macOS, Mac du mainteneur, écran principal Retina.
 
-**État : la décision n'est pas prise.** La sonde a été jouée une fois, comme convenu, et n'a rien mesuré d'exploitable (voir « Ce qui est mesuré »). La seule conclusion qui tient est celle de la lecture de code faite avant : « possible avec contraintes », non vérifiée. Ce document dit ce qui s'est passé, ce qui a été corrigé dans la sonde, et les critères fixés d'avance pour trancher au prochain passage.
+**État : décision prise le 15 décembre 2026 au second passage : « on code avec ces limites ».** Le premier passage n'avait rien mesuré (voir « Premier passage »). Le second, joué une fois avec les corrections, a mesuré toutes les surfaces ; la table, les limites et la décision sont plus bas.
 
 ## La question
 
@@ -35,38 +35,82 @@ Elle ouvre ses propres fenêtres cachées (session par défaut du profil tempora
 | Navigation protégé → exclu → protégé | première lecture de chaque document, sans rien faire, puis avec les commandes envoyées (ou retirées) à `did-start-navigation` ; 4 allers-retours chacun |
 | Service workers | démarré pendant que la page tient les commandes ; arrêté puis redémarré par la navigation (avant le document) ; démarré sans aucune page de son site (`startWorkerForScope`, la page qui tient les commandes est de l'autre site) ; commandes données au worker quand le protocole le remet |
 
-## Ce qui est mesuré
+## Premier passage (sans mesure)
 
-Passage unique du 15 décembre 2026 (profil temporaire, Lucium installé non touché, charge de 5 sur 14 cœurs, écran principal Retina). Journal complet : voir la carte.
+Le premier passage (profil temporaire, Lucium installé non touché) a été coupé par le harnais (« Mac en veille ») après 2 scénarios dont les lectures n'étaient pas conservées. Deux défauts de la sonde : le rapport n'était écrit qu'à la fin ; les scénarios « fenêtre du même processus » envoyaient les commandes à une fenêtre sans page (aucune réponse en 120 s). Corrections : `about:blank` chargé avant les commandes, limite de 8 s par commande, rapport réécrit après chaque scénario, limites de temps des scénarios ramenées à 80 s (150 s pour les service workers).
 
-| Fait | Résultat |
-|---|---|
-| Le Mac n'est pas en UTC, donc les commandes se distinguent de la valeur réelle | oui (vérification verte) |
-| Scénario « surfaces, page seule » | a tourné jusqu'au bout : la page, les cadres et le worker étaient là ; **les lectures n'ont pas été conservées** |
-| Scénario « surfaces, avec les cadres et workers remis » | idem |
-| Scénario « fenêtre du même processus » (détachement) | **aucune fin en 120 s** |
-| Scénario « fenêtre du même processus » (fermeture) | **aucune fin en 120 s** |
-| Navigation protégé → exclu | **non joué** : le harnais a arrêté le passage (« le Mac est passé en veille ») |
-| Service workers | **non joué** (même arrêt) |
-| `Accept-Language` vu par le serveur | **non conservé** |
+## Ce qui est mesuré (second passage)
 
-Aucune valeur de fuseau, de locale ou de langue n'a donc été relevée dans un autre état que « réel » : **rien ne confirme ni ne réfute** la note de faisabilité.
+Passage unique du 15 décembre 2026, sous `caffeinate -d`, profil temporaire, fenêtres cachées, Lucium installé non touché, charge de 6,8 sur 14 cœurs au départ. Tous les scénarios sont allés au bout (12 vérifications vertes, 8 s de vérifications, rapport complet). Mac en `Europe/Paris`, `fr`. Lecture « réel » = `Europe/Paris -60 fr fr` ; « UTC » = `UTC 0 en-US en-US` (zone, décalage, locale d'`Intl`, `navigator.language`).
 
-### Pourquoi le passage n'a rien donné
+### Surfaces (lecture après les commandes)
 
-Deux défauts de la sonde, tous deux de son fait, pas du moteur :
+| Surface | Commandes sur la page seule, sans recharger | Idem, après rechargement (premier script) | Commandes aussi données à chaque cadre et worker remis, après rechargement |
+|---|---|---|---|
+| Page | UTC | UTC (premier script : UTC) | UTC (premier script : réel, voir ci-dessous) |
+| Cadre du même site | UTC | UTC (premier script : UTC) | UTC (premier script : réel) |
+| `srcdoc` | UTC | UTC | UTC |
+| Cadre d'un autre site (autre processus) | **réel** | **réel** | UTC (premier script : UTC) |
+| Worker dédié neuf | fuseau et locale UTC, `navigator.language` **fr** | idem | UTC |
+| Worker dédié gardé d'avant | idem | idem | UTC |
 
-1. **Le rapport n'était écrit qu'à la fin du passage.** Le harnais a coupé le passage (veille de l'écran, `caffeinate -d` n'était pas actif) avant ce point : les lectures des deux premiers scénarios, qui avaient pourtant abouti, sont perdues.
-2. **Les scénarios 3 et suivants envoyaient les commandes à une fenêtre sans page.** Une fenêtre qui n'a rien chargé n'a pas encore de processus de rendu ; la commande n'est jamais répondue. Cause probable du blocage de 120 s : non prouvée (le journal n'en dit pas plus), mais seul le premier scénario, qui charge la page avant de poser les commandes, a abouti.
+Faits :
 
-### Corrections faites dans la sonde (non rejouées)
+- Fuseau et locale d'`Intl` valent pour le **processus** : la page et le cadre du même site (processus 66987) changent ensemble, le cadre d'un autre site (66993) reste réel tant qu'il n'a pas reçu ses propres commandes. Les workers dédiés prennent le fuseau et la locale du processus ; `navigator.language` n'est changé que par la commande de leur propre session. La note de faisabilité est confirmée sur ces points.
+- Une seconde demande dans le même processus : `setTimezoneOverride` répond « ok » sans effet propre ; `setLocaleOverride` répond « Another locale override is already in effect » (page et workers en « avec les cadres remis » : 3 refus, car le cadre du même site avait pris la locale avant la page).
+- Premier script après rechargement, scénario « avec les cadres remis » : la page et le cadre du même site lisent **le fuseau et la locale réels** (`Europe/Paris -60 fr`, `navigator.language` déjà en-US). Cause probable, non prouvée : le détenteur du processus était la session du cadre ; il part à la navigation, la valeur réelle revient, puis les sessions redemandent. Avec la page seule comme détentrice, le premier script lit UTC dans la page et le cadre du même site.
+- User-Agent : identique avant et après les commandes (page, cadre du même site, cadre d'un autre site), dans les 4 phases. `Sec-CH-UA` n'est pas mesuré par la sonde.
 
-- Chaque fenêtre charge `about:blank` avant la pose des commandes.
-- Chaque commande du protocole a une limite de 8 s : une commande sans réponse est notée (« no answer in 8000 ms ») et ne bloque plus.
-- Le rapport (JSON et lignes `[tz-locale]`) est réécrit après **chaque** scénario, dans un dossier temporaire dont le chemin est affiché au début.
-- Les limites de temps des scénarios sont ramenées à 80 s (150 s pour les service workers) pour tenir dans les 600 s du harnais.
+### Accept-Language reçu par le serveur local
 
-Ces corrections passent le typage, le lint et les tests purs (`pnpm vitest run src/main/smoke-tz-locale-kit.test.ts src/main/smoke-suites.test.ts`, 19 tests). Le test de la partie pure a été vu échouer quand on supprime le contrôle du décalage horaire ou qu'on redonne à la fonction exportée le nom de la fonction de lecture. **La sonde corrigée n'a pas été lancée** : l'accord était pour un seul passage.
+| Requête | Page seule | Avec les cadres et workers remis |
+|---|---|---|
+| Document, cadre, `fetch` de la page (après les commandes) | `en-US,en;q=0.9` | idem |
+| `fetch` du cadre d'un autre site | `fr` (avant les commandes du cadre) | `en-US,en;q=0.9` |
+| Script du worker dédié | `en-US,en;q=0.9` | idem |
+| `fetch` depuis un worker dédié | **`fr`** | `en-US,en;q=0.9` |
+| Script du service worker | **`fr`** (toutes les phases) | `fr` |
+| `fetch` depuis un service worker | `fr` | `en-US,en;q=0.9` (commandes données à sa session) |
+
+Le crochet `onBeforeSendHeaders` n'a pas été exercé par la sonde : ces lignes mesurent la seule commande du protocole. Elle atteint les workers dédiés à condition de leur donner leur session ; le script d'un service worker garde `fr` (requête de démarrage, hors de toute session).
+
+### Navigation protégé → exclu → protégé (4 allers-retours chacun, lecture du premier script)
+
+| Variante | Site protégé | Site exclu |
+|---|---|---|
+| Rien à `did-start-navigation` | UTC 4 sur 4 | **UTC 4 sur 4** (fuite : la valeur reste dans le processus) |
+| Commandes envoyées ou retirées à `did-start-navigation` | UTC 4 sur 4 | **réel 4 sur 4** |
+
+Aucune course perdue dans les 8 navigations de la variante qui agit à `did-start-navigation`. Sans cette action le site exclu lit UTC : l'action est donc nécessaire, pas facultative.
+
+### Fenêtre du même processus (`window.open`, un seul détenteur)
+
+| Moment | Détachement du détenteur | Fermeture du détenteur |
+|---|---|---|
+| Pendant que le détenteur tient | fuseau UTC, locale UTC, `navigator.language` **fr** (la demande de locale de la fenêtre est refusée) | idem |
+| Après ses propres commandes | UTC | UTC |
+| Après le départ du détenteur | **réel** (`Europe/Paris -60 fr`, `navigator.language` en-US resté) | non mesuré : la fenêtre ouverte est détruite avec le détenteur (« Object has been destroyed ») |
+| Après avoir redemandé | **UTC** | non mesuré |
+
+La valeur réelle revient pour tout le processus au départ du détenteur et un coordinateur qui redemande la rétablit (cas du détachement). Le cas de la fermeture ne s'est pas mesuré : défaut de la sonde (la fenêtre ouverte suit la fermeture du détenteur).
+
+### Service workers
+
+| Cas | Fuseau et locale | `navigator.language` du worker | Accept-Language de son script |
+|---|---|---|---|
+| A : démarré pendant que la page tient les commandes | UTC | **fr** | `fr` |
+| B : arrêté, redémarré par la navigation | UTC | **fr** | `fr` |
+| C : démarré sans page de son site | **réel** | fr | `fr` |
+| D : commandes données au worker remis (`Target.setAutoAttach`) | UTC | en-US | `fr` (script), `en-US,en;q=0.9` (ses requêtes) |
+
+Le premier script de la page de A, B et D lit UTC. Le service worker vit dans le processus de sa page : il suit s'il y a une page de son site qui tient le processus ; sinon il lit le réel (C). `navigator.language` demande sa propre session, que le protocole remet (D).
+
+### Pas mesuré dans ce passage
+
+- `Sec-CH-UA` et connexion Google (les mesures de User-Agent sont les seules lues).
+- Workers partagés, `chrome.debugger` attaché, DevTools ouverts, textes des verdicts LUC-582 rejoués, champs de date.
+- La mutation (retirer chaque commande, la sonde doit échouer) : le test pur a été vu échouer au premier passage ; la sonde elle-même n'a pas été mutée.
+- Windows, Linux : code Blink commun, aucun essai hors macOS.
 
 ## Critères de décision, fixés avant la mesure
 
@@ -80,9 +124,23 @@ Ces corrections passent le typage, le lint et les tests purs (`pnpm vitest run s
 
 ## Décision
 
-**Aucune des trois.** Le passage n'a pas produit de mesure. La lecture de code qui précède reste l'état des connaissances : possible avec contraintes (un détenteur par processus, service workers non garantis).
+**« On code avec ces limites. »** Lecture des critères fixés d'avance :
 
-Prochaine étape proposée : rejouer la sonde corrigée **une fois**, avec `caffeinate -d` actif, l'écran déverrouillé, charge faible. Coût : 6 à 10 minutes de fenêtres cachées sur le Mac, profil temporaire. Puis appliquer les critères ci-dessus et écrire la décision dans ce document.
+- « On ne code pas » ne s'applique pas : le premier script lit le réel dans 0 des 8 navigations de la variante qui agit à `did-start-navigation` ; le cadre d'un autre site et le worker dédié passent à UTC une fois leurs sessions commandées ; le User-Agent n'a pas changé.
+- « On code » seul ne tient pas : service workers (cas A et B : `navigator.language` reste `fr`, cas C : réel, script en `fr`), `Accept-Language` des workers sans commande à leur session, fenêtre du même processus après le départ du détenteur (le réel revient jusqu'à ce qu'on redemande).
+- Tout ce qui échoue tient dans la liste des limites que le réglage peut déclarer. Un point reste hors de cette liste et devient une **exigence de l'implémentation**, avec un test : le premier script après rechargement a lu le réel dans le scénario où la session d'un cadre, et non celle de la page, tenait le processus. La page doit prendre le fuseau et la locale en premier, et un coordinateur par processus doit les redemander quand un détenteur part.
+
+Limites à écrire dans le réglage et `docs/fonctions.md` :
+
+1. Service worker démarré sans page de son site : fuseau et langue réels.
+2. Script d'un service worker : `Accept-Language` réel (`fr`) ; `navigator.language` du worker demande une session donnée au worker.
+3. Fenêtre du même processus : courte fenêtre de fuite quand le détenteur part, avant que le coordinateur redemande.
+4. Extension qui débogue la page (`chrome.debugger`) : limite déjà documentée, non remesurée.
+5. Un processus partagé entre un document protégé et un exclu : non mesuré par ce passage ; à tester avant de coder.
+
+### Coût et suite
+
+Inchangés par rapport à la note de faisabilité de la carte : `inner-guard.ts` et son test, un coordinateur par processus (module neuf + test), `electron-engine-network.ts`, les tables `src/shared/`, la sonde, les textes `fr`/`en`/`es`, `docs/fonctions.md`, `changelog.d/{fr,en}` ; 15 à 25 tests, 1 à 2 h d'agent. Avant ou pendant le codage, à ajouter à la sonde (nouvel accord pour toute passe) : cas de la fermeture du détenteur, processus partagé protégé et exclu, `Sec-CH-UA`, mutation de chaque commande. À faire par une nouvelle carte, pas dans celle-ci.
 
 ## Ce que cette étude ne change pas
 
