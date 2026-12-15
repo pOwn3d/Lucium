@@ -40,7 +40,7 @@
   --dur: 0.15s;
 
   /* ---- type: one scale, two weights ---- */
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Segoe UI Variable', 'Segoe UI', Cantarell, 'Noto Sans', system-ui, sans-serif;
   --mono: 'SF Mono', ui-monospace, Menlo, monospace;
   --t-xs: 11px;
   --t-s: 12px;
