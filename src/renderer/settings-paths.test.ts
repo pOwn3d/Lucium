@@ -49,7 +49,9 @@ function part(pane: SettingsPage, pass: FoldPass): HTMLElement {
 }
 
 const keysOf = (el: Element): string[] => [el, ...el.querySelectorAll('[data-setting]')].flatMap((one) => (one.getAttribute('data-setting') ?? '').split(' '))
-const titleOf = (section: Element): string => section.querySelector(':scope > h3 .pref-title')?.textContent ?? ''
+/** The title of a group: its own, or, for a bare group in a fold of « Fonctions en option » (SPEC § 18.10), the one the head of the fold draws. */
+const titleOf = (section: Element): string =>
+  section.querySelector(':scope > h3 .pref-title')?.textContent ?? section.closest('details.feature-fold')?.querySelector(':scope > summary > h3 .pref-title')?.textContent ?? ''
 
 /** What is wrong with a place, in the language of the moment: '' when the window shows it where its path says. */
 function misplaced(place: SettingsPlace): string {
