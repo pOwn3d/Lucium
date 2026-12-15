@@ -108,7 +108,7 @@ function selectionMenuItems(tabs: TabItem[], browser: Browser, store: StateStore
             }
           }),
           // A Today tab is closed, a pinned one put to sleep: the same action does either.
-          entry('close', { label: labels.close, click: () => tabs.forEach((tab) => browser.dispatch(menuCloseAction(tab))) }, true)
+          entry('close', { label: labels.close, click: () => tabs.forEach((tab) => browser.dispatch(menuCloseAction(tab))) })
         ],
         true
       )
@@ -326,7 +326,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
                 }
               ] satisfies Item[])),
           // On the first level of the drawn menu, even when it is cut to twelve (SPEC § 17: to be judged with use).
-          firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) }, true)),
+          // Not red: closing can be undone (⇧⌘T, the archive). `--danger` is for what destroys without return (spec § 20.4).
+          firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) })),
           entry('close', { label: t('ctx.fermer-les-autres-onglets-du-jour'), click: act({ type: 'tab/close-others', id: tab.id }) }, true)
         ],
         true

@@ -675,10 +675,15 @@ function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whos
 }
 
 /** A folder: its row (the state is the icon, no chevron), then its tabs and the folders inside it, 16 px deeper. */
-export function FolderBlock({ folder, first, side, count, failure, children }: { folder: Folder; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
+export function FolderBlock({ folder, first, side, count, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
+  useEffect(() => {
+    if (!autoEdit) return
+    setEditing(true)
+    onAutoEdited?.()
+  }, [autoEdit, onAutoEdited])
   const commit = (name: string | null) => {
     setEditing(false)
     if (name !== null && name.trim() && name !== folder.name) void act.dispatch({ type: 'folder/rename', id: folder.id, name })
@@ -737,7 +742,7 @@ export function FolderBlock({ folder, first, side, count, failure, children }: {
             </span>
           )}
           {/* The number is drawn small and dimmed; a screen reader hears the sentence (« 3 liens ») after the name, not a bare digit. */}
-          {count !== undefined && (
+          {count !== undefined && count > 0 && (
             <>
               <span className="folder-count" aria-hidden="true">
                 {count}

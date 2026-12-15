@@ -46,9 +46,9 @@ describe('the number of links of a folder', () => {
     }
   })
 
-  it('is said in the singular for one link, and for none a folder says so too', () => {
+  it('is said in the singular for one link, and an empty folder writes no « 0 » (spec § 20.7)', () => {
     expect(markup(base, 1)).toContain('<span class="folder-count-words">1 lien</span>')
-    expect(markup(base, 0)).toContain('<span class="folder-count" aria-hidden="true">0</span>')
+    expect(markup(base, 0)).not.toContain('folder-count')
   })
 
   it('is said in English and in Spanish, with the one / other forms of each', () => {

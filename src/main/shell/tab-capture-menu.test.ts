@@ -13,6 +13,7 @@ vi.mock('electron', () => {
 })
 
 const { captureMenuItems, tabMenuItems } = await import('./context-menu-tab')
+const { isDangerEntry } = await import('./context-menu-kit')
 
 beforeEach(() => {
   setLanguage('fr')
@@ -74,5 +75,12 @@ describe('the menu of a tab of the sidebar', () => {
 
   it('does not offer it for a tab nobody captures', () => {
     expect(menuOf({}).labels).not.toContain('Arrêter la capture du son')
+  })
+
+  it('does not write « Fermer l’onglet » in red: closing can be undone, red is for what destroys without return (spec § 20.4)', () => {
+    const { items } = menuOf({})
+    const close = items.find((item) => item.label === 'Fermer l’onglet')
+    expect(close).toBeDefined()
+    expect(isDangerEntry(close!)).toBe(false)
   })
 })

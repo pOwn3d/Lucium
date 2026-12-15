@@ -75,10 +75,14 @@
 .lu-check input[type='radio']:checked { border: 5px solid var(--accent); }
 
 /* 4.5 Menu: opaque, no blur. The chosen entry is the one that has the focus, which the pointer moves too. */
-.lu-menu { position: relative; min-width: 220px; max-width: 320px; max-height: 100vh; overflow-y: auto; padding: 5px; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
+.lu-menu { position: relative; width: max-content; min-width: 200px; max-width: 320px; max-height: 100vh; overflow-y: auto; padding: 5px; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
 .lu-menu-row { display: flex; align-items: center; gap: var(--e-2); height: var(--ligne-menu); padding: 0 10px; border-radius: var(--r-petit); cursor: default; white-space: nowrap; }
 .lu .lu-menu-row:focus, .lu .lu-menu-row.active { outline: 0; background: var(--accent); color: var(--sur-accent); }
 .lu-menu-row.danger { color: var(--danger); }
+/* A menu opened by the pointer shows no line chosen until the pointer or a key touches it (`data-quiet`, ui/Menu.tsx; spec § 20.4). The first line has the focus all
+   the same, for the keyboard and for a screen reader: reached from the keyboard it wears the fill (`:focus-visible`), reached by a click it does not. */
+.lu .lu-menu[data-quiet] .lu-menu-row:focus:not(:focus-visible) { background: transparent; color: var(--texte); }
+.lu .lu-menu[data-quiet] .lu-menu-row.danger:focus:not(:focus-visible) { color: var(--danger); }
 .lu .lu-menu-row.danger:focus { background: var(--danger); color: var(--sur-danger); }
 .lu-menu-mark { display: inline-flex; flex: none; width: var(--icone); }
 .lu-menu-img { width: var(--icone); height: var(--icone); object-fit: contain; }

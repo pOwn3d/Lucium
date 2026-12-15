@@ -166,21 +166,26 @@ describe('the header of Today', () => {
     expect(head(sidebar(two))).toContain('<span class="today-title">Hoy</span><span class="today-count">2 pestañas</span>')
   })
 
-  it('has « Tout archiver » with its words from 240 px, and as an icon button under it, its words kept for the name and the bubble', () => {
+  it('keeps the header on one line, « Tout archiver » with its words until they do not fit (measured, spec § 20.3)', () => {
     const wide = sidebar(run(createInitialState(ctx), ...open('https://a.example/')))
     expect(wide).not.toMatch(/class="sidebar [^"]*narrow/)
     expect(head(wide)).not.toContain('aria-label="Tout archiver"')
-    const narrow = sidebar(run(createInitialState(ctx), { type: 'settings/update', patch: { sidebarWidth: 220 } }, ...open('https://a.example/')))
-    expect(narrow).toMatch(/class="sidebar [^"]*\bnarrow\b/)
-    expect(head(narrow)).toContain('aria-label="Tout archiver"')
-    expect(head(narrow)).toMatch(/title="Tout archiver · /)
-    expect(head(narrow)).toContain('<span class="today-all-label">Tout archiver</span>')
-    // The words go out of sight under 240 px, not out of the markup.
+    expect(head(wide)).toContain('<span class="today-all-label">Tout archiver</span>')
+    // The width of the sidebar alone decides nothing any more: 200 px keeps the words in the markup of a first render.
+    expect(sidebar(run(createInitialState(ctx), { type: 'settings/update', patch: { sidebarWidth: 200 } }, ...open('https://a.example/')))).not.toMatch(/class="sidebar [^"]*narrow/)
+    expect(rule(sidebarCss, '.sidebar .today-head')).toContain('white-space: nowrap')
+    expect(rule(sidebarCss, '.sidebar .today-all')).toContain('white-space: nowrap')
+    // Icon only: the words go out of sight, not out of the markup, and the count is the bare number.
     expect(rule(sidebarCss, '.sidebar.narrow .today-all')).toContain('width: var(--cible)')
     expect(rule(sidebarCss, '.sidebar.narrow .today-all-label')).toContain('clip: rect(0 0 0 0)')
-    // 240 px is the limit: at 239 it is the icon, at 240 the words.
-    expect(sidebar(run(createInitialState(ctx), { type: 'settings/update', patch: { sidebarWidth: 239 } }, ...open('https://a.example/')))).toMatch(/\bnarrow\b/)
-    expect(sidebar(run(createInitialState(ctx), { type: 'settings/update', patch: { sidebarWidth: 240 } }, ...open('https://a.example/')))).not.toMatch(/class="sidebar [^"]*\bnarrow\b/)
+    expect(rule(sidebarCss, '.sidebar .today-count-words')).toContain('clip: rect(0 0 0 0)')
+  })
+
+  it('does not count the private tabs, which have their own section « Onglets privés · n » (spec § 19.10)', () => {
+    const state = run(createInitialState(ctx), ...open('https://a.example/', 'https://b.example/'))
+    const marked = { ...state, tabs: state.tabs.map((tab, i) => (i === 1 ? { ...tab, private: true } : tab)) }
+    expect(head(sidebar(marked))).toContain('<span class="today-count">1 onglet</span>')
+    expect(sidebar(marked)).toContain('Onglets privés · 1')
   })
 })
 
