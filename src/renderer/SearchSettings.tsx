@@ -24,13 +24,6 @@ interface PaneProps {
 /** Where the slider of the width stands while no share is chosen (the size is in charge then: the label says so). */
 const BAR_WIDTH_PERCENT_START = 50
 
-/** The arrow of « Rétablir », in the box that asks before the default searches come back (the box's own glyph is a bin, for what deletes). */
-const RESTORE_ICON = (
-  <svg viewBox="0 0 34 34" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M8 13a10 10 0 1 1-1 8M8 6v7h7" />
-  </svg>
-)
-
 /**
  * « Rétablir les recherches par défaut », under the list of the searches of a site: after a question, the default searches that are not in the list come
  * back at its end (`restoreDefaultSiteSearches`); the user's own stay. « Annuler » in the line that follows gives the list of before, while the list is still
@@ -72,7 +65,6 @@ export function DefaultSiteSearches({ list, update }: { list: readonly SiteSearc
         <ArcDialog
           title={t('search-settings.retablir-les-recherches-par-defaut-titre')}
           message={tp('search-settings.retablir-les-recherches-par-defaut-message', plan.added)}
-          icon={RESTORE_ICON}
           danger={false}
           confirmLabel={t('search-settings.retablir')}
           onCancel={() => setAsking(false)}

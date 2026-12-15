@@ -42,7 +42,6 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'json-view.css': {},
   'auto-reload.css': {},
   'translate.css': {},
-  'arc-dialog.css': {},
   'auth-panel.css': {},
   'prompt-panel.css': {},
   'tab-cycle.css': {},
@@ -324,8 +323,7 @@ describe('the layers that dim the page behind a sheet or a dialog', () => {
   }
   const layers: Array<[string, string]> = [
     ['.lu-scrim', ui],
-    ['.dialog-backdrop', code(sheets['./settings.css']!)],
-    ['.adlg-scrim', code(sheets['./arc-dialog.css']!)]
+    ['.dialog-backdrop', code(sheets['./settings.css']!)]
   ]
   /** The highest z-index the Settings page and the drawn components give to something that can sit on the page under a sheet (rows, lists, toast). */
   const highestOfThePage = (): number => {

@@ -361,18 +361,17 @@ export async function smokePages(
   // Delete, with its confirmation box
   await click('.bx-title')
   await click('.bx-menu-item:nth-child(5)')
-  await waitFor(() => exists('.adlg'))
+  await waitFor(() => exists('[data-dialog=confirm]'))
   // The box is drawn on the surface of the interface (the token `--surface`, light or dark with the appearance of the machine), not on a colour of its own.
   const surfaceToken = run<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--surface)'; document.body.append(probe); const color = getComputedStyle(probe).backgroundColor; probe.remove(); return color })()`)
-  check('boost: "Supprimer" asks first, in a 450 x 273 box', (await sized('.adlg')) === '450x273' && (await styleOf('.adlg', 'backgroundColor')) === (await surfaceToken), `${await sized('.adlg')} ${await styleOf('.adlg', 'backgroundColor')} vs ${await surfaceToken}`)
-  check('boost: the box says what it deletes (in French) and offers Annuler (Escape) and Supprimer (no key: Return does not delete)', (await textOf('.adlg-title')) === frenchSpaces('Supprimer cette Retouche ?') && (await textOf('.adlg-message')) === 'Cette action est irréversible.' && (await textOf('.adlg-cancel')) === 'AnnulerESC' && (await textOf('.adlg-danger')) === 'Supprimer')
-  check('boost: its buttons are 38 px tall, 8 px apart, 28 px from the right edge', (await rectOf('.adlg-cancel'))?.height === 38 && (await run<boolean>(`(() => { const a = document.querySelector('.adlg-cancel').getBoundingClientRect(); const b = document.querySelector('.adlg-danger').getBoundingClientRect(); const box = document.querySelector('.adlg').getBoundingClientRect(); return Math.abs(b.x - (a.x + a.width) - 8) < 1 && Math.abs(box.right - 1 - b.right - 28) < 1.5 })()`)))
+  check('boost: "Supprimer" asks first, in a dialog on the opaque surface', (await styleOf('[data-dialog=confirm]', 'backgroundColor')) === (await surfaceToken), `${await styleOf('[data-dialog=confirm]', 'backgroundColor')} vs ${await surfaceToken}`)
+  check('boost: the box says what it deletes (in French) and offers Annuler (Escape) and Supprimer (no key: Return does not delete)', (await textOf('[data-dialog=confirm] h2')) === frenchSpaces('Supprimer cette Retouche ?') && (await textOf('[data-dialog=confirm] .lu-dialog-text p')) === 'Cette action est irréversible.' && (await textOf('[data-dialog=confirm] [data-action=cancel]')) === 'Annuler' && (await textOf('[data-dialog=confirm] [data-action=confirm]')) === 'Supprimer')
   await key('Escape')
-  check('boost: Escape cancels: the box goes, the Tweak stays', (await waitFor(async () => !(await exists('.adlg')))) && boosts().length === 1 && browser.currentPanel() === 'boost')
+  check('boost: Escape cancels: the box goes, the Tweak stays', (await waitFor(async () => !(await exists('[data-dialog=confirm]')))) && boosts().length === 1 && browser.currentPanel() === 'boost')
   await click('.bx-title')
   await click('.bx-menu-item:nth-child(5)')
-  await waitFor(() => exists('.adlg'))
-  await click('.adlg-danger')
+  await waitFor(() => exists('[data-dialog=confirm]'))
+  await click('[data-dialog=confirm] [data-action=confirm]')
   check('boost: "Supprimer" in the box deletes the Tweak and closes the editor', (await waitFor(() => boosts().length === 0)) && (await waitPanel(null)))
 
   // An editor that changed nothing leaves no Tweak behind, and "Terminé" is enough to leave it.

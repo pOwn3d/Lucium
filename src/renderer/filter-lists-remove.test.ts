@@ -44,10 +44,10 @@ describe('« Retirer » on a custom list', () => {
     await click(button(container, t('settings.retirer')))
     expect(removeFilterList).not.toHaveBeenCalled()
     const box = container.querySelector('[role="alertdialog"]')!
-    expect(box.getAttribute('aria-label')).toBe(t('blocking-settings.retirer-la-liste-name-question', { name: LIST.title }))
+    expect(box.querySelector('h2')?.textContent).toBe(t('blocking-settings.retirer-la-liste-name-question', { name: LIST.title }))
     expect(box.textContent).toContain(t('blocking-settings.retirer-la-liste-message'))
 
-    await click(box.querySelector('.adlg-cancel')!)
+    await click(box.querySelector('[data-action="cancel"]')!)
     expect(removeFilterList).not.toHaveBeenCalled()
     expect(container.querySelector('[role="alertdialog"]')).toBeNull()
   })
@@ -56,7 +56,7 @@ describe('« Retirer » on a custom list', () => {
     const container = pane()
     await click(button(container, t('settings.retirer')))
     const box = container.querySelector('[role="alertdialog"]')!
-    await click([...box.querySelectorAll('button')].find((one) => !one.classList.contains('adlg-cancel'))!)
+    await click([...box.querySelectorAll('button')].find((one) => one.dataset.action === 'confirm')!)
     expect(removeFilterList).toHaveBeenCalledWith(LIST.id)
     expect(container.querySelector('[role="alertdialog"]')).toBeNull()
     expect(alerts(container)).toEqual([])
@@ -68,7 +68,7 @@ describe('« Retirer » on a custom list', () => {
     removeFilterList.mockRejectedValue(failure)
     const container = pane()
     await click(button(container, t('settings.retirer')))
-    await click([...container.querySelectorAll('[role="alertdialog"] button')].find((one) => !one.classList.contains('adlg-cancel'))!)
+    await click([...container.querySelectorAll('[role="alertdialog"] button')].find((one) => one.getAttribute('data-action') === 'confirm')!)
     await settle()
     expect(alerts(container)).toEqual([t('blocking-settings.la-liste-n-a-pas-pu-etre-retiree')])
     expect(warn).toHaveBeenCalledWith('[blocking] the custom list could not be removed:', failure)

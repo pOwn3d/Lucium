@@ -140,6 +140,8 @@ const GRAVITY_ICON: Record<Gravity, string> = { info: 'info', attention: 'warnin
 
 export interface DialogProps {
   gravity: Gravity
+  /** A stable name for the checks that drive the window (what the dialog says changes with the language). */
+  name?: string
   /** The question itself. */
   title: string
   /** Above the title, when the title is the text of a dialog a web page wrote (§ 4.8): "{site} asks:". */
@@ -152,7 +154,7 @@ export interface DialogProps {
 }
 
 /** One question before an action that matters. When it destroys (`danger`), the focus starts on "Cancel". */
-export function Dialog({ gravity, title, from, cancelLabel, confirmLabel, onCancel, onConfirm, children }: DialogProps) {
+export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, onCancel, onConfirm, children }: DialogProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const textId = useId()
@@ -160,7 +162,7 @@ export function Dialog({ gravity, title, from, cancelLabel, confirmLabel, onCanc
   useFocusScope(root, { trap: true })
   return (
     <div className="lu lu-scrim">
-      <div ref={root} className="lu lu-dialog" role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId} onKeyDown={leaveOnEscape(onCancel)}>
+      <div ref={root} className="lu lu-dialog" data-dialog={name} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId} onKeyDown={leaveOnEscape(onCancel)}>
         <span className={`lu-gravity ${gravity}`}>
           <Icon name={GRAVITY_ICON[gravity]} size={20} />
         </span>
@@ -171,11 +173,11 @@ export function Dialog({ gravity, title, from, cancelLabel, confirmLabel, onCanc
         </div>
         <footer>
           {cancelLabel && (
-            <Button onClick={onCancel} autoFocus={destroys}>
+            <Button dataAction="cancel" onClick={onCancel} autoFocus={destroys}>
               {cancelLabel}
             </Button>
           )}
-          <Button variant={destroys ? 'danger' : 'primary'} onClick={onConfirm} autoFocus={!destroys}>
+          <Button dataAction="confirm" variant={destroys ? 'danger' : 'primary'} onClick={onConfirm} autoFocus={!destroys}>
             {confirmLabel}
           </Button>
         </footer>
