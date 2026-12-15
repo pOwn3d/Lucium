@@ -13,7 +13,7 @@ import { useCountdown } from './use-countdown'
 import { Icon } from './ui/Icon'
 import './ui/ui.css'
 import './lock.css'
-import { t, tp } from '@shared/i18n'
+import { t } from '@shared/i18n'
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -67,10 +67,9 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // What the lock hides, said by the name of the space on screen and the number of the others (design handoff § 12.1); a locked space names itself.
+  // The handoff (§ 12.1) names the space on screen here, but a locked application gets its spaces under a placeholder name (shared/lock.ts,
+  // redactForLock): the names say what the person works on. So the card says what the phrase opens, and names no space.
   const themedSpace = space ?? snapshot.state.spaces.find((s) => s.id === snapshot.state.activeSpaceId) ?? snapshot.state.spaces[0]
-  const others = Math.max(0, snapshot.state.spaces.length - 1)
-  const covered = themedSpace ? (others > 0 ? tp('lock-screen.espace-name-et-n-autres', others, { name: themedSpace.name }) : t('lock-screen.espace-name', { name: themedSpace.name })) : ''
   const touchId = lock?.touchId === true
 
   const card = (
@@ -92,7 +91,7 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
         <Icon name="lock" size={24} />
       </div>
       <h1>{kind === 'app' ? t('lock-screen.lucium-est-verrouille') : `${space ? spaceGlyph(space) : ''} ${t('lock-screen.name-est-verrouille', { name: space?.name ?? t('lock-screen.cet-espace') })}`}</h1>
-      <p className="lock-sub">{kind === 'app' ? covered : t('lock-screen.ses-onglets-sont-masques-et-ses-pages-en-veille')}</p>
+      <p className="lock-sub">{kind === 'app' ? t('lock-screen.saisissez-la-phrase-du-verrou-pour-afficher-vos') : t('lock-screen.ses-onglets-sont-masques-et-ses-pages-en-veille')}</p>
       {touchId && (
         <button type="button" className="lu lu-btn primary large lock-button" data-touch-id="" aria-busy={busy || undefined} disabled={busy} onClick={() => void unlock(undefined)}>
           <Icon name="unlock" />

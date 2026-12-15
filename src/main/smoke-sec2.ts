@@ -384,7 +384,7 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   // A certificate error page carries the key that lets the certificate through for every tab.
   if (tlsBase) {
     const bad = await openTab(`${tlsBase}/`)
-    const showsError = async (wc: WebContents) => String(await wc.executeJavaScript('document.body ? document.body.innerText : ""')).includes('Votre connexion n’est pas privée')
+    const showsError = async (wc: WebContents) => String(await wc.executeJavaScript('document.body ? document.body.innerText : ""')).includes('Connexion non sûre')
     await waitFor(() => showsError(bad.wc), 10_000)
     check('sec2 B9: the page of a refused certificate is shown', await showsError(bad.wc))
     const attachError = await call(driver.id, 'debugger.attach', { tabId: numberOf(bad.id) }, '1.3')

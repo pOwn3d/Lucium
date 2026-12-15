@@ -237,7 +237,7 @@ describe('the page of a certificate error', () => {
 
   it('offers no way through for a host that asked for strict transport, and says why', () => {
     const { written } = page('https://compte.exemple.dev/p')
-    expect(written).toContain('Votre connexion n’est pas privée')
+    expect(written).toContain('Connexion non sûre')
     expect(written).toContain('exige une connexion sécurisée')
     expect(written).not.toContain(`${ERROR_SCHEME}proceed?n=`)
   })

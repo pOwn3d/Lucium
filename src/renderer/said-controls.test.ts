@@ -47,7 +47,8 @@ afterEach(() => {
 describe('the filter of « Lire plus tard »', () => {
   it('has a name of its own, as the filters of the other lists have: the placeholder alone was a last resort', () => {
     stateWith((state) => ({ ...state, readLater: [{ id: 'r1', url: 'https://exemple.fr/a', title: 'Un article', savedAt: 1 }] }))
-    const field = /<input class="field"[^>]*>/.exec(html(createElement(ReadLater)))?.[0]
+    // The filter is the search field of the sheet's header (ui/controls.tsx SearchField, design handoff § 4.6).
+    const field = /<input type="search"[^>]*>/.exec(html(createElement(ReadLater)))?.[0]
     expect(field).toBeDefined()
     expect(field).toContain('aria-label="Filtrer la liste"')
   })

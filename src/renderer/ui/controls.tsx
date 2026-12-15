@@ -23,6 +23,8 @@ export interface ButtonProps {
   autoFocus?: boolean
   /** A stable name for what the button does, for the checks that drive the window (the text of a button changes with the language). */
   dataAction?: string
+  /** The full name of the action when the visible text leaves out what it acts on ("Supprimer" on a row says which row to a screen reader). */
+  ariaLabel?: string
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
@@ -32,9 +34,9 @@ const guard = (off: boolean, onClick?: (event: MouseEvent<HTMLButtonElement>) =>
   else onClick?.(event)
 }
 
-export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, dataAction, onClick }: ButtonProps) {
+export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, dataAction, ariaLabel, onClick }: ButtonProps) {
   return (
-    <button type={type} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} data-action={dataAction} onClick={guard(Boolean(disabled || busy), onClick)}>
+    <button type={type} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-label={ariaLabel} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} data-action={dataAction} onClick={guard(Boolean(disabled || busy), onClick)}>
       {busy ? <span className="lu-spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
       {children}
     </button>
@@ -178,10 +180,11 @@ interface ToggleProps {
   onChange: (checked: boolean) => void
 }
 
-export function Checkbox({ label, checked, disabled, onChange }: ToggleProps) {
+/** `ariaLabel`: the full name when the visible label leaves out what the box acts on (a « Garder » on each row of a list). */
+export function Checkbox({ label, checked, disabled, ariaLabel, onChange }: ToggleProps & { ariaLabel?: string }) {
   return (
     <label className="lu lu-check">
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      <input type="checkbox" checked={checked} disabled={disabled} aria-label={ariaLabel} onChange={(event) => onChange(event.target.checked)} />
       {label}
     </label>
   )

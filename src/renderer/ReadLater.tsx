@@ -170,14 +170,14 @@ export function ReadLater() {
       {useFolders && !filtering && stepButton(item, group, 'up')}
       {useFolders && !filtering && stepButton(item, group, 'down')}
       {copies.has(item.id) && (
-        <Button variant="text" dataAction="read-offline" onClick={() => readOffline(item)}>
+        <Button variant="text" dataAction="read-offline" ariaLabel={t('read-later.lire-hors-ligne-name', { name: item.title })} onClick={() => readOffline(item)}>
           {t('read-later.lire-hors-ligne')}
         </Button>
       )}
-      <Button variant="secondary" dataAction="open" onClick={() => open(item.id)}>
+      <Button variant="secondary" dataAction="open" ariaLabel={t('read-later.ouvrir-name', { name: item.title })} onClick={() => open(item.id)}>
         {t('read-later.ouvrir')}
       </Button>
-      <Button variant="text-danger" dataAction="remove" onClick={() => undo.remove(item.id, t('read-later.page-retiree-title', { title: item.title }), () => void act.dispatch({ type: 'readlater/remove', id: item.id }))}>
+      <Button variant="text-danger" dataAction="remove" ariaLabel={t('read-later.supprimer-name', { name: item.title })} onClick={() => undo.remove(item.id, t('read-later.page-retiree-title', { title: item.title }), () => void act.dispatch({ type: 'readlater/remove', id: item.id }))}>
         {t('read-later.supprimer')}
       </Button>
     </span>
@@ -263,13 +263,11 @@ export function ReadLater() {
               {folder.name} <span className="readlater-folder-count">{items.length}</span>
             </span>
           )}
-          <Button variant="text" dataAction="rename-folder" onClick={beginRename}>
+          <Button variant="text" dataAction="rename-folder" ariaLabel={t('read-later.renommer-le-dossier', { name: folder.name })} onClick={beginRename}>
             {t('read-later.renommer')}
-            <span className="lu-sr"> {folder.name}</span>
           </Button>
-          <Button variant="text-danger" dataAction="delete-folder" onClick={() => void act.dispatch({ type: 'readlater-folder/delete', id: folder.id })}>
+          <Button variant="text-danger" dataAction="delete-folder" ariaLabel={t('read-later.supprimer-le-dossier-name', { name: folder.name })} onClick={() => void act.dispatch({ type: 'readlater-folder/delete', id: folder.id })}>
             {t('read-later.supprimer')}
-            <span className="lu-sr"> {folder.name}</span>
           </Button>
         </div>
         {!folded && items.length > 0 && <ul className="readlater-list inner">{items.map(row)}</ul>}

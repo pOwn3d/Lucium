@@ -126,13 +126,12 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
         {t('cookie-manager.voir-les-noms-des-cookies')}
       </Button>
       <span title={t('cookie-manager.les-cookies-de-ce-site-et-de-ses-sous-domaines')}>
-        <Checkbox label={t('cookie-manager.garder')} checked={kept} disabled={busy || (kept && !keep.includes(keepHostOf(site.host) ?? ''))} onChange={(checked) => setKeep(site.host, checked)} />
+        <Checkbox label={t('cookie-manager.garder')} ariaLabel={t('cookie-manager.garder-toujours-host', { host: site.host })} checked={kept} disabled={busy || (kept && !keep.includes(keepHostOf(site.host) ?? ''))} onChange={(checked) => setKeep(site.host, checked)} />
       </span>
       {asking === site.host ? (
         <>
-          <Button variant="danger" dataAction="remove-confirm" disabled={busy} onClick={() => void run(() => act.removeCookieSite(site.host), 'site')}>
+          <Button variant="danger" dataAction="remove-confirm" disabled={busy} ariaLabel={t('cookie-manager.confirmer-la-suppression-host', { host: site.host })} onClick={() => void run(() => act.removeCookieSite(site.host), 'site')}>
             {t('cookie-manager.confirmer-la-suppression')}
-            <span className="lu-sr"> {site.host}</span>
           </Button>
           {/* « Annuler » is last, where « Supprimer » was: the second click of a double click lands on it. */}
           <Button variant="text" dataAction="remove-cancel" onClick={() => setAsking(null)}>
@@ -140,9 +139,8 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
           </Button>
         </>
       ) : (
-        <Button variant="text-danger" dataAction="remove" disabled={busy} onClick={() => setAsking(site.host)}>
+        <Button variant="text-danger" dataAction="remove" disabled={busy} ariaLabel={t('cookie-manager.supprimer-les-cookies-de-host', { host: site.host })} onClick={() => setAsking(site.host)}>
           {t('site-panel.supprimer')}
-          <span className="lu-sr"> {site.host}</span>
         </Button>
       )}
     </span>

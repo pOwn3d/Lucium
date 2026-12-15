@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
+import { redactForLock } from '@shared/lock'
 import { createInitialState, reduce } from '@shared/sidebar'
 import lockCss from './lock.css?raw'
 
@@ -28,22 +29,27 @@ function screen(options: { touchId: boolean; spaces: number; kind?: 'app' | 'spa
   let state = createInitialState(ctx)
   for (let i = 1; i < options.spaces; i++) state = reduce(state, { type: 'space/create', name: `Autre ${i}`, emoji: '🏡', hue: 100 }, ctx)
   state = { ...state, activeSpaceId: state.spaces[0]!.id }
+  // The state as the main process sends it while the application is locked (browser.ts): the names of the spaces are replaced.
+  if ((options.kind ?? 'app') === 'app') state = redactForLock(state, { appLocked: true, lockedSpaces: [] })
   const snapshot = { state, runtime: { tabs: {} }, extensions: [], platform: 'darwin', lock: { active: true, appLocked: true, lockedSpaces: [], guardedSpaces: [], touchId: options.touchId, retryInMs: 0 } } as unknown as UiSnapshot
   return renderToStaticMarkup(createElement(LockScreen, { snapshot, kind: options.kind ?? 'app', systemDark: false }))
 }
 
 describe('the lock screen', () => {
-  it('has a tile with the lock, the title, and the space it hides with the number of the others', () => {
+  it('has a tile with the lock, the title, and says what the phrase opens', () => {
     const markup = screen({ touchId: false, spaces: 3 })
     expect(markup).toContain('class="lock-tile"')
     expect(markup).toContain('>Lucium est verrouillé</h1>')
-    expect(markup).toMatch(/lock-sub">Espace «[^<]+» et 2 autres<\/p>/)
+    expect(markup).toContain('lock-sub">Saisissez la phrase du verrou pour afficher vos onglets.</p>')
     expect(markup).toMatch(/aria-label="Lucium est verrouillé"/)
   })
 
-  it('says « et 1 autre » for a single other space, and names the space alone when there is no other', () => {
-    expect(screen({ touchId: false, spaces: 2 })).toMatch(/lock-sub">Espace «[^<]+» et 1 autre<\/p>/)
-    expect(screen({ touchId: false, spaces: 1 })).toMatch(/lock-sub">Espace «[^<]+»<\/p>/)
+  it('names no space: the locked application only knows them under a placeholder, which is no name to show (« Espace « Verrouillé » »)', () => {
+    for (const spaces of [1, 2, 3]) {
+      const markup = screen({ touchId: false, spaces })
+      expect(markup).not.toContain('Espace «')
+      expect(markup).not.toContain('Autre 1')
+    }
   })
 
   it('makes Touch ID the main action where the Mac has it, the phrase becoming the other way in', () => {
