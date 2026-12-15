@@ -95,12 +95,13 @@ Reste :
 
 ## Carte 1708 : relecture
 
-- Le tableau clé / texte / verdict des clés espagnoles `cookie-manager.*` n'est pas dans le dépôt.
+- Le tableau clé / texte / verdict des clés espagnoles `cookie-manager.*` n'est pas dans le dépôt : la carte le demandait, la SPEC ne l'exige pas (elle ne parle des cookies qu'au § 9, ligne « Cookies par site »). Il n'est pas écrit ici ; ces clés restent sans relecteur hispanophone.
 - Fonctions retirées sur toute la refonte 1 à 10 : seules les huit cartes ont été relues.
 
 ## Tests encore rouges, hors de ce lot
 
-- **Barre latérale, menus, barre d'outils** (corrigés à part, branche `travail/fix3-1215`) : `docked-sidebar-window`, `seen-surfaces-contrast` (5), `sidebar-badges`, `sidebar-bottom`, `sidebar-finishes`, `sleep-contrast`, `toolbar-readable`, `toolbar-shortcuts` (2).
-- **Vue scindée** (vu le 15 décembre, rouge aussi sur `782827cc`) : `secondary-windows-wiring.test.ts` attend un double-clic du séparateur qui partage à parts égales ; entre deux volets il ouvre désormais le sélecteur de proportions.
-- **Textes et chemins** (rouges aussi sur `782827cc`) : `code-text-source` (`link-bubble.ts`, `theme-roles.ts`), `panel-text-source` (« Enter » de `App.tsx`, exception « Touch ID » de `LockScreen.tsx` devenue inutile), `french-typography` (`settings.profile-note`), `settings-paths`.
-- **Synchronisation entre Mac** : réglé le 15 décembre (`6e5f3cfd`) : les deux entrées du menu Aide n'existent que sur macOS, et les phrases `mac-sync.*` sont listées comme jamais lues ailleurs. Le bouton Touch ID de l'écran de verrouillage et « Afficher la copie dans le Finder » (§ 14) sont listés de même (`47a51a17`).
+État au 15 décembre, branche `travail/rest-1215`, chaque fichier lancé seul (`pnpm vitest run <fichier>`), sans la suite complète.
+
+- Les 13 tests rouges relevés par le verdict de la carte 1708 (11 fichiers : `ipc-policy`, `code-text-source`, `panel-text-source`, `shared-exports`, `ios-state-contract`, `fixed-waits`, `settings-paths`, `space-background-load` (2), `secondary-windows-wiring`, `title-bar-windows`) repassent. Les fichiers de l'ancien bloc (`docked-sidebar-window`, `seen-surfaces-contrast`, `sidebar-*`, `sleep-contrast`, `toolbar-*`) passaient déjà sur `main`.
+- **Toujours rouges, antérieurs à ce lot** : `src/main/engine-test-cuts.test.ts` (`own-windows-wiring.ts` lit `--smoke` sans être listé ; rouge aussi sur `origin/main`) ; `src/main/changelog-fragments.test.ts` (la ligne française de la palette d'annotation, `8214f119`, est trop longue pour la feuille « Nouveautés »).
+- Non vérifié : les autres lecteurs de sources hors des fichiers lancés ; la suite complète n'a pas tourné.
