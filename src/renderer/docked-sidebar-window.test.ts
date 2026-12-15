@@ -48,7 +48,7 @@ describe('the window of a docked sidebar', () => {
   it('gives the column its 52 px (§ 5.7), and keeps the width of the full sidebar for when it is unfolded', () => {
     expect(DOCK_WIDTH).toBe(52)
     expect(windowWith({ docked: true })).toContain(`--sidebar-width:${DOCK_WIDTH}px`)
-    expect(windowWith(undefined)).toContain('--sidebar-width:323px')
+    expect(windowWith(undefined)).toContain('--sidebar-width:280px')
   })
 
   it('leaves the traffic lights room in the toolbar, the column at the left or at the right', () => {
