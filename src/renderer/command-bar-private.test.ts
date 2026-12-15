@@ -112,9 +112,9 @@ describe.each(PLATFORMS)('⇧⌘↩ on %s', (platform) => {
     expect(c.querySelector('.cb-refused')?.textContent).toBe(t('cmd.prive-ligne-impossible'))
   })
 
-  it('is written in the foot as this system writes it', async () => {
+  it('is written in the tooltip of the button « Privé » as this system writes it (the foot says three reminders at most)', async () => {
     const c = await bar({ platform })
-    expect(c.querySelector('.cb-foot')?.textContent).toContain(platform === 'darwin' ? '⇧⌘↵' : 'Ctrl+Maj+Entrée')
+    expect(privateButton(c)?.getAttribute('title')).toContain(platform === 'darwin' ? '⇧⌘↵' : 'Ctrl+Maj+Entrée')
   })
 })
 

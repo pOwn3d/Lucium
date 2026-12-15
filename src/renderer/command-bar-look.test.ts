@@ -1,6 +1,6 @@
-// The command bar's row of "Copier" and "Coller", and the size and shape of its card, rendered to markup with the real component and a fake
+// The command bar's row of filters and its foot, and the size and shape of its card, rendered to markup with the real component and a fake
 // bridge (no window). Where a key or a pointer cannot be sent, the component is called as a function and the handler it hands to the field or to a button is called
-// (as site-permissions.test.ts does). The style sheet is read as text: its rules are the contract of the size and the shape. What the buttons do is in bar-clipboard.test.ts.
+// (as site-permissions.test.ts does). The style sheet is read as text: its rules are the contract of the size and the shape.
 
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -14,8 +14,6 @@ import type { UiSnapshot } from '@shared/ipc'
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, bridge: {} as Record<string, unknown> }))
 vi.mock('./api', () => ({ api: () => holder.bridge, useSnapshot: () => holder.snapshot }))
 
-import { BarClipboardButtons } from './BarClipboard'
-import { applyPaste } from './bar-clipboard'
 import { CommandBar } from './CommandBar'
 import { SettingsView } from './SettingsWindow'
 import { CommandBarSettings } from './SearchSettings'
@@ -70,7 +68,6 @@ function barElements(patch: Partial<Settings> = {}, props: { initial?: string } 
 
 beforeAll(() => {
   vi.stubGlobal('window', { lucium: {}, matchMedia: () => ({ matches: false }) })
-  // The paste puts the caret at the end of the field on the next frame.
   vi.stubGlobal('requestAnimationFrame', () => 0)
 })
 afterAll(() => vi.unstubAllGlobals())
@@ -80,207 +77,88 @@ afterEach(() => {
   holder.bridge = {}
 })
 
-describe('"Copier" and "Coller" on the row of the genres', () => {
+describe('the row of the filters (design handoff § 7)', () => {
   const row = (markup: string) => /<div class="cb-chips[^"]*">([\s\S]*?)<\/div><div class="cb-body">/.exec(markup)?.[1] ?? ''
 
-  it('are on the row of the genres, at the right of the four chips', () => {
-    const markup = bar()
-    const chips = row(markup)
+  it('is « Tout », the tabs, the bookmarks, the history and the actions, as plain words, then « Privé » (private tabs are allowed by default)', () => {
+    const chips = row(bar())
     expect(chips).not.toBe('')
-    const genres = chips.indexOf('class="cb-genres"')
-    const clip = chips.indexOf('class="cb-clip"')
-    expect(genres).toBeGreaterThanOrEqual(0)
-    expect(clip).toBeGreaterThan(genres)
-    // The four genres first, then « Privé » (private tabs are allowed by default), « Notifications » and the two buttons, in that order.
     const words = [...chips.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ''))
-    expect(words).toEqual(['&gt;Commandes', '@Onglets', '*Signets', '^Historique', 'Privé', 'Notifications', 'Copier', 'Coller'])
+    expect(words).toEqual(['Tout', 'Onglets', 'Signets', 'Historique', 'Actions', 'Privé'])
+    // No mark of the letter that names a genre when it is typed first: the words are the filters.
+    expect(/<div class="cb-genres"[^>]*>([\s\S]*?)<\/div>/.exec(chips)?.[1]).not.toContain('<kbd')
   })
 
-  it('come after « Notifications », which opens the recent notifications at a click, named in full for a screen reader', () => {
-    const opened: unknown[] = []
-    holder.bridge = { openOverlay: (request: unknown) => void opened.push(request) }
+  it('has « Tout » pressed while the bar is not narrowed, and only that one', () => {
+    const group = /<div class="cb-genres" role="group" aria-label="Filtrer par type">([\s\S]*?)<\/div>/.exec(bar())?.[1] ?? ''
+    expect([...group.matchAll(/aria-pressed="(true|false)"/g)].map((m) => m[1])).toEqual(['true', 'false', 'false', 'false', 'false'])
+    expect(/<button[^>]*aria-pressed="true"[^>]*>([^<]*)</.exec(group)?.[1]).toBe('Tout')
+  })
+
+  it('no longer has the buttons « Notifications », « Copier », « Coller » and « Raccourcis »: they are typed, or done with the keys', () => {
     const markup = bar()
-    expect(row(markup)).toContain('<button type="button" class="cb-quick" aria-label="Notifications récentes">Notifications</button>')
-    const quick = barElements().find((element) => element.props['className'] === 'cb-quick')
-    ;(quick!.props['onClick'] as () => void)()
-    expect(opened).toEqual([{ panel: 'notices' }])
+    for (const gone of ['cb-quick', 'cb-clip"', 'cb-clip-copy', 'cb-clip-paste', 'palette-info', 'palette-help']) expect(markup, gone).not.toContain(gone)
+    for (const word of ['>Notifications<', '>Copier<', '>Coller<', '>Raccourcis']) expect(markup, word).not.toContain(word)
   })
 
-  it('keep the genres in a group of their own, so that the buttons are not read as genres', () => {
-    const chips = row(bar())
-    const group = /<div class="cb-genres" role="group" aria-label="Filtrer par type">([\s\S]*?)<\/div>/.exec(chips)?.[1] ?? ''
-    expect([...group.matchAll(/aria-pressed/g)]).toHaveLength(4)
-    expect(group).not.toContain('Copier')
-    expect(group).not.toContain('Coller')
+  it('keeps the place of what the bar says (a page forgotten, a refusal) in the markup, so that a screen reader hears it', () => {
+    expect(row(bar())).toContain('<span class="cb-clip-note " role="status" aria-live="polite" aria-atomic="true"></span>')
   })
 
-  it('are two buttons of their own, each with a word and a longer name that starts with it, and the same text as a tooltip', () => {
-    const chips = row(bar())
-    const copy = /<button type="button" class="cb-clip-copy[^"]*" title="([^"]*)" aria-label="([^"]*)">Copier<\/button>/.exec(chips)
-    const paste = /<button type="button" class="cb-clip-paste" title="([^"]*)" aria-label="([^"]*)">Coller<\/button>/.exec(chips)
-    expect(copy).not.toBeNull()
-    expect(paste).not.toBeNull()
-    expect(copy![2]).toBe('Copier le texte du champ, ou l’adresse de la page si le champ est vide')
-    expect(paste![2]).toBe('Coller le presse-papiers à la place du texte du champ')
-    expect(copy![1]).toBe(copy![2])
-    expect(paste![1]).toBe(paste![2])
-    expect(copy![2]!.startsWith('Copier')).toBe(true)
-    expect(paste![2]!.startsWith('Coller')).toBe(true)
-  })
-
-  it('are a group named for a screen reader, with a live region that is in the markup before anything is said', () => {
-    const chips = row(bar())
-    expect(chips).toContain('<div class="cb-clip" role="group" aria-label="Presse-papiers">')
-    expect(chips).toMatch(/<span class="cb-clip-note " role="status" aria-live="polite" aria-atomic="true"><\/span>/)
-  })
-
-  it('are not in the bar of the Mini-fenêtre, which has no row of genres and its own layout', () => {
-    const markup = bar({}, { little: true })
-    expect(markup).toContain('cb-little')
-    for (const absent of ['cb-chips', 'cb-clip', 'Copier', 'Coller', 'cb-genres']) expect(markup, absent).not.toContain(absent)
-  })
-
-  it('are in the bar opened for a new tab, for a split view, and with a page open', () => {
-    for (const mode of ['new', 'split', 'current'] as const) expect(bar({}, { mode }, { page: true }), mode).toContain('class="cb-clip"')
-  })
-
-  it('read in English when the interface does', () => {
+  it('reads in English when the interface does', () => {
     setLanguage('en')
     const chips = row(bar())
-    expect([...chips.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, '')).slice(-2)).toEqual(['Copy', 'Paste'])
-    expect(chips).toContain('aria-label="Clipboard"')
-    expect(chips).toContain('Copy the field’s text, or the page address if the field is empty')
+    expect([...chips.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, '')).slice(0, 5)).toEqual(['All', 'Tabs', 'Bookmarks', 'History', 'Actions'])
   })
 
-  it('take no focus from the field when clicked (the pointer would take the caret away), as the chips do, and each reaches its own action', () => {
-    const copied = vi.fn()
-    const pasted = vi.fn()
-    const buttons = elementsOf(BarClipboardButtons({ notice: null, onCopy: copied, onPaste: pasted })).filter((element) => element.type === 'button')
-    expect(buttons).toHaveLength(2)
-    for (const button of buttons) {
-      const onMouseDown = button.props['onMouseDown'] as ((event: unknown) => void) | undefined
-      expect(onMouseDown, 'the button handles the pointer going down').toBeTypeOf('function')
-      const event = { preventDefault: vi.fn() }
-      onMouseDown!(event)
-      expect(event.preventDefault).toHaveBeenCalledOnce()
-    }
-    const [copy, paste] = buttons as [ReactElement<Record<string, unknown>>, ReactElement<Record<string, unknown>>]
-    ;(copy.props['onClick'] as () => void)()
-    expect([copied.mock.calls.length, pasted.mock.calls.length]).toEqual([1, 0])
-    ;(paste.props['onClick'] as () => void)()
-    expect([copied.mock.calls.length, pasted.mock.calls.length]).toEqual([1, 1])
-  })
-
-  it('are real buttons, which the keyboard reaches: they are not taken out of the order of the Tab key', () => {
-    const clip = /<div class="cb-clip"[\s\S]*$/.exec(row(bar()))?.[0] ?? ''
-    expect(clip.match(/<button type="button"/g)).toHaveLength(2)
-    expect(clip).not.toContain('tabindex')
-  })
-
-  it('leave the field to the Tab key, which only completes a site search when the bar offers one', () => {
-    const wikipedia = { keyword: 'wk', name: 'Wikipédia', url: 'https://fr.wikipedia.org/w/index.php?search=%s' }
-    const tabIn = (initial: string, shiftKey = false): { preventDefault: ReturnType<typeof vi.fn> } => {
-      const field = barElements({ siteSearches: [wikipedia] }, { initial }).find((element) => element.props['role'] === 'combobox')
-      expect(field, 'the field is in the bar').toBeDefined()
-      const event = { key: 'Tab', shiftKey, metaKey: false, preventDefault: vi.fn() }
-      ;(field!.props['onKeyDown'] as (event: unknown) => void)(event)
-      return event
-    }
-    // Nothing to complete: the key is not swallowed, the focus goes on to the genres, then to "Copier" and "Coller".
-    expect(tabIn('zzzzzz').preventDefault).not.toHaveBeenCalled()
-    // "wk" is the keyword of a site search: Tab completes it (a pill) and keeps the focus in the field.
-    expect(tabIn('wk').preventDefault).toHaveBeenCalledOnce()
-    // Shift+Tab goes back, whatever the bar offers: it completed the keyword too, and the focus could not leave the field backwards.
-    expect(tabIn('wk', true).preventDefault).not.toHaveBeenCalled()
+  it('moves to the next filter with ⇥ on the field, and leaves Shift+⇥ to the focus', () => {
+    const field = barElements().find((element) => element.props['role'] === 'combobox')
+    expect(field).toBeDefined()
+    const onKeyDown = field!.props['onKeyDown'] as (event: unknown) => void
+    const tab = { key: 'Tab', shiftKey: false, preventDefault: vi.fn() }
+    onKeyDown(tab)
+    // The key is taken by the bar: the focus does not leave the field for the next control.
+    expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+    const back = { key: 'Tab', shiftKey: true, preventDefault: vi.fn() }
+    onKeyDown(back)
+    expect(back.preventDefault).not.toHaveBeenCalled()
   })
 })
 
-describe('what the buttons do in the bar (the wiring of the handlers; their logic is in bar-clipboard.test.ts)', () => {
-  const clipboard = () => {
-    const written: string[] = []
-    holder.bridge = {
-      writeClipboardText: async (text: string) => {
-        written.push(text)
-        return true
-      },
-      readClipboardText: vi.fn(async () => ({ ok: true as const, text: 'un texte' }))
-    }
-    return written
-  }
-  const TRACKED = 'https://exemple.org/page?id=7&utm_source=news&gclid=abc'
-  const buttons = (patch: Partial<Settings>, initial = '') => barElements(patch, { initial }, { page: TRACKED }).find((element) => element.type === BarClipboardButtons)!.props as { onCopy(): void; onPaste(): void }
+describe('the foot of the card', () => {
+  const foot = (markup: string) => /<div class="cb-foot">([\s\S]*?)<span class="cb-foot-spacer">/.exec(markup)?.[1] ?? ''
 
-  it('copies what the field shows, or the address of the tab when the field is empty, without the tracking parameters when the setting asks', async () => {
-    const written = clipboard()
-    buttons({ stripCopiedLinks: false }).onCopy()
-    await vi.waitFor(() => expect(written).toEqual([TRACKED]))
-    buttons({ stripCopiedLinks: true }).onCopy()
-    await vi.waitFor(() => expect(written).toEqual([TRACKED, 'https://exemple.org/page?id=7']))
-    buttons({ stripCopiedLinks: true }, 'exemple').onCopy()
-    await vi.waitFor(() => expect(written).toEqual([TRACKED, 'https://exemple.org/page?id=7', 'exemple']))
+  it('says three reminders at most, and « ⇥ filtre suivant » is one of them', () => {
+    const reminders = foot(bar())
+    expect([...reminders.matchAll(/<kbd>/g)].length).toBeGreaterThan(0)
+    expect([...reminders.matchAll(/<kbd>/g)].length).toBeLessThanOrEqual(3)
+    expect(reminders).toContain('<kbd>⇥</kbd> filtre suivant')
   })
 
-  it('pastes over the whole field: the text replaces the query, nothing is completed, the list starts again at its first line, the caret goes to the end', () => {
-    const steps: string[] = []
-    const field = {
-      say: (notice: { kind: string }) => void steps.push(`say ${notice.kind}`),
-      setTyping: (typing: boolean) => void steps.push(`typing ${typing}`),
-      setQuery: (text: string) => void steps.push(`query ${text}`),
-      setSelected: (index: number) => void steps.push(`selected ${index}`),
-      caretToEnd: () => void steps.push('caret at the end')
-    }
-    applyPaste({ text: 'un texte' }, field)
-    expect(steps).toEqual(['typing false', 'query un texte', 'selected 0', 'say pasted', 'caret at the end'])
-  })
-
-  it('leaves the field as it is when the paste only has a notice to say', () => {
-    const steps: string[] = []
-    const field = { say: (notice: { kind: string }) => void steps.push(`say ${notice.kind}`), setTyping: () => void steps.push('typing'), setQuery: () => void steps.push('query'), setSelected: () => void steps.push('selected'), caretToEnd: () => void steps.push('caret') }
-    applyPaste({ notice: { kind: 'problem', message: 'Rien à coller' } }, field)
-    expect(steps).toEqual(['say problem'])
-  })
-
-  it('pastes by reading the clipboard through the bridge once, and never writes to it', async () => {
-    const written = clipboard()
-    const read = holder.bridge['readClipboardText'] as ReturnType<typeof vi.fn>
-    buttons({}).onPaste()
-    await vi.waitFor(() => expect(read).toHaveBeenCalledOnce())
-    expect(written).toEqual([])
+  it('says three at most in the bar opened for a split view too', () => {
+    const reminders = foot(bar({}, { mode: 'split' }))
+    expect([...reminders.matchAll(/<kbd>/g)].length).toBeLessThanOrEqual(3)
+    expect(reminders).toContain('ouvrir à droite')
   })
 })
 
-describe('what the buttons show after they were used', () => {
-  const draw = (notice: Parameters<typeof BarClipboardButtons>[0]['notice']) => renderToStaticMarkup(createElement(BarClipboardButtons, { notice, onCopy: () => undefined, onPaste: () => undefined }))
-
-  it('say "Copié" on the button for a moment after a copy, and to a screen reader', () => {
-    const markup = draw({ kind: 'copied' })
-    expect(markup).toMatch(/<button type="button" class="cb-clip-copy done"[^>]*aria-label="Copié">Copié<\/button>/)
-    expect(markup).toMatch(/<span class="cb-clip-note " role="status" aria-live="polite" aria-atomic="true">Copié<\/span>/)
-    expect(markup).toContain('>Coller</button>')
+describe('the preview of the highlighted line', () => {
+  it('is not drawn for a search nothing of the bar answers: the card keeps the list alone, and the sentence says so under the line that searches the web', () => {
+    const markup = bar({}, { initial: 'zzzzqx wwwwv' })
+    expect(markup).not.toContain('cb-wide')
+    expect(markup).not.toContain('class="cb-preview"')
+    expect(markup).toContain('<p class="cb-nomatch">Aucun onglet, signet ni page de l’historique ne correspond.</p>')
   })
 
-  it('go back to "Copier" when the notice is taken away', () => {
-    expect(draw(null)).toMatch(/<button type="button" class="cb-clip-copy "[^>]*>Copier<\/button>/)
-    expect(draw(null)).not.toContain('Copié')
+  it('is drawn for an address, which is a page', () => {
+    const markup = bar({}, { initial: 'https://exemple.org/page' })
+    expect(markup).toContain('cb-wide')
+    expect(markup).toContain('class="cb-preview"')
+    expect(markup).not.toContain('cb-nomatch')
   })
 
-  it('say "Collé" to a screen reader after a paste, and keep "Copier" on its button', () => {
-    const markup = draw({ kind: 'pasted' })
-    expect(markup).toMatch(/aria-atomic="true">Collé<\/span>/)
-    expect(markup).toContain('>Copier</button>')
-  })
-
-  it('show the sentence of a problem, in the markup, beside the buttons (nothing is silent)', () => {
-    const markup = draw({ kind: 'problem', message: 'Aucun texte à coller.' })
-    expect(markup).toMatch(/<span class="cb-clip-note problem" title="Aucun texte à coller\." role="status" aria-live="polite" aria-atomic="true">Aucun texte à coller\.<\/span>/)
-    expect(markup).toContain('>Copier</button>')
-    expect(markup.indexOf('cb-clip-note')).toBeLessThan(markup.indexOf('cb-clip-copy'))
-  })
-
-  it('escape the sentence: a message is text, never markup', () => {
-    const markup = draw({ kind: 'problem', message: '<img src=x onerror=alert(1)>' })
-    expect(markup).not.toContain('<img')
-    expect(markup).toContain('&lt;img src=x onerror=alert(1)&gt;')
+  it('says nothing under the list while nothing is typed', () => {
+    expect(bar()).not.toContain('cb-nomatch')
   })
 })
 
@@ -288,10 +166,10 @@ describe('the size and the shape of the card', () => {
   // `@` narrows the bar to the open tabs: with none that answers, there are no lines to choose from and the card holds the field alone.
   const ALONE = '@zzzzzz'
 
-  it('is, by default, the card the bar always had: 720 px wide with lines to choose from, a list of 380 px, a preview of 250 px', () => {
+  it('is, by default, 640 px wide whether the preview is there or not, with a list of 380 px and a preview column of 250 px', () => {
     const markup = bar()
-    expect(markup).toContain('cb-wide')
-    expect(cardVariables(markup)).toMatchObject({ '--cb-width': '720px', '--cb-list': '380px', '--cb-preview': '250px' })
+    expect(cardVariables(markup)).toMatchObject({ '--cb-width': '640px', '--cb-list': '380px', '--cb-preview': '250px' })
+    expect(cardVariables(bar({}, { initial: 'https://exemple.org/page' }))).toMatchObject({ '--cb-width': '640px' })
     expect(barLayout(1, false)).toEqual({ width: BAR_WIDTH.results, preview: true })
   })
 
@@ -305,13 +183,14 @@ describe('the size and the shape of the card', () => {
   })
 
   it.each(COMMAND_BAR_SIZES.flatMap((size) => COMMAND_BAR_SHAPES.map((shape) => [size, shape] as const)))('reads %s and %s from the settings, and sets what barBox says, with lines and for the field alone', (size: CommandBarSize, shape: CommandBarShape) => {
-    const withLines = bar({ commandBarSize: size, commandBarShape: shape })
-    const box = barBox(size, shape, true)
+    const box = barBox(size, shape, false)
+    const withLines = bar({ commandBarSize: size, commandBarShape: shape }, { initial: 'https://exemple.org/page' })
     expect(withLines).toContain('cb-wide')
+    // The width is that of the size and the shape, with the preview column or without it.
     expect(cardVariables(withLines)).toMatchObject({ '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px`, '--cb-preview': `${box.previewWidth}px` })
     const alone = bar({ commandBarSize: size, commandBarShape: shape }, { initial: ALONE })
     expect(alone).not.toContain('cb-wide')
-    expect(cardVariables(alone)).toMatchObject({ '--cb-width': `${barBox(size, shape, false).width}px`, '--cb-list': `${box.list}px` })
+    expect(cardVariables(alone)).toMatchObject({ '--cb-width': `${box.width}px`, '--cb-list': `${box.list}px` })
   })
 
   it('makes the card larger for XL than for S, as drawn', () => {
@@ -361,6 +240,19 @@ describe('the style sheet of the command bar', () => {
     expect(rule(/^body:is\(\.overlay, \.little\) \.palette\.cb-wide$/)).toContain('--cb-width: 720px;')
   })
 
+  it('draws the card opaque, on the surface and the shadow of the tokens, with a radius of 14 px (--r-feuille)', () => {
+    const card = rule(/^body:is\(\.overlay, \.little\) \.palette:not\(\.cb-little\)$/)
+    expect(card).toContain('background: var(--cb-fill, var(--surface));')
+    expect(card).toContain('box-shadow: var(--ombre);')
+    expect(card).toContain('border-radius: var(--r-feuille);')
+  })
+
+  it('draws the field 52 px high, its text at 16 px, and the lines 36 px high', () => {
+    expect(rule(/\.palette:not\(\.cb-little\) \.palette-head$/)).toContain('height: 52px;')
+    expect(rule(/\.palette:not\(\.cb-little\) \.palette-input$/)).toContain('font-size: 16px;')
+    expect(rule(/\.palette:not\(\.cb-little\) \.results li$/)).toContain('min-height: 36px;')
+  })
+
   it('reads the width, the list and the preview column from the variables', () => {
     expect(rule(/^body:is\(\.overlay, \.little\) \.palette:not\(\.cb-little\) \.results$/)).toContain('max-height: min(var(--cb-list), calc(100vh - var(--cb-top) - 210px))')
     expect(rule(/palette\.cb-wide:not\(\.cb-tabs\) \.cb-body$/)).toContain('grid-template-columns: minmax(0, 1fr) var(--cb-preview)')
@@ -388,25 +280,29 @@ describe('the style sheet of the command bar', () => {
     for (const { selector, body } of little) expect(`${selector}{${body}}`, selector).not.toMatch(/--cb-(width|list|preview)/)
   })
 
-  it('draws the buttons on the height of a control (--target), in tokens, and does not let the row wrap', () => {
-    expect(rule(/\.cb-clip button$/)).toContain('min-height: var(--target)')
-    expect(rule(/\.cb-clip button$/)).toMatch(/background: var\(--tile\)/)
+  it('draws the filters as text buttons of 26 px, in tokens, and does not let the row wrap', () => {
+    const button = rule(/\.cb-genres button$/)
+    expect(button).toContain('min-height: 26px;')
+    expect(button).toContain('border: 0;')
+    expect(button).toContain('background: transparent;')
+    expect(rule(/\.cb-genres button\[aria-pressed='true'\]$/)).toMatch(/background: var\(--accent-doux\);[^}]*color: var\(--accent\);/)
     const row = rule(/\.palette \.cb-chips$/)
     expect(row).toContain('display: flex')
     expect(row).not.toContain('flex-wrap')
-    expect(rule(/\.palette \.cb-clip$/)).toContain('margin-left: auto')
-    // The sentence of a problem is the part that gives way when the row is short.
-    expect(rule(/\.cb-clip-note$/)).toMatch(/overflow: hidden;[^}]*text-overflow: ellipsis/)
   })
 
-  it('shows the sentence of a problem and hides a confirmation (it is said, not shown: the button says "Copié")', () => {
+  it('shows the sentence of a problem and hides a confirmation (it is said, not shown)', () => {
     expect(rule(/\.cb-clip-note\.problem$/)).toContain('color: var(--warn-ink)')
     expect(rule(/\.cb-clip-note:not\(\.problem\)$/)).toMatch(/clip: rect\(0 0 0 0\)/)
   })
 
-  it('styles the chips of the genres by their own group, so that the new buttons do not take the look of a chip that switches a genre on', () => {
+  it('styles the filters by their own group, so that the other buttons of the row do not take the look of one that switches a genre on', () => {
     expect(commandBarCss).toMatch(/\.cb-genres button\[aria-pressed='true'\]/)
     expect(commandBarCss).not.toMatch(/\.cb-chips button/)
+  })
+
+  it('has no rule left for the buttons that were taken away', () => {
+    expect(commandBarCss).not.toMatch(/\.cb-quick|\.cb-clip button|\.cb-clip \{/)
   })
 })
 

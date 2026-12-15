@@ -72,21 +72,25 @@ html.private .shell {
   display: flex; align-items: center; justify-content: center; pointer-events: none;
 }
 .tb-address > * { pointer-events: auto; }
-.tb-address-inner { display: flex; align-items: center; gap: 3px; min-width: 0; max-width: 38vw; }
-.tb-link { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; flex: none; color: var(--tb-icon); }
-.tb-link:hover:not(:disabled) { background: var(--tb-hover); }
-.tb-slot { width: 24px; height: 24px; flex: none; }
-/* The "Privé" chip of a private window or tab, inverted so that it reads on any bar. */
-.tb-chip { display: none; flex: none; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; background: var(--text); color: var(--surface); font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.03em; text-transform: uppercase; }
+/* The field of the address (design handoff § 6.2): 30 px, radius 8, the surface of the tokens with a line, aligned to the left, whatever the colour of the bar
+   (a page's `theme-color` tints the bar around it, never the field). The host is 13 px semi-bold, the path 13 px regular in the tertiary text. */
+.tb-address-inner { display: flex; align-items: center; gap: var(--e-2); width: 100%; min-width: 0; height: 30px; padding: 0 var(--e-1) 0 var(--e-2); border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); }
+.tb-link { width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center; flex: none; margin-left: auto; color: var(--texte-2); }
+.tb-link:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
+.tb-link:disabled { color: var(--texte-3); }
+/* « Navigation privée » with the mask, before the address, of a private window or tab (a label, not a dot: design handoff § 6.3). */
+.tb-chip { display: none; flex: none; align-items: center; gap: var(--e-1); height: 20px; padding: 0 var(--e-2); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte-2); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
 html.private .tb-chip, .tb-chip.on { display: inline-flex; }
-/* « Non sécurisé »: a page shown over a certificate let through although it was not valid. Red, so that it reads on any bar. */
-.tb-insecure { display: inline-flex; flex: none; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; background: var(--danger); color: var(--on-accent); font-size: var(--t-xs); font-weight: var(--w-semibold); white-space: nowrap; }
-.tb-slot.tb-private { display: grid; place-items: center; color: currentColor; opacity: 0.85; }
-.tb-url { display: flex; align-items: center; min-width: 0; height: 24px; font-size: 13px; line-height: 16px; color: var(--tb-text); border-radius: 6px; }
-.tb-url:hover { box-shadow: 0 0 0 3px var(--tb-hover); background: var(--tb-hover); }
-.tb-host { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.tb-rest { font-weight: 400; color: var(--tb-rest); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex-shrink: 100; }
-.tb-placeholder { font-weight: 500; color: var(--tb-rest); }
+/* The mark of the connection: the padlock of an https page, the warning (in the danger ink) of a page that is not safe. */
+.tb-conn { display: inline-grid; flex: none; place-items: center; color: var(--texte-2); }
+.tb-conn.warning { color: var(--danger); }
+/* « Non sécurisé »: a page shown over a certificate let through although it was not valid, or without encryption. Danger ink on a soft ground, never colour alone. */
+.tb-insecure { display: inline-flex; flex: none; align-items: center; height: 20px; padding: 0 var(--e-2); border-radius: var(--r-petit); background: var(--danger-doux); color: var(--danger); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
+.tb-url { display: flex; align-items: center; justify-content: flex-start; flex: 0 1 auto; min-width: 0; height: 24px; font-size: var(--t-texte); line-height: 16px; color: var(--texte); border-radius: var(--r-petit); }
+.tb-url:hover { background: var(--survol); }
+.tb-host { font-weight: var(--g-fort); color: var(--texte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tb-rest { font-weight: var(--g-normal); color: var(--texte-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex-shrink: 100; }
+.tb-placeholder { font-weight: var(--g-normal); color: var(--texte-3); }
 
 /* Extension icons: 16 px glyphs in 24 px buttons, 12 px from the control centre. */
 .page-toolbar browser-action-list { margin: 0 4px 0 0; gap: 6px; }
@@ -117,8 +121,9 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 .pane-ring { position: absolute; pointer-events: none; box-sizing: border-box; border: var(--focus-width) solid var(--focus); border-radius: 8px; }
 
 /* The mark of a page that is not at 100 %: text only, no icon, no fill until the pointer is on it. It exists only while the page is zoomed. */
-.tb-zoom { height: 20px; padding: 0 6px; border-radius: 6px; flex: none; font-size: 11px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tb-text); }
-.tb-zoom:hover { background: var(--tb-hover); }
+.tb-zoom { height: 20px; padding: 0 6px; border-radius: 6px; flex: none; margin-left: auto; font-size: var(--t-etiquette); line-height: 20px; font-weight: var(--g-fort); font-variant-numeric: tabular-nums; color: var(--texte-2); }
+.tb-zoom + .tb-link { margin-left: 0; }
+.tb-zoom:hover { background: var(--survol); color: var(--texte); }
 
 /* The line of 2 px at the foot of the bar while the page loads: a stretch of the accent that slides along it (no figure of progress exists, only loading or not). Still, half way, for less motion. */
 .tb-progress { position: absolute; left: 8px; right: 6px; bottom: 0; height: 2px; border-radius: 1px; overflow: hidden; background: color-mix(in srgb, var(--text-on-space) 10%, transparent); pointer-events: none; }

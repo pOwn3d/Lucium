@@ -74,10 +74,54 @@ describe('`*` and `^` narrow the bar to a genre', () => {
     expect(rows(c)).toHaveLength(8)
   })
 
-  it('names the bookmarks button for a screen reader without its `*` mark', async () => {
+  it('names the bookmarks button by its word alone, with no mark of the letter that names the genre', async () => {
     const c = await bar()
     const mark = [...c.querySelectorAll('.cb-genres button')].find((b) => b.textContent?.includes(t('cmd.filtre-signets')))!
-    expect(mark.querySelector('kbd')?.getAttribute('aria-hidden')).toBe('true')
+    expect(mark.textContent).toBe(t('cmd.filtre-signets'))
+    expect(mark.querySelector('kbd')).toBeNull()
+  })
+})
+
+describe('⇥ goes to the next filter', () => {
+  const tab = async (c: Element, shiftKey = false): Promise<KeyboardEvent> => {
+    const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true })
+    await settle(() => void act(() => void field(c).dispatchEvent(event)))
+    return event
+  }
+  const pressed = (c: Element): string[] => [...c.querySelectorAll('.cb-genres [aria-pressed="true"]')].map((b) => b.textContent ?? '')
+
+  it('starts on « Tout » and walks Onglets, Signets, Historique, Actions, then back to Tout, the key being taken by the bar each time', async () => {
+    const c = await bar()
+    expect(pressed(c)).toEqual([t('cmd.filtre-tout')])
+    for (const next of ['cmd.filtre-onglets', 'cmd.filtre-signets', 'cmd.filtre-historique', 'cmd.filtre-commandes', 'cmd.filtre-tout']) {
+      const event = await tab(c)
+      expect(event.defaultPrevented, next).toBe(true)
+      expect(pressed(c), next).toEqual([t(next as 'cmd.filtre-tout')])
+    }
+  })
+
+  it('keeps what was typed, without the mark of the genre it started with', async () => {
+    const c = await bar()
+    await said(c, '* Signet 3')
+    expect(pressed(c)).toEqual([t('cmd.filtre-signets')])
+    await tab(c)
+    expect(pressed(c)).toEqual([t('cmd.filtre-historique')])
+    expect(field(c).value).toBe('Signet 3')
+  })
+
+  it('leaves Shift+⇥ to the focus, which goes back', async () => {
+    const c = await bar()
+    const event = await tab(c, true)
+    expect(event.defaultPrevented).toBe(false)
+    expect(pressed(c)).toEqual([t('cmd.filtre-tout')])
+  })
+
+  it('stays the key of the keyword of a site search when the bar offers one', async () => {
+    const c = await bar(snapshot([{ keyword: 'caret', name: 'Caret', url: 'https://caret.test/?q=%s' }]))
+    await said(c, 'caret')
+    await tab(c)
+    expect(c.querySelector('.scope-pill')?.textContent).toContain('Caret')
+    expect(pressed(c)).toEqual([t('cmd.filtre-tout')])
   })
 })
 
@@ -89,7 +133,8 @@ describe('an ordinary search that starts with `*` or `^` stays a search', () => 
   ])('opens %s as before (%s) with Enter', async (typed, opened) => {
     const c = await bar()
     await said(c, typed)
-    expect(c.querySelector('.cb-genres [aria-pressed="true"]')).toBeNull()
+    // No genre is chosen: « Tout » is the one pressed.
+    expect([...c.querySelectorAll('.cb-genres [aria-pressed="true"]')].map((b) => b.textContent)).toEqual([t('cmd.filtre-tout')])
     await enter(c)
     expect(submitUrl).toHaveBeenCalledWith(opened, 'current')
   })
@@ -97,7 +142,7 @@ describe('an ordinary search that starts with `*` or `^` stays a search', () => 
   it('lets a site search keyword `^` come before the genre', async () => {
     const c = await bar(snapshot([{ keyword: '^', name: 'Caret', url: 'https://caret.test/?q=%s' }]))
     await said(c, '^ mot')
-    expect(c.querySelector('.cb-genres [aria-pressed="true"]')).toBeNull()
+    expect([...c.querySelectorAll('.cb-genres [aria-pressed="true"]')].map((b) => b.textContent)).toEqual([t('cmd.filtre-tout')])
   })
 
   it('searches as typed with Enter when the genre finds nothing', async () => {

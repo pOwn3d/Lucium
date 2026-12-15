@@ -415,8 +415,8 @@ export async function smokePrivacy3(ctx: SmokeContext, check: Check): Promise<vo
     browser.dispatch({ type: 'session/delete', id: state().sessions[0]!.id })
 
     // The look: the sidebar row and the toolbar.
-    const look = (await win.webContents.executeJavaScript(`({ rows: document.querySelectorAll('.sidebar .tab.private-tab').length, badges: document.querySelectorAll('.sidebar .private-badge').length, bar: !!document.querySelector('.page-toolbar .tb-private') })`)) as { rows: number; badges: number; bar: boolean }
-    check('privacy3 private tab: the sidebar shows its row in the dark of the private window with a badge, and the toolbar wears the glasses', look.rows >= 2 && look.badges >= 2 && look.bar === true, JSON.stringify(look))
+    const look = (await win.webContents.executeJavaScript(`({ rows: document.querySelectorAll('.sidebar .tab.private-tab').length, badges: document.querySelectorAll('.sidebar .private-badge').length, bar: !!document.querySelector('.page-toolbar .tb-chip.on') })`)) as { rows: number; badges: number; bar: boolean }
+    check('privacy3 private tab: the sidebar shows its row in the dark of the private window with a badge, and the toolbar wears the label « Navigation privée »', look.rows >= 2 && look.badges >= 2 && look.bar === true, JSON.stringify(look))
     // The proxy of a profile does not reach a private tab (the private context goes out by the general proxy): its row wears the mark that says so, and an ordinary tab of the
     // same profile, which does go through the proxy of its profile, wears none.
     const privateSpace = state().tabs.find((t) => t.id === privateTab)?.spaceId

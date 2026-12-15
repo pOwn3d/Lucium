@@ -53,7 +53,7 @@ const selected = (container: Element): string => container.querySelector('li[rol
 /** The bar narrowed to the history, with « exemple » typed: every line is a page of the history, and the first one is highlighted. */
 async function historyLines(): Promise<HTMLElement> {
   const container = await bar()
-  await click(button(container, `^${t('cmd.filtre-historique')}`))
+  await click(button(container, t('cmd.filtre-historique')))
   type(field(container), 'exemple')
   await answered()
   expect(selected(container)).toBe('Exemple alpha')
@@ -127,7 +127,7 @@ describe('« Annuler » after ⇧⌫', () => {
   /** A page of the history forgotten with ⇧⌫: the row that offers the way back is on screen. */
   async function forgotten(shown?: UiSnapshot): Promise<HTMLElement> {
     const container = await bar(shown)
-    await click(button(container, `^${t('cmd.filtre-historique')}`))
+    await click(button(container, t('cmd.filtre-historique')))
     type(field(container), 'exemple')
     await answered()
     key(field(container), 'ArrowDown')
@@ -171,7 +171,7 @@ describe('« Annuler » after ⇧⌫', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
       const container = await bar()
-      await click(button(container, `^${t('cmd.filtre-historique')}`))
+      await click(button(container, t('cmd.filtre-historique')))
       type(field(container), 'exemple')
       await act(async () => void (await vi.advanceTimersByTimeAsync(200)))
       key(field(container), 'ArrowDown')
@@ -193,7 +193,7 @@ describe('« Annuler » after ⇧⌫', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
     try {
       const container = await bar()
-      await click(button(container, `^${t('cmd.filtre-historique')}`))
+      await click(button(container, t('cmd.filtre-historique')))
       type(field(container), 'exemple')
       await act(async () => void (await vi.advanceTimersByTimeAsync(200)))
       key(field(container), 'ArrowDown')
@@ -306,8 +306,26 @@ describe('the space of a tab in the list', () => {
     type(field(container), 'exemple')
     await answered()
     const where = container.querySelector('li[role="option"] .where')
-    expect(where?.getAttribute('title')).toBe('Travail')
-    expect(where?.querySelector('[aria-hidden="true"]')?.textContent).toBe(shown.state.spaces[0]!.emoji)
-    expect(where?.querySelector('.cb-count')?.textContent).toBe('Travail')
+    // The name of the space, in words, and no emoji: a screen reader and the eyes read the same thing.
+    expect(where?.textContent).toBe('Travail')
+    expect(where?.querySelector('[aria-hidden="true"]')).toBeNull()
+  })
+
+  it('is not written for a tab of the space on screen, only for another one (design handoff § 7)', async () => {
+    const shown = snapshot((state) => {
+      const first = state.spaces[0]!
+      const second = { ...first, id: 'second', name: 'Travail' }
+      const here = { id: 't1', spaceId: first.id, url: 'https://exemple.org/alpha', title: 'Exemple alpha', pinned: false, createdAt: 1, lastActiveAt: 1 } as never
+      const there = { id: 't2', spaceId: 'second', url: 'https://exemple.org/beta', title: 'Exemple beta', pinned: false, createdAt: 1, lastActiveAt: 1 } as never
+      return { ...state, spaces: [{ ...first, name: 'Perso' }, second], tabs: [here, there] }
+    })
+    searchHistory.mockResolvedValue([])
+    const container = await bar(shown)
+    type(field(container), 'exemple')
+    await answered()
+    const rows = [...container.querySelectorAll('li[role="option"]')]
+    const labelled = rows.map((row) => [row.querySelector('.label')?.textContent, row.querySelector('.where')?.textContent ?? null])
+    expect(labelled).toContainEqual(['Exemple beta', 'Travail'])
+    expect(labelled).toContainEqual(['Exemple alpha', null])
   })
 })

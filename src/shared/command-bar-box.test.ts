@@ -9,10 +9,25 @@ import { createInitialState } from './sidebar'
 
 /** The numbers of the 12 combinations, written out: [width of the field alone, width with lines, height of the list, preview column]. */
 const TABLE: Record<CommandBarShape, Record<CommandBarSize, [number, number, number, number]>> = {
-  balanced: { s: [560, 630, 333, 219], m: [640, 720, 380, 250], l: [768, 864, 456, 300], xl: [928, 1044, 551, 363] },
-  wide: { s: [672, 756, 266, 263], m: [768, 864, 304, 300], l: [922, 1037, 365, 360], xl: [1114, 1253, 441, 435] },
-  tall: { s: [532, 599, 449, 208], m: [608, 684, 513, 238], l: [730, 821, 616, 285], xl: [882, 992, 744, 344] }
+  balanced: { s: [560, 630, 333, 219], m: [640, 720, 380, 250], l: [760, 855, 451, 297], xl: [928, 1044, 551, 363] },
+  wide: { s: [672, 756, 266, 263], m: [768, 864, 304, 300], l: [912, 1026, 361, 356], xl: [1114, 1253, 441, 435] },
+  tall: { s: [532, 599, 449, 208], m: [608, 684, 513, 238], l: [722, 812, 609, 282], xl: [882, 992, 744, 344] }
 }
+
+describe('the width of the card by size (design handoff § 7)', () => {
+  it('is 560, 640 and 760 px for S, M and L in the balanced shape, for the card alone', () => {
+    expect(['s', 'm', 'l'].map((size) => barBox(size as CommandBarSize, 'balanced', false).width)).toEqual([560, 640, 760])
+  })
+})
+
+describe('barLayout and the preview of the highlighted line', () => {
+  it('draws the preview column only when the highlighted line has a preview', () => {
+    expect(barLayout(3, false, true)).toEqual({ width: BAR_WIDTH.results, preview: true })
+    expect(barLayout(3, false, false)).toEqual({ width: BAR_WIDTH.field, preview: false })
+    expect(barLayout(0, false, true)).toEqual({ width: BAR_WIDTH.field, preview: false })
+    expect(barLayout(3, true, true)).toEqual({ width: null, preview: false })
+  })
+})
 
 describe('barBox', () => {
   it('is, for the size M and the balanced shape, the card the bar always had: 640 px, 720 px with lines, a list of 380 px, a preview of 250 px', () => {

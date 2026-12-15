@@ -11,16 +11,18 @@ export const BAR_WIDTH = { field: 640, results: 720 } as const
 /** The preview column. */
 export const PREVIEW_WIDTH = 250
 
-export function barLayout(rows: number, little: boolean): { width: number | null; preview: boolean } {
+export function barLayout(rows: number, little: boolean, previewed = true): { width: number | null; preview: boolean } {
   if (little) return { width: null, preview: false }
-  return rows > 0 ? { width: BAR_WIDTH.results, preview: true } : { width: BAR_WIDTH.field, preview: false }
+  // `previewed`: the highlighted line has something for the column (`hasPreview`). Without it the column is not drawn, even with lines to choose from.
+  return rows > 0 && previewed ? { width: BAR_WIDTH.results, preview: true } : { width: BAR_WIDTH.field, preview: false }
 }
 
 /** The tallest the list of lines grows in the card: 380 px (a taller list scrolls). */
 export const BAR_LIST_HEIGHT = 380
 
 /** How much each size scales the card: `m` is the card as it always was, so nothing moves for someone who never chose. */
-const SIZE_FACTOR: Readonly<Record<CommandBarSize, number>> = { s: 0.875, m: 1, l: 1.2, xl: 1.45 }
+// S, M and L give the widths 560, 640 and 760 px of the design handoff (§ 7) for the card alone: 0.875, 1 and 19/16 of 640.
+const SIZE_FACTOR: Readonly<Record<CommandBarSize, number>> = { s: 0.875, m: 1, l: 1.1875, xl: 1.45 }
 /** How much each shape stretches the width of the card (and of its preview column) and the height of its list, on top of the size. */
 const SHAPE_FACTOR: Readonly<Record<CommandBarShape, { width: number; height: number }>> = {
   balanced: { width: 1, height: 1 },

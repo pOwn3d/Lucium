@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type Keyb
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { siteRequest } from '@shared/site-request'
 import { toolbarTint } from '@shared/theme'
-import { toolbarAddress } from '@shared/toolbar'
+import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
 import { addressLabel, saysNotSecure } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
@@ -17,7 +17,10 @@ import { HostText } from './HostText'
 import { hideTooltip, tipProps } from './tooltip'
 import { rectOf } from './anchor'
 import { t } from '@shared/i18n'
+import { Icon as UiIcon } from './ui/Icon'
 import './toolbar.css'
+// The tokens of the new interface, for the field of the address (`.lu`).
+import './ui/ui.css'
 import { COPIED_MS, useTransient } from './transient'
 
 /** Line icons on a 20 px grid with a 1.5 px stroke: the weight and size of SF Symbols in a toolbar. */
@@ -344,6 +347,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   // What stands where the host is read is taken from the address alone, never from the title, which the page writes (`addressLabel`).
   const addressName = current ? address.host || addressLabel(current.url) : ''
   const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true) : false
+  const connection = current ? connectionIcon(current.url, insecure) : null
   // A split view's strips follow the window; only a single page's bar takes the colour the page declares.
   const color = !pane && current ? tabInfo?.color : undefined
   const tint = color ? toolbarTint(color) : {}
@@ -386,8 +390,37 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
       </div>
 
       <div className="tb-address">
-        <div className="tb-address-inner">
-          {/* The link glyph is the "copy the URL" button, the text opens the command bar on the address. */}
+        {/* The field of the address (design handoff § 6.2): from the left, the label of a private page, the mark of the connection, the host in bold then the path, and at the right the zoom and « Copier l'adresse ». `lu` gives it the tokens of the new interface. */}
+        <div className="tb-address-inner lu">
+          {/* « Navigation privée » with the mask, before the address: lit for a private tab, and by `html.private` in a private window (toolbar.css). */}
+          <span className={`tb-chip ${current?.private ? 'on' : ''}`}>
+            <UiIcon name="mask" />
+            {t('toolbar.navigation-privee')}
+          </span>
+          {/* The padlock of a page that came over https, the warning of one that did not (`saysNotSecure`): the words « Non sécurisé » come after the address, the icon is never alone. */}
+          {connection && (
+            <span className={`tb-conn ${connection}`} aria-hidden="true">
+              <UiIcon name={connection} />
+            </span>
+          )}
+          <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })}>
+            {addressName ? (
+              <>
+                {address.host ? <HostText host={address.host} className="tb-host" /> : <span className="tb-host">{addressName}</span>}
+                {address.rest && <span className="tb-rest">{address.rest}</span>}
+              </>
+            ) : (
+              <span className="tb-host tb-placeholder">{t('toolbar.rechercher-ou-saisir-une-adresse')}</span>
+            )}
+          </button>
+          {/* A page that came without encryption from another machine, or over a certificate that was let through although it was not valid (`saysNotSecure`): said in words, and by the warning at the start of the field. */}
+          {insecure && (
+            <span className="tb-insecure" title={tabInfo?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
+              {t('toolbar.non-securise')}
+            </span>
+          )}
+          {/* The zoom of the page when it is not at 100 % (a button that puts it back), then the link glyph: « Copier l'adresse ». Both stay at the right of the field. */}
+          {zoomMark && (!pane || pane.focused) && <ZoomMark mark={zoomMark} keys={keys.zoomReset} />}
           <button className="tb-link" aria-label={t('toolbar.copier-l-adresse')} disabled={!current} {...tip(t('toolbar.copier-l-adresse'), 'copyUrl')} onClick={copy}>
             {copied ? (
               <Icon size={16}>
@@ -399,35 +432,6 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
               </Icon>
             )}
           </button>
-          <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })}>
-            {addressName ? (
-              <>
-                {address.host ? <HostText host={address.host} className="tb-host" /> : <span className="tb-host">{addressName}</span>}
-                {address.rest && <span className="tb-rest">{address.rest}</span>}
-              </>
-            ) : (
-              <span className="tb-host tb-placeholder">{t('toolbar.rechercher-ou-saisir-une-adresse')}</span>
-            )}
-          </button>
-          {/* The "Privé" chip, in a private window (shown by `html.private`) and on a private tab of a normal one. */}
-          <span className={`tb-chip ${current?.private ? 'on' : ''}`}>{t('toolbar.prive')}</span>
-          {/* A page that came without encryption from another machine, or over a certificate that was let through although it was not valid (`saysNotSecure`): said in words, never a padlock. */}
-          {insecure && (
-            <span className="tb-insecure" title={tabInfo?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
-              {t('toolbar.non-securise')}
-            </span>
-          )}
-          {/* An empty 24 px slot on the right of the text, so that the text itself is centred on the bar. */}
-          {/* A private tab wears the glasses of the private window in that slot. */}
-          <span className={`tb-slot ${current?.private ? 'tb-private' : ''}`} aria-hidden={current?.private ? undefined : true} role={current?.private ? 'img' : undefined} aria-label={current?.private ? t('toolbar.onglet-prive') : undefined} title={current?.private ? t('toolbar.onglet-prive-rien-n-est-enregistre') : undefined}>
-            {current?.private && (
-              <Icon size={16}>
-                <circle cx="6" cy="12.500" r="3" />
-                <circle cx="14" cy="12.500" r="3" />
-                <path d="M9 12h2M3.200 12 4.500 5.500H7M16.800 12 15.500 5.500H13" />
-              </Icon>
-            )}
-          </span>
         </div>
       </div>
 
@@ -437,7 +441,6 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             {/* Only the focused pane's strip carries the extension icons and the page controls (the other one has the address and ✕ only). */}
             {/* An extension captures the sound of the page of this strip: said here, and a click stops it. */}
             {pane.focused && current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-            {pane.focused && zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} />}
             {pane.focused && <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />}
             {/* The page annotation belongs to the focused pane's strip: the page that has the focus is the one it annotates (browser.ts annotationTarget). */}
             {pane.focused && annotate && (
@@ -471,7 +474,6 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           <>
             {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
             {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-            {zoomMark && <ZoomMark mark={zoomMark} keys={keys.zoomReset} />}
             <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
             {annotate && (
               <button className="tb-button" aria-label={t('toolbar.annoter-la-page')} {...tip(t('toolbar.annoter-la-page-titre'), 'annotate')} onClick={() => api().annotatePage()}>

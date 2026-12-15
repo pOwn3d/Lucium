@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { hostParts, pickThemeColor, toolbarAddress, toolbarIsLight } from './toolbar'
+import { connectionIcon, hostParts, pickThemeColor, toolbarAddress, toolbarIsLight } from './toolbar'
+
+describe('connectionIcon (the mark at the start of the field of the address, design handoff § 6.2)', () => {
+  it('is the padlock for a page that came over https, in any case of the scheme', () => {
+    expect(connectionIcon('https://exemple.fr/', false)).toBe('lock')
+    expect(connectionIcon('HTTPS://EXEMPLE.FR/', false)).toBe('lock')
+  })
+
+  it('is the warning, whatever the address, for a page the bar says is not secure (http from another machine, a certificate let through)', () => {
+    expect(connectionIcon('http://exemple.fr/', true)).toBe('warning')
+    expect(connectionIcon('https://exemple.fr/', true)).toBe('warning')
+  })
+
+  it('is nothing where there is no connection to speak of: a local http page, a file, a blank page, an internal page, a page of the source', () => {
+    for (const url of ['http://localhost:3000/', 'file:///Users/moi/page.html', 'about:blank', 'lucium-ui://extensions/', 'view-source:https://exemple.fr/', '']) expect(connectionIcon(url, false), url).toBeNull()
+  })
+})
 
 describe('toolbarAddress', () => {
   it('has no host to put in bold for the Extensions page: the bar says chrome://extensions, and with the full URL what follows', () => {

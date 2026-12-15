@@ -31,12 +31,13 @@ body:is(.overlay, .little) .palette:not(.cb-little) {
   max-height: calc(100% - var(--cb-top) - 16px);
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--cb-edge, var(--line-strong));
-  border-radius: var(--r-xl);
+  /* Opaque, on the surface of the tokens, with the shadow of a menu and a radius of 14 px (design handoff § 7). The glass of the Onglets mode (TabSearch) still sets --cb-fill and --cb-edge. */
+  border: 1px solid var(--cb-edge, var(--ligne));
+  border-radius: var(--r-feuille);
   background: var(--cb-fill, var(--surface));
-  color: var(--text);
-  box-shadow: 0 0 0 1px var(--cb-ring, var(--line)), var(--shadow);
-  font: var(--t-m)/1.45 var(--font);
+  color: var(--texte);
+  box-shadow: var(--ombre);
+  font: var(--t-texte)/1.45 var(--police);
   -webkit-font-smoothing: antialiased;
 }
 body:is(.overlay, .little) .palette.cb-wide { --cb-width: 720px; }
@@ -53,7 +54,7 @@ body:is(.overlay, .little) .palette:not(.cb-little) kbd {
 /* ---- the strip (split view: where the page will open; "Onglets" mode: the mode and its counts) ---- */
 body:is(.overlay, .little) .palette .cb-strip {
   display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) 0 var(--sp-4);
-  font-size: var(--t-xs); font-weight: var(--w-semibold); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3);
+  font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-3);
 }
 body:is(.overlay, .little) .palette .cb-strip-spacer { flex: 1; }
 body:is(.overlay, .little) .palette .cb-strip-close {
@@ -63,14 +64,15 @@ body:is(.overlay, .little) .palette .cb-strip-close {
 body:is(.overlay, .little) .palette .cb-strip-close:hover { background: var(--tile-hover); color: var(--text); }
 
 /* ---- the field ---- */
-body:is(.overlay, .little) .palette:not(.cb-little) .palette-head { position: static; display: flex; align-items: center; gap: 10px; height: auto; padding: 10px var(--sp-3) var(--sp-2) var(--sp-4); border: 0; }
-body:is(.overlay, .little) .palette:not(.cb-little) .palette-search { flex: none; width: 18px; height: 18px; color: var(--text-3); }
+/* The field is 52 px tall, its text 16 px, its magnifier 18 px (design handoff § 7). */
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-head { position: static; display: flex; align-items: center; gap: var(--e-3); height: 52px; padding: 0 var(--e-3) 0 var(--e-4); border: 0; }
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-search { flex: none; width: 18px; height: 18px; color: var(--texte-3); }
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-search svg { width: 18px; height: 18px; }
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-input {
-  flex: 1; min-width: 0; height: auto; min-height: var(--target); padding: 0; font-size: var(--t-xl); font-weight: var(--w-regular); line-height: 1.3; letter-spacing: 0;
-  color: var(--text); caret-color: var(--accent);
+  flex: 1; min-width: 0; height: auto; min-height: var(--target); padding: 0; font-size: 16px; font-weight: var(--g-normal); line-height: 1.3; letter-spacing: 0;
+  color: var(--texte); caret-color: var(--accent);
 }
-body:is(.overlay, .little) .palette:not(.cb-little) .palette-input::placeholder { color: var(--text-3); opacity: 1; }
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-input::placeholder { color: var(--texte-3); opacity: 1; }
 /* The button that was a round "i" with no word: it says "Raccourcis" and the key of the sheet when there is one. */
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-info {
   display: inline-flex; align-items: center; gap: 6px; flex: none; width: auto; height: auto; min-height: var(--target); margin: 0; padding: 0 var(--sp-2);
@@ -80,34 +82,23 @@ body:is(.overlay, .little) .palette:not(.cb-little) .palette-info:hover, body:is
 body:is(.overlay, .little) .scope-pill { height: var(--target); border-radius: var(--r-s); font-size: var(--t-m); font-weight: var(--w-semibold); }
 
 /* ---- the row under the field: the genres (chips) on the left, "Copier" and "Coller" on the right ---- */
-body:is(.overlay, .little) .palette .cb-chips { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 0 14px 10px var(--sp-4); }
-body:is(.overlay, .little) .palette .cb-genres { display: flex; flex: 0 1 auto; flex-wrap: wrap; min-width: 0; gap: 6px; }
-body:is(.overlay, .little) .palette .cb-genres button,
+body:is(.overlay, .little) .palette .cb-chips { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 0 var(--e-3) var(--e-2) var(--e-4); }
+body:is(.overlay, .little) .palette .cb-genres { display: flex; flex: 0 1 auto; flex-wrap: wrap; min-width: 0; gap: var(--e-1); }
+/* The filters are plain text buttons of 26 px, with no rail and no outline: the chosen one is the accent's soft ground and its ink (design handoff § 7). */
+body:is(.overlay, .little) .palette .cb-genres button {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--e-2); border: 0; border-radius: var(--r-petit);
+  background: transparent; color: var(--texte-2); font-size: var(--t-texte); font-weight: var(--g-normal);
+}
+body:is(.overlay, .little) .palette .cb-genres button:hover { background: var(--survol); color: var(--texte); }
+body:is(.overlay, .little) .palette .cb-genres button[aria-pressed='true'] { background: var(--accent-doux); color: var(--accent); font-weight: var(--g-fort); }
 body:is(.overlay, .little) .palette .ts-filters button {
   display: inline-flex; align-items: center; gap: 5px; min-height: var(--target); padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
   background: transparent; color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
 }
-body:is(.overlay, .little) .palette .cb-genres button:hover,
 body:is(.overlay, .little) .palette .ts-filters button:hover:not(:disabled) { background: var(--tile); color: var(--text); }
-body:is(.overlay, .little) .palette .cb-genres button[aria-pressed='true'],
 body:is(.overlay, .little) .palette .ts-filters button[aria-pressed='true'] { border-color: transparent; background: var(--accent-soft); color: var(--text); }
-body:is(.overlay, .little) .palette .cb-genres kbd { min-width: 0; padding: 0 4px; }
-/* "Copier" / "Coller": plain buttons (not chips, which switch a genre on). The sentence of a problem is shown before them, and is the part that gives way when the
-   row is short (the row never wraps, so the list does not jump); a confirmation is only said to a screen reader. */
-body:is(.overlay, .little) .palette .cb-clip { display: flex; flex: 0 100 auto; align-items: center; gap: 6px; margin-left: auto; }
-/* « Notifications » (the recent notifications), before "Copier" / "Coller": the same plain button; it takes the push to the right. */
-body:is(.overlay, .little) .palette .cb-quick {
-  flex: none; margin-left: auto; min-width: 56px; min-height: var(--target); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-s);
-  background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
-}
-body:is(.overlay, .little) .palette .cb-quick:hover { background: var(--tile-hover); color: var(--text); }
-body:is(.overlay, .little) .palette .cb-quick + .cb-clip { margin-left: 6px; }
-body:is(.overlay, .little) .palette .cb-clip button {
-  flex: none; min-width: 56px; min-height: var(--target); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-s);
-  background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
-}
-body:is(.overlay, .little) .palette .cb-clip button:hover { background: var(--tile-hover); color: var(--text); }
-body:is(.overlay, .little) .palette .cb-clip button.done { color: var(--ok-ink); }
+/* What the bar says of what it just did, beside the filters: the sentence of a problem is shown, and is the part that gives way when the row is short
+   (the row never wraps, so the list does not jump); a confirmation is only said to a screen reader. */
 body:is(.overlay, .little) .palette .cb-clip-note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-xs); color: var(--text-3); }
 body:is(.overlay, .little) .palette .cb-clip-note.problem { color: var(--warn-ink); }
 body:is(.overlay, .little) .palette .cb-clip-note:not(.problem) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -123,9 +114,6 @@ body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { backgroun
 body:is(.overlay, .little) .palette .cb-chips.has-private { column-gap: 6px; container-type: inline-size; }
 body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres { gap: 4px; }
 body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres button { gap: 4px; padding: 0 6px; }
-body:is(.overlay, .little) .palette .cb-chips.has-private :is(.cb-quick, .cb-clip button) { min-width: 0; padding: 0 6px; }
-body:is(.overlay, .little) .palette .cb-chips.has-private .cb-clip { gap: 4px; }
-body:is(.overlay, .little) .palette .cb-chips.has-private :is(.cb-private + .cb-quick, .cb-quick + .cb-clip) { margin-left: 0; }
 /* Narrow card: the glasses alone; the word stays the accessible name and the tooltip says what it does. */
 @container (max-width: 600px) {
   body:is(.overlay, .little) .palette .cb-private { justify-content: center; min-width: var(--target); gap: 0; }
@@ -145,26 +133,28 @@ body:is(.overlay, .little) .palette:not(.cb-little) .results {
   border-top: 1px solid var(--line); overflow-y: auto; list-style: none;
 }
 body:is(.overlay, .little) .palette:not(.cb-little) .results li {
-  display: flex; align-items: center; gap: 10px; flex: none; height: auto; min-height: 38px; margin: 0; padding: 0 10px; border-radius: var(--r-s);
-  font-size: var(--t-m); font-weight: var(--w-regular); color: var(--text); cursor: default;
+  display: flex; align-items: center; gap: 10px; flex: none; height: auto; min-height: 36px; margin: 0; padding: 0 10px; border-radius: var(--r-petit);
+  font-size: var(--t-texte); font-weight: var(--g-normal); color: var(--texte); cursor: default;
 }
-/* The highlight is a tint of the space's accent with a bar, never white on the accent: the text keeps its contrast whatever the hue. */
-body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { background: var(--accent-soft); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+/* The highlight is a tint of the accent with a bar, never white on the accent: the text keeps its contrast. Only this line shows its action on the right. */
+body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { background: var(--accent-doux); color: var(--texte); box-shadow: inset 3px 0 0 var(--accent); }
+/* The title of a group: 12 px semi-bold, in the usual case (design handoff § 2: no spaced capitals). */
 body:is(.overlay, .little) .palette:not(.cb-little) .results li.group-title {
   display: block; min-height: 0; padding: 10px 10px 4px; border-radius: 0; background: none; box-shadow: none; pointer-events: none;
-  font-size: var(--t-xs); font-weight: var(--w-semibold); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3);
+  font-size: var(--t-aide); font-weight: var(--g-fort); text-transform: none; letter-spacing: 0; color: var(--texte-3);
 }
 body:is(.overlay, .little) .palette:not(.cb-little) .results li.group-title .ts-n { margin-left: 6px; text-transform: none; letter-spacing: 0; font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .kind { display: flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 20px; color: var(--text-3); }
-body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .kind { color: var(--accent-text); }
+body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .kind { color: var(--accent); }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .kind svg, body:is(.overlay, .little) .palette:not(.cb-little) .results .result-icon { width: 16px; height: 16px; }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .result-favicon { width: 18px; height: 18px; padding: 0; border-radius: 5px; background: transparent; }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .label { flex: 0 1 auto; max-width: 70%; font-weight: var(--w-semibold); }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .detail { flex: 1 1 0; min-width: 0; font-weight: var(--w-regular); color: var(--text-3); }
 body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .detail { color: var(--text-2); }
-body:is(.overlay, .little) .palette:not(.cb-little) .results .where { flex: none; font-size: var(--t-xs); color: var(--text-3); }
-/* On the tint of the chosen row the grey of a help text is under 4.5:1 at most hues: the place takes the secondary text, as the detail does. */
-body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .where { color: var(--text-2); }
+/* The name of the space of a tab that is not in the one on screen: the tertiary text, no emoji. */
+body:is(.overlay, .little) .palette:not(.cb-little) .results .where { flex: none; font-size: var(--t-aide); color: var(--texte-3); }
+/* On the tint of the chosen row the tertiary text can fall under 4.5:1: the place takes the secondary text, as the detail does. */
+body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected .where { color: var(--texte-2); }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .chip,
 body:is(.overlay, .little) .palette:not(.cb-little) .results .hint {
   flex: none; margin-left: auto; padding: 2px 7px; border-radius: 6px; background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); white-space: nowrap;
@@ -215,7 +205,10 @@ body:is(.overlay, .little) .palette .cb-p-keys button:hover { background: var(--
 }
 
 /* ---- the foot: the keys, and the way to all of them ---- */
-body:is(.overlay, .little) .palette .cb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-xs); color: var(--text-3); }
+/* The foot is 36 px high and says three reminders at most (design handoff § 7). */
+body:is(.overlay, .little) .palette .cb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 36px; padding: 0 var(--e-4); border-top: 1px solid var(--ligne); font-size: var(--t-aide); color: var(--texte-3); }
+/* Nothing of the tabs, bookmarks or history answers: the sentence under the line that searches the web. */
+body:is(.overlay, .little) .palette .cb-nomatch { margin: 0; padding: var(--e-2) var(--e-4) var(--e-3); border-top: 1px solid var(--ligne); font-size: var(--t-texte); color: var(--texte-3); }
 body:is(.overlay, .little) .palette .cb-foot kbd { margin-right: 2px; }
 body:is(.overlay, .little) .palette .cb-foot-spacer { flex: 1; }
 body:is(.overlay, .little) .palette .cb-foot-link { min-height: var(--target); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-s); background: none; color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); }

@@ -28,10 +28,11 @@ export { foldedText, foldedQuery, matchScore, scoreFolded } from './command-bar-
 export { windowSidebarActions, windowSidebarChangeOf, jotCandidate, bookmarkCandidates } from './command-bar-sources'
 export { actionToDispatch, candidateDispatches } from './command-bar-actions'
 export { candidateHint, actionShortcut, actionDetail } from './command-bar-shortcuts'
-export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, splitScope, inScope } from './command-bar-groups'
+export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, BAR_FILTERS, nextBarFilter, splitScope, inScope } from './command-bar-groups'
 export { BAR_WIDTH, PREVIEW_WIDTH, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox } from './command-bar-box'
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
-export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview } from './command-bar-preview'
+export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'
+export { footReminders, rowSpaceName, noLocalMatch, type FootReminder, type FootContext } from './command-bar-rows'
 export { COMMAND_BAR_CARD, commandBarHeight, type CardSurface, pageColorBehind, cardSurface, SITE_POPOVER_MOTION, type PopoverSurface, popoverSurface } from './command-bar-surface'
 
 const USAGE_BONUS_PER_PICK = 8

@@ -37,6 +37,16 @@ export function hostParts(host: string): { sub: string; domain: string } {
   return { sub: name.slice(0, name.length - domain.length), domain: domain + port }
 }
 
+/**
+ * The icon at the start of the field of the address (design handoff § 6.2): the warning of a page that did not come over a safe connection (`insecure`: the
+ * words « Non sécurisé » say it too, the icon is never alone), the padlock of one that came over https, and nothing for the rest (an internal page, a file,
+ * a blank page: there is no connection to speak of).
+ */
+export function connectionIcon(url: string, insecure: boolean): 'lock' | 'warning' | null {
+  if (insecure) return 'warning'
+  return /^https:/i.test(url) ? 'lock' : null
+}
+
 /** One `<meta name="theme-color">` of a page: its colour, and whether its `media` condition holds right now (always, when it has none). */
 export interface ThemeColorMeta {
   content: string

@@ -72,6 +72,29 @@ export function pageFavicon(url: string, state: Pick<SidebarState, 'tabs' | 'boo
 }
 
 /**
+ * Whether the column of the bar has anything to say of a line (design handoff § 7): a calculation or a conversion, or a page (a tab, a typed address,
+ * a page of the history, a bookmark, a page to read later, an archived tab: the preview is its thumbnail). A search the bar offers to run, a command, a
+ * space or any other line has no preview: the column stays away and the list keeps the whole card.
+ */
+export function hasPreview(candidate: Candidate | undefined): boolean {
+  if (candidate === undefined) return false
+  switch (candidate.kind) {
+    case 'calc':
+    case 'tab':
+    case 'history':
+    case 'bookmark':
+    case 'readlater':
+    case 'archived':
+      return true
+    case 'open':
+      // The text typed as a search, and the searches of a site, are searches; an address is a page.
+      return !(candidate.search === true || candidate.id === 'open:site' || candidate.id === 'open:bang')
+    default:
+      return false
+  }
+}
+
+/**
  * The preview of a line: the picture of the page (asked for by the interface), its name and address, what is known of it (its space, when it was
  * last used, how often it was visited) and the keys that do something on it. Only keys that do something are listed: ↵, ⌘↵ (a new tab) where it differs
  * from ↵, and ⇧⌫ (forget a page of the history).
