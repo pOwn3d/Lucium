@@ -22,6 +22,7 @@ import themeEditorCss from './theme-editor.css?raw'
 import tokensCss from './tokens.css?raw'
 import toolbarCss from './toolbar.css?raw'
 import uiCss from './ui/ui.css?raw'
+import uiTokensCss from './ui/ui-tokens.css?raw'
 import { popoverSurface } from '@shared/command-bar'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, relativeLuminance, type Rgba } from '@shared/contrast'
 import { colorOf, tokenValues, type Preference, type Scheme } from '@shared/design-tokens'
@@ -370,7 +371,8 @@ describe('what is written on the background of a space, whatever colour the spac
   })
 
   it('marks the mini window that draws the gradient of a space, in the window itself', () => {
-    expect(readFileSync(new URL('./littlearc.tsx', import.meta.url), 'utf8')).toContain("<div className={['la', appearance === 'light' && 'light', full && 'themed'].filter(Boolean).join(' ')} style={vars as CSSProperties}>")
+    // The class says it, on the root of the window; the style beside it carries the inks of the space (and, since the redesign, the colour scheme).
+    expect(readFileSync(new URL('./littlearc.tsx', import.meta.url), 'utf8')).toMatch(/<div className=\{\['la', appearance === 'light' && 'light', full && 'themed'\]\.filter\(Boolean\)\.join\(' '\)\} style=\{\{? ?(\.\.\.)?vars\b/)
   })
 
   it('gives the mini window the inks of the space only when it draws the gradient of one', () => {
@@ -452,13 +454,17 @@ const RAISED_PARTS: readonly RaisedPart[] = [
   { name: 'language of a block of code in a note', css: notesCss, selector: '.nm-codeblock[data-lang]::before', ground: 'var(--surface-3)' }
 ]
 
+/** The tokens these texts are drawn with: tokens.css, then the tokens of the new interface (ui/ui-tokens.css, loaded by ui.css in every window that has
+ * them), whose `--texte-2` and `--texte-3` the redesigned sheets write. Only their `:root` blocks count: the six names they take inside `.lu` do not move here. */
+const RAISED_TOKENS = `${tokensCss}\n${uiTokensCss}`
+
 /** The parts under 4.5:1, at every hue (every 5 degrees and the named colours), in both appearances, with « Increase contrast » on or off. */
 function raisedFailures(parts: readonly RaisedPart[]): string[] {
   const lines: string[] = []
   for (const scheme of ['light', 'dark'] as const) {
     for (const contrast of CONTRASTS) {
       for (const hue of HUES) {
-        const values = tokensAt(tokensCss, scheme, hue, contrast)
+        const values = tokensAt(RAISED_TOKENS, scheme, hue, contrast)
         for (const part of parts) {
           const ink = colorOf(values, declared(part.css, part.selector, 'color'), scheme)
           for (const surface of ['--surface', '--surface-2']) {
@@ -480,9 +486,10 @@ describe('the small texts written on a tint of the accent, on a tile or in a sun
 
   it('measure what they say: each of them fails in the grey of a help text', () => {
     for (const part of RAISED_PARTS) {
-      // The same rule with the help grey for colour: found by its selector, whatever else the rule declares.
+      // The same rule with the help grey for colour, in the names it was written with (`--text-2` becomes `--text-3`, `--texte-2` becomes `--texte-3`):
+      // found by its selector, whatever else the rule declares.
       const escaped = part.selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const grey = part.css.replace(new RegExp(`((?:^|[},])\\s*${escaped}\\s*(?:,[^{]*)?\\{[^}]*?color:\\s*)var\\(--text-2\\)`, 'm'), '$1var(--text-3)')
+      const grey = part.css.replace(new RegExp(`((?:^|[},])\\s*${escaped}\\s*(?:,[^{]*)?\\{[^}]*?color:\\s*)var\\(--(texte?)-2\\)`, 'm'), '$1var(--$2-3)')
       expect(grey, part.name).not.toBe(part.css)
       const lines = raisedFailures([{ ...part, css: grey }])
       expect(lines.length, part.name).toBeGreaterThan(0)
