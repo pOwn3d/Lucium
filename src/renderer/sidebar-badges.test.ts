@@ -393,7 +393,7 @@ describe('the downloads button of the footer', () => {
     const unknown = html(createElement(DownloadChip, { view: chipView([running({ totalBytes: 0 })], noStatus()), onOpenPanel: noop, onCancel: noop }))
     expect(unknown).toContain('dlc-segment unknown')
     expect(unknown).toContain('d="M2.75 13.25h3.00"')
-    expect(unknown).toContain('aria-label="Téléchargements : 1 en cours"')
+    expect(unknown).toContain(frenchSpaces('aria-label="Téléchargements : 1 en cours"'))
   })
 
   it('takes the icon and the name of the end (green) and of the failure (red)', () => {
