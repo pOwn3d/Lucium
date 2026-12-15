@@ -250,8 +250,8 @@
 @keyframes sidebar-spin { to { transform: rotate(360deg); } }
 /* The controls of a video behind the space, above the footer at the right: small and quiet, fully there under the pointer or the focus. */
 .sidebar .bg-video-controls { flex: none; display: flex; justify-content: flex-end; padding: 0 10px 4px; }
-/* A dark, blurred pill under the two buttons: they read over any video, a bright snowfield as well as a night sky (white glyphs whatever the tone of the space). */
-.sidebar .bg-video-pill { display: flex; gap: 2px; padding: 2px; border-radius: 15px; background: color-mix(in srgb, var(--veil-dark) 62%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); box-shadow: var(--shadow-s), inset 0 0 0 0.5px color-mix(in srgb, var(--tone-on-dark) 14%, transparent); }
+/* A dark pill under the two buttons (no blur behind it, the picture stays sharp): they read over any video, a bright snowfield as well as a night sky (white glyphs whatever the tone of the space). */
+.sidebar .bg-video-pill { display: flex; gap: 2px; padding: 2px; border-radius: 15px; background: color-mix(in srgb, var(--veil-dark) 78%, transparent); box-shadow: var(--shadow-s), inset 0 0 0 0.5px color-mix(in srgb, var(--tone-on-dark) 14%, transparent); }
 .sidebar .bg-video-button { width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; color: var(--tone-on-dark-2); background: transparent; }
 .sidebar .bg-video-button:hover, .sidebar .bg-video-button:focus-visible { color: var(--tone-on-dark); background: color-mix(in srgb, var(--tone-on-dark) 14%, transparent); }
 .sidebar .bg-video-button[aria-pressed='true'] { color: var(--tone-on-dark); background: color-mix(in srgb, var(--tone-on-dark) 24%, transparent); }
@@ -511,24 +511,6 @@
 .sidebar .sidebar-background.veil.veil-text::after, .sidebar .space-background.veil.veil-text::after {
   background: linear-gradient(90deg, color-mix(in srgb, var(--veil-color, var(--veil-dark)) var(--veil, 70%), transparent) 0%, color-mix(in srgb, var(--veil-color, var(--veil-dark)) calc(var(--veil, 70%) * 0.7), transparent) 55%, color-mix(in srgb, var(--veil-color, var(--veil-dark)) calc(var(--veil, 70%) * 0.15), transparent) 100%);
 }
-/* The veil of spec § 15.3, in place of the one above for a picture or a video whose look was not set by hand (shared/sidebar-veil.ts, column-veil.ts): `--fenetre`
-   tinted with the colour of the space (a plain grey veil over a video made it dull, card 1728), at the least opacity at which `--texte` reads over the worst of
-   the zone under the column, with no blur and no saturation (the picture is seen as it is through it), the picture bare in the 8 px at each side. The veil is one uniform layer down to the foot of the column: no fade, mask or blur under the last row (card 1758).
-   The script sets the properties (92 %, `--fenetre` and the whole column are what stands before the first measure); « Réduire la transparence » makes
-   the opacity 100 % there, and the colour the plain `--fenetre`. */
-.sidebar .sidebar-background.veil-auto, .sidebar .space-background.veil-auto { --veil-auto-opacity: 92%; --veil-auto-color: var(--fenetre); --veil-auto-reach: 100%; }
-.sidebar .sidebar-background.veil-auto::after, .sidebar .space-background.veil-auto::after {
-  inset: 0 8px;
-  background: color-mix(in srgb, var(--veil-auto-color) var(--veil-auto-opacity), transparent);
-}
-/* Over that veil the sidebar reads the new tokens: the text of the list is `--texte` (the secondary text too, which the veil is not measured for), and the
-   glyph of a sound is not tied to the tint of the space, which the picture hides. */
-.sidebar:has(.sidebar-background.veil-auto) {
-  --text-on-space: var(--texte); --text-on-space-2: var(--texte); --text-on-tile-2: var(--texte);
-  --sb-text: var(--texte); --sb-text-hover: var(--texte); --sb-dim: var(--texte); --sb-dim-tile: var(--texte); --sb-dim-hover: var(--texte); --sb-faint: var(--texte); --sb-glyph: var(--texte);
-  --espace-glyphe: var(--texte);
-}
-
 /* A shadow behind the text of the list, chosen by the space (Ombre du texte): tight around the letters and wide around the words, so they read over a bright
    or busy picture without a veil hiding it. The glyphs of the folders, of the Today header and of the new tab get it too (not those of each tab: a filter
    per row would cost with hundreds of tabs). */

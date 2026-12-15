@@ -46,13 +46,13 @@ Reste :
 
 ## Carte 1703 : couleurs d'espace et voile (§ 15.3, § 18.3)
 
-Fait : les quatre jetons d'espace, le voile automatique, et depuis le 15 décembre des tests qui écrivent 40 %, 92 %, le pas de 5 % et le flou de 14 px.
+Fait : les quatre jetons d'espace. Le voile automatique du § 15.3 est retiré le 15 décembre (carte 1763) : la barre garde l'image nette, sans voile ni flou.
 
 Reste :
 
 - **§ 18.3, aplat** : fait le 15 décembre (`2ad0f829`) : la fenêtre, le mode translucide et l'aperçu d'un thème peignent `--espace`, la première couleur de l'espace (le format enregistré ne change pas) ; les encres de la barre et les tests de contraste sont mesurés sur cet aplat. Reste : `sidebar.css` (barre flottante) et `little.css` (mini-fenêtre) lisent encore `--bg-gradient`, qui porte désormais le même aplat, à passer à `--espace` par leurs cartes ; l'éditeur de thème n'offre plus ses réglages de dégradé (deuxième et troisième couleurs, harmonie, angle, intensité : retirés le 15 décembre (`8e272e72`) ; les thèmes enregistrés gardent ces données, toujours lues et exportées à l'identique, le format du code ne change pas) ; les contrôles moteur `smoke-themes` et `smoke-iso-settings` adaptés n'ont pas été lancés ; rendu non vu.
-- `sidebar.css` lit encore surtout les anciens jetons (relevé du vérificateur : 14 nouveaux, 96 anciens) ; seule la classe `.veil-auto` bascule ses variables.
-- Non vérifié : mesure réelle du voile (canvas, vidéo une fois par seconde), lisibilité sur une photo claire ou sombre, « Réduire la transparence ».
+- `sidebar.css` lit encore surtout les anciens jetons (relevé du vérificateur : 14 nouveaux, 96 anciens).
+- Non vérifié : lisibilité du texte sur une photo claire ou sombre sans voile (rendu réel).
 
 ## Carte 1704 : accessibilité (§ 16)
 

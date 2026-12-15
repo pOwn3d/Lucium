@@ -515,14 +515,11 @@ Pour chaque thème (et pour un thème personnalisé dans l'éditeur), Lucium vé
 - dans l'éditeur, un message « Ce texte manque de contraste » sous la couleur, et le bouton « Corriger » propose la teinte la plus proche qui passe (même calcul que la couleur d'espace) ;
 - pour un thème importé (code collé ou fichier), la correction est appliquée automatiquement à l’affichage (le thème enregistré garde sa couleur) et signalée une fois, dans la notice de l’import : « Thème collé, ajusté pour rester lisible » ; un des 20 thèmes prêts n’est jamais signalé.
 
-### 15.3 Voile automatique sous le texte
-Quand le fond de la barre latérale est une image ou une vidéo :
-1. À chaque changement d'image (et une fois par seconde au plus pour une vidéo), mesurer la luminance moyenne et l'écart-type de la zone sous la colonne de texte, sur une vignette réduite à 32 px de large.
-2. Choisir la couleur du voile : `--fenetre` du thème.
-3. Opacité = la plus petite valeur, par pas de 5 %, pour laquelle le contraste entre `--texte` et le mélange (voile + luminance la plus défavorable = moyenne ± 1,5 écart-type) atteint 4,5:1. Minimum 40 %, maximum 92 %.
-4. Ni flou ni saturation derrière le voile : l'image se voit telle quelle (décision du chef, 15 décembre 2026, carte 1733 ; le flou de 14 px et la saturation de 1,5 sont retirés, la lisibilité repose sur le voile seul). Avec « Réduire la transparence » : opacité 100 %.
-5. Le voile couvre la colonne de lignes et la barre du bas ; les bords (8 px) et les zones vides gardent l'image.
-6. Correctif de la carte 1728 (fond vidéo grisé) : la couleur du voile est `--fenetre` mélangée pour moitié à `--espace` (au lieu de `--fenetre` seul), l'opacité de l'étape 3 est calculée sur ce mélange ; le voile s'efface (24 px) sous la dernière ligne de la liste, la partie vide de la colonne garde l'image. Avec « Réduire la transparence » : `--fenetre` seul, 100 %. Limite connue : en thème clair sur une vidéo sombre, le texte foncé exige toujours un voile clair (40 % à 65 %).
+### 15.3 Fond image ou vidéo de la barre latérale : aucun voile automatique
+Décision du chef, 15 décembre 2026, carte 1763 : la barre latérale sur une image ou une vidéo montre l'image nette, comme avant la refonte. Le voile automatique mesuré (couleur de `--fenetre`, opacité de 40 % à 92 %), qui remplaçait le voile du panneau Fond, est retiré ; la mesure sur la vignette de 32 px, la classe `.veil-auto` et le fichier `shared/sidebar-veil.ts` n'existent plus.
+1. Aucun flou, aucune saturation, aucun dégradé ni masque sombre par-dessus l'image dans la barre latérale (`sidebar-bare-background.test.ts` le garde pour toute la feuille `sidebar.css`).
+2. Par-dessus l'image : la teinte uniforme légère qu'elle a toujours eue (`--scrim` à 20 %), et le voile que l'utilisateur règle dans le panneau Fond (uniforme, ou « Côté texte », seul dégradé permis), y compris celui que la mesure du fichier y écrit à l'ajout (`shared/auto-veil.ts`).
+3. Le texte lit l'ombre du texte (`--text-halo`) ou la couleur choisie dans le panneau Fond ; sans réglage, c'est la couleur du thème.
 
 ---
 

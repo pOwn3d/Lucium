@@ -344,6 +344,15 @@ describe('the shape of the veil (« Forme du voile »)', () => {
     expect(sidebarWith({ ...video, veilShape: 'text' })).not.toContain('veil-text')
   })
 
+  it('draws a picture, a GIF or a video with no look set by hand bare: no automatic veil over it (card 1763)', () => {
+    const layerClass = (html: string): string => /class="(sidebar-background\b[^"]*)"/.exec(html)?.[1] ?? ''
+    for (const background of [video, { type: 'image', value: 'fond.png' }, { type: 'gif', value: 'fond.gif', loop: true }] as const) {
+      const html = sidebarWith(background)
+      expect(layerClass(html), background.type).not.toMatch(/veil/)
+      expect(html, background.type).not.toContain('--veil-auto')
+    }
+  })
+
   it('raises a veil too weak for its gradient to show under the text, and leaves a strong one or the default as it is', () => {
     expect(withVeilShape({ ...video, veilColor: '#0b0c12', veil: 10 }, 'text')).toEqual({ ...video, veilColor: '#0b0c12', veil: 60, veilShape: 'text' })
     expect(withVeilShape({ ...video, veilColor: '#0b0c12', veil: 80 }, 'text')).toMatchObject({ veil: 80, veilShape: 'text' })
