@@ -86,7 +86,7 @@ describe('the menu of a page drawn by Lucium', () => {
     expect(extensionIcon({ icon: picture(false) })).toEqual({ iconUrl: EXTENSION_PNG })
     expect(extensionIcon({})).toEqual({})
     expect(extensionIcon({ icon: picture(true) })).toEqual({})
-    expect(extensionIcon({ icon: '/Users/quelqu-un/icone.png' })).toEqual({})
+    expect(extensionIcon({ icon: '/Users/someone/icone.png' })).toEqual({})
   })
 
   it('offers the spelling suggestions of a misspelled word, done by the page', async () => {
