@@ -289,10 +289,22 @@ describe('the page of a tab that does not answer', () => {
     expect(page.title).toBe('exemple.fr')
   })
 
+  // § 10: the frame of every error page: the address in monospace under the title, the main button first, the technical details folded and last.
+  it('follows the frame of the other error pages: the address, « Recharger » then « Attendre », the details folded at the end', () => {
+    const body = renderErrorPage(hung).body
+    expect(body).toContain('<p class="addr">https://exemple.fr/lourd</p>')
+    expect(body.indexOf('class="addr"')).toBeLessThan(body.indexOf('<ul>'))
+    expect(body.indexOf(errorActionUrl('reload', 'h4ng'))).toBeLessThan(body.indexOf(errorActionUrl('wait', 'h4ng')))
+    expect(body).toMatch(/<\/div><details><summary>Détails techniques<\/summary><p class="code">unresponsive<\/p><\/details><\/main>$/)
+    // The text is escaped: an address cannot bring markup into the page.
+    expect(renderErrorPage({ ...hung, url: 'https://exemple.fr/<b>x</b>' }).body).not.toContain('<b>x</b>')
+  })
+
   it('is written in English too, with the same buttons', () => {
     setLanguage('en')
     try {
       const page = renderErrorPage(hung)
+      expect(page.body).toContain('Technical details')
       expect(page.body).toContain('This page is not responding')
       expect(page.body).toContain('<strong>exemple.fr</strong> is not responding')
       expect(page.body).toContain('Wait')

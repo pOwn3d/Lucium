@@ -361,10 +361,10 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   check('sign-in: a 401 with Basic makes the panel appear over the page', await waitFor(() => browser.currentPanel() === 'auth', 8000), `panel=${browser.currentPanel()}`)
   const asked = authRequest()
   check('sign-in: the panel names the server with its port, the realm and the scheme, and warns that http is not encrypted', asked?.host === `127.0.0.1:${port}` && asked.realm === 'Zone test' && asked.scheme === 'basic' && asked.secure === false, JSON.stringify(asked))
-  await waitFor(async () => (await rectOf(ui, '.adlg-auth')) !== null)
+  await waitFor(async () => (await rectOf(ui, '.lu-popover')) !== null)
   await sleep(250)
-  const fields = await evaluate<Rect[]>(ui, `[...document.querySelectorAll('.adlg-field')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
-  const dialogText = await evaluate<string>(ui, `document.querySelector('.adlg-auth').innerText`)
+  const fields = await evaluate<Rect[]>(ui, `[...document.querySelectorAll('.lu-popover input')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
+  const dialogText = await evaluate<string>(ui, `document.querySelector('.lu-popover').innerText`)
   check('sign-in: the box has two fields, Annuler and Se connecter, names the server and the realm, and warns that http is not encrypted', fields.length === 2 && /Annuler/.test(dialogText) && /Se connecter/.test(dialogText) && /127\.0\.0\.1/.test(dialogText) && /Zone test/.test(dialogText) && /pas chiffrée/.test(dialogText), JSON.stringify({ fields: fields.length, dialogText }))
   check('sign-in: the field of the user name has the focus, the password is hidden', await evaluate<boolean>(ui, `document.activeElement === document.querySelector('input[name=username]') && document.querySelector('input[name=password]').type === 'password'`))
   await typeText(ui, LOGIN.user)
@@ -375,13 +375,13 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const digestTab = await openSecret('/digest')
   // Over plain http a Digest answer is no protection: what is sent can be enough to find the password, and the panel says so in its own words.
   const digestAsked = (await waitFor(() => browser.currentPanel() === 'auth', 8000)) && authRequest()?.scheme === 'digest' && authRequest()?.secure === false
-  await waitFor(async () => (await rectOf(ui, '.adlg-warning')) !== null)
-  const digestWarning = await evaluate<string>(ui, `document.querySelector('.adlg-warning')?.innerText ?? ''`)
+  await waitFor(async () => (await rectOf(ui, '.lu-popover .lu-banner')) !== null)
+  const digestWarning = await evaluate<string>(ui, `document.querySelector('.lu-popover .lu-banner')?.innerText ?? ''`)
   check('sign-in: a 401 with Digest over http asks too, and warns that what is sent can be enough to find the password', digestAsked && /pas chiffrée/.test(digestWarning) && /retrouver/.test(digestWarning), JSON.stringify({ request: authRequest(), digestWarning }))
   await typeText(ui, LOGIN.user)
   await press(ui, 'Tab')
   await typeText(ui, LOGIN.password)
-  await click(ui, ...(await (async () => { const r = (await rectOf(ui, '.adlg-confirm'))!; return [r.x + r.width / 2, r.y + r.height / 2] as const })()))
+  await click(ui, ...(await (async () => { const r = (await rectOf(ui, '.lu-popover-foot .lu-btn.primary'))!; return [r.x + r.width / 2, r.y + r.height / 2] as const })()))
   check('sign-in: the button "Se connecter" answers a Digest challenge too', await waitFor(() => titleOf(digestTab) === 'digest ok', 8000), `title=${titleOf(digestTab)}`)
   /**
    * The overlay draws the box of `realm` and has run what follows its drawing. The state of the main process names the next request a moment before
@@ -389,7 +389,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
    * reaches the listener of the box before (whose answer is ignored, it was given), and the request shown is never answered.
    */
   const authBoxOf = async (realm: string): Promise<boolean> => {
-    const shown = await waitFor(async () => (await evaluate<boolean>(ui, `(document.querySelector('.adlg-auth')?.innerText ?? '').includes(${JSON.stringify(realm)})`)), 8000)
+    const shown = await waitFor(async () => (await evaluate<boolean>(ui, `(document.querySelector('.lu-popover')?.innerText ?? '').includes(${JSON.stringify(realm)})`)), 8000)
     // The effects of the render are run in a task of their own: one more task of the page, and they are done.
     await evaluate(ui, 'new Promise((done) => setTimeout(done, 0))')
     return shown
@@ -408,7 +408,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const cancelTab = await openSecret('/secret-b')
   await waitFor(() => browser.currentPanel() === 'auth', 8000)
   await sleep(250)
-  const cancelButton = (await rectOf(ui, '.adlg-cancel'))!
+  const cancelButton = (await rectOf(ui, '.lu-popover-foot .lu-btn:not(.primary)'))!
   await click(ui, cancelButton.x + cancelButton.width / 2, cancelButton.y + cancelButton.height / 2)
   check('sign-in: the "Annuler" button cancels too', (await waitFor(() => titleOf(cancelTab) === 'refus 401', 8000)) && browser.currentPanel() === null)
   // One question at a time per page: three requests of one page, for the realms d, e and d again.

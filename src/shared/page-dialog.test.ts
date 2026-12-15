@@ -130,14 +130,14 @@ describe('promptTitle', () => {
     expect(promptTitle('site.example')).toBe(frenchSpaces('site.example demande :'))
   })
 
-  it('says that the site tells, not asks, for alert() and confirm()', () => {
-    expect(promptTitle('site.example', 'prompt')).toBe(frenchSpaces('site.example demande :'))
-    expect(promptTitle('site.example', 'alert')).toBe(frenchSpaces('site.example indique :'))
-    expect(promptTitle('site.example', 'confirm')).toBe(frenchSpaces('site.example indique :'))
+  // § 4.8: « {site} demande : » for the three boxes (it replaces « {site} indique : » of alert() and confirm()).
+  it('says « demande » for the three boxes, in French, English and Spanish', () => {
+    expect(promptTitle('site.example')).toBe(frenchSpaces('site.example demande :'))
     setLanguage('en')
     try {
-      expect(promptTitle('site.example', 'confirm')).toBe('site.example says:')
       expect(promptTitle('site.example')).toBe('site.example asks:')
+      setLanguage('es')
+      expect(promptTitle('site.example')).toBe('site.example pregunta:')
     } finally {
       setLanguage('fr')
     }

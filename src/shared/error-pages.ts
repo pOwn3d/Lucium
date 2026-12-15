@@ -594,8 +594,11 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
         tone: 'warn',
         icon: errorIcon('warning'),
         title: t('errpage.cette-page-ne-repond-plus'),
-        content: `<p>${t('errpage.site-ne-repond-plus-elle-est-peut-etre-occupee', { site: host })}</p><ul><li>${t('errpage.attendez-un-instant-si-elle-se-remet-a-repondre')}</li><li>${t('errpage.recharger-la-page-fait-perdre-ce-qui-etait-saisi')}</li></ul>`,
-        actions: `${button('reload', model.nonce, t('sidebar.recharger'))}${button('wait', model.nonce, t('errpage.attendre'), 'quiet')}`
+        // The frame of § 10: the address in monospace, one sentence and the two hints, « Recharger » as the main button and « Attendre » beside it,
+        // the name of the event (what Electron reports) folded under « Détails techniques ». Nothing else: the page has no « Plus d'options ».
+        content: `<p class="addr">${escapeHtml(model.url)}</p><p>${t('errpage.site-ne-repond-plus-elle-est-peut-etre-occupee', { site: host })}</p><ul><li>${t('errpage.attendez-un-instant-si-elle-se-remet-a-repondre')}</li><li>${t('errpage.recharger-la-page-fait-perdre-ce-qui-etait-saisi')}</li></ul>`,
+        actions: `${button('reload', model.nonce, t('sidebar.recharger'))}${button('wait', model.nonce, t('errpage.attendre'), 'quiet')}`,
+        after: `<details><summary>${escapeHtml(t('errpage.details-techniques'))}</summary><p class="code">unresponsive</p></details>`
       })
     )
   }

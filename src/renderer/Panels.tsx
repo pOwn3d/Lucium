@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type HTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type HTMLAttributes } from 'react'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
 import { commandPress, platformOf, revealLabel } from '@shared/platform'
@@ -16,8 +16,10 @@ import { canPauseDownload, downloadProgress, downloadStatus, fileExtension, fini
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
-import { AnchoredBubble, BellGlyph, CameraGlyph, InfoGlyph, Invite, ListEmpty, ListGroup, ListPanel, ListRow, PinGlyph, useSpaceHue, type InviteTone } from './templates'
+import { ListEmpty, ListGroup, ListPanel, ListRow } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
+import { Button, Checkbox, Field } from './ui/controls'
+import { isLeaveKey } from '@shared/panel-keys'
 import { archiveDelayLabel, profileArchiveHours } from '@shared/profiles'
 import { authText, type AuthRequest } from '@shared/http-auth'
 import { PROMPT_VALUE_MAX, promptTitle, safeDialogsMessage, type DialogRequest } from '@shared/page-dialog'
@@ -25,13 +27,11 @@ import { PROMPT_VALUE_MAX, promptTitle, safeDialogsMessage, type DialogRequest }
 import './ui/ui.css'
 import './find-peek.css'
 import './find-bar.css'
-import './arc-dialog.css'
-import './auth-panel.css'
 import './prompt-panel.css'
 import { COPIED_MS, useTransient } from './transient'
 import { useSystemDark } from './system-dark'
 import { HostText } from './HostText'
-import { EmptyState } from './ui/surfaces'
+import { Banner, Dialog, EmptyState, Popover } from './ui/surfaces'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
 import { settingsPath } from '@shared/settings-path'
 import { zoneKey, type Zone } from '@shared/capture-zone'
@@ -304,19 +304,36 @@ export function DownloadsPanel() {
 
 // ---------- Permission prompt ----------
 
-/** The pastille and the second sentence of the bubble for the permissions that have one; every other permission has the plain look. */
-/** Stands for the site in the sentence of a permission while it is cut in two around it: no site name holds this character. */
-const SITE_MARK = '\u0000'
+/** The icon of a request (§ 10: 18 px, in the header of the popover): what the site asks for, at a glance. The others have the plain `info`. */
+const PERMISSION_ICON: Record<string, string> = { geolocation: 'location', media: 'video', notifications: 'bell', 'display-capture': 'screen-share', openExternal: 'external' }
 
-const PERMISSION_LOOKS: Record<string, { tone: InviteTone; glyph: () => ReactNode; lead?: () => string }> = {
-  geolocation: { tone: 'info', glyph: PinGlyph, lead: () => t('permissions.explication-position') },
-  media: { tone: 'accent', glyph: CameraGlyph, lead: () => t('permissions.explication-camera-micro') },
-  notifications: { tone: 'warn', glyph: BellGlyph, lead: () => t('permissions.explication-notifications') }
+/** The sentence under the title for the permissions that have one; every other permission has the title alone. */
+const PERMISSION_LEAD: Record<string, () => string> = {
+  geolocation: () => t('permissions.explication-position'),
+  media: () => t('permissions.explication-camera-micro'),
+  notifications: () => t('permissions.explication-notifications')
+}
+
+/** Escape belongs to a request while it is open, wherever the focus is: the page behind must not get it. The same for a permission and a sign-in. */
+function useLeaveKey(leave: () => void): void {
+  const latest = useRef(leave)
+  latest.current = leave
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isLeaveKey({ key: e.key })) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      latest.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
 }
 
 /**
- * A site asks for a permission: a bubble under the toolbar with an arrow to the address, the page left visible behind it. The site is named in
- * bold, the box "Se souvenir pour ce site" is never ticked for the person (and not offered when the answer cannot be kept), "Refuser" comes first.
+ * A site asks for a permission (§ 10): a popover under the address, the page left visible beside it. The title says « {site} veut… » with the icon
+ * of what it asks for, one line of help when there is one, the box "Se souvenir pour ce site" (never ticked for the person, and not offered when the
+ * answer cannot be kept), then "Refuser" and "Autoriser". "Refuser" has the focus; Escape and a click outside refuse.
  * The prompt does not take the keyboard from the page; once the person clicks in it, Escape refuses.
  */
 export function PermissionPrompt({ request }: { request: PermissionRequest }) {
@@ -326,9 +343,7 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
   const canRemember = request.ephemeral !== true && mayRemember(request.origin, request.permission)
   const rememberLabel = appLinkSchemeOf(request.permission) !== null ? t('permissions.toujours-ouvrir-les-liens-de-ce-type-depuis-ce-site') : t('permissions.se-souvenir-pour-ce-site')
   const [remember, setRemember] = useState(false)
-  const hue = useSpaceHue()
   const act = api()
-  const look = PERMISSION_LOOKS[request.permission] ?? { tone: 'accent' as const, glyph: InfoGlyph }
   // « Autoriser » answers once this very question has been on screen for PERMISSION_ARM_MS: a click that lands on it as it is drawn is not an answer.
   // The wait is counted for each question (a second one that takes the place of the first starts its own).
   const [armedFor, setArmedFor] = useState<string | null>(null)
@@ -341,46 +356,40 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
     if (allow && !armed) return
     act.answerPermission(request.id, allow, canRemember && remember)
   }
-  // One whole sentence from the catalogue, so that a language puts the site where its grammar wants it; the site alone is drawn in bold.
   const site = request.origin.replace(/^https?:\/\//, '')
-  const [before, after = ''] = t('permissions.site-souhaite', { site: SITE_MARK, what: permissionPhrase(request.permission, request.detail) }).split(SITE_MARK)
+  const lead = PERMISSION_LEAD[request.permission]?.()
   return (
-    <AnchoredBubble anchor={PERMISSION_ANCHOR} side="bottom" align="center">
-      <Invite
-        scrim={false}
-        className="iv-bubble"
-        tone={look.tone}
-        glyph={look.glyph()}
-        hue={hue}
-        title={
-          <>
-            {before}
-            <strong>{site}</strong>
-            {after}
-          </>
-        }
-        lead={look.lead?.()}
-        remember={canRemember ? { label: rememberLabel, checked: remember, onChange: setRemember } : undefined}
-        dismiss={{ label: t('permissions.refuser'), onClick: () => answer(false) }}
-        accept={{ label: allowLabel(canRemember, remember), onClick: () => answer(true), disabled: !armed }}
-      />
-    </AnchoredBubble>
+    <Popover
+      anchor={PERMISSION_ANCHOR}
+      side="bottom"
+      align="center"
+      wide
+      icon={appLinkSchemeOf(request.permission) !== null ? 'external' : (PERMISSION_ICON[request.permission] ?? 'info')}
+      title={t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) })}
+      onClose={() => answer(false)}
+      foot={
+        <>
+          <Button autoFocus onClick={() => answer(false)}>
+            {t('permissions.refuser')}
+          </Button>
+          <Button variant="primary" disabled={!armed} onClick={() => answer(true)}>
+            {allowLabel(canRemember, remember)}
+          </Button>
+        </>
+      }
+    >
+      {lead && <p className="lu-popover-help">{lead}</p>}
+      {canRemember && <Checkbox label={rememberLabel} checked={remember} onChange={setRemember} />}
+    </Popover>
   )
 }
 
 // ---------- Sign-in (HTTP authentication) ----------
 
-const KEY_ICON = (
-  <svg viewBox="0 0 34 34" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="22" r="6" />
-    <path d="m16.500 17.500 11-11M23 11l3.500 3.500M26 8l3 3" />
-  </svg>
-)
-
 /**
- * A server (401) or a proxy (407) asks for a login. The standard box with two fields: Escape or "Annuler" refuses the request,
- * Return or "Se connecter" answers it. What is typed lives in this component and goes to the engine through `answerAuth`:
- * nothing is kept, logged or stored.
+ * A server (401) or a proxy (407) asks for a login: the same popover as a permission (§ 10), with the two fields. Escape, a click outside or "Annuler"
+ * refuses the request, Return in a field or "Se connecter" answers it. What is typed lives in this component and goes to the engine through
+ * `answerAuth`: nothing is kept, logged or stored.
  */
 export function AuthPrompt({ request }: { request: AuthRequest }) {
   const [username, setUsername] = useState('')
@@ -388,100 +397,62 @@ export function AuthPrompt({ request }: { request: AuthRequest }) {
   const act = api()
   const text = authText(request)
   const cancel = () => act.answerAuth(request.id, null)
-
-  // Escape belongs to the box while it is open, wherever the focus is.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      act.answerAuth(request.id, null)
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [act, request.id])
-
+  const submit = () => act.answerAuth(request.id, { username, password })
+  useLeaveKey(cancel)
+  // Return in a field answers, as in the other boxes; a key that confirms a composition (an accent, a kana) is not an answer.
+  const onEnter = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    e.preventDefault()
+    submit()
+  }
+  // A proxy is not a site: its own title. A site is named as in every request.
+  const title = request.isProxy ? text.title : t('permissions.site-veut', { site: request.host, what: t('http-auth.vous-demander-un-identifiant') })
   return (
-    <div className="adlg-scrim" onMouseDown={(e) => e.stopPropagation()}>
-      <form
-        className="adlg adlg-auth"
-        role="alertdialog"
-        aria-modal="true"
-        aria-label={text.title}
-        aria-describedby="adlg-auth-message"
-        onSubmit={(e) => {
-          e.preventDefault()
-          act.answerAuth(request.id, { username, password })
-        }}
-        onKeyDown={(e) => {
-          // Return in a field answers, as in the other boxes; on a button it presses that button.
-          if (e.key !== 'Enter' || (e.target as HTMLElement).tagName === 'BUTTON') return
-          e.preventDefault()
-          act.answerAuth(request.id, { username, password })
-        }}
-      >
-        <div className="adlg-icon">{KEY_ICON}</div>
-        <h2 className="adlg-title">{text.title}</h2>
-        <p className="adlg-message" id="adlg-auth-message">
-          {text.message}
-        </p>
-        <div className="adlg-fields">
-          <input className="adlg-field" name="username" aria-label={t('panels.nom-d-utilisateur')} placeholder={t('panels.nom-d-utilisateur')} autoFocus autoComplete="off" spellCheck={false} value={username} maxLength={512} onChange={(e) => setUsername(e.target.value)} />
-          <input className="adlg-field" name="password" type="password" aria-label={t('panels.mot-de-passe')} placeholder={t('panels.mot-de-passe')} autoComplete="off" value={password} maxLength={512} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        {text.warning && (
-          <p className="adlg-warning" role="note">
-            {text.warning}
-          </p>
-        )}
-        <div className="adlg-actions">
-          <button type="button" className="adlg-btn adlg-cancel" onClick={cancel}>
-            {t('confirm-box.annuler')}
-            <kbd>ESC</kbd>
-          </button>
-          <button type="submit" className="adlg-btn adlg-confirm">
+    <Popover
+      anchor={PERMISSION_ANCHOR}
+      side="bottom"
+      align="center"
+      wide
+      icon="key"
+      title={title}
+      onClose={cancel}
+      foot={
+        <>
+          <Button onClick={cancel}>{t('confirm-box.annuler')}</Button>
+          <Button variant="primary" onClick={submit}>
             {t('panels.se-connecter')}
-            <kbd>↩</kbd>
-          </button>
-        </div>
-      </form>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      <p className="lu-popover-help">{text.message}</p>
+      <Field label={t('panels.nom-d-utilisateur')} name="username" data-autofocus="" autoComplete="off" spellCheck={false} value={username} maxLength={512} onChange={setUsername} onKeyDown={onEnter} />
+      <Field label={t('panels.mot-de-passe')} name="password" type="password" autoComplete="off" value={password} maxLength={512} onChange={setPassword} onKeyDown={onEnter} />
+      {text.warning && <Banner gravity="attention">{text.warning}</Banner>}
+    </Popover>
   )
 }
 
-// ---------- Box of a page's prompt() ----------
-
-const BUBBLE_ICON = (
-  <svg viewBox="0 0 34 34" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M7 8.500A2.500 2.500 0 0 1 9.500 6h15A2.500 2.500 0 0 1 27 8.500v11a2.500 2.500 0 0 1-2.500 2.500H15l-5.500 5v-5h0A2.500 2.500 0 0 1 7 19.500z" />
-    <path d="M12.500 12h9M12.500 16h5.500" />
-  </svg>
-)
+// ---------- Box of a page's alert(), confirm() and prompt() ----------
 
 /**
- * The box of a page's `alert()`, `confirm()` or `prompt()`: who asks (the host, from the address the browser holds, never the page's text), the
- * message as plain text, for `prompt()` a field with the default value, and the answers. Return or "OK" answers (with the value for `prompt()`),
- * Escape or "Annuler" cancels. `alert()` has "OK" alone, which has the focus; Escape closes it too (the page gets nothing back either way).
- * `confirm()` opens with the focus on "OK", as the box of any browser. Once a page keeps asking, a box offers to stop it; ticked, it counts for
- * either answer. What is typed goes to the page and is kept nowhere. Closing the panel gives the keyboard back to the page (browser-overlay.ts).
+ * The box of a page's `alert()`, `confirm()` or `prompt()` (§ 4.8): the dialog of the interface, « {site} demande : » above the text of the page, who asks
+ * being the host from the address the browser holds, never the page's text. The text is shown as plain text, for `prompt()` a field with the default
+ * value, then the answers, with the words of the web (« OK », « Annuler »). Return or "OK" answers (with the value for `prompt()`), Escape or
+ * "Annuler" cancels. `alert()` has "OK" alone, which has the focus; Escape closes it too (the page gets nothing back either way). `confirm()` opens
+ * with the focus on "OK", as the box of any browser. Once a page keeps asking, a box offers to stop it; ticked, it counts for either answer. What
+ * is typed goes to the page and is kept nowhere. Closing the panel gives the keyboard back to the page (browser-overlay.ts).
  */
 export function PromptDialog({ request }: { request: DialogRequest }) {
   const withField = request.kind === 'prompt'
   const [value, setValue] = useState(request.defaultValue)
   const [suppress, setSuppress] = useState(false)
-  const field = useRef<HTMLInputElement>(null)
-  const ok = useRef<HTMLButtonElement>(null)
   // The default value is selected the moment the field takes the focus, not after: a key pressed right away replaces it.
   const selected = useRef(false)
   const act = api()
   const answer = (typed: string | null) => act.answerDialog(request.id, { value: typed, suppress: request.offerSuppress && suppress })
   // OK: the text of the field for prompt(); for the two others, any string (only null is a cancel).
   const accept = () => answer(withField ? value : '')
-
-  // As in the box of any browser, typing replaces the default value and an arrow key edits it; without a field, Return presses OK.
-  useEffect(() => {
-    ;(withField ? field.current : ok.current)?.focus()
-  }, [withField])
 
   // Escape belongs to the box while it is open, wherever the focus is.
   useEffect(() => {
@@ -495,67 +466,45 @@ export function PromptDialog({ request }: { request: DialogRequest }) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [act, request.id, request.offerSuppress, suppress])
 
+  const from = promptTitle(request.host)
   return (
-    <div className="adlg-scrim" onMouseDown={(e) => e.stopPropagation()}>
-      <form
-        className="adlg adlg-prompt"
-        data-kind={request.kind}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="adlg-prompt-title"
-        aria-describedby={request.message ? 'adlg-prompt-message' : undefined}
-        onSubmit={(e) => {
-          e.preventDefault()
-          accept()
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter') return
-          // A key held down since before the box opened (the Return that sent a form of the page, say) repeats into it: only a new press answers.
-          // Taken from the key itself, the repeat presses no button either (a button is pressed on the character that follows the key).
-          if (e.repeat) return e.preventDefault()
-          // Return in the field answers; on a button it presses that button. A key that confirms a composition (an accent, a kana) is not an answer.
-          if (e.nativeEvent.isComposing || (e.target as HTMLElement).tagName === 'BUTTON') return
-          e.preventDefault()
-          accept()
-        }}
-      >
-        <div className="adlg-icon">{BUBBLE_ICON}</div>
-        <h2 className="adlg-title" id="adlg-prompt-title">
-          {promptTitle(request.host, request.kind)}
-        </h2>
-        {request.message && (
-          <p className="adlg-message" id="adlg-prompt-message">
-            {request.message}
-          </p>
-        )}
+    <div
+      className="page-dialog"
+      data-page-dialog={request.kind}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return
+        // A key held down since before the box opened (the Return that sent a form of the page, say) repeats into it: only a new press answers.
+        // Taken from the key itself, the repeat presses no button either (a button is pressed on the character that follows the key).
+        if (e.repeat) return e.preventDefault()
+        // Return in the field answers; on a button it presses that button. A key that confirms a composition (an accent, a kana) is not an answer.
+        if (e.nativeEvent.isComposing || (e.target as HTMLElement).tagName === 'BUTTON') return
+        e.preventDefault()
+        accept()
+      }}
+    >
+      {/* The text of the page is the question, and is the title; with no text (an `alert()` of nothing) the line of who asks stands in its place. */}
+      <Dialog gravity="info" from={request.message ? from : undefined} title={request.message || from} cancelLabel={request.kind === 'alert' ? undefined : t('confirm-box.annuler')} confirmLabel={t('page-dialog.ok')} onCancel={() => answer(null)} onConfirm={accept}>
         {withField && (
-          <div className="adlg-fields">
-            <input ref={field} className="adlg-field" name="value" type="text" aria-labelledby={request.message ? 'adlg-prompt-message' : 'adlg-prompt-title'} autoFocus autoComplete="off" spellCheck={false} value={value} maxLength={PROMPT_VALUE_MAX} onFocus={(e) => {
-                if (selected.current) return
-                selected.current = true
-                e.currentTarget.select()
-              }} onChange={(e) => setValue(e.target.value)} />
-          </div>
+          <Field
+            label={request.message || from}
+            hideLabel
+            name="value"
+            type="text"
+            data-autofocus=""
+            autoComplete="off"
+            spellCheck={false}
+            value={value}
+            maxLength={PROMPT_VALUE_MAX}
+            onFocus={(e) => {
+              if (selected.current) return
+              selected.current = true
+              e.currentTarget.select()
+            }}
+            onChange={setValue}
+          />
         )}
-        {request.offerSuppress && (
-          <label className="adlg-suppress">
-            <input type="checkbox" checked={suppress} onChange={(e) => setSuppress(e.target.checked)} />
-            {safeDialogsMessage()}
-          </label>
-        )}
-        <div className="adlg-actions">
-          {request.kind !== 'alert' && (
-            <button type="button" className="adlg-btn adlg-cancel" onClick={() => answer(null)}>
-              {t('confirm-box.annuler')}
-              <kbd>ESC</kbd>
-            </button>
-          )}
-          <button ref={ok} type="submit" className="adlg-btn adlg-confirm" autoFocus={!withField}>
-            {t('page-dialog.ok')}
-            <kbd>↩</kbd>
-          </button>
-        </div>
-      </form>
+        {request.offerSuppress && <Checkbox label={safeDialogsMessage()} checked={suppress} onChange={setSuppress} />}
+      </Dialog>
     </div>
   )
 }

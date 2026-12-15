@@ -26,7 +26,7 @@ import { toolbarIsLight } from '@shared/toolbar'
 import { appMenuAnchor, controlsOverlay } from '@shared/window-controls'
 import { pageMargin } from '@shared/window-look'
 import { activeTab, splitFor } from '@shared/sidebar'
-import { PERMISSION_LAYER } from '@shared/permissions'
+import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
 import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
@@ -420,13 +420,15 @@ export abstract class BrowserLayout extends BrowserPages {
         height: CYCLE_PANEL.height + CYCLE_PANEL.shadow * 2
       })
     }
-    if (request.panel === 'permission') {
-      // The bubble under the toolbar: the layer starts at the top edge of the page card and is centred on it; it holds the bubble and the margin of its shadow.
+    if (request.panel === 'permission' || request.panel === 'auth') {
+      // The popover under the toolbar (§ 10): the layer starts at the top edge of the page card and is centred on it; it holds the popover and the margin of
+      // its shadow. A sign-in is the same popover with two fields, so its layer is taller.
+      const layer = request.panel === 'auth' ? AUTH_LAYER : PERMISSION_LAYER
       return {
-        x: stage.x + Math.round((stage.width - f(PERMISSION_LAYER.width)) / 2),
+        x: stage.x + Math.round((stage.width - f(layer.width)) / 2),
         y: stage.y,
-        width: f(PERMISSION_LAYER.width),
-        height: Math.min(f(PERMISSION_LAYER.height), stage.height)
+        width: f(layer.width),
+        height: Math.min(f(layer.height), stage.height)
       }
     }
     // Command bar, downloads, space editor, Tweak editor and Glance are modal: they cover the window.

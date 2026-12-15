@@ -468,9 +468,9 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     const answer = async (origin: string, permission: string, detail: string | undefined, allow: boolean, remember: boolean) => {
       const decision = asker.askPermission(origin, permission, undefined, detail)
       await waitFor(() => asker.overlayRequest?.panel === 'permission', 4000)
-      await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.iv-bubble')`).catch(() => false), 4000)
-      const prompt = await evaluate<string>(overlayView.webContents, `document.querySelector('.iv-bubble')?.innerText ?? ''`).catch(() => '')
-      const hasCheckbox = await evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.iv-bubble .iv-remember')`).catch(() => false)
+      await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover')`).catch(() => false), 4000)
+      const prompt = await evaluate<string>(overlayView.webContents, `document.querySelector('.lu-popover')?.innerText ?? ''`).catch(() => '')
+      const hasCheckbox = await evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover .lu-check')`).catch(() => false)
       const id = asker.overlayRequest?.request?.id
       if (id) browser.answerPermission(id, allow, remember)
       // Never wait for ever on a prompt that was not the one asked for.
@@ -499,9 +499,9 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     await reshow()
     await clickOn(opener.wc, '#app')
     const appAsked = await waitFor(() => asker.overlayRequest?.panel === 'permission', 6000)
-    await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.iv-bubble')`).catch(() => false), 4000)
-    const appPrompt = await evaluate<string>(overlayView.webContents, `document.querySelector('.iv-bubble')?.innerText ?? ''`).catch(() => '')
-    const appRemember = await evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.iv-bubble .iv-remember')`).catch(() => true)
+    await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover')`).catch(() => false), 4000)
+    const appPrompt = await evaluate<string>(overlayView.webContents, `document.querySelector('.lu-popover')?.innerText ?? ''`).catch(() => '')
+    const appRemember = await evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover .lu-check')`).catch(() => true)
     check('a redirect to the scheme of another application asks the user, and the prompt names that scheme', appAsked && appPrompt.includes('x-sec1-app:') && !appRemember, JSON.stringify({ appAsked, appPrompt, appRemember }))
     browser.closeOverlay()
 
@@ -534,10 +534,10 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     const frameClicks = appFrame ? await appFrame.executeJavaScript('window.__clicks ?? 0').catch((error: unknown) => `unreadable: ${String((error as Error)?.message ?? error)}`) : 'no frame'
     // A click that did not reach the link says nothing of the question: the check below is then red for that reason, said in its detail.
     check('the control: the click reaches the link of the frame of another site', frameLoaded && frameClicks === 1, JSON.stringify({ frameLoaded, frameClick, frameClicks, frameSent, framePainted }))
-    await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.iv-bubble')`).catch(() => false), 4000)
+    await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover')`).catch(() => false), 4000)
     const frameRequest = (asker.overlayRequest as { request?: { origin?: string; permission?: string } } | null)?.request
-    const frameRemember = await evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.iv-bubble .iv-remember')`).catch(() => true)
-    const framePrompt = await evaluate<string>(overlayView.webContents, `document.querySelector('.iv-bubble')?.innerText ?? ''`).catch(() => '')
+    const frameRemember = await evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover .lu-check')`).catch(() => true)
+    const framePrompt = await evaluate<string>(overlayView.webContents, `document.querySelector('.lu-popover')?.innerText ?? ''`).catch(() => '')
     check('a link to another application in a frame of another site asks the plain question under the frame’s site, though the page’s site always opens such links', frameAsked && frameRequest?.origin === frameSite && frameRequest?.permission === 'openExternal' && !frameRemember && framePrompt.includes('localhost'), JSON.stringify({ frameAsked, frameRequest: frameRequest ?? null, frameRemember, framePrompt, frameClicks }))
     browser.closeOverlay()
     browser.dispatch({ type: 'permission/set', origin: base, permission: 'openExternal:x-sec1-app:', decision: null })

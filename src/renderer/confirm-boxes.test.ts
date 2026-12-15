@@ -10,8 +10,6 @@ import { listenReviewKeys } from './ExtensionReview'
 import extensionReviewSource from './ExtensionReview.tsx?raw'
 import { focusNextIn } from './templates/useFocusScope'
 import arcDialogCss from './arc-dialog.css?raw'
-import authPanelCss from './auth-panel.css?raw'
-import promptPanelCss from './prompt-panel.css?raw'
 import extensionReviewCss from './extension-review.css?raw'
 
 const noop = () => undefined
@@ -163,7 +161,8 @@ describe('the keys of the sheet that reviews an extension (aria-modal)', () => {
 
 describe('the layout of the box (arc-dialog.css and the boxes drawn like it)', () => {
   const rules = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body! }))
-  const all = [arcDialogCss, authPanelCss, promptPanelCss, extensionReviewCss].flatMap(rules).filter((rule) => /\.adlg(?![-\w]*scrim)/.test(rule.selector) && !rule.selector.includes('.adlg-scrim'))
+  // The sign-in and the box of the page (§ 4.8, § 10) are drawn by the interface's own dialog and popover: only the sheets that still use `.adlg` are measured.
+  const all = [arcDialogCss, extensionReviewCss].flatMap(rules).filter((rule) => /\.adlg(?![-\w]*scrim)/.test(rule.selector) && !rule.selector.includes('.adlg-scrim'))
 
   it('has no fixed height: a message of four lines (the deletion of a container with open tabs) makes the box taller', () => {
     const fixed = all.filter((rule) => /(?:^|[;\s])height:\s*\d/.test(rule.body) && /\.adlg(?:\.adlg-[\w-]+)?\s*$/.test(rule.selector))

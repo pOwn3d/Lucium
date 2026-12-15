@@ -107,7 +107,8 @@
 .lu-dialog { display: flex; flex-direction: column; gap: var(--e-3); width: 400px; max-width: calc(100vw - var(--e-6)); padding: var(--e-5); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
 .lu-dialog h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
 .lu-dialog-text { color: var(--texte-2); }
-.lu-dialog-from { font-size: var(--t-aide); color: var(--texte-3); }
+/* "{site} asks:" sits close to the text it introduces: the gap of the dialog is taken back. */
+.lu-dialog-from { margin: 0 0 calc(-1 * var(--e-2)); font-size: var(--t-aide); color: var(--texte-3); overflow-wrap: anywhere; }
 .lu-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); }
 
 /* 4.7 Popover: under its trigger, no arrow, follows the theme. */
@@ -118,10 +119,15 @@
 .ab-right:has(> .lu-popover) { margin-left: -2px; }
 .ab-left:has(> .lu-popover) { margin-left: 2px; }
 .lu-popover { display: flex; flex-direction: column; width: 320px; max-width: calc(100vw - var(--e-4)); max-height: 60vh; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); animation: lu-appear var(--duree) var(--courbe); }
-.lu-popover.wide { width: 340px; }
-.lu-popover-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--e-3); }
-.lu-popover-head h2 { font-size: var(--t-texte); font-weight: var(--g-fort); }
-.lu-popover-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--e-3) var(--e-3); }
+/* A request of a site: 340 px. Its layer is no taller than the request (shared/permissions.ts), so 60 % of the window would cut it: it is as tall as the layer. */
+.lu-popover.wide { width: 340px; max-height: calc(100vh - var(--e-4)); }
+.lu-popover-head { display: flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-3); }
+.lu-popover-head h2 { flex: 1; min-width: 0; font-size: var(--t-texte); font-weight: var(--g-fort); overflow-wrap: anywhere; }
+/* The icon of a request (§ 10): 18 px, the stroke of the family kept. */
+.lu-popover-head > .lu-icon { color: var(--texte-2); }
+.lu-popover-head > .lu-icon svg { width: 18px; height: 18px; }
+.lu-popover-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--e-3); padding: 0 var(--e-3) var(--e-3); }
+.lu-popover-help { margin: 0; color: var(--texte-2); line-height: 1.45; overflow-wrap: anywhere; }
 .lu-popover-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); padding: var(--e-3); border-top: 1px solid var(--ligne); }
 
 /* 4.9 Messages: the inverted surface; what is inside takes the inverted text. */

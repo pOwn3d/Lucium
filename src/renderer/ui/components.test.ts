@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Button, Field, IconButton, SearchField, Segmented, Switch } from './controls'
 import { Menu, SUBMENU_DELAY_MS, type MenuEntry } from './Menu'
-import { Dialog, ListRow, Message, Messages, Sheet, type SheetProps } from './surfaces'
+import { Dialog, ListRow, Message, Messages, Popover, Sheet, type SheetProps } from './surfaces'
 
 vi.mock('../api', () => ({ api: () => ({ tooltip: () => undefined }) }))
 
@@ -231,6 +231,38 @@ describe('the dialog', () => {
   it('starts on the main action otherwise', () => {
     mount(dialog('info'))
     expect(document.activeElement!.textContent).toBe('Delete')
+  })
+
+  // § 4.8: the dialog of a web page says who asks above the text the page wrote, which is the title.
+  it('puts the line of who asks above the title', () => {
+    mount(createElement(Dialog, { gravity: 'info', title: 'Vider le panier ?', from: 'boutique.example demande :', confirmLabel: 'OK', onCancel: vi.fn(), onConfirm: vi.fn() }))
+    const from = one('.lu-dialog-from')
+    expect(from.textContent).toBe('boutique.example demande :')
+    expect(from.compareDocumentPosition(one('.lu-dialog h2')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(host.querySelectorAll('.lu-dialog footer .lu-btn')).toHaveLength(1)
+  })
+})
+
+describe('the popover of a request', () => {
+  const popover = (props: object = {}): ReactElement =>
+    createElement(Popover, { anchor: { x: 0, y: -4, width: 392, height: 4 }, wide: true, title: 'exemple.org veut connaître votre position', onClose: vi.fn(), ...props }, createElement('p', null, 'Aide'))
+
+  it('is 340 px wide, shows its icon before the title, and starts on what asks for the focus', () => {
+    mount(popover({ icon: 'location', foot: createElement(Button, { autoFocus: true, children: 'Refuser' }) }))
+    expect(one('.lu-popover').classList.contains('wide')).toBe(true)
+    expect(one('.lu-popover-head').firstElementChild!.classList.contains('lu-icon')).toBe(true)
+    expect(document.activeElement!.textContent).toBe('Refuser')
+  })
+
+  it('has no icon unless it is given one, and leaves on Escape and on a press outside', () => {
+    const onClose = vi.fn()
+    mount(popover({ onClose }))
+    expect(host.querySelector('.lu-popover-head .lu-icon')).toBeNull()
+    act(() => void document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    act(() => one('.lu-popover').focus())
+    press('Escape')
+    expect(onClose).toHaveBeenCalledTimes(2)
   })
 })
 

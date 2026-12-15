@@ -148,12 +148,18 @@ function routeExtensionPermission(permission: string, extensionId: string, manif
 }
 
 /**
- * The layer of the permission bubble, in CSS pixels: the bubble's 360 px with 16 px on each side for its shadow, and the height of a question with a
- * long site name and a few lines of explanation. The shell places it at the top edge of the page card, centred.
+ * The layer of the permission popover (§ 10), in CSS pixels: the popover's 340 px with 26 px on each side for its shadow, and the height of a question
+ * with a long site name and a few lines of explanation. The shell places it at the top edge of the page card, centred.
  */
-export const PERMISSION_LAYER = { width: 392, height: 232 }
+export const PERMISSION_LAYER = { width: 392, height: 256 }
 
-/** What the bubble hangs from, in the coordinates of its layer: the strip along its top edge, which is the foot of the toolbar (the address). */
+/**
+ * The layer of the sign-in request: the same popover, taller for its two fields and for the warning of a connection that is not encrypted. The page
+ * stays usable beside it, as it does beside a permission.
+ */
+export const AUTH_LAYER = { width: PERMISSION_LAYER.width, height: 400 }
+
+/** What the popover hangs from, in the coordinates of its layer: the strip along its top edge, which is the foot of the toolbar (the address). */
 export const PERMISSION_ANCHOR = { x: 0, y: -4, width: PERMISSION_LAYER.width, height: 4 }
 
 /** The "origin" under which an answer for every site is kept. */
