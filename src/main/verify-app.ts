@@ -429,6 +429,19 @@ export function isTestFile(path: string): boolean {
   return /^out\/main\/smoke[^/]*\.js$/.test(path) || /test-support/.test(path) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(path) || /(^|\/)(tests?|__tests__|e2e|compat)\//.test(path)
 }
 
+/**
+ * Whether a path of the package is one a build of Lucium is made of: what electron-vite built, the modules of the production dependencies and
+ * package.json. Anything else (sources, documents, a folder of the repository) means `files` of electron-builder.yml took more than it says.
+ */
+export function isExpectedInPackage(path: string): boolean {
+  return path === 'package.json' || path.startsWith('node_modules/') || /^out\/(main|preload|renderer)\//.test(path)
+}
+
+/** The first paths of a list, one problem each, then how many are left. */
+function someOf(paths: readonly string[], say: (path: string) => string): string[] {
+  return paths.slice(0, 12).map(say).concat(paths.length > 12 ? [`and ${paths.length - 12} more`] : [])
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // The fuses
 
@@ -630,9 +643,12 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     const weights = new Map(preloads.map((entry) => [entry.path, entry.unpacked ? (existsSync(outside(entry.path)) ? statSync(outside(entry.path)).size : null) : entry.size]))
     const heaviest = Math.max(0, ...[...weights.values()].map((size) => size ?? 0))
     add(verdict('preload sizes', preloadSizeProblems([...weights.keys()], (path) => weights.get(path) ?? null), `the ${preloads.length} preloads weigh ${heaviest} bytes at most (the bound is ${PRELOAD_MAX_BYTES})`))
-    const tests = [...new Set([...asar.entries.map((entry) => entry.path), ...loose])].filter(isTestFile)
+    const carried = [...new Set([...asar.entries.map((entry) => entry.path), ...loose])]
+    const unexpected = carried.filter((path) => !isExpectedInPackage(path))
+    add(verdict('package contents', someOf(unexpected, (path) => `${path} is not part of the application (\`files\` of electron-builder.yml)`), 'app.asar and app.asar.unpacked hold out/main, out/preload, out/renderer, node_modules and package.json, nothing else'))
+    const tests = carried.filter(isTestFile)
     add(verdict('update feed keys', feedKeyProblems(input.feedKeys, readFileSync(asarFile)), `the ${input.feedKeys.keys.length} public key(s) of the update feed are in app.asar: a feed is believed only when one of them signed it`))
-    add(verdict('test files', tests.slice(0, 12).map((path) => `${path} is a file of the tests`).concat(tests.length > 12 ? [`and ${tests.length - 12} more`] : []), 'none in app.asar nor in app.asar.unpacked'))
+    add(verdict('test files', someOf(tests, (path) => `${path} is a file of the tests`), 'none in app.asar nor in app.asar.unpacked'))
   }
 
   // 8. The licence texts travel with the binary.

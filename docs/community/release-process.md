@@ -352,7 +352,7 @@ It needs the identity and the profile of the build, both names and never secrets
 
 ## Checking the built app
 
-`pnpm verify:app <path of Lucium.app>` checks the application that is handed out, as it is on disk. The suites of the project run from the sources, on the standard Electron: what exists only in the package is checked here, on the bundle itself, whatever the build said of it. It opens no window.
+`pnpm verify:app <path of Lucium.app>` checks the application that is handed out, as it is on disk. The suites of the project run from the sources, on the standard Electron: what exists only in the package is checked here, on the bundle itself, whatever the build said of it. It opens no window. Among other things, `app.asar` must hold the built application, its modules and `package.json`, and nothing else of the repository.
 
 ```sh
 pnpm verify:app dist-drm/mac-arm64/Lucium.app                            # the app the build made

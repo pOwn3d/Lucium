@@ -277,6 +277,7 @@ Windows and Linux do not have Touch ID or the macOS keychain (the vault, contact
 - **Notifications on Windows**: Lucium now tells Windows which application it is, with the identifier of its installed shortcuts, so that its notifications are attached to it.
 - **Settings, “Start here” and Downloads**: both pages say again which profile their settings are for.
 - **Media player after closing another one**: the player that slides under the pointer now unfolds at the first move, so its volume button can be reached.
+- **What the Mac and Windows packages carry**: they hold the application alone again. A trial build of this version, never published, had also packed the sources, documents and tests of the project.
 
 ### Security
 
