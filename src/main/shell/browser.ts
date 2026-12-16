@@ -2,7 +2,9 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { withThemePreview } from '@shared/theme-preview'
 import { holdsOwnLookups } from '@shared/extension-proxy'
+import { totalmem } from 'node:os'
 import { Notification, app, dialog, session, nativeImage } from 'electron'
 import type { UiSnapshot } from '@shared/ipc'
 import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
@@ -61,6 +63,7 @@ import { annotateToolbarFlag } from '@shared/page-annotate'
 import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
 import { t } from '@shared/i18n'
 import { ACTION_NOTICE_MS } from '@shared/toast'
+import { cardPosition, currentCard } from '@shared/notice-cards'
 import { MAX_DOWNLOADS_KEPT, MEMORY_MAX, SLEEP_SWEEP_MS, type WindowMoves } from './browser-base'
 import { BrowserLayout } from './browser-layout'
 import { safeListsStatus } from '../safe-lists'
@@ -316,6 +319,8 @@ export class Browser extends BrowserLayout {
         return () => clearInterval(timer)
       }
     })
+    // The ring of the resources at the foot of the sidebar and its panel (docs/fonctions.md, `resource-gauge`), for the whole group: the main window's only.
+    if (!this.isPrivate() && !this.isSecondary()) this.gates.gate('resource-gauge', { start: () => this.startResourceWatch() })
     // The video behind a space stops by itself during a call or under a heavy load (docs/fonctions.md, `video-load-pause`), for the whole group: the main window's only.
     if (!this.isPrivate() && !this.isSecondary()) this.startVideoLoadGate()
     // The unread pages on the icon of Lucium (shell/dock-badge.ts), for the whole group: the main window's only, and nothing of a private window.
@@ -504,9 +509,11 @@ export class Browser extends BrowserLayout {
     const raw = this.store.get()
     // What the lock hides is not in the state the interface is given (see redactForLock); the state itself is untouched.
     const state = lock ? redactForLock(raw, lock) : raw
-    const runtime = this.withPhoneMarks(this.withReloadMarks(this.withReloadAt(this.withBackCloses(this.mediaPlayers.length > 0 ? { ...this.runtimeOfGroup(), media: [...this.mediaPlayers] } : this.runtimeOfGroup()))))
+    const elsewhere = this.callElsewhere()
+    const shown = this.mediaPlayers.length > 0 ? { ...this.runtimeOfGroup(), media: [...this.mediaPlayers] } : this.runtimeOfGroup()
+    const runtime = this.withPhoneMarks(this.withReloadMarks(this.withReloadAt(this.withBackCloses(elsewhere ? { ...shown, callElsewhere: elsewhere } : shown))))
     // Nor is what the snapshot carries beside the state: the lock screen of the application is told nothing of the downloads, extensions or panels.
-    return redactSnapshotForLock({
+    return withThemePreview(redactSnapshotForLock({
       state,
       // Nor is the life of those tabs: their ids would be in it.
       runtime: state === raw ? runtime : runtimeOfTabs(runtime, state),
@@ -542,7 +549,9 @@ export class Browser extends BrowserLayout {
             ...(this.toast.secondAction ? { secondAction: this.toast.secondAction } : {}),
             ...(this.toast.secondAsCross ? { secondAsCross: true } : {}),
             ...(this.toast.detail !== undefined ? { detail: this.toast.detail } : {}),
-            ...(this.toast.progress ? { progress: { ...this.toast.progress } } : {})
+            ...(this.toast.progress ? { progress: { ...this.toast.progress } } : {}),
+            ...(this.toast.attention ? { attention: true } : {}),
+            ...(currentCard(this.cardRing)?.id === this.toast.id && cardPosition(this.cardRing) ? { waiting: cardPosition(this.cardRing)! } : {})
           }
         : null,
       platform: process.platform,
@@ -559,7 +568,30 @@ export class Browser extends BrowserLayout {
       ...(this.sidebarChoice.side !== undefined || this.sidebarChoice.docked === true ? { windowSidebar: this.sidebarChoice } : {}),
       ...this.memoryGaugeOfSnapshot(lock?.appLocked === true),
       ...this.reloadOfSnapshot()
-    } satisfies UiSnapshot, lock)
+    } satisfies UiSnapshot, lock), this.themePreview)
+  }
+
+  /**
+   * The gate of 'resource-gauge' starts the watch of the group (shell/resource-watch.ts): the ring is read once here, then at the beat of the sleep
+   * sweep, and refreshed every 2 s only while a panel is open in some window. What it returns stops it: the windows lose the ring.
+   */
+  private startResourceWatch(): () => void {
+    const watch = new ResourceWatch({
+      measure: processMeter(),
+      totalMb: totalmem() / 1024 / 1024,
+      // One reader of the pressure for the sweep and the gauge (shell/sleep-pressure.ts, its last reading kept 30 s), as the level macOS prints.
+      pressure: () => memoryPressure().then((level) => (level === 'critical' ? 4 : level === 'warning' ? 2 : 1)),
+      onGauge: () => this.publish(),
+      paused: () => getLockService()?.isAppLocked() === true
+    })
+    this.resourceWatch = watch
+    watch.prime()
+    return () => {
+      watch.dispose()
+      if (this.resourceWatch === watch) this.resourceWatch = null
+      // A window that is closing (the application quits) is told nothing.
+      if (!this.win.isDestroyed()) this.publish()
+    }
   }
 
   /**

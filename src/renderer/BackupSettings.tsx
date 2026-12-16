@@ -12,6 +12,7 @@ export function BackupSettings({ snapshot, update }: { snapshot: UiSnapshot; upd
   const { settings } = snapshot.state
   return (
     <Group
+      id="backups"
       title={t('backup-settings.copies-automatiques')}
       footnote={t('backup-settings.les-copies-restent-sur-ce-mac-et-ne-sont')} more={t('backup-settings.les-copies-restent-sur-ce-mac-dans-le')}
     >

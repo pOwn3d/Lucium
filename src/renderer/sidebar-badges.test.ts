@@ -46,7 +46,7 @@ describe('a tab row, with the state marks on', () => {
   it('draws a ring that is larger while the page loads (a class of the row, and the ring the row always had)', () => {
     const markup = row(true, { ...awake, loading: true })
     expect(classesOf(markup)).toContain('st-loading')
-    expect(markup).toContain('<span class="spinner" role="img" aria-label="Chargement">')
+    expect(markup).toContain('<span class="spinner" role="img" title="Chargement" aria-label="Chargement">')
   })
 
   it('dims a sleeping page and adds "zz" (shown on the pointer and the focus by CSS), and names the state in the row', () => {
@@ -65,18 +65,19 @@ describe('a tab row, with the state marks on', () => {
     expect(markup).toContain('aria-label="Notes de réunion, Gelé"')
   })
 
-  it('makes the snowflake of a frozen page the button « Dégeler l’onglet », with the drop it turns into under the pointer or the focus', () => {
+  it('puts the snowflake on the icon, and offers « Dégeler l’onglet » under the pointer or the focus (mock-up W04)', () => {
     const markup = row(true, { ...awake, awake: false, frozen: true })
-    expect(markup).toMatch(/<button type="button" class="tab-button tab-thaw marked" title="Dégeler l’onglet" aria-label="Dégeler l’onglet"><span class="tab-frozen" aria-hidden="true">.*<\/span><span class="tab-thaw-glyph" aria-hidden="true">/)
+    expect(markup).toMatch(/<span class="tab-frozen" title="Gelé" aria-hidden="true">/)
+    expect(markup).toMatch(/<button type="button" class="tab-button tab-thaw hover-only" title="Dégeler l’onglet" aria-label="Dégeler l’onglet"><span class="tab-thaw-glyph" aria-hidden="true">/)
     // The cross keeps its place while the button is there, so that nothing moves under the pointer.
     expect(classesOf(markup)).toContain('has-aux')
     expect(row(true, awake)).not.toContain('tab-thaw')
   })
 
-  it('marks a page that did not load with a red dot on its icon, and says so in the name of the row (the colour is not the only signal)', () => {
+  it('marks a page that did not load with a « ! » on its icon, and says so in the name of the row (the colour is not the only signal)', () => {
     const markup = row(true, { ...awake, failed: true })
     expect(classesOf(markup)).toContain('st-error')
-    expect(markup).toContain('class="tab-error-dot"')
+    expect(markup).toContain('<span class="tab-error-dot" title="Erreur" aria-hidden="true">!</span>')
     expect(markup).toContain('aria-label="Notes de réunion, Erreur"')
   })
 
@@ -321,11 +322,19 @@ describe('the hover card', () => {
   const anchor = { tabId: 'a', top: 100, bottom: 136, x: 50 }
   const card = (badges: boolean, info: TabRuntime, resources = false): string => html(createElement(HoverCard, { tab, anchor, runtime: info, sidebarWidth: 323, preview: true, resources, badges }))
 
-  it('carries the legend of the five marks and a line for a failed load when the marks are on', () => {
+  // The legend of the marks left the card (mockup N05): each mark of a row says what it is on the pointer.
+  it('has a line for a failed load when the marks are on, and no legend', () => {
     const markup = card(true, { ...awake, failed: true })
-    expect(markup).toContain('class="hover-card-legend"')
-    for (const label of ['Chargement', 'En veille', 'Gelé', 'Son', 'Erreur']) expect(markup).toContain(label)
+    expect(markup).not.toContain('hover-card-legend')
     expect(markup).toContain('<div class="hover-card-note error">Chargement impossible</div>')
+  })
+
+  // Mockup N05: « Épinglé » is a badge beside the name, said once (the status line does not repeat it).
+  it('says « Épinglé » once, in a badge beside the name of a pinned tab, and nothing for another', () => {
+    const pinned = html(createElement(HoverCard, { tab: { ...tab, pinned: true }, anchor, runtime: awake, sidebarWidth: 323, preview: true, resources: false, badges: true }))
+    expect(pinned).toContain('<span class="hover-card-pinned">Épinglé</span>')
+    expect(pinned.match(/Épinglé/g)).toHaveLength(1)
+    expect(card(true, awake)).not.toContain('Épinglé')
   })
 
   it('says "mémoire libérée" for a sleeping page instead of dashes, and "Gelé" in the status of a frozen one', () => {
@@ -341,13 +350,11 @@ describe('the hover card', () => {
     expect(named).toBeTruthy()
     expect(markup).toContain(`<div id="${named}" class="hover-card-title">`)
     expect(markup).toMatch(/<button type="button">Fermer l’onglet<\/button>/)
-    // The legend is named too: a name on an element without a role is not read.
-    expect(markup).toContain('<div class="hover-card-legend" role="group" aria-label="Légende des états">')
   })
 
-  it('is the card it was with the marks off: no legend, no note, "En veille" for a frozen page too, dashes for a sleeping one', () => {
+  it('is the card it was with the marks off: no note, "En veille" for a frozen page too, dashes for a sleeping one', () => {
     const off = card(false, { ...awake, awake: false, frozen: true, failed: true }, true)
-    expect(off).not.toMatch(/hover-card-legend|hover-card-note/)
+    expect(off).not.toContain('hover-card-note')
     expect(off).toContain('<div class="hover-card-status">En veille</div>')
     expect(off).not.toContain('Mémoire libérée')
   })

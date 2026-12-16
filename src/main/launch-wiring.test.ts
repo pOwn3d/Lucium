@@ -54,6 +54,8 @@ function leaving(opens: boolean, made: typeof shell = shell) {
       if (opens) self.overlayRequest = request
     }),
     closeOverlay: shellMethods['closeOverlay'],
+    themePreview: null,
+    dropThemePreview: shellMethods['dropThemePreview'],
     answerLeave: shellMethods['answerLeave'],
     askLeave: shellMethods['askLeave'],
     // No call is in the mini window: nothing is brought forward (call-browser.test.ts covers the one that is).
@@ -138,9 +140,9 @@ describe('"Quitter ce site ?"', () => {
     ])
   })
 
-  it('may open in a private window and over the lock screen like the other questions of a page', () => {
+  it('may open in a private window like the other questions of a page, and not over the lock screen where nobody can answer it', () => {
     expect(canOpenInPrivate('leave')).toBe(true)
-    expect(canOpenWhileLocked('leave', true)).toBe(true)
+    expect(canOpenWhileLocked('leave', true)).toBe(false)
   })
 
   // Contract: the overlay draws its panel in a window, which a unit test does not have; without this case the sheet would be an empty panel.
@@ -160,6 +162,8 @@ function sharing(opens: boolean, made: typeof shell = shell) {
       if (opens) self.overlayRequest = request
     }),
     closeOverlay: shellMethods['closeOverlay'],
+    themePreview: null,
+    dropThemePreview: shellMethods['dropThemePreview'],
     answerShare: shellMethods['answerShare'],
     askShare: shellMethods['askShare'],
     // No call is in the mini window: nothing is brought forward (call-browser.test.ts covers the one that is).

@@ -64,8 +64,10 @@ describe('the sidebar text, on every theme and both appearances', () => {
 
   it('reaches 4.5 : 1 with its greys of the "Increase contrast" variant', () => {
     // The sidebar is on the tokens: the variant makes every grey the text colour of the space itself, and the tokens give that colour per scheme.
-    const more = highContrastRules(css('sidebar.css'))['.shell'] ?? {}
-    for (const name of ['--sb-dim', '--sb-faint', '--sb-glyph', '--muted']) expect(more[name], name).toBe('var(--text-on-space)')
+    const rules = highContrastRules(css('sidebar.css'))
+    expect(rules['.shell']?.['--muted']).toBe('var(--text-on-space)')
+    // The inks of the sidebar are the tokens of the redesign: the variant makes the secondary one the main one.
+    expect(rules['.sidebar']?.['--sb-dim']).toBe('var(--sb-text)')
     for (const { id, appearance, background } of backgrounds()) {
       const text = colorOf(tokenValues(tokensCss, { scheme: appearance, hue: 250, contrast: true }), 'var(--text-on-space)', appearance)
       expect(contrastRatio(text, background), `${id} ${appearance}`).toBeGreaterThanOrEqual(requiredContrast(13, 400))

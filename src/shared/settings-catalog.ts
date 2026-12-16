@@ -64,6 +64,9 @@ export const settingsPaneShortLabel = (pane: SettingsPane): string => t(category
 
 // ---------- where every setting is drawn ----------
 
+/** Rows of another category that « Mon Lucium » draws again, where one looks for them: marked as mirrors, their own place keeps the setting. */
+export const APPEARANCE_MIRROR_KEYS = ['showReloadAllButton'] as const satisfies readonly SettingKey[]
+
 /**
  * The keys whose row (a switch, a menu, a slider, a button, or the list they edit) is drawn in each category. Every key of `Settings` is here once, or in
  * `NO_CONTROL_KEYS`. The marker `data-setting` of the rows carries the same names: the test renders the categories and compares the two. The order
@@ -76,9 +79,10 @@ export const SETTINGS_KEYS = {
   // Accessibilité · Interface · Taille des fenêtres et des panneaux · Barre latérale · Fenêtre · Sites web
   appearance: [
     'uiScale', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
-    'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar',
-    'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'pauseVideoOnLoad',
+    'hoverCards', 'interfaceAppearance', 'accentColor', 'showZoomIndicator', 'fullUrlInToolbar',
+    'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
+    'appIcon',
     'websiteAppearance', 'readableMode', 'siteReadableMode', 'allowThemeToSites'
   ],
   // Mise en veille · Onglets du jour · Organisation · Vue scindée et vidéo · Fenêtres
@@ -100,11 +104,11 @@ export const SETTINGS_KEYS = {
   // Bloqueur · Protections · Historique et cookies · Effacement · Autorisations des sites · Verrouillage des espaces · Gestionnaire de mots de passe
   // · Listes de filtres · DNS chiffré · Proxy
   protection: [
-    'blockAds', 'blockCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
+    'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
     'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions',
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions',
-    'historyOff', 'historyKeepDays', 'pageContentIndex', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
+    'historyOff', 'historyKeepDays', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
     'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
     'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
     'disabledFilterLists', 'filterUpdateDays', 'customFilterListsEnabled', 'customFilterLists', 'dohCustom', 'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy'
@@ -146,7 +150,7 @@ export const SETTINGS_KEYS = {
     'urlAutomation'
   ],
   // Mises à jour · Icône du Dock · À propos · État de Lucium
-  about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'appIcon']
+  about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
 } as const satisfies Record<SettingsPage, readonly SettingKey[]>
 
 /**
@@ -212,6 +216,7 @@ export const FEATURE_ONLY_SWITCHES = {
   'compact-mode': 'appearance',
   'media-player': 'appearance',
   'favorite-names': 'appearance',
+  'resource-gauge': 'appearance',
   'video-load-pause': 'appearance',
   'tab-state-badges': 'tabs',
   'download-status-chip': 'files',
@@ -223,6 +228,7 @@ export const FEATURE_ONLY_SWITCHES = {
  * was never there from one that disappeared; a key is added here only with its reason.
  */
 export const NO_CONTROL_KEYS = {
+  savedLook: 'a memory: the look kept by « Garder mon apparence » of « Mon Lucium », offered there as a style card',
   autoplayPerSite:
     'deprecated: the switch « Un réglage pour chaque site » of the autoplay was a setting of a setting, which the panel of the site made useless; the choices of the sites now always apply and the panel always offers them, so nothing reads the key, which stays so that an older state file loads and keeps it',
   showAdvancedSettings: 'deprecated: the level of the window (Essentiel / Tous les réglages) is gone, each page folds its other rows in one « Plus de réglages » that names them; nothing reads the key, which stays so that an older state file loads and keeps it',
@@ -241,6 +247,8 @@ export const NO_CONTROL_KEYS = {
   spaceImages: 'deprecated: the picture of a space is chosen in "Personnaliser l\'espace" (Émoji / Lettre / Image) whatever this says; the key stays so that an older state file loads',
   siteZoom: 'the zoom commands of the page (⌘+, ⌘-, ⌘0), kept per site',
   suggestionsNoticeSeen: 'a flag: the note under the command bar was read once',
+  cookieRefusalNoticeSeen: 'a flag: the notice of the first refused cookie banner was shown once',
+  cookieBannerBaseline: 'a memory: whether the profile was made before the refusal of cookie banners, which « modified » and « Rétablir » compare that choice with',
   welcomeDone: 'a memory: the old welcome sheet was shown once, so a fresh profile is not mistaken for a new one',
   firstLaunchDone: 'flag: the first-launch guide was shown (Help › First Launch opens it again)',
   arcGuideSeen: 'flag: the guide for people coming from Arc was shown (Help › Coming from Arc? opens it again)',
@@ -260,6 +268,7 @@ export const NO_CONTROL_KEYS = {
   developerHosts: 'the Developer Mode of a site, in the site panel (⌃D): reloads without the cache, and its invalid certificate goes through unasked (« Non sécurisé »)',
   cookieKeepHosts: 'the sites to keep, in the "Cookies par site" panel',
   blockModeSites: 'the blocking mode of a site, in the site panel (its blocking row), kept per site',
+  cookieBannerSites: 'the cookie banner choice of a site, in the site panel and under the three choices in Settings, kept per site',
   siteJavascriptOff: 'the sites whose JavaScript is off, in the site panel (its JavaScript row), kept per site',
   siteCopyUnblock: 'the sites where copy, paste and right click are given back, in the site panel (its copy and paste row), kept per site',
   siteUnreadOff: 'the sites whose tabs show no unread count, in the site panel (its Notifications row), kept per site',
@@ -282,6 +291,7 @@ export const KEPT_ON_RESET = {
   siteReadableMode: 'a list of sites',
   blockExceptions: 'a list of sites',
   blockModeSites: 'a list of sites',
+  cookieBannerSites: 'a list of sites',
   popupExceptions: 'a list of sites',
   fingerprintExceptions: 'a list of sites',
   thirdPartyCookieExceptions: 'a list of sites',
@@ -289,6 +299,8 @@ export const KEPT_ON_RESET = {
   safeBrowsingExceptions: 'a list of sites',
   httpsOnlyExceptions: 'a list of sites',
   mouseGestureExcludedHosts: 'a list of sites',
+  pageIndexExcludedHosts: 'a list of sites',
+  pageIndexOffSpaces: 'a list of spaces',
   vimKeysExcludedHosts: 'a list of sites',
   translateNeverSites: 'a list of sites',
   passwordNeverSaveHosts: 'a list of sites',
@@ -319,6 +331,7 @@ export const KEPT_ON_RESET = {
   translateModelsDir: 'chosen in the system folder box by the main process',
   retiredProfileIds: 'written by the main process when a profile is deleted, emptied by the next launch',
   protectionBaseline: 'what a reset goes back to for the protection: it is not a choice of the profile, and the interface may not write it',
+  cookieBannerBaseline: 'what a reset goes back to for the cookie banners: it is not a choice of the profile, and the interface may not write it',
   openWithApps: 'the interface may forget one, never name one',
   lockEnabled: 'the lock changes through its own handler, after the passphrase',
   lockApp: 'the lock changes through its own handler, after the passphrase',
@@ -434,7 +447,7 @@ export interface SettingsTarget {
  */
 export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   ...(Object.fromEntries(SUBPAGES.map((subpage) => [subpage.id, subpage.pane])) as Record<(typeof SUBPAGES)[number]['id'], SettingsPage>),
-  icon: 'about',
+  icon: 'appearance',
   about: 'about',
   status: 'about',
   engine: 'navigation',
@@ -447,12 +460,15 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   extensions: 'tools',
   guide: 'home',
   panelsize: 'appearance',
-  autoarchive: 'profiles'
+  autoarchive: 'profiles',
+  backups: 'files',
+  pageindex: 'protection'
 }
 
 /** The anchors that moved with the sidebar, and the category that held them before: `#general/about`, `#navigation/shortcuts` lead to their new page. */
-const FORMER_ANCHOR_PANE: Readonly<Partial<Record<SettingsAnchor, SettingsPane>>> = {
-  icon: 'general',
+const FORMER_ANCHOR_PANE: Readonly<Partial<Record<SettingsAnchor, SettingsPane | readonly SettingsPane[]>>> = {
+  // The icons were under « À propos » until « Mon Lucium » took them, and under « Général » before that.
+  icon: ['general', 'about'],
   about: 'general',
   guide: 'general',
   shortcuts: 'navigation'
@@ -483,7 +499,9 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   extensions: 'settings.extensions',
   guide: 'guide.configuration-rapide',
   panelsize: 'panel-size.titre',
-  autoarchive: 'settings-profiles.archiver-les-onglets-apres'
+  autoarchive: 'settings-profiles.archiver-les-onglets-apres',
+  backups: 'backup-settings.copies-automatiques',
+  pageindex: 'page-text.recherche-dans-les-pages'
 }
 
 export const settingsAnchorLabel = (anchor: SettingsAnchor): string => t(ANCHOR_LABEL_KEYS[anchor])
@@ -514,7 +532,7 @@ const LEGACY_PANES: Readonly<Record<string, SettingsTarget>> = {
   lock: { pane: 'protection', anchor: 'lock' },
   security: { pane: 'protection', anchor: 'lock' },
   extensions: { pane: 'tools', anchor: 'extensions' },
-  icon: { pane: 'about', anchor: 'icon' },
+  icon: { pane: 'appearance', anchor: 'icon' },
   advanced: { pane: 'home' }
 }
 /** The groups an old pane's address may name: each leads to the category that holds it now. */
@@ -536,7 +554,7 @@ const LEGACY_ADVANCED_ANCHORS: Readonly<Record<string, SettingsTarget>> = {
 export function resolveSettingsTarget(pane: unknown, anchor?: unknown): SettingsTarget | null {
   if (typeof pane !== 'string') return null
   // An anchor that moved with the sidebar leads to its new page from the category that held it (`#general/about`, `#navigation/shortcuts`).
-  if (isAnchor(anchor) && FORMER_ANCHOR_PANE[anchor] === pane) return { pane: ANCHOR_PANE[anchor], anchor }
+  if (isAnchor(anchor) && ([FORMER_ANCHOR_PANE[anchor]].flat() as unknown[]).includes(pane)) return { pane: ANCHOR_PANE[anchor], anchor }
   if (isPage(pane)) return isAnchor(anchor) && ANCHOR_PANE[anchor] === pane ? { pane, anchor } : { pane }
   if (pane === 'advanced' && typeof anchor === 'string' && Object.hasOwn(LEGACY_ADVANCED_ANCHORS, anchor)) return { ...LEGACY_ADVANCED_ANCHORS[anchor]! }
   if (Object.hasOwn(LEGACY_PANE_ANCHORS, pane) && isAnchor(anchor) && LEGACY_PANE_ANCHORS[pane]!.includes(anchor)) return { pane: ANCHOR_PANE[anchor], anchor }

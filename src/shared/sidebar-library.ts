@@ -1,7 +1,7 @@
 // A family of the reducer of the sidebar (sidebar.ts composes them in `reduceCore`): the archive, the favourites, read later, the bookmarks, the
 // live folders, the sessions.
 
-import { READ_LATER_FOLDERS_LIMIT, READ_LATER_LIMIT, type ArchivedTab, type Favorite, type Folder, type Session, type SidebarState, type TabReminder, isListedTab, TAB_NAME_MAX } from './model'
+import { READ_LATER_FOLDERS_LIMIT, READ_LATER_DONE_PERCENT, READ_LATER_LIMIT, type ArchivedTab, type Favorite, type Folder, type ReadLaterItem, type Session, type SidebarState, type TabReminder, isListedTab, TAB_NAME_MAX } from './model'
 import { containerById } from './containers'
 import { SESSIONS_MAX, SESSION_SPACE_EMOJI, appendSessionTabs, autoSessionName, cleanSessionName, restorableTabs, sessionTabsOf } from './sessions'
 import { dueReminders, tabReminderOf, tabReminderOutcome, withReminder } from './tab-reminder'
@@ -16,7 +16,7 @@ import { parseSiteHost } from './site-data'
 import { hostOf, isExtensionPageUrl, isNavigableUrl } from './url'
 import { isInternalPageUrl } from './internal-page'
 import { fillIcons } from './favicon'
-import { ARCHIVE_LIMIT, cleanFaviconUrl, cleanReadLaterFolders, cleanReadLaterItem, NAME_MAX, TAB_URL_MAX, TITLE_MAX, isLoadableUrl, isRecord, printable } from './state-clean'
+import { ARCHIVE_LIMIT, cleanFaviconUrl, cleanReadLaterFolders, cleanReadLaterItem, isReadingMinutes, isReadingPercent, NAME_MAX, TAB_URL_MAX, TITLE_MAX, isLoadableUrl, isRecord, printable } from './state-clean'
 import type { Ctx, Action } from './sidebar-actions'
 import { typedName } from './sidebar-state'
 import { sessionSourceTabs, tabOpenedSince } from './sidebar-selectors'
@@ -144,8 +144,24 @@ export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, aga
     case 'readlater/update': {
       const held = state.readLater.find((i) => i.id === action.id)
       if (!held) return state
-      const next = cleanReadLaterItem({ ...held, ...(action.title !== undefined ? { title: action.title } : {}), ...(action.read !== undefined ? { read: action.read } : {}), updatedAt: ctx.now }, held.id, new Set(state.readLaterFolders.map((f) => f.id)))
+      // Unread again: its progress starts over.
+      const next = cleanReadLaterItem({ ...held, ...(action.read === false ? { progress: undefined } : {}), ...(action.title !== undefined ? { title: action.title } : {}), ...(action.read !== undefined ? { read: action.read } : {}), updatedAt: ctx.now }, held.id, new Set(state.readLaterFolders.map((f) => f.id)))
       return next ? { ...state, readLater: state.readLater.map((i) => (i === held ? next : i)) } : state
+    }
+    case 'readlater/mark-all-read':
+      if (state.readLater.every((i) => i.read === true)) return state
+      return { ...state, readLater: state.readLater.map((i) => (i.read === true ? i : { ...i, read: true as const, updatedAt: ctx.now })) }
+    case 'readlater/measure': {
+      if (!isReadingMinutes(action.minutes) || !state.readLater.some((i) => i.id === action.id && i.minutes !== action.minutes)) return state
+      return { ...state, readLater: state.readLater.map((i) => (i.id === action.id ? { ...i, minutes: action.minutes } : i)) }
+    }
+    case 'readlater/progress': {
+      if (!isReadingPercent(action.percent)) return state
+      // The entry of the profile the page was read in (one saved before the profiles belongs to any), and only forward.
+      const further = (i: ReadLaterItem): boolean => i.url === action.url && (i.profileId === undefined || i.profileId === action.profileId) && action.percent > (i.progress ?? 0)
+      if (!state.readLater.some(further)) return state
+      const done = action.percent >= READ_LATER_DONE_PERCENT
+      return { ...state, readLater: state.readLater.map((i) => (further(i) ? { ...i, progress: action.percent, ...(done && i.read !== true ? { read: true as const, updatedAt: ctx.now } : {}) } : i)) }
     }
     case 'readlater/remove':
       return state.readLater.some((i) => i.id === action.id) ? { ...state, readLater: state.readLater.filter((i) => i.id !== action.id) } : state
@@ -288,6 +304,16 @@ export function reduceLibrary(state: SidebarState, action: Action, ctx: Ctx, aga
           return { ...f, live }
         })
       }
+    }
+    case 'livefolder/read': {
+      const folder = state.folders.find((f) => f.id === action.id)
+      if (!state.settings.liveFolders || !folder?.live?.items.some((i) => i.url === action.url && i.unread === true)) return state
+      const items = folder.live.items.map((i) => {
+        if (i.url !== action.url) return i
+        const { unread: _read, ...item } = i
+        return item
+      })
+      return { ...state, folders: state.folders.map((f) => (f.id === folder.id && f.live ? { ...f, live: { ...f.live, items } } : f)) }
     }
     case 'livefolder/result': {
       const folder = state.folders.find((f) => f.id === action.id)

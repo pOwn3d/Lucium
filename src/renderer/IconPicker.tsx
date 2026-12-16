@@ -13,6 +13,7 @@ import { LETTER_COLORS, cleanIconLetter, pickerModeOfKey, readRecentEmojis, reme
 import type { SpaceIconKind } from '@shared/model'
 import { commandPress } from '@shared/platform'
 import { SpaceMark } from './SpaceMark'
+import { SymbolGrid } from './IconDrawings'
 import { SearchGlyph } from './templates'
 import './templates/primitives.css'
 import './icon-picker.css'
@@ -64,8 +65,12 @@ export interface IconPickerProps {
    * then no emoji either: the recent ones and a pasted value are checked as one emoji, not as the mark of a space. `choice.emoji` may be empty (nothing chosen yet).
    */
   emojiOnly?: boolean
+  /** « Symboles » (planche A10): a first tab with the symbols of Lucium. With `emojiOnly`, the two tabs of the planche, symbols and emoji. */
+  symbols?: boolean
   /** The drawing on the right (a SidebarThumb wearing the icon); without it the picker is one column. */
   preview?: ReactNode
+  /** « Aucune icône » (planche A10): the space goes back to the initial of its name. Absent: no button. */
+  onNone?: () => void
   /** A class of the picker itself, for the panel that holds it. */
   className?: string
 }
@@ -73,7 +78,8 @@ export interface IconPickerProps {
 const KIND_LABELS: Record<SpaceIconKind, () => string> = {
   emoji: () => t('icon-picker.emoji'),
   letter: () => t('icon-picker.lettre'),
-  image: () => t('space-image-picker.image')
+  image: () => t('space-image-picker.image'),
+  symbol: () => t('icon-picker.symboles')
 }
 
 const LETTER_COLOR_NAMES: ReadonlyArray<() => string> = [
@@ -96,10 +102,13 @@ interface Group {
 /** The words a person can read on an emoji: its first keywords in the language of the interface. */
 const titleOf = (entry: EmojiEntry): string => (getLanguage() === 'fr' ? entry.fr : entry.en).slice(0, 3).join(' · ')
 
-export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly = false, preview, className }: IconPickerProps) {
+/** Without the letters and the picture there is no tab for them: a space that wears one opens on the emoji, and keeps what it wears. */
+const tabOf = (kind: SpaceIconKind, emojiOnly: boolean): SpaceIconKind => (emojiOnly && (kind === 'letter' || kind === 'image') ? 'emoji' : kind)
+
+export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly = false, symbols = false, preview, onNone, className }: IconPickerProps) {
   // The keys of the types are drawn for the system the window runs on (told to the texts with the snapshot); not told, no key is drawn.
   const platform = getKeyPlatform()
-  const [mode, setMode] = useState<SpaceIconKind>(emojiOnly ? 'emoji' : choice.kind)
+  const [mode, setMode] = useState<SpaceIconKind>(emojiOnly && !symbols ? 'emoji' : tabOf(choice.kind, emojiOnly))
   const [query, setQuery] = useState('')
   const accepts = emojiOnly ? isSpaceEmoji : isSpaceMark
   const [recent, setRecent] = useState<string[]>(() => loadRecents(accepts))
@@ -122,9 +131,9 @@ export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly =
       opened.current = true
       return
     }
-    if (emojiOnly) return
-    setMode((was) => (was === 'image' && picture.name === undefined && choice.kind !== 'image' ? was : choice.kind))
-  }, [choice.kind, picture.name, emojiOnly])
+    if (emojiOnly && !symbols) return
+    setMode((was) => (was === 'image' && picture.name === undefined && choice.kind !== 'image' ? was : tabOf(choice.kind, emojiOnly)))
+  }, [choice.kind, picture.name, emojiOnly, symbols])
 
   const groups = useMemo<Group[]>(() => {
     const text = query.trim()
@@ -160,6 +169,8 @@ export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly =
     }
     setHint(false)
     setMode(next)
+    // The symbols tab with no symbol chosen yet only shows them: there is nothing to wear.
+    if (next === 'symbol' && !choice.symbol) return
     onChange({ ...choice, kind: next })
   }
 
@@ -220,13 +231,20 @@ export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly =
   return (
     <div ref={root} className={['ip', preview ? 'with-preview' : '', className].filter(Boolean).join(' ')} onKeyDown={onRootKey}>
       <div className="ip-main">
-        {!emojiOnly && (
+        {(!emojiOnly || symbols) && (
           <div className="ip-seg" role="group" aria-label={t('icon-picker.type-d-icone')}>
-            {(['emoji', 'letter', 'image'] as const).map((kind) => (
+            {([...(symbols ? (['symbol'] as const) : []), 'emoji', ...(emojiOnly ? [] : (['letter', 'image'] as const))] as SpaceIconKind[]).map((kind) => (
               <button key={kind} type="button" aria-pressed={mode === kind} aria-disabled={kind === 'image' && picture.reason !== undefined ? true : undefined} onClick={() => show(kind)}>
                 {KIND_LABELS[kind]()}
               </button>
             ))}
+          </div>
+        )}
+
+        {mode === 'symbol' && (
+          <div className="ip-mode">
+            <SymbolGrid chosen={choice.kind === 'symbol' ? (choice.symbol ?? '') : ''} onChoose={(symbol) => onChange({ ...choice, kind: 'symbol', symbol })} />
+            <p className="ip-help">{t('icon-picker.symboles-onglet-aide')}</p>
           </div>
         )}
 
@@ -394,6 +412,12 @@ export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly =
               </p>
             )}
           </div>
+        )}
+
+        {onNone && (
+          <button type="button" className="tk-btn quiet ip-none" onClick={onNone}>
+            {t('icon-picker.aucune-icone')}
+          </button>
         )}
 
         {!emojiOnly && platform && (

@@ -8,6 +8,7 @@ import { useUndoQueue } from './templates/useUndoQueue'
 import { Button, IconButton, SearchField } from './ui/controls'
 import { Icon } from './ui/Icon'
 import { Select } from './ui/Select'
+import { RowMore } from './ui/RowMore'
 import { Sheet, EmptyState, ListRow } from './ui/surfaces'
 import './read-later.css'
 
@@ -18,6 +19,10 @@ function ItemIcon({ item }: { item: ReadLaterItem }) {
   if (source && !failed) return <img className="favicon readlater-icon" src={source} alt="" draggable={false} onError={() => setFailed(true)} />
   return <span className="favicon readlater-icon fallback">{(hostOf(item.url) || item.title || '?').charAt(0).toUpperCase()}</span>
 }
+
+const minutesLabel = (minutes: number | undefined): string | undefined => (minutes === undefined ? undefined : tp('read-later.min-de-lecture', minutes))
+/** « Lu » or how far the page was read; nothing for a page not begun, which shows its date. */
+const progressLabel = (item: ReadLaterItem): string | undefined => (item.read ? t('read-later.lu') : item.progress === undefined ? undefined : t('read-later.lu-a', { percent: item.progress }))
 
 /** What a drag of a page carries: its id. A type of ours, so that the surface lets it through (see surface-guard.ts). */
 export const DRAG_READLATER_TYPE = 'application/x-lucium-readlater'
@@ -53,6 +58,15 @@ export function ReadLater() {
   // The ages are computed once per opening of the panel: they do not need to tick while it is on screen.
   const [now] = useState(() => Date.now())
   const undo = useUndoQueue()
+  const listRef = useRef<HTMLDivElement>(null)
+  const classified = useRef<string | null>(null)
+  useEffect(() => {
+    const id = classified.current
+    if (id === null) return
+    classified.current = null
+    const row = [...(listRef.current?.querySelectorAll<HTMLElement>('.readlater-row') ?? [])].find((one) => one.dataset['id'] === id)
+    row?.querySelector<HTMLElement>('[data-action="more"]')?.focus()
+  }, [snapshot?.state.readLater])
   const undoHold = useNoticeHold(undo.hold, undo.notice !== null)
   const saved = snapshot?.state.readLater
   // What is waiting to be deleted is already out of the list the person sees.
@@ -99,7 +113,7 @@ export function ReadLater() {
   // A copy whose entry is gone (removed from another window) or whose setting went off is no longer shown.
   if (reading && offline && list.some((item) => item.id === reading.id)) {
     return (
-      <Sheet width={720} icon="book" title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} footStart={<Button variant="text" autoFocus dataAction="back" onClick={() => setReading(null)}>{t('read-later.retour-a-la-liste')}</Button>} actions={<Button variant="secondary" onClick={() => act.closeOverlay()}>{t('templates.fermer')}</Button>} onCancel={() => act.closeOverlay()}>
+      <Sheet width={880} icon="book" title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} footStart={<Button variant="text" autoFocus dataAction="back" onClick={() => setReading(null)}>{t('read-later.retour-a-la-liste')}</Button>} actions={<Button variant="secondary" onClick={() => act.closeOverlay()}>{t('templates.fermer')}</Button>} onCancel={() => act.closeOverlay()}>
         <div className="readlater readlater-reading">
           <p className="readlater-reading-note">{t('read-later.texte-seul-sans-images-ni-liens')}</p>
           {/* No script, no navigation, no network: an empty sandbox, and the document's own policy. */}
@@ -109,8 +123,9 @@ export function ReadLater() {
     )
   }
 
+  // « Lire » (planche C02): the page opens in reader mode.
   const open = (id: string) => {
-    void act.dispatch({ type: 'readlater/open', id })
+    void act.dispatch({ type: 'readlater/open', id, reader: true })
     act.closeOverlay()
   }
   const filtering = filter.trim() !== ''
@@ -149,32 +164,37 @@ export function ReadLater() {
     )
   }
 
-  // The actions of a row are those of the chosen row alone (§ 4.12): the keyboard reaches them by choosing the row, which its main button does when it takes the focus.
+  // « Lire » and « ⋯ » are on every row (planche C02); the other commands of the row are in the card of « ⋯ ».
   const rowActions = (item: ReadLaterItem, group: readonly ReadLaterItem[]) => (
     <span className="readlater-actions">
-      {useFolders && folders.length > 0 && (
-        <Select
-          className="readlater-folder-select"
-          dataField="classify"
-          label={t('read-later.dossier-de-title', { title: item.title })}
-          value={item.folderId ?? ''}
-          onChange={(value) => move(item.id, value === '' ? null : value)}
-          options={[{ value: '', label: t('read-later.sans-dossier') }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
-        />
-      )}
-      {useFolders && !filtering && stepButton(item, group, 'up')}
-      {useFolders && !filtering && stepButton(item, group, 'down')}
-      {copies.has(item.id) && (
-        <Button variant="text" dataAction="read-offline" ariaLabel={t('read-later.lire-hors-ligne-name', { name: item.title })} onClick={() => readOffline(item)}>
-          {t('read-later.lire-hors-ligne')}
+      <Button variant="secondary" dataAction="open" ariaLabel={t('read-later.lire-name', { name: item.title })} onClick={() => open(item.id)}>
+        {t('read-later.lire')}
+      </Button>
+      <RowMore label={t('read-later.actions-de-name', { name: item.title })}>
+        {useFolders && folders.length > 0 && (
+          <Select
+            className="readlater-folder-select"
+            dataField="classify"
+            label={t('read-later.dossier-de-title', { title: item.title })}
+            value={item.folderId ?? ''}
+            onChange={(value) => {
+              classified.current = item.id
+              move(item.id, value === '' ? null : value)
+            }}
+            options={[{ value: '', label: t('read-later.sans-dossier') }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+          />
+        )}
+        {useFolders && !filtering && stepButton(item, group, 'up')}
+        {useFolders && !filtering && stepButton(item, group, 'down')}
+        {copies.has(item.id) && (
+          <Button variant="text" dataAction="read-offline" ariaLabel={t('read-later.lire-hors-ligne-name', { name: item.title })} onClick={() => readOffline(item)}>
+            {t('read-later.lire-hors-ligne')}
+          </Button>
+        )}
+        <Button variant="text-danger" dataAction="remove" ariaLabel={t('read-later.supprimer-name', { name: item.title })} onClick={() => undo.remove(item.id, t('read-later.page-retiree-title', { title: item.title }), () => void act.dispatch({ type: 'readlater/remove', id: item.id }))}>
+          {t('read-later.supprimer')}
         </Button>
-      )}
-      <Button variant="secondary" dataAction="open" ariaLabel={t('read-later.ouvrir-name', { name: item.title })} onClick={() => open(item.id)}>
-        {t('read-later.ouvrir')}
-      </Button>
-      <Button variant="text-danger" dataAction="remove" ariaLabel={t('read-later.supprimer-name', { name: item.title })} onClick={() => undo.remove(item.id, t('read-later.page-retiree-title', { title: item.title }), () => void act.dispatch({ type: 'readlater/remove', id: item.id }))}>
-        {t('read-later.supprimer')}
-      </Button>
+      </RowMore>
     </span>
   )
 
@@ -199,7 +219,9 @@ export function ReadLater() {
       <ListRow
         icon={<ItemIcon item={item} />}
         title={item.title}
-        subtitle={`${hostOf(item.url)} · ${readLaterAge(item.savedAt, now)}`}
+        subtitle={[hostOf(item.url), minutesLabel(item.minutes)].filter(Boolean).join(' · ')}
+        meta={progressLabel(item) ?? t('read-later.ajoute-age', { age: readLaterAge(item.savedAt, now) })}
+        actionAlways
         selected={chosen === item.id}
         onSelect={() => setChosen(item.id)}
         onOpen={() => open(item.id)}
@@ -266,7 +288,7 @@ export function ReadLater() {
             {t('read-later.supprimer')}
           </Button>
         </div>
-        {!folded && items.length > 0 && <ul className="readlater-list inner">{items.map(row)}</ul>}
+        {!folded && items.length > 0 && <ul className="readlater-list inner lu-lined">{items.map(row)}</ul>}
         {!folded && items.length === 0 && !filtering && <p className="readlater-empty folder-empty">{t('read-later.glissez-des-pages-ici')}</p>}
       </li>
     )
@@ -284,7 +306,7 @@ export function ReadLater() {
   // The foot (§ 9): « Tout effacer… » at the left, « Fermer » alone at the right. « Annuler » takes the place « Tout effacer… » had: the second click of a double
   // click lands on it, not on the button that empties the list.
   // An empty list has nothing to clear: the action is left out, not greyed (SPEC § 19.2).
-  const footStart = list.length === 0 ? undefined : confirmClear ? (
+  const clearing = list.length === 0 ? undefined : confirmClear ? (
     <span className="readlater-foot-start">
       <Button variant="text" dataAction="clear-cancel" onClick={() => setConfirmClear(false)}>
         {t('read-later.annuler')}
@@ -306,9 +328,22 @@ export function ReadLater() {
     </Button>
   )
 
+  // « Tout marquer comme lu » comes after « Tout effacer… » (the second click of a double click must land on « Annuler »), and is not there while that is asked.
+  const footStart =
+    !confirmClear && list.some((item) => !item.read) ? (
+      <span className="readlater-foot-start">
+        {clearing}
+        <Button variant="text" dataAction="mark-all-read" onClick={() => void act.dispatch({ type: 'readlater/mark-all-read' })}>
+          {t('read-later.tout-marquer-comme-lu')}
+        </Button>
+      </span>
+    ) : (
+      clearing
+    )
+
   return (
     <Sheet
-      width={560}
+      width={640}
       icon="book"
       title={t('menu.lire-plus-tard')}
       count={filtering ? `${shown.length} / ${list.length}` : String(list.length)}
@@ -321,7 +356,7 @@ export function ReadLater() {
       }
       onCancel={() => act.closeOverlay()}
     >
-      <div className="readlater">
+      <div ref={listRef} className="readlater">
       {useFolders && (
         <div className="readlater-tools">
           {naming === null ? (
@@ -370,7 +405,7 @@ export function ReadLater() {
         </p>
       )}
       {list.length > 0 && shown.length === 0 && <p className="readlater-empty">{t('manage-panels.aucun-resultat')}</p>}
-      <ul className="readlater-list">
+      <ul className="readlater-list lu-lined">
         {useFolders ? (
           <>
             {visibleFolders.map((g) => folderBlock(g.folder, g.items))}

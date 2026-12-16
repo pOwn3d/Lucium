@@ -13,7 +13,7 @@ describe('sheets and dialogs centred on the page area', () => {
     expect(source).toContain('request = { ...request, page: this.pageInsetsCss() }')
   })
   it('centres every shared sheet on the page, the editors that can hang from an anchor and the « what is new » sheet included', () => {
-    for (const panel of ['whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite', 'leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
+    for (const panel of ['whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite', 'leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
   })
   it('leaves out the panels that hang from a button and the centred ones still on the old frame', () => {
     for (const panel of ['site', 'downloads', 'plus', 'commandbar', 'shortcut', 'auth', 'tabgrid']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
@@ -31,8 +31,8 @@ describe('sheets and dialogs centred on the page area', () => {
   it('keeps every panel of the set, so that none can be dropped unnoticed', () => {
     const expected = [
       'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
-      'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'certificate', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'passphrase', 'extreview', 'passwords',
-      'whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite',
+      'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'certificate', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'ask', 'passphrase', 'extreview', 'passwords',
+      'whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite',
       'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover'
     ]
     expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())
@@ -48,10 +48,11 @@ describe('sheets and dialogs centred on the page area', () => {
   it('reads them in the layer and sets them for the style of the shared surfaces', () => {
     expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)")
     expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-r', `${request?.page?.right ?? 0}px`)")
+    expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-t', `${request?.page?.top ?? 0}px`)")
     const css = read('../../renderer/ui/ui.css')
     expect(read('../../renderer/styles.css')).toMatch(/\.backdrop \{[^}]*padding: 12vh var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
-    expect(css).toMatch(/\.lu-scrim \{[^}]*padding: 0 var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
-    expect(css).toMatch(/\.backdrop:has\(> \.lu-scrim\) \{[^}]*padding: 0 var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
+    expect(css).toMatch(/\.lu-scrim \{[^}]*padding: calc\(var\(--page-t, 0px\) \+ var\(--e-5\)\) var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
+    expect(css).toMatch(/\.backdrop:has\(> \.lu-scrim\), \.backdrop:has\(> \.lp\) \{[^}]*padding: calc\(var\(--page-t, 0px\) \+ var\(--e-5\)\) var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
     expect(css).toMatch(/\.lu-sheet \{[^}]*max-width: calc\(100vw - var\(--page-l, 0px\) - var\(--page-r, 0px\) - var\(--e-6\)\)/)
     expect(css).toMatch(/\.lu-dialog \{[^}]*max-width: calc\(100vw - var\(--page-l, 0px\) - var\(--page-r, 0px\) - var\(--e-6\)\)/)
   })

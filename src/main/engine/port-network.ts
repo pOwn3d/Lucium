@@ -84,7 +84,7 @@ export type RequestBlocker = (request: { url: string; resourceType: string; page
 export type ResponsePolicy = (request: { url: string }) => string | null
 
 /** What the document at `pageUrl`, whose scripts have not run yet, is given. Called once per document, synchronously for the page: it must be quick and never throw. */
-export type PageGuardProvider = (request: { pageUrl: string }) => GuardPlan
+export type PageGuardProvider = (request: { pageUrl: string; pageId?: string }) => GuardPlan
 
 /**
  * The strength of the fingerprint protection at this moment, whatever the site, with a seed that belongs to no site: what a frame is given when

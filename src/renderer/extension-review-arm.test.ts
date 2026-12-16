@@ -111,7 +111,11 @@ describe('the yes of the extension review', () => {
     expect(answered.mock.calls).toEqual([['r1', true]])
   })
 
-  it('draws the greyed button faded, with no hover', () => {
-    expect(uiCss).toMatch(/\.lu-btn\[aria-disabled='true'\][^{]*\{[^}]*opacity:\s*0\.45;[^}]*background-image:\s*none/)
+  it('draws the button that cannot be pressed on the second surface, in the third ink, never faded, with no hover', () => {
+    const rule = /\n\.lu-btn\[aria-disabled='true'\][^{]*\{([^}]*)\}/.exec(uiCss)![1]!
+    expect(rule).toContain('background: var(--surface-2)')
+    expect(rule).toContain('color: var(--texte-3)')
+    expect(rule).toContain('background-image: none')
+    expect(rule).not.toContain('opacity')
   })
 })

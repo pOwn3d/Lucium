@@ -6,7 +6,7 @@ import { asideOf, asideRefusal, cleanSessionName, reopenAside, sessionTabsOf } f
 import { cleanTheme, themeFromHue, themeHue, type SpaceTheme } from './theme'
 import { isSpaceImageName } from './space-image'
 import { isSpaceEmoji, isSpaceMark, spaceEmojiOr } from './space-emoji'
-import { LETTER_COLORS, cleanIconColor, cleanIconLetter, isSpaceIconKind } from './space-icon'
+import { LETTER_COLORS, cleanIconColor, cleanIconLetter, isSpaceIconKind, isFolderColor, isPickerSymbol } from './space-icon'
 import { withWebPanel, withoutWebPanel } from './web-panels'
 import { importedFavorites } from './favorite-scope'
 import { LIVE_FOLDERS_MAX, isLiveFolder } from './live-folders'
@@ -78,6 +78,37 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
         archive: state.archive.filter((a) => a.spaceId !== action.id),
         activeSpaceId: state.activeSpaceId === action.id ? (spaces[0]?.id ?? '') : state.activeSpaceId,
         activeTabBySpace
+      })
+    }
+    case 'space/duplicate': {
+      const source = state.spaces.find((s) => s.id === action.id)
+      if (!source) return state
+      const id = ctx.newId()
+      // The suffix stays when the name is long: the copy is told from the original by it.
+      const copy: Space = { ...source, id, name: `${source.name.slice(0, NAME_MAX - copySuffix().length)}${copySuffix()}`, theme: { ...source.theme } }
+      if (source.webPanels) copy.webPanels = source.webPanels.map((panel) => ({ ...panel, id: ctx.newId() }))
+      const folders = state.folders.filter((f) => f.spaceId === source.id)
+      const newIds = new Map(folders.map((f) => [f.id, ctx.newId()]))
+      let liveRoom = LIVE_FOLDERS_MAX - state.folders.filter(isLiveFolder).length
+      const folderCopies = folders.map((original): Folder => {
+        const { live, parentId, ...plain } = original
+        const parent = parentId === undefined ? undefined : newIds.get(parentId)
+        return { ...plain, id: newIds.get(original.id)!, spaceId: id, ...(parent ? { parentId: parent } : {}), ...(live !== undefined && liveRoom-- > 0 ? { live } : {}) }
+      })
+      const tabCopies = state.tabs
+        .filter((t) => t.spaceId === source.id && t.pinned && !t.private)
+        .map((t): TabItem => {
+          const { folderId, ...plain } = t
+          const folder = folderId === undefined ? undefined : newIds.get(folderId)
+          return { ...plain, id: ctx.newId(), spaceId: id, createdAt: ctx.now, ...(folder ? { folderId: folder } : {}) }
+        })
+      const at = state.spaces.indexOf(source) + 1
+      return normalize({
+        ...state,
+        spaces: [...state.spaces.slice(0, at), copy, ...state.spaces.slice(at)],
+        folders: [...state.folders, ...folderCopies],
+        tabs: [...state.tabs, ...tabCopies],
+        activeTabBySpace: { ...state.activeTabBySpace, [id]: null }
       })
     }
     case 'container/create': {
@@ -178,7 +209,28 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       // (The same emoji again, or none on a folder that has none, is no change: `reduce` gives the state back.)
       if (!folder || (action.icon !== null && !isSpaceEmoji(action.icon))) return state
       const { icon: _was, ...rest } = folder
-      return { ...state, folders: state.folders.map((f) => (f.id === folder.id ? (action.icon === null ? rest : { ...rest, icon: action.icon }) : f)) }
+      // An emoji takes the place of a symbol; « Icône de dossier par défaut » (null) takes both away.
+      const { symbol: _symbol, ...plain } = rest
+      return { ...state, folders: state.folders.map((f) => (f.id === folder.id ? (action.icon === null ? plain : { ...plain, icon: action.icon }) : f)) }
+    }
+    case 'folder/look': {
+      const folder = state.folders.find((f) => f.id === action.id)
+      const { symbol, color } = action
+      if (!folder || (symbol !== undefined && symbol !== null && !isPickerSymbol(symbol)) || (color !== undefined && color !== null && !isFolderColor(color))) return state
+      let next: Folder = folder
+      // A symbol takes the place of an emoji.
+      if (symbol === null) {
+        const { symbol: _was, ...rest } = next
+        next = rest
+      } else if (symbol !== undefined) {
+        const { icon: _was, ...rest } = next
+        next = { ...rest, symbol }
+      }
+      if (color !== undefined) {
+        const { color: _was, ...rest } = next
+        next = color === null ? rest : { ...rest, color }
+      }
+      return { ...state, folders: state.folders.map((f) => (f.id === folder.id ? next : f)) }
     }
     case 'folder/duplicate': {
       const folder = state.folders.find((f) => f.id === action.id)
@@ -286,7 +338,7 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       // a storage partition: one that is not a plain id changes nothing at all, whatever else the patch says.
       const raw = isRecord(action.patch) ? action.patch : {}
       if (raw['profileId'] !== undefined && !isProfileId(raw['profileId'])) return state
-      const patch: Partial<Pick<Space, 'name' | 'emoji' | 'profileId' | 'iconLetter' | 'iconColor' | 'iconRound' | 'background'>> = {}
+      const patch: Partial<Pick<Space, 'name' | 'emoji' | 'profileId' | 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound' | 'background'>> = {}
       const name = printable(raw['name'], NAME_MAX)
       if (name !== null && name.trim()) patch.name = name
       // One emoji, one letter, one digit, or nothing: anything else leaves the space the mark it has.
@@ -294,6 +346,7 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
       if (raw['profileId'] !== undefined) patch.profileId = raw['profileId'] as string
       const letters = cleanIconLetter(raw['iconLetter'])
       if (letters !== null) patch.iconLetter = letters
+      if (isPickerSymbol(raw['iconSymbol'])) patch.iconSymbol = raw['iconSymbol']
       const color = cleanIconColor(raw['iconColor'])
       if (color !== null) patch.iconColor = color
       if (typeof raw['iconRound'] === 'boolean') patch.iconRound = raw['iconRound']
@@ -312,7 +365,7 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
           const merged: Space = { ...sp, ...patch, theme: theme ? cleanTheme({ ...sp.theme, ...theme }, sp.theme) : sp.theme }
           // The kind asked for is taken only if the space has what it shows: letters for the letter, one of our files for the picture.
           const kind = raw['iconKind']
-          const usable = isSpaceIconKind(kind) && (kind === 'emoji' || (kind === 'letter' && merged.iconLetter !== undefined) || (kind === 'image' && merged.image !== undefined))
+          const usable = isSpaceIconKind(kind) && (kind === 'emoji' || (kind === 'letter' && merged.iconLetter !== undefined) || (kind === 'image' && merged.image !== undefined) || (kind === 'symbol' && merged.iconSymbol !== undefined))
           return usable ? { ...merged, iconKind: kind } : merged
         })
       }

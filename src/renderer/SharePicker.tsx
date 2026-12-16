@@ -145,7 +145,7 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
 
   return (
     <Sheet
-      width={720}
+      width={880}
       name="share-picker"
       busy={pictures === null}
       icon="screen-share"

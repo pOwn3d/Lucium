@@ -66,6 +66,11 @@ export class FakeProfileSession extends EventEmitter {
   constructor(readonly partition: string) {
     super()
   }
+  /** The verify proc the engine sets (engine/certificate-recorder.ts): a test calls it as the network service does. */
+  verifyProc: ((request: unknown, callback: (result: number) => void) => void) | null = null
+  setCertificateVerifyProc(proc: FakeProfileSession['verifyProc']): void {
+    this.verifyProc = proc
+  }
   registerPreloadScript(script: { id: string; type: string; filePath: string; matches?: string[] }): string {
     this.scripts.push(script)
     return script.id

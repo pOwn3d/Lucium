@@ -1,5 +1,5 @@
-// The floating pill of the reader: the settings of the reading (font, size of the text, width of the column, background),
-// how far the reader has got, and a way out, on a pill at the foot of the article and a line at the top of the page. The choices are kept from one article to the next
+// The floating bar of the reader (mockup T05): the settings of the reading (font, size of the text, width of the column, background),
+// how far the reader has got, and a way out, on a bar at the foot of the article and a line at the top of the page. The choices are kept from one article to the next
 // (reader-mode.ts keeps them for the session). Pure here: the choices and their checks, the markup, the style and the script of the page, and what the page tells the shell.
 //
 // The page is the reader's cover (reader.ts): its policy forbids every script but the one a nonce names, so the pill only exists with that nonce. The page tells the
@@ -8,6 +8,7 @@
 
 import { escapeHtml } from './error-pages'
 import { t } from './i18n'
+import { pageTokens } from './page-tokens'
 
 /** `readable` is a stack of faces the system already has (wide letters, open shapes); no font file is shipped. */
 export const READER_FONTS = ['serif', 'sans', 'readable'] as const
@@ -52,14 +53,18 @@ export function parseReaderPrefs(raw: unknown): ReaderPrefs | null {
   return { font: p['font'], size, width: p['width'], theme: p['theme'], lineHeight: p['lineHeight'], letters: p['letters'], words: p['words'], focus }
 }
 
-export type ReaderMessage = { kind: 'prefs'; prefs: ReaderPrefs } | { kind: 'quit' }
+export type ReaderMessage = { kind: 'prefs'; prefs: ReaderPrefs } | { kind: 'quit' } | { kind: 'read'; /** How far the article is scrolled, 0 to 1. */ share: number }
 
-/** What a title of the page says to the shell: only `<nonce>:quit` or `<nonce>:<the choices as JSON>`; any other title (the article's own, a wrong nonce, broken JSON) is not a message. */
+/** What a title of the page says to the shell: only `<nonce>:quit`, `<nonce>:read:<share>` or `<nonce>:<the choices as JSON>`; any other title (the article's own, a wrong nonce, broken JSON) is not a message. */
 export function readerMessage(title: string, nonce: string): ReaderMessage | null {
   const prefix = `${nonce}:`
   if (!title.startsWith(prefix)) return null
   const body = title.slice(prefix.length)
   if (body === 'quit') return { kind: 'quit' }
+  if (body.startsWith('read:')) {
+    const share = body.length > 5 ? Number(body.slice(5)) : Number.NaN
+    return share >= 0 && share <= 1 ? { kind: 'read', share } : null
+  }
   try {
     const prefs = parseReaderPrefs(JSON.parse(body))
     return prefs ? { kind: 'prefs', prefs } : null
@@ -72,6 +77,9 @@ export function readerMessage(title: string, nonce: string): ReaderMessage | nul
 export const readerRootAttributes = (prefs: ReaderPrefs): string => ` data-font="${prefs.font}" data-width="${prefs.width}" data-theme="${prefs.theme}" data-lh="${prefs.lineHeight}" data-ls="${prefs.letters}" data-ws="${prefs.words}" data-focus="${prefs.focus}" style="--step:${prefs.size}"`
 
 const GLYPH = 'viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
+
+/** A column of `width` units between its two edges: the three widths are told apart by their size. */
+const columns = (width: number): string => `<svg ${GLYPH}><path d="M${12 - width / 2 - 2} 5v14M${12 + width / 2 + 2} 5v14M${12 - width / 2 + 1} 12h${width - 2}"/></svg>`
 
 /** The pill and the line of progress. The buttons say what they are by their `aria-label`; `aria-pressed` follows the choices (the script keeps it so). */
 export function readerPillMarkup(prefs: ReaderPrefs): string {
@@ -95,9 +103,9 @@ export function readerPillMarkup(prefs: ReaderPrefs): string {
     step(-1, 'reader.reduire-le-texte', 'A−') +
     step(1, 'reader.agrandir-le-texte', 'A+') +
     divider +
-    choice('width', 'narrow', 'reader.colonne-etroite', `<svg ${GLYPH}><path d="M4 4v16M20 4v16M9 12h6"/><path d="m11 9-3 3 3 3M13 9l3 3-3 3"/></svg>`) +
-    choice('width', 'normal', 'reader.colonne-normale', `<svg ${GLYPH}><path d="M4 4v16M20 4v16M8 12h8"/></svg>`) +
-    choice('width', 'wide', 'reader.colonne-large', `<svg ${GLYPH}><path d="M4 4v16M20 4v16M7 12h10"/><path d="m10 9-3 3 3 3M14 9l3 3-3 3"/></svg>`) +
+    choice('width', 'narrow', 'reader.colonne-etroite', columns(8)) +
+    choice('width', 'normal', 'reader.colonne-normale', columns(12)) +
+    choice('width', 'wide', 'reader.colonne-large', columns(16)) +
     divider +
     choice('theme', 'light', 'reader.fond-clair', '<span class="dot light"></span>') +
     choice('theme', 'sepia', 'reader.fond-sepia', '<span class="dot sepia"></span>') +
@@ -105,14 +113,14 @@ export function readerPillMarkup(prefs: ReaderPrefs): string {
     choice('theme', 'gray', 'reader.fond-gris', '<span class="dot gray"></span>') +
     choice('theme', 'contrast', 'reader.fond-contraste', '<span class="dot contrast"></span>') +
     divider +
-    cycle('lineHeight', 'reader.interligne', '≡') +
+    cycle('lineHeight', 'reader.interligne', `<svg ${GLYPH}><path d="M11 6h10M11 12h10M11 18h10M5 5v14M2.5 7.500 5 5l2.500 2.500M2.500 16.500 5 19l2.500-2.500"/></svg>`) +
     cycle('letters', 'reader.espacement-des-lettres', 'A·A') +
     cycle('words', 'reader.espacement-des-mots', 'A A') +
-    cycle('focus', 'reader.focus-de-ligne', '▭') +
+    cycle('focus', 'reader.focus-de-ligne', `<svg ${GLYPH}><rect x="4" y="7.500" width="16" height="9" rx="2"/></svg>`) +
     `<button type="button" data-k="assist"${pressed(assisted)} aria-label="${label('reader.lecture-assistee')}" title="${label('reader.lecture-assistee')}">Aa+</button>` +
-    divider +
     `<span class="rp-hint" aria-hidden="true"></span>` +
-    `<button type="button" data-k="quit" class="quit">${label('reader.quitter')} <kbd>${label('cmd.echap')}</kbd></button>` +
+    // The key that leaves is in the tooltip, not stuck to the word.
+    `<button type="button" data-k="quit" class="quit" title="${escapeHtml(t('reader.quitter-touche', { key: t('cmd.echap') }))}" aria-keyshortcuts="Escape">${label('reader.quitter')}</button>` +
     `</div>`
   )
 }
@@ -137,22 +145,23 @@ html[data-width=narrow] main{max-width:560px}
 html[data-width=wide] main{max-width:860px}
 body{font-size:calc(20px + var(--step,0) * 2px)}
 .rbar{position:fixed;left:0;top:0;width:100%;height:3px;background:var(--link);transform:scaleX(0);transform-origin:left;z-index:2}
-.rp{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);overflow-x:auto;padding:5px 6px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,var(--fg) 12%);box-shadow:0 8px 28px rgb(0 0 0/.18);color:var(--fg);font:12px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap}
-.rp button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:28px;min-height:28px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-.rp button:hover{background:color-mix(in srgb,var(--fg) 10%,transparent)}
-.rp button:focus-visible{outline:2px solid var(--link);outline-offset:1px}
-.rp button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+${pageTokens('.rp', ['--surface', '--surface-2', '--accent', '--texte', '--texte-2', '--texte-3', '--ligne', '--accent-doux', '--survol'])}
+.rp{color-scheme:light dark;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;box-sizing:border-box;display:flex;align-items:center;gap:2px;width:max-content;min-width:min(860px,calc(100% - 24px));max-width:calc(100% - 24px);overflow-x:auto;padding:5px;border-radius:12px;background:var(--surface);box-shadow:0 12px 32px rgb(0 0 0/.18),0 0 0 1px var(--ligne);color:var(--texte);font:13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:normal;word-spacing:normal;white-space:nowrap}
+.rp button{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:var(--texte-2);font:inherit;font-weight:600;cursor:pointer}
+.rp button:hover{background:var(--survol)}
+.rp button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rp button[aria-pressed=true]{background:var(--accent-doux);color:var(--accent)}
 .rp button.serif{font-family:Georgia,serif}
-.rp .div{width:1px;height:18px;margin:0 3px;background:var(--line)}
-.rp .dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--line)}
-.rp .dot.light{background:#fafaf9}.rp .dot.sepia{background:#f4ecd8}.rp .dot.night{background:#1b1b1f}.rp .dot.gray{background:#d9d9db}.rp .dot.contrast{background:#000;border-color:#fff}
 .rp button.readable{font-family:Verdana,Tahoma,sans-serif}
-.rp .lv{font-size:10px;min-width:8px;color:var(--muted)}
+.rp .div{flex:none;width:1px;height:20px;margin:0 5px;background:var(--ligne)}
+.rp button[data-k=theme][aria-pressed=true]{background:transparent}
+.rp .dot{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 140/.55)}
+.rp button[aria-pressed=true] .dot{box-shadow:inset 0 0 0 1px rgb(128 128 140/.55),0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.rp .dot.light{background:#fafaf9}.rp .dot.sepia{background:#f4ecd8}.rp .dot.night{background:#1b1b1f}.rp .dot.gray{background:#d9d9db}.rp .dot.contrast{background:#000}
+.rp .lv{position:absolute;right:2px;bottom:1px;font-size:9px;color:var(--texte-3)}
 .rp button[aria-pressed=true] .lv{color:inherit}
-.rp-hint{padding:0 8px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-.rp .quit{border:1px solid var(--line)}
-.rp kbd{font:inherit;font-size:11px;color:var(--muted)}
-.rp button[aria-pressed=true] kbd{color:inherit}
+.rp-hint{margin-left:auto;padding:0 8px;color:var(--texte-2);font-size:12px;font-variant-numeric:tabular-nums}
+.rp button.quit{height:28px;padding:0 12px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ligne);color:var(--texte);font-weight:500}
 `
 
 /**
@@ -228,7 +237,18 @@ export function readerPillScript(nonce: string, prefs: ReaderPrefs, hintText: st
     bar.style.transform = 'scaleX(' + done + ')';
     hint.textContent = HINT.replace('{percent}', String(Math.round(done * 100)));
   };
-  addEventListener('scroll', progress, { passive: true });
+  let told = 0;
+  // For the reading list: once the scrolling stops. An article that does not scroll says nothing.
+  const tell = () => {
+    clearTimeout(told);
+    told = setTimeout(() => {
+      const room = root.scrollHeight - root.clientHeight;
+      if (room <= 0) return;
+      const done = Math.min(1, Math.max(0, root.scrollTop / room));
+      send('read:' + done);
+    }, 600);
+  };
+  addEventListener('scroll', () => { progress(); tell(); }, { passive: true });
   addEventListener('resize', () => { progress(); lightLines(); });
   apply();
   progress();

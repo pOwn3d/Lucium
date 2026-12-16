@@ -4,7 +4,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { redactForLock } from '@shared/lock'
 import { createInitialState, reduce } from '@shared/sidebar'
@@ -50,6 +50,10 @@ describe('the lock screen', () => {
       expect(markup).not.toContain('Espace «')
       expect(markup).not.toContain('Autre 1')
     }
+  })
+
+  it('says under the card, in the words of the Settings, that the files are not encrypted (mock-up W07), with and without Touch ID', () => {
+    for (const touchId of [true, false]) expect(screen({ touchId, spaces: 1 })).toContain(`<p class="lock-note">${t('lock-settings.avertissement-fichiers')}</p>`)
   })
 
   it('makes Touch ID the main action where the Mac has it, the phrase becoming the other way in', () => {

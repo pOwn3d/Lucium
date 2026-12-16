@@ -1,15 +1,16 @@
 @import './ui/ui-tokens.css';
 /*
- * The bar over a pane of a split view (SPEC § 18.5, PaneBar.tsx): 28 px (PANE_BAR_HEIGHT), the ground of the window for a pane at rest and the plain
- * surface for the one that has the focus, a 1 px line under it. The icon of the site is 14 px, the domain 12/600 in the secondary text, cut; the three
- * buttons are 22 px. The buttons show under the pointer, while the keyboard is in the bar, and always in the focused pane: hidden by their opacity only,
- * they stay in the order of Tab. A bar of the top row sits at the foot of the row the window keeps above the stage (32 px): it touches its page.
+ * The bar over a pane of a split view (PaneBar.tsx): 32 px (PANE_BAR_HEIGHT), the ground of the window for a pane at rest and the plain
+ * surface for the one that has the focus, a 1 px line under it. The icon of the site is 14 px, the domain 12 px in the secondary text, cut, semi-bold in the focused pane; the three
+ * buttons are 26 px. The buttons show under the pointer, while the keyboard is in the bar, and always in the focused pane: hidden by their opacity only,
+ * they stay in the order of Tab.  A bar of the top row fills the row the window keeps above the stage, 32 px in a split view: it touches the window's border and its page.
  */
 .pane-bar {
-  position: absolute; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 3px 0 8px;
+  position: absolute; height: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 3px 0 8px;
   background: var(--fenetre); box-shadow: inset 0 -1px 0 var(--ligne); border-radius: 8px 8px 0 0; color: var(--texte-2);
 }
 .pane-bar.focused { background: var(--surface); }
+.pane-bar.focused .pb-domain { color: var(--texte); font-weight: var(--g-fort); }
 /* Behind the rounded top corners of the page view, the ground of the bar goes on (as under the window's bar). */
 .pane-bar::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; background: inherit; pointer-events: none; }
 .pane-bar.draggable { -webkit-app-region: drag; }
@@ -21,16 +22,24 @@
 .pb-icon .favicon.emoji-icon { display: grid; place-items: center; font-size: 12px; border-radius: 0; }
 .pb-private { display: inline-flex; flex: none; color: var(--texte-2); }
 
-.pb-domain {
-  min-width: 0; flex: 0 1 auto; height: 22px; padding: 0 4px; border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2);
-  font: inherit; font-size: 12px; font-weight: 600; line-height: 22px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;
+/* The address is a field the person sees (a lined pill), and all of it opens the entry: it is no drag region. Its width is bounded (never grows, 40 % of the
+   bar, 320 px at most): the rest of the bar stays the grip that moves the window, the only one at the top in a split view. */
+.pb-address {
+  display: flex; align-items: center; gap: 6px; flex: 0 1 40%; max-width: 320px; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 4px;
+  border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); -webkit-app-region: no-drag;
+  overflow: hidden;
 }
-.pb-domain:hover { background: var(--survol); color: var(--texte); }
+.pb-address:hover { background: var(--survol); }
+.pb-address:hover .pb-domain { color: var(--texte); }
+.pb-domain {
+  min-width: 0; flex: 1 1 auto; height: 22px; padding: 0 4px; border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2);
+  font: inherit; font-size: 12px; font-weight: var(--g-normal); line-height: 22px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;
+}
 
 .pb-actions { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; opacity: 0; transition: opacity var(--duree-courte) var(--courbe); }
 .pane-bar:hover .pb-actions, .pane-bar:focus-within .pb-actions, .pane-bar.focused .pb-actions { opacity: 1; }
 .pb-button {
-  display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--r-petit);
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-petit);
   background: transparent; color: var(--texte-2); cursor: default;
 }
 .pb-button:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
@@ -38,6 +47,13 @@
 .pb-button:disabled { opacity: 0.45; }
 .pb-domain:focus-visible, .pb-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -1px; }
 
+/* A pane too narrow for its bar (four panes in a small window): the icon and the address give their room first, then the buttons shrink together, so that
+   none of them runs over the next pane. They all stay on screen and in the order of Tab. */
+.pb-icon { flex: 0 100 auto; min-width: 0; overflow: hidden; }
+.pb-address { flex-shrink: 100; }
+.pane-bar .pb-actions { flex: 0 1 auto; min-width: 0; }
+.pane-bar .pb-button { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 800px) { .pane-bar { gap: 3px; padding-left: 4px; } }
 @media (prefers-reduced-motion: reduce) { .pb-actions { transition: none; } }
 :root[data-motion='reduce'] .pb-actions { transition: none; }
 /* More contrast: the line under the bar is the strong one. */

@@ -48,12 +48,12 @@ describe('fontScript', () => {
 
   it('refuses a file name that could leave the folder', async () => {
     for (const file of ['../../etc/passwd', 'a/b', 'Inter', 'inter.woff2', '']) {
-      await expect(fontScript({ id: 'x', label: 'X', family: '"Lucium X", sans-serif', file }), file).rejects.toThrow(/not a bundled font/)
+      await expect(fontScript({ id: 'x', kind: 'grotesque', label: 'X', family: '"Lucium X", sans-serif', file }), file).rejects.toThrow(/not a bundled font/)
     }
   })
 
   it('does not remember a file that could not be read: the next request tries again', async () => {
-    const missing: BoostFont = { id: 'gone', label: 'Gone', family: '"Lucium Gone", sans-serif', file: 'does-not-exist' }
+    const missing: BoostFont = { id: 'gone', kind: 'grotesque', label: 'Gone', family: '"Lucium Gone", sans-serif', file: 'does-not-exist' }
     const first = fontScript(missing)
     await expect(first).rejects.toThrow()
     const second = fontScript(missing)

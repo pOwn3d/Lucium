@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// The headings of the sheet of the news (a segmented selector since the redesign), in a document: a click and the arrows show the changes of a heading, with the focus on its segment.
+// The headings of the sheet of the news, in a document: every one of them on opening, then the one chosen in the filter of the header.
 
-import { act, createElement } from 'react'
+import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { choose, dropDownIn, mount, type Mounted } from './dom.test-support'
 import { WhatsNewView } from './WhatsNewSheet'
@@ -21,44 +21,29 @@ afterEach(() => {
 function open() {
   mounted = mount(createElement(WhatsNewView, { sheet, onClose: noop, onNever: noop }))
   const root = mounted.container
-  const tabs = () => [...root.querySelectorAll<HTMLElement>('[role="radio"]')]
   const shown = () => [...root.querySelectorAll('.news-points b')].map((one) => one.textContent)
-  const press = (key: string) => act(() => void document.activeElement!.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true })))
-  return { root, tabs, shown, press }
+  const headings = () => [...root.querySelectorAll('.news-heading')].map((one) => one.textContent)
+  return { root, shown, headings }
 }
 
 describe('the headings of the sheet of the news', () => {
-  it('show the changes of the heading clicked, the region named by it, and the summary with the first one only', () => {
-    const { root, tabs, shown } = open()
-    expect(shown()).toEqual(['One'])
+  it('are all shown on opening, each with its title in the text, under the summary', () => {
+    const { root, shown, headings } = open()
+    expect(shown()).toEqual(['One', 'Two', 'Three', 'Four'])
+    expect(headings()).toHaveLength(3)
     expect(root.textContent).toContain('Summary')
-    act(() => tabs()[1]!.click())
+  })
+
+  it('are chosen one at a time in the filter of the header, which shows its changes alone and no summary', async () => {
+    const { root, shown, headings } = open()
+    const filter = dropDownIn(root, 'Rubriques')
+    expect(filter.closest('.lu-sheet-tools')).not.toBeNull()
+    expect(document.getElementById(filter.getAttribute('aria-controls')!)!.querySelectorAll('[role="option"]')).toHaveLength(4)
+    await choose(root, 'Rubriques', 1)
     expect(shown()).toEqual(['Two', 'Three'])
+    expect(headings()).toHaveLength(1)
     expect(root.textContent).not.toContain('Summary')
-    expect(root.querySelector('[role="region"]')!.getAttribute('aria-label')).toBe(tabs()[1]!.textContent)
-    expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, 0, -1])
-    expect(tabs().map((tab) => tab.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
-  })
-
-  it('follow the arrows, round the ends, with the focus on the segment shown', () => {
-    const { tabs, shown, press } = open()
-    act(() => tabs()[0]!.focus())
-    press('ArrowRight')
-    expect(shown()).toEqual(['Two', 'Three'])
-    expect(document.activeElement).toBe(tabs()[1])
-    press('ArrowLeft')
-    press('ArrowLeft')
-    expect(shown()).toEqual(['Four'])
-    press('Home')
-    expect(shown()).toEqual(['One'])
-  })
-
-  it('are a drop-down beyond five, which shows the changes of the heading it is set on', async () => {
-    const many = ['added', 'changed', 'deprecated', 'removed', 'fixed', 'security'].map((kind, index) => ({ kind: kind as 'added', name: kind, points: [{ title: `Point ${index}`, text: '' }] }))
-    mounted = mount(createElement(WhatsNewView, { sheet: { ...sheet, sections: many }, onClose: noop, onNever: noop }))
-    const headings = dropDownIn(mounted.container, 'Rubriques')
-    expect(document.getElementById(headings.getAttribute('aria-controls')!)!.querySelectorAll('[role="option"]')).toHaveLength(6)
-    await choose(mounted.container, 'Rubriques', 3)
-    expect([...mounted.container.querySelectorAll('.news-points b')].map((one) => one.textContent)).toEqual(['Point 3'])
+    await choose(root, 'Rubriques', -1)
+    expect(shown()).toHaveLength(4)
   })
 })

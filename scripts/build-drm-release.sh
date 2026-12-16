@@ -422,6 +422,16 @@ echo "   - Dock: if the Lucium tile shows a question mark, remove it, then drag 
 echo "   - Login Items: if System Settings › General › Login Items no longer lists Lucium, add it again."
 echo "   - Default web browser: System Settings › Desktop & Dock › Default web browser should say Lucium; open a link from another app to check."
 
+# Said again at the end, where it is read: a signed build without the application's profile looks complete and has no passkeys (package-drm.mjs).
+if [ "$NEW_SIGNATURE" = "developer-id" ]; then
+  echo ""
+  if [ -f "$APP/Contents/embedded.provisionprofile" ]; then
+    echo "🔐 Passkeys with Touch ID: served (the application's provisioning profile is embedded)"
+  else
+    echo "⚠️  NO PASSKEYS WITH TOUCH ID in this build: no provisioning profile. Put it at ~/Library/Application Support/lucium-secrets/Lucium_App_Developer_ID.provisionprofile (or name it with LUCIUM_APP_PROFILE), then build again."
+  fi
+fi
+
 echo ""
 echo "═══════════════════════════════════════════════════════════════"
 if [ "$NEW_SIGNATURE" = "developer-id" ]; then

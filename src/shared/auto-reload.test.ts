@@ -376,3 +376,21 @@ describe('the end of the countdowns in the runtime the interface is given', () =
     expect(withReloadAt(runtime, [{ id: 'a' }, { id: 'c', autoReload: { seconds: 30 } }], () => undefined)).toBe(runtime)
   })
 })
+
+describe('« only if visible » on a saved tab', () => {
+  it('is kept when it is exactly true', () => {
+    expect(cleanAutoReload({ seconds: 30, visibleOnly: true })).toEqual({ seconds: 30, visibleOnly: true })
+    expect(cleanAutoReload({ seconds: 30, visibleOnly: 'yes' })).toEqual({ seconds: 30 })
+  })
+
+  it('stays as it was when another interval is chosen, and goes when it is switched off', () => {
+    let state = run(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/' })
+    const id = state.tabs[0]!.id
+    const setting = (): unknown => state.tabs.find((tab) => tab.id === id)?.autoReload
+    state = run(state, { type: 'tab/auto-reload', id, seconds: 30, visibleOnly: true })
+    state = run(state, { type: 'tab/auto-reload', id, seconds: 60 })
+    expect(setting()).toEqual({ seconds: 60, visibleOnly: true })
+    state = run(state, { type: 'tab/auto-reload', id, seconds: 60, visibleOnly: false })
+    expect(setting()).toEqual({ seconds: 60 })
+  })
+})

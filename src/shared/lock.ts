@@ -312,16 +312,23 @@ export function parseLockConfig(raw: unknown): LockConfig | null {
 export const OPEN_WHILE_LOCKED: ReadonlySet<string> = new Set(['lucium:get-snapshot', 'lucium:lock-unlock', 'lucium:close-overlay'])
 
 /**
- * The panels that may still open over a locked application. A panel is drawn over the window: opened over the lock screen it would hide the field of the
- * phrase, and the ones of the user's own pages and data (command bar, history, archive, spaces…) list what the lock hides. What is left are the questions
- * a page or an extension asks and that have to be answered (their pages are put to sleep by the lock, so none arises in practice), and ⌃Tab, which is
- * made from the state the interface is given.
+ * The panels that may still open over a locked application (or a locked private window). A panel is drawn over the window: opened over the lock screen it
+ * would hide the field of the phrase, and the ones of the user's own pages and data (command bar, history, archive, spaces…) list what the lock hides.
+ * No question opens either: the interface has no channel to answer one there (`OPEN_WHILE_LOCKED`), so whoever asks is refused at once. What is left is
+ * ⌃Tab, which is made from the state the interface is given.
  */
-const PANELS_OPEN_WHILE_LOCKED: ReadonlySet<string> = new Set(['dialog', 'leave', 'permission', 'auth', 'extreview', 'passphrase', 'tabcycle'])
+const PANELS_OPEN_WHILE_LOCKED: ReadonlySet<string> = new Set(['tabcycle'])
 
 /** Whether a panel may open while the whole application is locked (`appLocked`); always true when it is not. */
 export function canOpenWhileLocked(panel: string, appLocked: boolean): boolean {
   return !appLocked || PANELS_OPEN_WHILE_LOCKED.has(panel)
+}
+
+/** The panels that stay when the space on screen locks by itself: the interface still answers the application, so a question can still be answered. */
+const PANELS_KEPT_OVER_LOCKED_SPACE: ReadonlySet<string> = new Set(['ask', 'dialog', 'leave', 'permission', 'auth', 'extreview', 'passphrase', 'tabcycle'])
+
+export function staysOverLockedSpace(panel: string): boolean {
+  return PANELS_KEPT_OVER_LOCKED_SPACE.has(panel)
 }
 
 /**
@@ -329,7 +336,7 @@ export function canOpenWhileLocked(panel: string, appLocked: boolean): boolean {
  * visible, changing the sites kept beside its pages, or changing what it is recognised by (its name, its icon, its theme, its picture, its header).
  * Its place in the list is not among them: `space/move` stays free.
  */
-const REFUSED_ON_LOCKED_SPACE = new Set(['space/delete', 'space/aside', 'space/panel-add', 'space/panel-remove', 'space/update', 'space/background-position', 'space/header', 'space/image'])
+const REFUSED_ON_LOCKED_SPACE = new Set(['space/delete', 'space/duplicate', 'space/aside', 'space/panel-add', 'space/panel-remove', 'space/update', 'space/background-position', 'space/header', 'space/image'])
 /** Actions that copy the tabs of the space on screen into something that shows. */
 const COPY_OF_ACTIVE_SPACE = new Set(['session/save', 'readlater/add'])
 /**

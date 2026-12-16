@@ -1,6 +1,6 @@
 # Les Réglages de Lucium
 
-⌘, ouvre la fenêtre des Réglages sur « Pour commencer ». À gauche, la barre latérale : la recherche, « Pour commencer », les huit catégories (Apparence, Onglets et fenêtres, Navigation, Vie privée et sécurité, Téléchargements et fichiers, Extensions et outils, Clavier et souris, Profils), puis « Fonctions en option » et « À propos et mises à jour ». À droite, la page choisie. Tout ce que vous changez s'applique tout de suite : il n'y a pas de bouton « Enregistrer ».
+⌘, ouvre la fenêtre des Réglages sur « Pour commencer ». À gauche, la barre latérale : la recherche, « Pour commencer », les huit catégories (Mon Lucium, Onglets et fenêtres, Navigation, Vie privée et sécurité, Téléchargements et fichiers, Extensions et outils, Clavier et souris, Profils), puis « Fonctions en option » et « À propos et mises à jour ». À droite, la page choisie. Tout ce que vous changez s'applique tout de suite : il n'y a pas de bouton « Enregistrer ».
 
 ## Pour commencer
 
@@ -37,7 +37,7 @@ Une liste ou un éditeur a sa propre sous-page : les listes de filtres, le DNS c
 
 ## Réglages modifiés et Rétablir
 
-Un point après un réglage veut dire qu'il n'est plus à sa valeur par défaut ; un point dans la barre latérale signale une page qui en contient. **« Rétablir »**, sur la rangée, remet ce réglage (tous ceux d'un préréglage) ; « Rétablir les valeurs par défaut », au pied d'une page, remet ceux de la page. **« Réglages modifiés »**, au pied de la barre latérale, liste tout ce que vous avez changé, page par page, avec « Tout rétablir ». Chaque fois, une notice propose « Annuler ». Ce que vous avez saisi ou construit (listes de sites, règles, raccourcis, verrouillage) n'est jamais remis par ces boutons.
+Une étiquette « Modifié » sur un réglage veut dire qu'il n'est plus à sa valeur par défaut (l'apparence de Lucium la porte en Clair comme en Sombre, jamais en « Automatique ») ; un point dans la barre latérale signale une page qui en contient. **« Rétablir »**, sur la rangée, remet ce réglage (tous ceux d'un préréglage) ; « Rétablir les valeurs par défaut », au pied d'une page, remet ceux de la page. **« Réglages modifiés »**, au pied de la barre latérale, liste tout ce que vous avez changé, page par page, avec « Tout rétablir ». Chaque fois, une notice propose « Annuler ». Ce que vous avez saisi ou construit (listes de sites, règles, raccourcis, verrouillage) n'est jamais remis par ces boutons.
 
 Pour la protection (le niveau et ses quatre réglages), la valeur par défaut est celle du profil à son départ : **Standard** pour un profil d'avant la 1.1.0, **Renforcée** pour un profil neuf. Un profil d'avant n'y est donc pas marqué « modifié » pour des réglages qu'il n'a jamais touchés, et « Rétablir » le ramène à Standard, non à Renforcée. Cette référence est posée une fois, à la lecture du fichier d'état, et ne change plus ensuite : ni un retour au défaut, ni un choix de niveau ne la modifient. Une exportation d'avant la 1.1.0 que l'on restaure a elle aussi Standard pour référence.
 

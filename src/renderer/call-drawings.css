@@ -1,0 +1,12 @@
+/* The two drawings of refonte A03 (CallDrawings.tsx), in the roles of the interface. */
+.call-line-place { flex: none; margin: 0 8px 6px; -webkit-app-region: no-drag; }
+.call-line { display: flex; align-items: center; gap: var(--e-2); padding: 7px 10px; border-radius: var(--r-moyen); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: var(--t-s); }
+.call-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.call-line-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.call-line-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.call-return { flex: none; min-height: var(--cible); padding: 0 var(--e-2); border-radius: var(--r-petit); background: var(--surface-2); color: var(--text); }
+.call-controls { display: flex; justify-content: center; gap: 10px; padding: var(--e-2) 0 var(--e-3); }
+.call-command { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 20px; background: var(--surface-2); color: var(--text); }
+.call-command.on { text-decoration: line-through; box-shadow: inset 0 0 0 2px var(--line-strong); }
+.call-command.hangup { width: 56px; background: var(--danger); color: var(--sur-danger); }
+.call-return:focus-visible, .call-command:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }

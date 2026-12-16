@@ -301,3 +301,12 @@ describe('the popover of the translate button', () => {
     }
   })
 })
+
+describe('the list of work views', () => {
+  const withViews = (workViewsEnabled: boolean) => ({ get: () => ({ ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), workViewsEnabled } }) })
+
+  it('opens only while the work views are on', () => {
+    expect(validOverlay({ panel: 'workviews' }, withViews(true))).toBe(true)
+    expect(validOverlay({ panel: 'workviews' }, withViews(false))).toBe(false)
+  })
+})

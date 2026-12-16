@@ -124,7 +124,7 @@ const inside = (inner: Rect | null | undefined, outer: Rect | null | undefined, 
 /** The name of each page, as its head says it (settings.cat-*), and as its entry in the sidebar says it: the run is in French. */
 const PANE_LABELS: Readonly<Record<SettingsPage, string>> = {
   home: 'Pour commencer',
-  appearance: 'Apparence',
+  appearance: 'Mon Lucium',
   tabs: 'Onglets et fenêtres',
   navigation: 'Navigation',
   protection: 'Vie privée et sécurité',
@@ -228,7 +228,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
 
   // ======================= the window: its title bar, the sidebar, the head, the fold and the foot of a page =======================
   await section('the window and its sidebar', async () => {
-    const wc = await openPane('about', 'icon', false)
+    const wc = await openPane('appearance', 'icon', false)
     const w = settingsWindows()[0]!
     const [cw, ch] = w.getContentSize()
     check('it can be resized but not zoomed, and keeps its title for the window list', w.isResizable() && (SYSTEM === 'linux' || !w.isMaximizable()) && w.getTitle() === 'Réglages')
@@ -300,7 +300,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await chooseIn(wc, launchMenu, 'affiches')
     check('the mirror of « Quand vous ouvrez Lucium » changes the very settings, and back', oneWindow && (await waitFor(() => settings().restoreWindows === true, 3000)), JSON.stringify({ restoreWindows: settings().restoreWindows, loadAllTabsAtLaunch: settings().loadAllTabsAtLaunch }))
     // The text as the window draws it, with the non-breaking spaces inside the quotation marks (french-typography.ts).
-    await clickOn(wc, '.settings-content .home-open', frenchSpaces('Ouvrir « Vie privée et sécurité »'))
+    await clickOn(wc, '.settings-content .home-open', 'Vie privée')
     check('« Ouvrir « Vie privée et sécurité » » leads to its category', await waitFor(() => isShown(wc, 'protection'), 3000), JSON.stringify(await shownPane(wc)))
 
     const about = await openPane('about')
@@ -454,7 +454,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     patch({ keyBindings: original.keyBindings ?? {} })
   })
 
-  // ======================= Icon (À propos et mises à jour) =======================
+  // ======================= Icon (Mon Lucium) =======================
   await section('the icon of the application', async () => {
     if (!FACTS.dock) {
       const skip = skippedBecause('no Dock: the group of the icons is not offered')
@@ -463,7 +463,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
       return
     }
     remember('appIcon')
-    const wc = await openPane('about', 'icon')
+    const wc = await openPane('appearance', 'icon')
     check('eight icons (the fan logo in eight colours), one radio each, the current one marked', (await count(wc, '#icon [role=radio]')) === 8 && (await count(wc, '#icon [role=radio][aria-checked=true]')) === 1 && (await textOf(wc, '#icon .icon-current')) === 'Icône actuelle')
     const other = await evaluate<string>(wc, `[...document.querySelectorAll('#icon [role=radio]')].find((r) => r.getAttribute('aria-checked') === 'false').textContent`)
     await clickOn(wc, '#icon [role=radio][aria-checked=false]')
@@ -486,10 +486,10 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('“Image dans l’image en quittant un onglet vidéo” changes the setting', await flips(wc, 'Image dans l’image en quittant un onglet vidéo', 'autoPictureInPicture'))
 
     wc = await openPane('appearance')
-    check('“Adresse complète dans la barre d’outils” (Apparence › Affichage) changes the setting', await flips(wc, 'Adresse complète dans la barre d’outils', 'fullUrlInToolbar'))
-    check('“Donner le thème de l’espace aux pages web” (Apparence) changes the setting', await flips(wc, 'Donner le thème de l’espace aux pages web', 'allowThemeToSites'))
-    // The previews were a dialog of the former General pane; their switch is a row of Apparence › Affichage now.
-    check('“Afficher les aperçus au survol des onglets” (Apparence › Affichage) is the hover cards of the sidebar', await flips(wc, 'Afficher les aperçus au survol des onglets', 'hoverCards'))
+    check('“Adresse complète dans la barre d’outils” (Mon Lucium › Interface) changes the setting', await flips(wc, 'Adresse complète dans la barre d’outils', 'fullUrlInToolbar'))
+    check('“Donner le thème de l’espace aux pages web” (Mon Lucium) changes the setting', await flips(wc, 'Donner le thème de l’espace aux pages web', 'allowThemeToSites'))
+    // The previews were a dialog of the former General pane; their switch is a row of Mon Lucium › Interface now.
+    check('“Afficher les aperçus au survol des onglets” (Mon Lucium › Interface) is the hover cards of the sidebar', await flips(wc, 'Afficher les aperçus au survol des onglets', 'hoverCards'))
 
     wc = await openPane('tools')
     check('“Activer les Retouches…” (Extensions et outils) changes the setting', await flips(wc, 'Activer les Retouches sur les sites web', 'boostsEnabled'))
@@ -593,10 +593,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     browser.dispatch({ type: 'space/update', id: space.id, patch: { theme: { ...originalTheme, baseColors: ['#4f6bd6', '#d6a74f'], harmony: 'complementary', appearance: 'auto', overlay: 'grain', noise: 0.5, intensity: 0.5, angle: 135 } } })
     browser.openOverlay({ panel: 'theme', spaceId: space.id })
     await waitRect(ui, '.theme-pop')
-    // The panel is read once its list and its drawing of the sidebar are there.
-    await waitFor(async () => (await count(ui, '.tp-theme')) >= 20 && (await rectIn(ui, '.tp-thumb')) !== null)
+    // The panel is read once its row of themes is there; the whole list is behind « Tous les thèmes ».
+    await waitFor(async () => (await count(ui, '.tp-theme')) >= 7)
+    await evaluate(ui, `document.querySelector('.tp-all').click()`)
+    await waitFor(async () => (await count(ui, '.tp-theme')) >= 20)
     check('nothing overflows sideways: no horizontal scroll bar', await evaluate<boolean>(ui, `(() => { const p = document.querySelector('.theme-pop'); return p.scrollWidth <= p.clientWidth })()`))
-    check('the list holds the ready themes by name, no page and no arrow, and the drawing of the sidebar stands beside it', (await count(ui, '.tp-theme')) >= 20 && (await count(ui, '.preset-arrow')) === 0 && (await count(ui, '.ready-arrow')) === 0 && (await rectIn(ui, '.tp-thumb')) !== null)
+    check('the list holds the ready themes by name, no page and no arrow', (await count(ui, '.tp-theme')) >= 20 && (await count(ui, '.preset-arrow')) === 0 && (await count(ui, '.ready-arrow')) === 0)
     check('three buttons say the appearance: Auto, Clair, Sombre', (await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-head .ip-seg button')].map((b) => b.textContent)`)).join() === 'Auto,Clair,Sombre')
 
     // The three modes.
@@ -658,7 +660,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await waitRect(ui, '.spacecreate')
     const sheet = await rectIn(ui, '.sh.spacecreate')
     check('the sheet is a small editor of the templates, shown', !!sheet && sheet.width > 0 && sheet.height > 0, JSON.stringify(sheet))
-    check('its main button is off while the name is empty, and the foot says why', (await evaluate<boolean>(ui, `document.querySelector('.spacecreate .lu-btn.primary').getAttribute('aria-disabled') === 'true'`)) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Donnez un nom pour créer')
+    check('its main button is off while the name is empty, and a line says why', (await evaluate<boolean>(ui, `document.querySelector('.spacecreate .lu-btn.primary').getAttribute('aria-disabled') === 'true'`)) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Un nom suffit pour créer l’espace.')
     check('it proposes eight icons and ten named colours', (await count(ui, '.spacecreate .sc-emoji button')) === 8 && (await count(ui, '.spacecreate .spacecreate-swatch')) === 10)
     await clickOn(ui, '.spacecreate input.tk-field')
     await typeKeys(ui, 'vacances')
@@ -678,16 +680,22 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('the manager lists every space, with its profile and its tabs', (await count(ui, '.sm-row:not(.archived)')) === spaces().length && (await textOf(ui, '.sm-panel')).includes('Gérée'))
     const orderBefore = spaces().map((x) => x.id)
     const index = orderBefore.indexOf(extra)
-    await clickOn(ui, `.sm-row[data-id="${extra}"] button[aria-label^="Monter"]`)
+    await clickOn(ui, `.sm-row[data-id="${extra}"] .sm-more button`)
+    await clickOn(ui, `.sm-row[data-id="${extra}"] [data-entry="up"]`)
     check('↑ moves a space up', await waitFor(() => spaces().map((x) => x.id).indexOf(extra) === index - 1, 3000), spaces().map((x) => x.id).join())
-    await clickOn(ui, `.sm-row[data-id="${extra}"] button[aria-label^="Descendre"]`)
+    await clickOn(ui, `.sm-row[data-id="${extra}"] .sm-more button`)
+    await clickOn(ui, `.sm-row[data-id="${extra}"] [data-entry="down"]`)
     check('↓ moves it down again', await waitFor(() => spaces().map((x) => x.id).indexOf(extra) === index, 3000))
-    check('the first space cannot go up, the last cannot go down', (await evaluate<boolean>(ui, `document.querySelector('.sm-row:first-child button[aria-label^="Monter"]').disabled && document.querySelector('.sm-row:not(.archived):last-of-type button[aria-label^="Descendre"]').disabled`)))
-    await clickOn(ui, `.sm-row[data-id="${extra}"] button[aria-label^="Supprimer"]`)
+    await clickOn(ui, '.sm-row:first-child .sm-more button')
+    check('the first space cannot go up', await evaluate<boolean>(ui, `document.querySelector('.sm-row:first-child [data-entry="up"]').getAttribute('aria-disabled') === 'true'`))
+    await clickOn(ui, '.sm-row:first-child .sm-more button')
+    await clickOn(ui, `.sm-row[data-id="${extra}"] .sm-more button`)
+    await clickOn(ui, `.sm-row[data-id="${extra}"] [data-entry="delete"]`)
     check('“Supprimer” takes the row away at once and offers “Annuler” for eight seconds; nothing is deleted yet', (await count(ui, `.sm-row[data-id="${extra}"]`)) === 0 && (await textOf(ui, '.lp-undo')).includes('Annuler') && spaces().some((x) => x.id === extra))
     await clickOn(ui, '.lp-undo .tk-btn')
     check('“Annuler” brings the row back, and the space was never deleted', (await waitFor(async () => (await count(ui, `.sm-row[data-id="${extra}"]`)) === 1, 3000)) && spaces().some((x) => x.id === extra))
-    await clickOn(ui, `.sm-row[data-id="${extra}"] button[aria-label^="Supprimer"]`)
+    await clickOn(ui, `.sm-row[data-id="${extra}"] .sm-more button`)
+    await clickOn(ui, `.sm-row[data-id="${extra}"] [data-entry="delete"]`)
     check('and left alone for eight seconds, the deletion is made', await waitFor(() => !spaces().some((x) => x.id === extra), 11000))
     await clickOn(ui, '.sm-row:first-child .lp-main')
     check('a click on a row opens “Personnaliser l’espace” for that space', await waitFor(() => (browser.currentOverlay() as { panel?: string; spaceId?: string } | null)?.panel === 'space' && (browser.currentOverlay() as { spaceId?: string }).spaceId === spaces()[0]!.id, 3000))

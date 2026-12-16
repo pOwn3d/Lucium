@@ -3,6 +3,7 @@
 
 
 import type { LittleOrigin } from '@shared/little'
+import { PROBLEM_REPORT_REQUEST } from '@shared/problem-report'
 import type { CertificateReport } from '@shared/certificate-info'
 import { fakeFillPlan, generateIdentity } from '@shared/fake-fill'
 import { clipboard, type WebContentsView } from 'electron'
@@ -13,7 +14,7 @@ import type { RuntimeState, TabItem } from '@shared/model'
 import type { NamedWindow } from '@shared/window-names'
 import { changeWindowSidebar, cleanWindowSidebar, NO_WINDOW_SIDEBAR, type WindowSidebar, type WindowSidebarChange } from '@shared/window-sidebar'
 import { parseCssColor, sitePaletteCss } from '@shared/theme'
-import { activeProfileId, profileOfSpace } from '@shared/profiles'
+import { activeProfileId } from '@shared/profiles'
 import { guestWording } from '@shared/guest-window'
 import { chosenZoomOf, stepZoom, withSiteZoom, zoomSiteOf } from '@shared/site-zoom'
 import { readerUnavailableNotice } from '@shared/reader'
@@ -22,8 +23,7 @@ import { isDeveloperUrl } from '@shared/developer-mode'
 import { copyableUrl, formatCopiedUrl, type CopyUrlFormat } from '@shared/copy-url'
 import { activeTab, backClosesLookup, backClosesTab, stepSpace, stepTab } from '@shared/sidebar'
 import { foldedAncestors } from '@shared/tab-tree'
-import { hostOf, isNavigableUrl, resolveInput } from '@shared/url'
-import { extensionsPageOf } from '@shared/settings-target'
+import { hostOf } from '@shared/url'
 import { deliverOmnibox, omniboxTarget, type OmniboxAnswer, type OmniboxInputRequest, type OmniboxRequest } from '@shared/omnibox'
 import { typedStaysPrivate } from '@shared/command-bar'
 import { omniboxSessionsOf } from './omnibox-sessions'
@@ -36,9 +36,11 @@ import { LIVE_START_DELAY_MS } from '@shared/live-folders'
 import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
-import { toastDurationMs } from '@shared/toast'
+import { TOAST_DONE_MS, toastDurationMs } from '@shared/toast'
+import { isCardNotice } from '@shared/message-queue'
+import { NOTICE_CARDS_MAX, addCard, currentCard, nextCard, removeCard } from '@shared/notice-cards'
 import { readableFollowsSystem } from '@shared/readable-mode'
-import type { ToastMore } from './browser-base'
+import type { ShownToast, ToastMore } from './browser-base'
 import { BrowserOverlay } from './browser-overlay'
 import { windowSidebarCause } from './sidebar-trace'
 import { noteExport } from './file-library'
@@ -144,26 +146,60 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /**
-   * Shows a notice at the foot of the sidebar; `action` runs when the user clicks its button. It stays 5 s, 8 s at least when it offers an action (shared/toast.ts), and
+   * Shows a notice at the foot of the page; `action` runs when the user clicks its button. It stays 5 s (3 s for a confirmation), 10 s at least when it offers an action (shared/toast.ts), and
    * waits while the pointer or the focus is in it (`holdToast`).
    */
   showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more: ToastMore = {}): void {
-    if (this.toastTimer) clearTimeout(this.toastTimer)
-    const stays = toastDurationMs(action !== undefined, durationMs)
-    this.toast = {
+    const done = more.done === true && !action
+    const stays = toastDurationMs(action !== undefined, durationMs ?? (done ? TOAST_DONE_MS : undefined))
+    const toast: ShownToast = {
       id: ++this.toastCounter,
       message: this.guestWords(message),
       durationMs: stays,
+      ...(done ? { done: true } : {}),
       ...(action ? { action: action.label, run: action.run } : {}),
       ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run, ...(action.second.cross ? { secondAsCross: true } : {}) } : {}),
       ...(more.detail !== undefined ? { detail: this.guestWords(more.detail) } : {}),
-      ...(more.progress ? { progress: { ...more.progress } } : {})
+      ...(more.progress ? { progress: { ...more.progress } } : {}),
+      ...(more.attention === true ? { attention: true } : {})
     }
-    this.noticeLog.record(this.toast.id, Date.now(), this.toast.message, this.toast.detail)
-    this.toastClock.start(stays, Date.now())
-    this.toastTimer = setTimeout(() => this.dismissToast(), stays)
+    this.noticeLog.record(toast.id, Date.now(), toast.message, toast.detail)
+    if (!isCardNotice(toast)) return this.presentToast(toast)
+    const shown = this.toast
+    let ring = addCard(this.cardRing, toast)
+    for (const kept of this.laterCards) if (!ring.cards.some((card) => card.message === kept.message && card.detail === kept.detail)) ring = addCard(ring, kept)
+    this.cardRing = ring
+    this.laterCards = []
+    const card = currentCard(ring)!
+    // The card on screen is not taken away by the next one, which waits its turn: only the count changes.
+    if (card === shown) return this.publish()
+    this.presentToast(card)
+  }
+
+  /** Puts this notice on screen with its whole time ahead of it. */
+  protected presentToast(toast: ShownToast): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer)
+    this.toast = toast
+    this.toastClock.start(toast.durationMs, Date.now())
+    this.toastTimer = setTimeout(() => this.dismissToast(), toast.durationMs)
     this.publish()
     this.layout()
+  }
+
+  /** « Message suivant »: the following card takes the place of this one, which stays in the round. */
+  nextToast(id: number): void {
+    if (this.toast?.id !== id || !isCardNotice(this.toast)) return
+    this.cardRing = nextCard(this.cardRing)
+    const card = currentCard(this.cardRing)
+    if (card && card.id !== id) this.presentToast(card)
+  }
+
+  /** « Plus tard »: the card goes now and comes back with the next one, for as long as the window is open. */
+  laterToast(id: number): void {
+    const toast = this.toast
+    if (toast?.id !== id || !isCardNotice(toast)) return
+    this.laterCards = [...this.laterCards.filter((card) => card.message !== toast.message || card.detail !== toast.detail), toast].slice(-NOTICE_CARDS_MAX)
+    this.dismissToast()
   }
 
   /**
@@ -182,6 +218,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     }
     const same = next.message === this.toast.message && next.detail === this.toast.detail && next.secondAction === this.toast.secondAction && next.progress?.done === this.toast.progress?.done && next.progress?.total === this.toast.progress?.total
     this.toast = next
+    this.cardRing = { ...this.cardRing, cards: this.cardRing.cards.map((card) => (card.id === id ? next : card)) }
     if (!same) {
       this.noticeLog.revise(id, next.message, next.detail)
       this.publish()
@@ -209,15 +246,21 @@ export abstract class BrowserCommands extends BrowserOverlay {
 
   /** Takes the notice with this id away, if it is still the one showing (the one that replaced it is left alone). */
   dismissToastById(id: number): void {
-    if (this.toast?.id === id) this.dismissToast()
+    if (this.toast?.id === id) return this.dismissToast()
+    this.cardRing = removeCard(this.cardRing, id)
+    this.laterCards = this.laterCards.filter((card) => card.id !== id)
   }
 
   private dismissToast(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer)
     this.toastTimer = null
     if (!this.toast) return
+    this.cardRing = removeCard(this.cardRing, this.toast.id)
     this.toast = null
     this.messagesSize = null
+    // A card waiting its turn, or one a plain notice stood in front of, comes back.
+    const waiting = currentCard(this.cardRing)
+    if (waiting) return this.presentToast(waiting)
     this.publish()
     this.layout()
   }
@@ -358,7 +401,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     if (!tab || this.isTabLocked(tab)) return
     const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '') : ''
     await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(address ?? tab.url), title: tab.title, selection }))
-    this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'))
+    this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'), undefined, undefined, { done: true })
   }
 
   /** The command bar's calculator: the answer goes on the clipboard. The caller has checked it is a number (shared/calc.ts, `isCalcCopy`). */
@@ -509,24 +552,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
   /** The notice of developer tools that did not open: « Réessayer » when the failure can be tried again, and « Copier le message » with the text. */
   protected devToolsNotice(message: string, retry?: () => void): void {
     const copy = { label: t('errpage.copier-le-message'), run: () => clipboard.writeText(message) }
-    this.showToast(message, retry ? { label: t('errpage.reessayer'), run: retry, second: copy } : copy)
-  }
-
-  /** The tab editor's address: resolved here as the command bar does (a web address or a search, nothing else), and loaded in the tab's page. */
-  setTabAddress(tabId: string, input: string): void {
-    // `chrome://extensions` is the address of the Extensions page, which the tab shows for it: the page it is typed over is not sent to a search for that text.
-    const extensionsPage = extensionsPageOf(input)
-    if (extensionsPage) return this.openExtensionsTab(extensionsPage)
-    const tab = this.store.get().tabs.find((item) => item.id === tabId)
-    const resolved = resolveInput(input, this.searchTemplateFor(tab ? profileOfSpace(this.store.get(), tab.spaceId) : activeProfileId(this.store.get())))
-    if (!resolved) return this.showToast(t('browser.adresse-non-reconnue'))
-    if (!isNavigableUrl(resolved.url)) return this.showToast(t('browser.adresse-invalide'))
-    this.expectTypoWarning(resolved, tab ? profileOfSpace(this.store.get(), tab.spaceId) : activeProfileId(this.store.get()))
-    const page = this.pages.get(tabId)
-    // A tab that has no page in this window (asleep, or shown by another window) cannot be sent anywhere from here: the editor has closed as
-    // after a save, so the person is told that the address did not change.
-    if (!page) return this.showToast(t('browser.adresse-non-changee-onglet-non-charge'))
-    page.loadURL(resolved.url)
+    this.showToast(message, retry ? { label: t('errpage.reessayer'), run: retry, second: copy } : copy, undefined, { attention: true })
   }
 
   /** "Remplir avec de fausses données": one identity, written only into the empty fields of the form under the click. */
@@ -568,6 +594,16 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const state = this.store.get()
     const spaceId = state.tabs.find((tab) => tab.id === pageId)?.spaceId ?? state.activeSpaceId
     this.littleOpener?.(url, { spaceId, from: this.windowBounds() })
+  }
+
+  /**
+   * « Signaler un problème… » for the page `pageId`: the sheet of the window that holds it. None in a private window, where the menu entry is greyed
+   * out and the sheet refused (shared/private-window.ts). None either for a page no window of the group holds (a mini window, a web app): the sheet
+   * would open over another window than the one of the button.
+   */
+  problemReporter(pageId: string): (() => void) | undefined {
+    const owner = this.ownerOf(pageId)
+    return !owner || owner.isPrivate() ? undefined : () => owner.openOverlay(PROBLEM_REPORT_REQUEST)
   }
 
   /** The page history of the current tab on one side of the current page, nearest first: what the back or forward long press lists. */

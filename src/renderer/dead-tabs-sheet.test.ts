@@ -67,7 +67,7 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
     expect(markup).toMatch(/role="dialog"[^>]*aria-modal="true"/)
-    expect(markup).toContain('>Sites qui ne répondent plus</h2>')
+    expect(markup).toContain('>Onglets morts</h2>')
     expect(markup).toContain('3 onglets')
     for (const words of ['Ancien test', 'staging.example/app', 'Adresse introuvable', 'Refus', 'Connexion refusée', 'Délai dépassé', '🏡 Perso']) expect(markup, words).toContain(words)
     // The picture is the copy the main process keeps of the icon: the sheet asks the site for nothing.
@@ -75,21 +75,21 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     expect(markup).not.toContain('src="https://')
     expect(markup.match(/<input class="dt-box" type="checkbox"[^>]*\bchecked=""/g)).toHaveLength(3)
     expect(markup).toContain(frenchSpaces('aria-label="Fermer « Ancien test »"'))
-    // The actions are those of the chosen row, the first one at the start (§ 4.4): no other row has them.
-    expect(markup).toContain(frenchSpaces('aria-label="Afficher l’onglet « Ancien test »"'))
-    expect(markup).not.toContain(frenchSpaces('aria-label="Afficher l’onglet « Refus »"'))
-    expect(markup.match(/>Afficher<\/button>/g)).toHaveLength(1)
+    // « Afficher » is on every row (planche C06), and closing one tab in the card of its « ⋯ ».
+    expect(markup).toContain(frenchSpaces('aria-label="Afficher l’onglet « Refus »"'))
+    expect(markup.match(/>Afficher<\/button>/g)).toHaveLength(3)
+    expect(markup.match(/class="lu-more-card"[^>]*hidden=""/g)).toHaveLength(3)
     // The main button is « Archiver {n} onglets »; « Tout garder » is a text button of the foot, on the left.
     expect(markup).toContain('>Archiver 3 onglets</button>')
-    expect(markup).toMatch(/lu-foot-start[^>]*><button[^>]*>Tout garder<\/button><\/span>/)
+    expect(markup).toMatch(/lu-foot-start[^>]*><span class="dt-foot-start"><button[^>]*>Tout essayer<\/button><button[^>]*>Tout garder<\/button><\/span><\/span>/)
     expect(markup).toContain('3 onglets cochés')
   })
 
-  it('tells the reason of each row in a tag, never by colour alone', () => {
+  it('tells the reason of each row in words, in its address line', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
-    expect(markup).toContain('lu-tag danger">Adresse introuvable</span>')
-    expect(markup).toContain('lu-tag danger">Connexion refusée</span>')
+    expect(markup).toContain('<span class="dt-why">Adresse introuvable</span>')
+    expect(markup).toContain('<span class="dt-why">Connexion refusée</span>')
   })
 
   it('makes the number of the main button follow the boxes', () => {
@@ -144,7 +144,7 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids), new Set(ids))
     // Off, the button stays reachable (a tooltip can say why) and does nothing.
-    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true">Archiver 0 onglet<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn secondary" aria-disabled="true" data-autofocus="true">Archiver 0 onglet<\/button>/)
     expect(markup).toContain('0 onglet coché')
   })
 
@@ -216,6 +216,6 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     setLanguage('en')
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids))
-    for (const words of ['>Sites that no longer respond</h2>', 'Address not found', '>Archive 3 tabs</button>', '>Keep all</button>', '3 tabs checked']) expect(markup, words).toContain(words)
+    for (const words of ['>Dead Tabs</h2>', 'Address not found', '>Archive 3 tabs</button>', '>Keep all</button>', '3 tabs checked']) expect(markup, words).toContain(words)
   })
 })

@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Marked, PageTextMeta } from './PageContentResults'
+import type { PageMatch } from '@shared/page-index'
 import { gotoTabCommand } from '@shared/little-picker'
-import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, noLocalMatch, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
+import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, withPageText, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import type { OmniboxAnswer } from '@shared/omnibox'
 import type { CommandBarMode } from '@shared/ipc'
@@ -15,6 +17,7 @@ import { privateEntryButtons } from '@shared/private-window'
 import { listedInPrivateMode, opensAsAddress, rowAddress, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
 import { useCardScheme } from './card-scheme'
 import { PrivateModeButton, PrivateModeStrip } from './CommandBarPrivate'
+import { useSeenOnClose } from './useSeenOnClose'
 import { hostOf, isNonWebAddress } from '@shared/url'
 import { api, useSnapshot } from './api'
 import { BarNotice, barNoticeText } from './BarClipboard'
@@ -26,6 +29,7 @@ import { ICONS } from './command-icons'
 import { CommandPreview } from './CommandPreview'
 import { t, tp } from '@shared/i18n'
 import './command-bar.css'
+import { Banner } from './ui/surfaces'
 // The tokens of the new interface (`.lu` on the card gives it the new surface, accent and focus).
 import './ui/ui.css'
 import { iconSource } from '@shared/site-icon'
@@ -86,6 +90,9 @@ const goesSomewhere = (c: Candidate) => c.kind === 'tab' || c.kind === 'space' |
  * The command bar. In a mini window (`little`: that window's id) it is the whole window, in its first state: results are
  * pages and searches only, a choice is sent to the window (which grows to hold the page) and Escape closes the window.
  */
+/** The wait after the last letter before the text of the pages is searched: it reads far more than the history does. */
+const PAGE_TEXT_DELAY_MS = 200
+
 export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMode; initial: string; little?: { id: string }; page?: { left: number; right: number } }) {
   const scheme = useCardScheme()
   const snapshot = useSnapshot()
@@ -100,6 +107,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   const [selected, setSelected] = useState(0)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [suggestions, setSuggestions] = useState<string[]>([])
+  // The pages found by their text for the words typed (`words` says which, so that lines of an earlier text are never shown under another).
+  const [pageText, setPageText] = useState<{ words: string; matches: PageMatch[] } | null>(null)
   const input = useRef<HTMLInputElement>(null)
   // After a deletion the bar stops completing, as a browser's address field does, until the next letter typed.
   const [typing, setTyping] = useState(true)
@@ -187,6 +196,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
       .then(
         () => {
           setForgotten({ url, profileId })
+          // The lines found by their text lose the page too (« Annuler » brings it back to the history, not its text).
+          setPageText((found) => found && { ...found, matches: found.matches.filter((match) => match.url !== url) })
           return readHistory(text)
         },
         (error: unknown) => {
@@ -303,6 +314,29 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     }
   }, [askedExtension])
 
+  // The text of the pages: asked from three letters, in the whole bar or in « Historique », never from a private window or for a private line.
+  const words = lookFor.trim()
+  const textProfile = snapshot ? activeProfileId(snapshot.state) : ''
+  const searchesText = snapshot !== null && snapshot.state.settings.pageContentIndex && wantHistory && snapshot.private !== true && !privateOn && !little && !scope && (barScope === null || barScope === 'history') && words.length >= 3
+  useEffect(() => {
+    if (!searchesText) return
+    let stale = false
+    // Wider than what is shown: a page the list already has by its title is left out of these lines.
+    const timer = setTimeout(() => {
+      api()
+        .searchPageContent(words, textProfile, { limit: 12 })
+        .then(
+          (matches) => { if (!stale) setPageText({ words, matches }) },
+          // The name of the error only: its message may carry what was typed.
+          (error: unknown) => console.warn('[command bar] the text of the pages could not be searched:', error instanceof Error ? error.name : typeof error)
+        )
+    }, PAGE_TEXT_DELAY_MS)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [searchesText, words, textProfile])
+
   const ranked = useMemo(() => {
     if (!snapshot) return []
     if (little && !scope) return littleCandidates(query, snapshot.state, history, suggestions)
@@ -327,10 +361,14 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   // The lines of one genre together, under its title, the genre of the best line first (so the line Enter opens is still the first). The mini window groups in its own way.
   const candidates = useMemo(() => {
     const all = completed ? [completed, ...offered] : offered
-    return little ? all : groupCandidates(all)
-  }, [completed, offered, little])
+    if (little) return all
+    const grouped = groupCandidates(all)
+    return searchesText && pageText?.words === words ? withPageText(grouped, pageText.matches, words) : grouped
+  }, [completed, offered, little, searchesText, pageText, words])
   // The titles of the groups: those of the mini window's bar (open tabs, suggestions), or the genres of the bar of the main window.
   const groups = useMemo(() => (little ? (scope ? candidates.map(() => null) : littleGroupStarts(candidates)) : groupStarts(candidates)), [little, scope, candidates])
+  // The mini window keeps its « Suggestions » title before anything is typed, with one line that says why it is empty.
+  const noSuggestionYet = little && !scope && query.trim() === '' && !groups.some((group) => group === 'suggestions')
   // Where the page the mini window opens will go: the space the main window is on (the one ⌘O opens it in).
   const targetSpace = snapshot?.state.spaces.find((s) => s.id === snapshot.state.activeSpaceId) ?? snapshot?.state.spaces[0]
   // The list shows five rows: the arrows must bring the highlighted one into view.
@@ -344,6 +382,11 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     const field = input.current
     if (tail && field && document.activeElement === field) field.setSelectionRange(query.length, query.length + tail.length)
   }, [query, tail])
+  // The note of the suggestions, a banner at the head of the bar (mockup P10). Said once (mockup N11): closing a bar that asked for suggestions under it marks it read, as « Compris » does.
+  const suggestionsNote = !!snapshot && query.trim() !== '' && !scope && !staysPrivate && snapshot.state.settings.searchSuggestions && !snapshot.state.settings.suggestionsNoticeSeen
+  const markNoteSeen = (): void => void api().dispatch({ type: 'settings/update', patch: { suggestionsNoticeSeen: true } })
+  useSeenOnClose(suggestionsNote && suggestionQuery(query, { staysPrivate, genre: barScope, siteSearch: scope !== null, omnibox: toExtension }) !== null, markNoteSeen)
+
   if (!snapshot) return null
   const enterScope = (keyword: string): boolean => {
     const site = scopeSiteFor(keyword, snapshot.state)
@@ -607,6 +650,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         if (c.action === 'edit-theme') return act.openOverlay({ panel: 'theme', spaceId: snapshot.state.activeSpaceId })
         if (c.action === 'edit-space') return act.openOverlay({ panel: 'space', spaceId: snapshot.state.activeSpaceId })
         if (c.action === 'new-space') return act.openOverlay({ panel: 'spacecreate' })
+        if (c.action === 'history-text') return act.openOverlay({ panel: 'history', find: c.text ?? '' })
         const action = actionToDispatch(c.action, snapshot.state)
         if (action) void act.dispatch(action)
         break
@@ -835,6 +879,25 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           <BarNotice notice={clip} />
         </div>
       )}
+      {/* The bar of a mini window asks the search engine for suggestions too (above), so it says so as well, once, at the head of what it lists. Not where nothing is asked. */}
+      {suggestionsNote && (
+        <Banner
+          gravity="info"
+          className="palette-note"
+          actions={
+            <>
+              <button type="button" onClick={() => api().openOverlay({ panel: 'settings', pane: 'profiles' })}>
+                {t('cmd.reglages')}
+              </button>
+              <button type="button" className="quiet" onClick={markNoteSeen}>
+                {t('cmd.compris')}
+              </button>
+            </>
+          }
+        >
+          {t('cmd.nous-interrogeons-votre-moteur-de-recherche')}
+        </Banner>
+      )}
       <div className="cb-body">
         {/* The mini window has no « Copier » nor « Coller », whose live region says the notices of the bar: it says them here. Not on screen. */}
         {little && (
@@ -846,7 +909,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         <span className="cb-count" role="status">
           {tp('cmd.count-resultats', candidates.length)}
         </span>
-        {candidates.length > 0 && (
+        {(candidates.length > 0 || noSuggestionYet) && (
           <ul className="results" ref={list} id="cb-results" role="listbox" aria-label={t('cmd.resultats')}>
             {/* No hover effect: the highlight follows the arrows and the click, never the pointer. */}
             {candidates.map((c, i) => {
@@ -859,6 +922,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                   {group && (
                     <li className="group-title" role="presentation" aria-hidden="true">
                       {little ? (group === 'tabs' ? t('littlearc.onglets-ouverts') : t('littlearc.suggestions')) : groupTitle(group as Parameters<typeof groupTitle>[0], lookFor)}
+                      {group === 'pagetext' && <span className="ts-n">{t('page-text.sur-ce-mac')}</span>}
                     </li>
                   )}
                   <li
@@ -872,10 +936,19 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     }}
                   >
                     <span className="kind">{lead(c)}</span>
-                    <span className="label">{c.label}</span>
-                    {c.detail && <span className="detail">— {c.detail}</span>}
+                    {c.kind === 'history' && c.found ? (
+                      <span className="pt-block">
+                        <span className="pt-title">{c.label}</span>
+                        <span className="pt-snippet"><Marked text={c.found.snippet} marks={c.found.marks} /></span>
+                        <PageTextMeta match={c.found} spaces={snapshot.state.spaces} />
+                      </span>
+                    ) : (
+                      <span className="label">{c.label}</span>
+                    )}
+                    {c.detail && <span className="detail">{little ? `— ${c.detail}` : c.detail}</span>}
                     {/* The shortcut of a command, in keys at the right of its line (SPEC § 19.8), never in the text. */}
-                    {c.kind === 'action' && c.keys && (
+                    {/* On the highlighted line ↵ takes their place (mockup N10). */}
+                    {c.kind === 'action' && c.keys && (little || i !== selected) && (
                       <span className="row-keys" aria-hidden="true">
                         {keyParts(c.keys).map((key, k) => (
                           <kbd key={k}>{key}</kbd>
@@ -885,7 +958,16 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     {/* The space of a tab that is not in the one on screen: its name in the tertiary text, no emoji (design handoff § 7). */}
                     {where && <span className="where">{where}</span>}
                     {/* The mini window keeps the word of what Enter does on every tab row; the main bar says it on the highlighted row only (the hint and the key below). */}
-                    {c.kind === 'tab' && little && <span className="chip">{candidateHint(c)}</span>}
+                    {c.kind === 'tab' && little && (
+                      <span className="chip">
+                        {candidateHint(c)}
+                        {i === selected && !elsewhere(c) && (
+                          <span className="keycap" aria-hidden="true">
+                            {KEY_RETURN}
+                          </span>
+                        )}
+                      </span>
+                    )}
                     {i === selected && !(little && c.kind === 'tab') && hintOf(c) && <span className="hint">{hintOf(c)}</span>}
                     {elsewhere(c) && (
                       // The row goes to the tab on mouse down: the button keeps the press for itself. One stop of Tab, on the highlighted row.
@@ -907,13 +989,23 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     {/* The row with the button has no room for the key drawn after it: the title keeps it, and the foot says the keys. */}
                     {i === selected && !elsewhere(c) && (
                       <span className="keycap" aria-hidden="true">
-                        {goesSomewhere(c) && !privateRow(c) ? KEY_ARROW : KEY_RETURN}
+                        {little && goesSomewhere(c) && !privateRow(c) ? KEY_ARROW : KEY_RETURN}
                       </span>
                     )}
                   </li>
                 </Fragment>
               )
             })}
+  {noSuggestionYet && (
+              <>
+                <li className="group-title" role="presentation" aria-hidden="true">
+                  {t('littlearc.suggestions')}
+                </li>
+                <li className="cb-little-empty" role="presentation">
+                  {t('littlearc.tapez-pour-voir-des-suggestions')}
+                </li>
+              </>
+            )}
           </ul>
         )}
         {preview && current && (
@@ -922,8 +1014,6 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           </aside>
         )}
       </div>
-      {/* Nothing of the tabs, the bookmarks or the history answers: the line that searches the web stays first, and this sentence follows it. */}
-      {!little && barScope === null && !scope && noLocalMatch(lookFor, candidates) && <p className="cb-nomatch">{t('cmd.aucun-resultat-local')}</p>}
       {/* The same sentence as the live region above, for the eyes only. */}
       {privateSaid === 'refused' && (
         <div className="cb-refused" aria-hidden="true">
@@ -943,18 +1033,6 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           <kbd aria-hidden="true">{commandPress('Z', platform)}</kbd>
           <button type="button" aria-keyshortcuts={ariaKeyShortcut('Z', platform)} onMouseDown={(e) => e.preventDefault()} onClick={undoForget}>
             {t('cmd.annuler')}
-          </button>
-        </div>
-      )}
-      {/* The bar of a mini window asks the search engine for suggestions too (above), so it says so as well, once. Not where nothing is asked. */}
-      {query.trim() && !scope && !staysPrivate && snapshot.state.settings.searchSuggestions && !snapshot.state.settings.suggestionsNoticeSeen && (
-        <div className="palette-note">
-          <span>{t('cmd.nous-interrogeons-votre-moteur-de-recherche')}</span>
-          <button className="link-button" onClick={() => api().openOverlay({ panel: 'settings', pane: 'profiles' })}>
-            {t('cmd.reglages')}
-          </button>
-          <button className="toast-action" onClick={() => void api().dispatch({ type: 'settings/update', patch: { suggestionsNoticeSeen: true } })}>
-            {t('cmd.compris')}
           </button>
         </div>
       )}

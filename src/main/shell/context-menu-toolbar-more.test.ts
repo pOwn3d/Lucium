@@ -26,7 +26,7 @@ function stateWith(tabs: TabItem[], settings: Partial<SidebarState['settings']> 
 }
 
 /** The entries as the menu draws them: the label, whether it is greyed, and what a click asks of the browser. */
-function menu(target: { kind: 'toolbar'; id: 'more' }, state: SidebarState, own: Record<string, unknown> = {}) {
+function menu(target: { kind: 'toolbar'; id: 'more' | 'capture' }, state: SidebarState, own: Record<string, unknown> = {}) {
   const opened: unknown[] = []
   const browser = fakeBrowser({ isPrivate: () => false, openOverlay: (request: unknown) => void opened.push(request), ...own }).self
   const store = { get: () => state } as never
@@ -88,6 +88,13 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
   it('has nothing to act on without a tab, and no entry for an id it does not know', () => {
     expect(menu({ kind: 'toolbar', id: 'more' }, stateWith([])).items).toEqual([])
     expect(menu({ kind: 'toolbar', id: 'other' as 'more' }, stateWith([tab()])).items).toEqual([])
+  })
+
+  it('gives the submenu « Capturer » alone to the tile of the site panel', () => {
+    const { labels } = menu({ kind: 'toolbar', id: 'capture' }, stateWith([tab()]))
+    const whole = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).items.find((item) => item.label === 'Capturer')
+    expect(labels).toEqual((whole!.submenu as { label: string }[]).map((item) => item.label))
+    expect(labels).toHaveLength(3)
   })
 })
 

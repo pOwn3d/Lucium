@@ -58,6 +58,7 @@ export function createWindowManager({ engine, sharedStore, views, history, windo
         // A guest window is private underneath but wears nothing of the private look.
         backgroundColor: privateWindow && !guest ? PRIVATE_BACKGROUND : '#17171c',
         ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors, privateBar: privateWindow && !guest })),
+        ...platform.browserWindowMenu(),
         webPreferences
       })
       const extraOverlay = new WebContentsView({ webPreferences })

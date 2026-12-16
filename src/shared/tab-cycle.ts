@@ -35,20 +35,23 @@ export interface CycleCard {
 }
 
 /**
- * The panel: a head (title, count), a row of cards of 200 x 176 with a picture of 100 high, and a foot
- * (position, how to leave). The three parts add up to `height`; renderer/tab-cycle.css carries the same numbers (tab-cycle-panel.test.ts keeps them in step).
+ * The panel (refonte A06): a row of previews of 150 x 125 (a picture of 92 high and the icons of the tabs), and under it the title and the site of the
+ * selected one and the reminder of the keys. The three parts add up to `height`; renderer/tab-cycle.css carries the same numbers (tab-cycle-panel.test.ts
+ * keeps them in step).
  */
 export const CYCLE_PANEL = {
-  head: 36,
-  foot: 37,
+  head: 2,
+  foot: 74,
   /** Between the cards and the edges of their row. */
-  padding: 8,
-  gap: 8,
-  card: { width: 200, height: 176 },
+  padding: 12,
+  gap: 10,
+  card: { width: 150, height: 125 },
   /** Head + (card + padding on both sides) + foot. */
-  height: 265,
-  /** Narrowest the panel gets: the head and the foot have to fit even with two cards. */
+  height: 225,
+  /** Narrowest the panel gets: the reminder of the keys has to fit even with two cards. */
   minWidth: 480,
+  /** As many cards at once; with more, the row scrolls. */
+  visible: 5,
   /** The pictures of the first entries only are carried to the overlay: a long list stays light. */
   pictureLimit: 24,
   /** Room kept between the panel and the window's edges when many tabs are open (the cards then scroll). */
@@ -57,10 +60,10 @@ export const CYCLE_PANEL = {
   shadow: 60
 } as const
 
-/** Width of the panel for `count` entries, kept inside a window of `windowWidth` px (632 for three entries). */
+/** Width of the panel for `count` entries, five at most on screen, kept inside a window of `windowWidth` px (494 for three entries). */
 export function cyclePanelWidth(count: number, windowWidth: number): number {
-  const { padding, gap, card, minWidth, windowMargin } = CYCLE_PANEL
-  const n = Math.max(1, count)
+  const { padding, gap, card, minWidth, visible, windowMargin } = CYCLE_PANEL
+  const n = Math.min(visible, Math.max(1, count))
   const wanted = Math.max(minWidth, padding * 2 + n * card.width + (n - 1) * gap)
   return Math.round(Math.min(wanted, Math.max(card.width + padding * 2, windowWidth - windowMargin * 2)))
 }

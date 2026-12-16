@@ -6,7 +6,7 @@ import { setLanguage } from '@shared/i18n'
 import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
 
-const asked = vi.hoisted(() => ({ drawn: [] as Array<{ items: unknown[]; cap: boolean }>, drawnAnswer: true, native: [] as unknown[][] }))
+const asked = vi.hoisted(() => ({ drawn: [] as Array<{ items: unknown[]; cap: boolean; at?: unknown }>, drawnAnswer: true, native: [] as unknown[][] }))
 vi.mock('electron', async () => {
   const electron = (await import('./ipc-fake.test-support')).fakeElectron()
   // A native menu is recorded when it pops up, with its entries.
@@ -15,7 +15,7 @@ vi.mock('electron', async () => {
 })
 vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
 // The view that draws the menus: it says whether it drew one (false: no view in this window, the native menu stands in).
-vi.mock('./drawn-context-menu', () => ({ showDrawnTemplate: (_win: unknown, items: unknown[], cap: boolean) => (asked.drawn.push({ items, cap }), asked.drawnAnswer) }))
+vi.mock('./drawn-context-menu', () => ({ showDrawnTemplate: (_win: unknown, items: unknown[], cap: boolean, at?: unknown) => (asked.drawn.push({ items, cap, at }), asked.drawnAnswer) }))
 const { NAV_MENU_MAX, navMenuItems } = await import('./context-menu-toolbar')
 const { showMenu } = await import('./context-menus')
 
@@ -70,5 +70,24 @@ describe('the menu of Back and Forward', () => {
     asked.drawnAnswer = false
     showMenu({ kind: 'nav', id: 'back' }, browserWith(history(2)).browser as never, store, win)
     expect(asked.native.map((items) => items.length)).toEqual([2])
+  })
+})
+
+describe('the menu « ⋯ » hangs under its button (design of the refonte, T23)', () => {
+  const page = { id: 'a', spaceId: state.activeSpaceId, url: 'https://exemple.fr/', title: 'Exemple', pinned: false, createdAt: 1, lastActiveAt: 2 }
+  const shown = { get: () => ({ ...state, tabs: [page], activeTabBySpace: { [state.activeSpaceId]: 'a' } }) } as never
+  /** The interface zoomed by 2: the button is given in its CSS pixels, the menu is placed in points of the window. */
+  const browser = fakeBrowser({ isPrivate: () => false, windowRect: (r: { x: number; y: number; width: number; height: number }) => ({ x: r.x * 2, y: r.y * 2, width: r.width * 2, height: r.height * 2 }) }).self as never
+  const button = { x: 600, y: 10, width: 28, height: 28 }
+
+  it('opens 8 px under the button, right edges aligned', () => {
+    showMenu({ kind: 'toolbar', id: 'more', anchor: button }, browser, shown, win)
+    expect(asked.drawn.map((menu) => menu.at)).toEqual([{ x: 1256, y: 84, align: 'end' }])
+  })
+
+  it('opens at the pointer when the request names no usable place', () => {
+    showMenu({ kind: 'toolbar', id: 'more' }, browser, shown, win)
+    showMenu({ kind: 'toolbar', id: 'more', anchor: { x: 'left', y: 10, width: 28, height: 28 } as never }, browser, shown, win)
+    expect(asked.drawn.map((menu) => menu.at)).toEqual([undefined, undefined])
   })
 })

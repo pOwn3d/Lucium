@@ -242,7 +242,13 @@ describe('the door of a window while the application is locked', () => {
     await message(UI, Channel.forgetHistory, 'https://a.example/', 'work')
     expect(argsOf('forgetHistory')).toEqual(['https://a.example/', 'work', false])
     await message(UI, Channel.searchHistory, 'x', 5, 'work')
-    expect(argsOf('searchHistory')).toEqual(['x', 5, 'work'])
+    expect(argsOf('searchHistory')).toEqual(['x', 5, 'work', undefined])
+    browser.calls.length = 0
+    await message(UI, Channel.searchHistory, 'x', 5, 'work', 's1')
+    expect(argsOf('searchHistory')).toEqual(['x', 5, 'work', 's1'])
+    browser.calls.length = 0
+    await message(UI, Channel.searchHistory, 'x', 5, 'work', { id: 's1' })
+    expect(argsOf('searchHistory')).toEqual(['x', 5, 'work', undefined])
     browser.calls.length = 0
     await message(UI, Channel.forgetHistory, 'https://a.example/', { id: 'work' })
     expect(argsOf('forgetHistory')).toEqual(['https://a.example/', undefined, false])
@@ -261,7 +267,11 @@ describe('the door of a window while the application is locked', () => {
   it('searches the page content only for a short text, with the profile the panel names', async () => {
     lock.locked = false
     await message(UI, Channel.searchPageContent, 'tarte tatin', 'work')
-    expect(browser.calls.find((call) => call.name === 'searchPageContent')?.args).toEqual(['tarte tatin', 'work'])
+    expect(browser.calls.find((call) => call.name === 'searchPageContent')?.args).toEqual(['tarte tatin', 'work', {}])
+    browser.calls.length = 0
+    // The filters are rebuilt field by field: nothing else gets through, and the count is bounded.
+    await message(UI, Channel.searchPageContent, 'x', 'work', { spaceId: 's1', since: 10, limit: 9999, url: 'https://a.example/' })
+    expect(browser.calls.find((call) => call.name === 'searchPageContent')?.args).toEqual(['x', 'work', { spaceId: 's1', since: 10, limit: 50 }])
     browser.calls.length = 0
     for (const query of [42, null, { q: 'x' }, 'x'.repeat(501)]) {
       expect(await message(UI, Channel.searchPageContent, query), JSON.stringify(query)?.slice(0, 20)).toEqual([])
@@ -269,6 +279,15 @@ describe('the door of a window while the application is locked', () => {
     }
     expect(await message(STRANGER, Channel.searchPageContent, 'x')).not.toEqual(expect.arrayContaining([expect.anything()]))
     expect(browser.names()).not.toContain('searchPageContent')
+  })
+
+  it('opens the history on the words of « Tout l’historique » only when they are a short text', async () => {
+    lock.locked = false
+    await message(UI, Channel.openOverlay, { panel: 'history', find: 'tarte' })
+    expect(browser.names()).toEqual(['openOverlay'])
+    browser.calls.length = 0
+    for (const find of [42, { q: 'x' }, 'x'.repeat(501)]) await message(UI, Channel.openOverlay, { panel: 'history', find })
+    expect(browser.names()).toEqual([])
   })
 
   /** One refusal, said in the journal with the channel and the length, and never with the text: it is browsing data. */
@@ -279,7 +298,7 @@ describe('the door of a window while the application is locked', () => {
 
   it('searches the history for a query of 500 characters, and refuses a longer one', async () => {
     await message(UI, Channel.searchHistory, 'z'.repeat(500), 5, 'work')
-    expect(browser.calls).toEqual([{ name: 'searchHistory', args: ['z'.repeat(500), 5, 'work'] }])
+    expect(browser.calls).toEqual([{ name: 'searchHistory', args: ['z'.repeat(500), 5, 'work', undefined] }])
     expect(console.warn).not.toHaveBeenCalled()
     browser.calls.length = 0
     expect(await message(UI, Channel.searchHistory, 'z'.repeat(501), 5, 'work')).toEqual([])
@@ -392,14 +411,13 @@ describe('the door of a window that holds a lock of its own (a private window le
 describe('the door of a window while a space is locked', () => {
   /**
    * The requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space, and the
-   * requests on one tab (its sound, its address, its sleep, its floating video, its capture, what it blocked, what it uses).
+   * requests on one tab (its sound, its sleep, its floating video, its capture, what it blocked, what it uses).
    */
   const requests: ReadonlyArray<readonly [string, unknown[]]> = [
     [Channel.showMenu, [{ kind: 'nav', id: 'back' }]],
     [Channel.togglePhonePreview, ['tab-1']],
     [Channel.moveTabsToSpace, [['tab-1'], 'other-space']],
     [Channel.tabMute, ['tab-1']],
-    [Channel.tabAddress, ['tab-1', 'https://elsewhere.example/']],
     [Channel.sleepTab, ['tab-1']],
     [Channel.floatingVideoTab, ['tab-1', 'show']],
     [Channel.stopTabCapture, ['tab-1']],
@@ -472,7 +490,7 @@ describe('the ids the interface names', () => {
     [Channel.tabMute, (id) => [id], 'toggleMute'],
     [Channel.sleepTab, (id) => [id], 'sleepNow'],
     [Channel.thawTab, (id) => [id], 'thawTab'],
-    [Channel.tabAddress, (id) => [id, 'https://a.example/'], 'setTabAddress'],
+    [Channel.showCookieBanner, (id) => [id], 'showCookieBanner'],
     [Channel.floatingVideoTab, (id) => [id, 'show'], 'floatingVideoTab'],
     [Channel.stopTabCapture, (id) => [id], 'stopTabCapture'],
     [Channel.togglePhonePreview, (id) => [id], 'togglePhonePreview'],

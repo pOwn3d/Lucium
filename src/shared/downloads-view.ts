@@ -49,6 +49,21 @@ export function downloadStatus(download: StatusFields): string {
   }
 }
 
+/** How long a running download still needs at this speed ("12 s restantes"), or '' when that cannot be told (no size, no speed, paused). */
+export function remainingText(download: Pick<DownloadInfo, 'state' | 'receivedBytes' | 'totalBytes'> & Partial<Pick<DownloadInfo, 'paused'>>, speed: number | null): string {
+  if (download.state !== 'progressing' || download.paused === true || !(download.totalBytes > download.receivedBytes) || speed === null || !(speed > 0)) return ''
+  const seconds = Math.ceil((download.totalBytes - download.receivedBytes) / speed)
+  if (seconds < 60) return t('downloads-view.restant-secondes', { count: seconds })
+  if (seconds < 3600) return t('downloads-view.restant-minutes', { count: Math.ceil(seconds / 60) })
+  return t('downloads-view.restant-heures', { count: Math.ceil(seconds / 3600) })
+}
+
+/** The line of a row of the downloads popover: the state, and for a finished file that it is finished (the state alone is its size). */
+export function popoverStatus(download: StatusFields): string {
+  const line = downloadStatus(download)
+  return download.state === 'completed' && download.temporary !== true ? t('downloads-view.size-termine', { size: line }) : line
+}
+
 /** Room left on the disk that a download is told to need at least, when its size is not known (1 Mo): below it nothing more can be written. */
 export const DISK_MIN_FREE_BYTES = 1024 ** 2
 

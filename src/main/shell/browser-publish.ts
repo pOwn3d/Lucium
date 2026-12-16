@@ -51,7 +51,8 @@ export abstract class BrowserPublish extends BrowserAnnotation {
     const tabs = { ...runtime.tabs }
     for (const id of this.leader.phoneTabs) {
       const info = tabs[id]
-      if (info) tabs[id] = { ...info, phonePreview: { zoom: this.pageZoomOf(id) } }
+      const choice = this.leader.phoneChoices?.get(id)
+      if (info) tabs[id] = { ...info, phonePreview: { zoom: this.pageZoomOf(id), ...(choice ? { device: choice.device } : {}), ...(choice?.landscape ? { landscape: true as const } : {}) } }
     }
     return { ...runtime, tabs }
   }

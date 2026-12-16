@@ -23,3 +23,5 @@ This folder holds the screenshots and other images used by the README and the do
 | `split-view.png`, `split-view-fr.png` | Two pages side by side in a split view |
 
 They come from `out-captures/<language>/light/<shot>-no-shadow.png` (shots `main-window`, `command-bar-calc`, `split-view`), reduced to 1600 pixels wide with `sips -Z 1600`.
+
+`split-view-fr.png` is the exception: it is the `deux-pages-clair.png` view of the 1.1.21 design export (French interface, 1360 × 860, not rescaled, ancillary metadata removed). It shows a French Wikipedia article (text under CC BY-SA) next to `example.com`. `split-view.png` is still the older capture: the export has no English version.

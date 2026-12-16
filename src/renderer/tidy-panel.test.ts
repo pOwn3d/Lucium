@@ -20,7 +20,9 @@ vi.mock('./api', () => ({
   useSnapshot: () => holder.snapshot
 }))
 
+import { DockedSidebar } from './DockedSidebar'
 import { Sidebar } from './Sidebar'
+import css from './sidebar.css?raw'
 import { TidyPanel } from './TidyPanel'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -79,8 +81,8 @@ describe('the panel "Ranger les onglets"', () => {
     const markup = panel(fixture())
     expect(markup).toMatch(/role="dialog"[^>]*aria-modal="true"/)
     expect(markup).toContain('>Ranger les onglets</h2>')
-    expect(markup).toContain(frenchSpaces('Rien ne bouge avant « Ranger ».'))
-    expect([...markup.matchAll(/class="tk-field tp-name"/g)]).toHaveLength(2)
+    expect(markup).toContain('rien ne bouge avant votre accord')
+    expect([...markup.matchAll(/class="tp-name"/g)]).toHaveLength(2)
     expect(markup).toContain('value="GitHub"')
     expect(markup).toContain('value="Google"')
     expect(markup).toContain('>3 onglets<')
@@ -93,9 +95,9 @@ describe('the panel "Ranger les onglets"', () => {
     expect(markup).toContain('aria-label="Nom du dossier"')
   })
 
-  it('has "Ranger" as its main button, "Annuler" beside it, and says what will happen: the folders and the tabs', () => {
+  it('says what its main button will create, "Annuler" beside it, and says what will happen: the folders and the tabs', () => {
     const markup = panel(fixture())
-    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary">Ranger<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary">Créer 2 dossiers<\/button>/)
     expect(markup).toContain('>Annuler</button>')
     expect(markup).toContain('2 dossiers · 5 onglets')
     expect(unnamed(markup)).toEqual([])
@@ -133,7 +135,7 @@ describe('the panel "Ranger les onglets"', () => {
     expect([...off.matchAll(/class="tp-group off"/g)]).toHaveLength(2)
     expect([...off.matchAll(/<input type="checkbox"[^>]*disabled=""[^>]*\/>/g)]).toHaveLength(5)
     // One group left ticked: the button is back.
-    expect(panel(fixture(), { offGroups: new Set(['github']) })).toMatch(/<button type="submit" class="lu lu-btn primary">Ranger<\/button>/)
+    expect(panel(fixture(), { offGroups: new Set(['github']) })).toMatch(/<button type="submit" class="lu lu-btn primary">Créer 1 dossier<\/button>/)
   })
 
   it('warns a group that is left with a single tab, which makes no folder, and counts only what applies', () => {
@@ -170,8 +172,8 @@ describe('the panel "Ranger les onglets"', () => {
     setLanguage('en')
     const markup = panel(fixture())
     expect(markup).toContain('>Tidy Tabs</h2>')
-    expect(markup).toContain('Nothing moves until you choose “Tidy”.')
-    expect(markup).toContain('>Tidy</button>')
+    expect(markup).toContain('nothing moves until you agree')
+    expect(markup).toContain('>Create 2 folders</button>')
     expect(markup).toContain('2 folders · 5 tabs')
     expect(markup).toContain('>3 tabs<')
     expect(markup).toContain('Under the tabs')
@@ -184,18 +186,39 @@ describe('the Today header', () => {
   it('has a small button "Ranger les onglets…" before "Tout archiver" when two tabs can be put in order', () => {
     const markup = header(sidebar(fixture()))
     expect(markup).toMatch(/<button class="today-tidy" title="Ranger les onglets…" aria-label="Ranger les onglets…">/)
-    expect(markup.indexOf('today-tidy')).toBeLessThan(markup.indexOf('today-all'))
+    // First of the tools of the header, with its own drawing; the reloads are at the top of the sidebar, not here.
+    const reloads = header(sidebar(run(fixture(), { type: 'settings/update', patch: { showReloadAllButton: true } })))
+    expect(reloads).not.toContain('sidebar-reload')
+    expect(reloads.slice(reloads.indexOf('today-actions')).match(/<button class="([^"]*)"/)![1]).toBe('today-tidy')
+    expect(markup).toContain('d="M2.25 3.75h5.5M2.25 8h7.5M2.25 12.25h9.5"')
     expect(markup).toContain('Tout archiver')
   })
 
-  it('is as it always was when fewer than two tabs can be put in order: only "Tout archiver"', () => {
+  it('is not there when fewer than two tabs can be put in order: « Tout archiver » and « Archives » alone', () => {
     const one = run(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/', background: true })
-    // The title, the count (« 1 onglet »: no bubble, nothing is in a folder), then the link, whose words are in a span of their own (they are the icon button's name when narrow).
-    expect(header(sidebar(one))).toMatch(/^<span class="today-title">Aujourd’hui<\/span><span class="today-count">1 onglet<\/span><button class="today-all" title="Vider les onglets du jour · ⇧⌘K"><span class="sb-glyph"[^>]*><span class="lu-icon"[^>]*><svg[\s\S]*<\/svg><\/span><\/span><span class="today-all-label">Tout archiver<\/span><\/button>$/)
+    const markup = header(sidebar(one))
+    expect(markup).not.toContain('today-tidy')
+    expect(markup).toContain('class="today-all"')
+    expect(markup).toContain('class="today-archives"')
   })
 
   it('is not there in a private window, which has no folder to put tabs in', () => {
     expect(header(sidebar(fixture(), { private: true }))).not.toContain('today-tidy')
+  })
+
+  it('shows the button with the pointer on the header or the keyboard on it, not at rest', () => {
+    expect(css).toContain('.sidebar .today-actions .today-tidy { opacity: 0; }')
+    expect(css).toContain('.sidebar .today-head:hover .today-tidy, .sidebar .today-actions .today-tidy:focus-visible { opacity: 1; }')
+  })
+
+  it('is first of the commands of the folded sidebar too, under the same conditions', () => {
+    const dock = (state: SidebarState, extra: Partial<UiSnapshot> = {}): string => renderToStaticMarkup(createElement(DockedSidebar, { snapshot: snapshotOf(state, extra), space: state.spaces.find((sp) => sp.id === state.activeSpaceId)!, right: false }))
+    const markup = dock(fixture())
+    const tools = [...markup.matchAll(/<button[^>]*class="dock-tool ?([^"]*)"/g)].map((m) => m[1])
+    expect(tools[1]).toBe('dock-tidy')
+    expect(markup).toContain('aria-label="Ranger les onglets…"')
+    expect(dock(run(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/', background: true }))).not.toContain('dock-tidy')
+    expect(dock(fixture(), { private: true })).not.toContain('dock-tidy')
   })
 
   it('does not count what cannot be put in order: pinned tabs, tabs in a folder', () => {

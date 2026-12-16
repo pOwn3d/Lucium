@@ -1,0 +1,17 @@
+/* Rows of the lists of the planches C: full width, a line between two rows, pills at the right, and the « ⋯ » card (RowMore.tsx). Colours, type and shape are tokens. */
+.lu-lined { list-style: none; margin: 0; padding: 0; }
+.lu-lined > li + li { border-top: 1px solid var(--ligne); }
+.lu-pill { display: inline-flex; flex: none; align-items: center; min-height: 20px; padding: 0 var(--e-2); border: 0; border-radius: 999px; background: var(--surface-2); color: var(--texte-2); font: inherit; font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
+button.lu-pill { cursor: pointer; }
+.lu-pill.accent { background: var(--accent-doux); color: var(--accent); }
+.lu-pill.attention { background: var(--attention-doux); color: var(--attention); }
+.lu-pill.succes { background: var(--succes-doux); color: var(--succes); }
+.lu-more { display: inline-flex; flex: none; }
+.lu-more > .lu-icon-btn { width: 28px; height: 28px; }
+.lu-more-card { position: fixed; z-index: 60; display: flex; flex-direction: column; align-items: stretch; gap: 1px; min-width: 190px; max-width: 320px; padding: 5px; border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); }
+.lu-more-card[hidden] { display: none; }
+.lu-more-card .lu-btn, .lu-more-card .tk-btn, .lu-more-card .button, .lu-more-card .link-button { justify-content: flex-start; min-height: 28px; height: auto; margin: 0; padding: var(--e-1) 10px; border: 0; border-radius: var(--r-petit); background: transparent; box-shadow: none; color: var(--texte); font: inherit; font-weight: var(--g-normal); text-align: left; text-decoration: none; white-space: normal; }
+.lu-more-card .lu-btn:hover, .lu-more-card .tk-btn:hover:not(:disabled), .lu-more-card .button:hover:not(:disabled), .lu-more-card .link-button:hover:not(:disabled) { background: var(--survol); }
+.lu-more-card .danger, .lu-more-card .text-danger, .lu-more-card .passwords-danger { color: var(--danger); }
+.lu-more-card button:disabled, .lu-more-card button[aria-disabled='true'] { color: var(--texte-3); cursor: default; }
+.lu-more-card .lu-select { align-self: stretch; margin: 2px 4px; max-width: none; }

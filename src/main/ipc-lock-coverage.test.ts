@@ -38,6 +38,7 @@ const PAGE_CHANNELS: Readonly<Record<string, string>> = {
   'USER_SCRIPTS_CHANNEL.call': 'a message of a user script to its extension (preload/user-scripts.ts); only the main frame of a tab of a profile is taken, and a lock destroys the pages of the tabs',
   'USER_SCRIPTS_CHANNEL.allowed': 'whether an extension is given chrome.userScripts, asked by its own pages (preload/extension-shims.ts): a yes or a no, which opens nothing',
   'PAGE_GUARD.plan': 'the plan of the page guard, asked before the first script of a page (preload/page-guard.ts)',
+  'PAGE_GUARD.banner': 'what the page guard did with a cookie banner, one of three words; only the main frame of a tab is heard, it marks that tab alone, and a lock destroys the pages of the tabs',
   'FORM_GUARD.ask': 'a form with a password about to go to a public http address, asked by the form guard from the main frame of a page (preload/form-guard.ts); only the main frame is heard, the address is judged again against the frame, and the answer is the user\'s (a box of the browser), never the page\'s',
   'PASSWORD_BRIDGE.submitted': 'a form with a password submitted in the main frame of a tab (preload/password-bridge.ts)',
   NOTIFICATION_CLICK: 'a notification of a page was clicked (preload/notification-click.ts): no payload, the main frame of a tab only, and a locked tab is refused (shared/notification-click.ts)',

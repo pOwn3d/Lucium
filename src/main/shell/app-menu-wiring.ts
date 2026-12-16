@@ -7,12 +7,14 @@ import { app, BrowserWindow, clipboard, dialog, Menu, shell, type MenuItemConstr
 import { savePageFilters } from '@shared/save-page'
 import type { SidebarState } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
-import { applyLanguage, t, tp } from '@shared/i18n'
+import { applyLanguage, t } from '@shared/i18n'
 import { menuKey } from '@shared/menu-state'
 import { dockWorkViews } from '@shared/work-views'
 import { clearHistoryPrompt } from '@shared/history-scope'
 import type { ClearAllKind } from '@shared/clear-all'
+import { askAndClearArchive, setClearArchiveStarter } from './clear-archive'
 import { askAndClear, setClearEverythingStarter } from './clear-everything'
+import { askSheetOf } from '@shared/ask-sheet'
 import { defaultBrowserNotice, isDefaultBrowserNow, makeDefaultBrowser } from './default-browser'
 import { systemDefaultBrowserPorts } from './default-browser-ports'
 import { loadExtensionFromDialog } from './ipc'
@@ -100,13 +102,28 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
       state: () => target.store.get(),
       // A private window and a guest window keep nothing of a profile: there is nothing to erase.
       isPrivate: () => target.browser.isPrivate() || target.guest === true,
-      ask: async (options) => (await dialog.showMessageBox(target.win, options)).response,
+      // Drawn by Lucium in the window in front; the box of the system when it cannot be shown there.
+      ask: async (options) => {
+        const drawn = target.browser.askSheet(askSheetOf(options, { name: 'clear-all', tone: 'destroy', icon: 'trash', bullets: true }))
+        return (await (drawn ?? dialog.showMessageBox(target.win, options))).response
+      },
       run: (what, scope) => (what === 'identity' ? target.browser.newIdentity(scope) : target.browser.clearEverything(scope)),
       openWindow: () => void windowManager.newWindow({ commandBar: true }),
       notify: (message) => target.browser.showToast(message)
     }).catch((error: unknown) => console.error('[clear] cannot ask to clear everything:', error))
   }
   setClearEverythingStarter(startClear)
+  // « Vider l'archive »: the menu bar and the right click of the archive button ask the same question.
+  const clearArchive = (): void => {
+    const target = windowManager.focused()
+    askAndClearArchive({
+      // The archive of the window in front. The count is of what « Vider l'archive » removes: the entries of a locked space stay, and are not counted.
+      count: shownState(target.store.get(), lock.view()).archive.length,
+      ask: (options) => dialog.showMessageBoxSync(target.win, options),
+      clear: () => target.browser.dispatch({ type: 'archive/clear' })
+    })
+  }
+  setClearArchiveStarter(clearArchive)
   const installMenu = (): void => {
     // The labels of every menu are read in the language of the settings (shared/i18n.ts); menuKey rebuilds the menu when they change it.
     applyLanguage(windowManager.focused().store.get().settings, app.getLocale())
@@ -173,19 +190,7 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
         },
         clearEverything: () => startClear('everything'),
         newIdentity: () => startClear('identity'),
-        clearArchive: () => {
-          // The count is of what « Vider l'archive » removes: the entries of a locked space stay, and are not counted.
-          const count = shownState(store.get(), lock.view()).archive.length
-          const answer = dialog.showMessageBoxSync(target.win, {
-            type: 'warning',
-            buttons: [t('sidebar.vider'), t('confirm-box.annuler')],
-            defaultId: 1,
-            cancelId: 1,
-            message: t('app.vider-l-archive'),
-            detail: tp('app.onglets-archives-seront-oublies', count)
-          })
-          if (answer === 0) browser.dispatch({ type: 'archive/clear' })
-        },
+        clearArchive,
         savePage: () => {
           const { browser: current, win: owner } = windowManager.focused()
           const title = current.activePageTitle()

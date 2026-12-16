@@ -24,7 +24,8 @@ import { usageCountOf } from '@shared/command-bar-usage'
 import { forgottenRanking } from './forgotten-ranking'
 import { BrowserReload } from './browser-reload'
 import { getPageIndex } from '../page-index'
-import type { PageMatch } from '@shared/page-index'
+import { excludedFromIndex, type IndexedPage, type PageMatch, type PageSearchFilters } from '@shared/page-index'
+import { getLockService } from '../lock-service'
 import { historyRangeBounds, purgeCutoff, type HistoryRange } from '@shared/history-range'
 
 /** The pages of a profile last visited from `from` to `to` forgotten, with their trace in the page index and in the ranking of the command bar. */
@@ -116,8 +117,8 @@ export abstract class BrowserCapture extends BrowserReload {
    * picture is not one the sheet can take), in which case the capture goes the way it always went. The capture lives in memory until the
    * sheet is closed or another panel replaces it; nothing is written before the user chooses.
    */
-  holdCapture(png: Buffer, suffix: string, isPrivate: boolean): ({ id: string } & PictureSize) | null {
-    return this.shelf.hold(png, suffix, isPrivate)
+  holdCapture(png: Buffer, suffix: string, isPrivate: boolean, asked?: boolean): ({ id: string } & PictureSize) | null {
+    return this.shelf.hold(png, suffix, isPrivate, asked)
   }
 
   /** The held capture, only while the sheet that was opened for it is the panel on screen and `id` is its id. */
@@ -139,23 +140,43 @@ export abstract class BrowserCapture extends BrowserReload {
    * `profileId`: the profile the panel that asks listed (it is fixed when the panel opens). A panel that still shows another profile than the one
    * of the space on screen (the space changed under it) gets no page: the list on screen is never one profile's with another's pages.
    */
-  searchHistory(query: string, limit?: number, profileId?: string) {
+  searchHistory(query: string, limit?: number, profileId?: string, spaceId?: string) {
     if (profileId !== undefined && profileId !== activeProfileId(this.store.get())) return []
-    return this.activeHistory().search(query, limit)
+    return this.activeHistory().search(query, limit, spaceId)
   }
 
   /**
    * The pages whose text holds the words of `query`, from the full-text index of the profile on screen (see page-index.ts). Nothing while the setting is
    * off, in a private window, or for a panel that lists another profile than the one on screen. A page is only given when the history still holds it
-   * and the lock lets it be read: a page forgotten, or visited in a locked space, is not found by its text either.
+   * and the lock lets it be read: a page forgotten is not found by its text, nor one visited, or read, in a locked space. A site or a space left out
+   * is not found either. `filters` narrow the list (one space, visits since a time) and bound it; the date of a line is the last visit.
    */
-  searchPageContent(query: string, profileId?: string): PageMatch[] {
+  searchPageContent(query: string, profileId?: string, filters: PageSearchFilters = {}): PageMatch[] {
     const book = getPageIndex()
     const state = this.store.get()
     if (book === null || this.isPrivate() || !state.settings.pageContentIndex) return []
     if (profileId !== undefined && profileId !== activeProfileId(state)) return []
     const history = this.activeHistory()
-    return book.of(activeProfileId(state)).search(query).filter((match) => history.get(match.url) !== undefined)
+    const lock = getLockService()
+    const locked = new Set(lock?.lockedSpaces() ?? [])
+    const rules = { hosts: state.settings.pageIndexExcludedHosts, spaces: state.settings.pageIndexOffSpaces }
+    const visits = new Map<string, number>()
+    const accept = (page: IndexedPage): boolean => {
+      if (page.spaceId !== undefined && locked.has(page.spaceId)) return false
+      if (filters.spaceId !== undefined && page.spaceId !== filters.spaceId) return false
+      if (excludedFromIndex(page.url, page.spaceId, rules)) return false
+      const visit = history.get(page.url)
+      if (visit === undefined || (filters.since !== undefined && visit.lastVisitAt < filters.since)) return false
+      visits.set(page.url, visit.lastVisitAt)
+      return true
+    }
+    return book.of(activeProfileId(state)).search(query, filters.limit, accept).map((match) => ({ ...match, at: visits.get(match.url) ?? match.at }))
+  }
+
+  /** The pages the index keeps and the room they take, all profiles together; nothing is said in a private window. */
+  pageIndexStats(): { pages: number; bytes: number } {
+    const book = getPageIndex()
+    return book === null || this.isPrivate() ? { pages: 0, bytes: 0 } : book.stats()
   }
 
   /** « Effacer l’index du contenu des pages »: every index of every profile, in memory and on the disk. Answers whether nothing is left. */
@@ -332,7 +353,7 @@ export abstract class BrowserCapture extends BrowserReload {
   showTooltip(request: TooltipRequest | null): void {
     // The pointer was read on the zoomed interface, in CSS pixels; the capsule is placed in points on the screen.
     const k = this.k()
-    if (request) void this.tooltipWindow.show(k === 1 ? request : { ...request, x: request.x * k, y: request.y * k }).catch((error: unknown) => console.error('[tooltip] cannot show it:', error))
+    if (request) void this.tooltipWindow.show(k === 1 ? request : { ...request, x: request.x * k, y: request.y * k, ...(request.top !== undefined ? { top: request.top * k } : {}) }).catch((error: unknown) => console.error('[tooltip] cannot show it:', error))
     else this.tooltipWindow.hide()
   }
 

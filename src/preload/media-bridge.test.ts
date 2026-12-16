@@ -431,3 +431,51 @@ describe('the site’s own Picture in Picture button', () => {
     expect(ipcRenderer.send).not.toHaveBeenCalledWith(MEDIA_BRIDGE.pip)
   })
 })
+
+describe('the call of a page (planche A03)', () => {
+  const reports = () => ipcRenderer.send.mock.calls.filter((call) => call[0] === MEDIA_BRIDGE.actions).map((call) => call[1] as string[])
+  const track = () => {
+    const ended: (() => void)[] = []
+    return { stop: vi.fn(), addEventListener: (_type: string, listener: () => void) => void ended.push(listener), end: () => ended.forEach((listener) => listener()) }
+  }
+
+  it('is reported while a track of the microphone runs, and no longer once it stops or ends', async () => {
+    const tracks = [track(), track()]
+    class Devices {
+      getUserMedia() {
+        return Promise.resolve({ getTracks: () => tracks })
+      }
+    }
+    vi.stubGlobal('MediaDevices', Devices)
+    await install()
+    const nativeStop = tracks[0]!.stop
+    await new Devices().getUserMedia()
+    vi.advanceTimersByTime(100)
+    expect(reports().at(-1)).toEqual(['live'])
+    tracks[0]!.stop()
+    expect(nativeStop).toHaveBeenCalled()
+    vi.advanceTimersByTime(100)
+    expect(reports().at(-1)).toEqual(['live'])
+    tracks[1]!.end()
+    vi.advanceTimersByTime(100)
+    expect(reports().at(-1)).toEqual([])
+  })
+
+  it('says what the site cut, and runs its handler for a gesture of the call', async () => {
+    const Session = globalThis.MediaSession as unknown as { prototype: { setMicrophoneActive?: (on: boolean) => void; setActionHandler: (action: string, handler: unknown) => void } }
+    const native = vi.fn()
+    Session.prototype.setMicrophoneActive = native
+    const original = Session.prototype.setActionHandler
+    Session.prototype.setActionHandler = () => undefined
+    await install()
+    const handler = vi.fn()
+    ;(session as unknown as { setActionHandler(action: string, run: unknown): void }).setActionHandler('togglemicrophone', handler)
+    ;(session as unknown as { setMicrophoneActive(on: boolean): void }).setMicrophoneActive(false)
+    expect(native).toHaveBeenCalledWith(false)
+    vi.advanceTimersByTime(100)
+    expect(reports().at(-1)).toEqual(['togglemicrophone', 'mic:off'])
+    command({ kind: 'action', name: 'togglemicrophone' })
+    expect(handler).toHaveBeenCalledWith({ action: 'togglemicrophone' })
+    Session.prototype.setActionHandler = original
+  })
+})

@@ -12,7 +12,6 @@ import { restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, siteSe
 import { ArcDialog } from './ArcDialog'
 import { EngineRows } from './CurrentProfileSettings'
 import { OmniboxKeywordSettings } from './KeyExtSettings'
-import { LivePreview } from './LivePreview'
 import { Check, Group, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
 import { Segmented } from './ui/controls'
@@ -126,7 +125,6 @@ export function SearchSettings({ snapshot, update }: PaneProps) {
   return (
     <>
       {/* The page also holds the size, the shape and the width of the command bar (CommandBarSettings, below): the card draws the bar as they set it. */}
-      <LivePreview settings={settings} />
       <Group id="engine" title={t('settings-profiles.moteur-de-recherche')}>
         <EngineRows snapshot={snapshot} update={update} profileId={activeProfileId(snapshot.state)} place="category" />
         <PrivateEngineRow settings={settings} update={update} />

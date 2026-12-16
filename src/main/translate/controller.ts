@@ -333,7 +333,7 @@ export class TranslateController {
   /** The translation of a page changed: kept here, and told to the toolbar. Nothing is told when nothing changed. */
   private setTab(key: string, translation: TabTranslation | null): void {
     const known = this.tabs.get(key)
-    const same = translation === null ? known === undefined : known?.state === translation.state && known.from === translation.from && known.to === translation.to
+    const same = translation === null ? known === undefined : known?.state === translation.state && known.from === translation.from && known.to === translation.to && known.percent === translation.percent
     if (same) return
     if (translation === null) this.tabs.delete(key)
     else this.tabs.set(key, translation)
@@ -703,6 +703,7 @@ export class TranslateController {
       // What the translation is kept under: the engine and the pair, or the packs as they were just read (another model translates again).
       const route = bySystem ? `system:${from}>${to}` : packRoute(used)
       // On screen first, the repeated texts once, the known ones at once, several batches ahead (pass.ts); each batch in the page as it comes.
+      let inPage = 0
       const { applied, skipped } = await translatePass(
         { texts: extracted.nodes, offsets: extracted.offsets },
         {
@@ -710,7 +711,13 @@ export class TranslateController {
           signal: abort.signal,
           memory: this.memoryFor(page, route),
           apply: async (positions, texts) => {
-            return readApplyReply(await this.run(page, applyScript(positions, texts)))
+            const reply = readApplyReply(await this.run(page, applyScript(positions, texts)))
+            inPage += positions.length
+            // The last batch is told by « translated »; a stop, or a page translated again in place, shows no share.
+            if (inPage < extracted.nodes.length && previous?.state !== 'translated' && !gone() && !abort.signal.aborted) {
+              this.setTab(key, { state: 'working', from, to, percent: Math.floor((inPage * 100) / extracted.nodes.length) })
+            }
+            return reply
           }
         }
       )

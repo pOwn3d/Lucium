@@ -4,12 +4,14 @@
 
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { Channel, SIDEBAR_PARTS, type MenuTarget } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
 import { sendFrom } from './ipc-fake.test-support'
 
+const locked = vi.hoisted(() => ({ view: undefined as { appLocked: boolean; lockedSpaces: string[] } | undefined }))
+vi.mock('../lock-service', async (original) => ({ ...(await original<object>()), getLockService: () => (locked.view ? { view: () => locked.view } : null) }))
 const captures = vi.hoisted(() => ({ opened: 0, answer: '' }))
 vi.mock('electron', async () => (await import('./ipc-fake.test-support')).fakeElectron())
 vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
@@ -17,16 +19,20 @@ vi.mock('./file-library-ipc', () => ({ openCapturesFolder: async () => (captures
 const shown: unknown[] = []
 vi.mock('./context-menus', () => ({ showMenu: (target: unknown) => void shown.push(target), moveTabsToSpace: () => undefined }))
 const { partMenuItems } = await import('./context-menu-parts')
+const { askAndClearArchive, setClearArchiveStarter } = await import('./clear-archive')
+const { setClearEverythingStarter } = await import('./clear-everything')
+const { isDangerEntry } = await import('./context-menu-kit')
 const { registerIpc } = await import('./ipc')
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
 const part = (id: Extract<MenuTarget, { kind: 'part' }>['id']): Extract<MenuTarget, { kind: 'part' }> => ({ kind: 'part', id })
 
-function menu(id: Extract<MenuTarget, { kind: 'part' }>['id'], own: Record<string, unknown> = {}) {
+function menu(id: Extract<MenuTarget, { kind: 'part' }>['id'], own: Record<string, unknown> = {}, archived = 0) {
   const opened: unknown[] = []
   const toasts: string[] = []
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const browser = fakeBrowser({ isPrivate: () => false, openOverlay: (request: unknown) => void opened.push(request), showToast: (text: string) => void toasts.push(text), ...own }).self
+  if (archived > 0) state.archive = Array.from({ length: archived }, (_, index) => ({ id: `a${index}`, spaceId: state.spaces[0]!.id }) as never)
   const items = partMenuItems(part(id), browser as never, { get: () => state } as never)
   const click = (label: string) => items.find((item) => item.label === label)!.click!({} as never, undefined, {} as never)
   return { items, opened, toasts, click, labels: items.map((item) => (item.type === 'separator' ? '—' : item.label)), state }
@@ -36,6 +42,7 @@ beforeEach(() => {
   setLanguage('fr')
   captures.opened = 0
   captures.answer = ''
+  locked.view = undefined
 })
 
 describe('« Changer le délai d’archivage… » (the header « Aujourd’hui »)', () => {
@@ -45,17 +52,131 @@ describe('« Changer le délai d’archivage… » (the header « Aujourd’hui 
     click('Changer le délai d’archivage…')
     expect(opened).toEqual([{ panel: 'settings', pane: 'profiles', anchor: 'autoarchive' }])
   })
-  it('also keeps the actions of the header: new tab, new folder, tidy, archive the tabs of the day', () => {
-    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Ranger les onglets…', 'Archiver les onglets du jour', '—', 'Changer le délai d’archivage…'])
+  it('also keeps the actions of the header: new tab, new folder, tidy, archive all', () => {
+    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces', '—', 'Ranger les onglets…', 'Tout archiver', '—', 'Changer le délai d’archivage…'])
+  })
+  it('reloads this space, or every space, waking the sleeping tabs as the buttons of the header do', () => {
+    const reloadAllTabs = vi.fn(async () => undefined)
+    const { click } = menu('today', { reloadAllTabs })
+    click('Actualiser les onglets de cet espace')
+    click('Actualiser tous les onglets de tous les espaces')
+    expect(reloadAllTabs.mock.calls).toEqual([[undefined, true, true], [undefined, true]])
+  })
+
+  it('says it when a run cannot start', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { click, toasts } = menu('today', { reloadAllTabs: async () => Promise.reject(new Error('boom')) })
+    click('Actualiser les onglets de cet espace')
+    await vi.waitFor(() => expect(toasts).toHaveLength(1))
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+})
+
+describe('the reloads of the header « Aujourd’hui » (refonte, T13)', () => {
+  const NAMES = ['Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces']
+
+  it('offers the two reloads of the sidebar buttons whether the setting draws them or not, and runs the scope each one names', () => {
+    const runs: unknown[][] = []
+    const own = { reloadAllTabs: async (...args: unknown[]) => void runs.push(args) }
+    const off = menu('today', own)
+    expect(off.labels.filter((label) => NAMES.includes(label as string))).toEqual(NAMES)
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    state.settings.showReloadAllButton = true
+    const items = partMenuItems(part('today'), fakeBrowser({ isPrivate: () => false, ...own }).self as never, { get: () => state } as never)
+    expect(items.map((item) => item.label).filter((label) => NAMES.includes(label as string))).toEqual(NAMES)
+    for (const name of NAMES) items.find((item) => item.label === name)!.click!({} as never, undefined, {} as never)
+    expect(runs).toEqual([[undefined, true, true], [undefined, true]])
+  })
+  it('says so on screen when a reload fails', async () => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    state.settings.showReloadAllButton = true
+    const toasts: string[] = []
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const browser = fakeBrowser({ isPrivate: () => false, reloadAllTabs: () => Promise.reject(new Error('boom')), showToast: (text: string) => void toasts.push(text) }).self
+    const items = partMenuItems(part('today'), browser as never, { get: () => state } as never)
+    items.find((item) => item.label === NAMES[0])!.click!({} as never, undefined, {} as never)
+    await vi.waitFor(() => expect(toasts).toEqual([t('ipc.les-onglets-n-ont-pas-pu-etre-actualises')]))
+    expect(logged).toHaveBeenCalledWith('[menu] cannot reload the tabs:', 'boom')
+    logged.mockRestore()
   })
 })
 
 describe('« Effacer une période… » (the history button)', () => {
   it('opens the history panel with the menu of the spans already open, after « Afficher l’historique »', () => {
     const { labels, click, opened } = menu('history')
-    expect(labels).toEqual(['Afficher l’historique', 'Effacer une période…'])
+    expect(labels).toEqual(['Afficher l’historique', 'Effacer une période…', 'Tout effacer…'])
     click('Effacer une période…')
     expect(opened).toEqual([{ panel: 'history', clearRange: true }])
+  })
+})
+
+describe('« Vider l’archive » (the archive button)', () => {
+  const entry = (own: Record<string, unknown> = {}, archived = 0) => menu('archive', own, archived).items.find((item) => item.label === 'Vider l’archive')!
+
+  it('is greyed out while the archive is empty, and in a private window, as in the menu Page', () => {
+    expect(entry().enabled).toBe(false)
+    expect(entry({}, 2).enabled).toBe(true)
+    expect(entry({ isPrivate: () => true }, 2).enabled).toBe(false)
+  })
+  it('is greyed out when all it holds belongs to a locked space, as in the menu Page', () => {
+    const id = createInitialState({ now: 1, newId: () => 'id' }).spaces[0]!.id
+    locked.view = { appLocked: false, lockedSpaces: [id] }
+    expect(entry({}, 2).enabled).toBe(false)
+  })
+  it('starts the confirmation the menu Page installs, and empties nothing by itself', () => {
+    const started = vi.fn()
+    const dispatched = vi.fn()
+    setClearArchiveStarter(started)
+    menu('archive', { dispatch: dispatched }, 2).click('Vider l’archive')
+    expect(started).toHaveBeenCalledTimes(1)
+    expect(dispatched).not.toHaveBeenCalled()
+    setClearArchiveStarter(null)
+  })
+  it('says so in the journal when no menu is installed to ask', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    menu('archive', {}, 2).click('Vider l’archive')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('empty the archive'))
+    warn.mockRestore()
+  })
+  it('empties only on « Vider », the default and Escape being « Annuler »', () => {
+    for (const answer of [1, 0]) {
+      const clear = vi.fn()
+      const ask = vi.fn(() => answer)
+      askAndClearArchive({ count: 2, ask, clear })
+      expect(ask).toHaveBeenCalledWith({ type: 'warning', buttons: ['Vider', 'Annuler'], defaultId: 1, cancelId: 1, message: t('app.vider-l-archive'), detail: expect.stringContaining('2') })
+      expect(clear).toHaveBeenCalledTimes(answer === 0 ? 1 : 0)
+    }
+  })
+  it('is the one confirmation of the application: the menu bar installs it for the right click', () => {
+    const wiring = read('./app-menu-wiring.ts')
+    expect(wiring).toContain('setClearArchiveStarter(clearArchive)')
+    expect(wiring).toMatch(/^ {8}clearArchive,$/m)
+    expect(wiring).not.toContain('app.vider-l-archive')
+  })
+})
+
+describe('« Tout effacer… » (the history button)', () => {
+  const entry = (own: Record<string, unknown> = {}) => menu('history', own).items.find((item) => item.label === 'Tout effacer…')!
+
+  it('starts « Tout effacer » through the same flow as the menu Outils', () => {
+    const started = vi.fn()
+    setClearEverythingStarter(started)
+    menu('history').click('Tout effacer…')
+    expect(started.mock.calls).toEqual([['everything']])
+    setClearEverythingStarter(null)
+  })
+  it('is greyed out in a private window, which keeps nothing', () => {
+    expect(entry().enabled).toBe(true)
+    expect(entry({ isPrivate: () => true }).enabled).toBe(false)
+  })
+})
+
+describe('the destructive entries of the foot (MENUS.md, rule 6)', () => {
+  it('are written in danger, and they alone', () => {
+    const dangers = (id: 'archive' | 'history') => menu(id, {}, 2).items.filter(isDangerEntry).map((item) => item.label)
+    expect(dangers('archive')).toEqual(['Vider l’archive'])
+    expect(dangers('history')).toEqual(['Tout effacer…'])
   })
 })
 
@@ -89,13 +210,13 @@ describe('« Réglages des téléchargements… » (the downloads button)', () =
 describe('the other parts', () => {
   it('the row « Nouvel onglet », the archive and the new space have their entries', () => {
     expect(menu('newtab').labels).toContain('Nouvelle mini-fenêtre')
-    expect(menu('archive').labels).toEqual(['Afficher l’archive…'])
+    expect(menu('archive').labels).toEqual(['Afficher l’archive…', 'Vider l’archive'])
     expect(menu('newspace').labels).toEqual(['Nouvel espace…', 'Gérer les espaces…'])
   })
   it('are bound to the interface by the right click of each one, and the foot by one handler', () => {
     const sidebar = read('../../renderer/Sidebar.tsx')
     // The Menu key and Shift+F10 open the same menus (onKeyDown), so each part is bound twice: the right click and the key.
-    expect(sidebar).toMatch(/className="today-head"\s+ref=\{headRef\}\s+onContextMenu=\{\(event\) => showPartMenu\(event, 'today'\)\}\s+onKeyDown=\{\(event\) => opensMenu\(event\) && showPartMenu\(event, 'today'\)\}/)
+    expect(sidebar).toMatch(/className="today-head"\s+onContextMenu=\{\(event\) => showPartMenu\(event, 'today'\)\}\s+onKeyDown=\{\(event\) => opensMenu\(event\) && showPartMenu\(event, 'today'\)\}/)
     expect(sidebar).toContain(`onContextMenu={(event) => showPartMenu(event, 'newtab')}`)
     expect(sidebar).toContain(`onKeyDown={(event) => opensMenu(event) && showPartMenu(event, 'newtab')}`)
     expect(sidebar).toContain(`<div className="footer-tools" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>`)

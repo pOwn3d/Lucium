@@ -1,7 +1,7 @@
 // Controls of the new interface (design handoff § 4.1 to 4.4 and 4.14). Every text comes in as a property: the screen that uses a component
 // reads it with t(). The root of each carries `lu`, which gives it the tokens of the new interface (tokens.css).
 
-import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useId, useRef, type InputHTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { t } from '@shared/i18n'
 import { nextSegment, passphraseState } from '@shared/ui-logic'
 import { tipProps } from '../tooltip'
@@ -24,6 +24,8 @@ export interface ButtonProps {
   autoFocus?: boolean
   /** A stable name for what the button does, for the checks that drive the window (the text of a button changes with the language). */
   dataAction?: string
+  /** The button shows or hides something: whether it is shown. */
+  expanded?: boolean
   /** The full name of the action when the visible text leaves out what it acts on ("Supprimer" on a row says which row to a screen reader). */
   ariaLabel?: string
   /** A tooltip, for what the label leaves unsaid (the key that does the same). */
@@ -37,9 +39,9 @@ const guard = (off: boolean, onClick?: (event: MouseEvent<HTMLButtonElement>) =>
   else onClick?.(event)
 }
 
-export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, dataAction, ariaLabel, title, onClick }: ButtonProps) {
+export function Button({ children, variant = 'secondary', large, type = 'button', icon, busy, disabled, autoFocus, dataAction, expanded, ariaLabel, title, onClick }: ButtonProps) {
   return (
-    <button type={type} title={title} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-label={ariaLabel} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} data-action={dataAction} onClick={guard(Boolean(disabled || busy), onClick)}>
+    <button type={type} title={title} className={`lu lu-btn ${variant}${large ? ' large' : ''}`} aria-label={ariaLabel} aria-expanded={expanded} aria-disabled={disabled || undefined} aria-busy={busy || undefined} data-autofocus={autoFocus || undefined} data-action={dataAction} onClick={guard(Boolean(disabled || busy), onClick)}>
       {busy ? <span className="lu-spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
       {children}
     </button>
@@ -54,14 +56,16 @@ export interface IconButtonProps {
   keys?: string[]
   disabled?: boolean
   pressed?: boolean
+  /** The button shows or hides something: whether it is shown. */
+  expanded?: boolean
   /** A stable name for the action, for the checks that drive the window. */
   dataAction?: string
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
-export function IconButton({ icon, label, keys, disabled, pressed, dataAction, onClick }: IconButtonProps) {
+export function IconButton({ icon, label, keys, disabled, pressed, expanded, dataAction, onClick }: IconButtonProps) {
   return (
-    <button type="button" className="lu lu-icon-btn" aria-label={label} aria-disabled={disabled || undefined} aria-pressed={pressed} data-action={dataAction} {...tipProps(label, keys)} onClick={guard(Boolean(disabled), onClick)}>
+    <button type="button" className="lu lu-icon-btn" aria-label={label} aria-disabled={disabled || undefined} aria-pressed={pressed} aria-expanded={expanded} data-action={dataAction} {...tipProps(label, keys)} onClick={guard(Boolean(disabled), onClick)}>
       <Icon name={icon} />
     </button>
   )
@@ -95,11 +99,11 @@ export function Field({ label, hideLabel, error, onChange, ...input }: FieldProp
 }
 
 /** The search field of a header: 26 px, a magnifier, its label for screen readers. */
-export function SearchField({ label, value, onChange, autoFocus, onEnter }: { label: string; value: string; onChange: (value: string) => void; autoFocus?: boolean; onEnter?: () => void }) {
+export function SearchField({ label, value, onChange, autoFocus, onEnter, inputRef }: { label: string; value: string; onChange: (value: string) => void; autoFocus?: boolean; onEnter?: () => void; /** For a panel that focuses the field once it appears. */ inputRef?: Ref<HTMLInputElement> }) {
   return (
     <span className="lu lu-search">
       <Icon name="search" />
-      <input type="search" aria-label={label} placeholder={t('templates.rechercher')} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter && (event.preventDefault(), onEnter())} />
+      <input ref={inputRef} type="search" aria-label={label} placeholder={t('templates.rechercher')} value={value} data-autofocus={autoFocus || undefined} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && onEnter && (event.preventDefault(), onEnter())} />
     </span>
   )
 }

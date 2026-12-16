@@ -46,6 +46,9 @@
 // With --apple it is signed by the Developer ID with the hardened runtime and no entitlement; without it, ad hoc. Neither helper is signed again with the
 // entitlements of the application.
 //
+// Passkeys (Touch ID): with --apple --as-lucium and the application's profile (LUCIUM_APP_PROFILE, else the file of APP_PROFILE_PLACE), it is embedded in Contents/ and the main executable alone gets the
+// rights of build/entitlements.webauthn.mac.plist.in.
+//
 // Where things are: LUCIUM_ECS_DIST (the unzipped castLabs Electron, with Electron.app in it) and LUCIUM_EVS_BIN (the folder of `evs-vmp`); both default to
 // ~/Library/Application Support/lucium-drm-tools/, outside the repository. The default engine folder is ecs-<the Electron package.json pins>.
 //
@@ -54,7 +57,7 @@
 // build/drm-engine-exception.json, the only place for it, names another stable one and says why. No option of this script lifts the check.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -65,13 +68,15 @@ process.removeAllListeners('warning')
 process.on('warning', (warning) => {
   if (/** @type {NodeJS.ErrnoException} */ (warning).code !== 'MODULE_TYPELESS_PACKAGE_JSON' && warning.name !== 'ExperimentalWarning') console.error(`${warning.name}: ${warning.message}`)
 })
-const { entitlementsFor, grantedEntitlements, signingOrder } = await import('../src/main/mac-sign-order.ts')
+const { APP_PROFILE_PLACE, ENTITLEMENTS_WEBAUTHN, appProfilePath, entitlementsFor, grantedEntitlements, signingOrder } = await import('../src/main/mac-sign-order.ts')
 const { ENGINE_EXCEPTION_FILE, drmEngineProblem, expectedEngine, readEngineException } = await import('../src/main/drm-engine-guard.ts')
 const { CASTLABS_FUSES, CASTLABS_SET, TRIAL_FUSES, castlabsReleaseFuses, fuseOptionsProblem, fuseTrial, trialWireProblem, wireName } = await import('../src/main/drm-fuse-trial.ts')
 // The licence texts a build must carry, the engine's and the project's (CommonJS, shared with scripts/after-pack.cjs).
 const { engineNoticeProblems, shippedNoticeProblems } = createRequire(import.meta.url)('./notices/shipped-notices.cjs')
 // The identity is checked as the disk image checks it: its whole name, among the Developer ID Application identities of the keychain.
 const { chooseIdentity } = await import('../src/main/make-dmg.ts')
+// The provisioning profile of the application (passkeys), read as `pnpm verify:app` reads it.
+const { appProfileCheck, identityFingerprints, plistValues, restrictedRightsProblems } = await import('../src/main/verify-app.ts')
 // What differs between the Apple silicon build and the Intel one (--arch, arm64 by default), as pure functions a test plays on any host.
 const { archFromArgs, builderArchArgs, buildFolderOf, ecsFolderName, hostProblem, koffiProblem, nativeBuildArgs, packagedFolder } = await import('../src/main/mac-build-plan.ts')
 const archChoice = archFromArgs(process.argv.slice(2))
@@ -162,6 +167,26 @@ if (wantApple) {
 }
 if (wantVmp && !existsSync(join(evsBin, 'evs-vmp'))) fail(`no evs-vmp in ${evsBin}: install castlabs-evs (docs/drm.md)`)
 
+// Passkeys with Touch ID (docs/cles-d-acces.md): with the Developer ID profile of app.lucium.browser, the main executable is signed
+// with the rights the profile authorizes and the application is told its keychain access group. Without it, the build is what it always was. A profile
+// that cannot carry them stops here: macOS would not start the application.
+const appProfile = appProfilePath(process.env, homedir(), existsSync)
+/** @type {ReturnType<typeof appProfileCheck> | null} */
+let passkeys = null
+if (appProfile && wantApple && asLucium && !trial) {
+  if (!existsSync(appProfile)) fail('LUCIUM_APP_PROFILE does not name a file')
+  const signers = identityFingerprints(spawnSync('security', ['find-identity', '-v', '-p', 'codesigning'], { encoding: 'utf8' }).stdout ?? '', identity ?? '')
+  const team = process.env.LUCIUM_TEAM_ID || (/\(([A-Z0-9]{10})\)/.exec(identity ?? '')?.[1] ?? '')
+  if (!/^[A-Z0-9]{10}$/.test(team)) fail('no team identifier: set LUCIUM_TEAM_ID or use an identity that ends with (TEAMID)')
+  passkeys = appProfileCheck(readFileSync(appProfile), readFileSync(join(root, ENTITLEMENTS_WEBAUTHN), 'utf8'), team, new Date(), signers)
+  if (passkeys.problems.length > 0) fail(`the profile ${appProfile} cannot authorize passkeys: ${passkeys.problems.join('; ')}`)
+} else if (wantApple && asLucium && !trial) {
+  // The build handed out, without its profile: said loudly, since nothing else of it shows that passkeys are missing.
+  console.warn(`package-drm: ⚠️  NO PASSKEYS WITH TOUCH ID in this signed Lucium: no provisioning profile. Put it at ~/${APP_PROFILE_PLACE} (or name it with LUCIUM_APP_PROFILE).`)
+} else {
+  console.log('package-drm: no passkeys with Touch ID: they need the application signed by the Developer ID under its own name (--apple --as-lucium, not a trial)')
+}
+
 console.log(`package-drm: ${productName} on the castLabs Electron ${electronVersion} (package.json pins ${pinnedElectron})`)
 // The keychain helper first (a few seconds, and swiftc missing is said before the build). It is signed by the Developer ID only when the app will be:
 // without --apple the identity is not handed down, and the helper is signed ad hoc like the app.
@@ -170,7 +195,8 @@ const helperEnv = { ...process.env, LUCIUM_NATIVE_OUT: helperOut }
 if (!wantApple) delete helperEnv.LUCIUM_SIGN_IDENTITY
 // The helpers are built for the processor of the build (--arch): an Intel app carries x86_64 helpers.
 for (const helper of nativeBuildArgs(buildArch)) run('bash', helper, { env: helperEnv })
-run('node_modules/.bin/electron-vite', ['build'])
+// Always set, empty without passkeys: a value left in the environment or in a .env file never reaches a build that lacks the rights.
+run('node_modules/.bin/electron-vite', ['build'], { env: { ...process.env, MAIN_VITE_WEBAUTHN_GROUP: passkeys?.accessGroup ?? '' } })
 // Not signed here: the VMP signature of the service has to come before the one of Apple.
 // castLabs' FAQ: the free EVS signs the unmodified binaries and those where only fuses of its "supported set" changed, and answers "Binary signature denied"
 // to any other. In practice it signs the default fuse wire and one static set of all of them (castlabs/electron-releases#152, July 2025), not a part of it:
@@ -259,6 +285,9 @@ rmSync(translateShipped, { recursive: true, force: true })
 run('ditto', [translateBuilt, translateShipped])
 run('codesign', ['--verify', '--strict', translateShipped])
 
+// The profile that authorizes the restricted rights, before any signature so that the signature seals it.
+if (passkeys) run('ditto', [appProfile, join(app, 'Contents', 'embedded.provisionprofile')])
+
 const evs = join(evsBin, 'evs-vmp')
 // The service asks for the password of the account itself when it has no session (nothing of it goes through here); without a terminal it does not ask.
 const noAsk = process.stdin.isTTY ? [] : ['-n']
@@ -293,9 +322,13 @@ if (wantApple) {
   let timestamp = '--timestamp'
   // Each piece gets the entitlements it needs (entitlementsFor): library validation and the unsigned executable memory stay on in the renderer and GPU helpers.
   const sign = (target) => {
-    const plist = entitlementsFor(app, target)
+    let plist = entitlementsFor(app, target, Boolean(passkeys))
+    if (plist === ENTITLEMENTS_WEBAUTHN) plist = passkeysRights
     return spawnSync('codesign', ['--force', '--options', 'runtime', timestamp, ...(plist ? ['--entitlements', plist] : []), '--sign', identity, target], { cwd: root, stdio: 'inherit' }).status === 0
   }
+  // The template filled in with the team, kept beside the build and never in the repository.
+  const passkeysRights = join(output, 'webauthn-rights.plist')
+  if (passkeys) writeFileSync(passkeysRights, passkeys.xml)
   const pieces = signingOrder(app, [helperShipped, translateShipped])
   for (const target of pieces) {
     if (sign(target)) continue
@@ -335,7 +368,7 @@ if (wantApple) {
   const keysOf = (keys) => [...keys].sort().join(', ')
   const plugins = []
   for (const target of pieces) {
-    const plist = entitlementsFor(app, target)
+    const plist = entitlementsFor(app, target, Boolean(passkeys))
     const wanted = plist ? grantedEntitlements(readFileSync(join(root, plist), 'utf8')) : []
     // `--entitlements - --xml` is the current spelling of `--entitlements :-` (deprecated by codesign).
     const shown = spawnSync('codesign', ['-d', '--entitlements', '-', '--xml', target], { encoding: 'utf8' })
@@ -343,6 +376,8 @@ if (wantApple) {
     if (shown.status !== 0 || keysOf(signed) !== keysOf(wanted)) {
       fail(`${relative(output, target)}: signed with [${keysOf(signed)}], expected [${keysOf(wanted)}] (${plist ?? 'no entitlement'})${shown.status === 0 ? '' : `, codesign -d exit ${shown.status}`}`)
     }
+    const restricted = restrictedRightsProblems(plistValues(shown.stdout ?? ''), plist === ENTITLEMENTS_WEBAUTHN ? (passkeys?.wanted ?? null) : null)
+    if (restricted.length > 0) fail(`${relative(output, target)}: ${restricted.join('; ')}`)
     if (/ Helper \(Plugin\)\.app$/.test(target)) plugins.push(target)
   }
   if (plugins.length !== 1) fail(`${plugins.length} plugin helper(s) found, expected one: the Widevine module would not load`)

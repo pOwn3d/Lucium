@@ -117,6 +117,15 @@ describe('a gravity', () => {
     }
   })
 
+  it('draws the banners of P10: 36 px, the radius of 8, information on the soft accent, its actions as words', () => {
+    expect(uiSheet).toMatch(/\.lu-banner \{[^}]*min-height: 36px;[^}]*border-radius: var\(--r-moyen\);/)
+    expect(uiSheet).toContain('.lu-banner.info { background: var(--accent-doux); }')
+    expect(uiSheet).toContain('.lu-banner.info > .lu-gravity { color: var(--accent); }')
+    expect(uiSheet).toContain('.lu-banner-actions button.quiet, .lu-banner.attention .lu-banner-actions button { color: var(--texte); }')
+    mount(createElement(Banner, { gravity: 'attention', actions: createElement('button', { type: 'button' }, 'Corriger'), children: 'Text' }))
+    expect(one('.lu-banner > .lu-banner-actions button').textContent).toBe('Corriger')
+  })
+
   it('shows what a rule of a passphrase asks with a mark and not by a colour alone', () => {
     // The two rules of PassphraseFields change colour when met; each also gets a `check` icon (controls.tsx), which the text does not need to repeat.
     expect(uiSheet).toMatch(/\.lu-rule\.met \{ color: var\(--succes\); \}/)

@@ -5,6 +5,8 @@
 import { createHmac, randomBytes } from 'node:crypto'
 import { adsBlockingOn, blockerIsOn } from '@shared/blocker'
 import type { Settings } from '@shared/model'
+import { cookieBannersMayAct } from '@shared/cookie-choice'
+import type { BannerTask } from '@shared/cookie-refusal'
 import { fingerprintConfigFor, fingerprintFallback, genericLocaleFor, genericLocaleOn, webRtcPolicyFor, type WebRtcPolicy } from '@shared/fingerprint'
 import type { GuardPlan } from '@shared/page-guard'
 import { siteOf } from '@shared/party'
@@ -47,6 +49,7 @@ export interface GuardEngine {
 export interface GuardBlocker {
   scriptletCalls(pageUrl: string, settings: Settings): ScriptletCall[]
   cspFor(pageUrl: string, settings: Settings): string | null
+  bannerTask(pageUrl: string, settings: Settings, pageId: string | null): BannerTask | null
 }
 
 export interface GuardPage {
@@ -79,10 +82,10 @@ export class PageGuard {
     const settings = this.deps.settings()
     const scriptlets = settings.blockScriptlets && blockerIsOn(settings)
     // The YouTube player rules need the guard on, with the ads switch alone (see blocker.scriptletCalls).
-    const guardOn = scriptlets || settings.reduceFingerprint || adsBlockingOn(settings)
+    const guardOn = scriptlets || settings.reduceFingerprint || adsBlockingOn(settings) || cookieBannersMayAct(settings)
     if (guardOn !== this.guardOn) {
       this.guardOn = guardOn
-      this.deps.engine.setPageGuard(guardOn ? (request) => this.planFor(request.pageUrl) : null)
+      this.deps.engine.setPageGuard(guardOn ? (request) => this.planFor(request.pageUrl, request.pageId ?? null) : null)
     }
     // The frames, the workers and the service workers follow the fingerprint protection alone: the scriptlets are for the page.
     const innerOn = settings.reduceFingerprint
@@ -117,11 +120,12 @@ export class PageGuard {
   }
 
   /** What a document gets, from the settings of this moment. Never throws: a failure is a page that gets nothing (the engine reports it). */
-  private planFor(pageUrl: string): GuardPlan {
+  private planFor(pageUrl: string, pageId: string | null): GuardPlan {
     const settings = this.deps.settings()
     // scriptletCalls keeps the lists' scriptlets behind blockScriptlets, and gives the YouTube player rules on their own (ads switch, YouTube page).
     const scriptlets = this.deps.blocker().scriptletCalls(pageUrl, settings)
-    return { scriptlets, fingerprint: fingerprintConfigFor(settings, pageUrl, (url) => this.deps.seeds.seedFor(url)) }
+    const banner = cookieBannersMayAct(settings) ? this.deps.blocker().bannerTask(pageUrl, settings, pageId) : null
+    return { scriptlets, fingerprint: fingerprintConfigFor(settings, pageUrl, (url) => this.deps.seeds.seedFor(url)), ...(banner ? { banner } : {}) }
   }
 
   /** Gives one page the WebRTC policy its address calls for. A page never touched while the protection is off is never touched at all. */

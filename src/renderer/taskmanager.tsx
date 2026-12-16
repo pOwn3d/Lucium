@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useState } from 'react'
 import { mountRoot } from './root'
 import type { ProcessRow } from '@shared/ipc'
-import { PROCESS_KIND_LABEL, filterProcessRows, memoryShare, processSummary, rowsBySpace, sleepTargetOf, sortProcessRows, stepProcessRow, type ProcessSortKey } from '@shared/processes'
+import { PROCESS_KIND_LABEL, filterProcessRows, memoryShare, processSummary, rowsBySpace, sleepTargetOf, sortProcessRows, sleepingLast, stepProcessRow, type ProcessSortKey } from '@shared/processes'
 import { ipcErrorText } from '@shared/ipc-error'
 import { api, useSnapshot } from './api'
 import './styles.css'
+import './roles.css'
 import './forced-colors.css'
 import './settings.css'
 import { lockDocumentDrops } from './surface'
@@ -12,12 +13,14 @@ import { t, tp } from '@shared/i18n'
 import { formatPercent } from '@shared/resources'
 import { useWindowTitle } from './window-title'
 import { useActionNotice } from './notice-hold'
+import { Icon } from './ui/Icon'
 
 lockDocumentDrops()
 
-const REFRESH_MS = 2000
+const REFRESH_MS = 1000
 const COLUMNS: Array<{ key: ProcessSortKey; label: string; numeric?: boolean }> = [
   { key: 'name', get label() { return t('taskmanager.tache') } },
+  { key: 'space', get label() { return t('taskmanager.espace') } },
   { key: 'kind', get label() { return t('taskmanager.type') } },
   { key: 'memoryMb', get label() { return t('taskmanager.memoire') }, numeric: true },
   { key: 'cpu', get label() { return t('taskmanager.processeur') }, numeric: true },
@@ -32,9 +35,23 @@ export function TaskManager() {
   // What the footer can undo for ACTION_NOTICE_MS (while the pointer or the focus is on it, it waits) after a tab was put to sleep or closed: the label, and what brings the tab back.
   const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null)
   const undoNotice = useActionNotice(undo, () => setUndo(null))
-  const [sort, setSort] = useState<{ key: ProcessSortKey | null; direction: 'asc' | 'desc' }>({ key: null, direction: 'desc' })
+  const [sort, setSort] = useState<{ key: ProcessSortKey | null; direction: 'asc' | 'desc' }>({ key: 'memoryMb', direction: 'desc' })
   // Why the list could not be read, or a process ended: said above the list, which else stays empty or out of date with no word.
   const [failure, setFailure] = useState<string | null>(null)
+  // The process that was not ended because a form of it is being filled: said at the foot, with the way to do it all the same.
+  const [unsaved, setUnsaved] = useState<number | null>(null)
+  const kill = (pid: number, confirmed?: boolean): void => {
+    setUnsaved(null)
+    void api()
+      .killProcess(pid, confirmed)
+      .then(
+        (answer) => (answer === 'unsaved' ? setUnsaved(pid) : setSelected(null)),
+        (error: unknown) => {
+          console.error(`[task manager] the process ${pid} could not be ended:`, error)
+          setFailure(t('taskmanager.arret-impossible', { error: ipcErrorText(error) }))
+        }
+      )
+  }
   useEffect(() => {
     let live = true
     const refresh = () =>
@@ -60,7 +77,8 @@ export function TaskManager() {
   }, [])
   const total = rows.reduce((sum, r) => sum + r.memoryMb, 0)
   const summary = processSummary(rows)
-  const sorted = sortProcessRows(filterProcessRows(rows, query), sort.key, sort.direction)
+  // Sleeping tabs hold no process: at the bottom, whatever the column.
+  const sorted = sleepingLast(sortProcessRows(filterProcessRows(rows, query), sort.key, sort.direction))
   // Grouped by space: a stable sort, so the order of the column stays inside each space; the rows without a space (browser, GPU…) come last.
   const shown = grouped ? rowsBySpace(sorted) : sorted
   // The grid is one stop of Tab, as a grid is: the selected row, or the first while none is (or the selected one is no longer listed); the arrows do the rest.
@@ -71,6 +89,10 @@ export function TaskManager() {
 
   return (
     <div className="task-manager">
+      <h1 className="task-title">
+        <Icon name="activity" size={20} />
+        {t('app.gestionnaire-de-taches')}
+      </h1>
       {/* What the browser uses in all, and a filter on the list. */}
       <div className="task-summary" aria-live="polite">
         <div>
@@ -121,7 +143,7 @@ export function TaskManager() {
                 data-pid={row.pid}
                 tabIndex={row.pid === tabbable ? 0 : -1}
                 aria-selected={row.pid === selected}
-                className={row.pid === selected ? 'selected' : ''}
+                className={[row.pid === selected ? 'selected' : '', row.asleep ? 'asleep' : ''].filter(Boolean).join(' ')}
                 onClick={() => setSelected(row.pid)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') setSelected(row.pid)
@@ -135,13 +157,13 @@ export function TaskManager() {
                 }}
               >
                 <td className="name" title={row.name}>
+                  <span className="task-letter" aria-hidden="true">{(row.name.trim()[0] ?? '·').toUpperCase()}</span>
                   {row.name}
-                  {row.asleep && <span className="task-chip">{t('taskmanager.en-veille')}</span>}
-                  {grouped && row.space && <span className="task-space">{row.space}</span>}
                 </td>
+                <td className="task-space">{row.space ?? '—'}</td>
                 <td>{PROCESS_KIND_LABEL[row.kind]}</td>
                 <td className="num task-mem" style={{ '--share': memoryShare(row, rows) } as React.CSSProperties}>
-                  {row.asleep ? '—' : t('taskmanager.mb-mo', { mb: row.memoryMb })}
+                  {row.asleep ? t('taskmanager.en-veille') : t('taskmanager.mb-mo', { mb: row.memoryMb })}
                 </td>
                 <td className="num">{row.asleep ? '—' : formatPercent(row.cpu)}</td>
                 <td className="num">{row.pid}</td>
@@ -154,7 +176,17 @@ export function TaskManager() {
       </div>
       <div className="task-total">
         <span>
-          {undo ? (
+          {unsaved !== null && unsaved === selected ? (
+            <span role="alert">
+              {t('taskmanager.saisie-en-cours')}{' '}
+              <button className="link-button" onClick={() => kill(unsaved, true)}>
+                {t('taskmanager.arreter-quand-meme')}
+              </button>{' '}
+              <button className="link-button" onClick={() => setUnsaved(null)}>
+                {t('menu.annuler')}
+              </button>
+            </span>
+          ) : undo ? (
             <span role="status" {...undoNotice.props}>
               {undo.label} ·{' '}
               <button className="link-button" onClick={() => { undo.run(); setUndo(null) }}>
@@ -162,7 +194,7 @@ export function TaskManager() {
               </button>
             </span>
           ) : (
-            <>{tp('taskmanager.processus-mo', rows.length, { mb: total })}</>
+            <>{tp('taskmanager.processus-mo', rows.length, { mb: total })} · {t('taskmanager.rafraichissement')}</>
           )}
         </span>
         <span className="task-actions">
@@ -189,21 +221,10 @@ export function TaskManager() {
             {t('taskmanager.fermer-l-onglet')}
           </button>
           <button
-            className="button"
+            className="button danger"
             disabled={picked?.kind !== 'tab' || picked.asleep === true}
             title={picked && picked.kind !== 'tab' ? t('taskmanager.seuls-les-processus-d-onglets-peuvent-etre') : undefined}
-            onClick={() =>
-              picked &&
-              void api()
-                .killProcess(picked.pid)
-                .then(
-                  () => setSelected(null),
-                  (error: unknown) => {
-                    console.error(`[task manager] the process ${picked.pid} could not be ended:`, error)
-                    setFailure(t('taskmanager.arret-impossible', { error: ipcErrorText(error) }))
-                  }
-                )
-            }
+            onClick={() => picked && kill(picked.pid)}
           >
             {t('taskmanager.mettre-fin-au-processus')}
           </button>

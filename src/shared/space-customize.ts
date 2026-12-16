@@ -21,6 +21,7 @@ export interface CustomizeSnapshot {
   emoji: string
   kind: SpaceIconKind
   iconLetter?: string
+  iconSymbol?: string
   iconColor?: string
   iconRound?: boolean
   profileId: string
@@ -34,6 +35,7 @@ export function snapshotOf(space: Space): CustomizeSnapshot {
     emoji: space.emoji,
     kind: spaceIconKind(space),
     ...(space.iconLetter !== undefined ? { iconLetter: space.iconLetter } : {}),
+    ...(space.iconSymbol !== undefined ? { iconSymbol: space.iconSymbol } : {}),
     ...(space.iconColor !== undefined ? { iconColor: space.iconColor } : {}),
     ...(space.iconRound !== undefined ? { iconRound: space.iconRound } : {}),
     profileId: space.profileId,
@@ -45,6 +47,7 @@ export function snapshotOf(space: Space): CustomizeSnapshot {
 /** What of the icon a person can see: the emoji for an emoji, the letters with their colour and shape for letters, nothing more for a picture (a file is the picture). */
 function shownIcon(snapshot: CustomizeSnapshot): string {
   if (snapshot.kind === 'emoji') return snapshot.emoji
+  if (snapshot.kind === 'symbol') return snapshot.iconSymbol ?? ''
   if (snapshot.kind === 'letter') return `${snapshot.iconLetter ?? ''}|${snapshot.iconColor ?? LETTER_COLORS[0]}|${snapshot.iconRound === true}`
   return ''
 }
@@ -69,12 +72,13 @@ export function changedSince(original: CustomizeSnapshot, space: Space): boolean
  * The patch of `space/update` that puts the space back as it was when the panel opened. The background is always in it: `undefined` takes away one
  * that was added to a space that had none.
  */
-export function revertPatch(original: CustomizeSnapshot): Pick<Space, 'name' | 'emoji' | 'iconKind' | 'profileId'> & Partial<Pick<Space, 'iconLetter' | 'iconColor' | 'iconRound'>> & { theme: SpaceTheme; background: SpaceBackground | undefined } {
+export function revertPatch(original: CustomizeSnapshot): Pick<Space, 'name' | 'emoji' | 'iconKind' | 'profileId'> & Partial<Pick<Space, 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound'>> & { theme: SpaceTheme; background: SpaceBackground | undefined } {
   return {
     name: original.name,
     emoji: original.emoji,
     iconKind: original.kind,
     ...(original.iconLetter !== undefined ? { iconLetter: original.iconLetter } : {}),
+    ...(original.iconSymbol !== undefined ? { iconSymbol: original.iconSymbol } : {}),
     ...(original.iconColor !== undefined ? { iconColor: original.iconColor } : {}),
     ...(original.iconRound !== undefined ? { iconRound: original.iconRound } : {}),
     profileId: original.profileId,

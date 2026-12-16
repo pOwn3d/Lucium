@@ -3,7 +3,7 @@
 // levels at most; the actions stay here, keyed by id. Without the view (the engine checks, `--smoke`), the system's menu is shown with the same template.
 
 import { screen, webContents, type BrowserWindow, type MenuItem, type MenuItemConstructorOptions, type SharingItem } from 'electron'
-import { capEntries, limitDepth, toDrawnEntries, type DrawnEntry, type MenuSource } from '@shared/page-menu'
+import { capEntries, limitDepth, MENU_DEPTH_MAX, toDrawnEntries, type DrawnEntry, type MenuSource } from '@shared/page-menu'
 import { formatAcceleratorFor, platformOf, type PlatformId } from '@shared/platform'
 import { t } from '@shared/i18n'
 import { isDangerEntry, isFirstLevelEntry } from './context-menu-kit'
@@ -52,21 +52,21 @@ export function templateSource(item: Template, deps: SourceDeps): MenuSource | n
  * The entries of `template`, each with its id, and what choosing one does under that id in `actions`. `cap`: cut to twelve with « Plus » (MENUS.md, rule 1);
  * a list of pages or of extensions is left whole. Never more than two levels.
  */
-export function drawnTemplate(template: readonly Template[], deps: SourceDeps, actions: Map<string, () => void>, cap: boolean): DrawnEntry[] {
+export function drawnTemplate(template: readonly Template[], deps: SourceDeps, actions: Map<string, () => void>, cap: boolean, depth = MENU_DEPTH_MAX): DrawnEntry[] {
   let count = 0
   const entries = toDrawnEntries(
     template.flatMap((item) => templateSource(item, deps) ?? []),
     () => `m${count++}`,
     actions
   )
-  return limitDepth(cap ? capEntries(entries, t('menu.plus')) : entries)
+  return limitDepth(cap ? capEntries(entries, t('menu.plus')) : entries, depth)
 }
 
 /**
- * Shows `template` drawn by Lucium over `win`, at the pointer, and answers whether it did; false: no view to draw it in (the caller then shows the system's
- * menu). Choosing an entry, or leaving the menu, gives the keyboard back to the interface of the window.
+ * Shows `template` drawn by Lucium over `win`, at `at` (points of the window's content) or else at the pointer, and answers whether it did; false: no view to draw it in (the caller then shows the system's
+ * menu). Choosing an entry, or leaving the menu, gives the keyboard back to the interface of the window; `leftTo` takes it instead when it is left without a choice.
  */
-export function showDrawnTemplate(win: BrowserWindow, template: readonly Template[], cap: boolean): boolean {
+export function showDrawnTemplate(win: BrowserWindow, template: readonly Template[], cap: boolean, at?: { x: number; y: number; align?: 'end' }, depth?: number, closed?: () => void, leftTo?: { focus(): void }): boolean {
   const menus = drawnMenus()
   if (!menus || win.isDestroyed()) return false
   const actions = new Map<string, () => void>()
@@ -80,7 +80,7 @@ export function showDrawnTemplate(win: BrowserWindow, template: readonly Templat
       }
     }
   }
-  const entries = drawnTemplate(template, deps, actions, cap)
+  const entries = drawnTemplate(template, deps, actions, cap, depth)
   if (entries.length === 0) return false
   const pointer = screen.getCursorScreenPoint()
   const content = win.getContentBounds()
@@ -92,7 +92,7 @@ export function showDrawnTemplate(win: BrowserWindow, template: readonly Templat
   }
   return menus.show(win, {
     entries,
-    at: { x: pointer.x - content.x, y: pointer.y - content.y },
+    at: at ?? { x: pointer.x - content.x, y: pointer.y - content.y },
     label: t('menu.menu-contextuel'),
     choose: (id) => {
       const run = actions.get(id)
@@ -100,6 +100,7 @@ export function showDrawnTemplate(win: BrowserWindow, template: readonly Templat
       backToInterface()
       run()
     },
-    dismissed: backToInterface
+    dismissed: leftTo ? () => leftTo.focus() : backToInterface,
+    ...(closed ? { closed } : {})
   })
 }

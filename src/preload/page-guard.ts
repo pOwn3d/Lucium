@@ -7,6 +7,7 @@
 
 import { contextBridge, ipcRenderer } from 'electron'
 import { cleanGuardPlan, isEmptyPlan, NO_PLAN, PAGE_GUARD, type GuardPlan } from '../shared/page-guard'
+import { forgetAnswers, watchBanner, type BannerPage } from '../shared/cookie-refusal'
 import { guardWorld } from './guard-world'
 
 /** A service worker of the web loads this script too, while the fingerprint protection is on (the engine registers it for them). */
@@ -31,8 +32,45 @@ function ask(): GuardPlan {
   }
 }
 
+/** The cookie banner of the document, dealt with from this isolated world: the page gets no channel and no code of ours. */
+function banner(task: NonNullable<GuardPlan['banner']>): void {
+  const page: BannerPage = {
+    document: globalThis.document,
+    cookies: () => globalThis.document.cookie,
+    stored: (key) => globalThis.localStorage.getItem(key),
+    forgetCookie: (name) => {
+      for (const pair of globalThis.document.cookie.split(';')) {
+        const found = pair.split('=')[0]!.trim()
+        if (!found.startsWith(name)) continue
+        // The cookie may belong to the host or to a parent domain: the removal is written for each.
+        const labels = globalThis.location.hostname.split('.')
+        globalThis.document.cookie = `${found}=; Max-Age=0; path=/`
+        for (let at = 0; at < labels.length - 1; at++) globalThis.document.cookie = `${found}=; Max-Age=0; path=/; domain=.${labels.slice(at).join('.')}`
+      }
+    },
+    forgetStored: (key) => globalThis.localStorage.removeItem(key),
+    later: (run, ms) =>
+      void setTimeout(() => {
+        try {
+          run()
+        } catch (error) {
+          console.warn('[lucium] the cookie banner could not be dealt with:', error instanceof Error ? error.message : String(error))
+        }
+      }, ms)
+  }
+  try {
+    if (task === 'forget') forgetAnswers(page)
+    else watchBanner(page, task, (state) => ipcRenderer.send(PAGE_GUARD.banner, state))
+  } catch (error) {
+    // A document without storage (an opaque origin) keeps its banner hidden by the style sheet.
+    console.warn('[lucium] the cookie banner could not be dealt with:', error instanceof Error ? error.message : String(error))
+  }
+}
+
 const plan = ask()
-if (!isEmptyPlan(plan)) {
+if (!inWorker && plan.banner) banner(plan.banner)
+// The banner is not the main world's business: without the rest, nothing is run there.
+if (!isEmptyPlan({ ...plan, banner: null })) {
   try {
     contextBridge.executeInMainWorld({ func: guardWorld, args: [plan] })
   } catch (error) {

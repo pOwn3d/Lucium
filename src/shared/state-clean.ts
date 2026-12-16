@@ -3,7 +3,7 @@
 // never costs the others), a field of the wrong kind falls back to its default, and nothing the file adds beyond the model is kept.
 // Pure rules, shared by the main process (loading) and the reducer (restoring, importing).
 
-import { SEARCH_DISCOVERY_SEEN_MAX, READ_LATER_FAVICON_MAX, READ_LATER_FAVICON_URL_MAX, READ_LATER_FOLDERS_LIMIT, READ_LATER_FOLDER_NAME_MAX, READ_LATER_LIMIT, READ_LATER_TITLE_MAX, READ_LATER_URL_MAX, TAB_NAME_MAX, TAB_REMINDER_LIMIT, type TabReminder, defaultSettings, type ArchiveSource, type ArchivedTab, type Favorite, type Folder, type HistoryEntry, type LinkRoute, type ReadLaterFolder, type ReadLaterItem, type Settings, type SiteSearch, type Space, type GridSpan, type SplitGrid, type SplitOrientation, type SplitView, type TabItem } from './model'
+import { SEARCH_DISCOVERY_SEEN_MAX, READ_LATER_FAVICON_MAX, READ_LATER_FAVICON_URL_MAX, READ_LATER_FOLDERS_LIMIT, READ_LATER_FOLDER_NAME_MAX, READ_LATER_LIMIT, READ_LATER_MINUTES_MAX, READ_LATER_TITLE_MAX, READ_LATER_URL_MAX, TAB_NAME_MAX, TAB_REMINDER_LIMIT, type TabReminder, defaultSettings, type ArchiveSource, type ArchivedTab, type Favorite, type Folder, type HistoryEntry, type LinkRoute, type ReadLaterFolder, type ReadLaterItem, type Settings, type SiteSearch, type Space, type GridSpan, type SplitGrid, type SplitOrientation, type SplitView, type TabItem } from './model'
 import { cleanAutoReload } from './auto-reload'
 import { cleanClosedHistory } from './closed-history'
 import { isContainerId } from './container-id'
@@ -18,7 +18,7 @@ import { t } from './i18n'
 import { rememberSiteHosts } from './site-data'
 import { isSpaceImageName } from './space-image'
 import { isSpaceEmoji, spaceEmojiOr } from './space-emoji'
-import { cleanIconColor, cleanIconLetter, isSpaceIconKind } from './space-icon'
+import { cleanIconColor, cleanIconLetter, isSpaceIconKind, isFolderColor, isPickerSymbol } from './space-icon'
 import { cleanWebPanels } from './web-panels'
 import { LIVE_FOLDERS_MAX, cleanLiveFolder } from './live-folders'
 import { cleanSpaceBackground } from './space-media'
@@ -155,11 +155,12 @@ export function cleanSpaces(raw: unknown): Space[] {
     // that is not one of our files) is dropped, so the space shows its emoji rather than an empty box.
     const letter = cleanIconLetter(entry['iconLetter'])
     if (letter !== null) space.iconLetter = letter
+    if (isPickerSymbol(entry['iconSymbol'])) space.iconSymbol = entry['iconSymbol']
     const color = cleanIconColor(entry['iconColor'])
     if (color !== null) space.iconColor = color
     if (typeof entry['iconRound'] === 'boolean') space.iconRound = entry['iconRound']
     const kind = entry['iconKind']
-    if (isSpaceIconKind(kind) && (kind === 'emoji' || (kind === 'letter' && space.iconLetter !== undefined) || (kind === 'image' && space.image !== undefined))) space.iconKind = kind
+    if (isSpaceIconKind(kind) && (kind === 'emoji' || (kind === 'letter' && space.iconLetter !== undefined) || (kind === 'image' && space.image !== undefined) || (kind === 'symbol' && space.iconSymbol !== undefined))) space.iconKind = kind
     const webPanels = cleanWebPanels(entry['webPanels'])
     if (webPanels.length > 0) space.webPanels = webPanels
     const background = cleanSpaceBackground(entry['background'])
@@ -186,7 +187,7 @@ export function cleanFolders(raw: unknown): Folder[] {
     // The side is kept as it is read (`atBottom` before `atTodayStart` when a hand-edited file says both: a folder has one): a folder that turns out to be inside
     // another has it taken off by `normalizeFolders`, which knows where the folder ends up.
     const side = entry['atBottom'] === true ? { atBottom: true as const } : entry['atTodayStart'] === true ? { atTodayStart: true as const } : {}
-    out.push({ id, spaceId, name: label(entry['name'], NAME_MAX, t('import.dossier-sans-nom')), collapsed: entry['collapsed'] === true, ...(parentId ? { parentId } : {}), ...(liveFolder ? { live: liveFolder } : {}), ...side, ...(entry['noWake'] === true ? { noWake: true as const } : {}), ...(isSpaceEmoji(entry['icon']) ? { icon: entry['icon'] } : {}) })
+    out.push({ id, spaceId, name: label(entry['name'], NAME_MAX, t('import.dossier-sans-nom')), collapsed: entry['collapsed'] === true, ...(parentId ? { parentId } : {}), ...(liveFolder ? { live: liveFolder } : {}), ...side, ...(entry['noWake'] === true ? { noWake: true as const } : {}), ...(isSpaceEmoji(entry['icon']) ? { icon: entry['icon'] } : isPickerSymbol(entry['symbol']) ? { symbol: entry['symbol'] } : {}), ...(isFolderColor(entry['color']) ? { color: entry['color'] } : {}) })
   }
   return out
 }
@@ -305,6 +306,9 @@ const READ_LATER_FAVICON_DATA = /^data:image\/(?:png|jpeg|gif|webp|x-icon|vnd\.m
 export const readLaterFavicon = (value: unknown): string | undefined =>
   typeof value === 'string' && ((value.length <= READ_LATER_FAVICON_MAX && READ_LATER_FAVICON_DATA.test(value)) || isWebAddress(value, READ_LATER_FAVICON_URL_MAX)) ? value : undefined
 
+export const isReadingMinutes = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= READ_LATER_MINUTES_MAX
+export const isReadingPercent = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100
+
 /**
  * One entry of the read-later list, repaired; null when it has no usable id or address (the list never holds a page the engine could not open).
  * Its folder is kept when `folderIds` has it: a list from before the folders, or one whose folder is gone, has its pages loose.
@@ -327,6 +331,8 @@ export function cleanReadLaterItem(entry: Record<string, unknown>, id: string, f
   if (entry['read'] === true) item.read = true
   const updatedAt = finite(entry['updatedAt'], 0)
   if (updatedAt > 0) item.updatedAt = updatedAt
+  if (isReadingMinutes(entry['minutes'])) item.minutes = entry['minutes']
+  if (isReadingPercent(entry['progress'])) item.progress = entry['progress']
   return item
 }
 
@@ -579,7 +585,7 @@ export const FOREIGN_FIELDS_MAX_BYTES = 256 * 1024
 /** Names never kept: they would set a prototype in a reader that copies them carelessly. */
 const NEVER_KEPT: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 /** Fields this version reads on purpose and migrates into others (sidebar-state.ts `migrateSettings`): known, even though the model has no such field. */
-export const MIGRATED_SETTINGS: ReadonlySet<string> = new Set(['autoArchiveHoursByProfile', 'forceDarkSites', 'forceDarkOnlyWhenSystemDark', 'forceDarkExceptions', 'resourceGauge'])
+export const MIGRATED_SETTINGS: ReadonlySet<string> = new Set(['autoArchiveHoursByProfile', 'forceDarkSites', 'forceDarkOnlyWhenSystemDark', 'forceDarkExceptions'])
 
 const unknownOf = (raw: Record<string, unknown>, known: ReadonlySet<string>): Record<string, unknown> => {
   const out: Record<string, unknown> = {}

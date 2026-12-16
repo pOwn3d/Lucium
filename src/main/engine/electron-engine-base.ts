@@ -216,6 +216,7 @@ export abstract class ElectronEngineBase {
   protected readonly pageByContents = new Map<number, string>()
   protected readonly blockExceptionHandlers = new Map<string, (url: string) => void>()
   protected miniOpener: ((url: string, pageId: string) => void) | undefined
+  protected problemReporter: ((pageId: string) => (() => void) | undefined) | undefined
   protected popupPolicy: ((url: string) => boolean) | undefined
   protected readonly profiles = new Map<string, Profile>()
   /** WebHID, WebUSB and Web Serial for the profiles' sessions; owns nothing while the setting is off (see web-hardware.ts). */
@@ -446,7 +447,8 @@ export abstract class ElectronEngineBase {
     this.shareExclusions = read
   }
 
-  constructor(protected readonly getWindow: (windowId?: string) => BrowserWindow) {
+  // `passkeys`: whether this build serves passkeys with Touch ID (shell/passkeys.ts).
+  constructor(protected readonly getWindow: (windowId?: string) => BrowserWindow, protected readonly passkeys = false) {
     // Before any page exists: the preloads the package leaves outside app.asar are the ones it was sealed with, or nothing starts (unpacked-integrity.ts).
     refuseAlteredScripts({
       codePath: __dirname,

@@ -10,6 +10,7 @@ import {
   annotateReduce,
   annotateScale,
   annotateStrengthLabels,
+  captureTitle,
   initialAnnotate,
   type AnnotateActionName,
   type AnnotateState,
@@ -19,7 +20,7 @@ import { renderAnnotations, type Scratch } from '@shared/annotate-draw'
 import { api } from './api'
 import { toolbarKeys } from './radio-keys'
 import './annotate.css'
-import { t } from '@shared/i18n'
+import { getLanguage, t } from '@shared/i18n'
 import { PLATFORM_FACTS } from '@shared/platform'
 import { useDrawnPlatform } from './use-platform'
 
@@ -48,11 +49,13 @@ interface TextEdit {
  * mosaic), undo and redo, then Copier, Partager… or Enregistrer. The picture is the main process' to keep: the sheet asks for it by the id it
  * was opened with, draws on a canvas of its size, and hands the PNG back with the user's choice. Nothing is written before that choice.
  */
-export function AnnotateSheet({ id, width, height }: { id: string; width: number; height: number }) {
+export function AnnotateSheet({ id, width, height, isPrivate = false }: { id: string; width: number; height: number; isPrivate?: boolean }) {
   const platform = useDrawnPlatform()
   const [state, dispatch] = useReducer(annotateReduce, { width, height }, initialAnnotate)
   const latest = useRef<AnnotateState>(state)
   latest.current = state
+  // The sheet opens as the capture is taken: its date and time are the title of the picture.
+  const [taken] = useState(() => new Date())
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState<AnnotateActionName | null>(null)
@@ -238,6 +241,42 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
   return (
     <div className="annotate-surface" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('annotate-sheet.annoter-la-capture')}>
       <div className="annotate-card">
+        <header className="annotate-head">
+          <h2>{captureTitle(taken, getLanguage())}</h2>
+          {image && <span className="annotate-size">{t('panels.capture-dimensions', { width, height })}</span>}
+        </header>
+        <div className="annotate-stage">
+          <div className="annotate-wrap" ref={wrap}>
+            <canvas
+              ref={canvas}
+              className={`annotate-canvas${state.tool === 'text' ? ' text' : ''}`}
+              width={width}
+              height={height}
+              tabIndex={0}
+              role="application"
+              aria-label={t('annotate-sheet.capture-a-annoter')}
+              aria-describedby={keysId}
+              onKeyDown={onCanvasKey}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onClick={onClick}
+              onPointerCancel={() => dispatch({ type: 'abort' })}
+            />
+            {cursor && <span className="annotate-cursor" aria-hidden="true" style={{ left: cursor.x * shown, top: cursor.y * shown }} />}
+            {textEdit && (
+              <TextField
+                key={`${textEdit.left}:${textEdit.top}`}
+                left={textEdit.left}
+                top={textEdit.top}
+                color={state.color}
+                pixels={Math.max(12, Math.round(ANNOTATE_TEXT_SIZES[state.strength] * annotateScale(width) * shown))}
+                onSettle={(value) => settleText(textEdit, value)}
+              />
+            )}
+          </div>
+        </div>
+
         <div className="annotate-toolbar" role="toolbar" aria-label={t('annotate-sheet.outils-d-annotation')} onKeyDown={toolbarKeys}>
           <div className="annotate-group" role="group" aria-label={t('annotate-sheet.outil')}>
             {ANNOTATE_TOOLS.map((tool) => (
@@ -272,38 +311,6 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
             <button type="button" className="annotate-tool" aria-label={t('annotate-sheet.reprendre-la-capture')} title={t('annotate-sheet.reprendre-la-capture')} onClick={retake}>
               {t('annotate-sheet.nouvelle-capture')}
             </button>
-          </div>
-        </div>
-
-        <div className="annotate-stage">
-          <div className="annotate-wrap" ref={wrap}>
-            <canvas
-              ref={canvas}
-              className={`annotate-canvas${state.tool === 'text' ? ' text' : ''}`}
-              width={width}
-              height={height}
-              tabIndex={0}
-              role="application"
-              aria-label={t('annotate-sheet.capture-a-annoter')}
-              aria-describedby={keysId}
-              onKeyDown={onCanvasKey}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onClick={onClick}
-              onPointerCancel={() => dispatch({ type: 'abort' })}
-            />
-            {cursor && <span className="annotate-cursor" aria-hidden="true" style={{ left: cursor.x * shown, top: cursor.y * shown }} />}
-            {textEdit && (
-              <TextField
-                key={`${textEdit.left}:${textEdit.top}`}
-                left={textEdit.left}
-                top={textEdit.top}
-                color={state.color}
-                pixels={Math.max(12, Math.round(ANNOTATE_TEXT_SIZES[state.strength] * annotateScale(width) * shown))}
-                onSettle={(value) => settleText(textEdit, value)}
-              />
-            )}
           </div>
         </div>
 
@@ -350,12 +357,14 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
               }}
             />
           )}
+          {!isPrivate && (
+            <button type="button" className="link-button annotate-library" disabled={!image || busy !== null} onClick={() => void finish('library')}>
+              {t('annotate-sheet.ouvrir-dans-la-bibliotheque')}
+            </button>
+          )}
           <span className="muted annotate-hint">{t('annotate-sheet.rien-n-est-enregistre-avant-votre-choix')}</span>
           <button className="button" onClick={abandon}>
             {t('annotate-sheet.abandonner')}
-          </button>
-          <button className="button" disabled={!image || busy !== null} onClick={() => void finish('copy')}>
-            {t('cmd.copier')}
           </button>
           {PLATFORM_FACTS[platform].shareSheet && (
             <button className="button" disabled={!image || busy !== null} onClick={() => void finish('share')} title={t('annotate-sheet.enregistre-la-capture-dans-images-lucium')}>
@@ -365,8 +374,11 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
           <button className="button" disabled={!image || busy !== null} onClick={() => void finish('open')} title={t('annotate-sheet.ouvre-la-capture-avec-apercu')}>
             {t('annotate-sheet.ouvrir-avec-apercu')}
           </button>
-          <button className="button primary" disabled={!image || busy !== null} onClick={() => void finish('save')}>
-            {t('templates.enregistrer')}
+          <button className="button" disabled={!image || busy !== null} onClick={() => void finish('save')}>
+            {t('panels.capture-enregistrer')}
+          </button>
+          <button className="button primary" disabled={!image || busy !== null} onClick={() => void finish('copy')}>
+            {t('cmd.copier')}
           </button>
         </div>
       </div>

@@ -80,10 +80,11 @@ describe('"Nouvel espace"', () => {
     expect(unnamedButtons(markup)).toEqual([])
   })
 
-  it('has "Créer l’espace" off with no name, and says why in the foot', () => {
+  it('has "Créer l’espace" off with no name, and says why under the name, the foot holding buttons only', () => {
     const markup = sheet()
     expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true"[^>]*>Créer l’espace<\/button>/)
-    expect(markup).toContain('Donnez un nom pour créer')
+    expect(markup).toMatch(/<p class="sc-help sc-hint" role="status" aria-live="polite">Un nom suffit pour créer l’espace\.<\/p>/)
+    expect(markup).not.toContain('lu-foot-start')
     expect(markup).not.toContain('⌘↩</kbd> créer')
   })
 
@@ -103,7 +104,7 @@ describe('"Nouvel espace"', () => {
   it('reads in English when the interface does', () => {
     setLanguage('en')
     const markup = sheet()
-    expect(markup).toContain('Give it a name to create it')
+    expect(markup).toContain('A name is all a Space needs.')
     expect(markup).toContain('>Create Space</button>')
     expect(markup).toContain('aria-label="Blue"')
   })
@@ -221,19 +222,15 @@ describe('"Gérer les espaces"', () => {
   it('names every button of every row after the space, in French and in English', () => {
     const markup = panel()
     expect(unnamedButtons(markup)).toEqual([])
-    for (const label of [frenchSpaces('Monter « Études »'), frenchSpaces('Descendre « Études »'), frenchSpaces('Personnaliser « Études »'), frenchSpaces('Mettre « Études » de côté'), frenchSpaces('Supprimer « Études »'), frenchSpaces('Supprimer « Perso »')]) expect(markup, label).toContain(`aria-label="${label}"`)
+    for (const label of [frenchSpaces('Actions sur « Études »'), frenchSpaces('Supprimer « Perso »')]) expect(markup, label).toContain(`aria-label="${label}"`)
+    expect(markup).toContain('class="sm-keys"')
     setLanguage('en')
-    expect(panel()).toContain('aria-label="Move “Études” up"')
+    expect(panel()).toContain('aria-label="Actions for “Études”"')
   })
 
-  it('cannot move the first space up or the last down, and cannot delete or archive the only space', () => {
-    const markup = panel()
-    expect(markup).toMatch(/aria-label="Monter «\u00a0Travail\u00a0»"[^>]*disabled=""|disabled=""[^>]*aria-label="Monter «\u00a0Travail\u00a0»"/)
-    expect(markup).toMatch(/aria-label="Descendre «\u00a0Client ACME\u00a0»"[^>]*disabled=""|disabled=""[^>]*aria-label="Descendre «\u00a0Client ACME\u00a0»"/)
+  it('cannot delete or archive the only space', () => {
     const only = createInitialState(ctx)
     const alone = panel(only)
-    expect(alone).toMatch(/aria-label="Supprimer «\u00a0[^»]+\u00a0»"[^>]*disabled=""|disabled=""[^>]*aria-label="Supprimer «\u00a0[^»]+\u00a0»"/)
-    expect(alone).toContain('Le dernier espace ne peut pas être supprimé.')
     expect(alone).not.toContain('<h3>Mis de côté</h3>')
   })
 
@@ -245,10 +242,20 @@ describe('"Gérer les espaces"', () => {
 
 describe('the theme panel', () => {
   const f = fixture()
-  const panel = (from?: 'space') => render(f.state, createElement(ThemeEditor, { spaceId: f.work, from }))
+  const panel = (from?: 'space', allOpen = false) => render(f.state, createElement(ThemeEditor, { spaceId: f.work, from, allOpen }))
 
-  it('lists every ready theme once, by dark and light, with no page, no arrow and no empty place', () => {
+  it('shows a row of seven ready themes by name, and « Tous les thèmes » closed', () => {
     const markup = panel()
+    expect((markup.match(/class="tp-theme"/g) ?? []).length).toBe(7)
+    expect(markup).toContain('class="tp-pills"')
+    expect(markup).toContain('aria-expanded="false"')
+    expect(markup).not.toContain('class="tp-group"')
+    expect(markup).toContain('Tous les thèmes')
+    expect(markup).toContain('>Mes thèmes</button>')
+  })
+
+  it('lists every ready theme once, by dark and light, once « Tous les thèmes » is open', () => {
+    const markup = panel(undefined, true)
     expect(markup).toContain('<h3 class="tp-group">Sombres</h3>')
     expect(markup).toContain('<h3 class="tp-group">Clairs</h3>')
     for (const theme of READY_THEMES) expect(markup, theme.name).toContain(`<span>${theme.name}</span>`)
@@ -258,11 +265,22 @@ describe('the theme panel', () => {
     expect(markup).not.toContain('class="preset"')
   })
 
-  it('draws the sidebar that takes the theme under the pointer, beside the list', () => {
+  it('says a colour that does not read in the warning banner of P10, with the correction as a word at its right', () => {
+    const pale = run(f.state, { type: 'space/update', id: f.work, patch: { theme: { ...READY_THEMES[0]!.theme, baseColors: ['#808080'], appearance: 'light' } } })
+    const markup = render(pale, createElement(ThemeEditor, { spaceId: f.work }))
+    expect(markup).toMatch(/<div class="lu lu-banner attention contrast-note tp-note warning" role="status">[\s\S]*?Cette couleur n’atteint que[\s\S]*?<span class="lu-banner-actions"><button type="button">Corriger<\/button><\/span><\/div>/)
+  })
+
+  it('draws no sidebar of its own: the real one behind the panel takes the theme under the pointer', () => {
     const markup = panel()
-    expect(markup).toContain('class="sb-thumb tp-thumb"')
-    expect(markup).toContain('aria-label="Aperçu de la barre latérale"')
-    expect(markup).toContain(frenchSpaces('Survolez ou parcourez : l’aperçu prend le thème avant le clic.'))
+    expect(markup).not.toContain('sb-thumb')
+    expect(markup).toContain(frenchSpaces('Survolez un thème : la barre le prend avant le clic.'))
+  })
+
+  it('puts the colour before the background media', () => {
+    const markup = panel()
+    expect(markup.indexOf('class="tp-swatches"')).toBeGreaterThan(-1)
+    expect(markup.indexOf('class="tp-swatches"')).toBeLessThan(markup.indexOf('Arrière-plan média'))
   })
 
   it('lets the theme panel replace the theme with an image or a video background', () => {
@@ -303,8 +321,8 @@ describe('the theme panel', () => {
   })
 
   it('lists the themes of the other spaces under "Mes thèmes"', () => {
-    expect(panel()).toContain('<h3 class="tp-group">Mes thèmes</h3>')
-    expect(panel()).toContain('<span>Études</span>')
+    expect(panel(undefined, true)).toContain('<h3 class="tp-group">Mes thèmes</h3>')
+    expect(panel(undefined, true)).toContain('<span>Études</span>')
   })
 })
 

@@ -47,6 +47,8 @@ export interface VerifyInput {
   team: string | null
   /** The entitlements of the keychain service (native/vault-keychain/entitlements.plist.in), with `__TEAM_ID__` where the team goes. */
   keychainEntitlements: string
+  /** The entitlements of the main executable with passkeys (build/entitlements.webauthn.mac.plist.in), with `__TEAM_ID__` where the team goes. */
+  webauthnEntitlements: string
   /**
    * What the application asks of the helper of the system's translation before it starts it (src/main/translate/system.ts), read from the helper's
    * own Info.plist in the repository (`translateHelperFacts`): the identifier its signature must carry, and the protocol its bundle must name.
@@ -139,13 +141,13 @@ const firstLines = (text: string, count = 4): string => text.trim().split('\n').
 const failureOf = (result: CommandResult): string => firstLines(result.stderr) || firstLines(result.stdout) || `exit code ${result.status === null ? 'none (not started, or stopped)' : result.status}`
 
 /**
- * A custom icon at the root of a bundle: Settings › About and updates › App icon puts the chosen icon on the running copy (src/main/shell/bundle-icon.ts), and the
+ * A custom icon at the root of a bundle: Settings › My Lucium › App icon puts the chosen icon on the running copy (src/main/shell/bundle-icon.ts), and the
  * Finder attribute of the root then fails `codesign --strict` with these words, while macOS still opens the copy as notarized (docs/drm.md). The
  * build handed out carries none: scripts/make-dmg.mjs and scripts/publish-update.mjs refuse one that does.
  */
 const CUSTOM_ICON_FILE = 'Icon\r'
 const CUSTOM_ICON_FAILURE = /detritus not allowed|com\.apple\.FinderInfo/
-export const CUSTOM_ICON_NOTE = 'a custom icon is set on this copy (Settings › About and updates › App icon): this is not a defect of the build; the build handed out carries none'
+export const CUSTOM_ICON_NOTE = 'a custom icon is set on this copy (Settings › My Lucium › App icon): this is not a defect of the build; the build handed out carries none'
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // The signature, as codesign prints it
@@ -254,12 +256,12 @@ export function profilePlist(file: Buffer): string | null {
  * Why the provisioning profile embedded in the keychain service does not authorize what the service is signed with. Without a profile that grants
  * them, macOS refuses to start a program that claims an application identifier and keychain access groups: Touch ID would be unavailable.
  */
-export function profileProblems(xml: string, want: { team: string; applicationIdentifier: string; accessGroups: string[]; now: Date }): string[] {
+export function profileProblems(xml: string, want: { team: string; applicationIdentifier: string; accessGroups: string[]; now: Date; subject?: string }): string[] {
   const values = plistValues(xml)
   const problems: string[] = []
   const teams = Array.isArray(values['TeamIdentifier']) ? values['TeamIdentifier'] : []
   if (!teams.includes(want.team)) problems.push(`it is the profile of the team ${teams.join(', ') || '(none)'}, not of ${want.team}`)
-  if (values['com.apple.application-identifier'] !== want.applicationIdentifier) problems.push(`it authorizes the application ${JSON.stringify(values['com.apple.application-identifier'] ?? null)}, the service is ${want.applicationIdentifier}`)
+  if (values['com.apple.application-identifier'] !== want.applicationIdentifier) problems.push(`it authorizes the application ${JSON.stringify(values['com.apple.application-identifier'] ?? null)}, ${want.subject ?? 'the service'} is ${want.applicationIdentifier}`)
   const granted = Array.isArray(values['keychain-access-groups']) ? values['keychain-access-groups'] : []
   for (const group of want.accessGroups) {
     if (!granted.some((pattern) => pattern === group || (pattern.endsWith('*') && group.startsWith(pattern.slice(0, -1))))) problems.push(`it does not grant the keychain access group ${group} (it grants: ${granted.join(', ') || 'none'})`)
@@ -271,6 +273,52 @@ export function profileProblems(xml: string, want: { team: string; applicationId
   if (!expiry || Number.isNaN(expiry.getTime())) problems.push('it has no expiration date')
   else if (expiry.getTime() <= want.now.getTime()) problems.push(`it expired on ${expiry.toISOString()}`)
   return problems
+}
+
+/** The rights macOS honours only from a program whose embedded provisioning profile grants them: passkeys with Touch ID need them on the app. */
+export const RESTRICTED_APP_KEYS = ['com.apple.application-identifier', 'com.apple.developer.team-identifier', 'keychain-access-groups'] as const
+
+/** What is wrong with the restricted rights a piece is signed with: exactly `wanted`'s (the template filled in), or none at all when `wanted` is null. */
+export function restrictedRightsProblems(signed: Record<string, PlistValue>, wanted: Record<string, PlistValue> | null): string[] {
+  return RESTRICTED_APP_KEYS.flatMap((key) => {
+    const found = JSON.stringify(signed[key] ?? null)
+    const expected = JSON.stringify(wanted?.[key] ?? null)
+    return found === expected ? [] : [`${key} is ${found}, expected ${expected}`]
+  })
+}
+
+/** A certificate as `security find-identity` names it: the SHA-1 of its DER bytes. */
+export const certificateFingerprint = (der: Buffer): string => createHash('sha1').update(der).digest('hex').toUpperCase()
+
+/** The certificates of the identity of that whole name, in the listing of `security find-identity -v -p codesigning` (more than one after a renewal). */
+export function identityFingerprints(listing: string, identity: string): string[] {
+  return [...listing.matchAll(/^\s*\d+\)\s+([0-9A-F]{40})\s+"([^"]*)"\s*$/gm)].filter((found) => found[2] === identity).map((found) => found[1] as string)
+}
+
+/**
+ * Why the profile does not cover the certificate that signs (its DeveloperCertificates): after a renewed certificate, an earlier profile still names
+ * the right application and group, and macOS refuses to start what the new certificate signed with it. `signers` are fingerprints.
+ */
+export function certificateProblems(xml: string, signers: readonly string[]): string[] {
+  const list = /<key>DeveloperCertificates<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(xml)?.[1] ?? ''
+  const listed = [...list.matchAll(/<data>([^<]*)<\/data>/g)].map((found) => certificateFingerprint(Buffer.from(found[1] as string, 'base64')))
+  if (listed.length === 0) return ['it lists no certificate (DeveloperCertificates): macOS would refuse to start the application']
+  if (signers.length === 0) return ['the certificate that signs the application cannot be read, so the profile cannot be checked against it']
+  return signers.every((signer) => listed.includes(signer)) ? [] : ['it was not made for the certificate that signs the application (DeveloperCertificates): macOS would refuse to start it; make the profile again with that certificate']
+}
+
+/**
+ * What the application's provisioning profile must authorize, from the entitlements template of passkeys (build/entitlements.webauthn.mac.plist.in):
+ * the rights to sign the main executable with, the keychain access group the application is told, and why the profile cannot carry them (none: it can).
+ */
+export function appProfileCheck(profile: Buffer, template: string, team: string, now: Date, signers: readonly string[]): { xml: string; wanted: Record<string, PlistValue>; accessGroup: string; problems: string[] } {
+  const xml = template.replaceAll('__TEAM_ID__', team)
+  const wanted = plistValues(xml)
+  const groups = Array.isArray(wanted['keychain-access-groups']) ? wanted['keychain-access-groups'] : []
+  const applicationIdentifier = String(wanted['com.apple.application-identifier'] ?? '')
+  const granted = profilePlist(profile)
+  const problems = granted === null ? ['it holds no property list'] : [...profileProblems(granted, { team, applicationIdentifier, accessGroups: groups, now, subject: 'the application' }), ...certificateProblems(granted, signers)]
+  return { xml, wanted, accessGroup: groups[0] ?? '', problems }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -396,6 +444,7 @@ export const UNPACKED_PRELOADS: readonly string[] = [
   'out/preload/media-bridge.js',
   'out/preload/page-guard.js',
   'out/preload/password-bridge.js',
+  'out/preload/private-passkeys.js',
   'node_modules/electron-chrome-extensions/dist/chrome-extension-api.preload.js',
   'node_modules/electron-chrome-web-store/dist/chrome-web-store.preload.js'
 ]
@@ -678,6 +727,22 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
   }
   add(verdict('entitlements', rights, `the app and its ${helpers.length} helpers, each the exact set of its plist; the renderer and GPU helpers keep library validation`))
 
+  // 9b. Passkeys with Touch ID: only in a build that embeds the application's profile, or that claims the rights one authorizes. No line otherwise.
+  const appProfile = join(contents, 'embedded.provisionprofile')
+  const shownRights = entitlementsOfPiece(app, deps)
+  const claimed = 'values' in shownRights && RESTRICTED_APP_KEYS.some((key) => key in shownRights.values)
+  if (existsSync(appProfile) || claimed) {
+    const passkeys = appProfileCheck(existsSync(appProfile) ? readFileSync(appProfile) : Buffer.alloc(0), input.webauthnEntitlements, team, deps.now(), signingFingerprints(app, deps))
+    const problems = existsSync(appProfile) ? [...passkeys.problems] : ['the app claims the rights of passkeys with no embedded.provisionprofile: macOS would refuse to start it']
+    problems.push(...('problem' in shownRights ? [shownRights.problem] : restrictedRightsProblems(shownRights.values, passkeys.wanted)))
+    for (const helper of helpers) {
+      const shown = entitlementsOfPiece(join(helpersDir, helper), deps)
+      problems.push(...('problem' in shown ? [shown.problem] : restrictedRightsProblems(shown.values, null)).map((problem) => `${helper}: ${problem}`))
+    }
+    if (!asar || !readFileSync(asarFile).includes(passkeys.accessGroup)) problems.push(`app.asar does not name the keychain access group ${passkeys.accessGroup}: the application would never ask for Touch ID`)
+    add(verdict('passkeys', problems, 'the profile authorizes the application, the main executable alone holds its rights, and app.asar names the access group'))
+  }
+
   // 10. The helper of the system's translation: signed by the team under its own identifier, with no entitlement at all, its protocol named.
   const translate = join(contents, 'Helpers', 'LuciumTranslate.app')
   if (!existsSync(translate)) add(failed('translation helper', ['Contents/Helpers/LuciumTranslate.app is missing']))
@@ -747,6 +812,18 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     }
   }
   return { checks, problems: checks.filter((check) => !check.ok).length, launched }
+}
+
+/** The certificate the application is signed with, as codesign gives it back (the first of its chain); none when it cannot be read. */
+function signingFingerprints(app: string, deps: VerifyDeps): string[] {
+  const folder = deps.makeTempDir()
+  try {
+    const prefix = join(folder, 'certificate-')
+    const shown = deps.run('codesign', ['-d', `--extract-certificates=${prefix}`, app])
+    return shown.status === 0 && existsSync(`${prefix}0`) ? [certificateFingerprint(readFileSync(`${prefix}0`))] : []
+  } finally {
+    deps.removeDir(folder)
+  }
 }
 
 /** Every file under a folder, as paths relative to it with "/"; links are not followed. */

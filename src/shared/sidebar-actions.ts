@@ -1,6 +1,7 @@
 // The actions of the sidebar reducer (shared/sidebar.ts) and the context it runs in. Types only: every reader of an action imports them from
 // `@shared/sidebar`, which re-exports them.
 
+import type { CookieChoice } from './cookie-choice'
 import type { ArchiveSource, AsideSpace, ClosedHistory, Favorite, Boost, BoostInput, BlockMode, Folder, PermissionDecision, Settings, SplitArrangement, SplitGrid, SplitOrientation, SplitView, SidebarState, Space, TabItem, WorkView, WorkViewTarget } from './model'
 import type { JoinZone } from './split-grid'
 import type { SyncPatch } from './sidebar-sync'
@@ -65,7 +66,12 @@ export type Action =
   | { type: 'space/create'; name: string; emoji: string; hue: number; profileId?: string; theme?: Partial<SpaceTheme>; profileName?: string; letterIcon?: { letter: string; color?: string; round?: boolean } }
   | { type: 'space/select'; id: string }
   | { type: 'space/delete'; id: string }
-  | { type: 'space/update'; id: string; patch: Partial<Pick<Space, 'name' | 'emoji' | 'profileId' | 'iconKind' | 'iconLetter' | 'iconColor' | 'iconRound' | 'background'>> & { theme?: Partial<SpaceTheme> } }
+  /**
+   * « Dupliquer » of a space: a second space with its look, profile and web panels, and a copy of its folders and pinned tabs (all with new ids).
+   * The tabs of « Aujourd'hui » and the private tabs are not copied. The copy lands after the original and is not shown.
+   */
+  | { type: 'space/duplicate'; id: string }
+  | { type: 'space/update'; id: string; patch: Partial<Pick<Space, 'name' | 'emoji' | 'profileId' | 'iconKind' | 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound' | 'background'>> & { theme?: Partial<SpaceTheme> } }
   /**
    * The framing of the video behind a space: the point of the video, in percent of its width (`x`) and height (`y`), that sits at the same point of the
    * sidebar (the frame of the Fond panel, dragged or moved with the arrows). Values are kept between 0 and 100; the centre (50, 50) removes the position.
@@ -164,13 +170,15 @@ export type Action =
   | { type: 'tabs/archive-many'; ids: string[]; pinned?: true }
   /** « Tout garder » of the tabs whose site no longer answers: each of `ids` is marked kept for the address it has now (shared/dead-tabs.ts). */
   | { type: 'tabs/keep-dead'; ids: string[] }
+  /** « Essayer » of the dead tabs: the shell loads them again; the state does not change. */
+  | { type: 'tabs/try-dead'; ids: string[] }
   | { type: 'tab/separate'; id: string }
   | { type: 'tab/back-to-anchor'; id: string }
   | { type: 'tab/replace-anchor'; id: string }
   /** "Never put this tab to sleep" (`keep`), or the delay's rules again. */
   | { type: 'tab/keep-awake'; id: string; keep: boolean }
   /** The tab reloads its page every `seconds` (5 s to 24 h), or no longer does (`null`). */
-  | { type: 'tab/auto-reload'; id: string; seconds: number | null }
+  | { type: 'tab/auto-reload'; id: string; seconds: number | null; visibleOnly?: boolean }
   /** A site (its host and subdomains) the delay never puts to sleep, or no longer leaves alone. */
   | { type: 'sleep/exclude-site'; site: string; excluded: boolean }
   /**
@@ -180,6 +188,7 @@ export type Action =
   | { type: 'blocking/exempt-site'; site: string; exempt: boolean; tabId?: string }
   /** The blocking mode of a site (its host and subdomains): `standard` or `strict`, or `null` to follow the general mode again. Taken from the site panel's tab. */
   | { type: 'blocking/site-mode'; site: string; mode: BlockMode | null; tabId?: string }
+  | { type: 'cookies/site'; site: string; choice: CookieChoice | null; tabId?: string }
   /** Autoplay for a site (its host and subdomains): `allow`, `block`, or `null` to follow the general choice again. */
   | { type: 'autoplay/site'; site: string; mode: AutoplayMode | null; tabId?: string }
   /** The readable mode of a site (its host and subdomains): `original`, `dark` or `light`, or `null` to follow the default again. Taken from the tab it is made from, as the three above. */
@@ -244,12 +253,18 @@ export type Action =
       keepOpen?: true
     }
   /** Opens a saved page in a new tab of the current space. The page stays in the list (the Toolkit's list does not remove it either). */
-  | { type: 'readlater/open'; id: string }
+  | { type: 'readlater/open'; id: string; reader?: boolean }
   | { type: 'readlater/remove'; id: string }
   /** chrome.readingList: a page an extension of `profileId` saves, and what it changes of one. */
   | { type: 'readlater/put'; url: string; title: string; read: boolean; profileId: string }
   | { type: 'readlater/update'; id: string; title?: string; read?: boolean }
   | { type: 'readlater/clear' }
+  /** « Tout marquer comme lu »: every page of the list, which keeps them all. */
+  | { type: 'readlater/mark-all-read' }
+  /** The reading time of a saved page, measured by the main process. */
+  | { type: 'readlater/measure'; id: string; minutes: number }
+  /** How far a page of the list was read, as its page reported it (main process only; never from a private tab). */
+  | { type: 'readlater/progress'; url: string; profileId: string; percent: number }
   /**
    * "Me le rappeler" (setting `tabReminders`; with it off every one of these changes nothing): puts the page of a tab away until `dueAt` (a time
    * in the future) and closes the tab (a pinned tab stays). A page already waiting has its time moved; a full list, a page that is not a web
@@ -302,6 +317,8 @@ export type Action =
    * What a look found, from the scheduler of the main process only (never the interface). It counts only for the source that was looked at: a
    * folder whose source was changed meanwhile, or deleted, ignores the answer.
    */
+  /** An item of a live folder was opened: it is no longer new. */
+  | { type: 'livefolder/read'; id: string; url: string }
   | { type: 'livefolder/result'; id: string; source: LiveSource; items?: LiveItem[]; failure?: string }
   /** A folder inside `parentId` when given (it must exist in the space and leave room for one more level). */
   | { type: 'folder/create'; name: string; spaceId?: string; parentId?: string }
@@ -329,6 +346,8 @@ export type Action =
   | { type: 'folder/no-wake'; id: string; on: boolean }
   /** Puts one emoji on a folder, in place of the folder drawing of its row (`Folder.icon`); `null` takes it away. Anything that is not one emoji changes nothing. */
   | { type: 'folder/icon'; id: string; icon: string | null }
+  /** The symbol and the colour of a folder (planche A11): a name of `PICKER_SYMBOLS` or null for none, one of `FOLDER_COLORS` or null. A key left out is left as it is. */
+  | { type: 'folder/look'; id: string; symbol?: string | null; color?: string | null }
   /** Archives the tabs of the folder and of the folders inside it, then removes them all. */
   | { type: 'folder/archive'; id: string }
   | { type: 'folder/toggle'; id: string }

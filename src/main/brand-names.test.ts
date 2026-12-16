@@ -36,7 +36,8 @@ const IN_CATALOGUE: Readonly<Record<string, readonly Exception[]>> = {
   'engine-status.cette-variante-contacte-le-service-de-composants-de-google': [{ phrase: 'Google', why: 'says who the DRM build contacts at start-up (Widevine): honesty about the connections' }],
   'menu-actions.sans-action-de-votre-part-partent-du-reseau': [{ phrase: 'Google', why: 'the privacy policy says who the DRM build contacts at each launch (Widevine): honesty about the connections' }],
   'menu-actions.a-votre-demande-seulement-le-chrome-web-store': [{ phrase: 'Mozilla', why: 'the privacy policy says who hosts the translation models it downloads on request: honesty about the connections' }],
-  // The guide for people who have just imported from Arc (shared/arc-guide.ts): it is about that browser, so it names it twice and nowhere else.
+  // The guide for people who have just imported from Arc (shared/arc-guide.ts): it is about that browser, so it names it three times and nowhere else.
+  'arc-guide.importer-depuis-arc': [{ phrase: 'Arc', why: 'the main button of that guide (mock-up W12): it says what the import is from' }],
   'arc-guide.vous-venez-d-arc': [{ phrase: 'Arc', why: 'the title of the guide for people coming from that browser, and the Aide entry that opens it again' }],
   'arc-guide.ancien-little-arc': [{ phrase: 'Little Arc', why: 'the old name of the mini window, shown in the guide beside the name Lucium gives it (the text is that name and nothing else)' }]
 }

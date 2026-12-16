@@ -100,7 +100,7 @@ export function BackToPinGlyph() {
 /** The mark of a developer tab: a small round badge with a hammer, on the corner of the icon (the control center uses the same hammer). */
 export function DeveloperBadge() {
   return (
-    <span className="developer-badge" title={t('sidebar.mode-developpeur')} role="img" aria-label={t('sidebar.mode-developpeur')}>
+    <span className="developer-badge" title={t('sidebar.mode-developpeur-actif-pour-ce-site')} role="img" aria-label={t('sidebar.mode-developpeur-actif-pour-ce-site')}>
       <svg viewBox="0 0 12 12" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M7.6 1.8 10.2 4.4l-1.3 1.3-.8-.8-1 1 .9.9-.7.7L4 4.3l.7-.7.9.9 1-1-.8-.8zM6.4 6.6 2 11" />
       </svg>

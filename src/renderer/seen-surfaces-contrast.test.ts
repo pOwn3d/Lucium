@@ -24,7 +24,7 @@ import toolbarCss from './toolbar.css?raw'
 import uiCss from './ui/ui.css?raw'
 import uiTokensCss from './ui/ui-tokens.css?raw'
 import { popoverSurface, spacePopoverSurface } from '@shared/command-bar'
-import { spaceTokens } from '@shared/theme-roles'
+import { readyThemeRoleVars, spaceColorVars, spaceInkVars, spaceTokens } from '@shared/theme-roles'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, relativeLuminance, type Rgba } from '@shared/contrast'
 import { colorOf, tokenValues, type Preference, type Scheme } from '@shared/design-tokens'
 import { privateTheme } from '@shared/private-window'
@@ -306,8 +306,20 @@ function shellValues(theme: SpaceTheme, scheme: Scheme, contrast: Preference, sh
   return tokenValues([tokensCss, paletteCss, ...sheets.map(unflagged), inlined, ...sheets.map(importantOnly)], { scheme, hue: themeHue(theme), contrast })
 }
 
+/** The same for an element of the sidebar: what the shell has, then what `.sidebar` declares over it (a child's own declaration wins over an inherited one). */
+function sidebarValues(theme: SpaceTheme, scheme: Scheme, contrast: Preference, sidebar: string, inline: Record<string, string>): Map<string, string> {
+  const inlined = `.shell { ${Object.entries(inline).filter(([name]) => name !== '--bg-gradient' && name !== '--grain-image').map(([name, value]) => `${name}: ${value}`).join('; ')} }`
+  const scopes = ['.sidebar', ...(contrast === 'forced' ? [":root[data-contrast='more'] .sidebar"] : [])]
+  return tokenValues([tokensCss, paletteCss, uiTokensCss, inlined, unflagged(sidebar)], { scheme, hue: themeHue(theme), contrast, scopes })
+}
+
+/** What the window sets on its shell for a theme (App.tsx). */
+const windowVars = (theme: SpaceTheme, scheme: Scheme): Record<string, string> => ({ ...themeVars(theme, scheme), ...readyThemeRoleVars(theme, scheme), ...spaceColorVars(theme, scheme), ...spaceInkVars(theme, scheme) })
+
 interface SpacePart {
   name: string
+  /** Written in the sidebar: read with what `.sidebar` declares. */
+  side?: true
   /** The CSS expression of the ink, read from the sheet. */
   ink: (scheme: Scheme) => string
   min: number
@@ -325,18 +337,18 @@ interface SpaceSheets {
 
 const spaceParts = (s: SpaceSheets): readonly SpacePart[] => [
   // A sleeping tab has the title of any tab (spec § 5.2: its moon says it sleeps): the colour of the row, no rule of its own.
-  { name: 'title of a sleeping tab', ink: () => color(s.sidebar, '.sidebar .tab'), min: AA_TEXT },
-  { name: '« Aujourd’hui »', ink: () => color(s.sidebar, '.sidebar .today-head'), min: AA_TEXT },
-  { name: 'title of a group of Today (« Onglets privés »)', ink: () => color(s.sidebar, '.sidebar .today-group'), min: AA_TEXT },
-  { name: '« Nouvel onglet »', ink: () => color(s.sidebar, '.sidebar .new-tab'), min: AA_TEXT },
-  { name: 'name of a favourite on its tile', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite', 'background') },
-  { name: 'name of a favourite under the pointer', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite:not(.active):hover .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite:not(.active):hover', 'background') },
-  { name: 'number of links of a closed folder', ink: () => color(s.sidebar, '.sidebar .folder-count'), min: AA_TEXT },
-  { name: 'number of links of a folder under the pointer', ink: () => color(s.sidebar, '.sidebar .folder-title:hover .folder-count'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .folder-title:hover', 'background') },
-  { name: 'note of a private window', ink: () => color(s.sidebar, '.sidebar .private-note'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .private-note', 'background') },
+  { side: true, name: 'title of a tab, asleep or not', ink: () => color(s.sidebar, '.sidebar .tab'), min: AA_TEXT },
+  { side: true, name: 'title of a tab under the pointer', ink: () => color(s.sidebar, '.sidebar .tab'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .tab:hover', 'background') },
+  { side: true, name: '« Aujourd’hui »', ink: () => color(s.sidebar, '.sidebar .today-head'), min: AA_TEXT },
+  { side: true, name: 'title of a group of Today (« Onglets privés »)', ink: () => color(s.sidebar, '.sidebar .today-group'), min: AA_TEXT },
+  { side: true, name: '« Nouvel onglet »', ink: () => color(s.sidebar, '.sidebar .new-tab'), min: AA_TEXT },
+  { side: true, name: 'name of a favourite on its tile', ink: () => color(s.sidebar, '.sidebar .favorites.named .favorite-name'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .favorite', 'background') },
+  { side: true, name: 'number of links of a closed folder', ink: () => color(s.sidebar, '.sidebar .folder-count'), min: AA_TEXT },
+  { side: true, name: 'number of links of a folder under the pointer', ink: () => color(s.sidebar, '.sidebar .folder-count'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .folder-title:hover', 'background') },
+  { side: true, name: 'note of a private window', ink: () => color(s.sidebar, '.sidebar .private-note'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .private-note', 'background') },
   { name: 'text of the empty page', ink: () => color(s.styles, '.empty'), min: AA_TEXT },
-  { name: 'layout bar of a split view', ink: () => color(s.splitBar, '.split-bar'), min: AA_TEXT, wash: (scheme) => (scheme === 'light' ? declared(s.splitBar, '.shell.light .split-bar', 'background') : declared(s.splitBar, '.split-bar', 'background')) },
-  { name: 'button of the layout bar', ink: () => color(s.splitBar, '.sb-btn'), min: AA_TEXT, wash: (scheme) => (scheme === 'light' ? declared(s.splitBar, '.shell.light .split-bar', 'background') : declared(s.splitBar, '.split-bar', 'background')) },
+  { name: 'layout bar of a split view', ink: () => color(s.splitBar, '.split-bar'), min: AA_TEXT, wash: () => declared(s.splitBar, '.split-bar', 'background') },
+  { name: 'button of the layout bar', ink: () => color(s.splitBar, '.sb-btn'), min: AA_TEXT, wash: () => declared(s.splitBar, '.split-bar', 'background') },
   // The mini window is measured as it is with no preference of the system on (its variant for « Increase contrast » only makes the inks stronger).
   { name: 'address of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-host'), min: AA_TEXT, wash: (scheme) => declared(s.little, scheme === 'light' ? '.la.light' : '.la', '--la-field') },
   { name: 'glyphs of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-glyph'), min: AA_CONTROL, wash: (scheme) => declared(s.little, scheme === 'light' ? '.la.light' : '.la', '--la-field') },
@@ -351,20 +363,22 @@ const SPACE_THEMES: ReadonlyArray<{ id: string; theme: SpaceTheme }> = [
 ]
 
 /** The parts under their minimum, for the sheets given and what the window sets on the shell. */
-function spaceFailures(sheets: SpaceSheets, inlineOf?: (theme: SpaceTheme, scheme: Scheme) => Record<string, string>): string[] {
+function spaceFailures(sheets: SpaceSheets, inlineOf: (theme: SpaceTheme, scheme: Scheme) => Record<string, string> = windowVars): string[] {
   const lines: string[] = []
   const parts = spaceParts(sheets)
   for (const { id, theme } of SPACE_THEMES) {
     for (const scheme of ['light', 'dark'] as const) {
       for (const contrast of CONTRASTS) {
-        const values = shellValues(theme, scheme, contrast, [sheets.sidebar, sheets.little], inlineOf?.(theme, scheme))
-        for (const ground of [spaceGround(theme, scheme)]) {
-          const bare = parseColor(ground)!
-          for (const part of parts) {
-            const under = part.wash ? compositeOver(colorOf(values, part.wash(scheme), scheme), bare) : bare
-            const ratio = contrastRatio(colorOf(values, part.ink(scheme), scheme), under)
-            if (ratio < part.min) lines.push(`${part.name} on ${ground} (${id}, ${scheme}${label(contrast)}): ${ratio.toFixed(2)}:1, needs ${part.min}`)
-          }
+        const inline = inlineOf(theme, scheme)
+        const shell = shellValues(theme, scheme, contrast, [sheets.sidebar, sheets.little], inline)
+        const side = sidebarValues(theme, scheme, contrast, sheets.sidebar, inline)
+        const ground = spaceGround(theme, scheme)
+        const bare = parseColor(ground)!
+        for (const part of parts) {
+          const values = part.side ? side : shell
+          const under = part.wash ? compositeOver(colorOf(values, part.wash(scheme), scheme), bare) : bare
+          const ratio = contrastRatio(colorOf(values, part.ink(scheme), scheme), under)
+          if (ratio < part.min) lines.push(`${part.name} on ${ground} (${id}, ${scheme}${label(contrast)}): ${ratio.toFixed(2)}:1, needs ${part.min}`)
         }
       }
     }
@@ -390,7 +404,14 @@ describe('what is written on the background of a space, whatever colour the spac
     // On the flat colour of the space (§ 18.3) the old --muted of the light appearance is under 4.5:1 on most tints, and a tile laid on white chosen in dark asks more than the tokens.
     expect(lines).toMatch(/text of the empty page on #[0-9a-f]{6} \(night, light\)/)
     expect(lines).toMatch(/text of the empty page on #[0-9a-f]{6} \(default, light\)/)
-    expect(lines).toMatch(/name of a favourite on its tile on #[0-9a-f]{6} \(#ffffff alone, dark\)/)
+  })
+
+  it('measures what it says: without the repaired inks, the second text of the tokens fails under the pointer on black chosen for a space', () => {
+    const bareTokens = (theme: SpaceTheme, scheme: Scheme): Record<string, string> => {
+      const { '--space-texte': _text, '--space-texte-2': _secondary, ...rest } = windowVars(theme, scheme)
+      return rest
+    }
+    expect(spaceFailures(sheets, bareTokens).join('\n')).toMatch(/number of links of a folder under the pointer on #[0-9a-f]{6} \(#000000 alone, light\)/)
   })
 
   it('measures what it says: a sheet that goes back to the grey of a help text, to the bare ink on a tile or to the fixed greys of the mini window fails', () => {
@@ -399,15 +420,15 @@ describe('what is written on the background of a space, whatever colour the spac
       expect(changed, from).not.toBe(css)
       return changed
     }
-    const group = spaceFailures({ ...sheets, sidebar: swap(sidebarCss, 'letter-spacing: 0.02em; color: var(--sb-dim); }', 'letter-spacing: 0.02em; color: var(--text-3); }') })
+    const group = spaceFailures({ ...sheets, sidebar: swap(sidebarCss, 'letter-spacing: 0.02em; color: var(--sb-dim); }', 'letter-spacing: 0.02em; color: var(--texte-3); }') })
     expect(group.length).toBeGreaterThan(0)
     for (const line of group) expect(line).toMatch(/^title of a group of Today/)
 
-    const favourite = spaceFailures({ ...sheets, sidebar: swap(sidebarCss, '--sb-dim-tile: var(--text-on-tile-2);', '--sb-dim-tile: var(--text-on-space-2);') })
+    const favourite = spaceFailures({ ...sheets, sidebar: swap(sidebarCss, '--sb-tile: var(--surface-2);', '--sb-tile: var(--sb-text);') })
     expect(favourite.length).toBeGreaterThan(0)
-    for (const line of favourite) expect(line).toMatch(/^(name of a favourite on its tile|note of a private window|number of links of an open folder)/)
+    for (const line of favourite) expect(line).toMatch(/^(name of a favourite on its tile|note of a private window)/)
 
-    const bar = spaceFailures({ ...sheets, splitBar: swap(splitBarCss, 'border: 1px solid var(--fixed-ffffff-14); color: var(--text-on-tile-2);', 'border: 1px solid var(--fixed-ffffff-14); color: var(--muted);') })
+    const bar = spaceFailures({ ...sheets, splitBar: swap(splitBarCss, 'box-shadow: var(--ombre-petite); color: var(--texte-2);', 'box-shadow: var(--ombre-petite); color: var(--ligne);') })
     expect(bar.length).toBeGreaterThan(0)
     for (const line of bar) expect(line).toMatch(/^layout bar of a split view/)
 
@@ -416,14 +437,16 @@ describe('what is written on the background of a space, whatever colour the spac
     for (const line of mini) expect(line).toMatch(/^address of the mini window/)
   })
 
-  it('follows the text a person chose for a picture or a video behind the tabs: the ink on a tile is that text too, not the one measured on the colours of the theme', () => {
+  it('follows the text a person chose for a picture or a video behind the tabs: the inks of the sidebar are that text', () => {
     // The sidebar sets its inks on itself for such a background (Sidebar.tsx), and the sheet does for a tone it works out.
     const source = readFileSync(new URL('./Sidebar.tsx', import.meta.url), 'utf8')
-    for (const name of ['--text-on-space-2', '--text-on-tile-2', '--sb-dim', '--sb-dim-tile', '--sb-dim-hover']) expect(source, name).toContain(`'${name}': ink[1]`)
+    for (const [name, index] of [['--sb-text', 0], ['--sb-dim', 1], ['--sb-glyph', 1]] as const) expect(source, name).toContain(`'${name}': ink[${index}]`)
     for (const tone of ['light', 'dark']) {
       const other = tone === 'light' ? 'dark' : 'light'
-      expect(sidebarCss, tone).toContain(`.sidebar:has(.sidebar-background.text-${tone}, .space-background.text-${tone}) { --text-on-space: var(--tone-on-${other}); --text-on-space-2: var(--tone-on-${other}-2); --text-on-tile-2: var(--tone-on-${other}-2); }`)
+      expect(sidebarCss, tone).toContain(`.sidebar:has(.sidebar-background.text-${tone}, .space-background.text-${tone}) { --sb-text: var(--tone-on-${other}); --sb-dim: var(--tone-on-${other}-2); --sb-glyph: var(--tone-on-${other}-2); }`)
     }
+    // Over it the tiles let the picture through.
+    expect(declared(sidebarCss, '.sidebar.custom-text', '--sb-tile')).toBe('color-mix(in srgb, var(--sb-text) 9%, transparent)')
   })
 
   it('marks the mini window that draws the gradient of a space, in the window itself', () => {
@@ -562,7 +585,8 @@ describe('the small texts written on a tint of the accent, on a tile or in a sun
 describe('the sidebar of the Settings', () => {
   const PAIRS = [
     { name: 'page shown', selector: ".settings-cat[aria-current='page']", ground: ".settings-cat[aria-current='page']" },
-    { name: '« Réglages modifiés » shown', selector: ".settings-changed-link[aria-current='page']", ground: ".settings-changed-link[aria-current='page']" }
+    { name: '« Réglages modifiés » shown', selector: ".settings-changed-link[aria-current='page']", ground: ".settings-changed-link[aria-current='page']" },
+    { name: 'tag « Modifié »', selector: '.settings-window .pref-changed .lu-tag.accent', ground: '.settings-window .pref-changed .lu-tag.accent' }
   ] as const
 
   it('reads at 4.5:1 at every hue, in both appearances', () => {
@@ -584,6 +608,10 @@ describe('the sidebar of the Settings', () => {
     }
     expect(lines.slice(0, 8)).toEqual([])
   })
+
+  it('writes them in the dark appearance with the value the designer set', () => {
+    expect(colorOf(tokensAt(tokensCss, 'dark', 250, false), 'var(--accent-text-settings)', 'dark')).toEqual(colorOf(tokensAt(tokensCss, 'dark', 250, false), '#B3A8FA', 'dark'))
+  })
 })
 
 // ---------- the bar of the page annotation ----------
@@ -597,7 +625,7 @@ describe('the texts of the annotation bar', () => {
   const sheet = /<style>([\s\S]*?)<\/style>/.exec(page)![1]!
   const SCHEMES: readonly Scheme[] = ['light', 'dark']
   const HOVER = '.page-annotate-bar button:hover:not(:disabled)'
-  const CHOSEN = ".page-annotate-tool[aria-pressed='true']"
+  const CHOSEN = ".page-annotate-bar .page-annotate-group > button[aria-pressed='true']"
 
   /** The texts and the marks of the bar under their minimum, each on the grounds it can sit on, for a sheet of the bar and a sheet of tokens. */
   function barFailures(css: string, tokens = tokensCss): string[] {
@@ -613,21 +641,22 @@ describe('the texts of the annotation bar', () => {
         const pointed: [string, Rgba] = ['a button under the pointer', on(HOVER)]
         const chosen: Array<[string, Rgba]> = [['the chosen tool', on(CHOSEN)], ['the chosen tool under the pointer', on(`${CHOSEN}:hover:not(:disabled)`)]]
         const parts: Array<[name: string, selector: string, min: number, grounds: Array<[string, Rgba]>]> = [
-          // The letter of a shortcut is inside a tool button: every ground. The note of the state and the name of a style are written on the bar itself.
-          ['letter of a shortcut', '.page-annotate-letter', AA_TEXT, [theBar, pointed, ...chosen]],
+          // The delay of the timer is inside its button; the note of the state and the name of a style are written on the bar itself.
+          ['delay of the timer', '.page-annotate-timer', AA_TEXT, [theBar, pointed]],
           ['note of the state', '.page-annotate-bar p', AA_TEXT, [theBar]],
           ['name of a style', '.page-annotate-style-name', AA_TEXT, [theBar]],
           ['text of the bar', '.page-annotate-bar', AA_TEXT, [theBar, pointed]],
-          ['action that erases', '.page-annotate-danger', AA_TEXT, [theBar, pointed]],
+          ['action that erases', '.page-annotate-popover .page-annotate-danger', AA_TEXT, [theBar]],
+          ['key of an item of a popover', '.page-annotate-keycap', AA_TEXT, [['its capsule', on('.page-annotate-keycap')]]],
           ['glyph of the chosen tool', CHOSEN, AA_CONTROL, chosen],
-          ['name of the chosen mode', ".page-annotate-key[aria-pressed='true']", AA_TEXT, [['the chosen mode', on(".page-annotate-key[aria-pressed='true']")]]],
-          ['dots of the grip', '.page-annotate-grip', AA_CONTROL, [['their strip', on('.page-annotate-grip')]]],
+          ['dots of the grip', '.page-annotate-grip', AA_CONTROL, [theBar]],
           ['dots of the grip under the pointer', '.page-annotate-bar .page-annotate-grip:hover', AA_CONTROL, [['their strip', on('.page-annotate-bar .page-annotate-grip:hover')]]],
           ['dots of the grip while it is dragged', '.page-annotate-dragging .page-annotate-grip', AA_CONTROL, [['their strip', on('.page-annotate-dragging .page-annotate-grip')]]],
-          ['glyph of the Position button', '.page-annotate-position', AA_CONTROL, [['its strip', on('.page-annotate-position')]]],
+          ['glyph of the Position button', '.page-annotate-position', AA_CONTROL, [theBar]],
           ['glyph of the Position button under the pointer', '.page-annotate-bar .page-annotate-position:hover', AA_CONTROL, [['its strip', on('.page-annotate-bar .page-annotate-position:hover')]]],
-          ['text of the hint', '.page-annotate-bubble', AA_TEXT, [['the hint', on('.page-annotate-bubble')]]],
-          ['« OK » of the hint', '.page-annotate-hint-ok', AA_TEXT, [['its button', on('.page-annotate-hint-ok')], ['its button under the pointer', on('.page-annotate-bar .page-annotate-hint-ok:hover:not(:disabled)')]]]
+          ['title of the hint', '.page-annotate-hint', AA_TEXT, [theBar]],
+          ['sentence of the hint', '.page-annotate-hint-text', AA_TEXT, [theBar]],
+          ['« Compris » of the hint', '.page-annotate-hint-ok', AA_TEXT, [['its button', on('.page-annotate-hint-ok')], ['its button under the pointer', on('.page-annotate-hint-ok:hover')]]]
         ]
         for (const [name, selector, min, grounds] of parts) {
           for (const [ground, colour] of grounds) {
@@ -677,17 +706,16 @@ describe('the texts of the annotation bar', () => {
     expect(barFailures(sheet)).toEqual([])
   })
 
-  it('measure what they say: the white panel the bar was fails in dark, and a paler role for the small texts fails on the chosen tool', () => {
+  it('measure what they say: the white panel the bar was fails in dark, and a paler role for the small texts fails on a key capsule', () => {
     // The bar as it was: a white ground under texts that now follow the appearance.
     const white = barFailures(sheet.replace(/(\.page-annotate-bar \{[^}]*background: )var\(--surface\)/, '$1white'))
     expect(white).not.toEqual([])
     expect(white.every((line) => line.includes(', dark'))).toBe(true)
     expect(white).toContain('text of the bar on the bar, dark: 1.12:1')
-    // The letter of a shortcut in the role of the help texts.
-    const letter = sheet.replace(/(\.page-annotate-letter \{[^}]*color: )var\(--text-2\)/, '$1var(--text-3)')
-    expect(letter).not.toBe(sheet)
-    expect(barFailures(letter).filter((line) => line.startsWith('letter of a shortcut')).length).toBeGreaterThan(0)
-    expect(barFailures(letter).every((line) => line.startsWith('letter of a shortcut'))).toBe(true)
+    // The key of an item in the pale role of the rules, on its capsule.
+    const keycap = sheet.replace(/(\.page-annotate-keycap \{[^}]*color: )var\(--text-2\)/, '$1var(--line)')
+    expect(keycap).not.toBe(sheet)
+    expect(barFailures(keycap).filter((line) => line.startsWith('key of an item')).length).toBeGreaterThan(0)
   })
 })
 

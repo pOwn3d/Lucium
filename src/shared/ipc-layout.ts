@@ -6,12 +6,12 @@
 
 /**
  * Height of the header of the mini window drawn by its own UI, above the page: 32 px (SPEC § 18.6) with the traffic lights, the
- * page's icon, title and address, « Ouvrir dans la fenêtre » and the pin. The banner of the archiving delay is under it: `LITTLE_STRIP_HEIGHT`.
+ * page's icon, title and address, « Ouvrir dans la fenêtre » and the pin. The banner of the archiving delay is at the foot of the window: `LITTLE_STRIP_HEIGHT`.
  * The traffic lights are centred in it (shared/little-window.ts, `LITTLE_TRAFFIC_LIGHTS`).
  */
 export const LITTLE_HEADER_HEIGHT = 32
 
-/** The banner under the header ("Fermée et archivée après 12 h sans activité", with the link to the setting); the page starts under both. */
+/** The banner under the header ("Archivée après 12 h sans activité", with the link to the setting); the page starts under both. */
 export const LITTLE_STRIP_HEIGHT = 28
 
 /** Height of the header of an application window (setting `webAppWindows`), drawn by the UI of the mini window's page (`app` mode) above the page. */
@@ -35,12 +35,14 @@ export const FLOATING_INSET = 5
 
 /** Height of the toolbar bar itself above the page (32 px: y = 10 → 42). */
 export const TOOLBAR_BAR_HEIGHT = 32
+/** Height of the menu bar the window draws above the page where the system's is not used (Linux, refonte T16; renderer/window-menu-bar.css). */
+export const MENU_BAR_HEIGHT = 28
 
 /**
- * Height of the bar of a pane of a split view (SPEC § 18.5): 28 px, the site's icon, its domain and three buttons. A bar of the top row sits at the foot of
- * the row the window keeps above the stage (TOOLBAR_BAR_HEIGHT, where the traffic lights and the buttons of the system are): it touches its page.
+ * Height of the bar of a pane of a split view (design of the refonte, T17): 32 px, the site's icon, its domain and three buttons. In a split view the row the window keeps
+ * above the stage (where the traffic lights and the buttons of the system are) is this high too: a bar of the top row fills it (`stageTop`).
  */
-export const PANE_BAR_HEIGHT = 28
+export const PANE_BAR_HEIGHT = 32
 
 /**
  * Where the page starts under a LIGHT toolbar: the 32 px bar and the 1 px line that closes it (#f2f2f2 on white).
@@ -50,6 +52,8 @@ export const TOOLBAR_HEIGHT = 33
 
 /** Height of the strip above the side panel (extension name and close button), drawn by the sidebar UI: 36 px (design handoff § 14). */
 export const SIDE_PANEL_HEADER_HEIGHT = 36
+/** A web panel has a second line under its tiles: back, reload and the address the panel is at. */
+export const WEB_PANEL_HEADER_HEIGHT = 68
 
 /** Height of the Glance header drawn by the overlay above the previewed page: 36 px (spec 18.6) with the page's icon and title, its address and the named actions. */
 export const PEEK_HEADER_HEIGHT = 36
@@ -64,7 +68,7 @@ export const FIND_PANEL = { width: 300, height: 32, top: 17, right: 10, shadow: 
 export const FIND_PANEL_WIDE = { ...FIND_PANEL, width: 404 } as const
 
 /** Find and Replace: the find panel's width, two fields tall (built from the find panel's cotes). */
-export const FIND_REPLACE_PANEL = { width: 300, height: 70, top: 17, right: 10, shadow: 10 } as const
+export const FIND_REPLACE_PANEL = { width: 300, height: 120, top: 17, right: 10, shadow: 10 } as const
 
 /** Match colours (Chromium's own are brighter): olive for every match, orange for the current one. */
 export const FIND_HIGHLIGHT_CSS = '::search-text { background-color: #a5a623; color: #000 } ::search-text:current { background-color: #ff9633; color: #000 }'
@@ -73,4 +77,4 @@ export const FIND_HIGHLIGHT_CSS = '::search-text { background-color: #a5a623; co
 export const REGEX_HIGHLIGHT_CSS = '::highlight(lucium-find) { background-color: #a5a623; color: #000 } ::highlight(lucium-find-current) { background-color: #ff9633; color: #000 }'
 
 /** The tooltip capsule: 29 px tall, 1.0 s after the pointer rests. */
-export const TOOLTIP = { height: 29, delayMs: 1000, offsetX: 9, offsetY: 6, shadow: 12 } as const
+export const TOOLTIP = { height: 24, delayMs: 500, warmMs: 1500, offsetX: 9, offsetY: 6, shadow: 12 } as const

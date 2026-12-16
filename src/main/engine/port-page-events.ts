@@ -1,6 +1,8 @@
 // The engine port (types.ts), what a page tells the shell (`PageEvents`, given to `Engine.createPage`) and what it asks of it. Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { BannerState } from '@shared/cookie-refusal'
+import type { CallSession } from '@shared/call-window'
 import type { SummaryLength } from '@shared/summary-prompt'
 import type { FindState } from '@shared/model'
 import type { AuthChallenge, Credentials } from '@shared/http-auth'
@@ -41,6 +43,8 @@ export interface PageUpdate {
   canGoForward?: boolean
   /** Which track actions the site registered with the MediaSession API (the media player greys out the buttons of the others). */
   trackActions?: { previous: boolean; next: boolean }
+  /** The page started, changed or ended a call (shared/call-window.ts); null is no call. */
+  callSession?: CallSession | null
   /** The page may have come over a certificate that was not valid (one was let through for its host in this session): « Non sécurisé », never a padlock. */
   untrustedCertificate?: boolean
   /**
@@ -48,6 +52,8 @@ export interface PageUpdate {
    * no longer) one. Sent only when it changes, and only while the language is read ('translate-local' on): a page in the target language sends nothing.
    */
   pageLanguage?: string
+  /** What was done with the cookie banner of the document on screen. */
+  cookieBanner?: BannerState
   /** With `url`: a new document of the page (a navigation, not one within the page): what belonged to the document before it (its translation) is over. */
   newDocument?: true
 }
@@ -76,13 +82,15 @@ export const NO_MENU_OPTIONS: Readonly<PageMenuOptions> = Object.freeze({ qrCode
 export interface DrawnPageMenu {
   entries: DrawnEntry[]
   /** Where the pointer was, in the coordinates of the window's content. */
-  at: { x: number; y: number }
+  at: { x: number; y: number; align?: 'end' }
   /** The name of the menu, for screen readers. */
   label: string
   /** The entry `id` was chosen (the shell checked that the menu has it). */
   choose(id: string): void
   /** The menu went without a choice: the page gets the keyboard back. */
   dismissed(): void
+  /** The menu went, however it did: chosen, dismissed or taken off the screen. */
+  closed?(): void
 }
 
 /** A window a page opened that waits for its tab: the engine's own, the shell only hands it back to `Engine.createPage`. */
@@ -203,6 +211,8 @@ export interface PageEvents {
   screenShareBlocked?(notice: string, openSettings?: boolean): void
   /** A tool running in the page reported something (a gesture drawn, the page scrolled): already checked against the page's secret and the allowed shapes. */
   toolMessage?(message: ToolMessage): void
+  /** The reader mode of the page was scrolled: how far, 0 to 1. */
+  readProgress?(share: number): void
   /** The site's own Picture in Picture button put a video of the page in the system's window (not a request of Lucium's): the shell may take it into Lucium's floating window instead. */
   sitePictureInPicture?(): void
   /** The user clicked a notification the page showed. Absent (a page that is no tab): nothing comes to the front. */

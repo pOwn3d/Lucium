@@ -17,7 +17,7 @@ vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, she
 
 type Handler = (event: { preventDefault(): void; defaultPrevented: boolean }) => void
 
-function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean } = {}) {
+function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: boolean; smoke?: boolean; answer?: { response: number; checkboxChecked?: boolean }; clear?: () => Promise<string[]>; privateTabs?: number; restart?: boolean; noAnswer?: boolean; pageIndex?: PageIndexBook; copyFails?: boolean; askSheet?: QuitFlowDeps['askSheet'] } = {}) {
   const calls: string[] = []
   const handlers: Record<string, Handler[]> = { 'before-quit': [], 'will-quit': [] }
   const windowsMade: Array<(event: unknown, window: EventEmitter) => void> = []
@@ -69,6 +69,7 @@ function setup(options: { warn?: boolean; clearOnQuit?: boolean; clearAll?: bool
     browser: { clearSitesOnQuit: clear },
     smoke: options.smoke ?? false,
     ...(options.restart !== undefined ? { restart } : {}),
+    ...(options.askSheet ? { askSheet: options.askSheet } : {}),
     quitClearMarker: marker,
     mainWindow,
     saveWindows: () => calls.push('saveWindows'),
@@ -185,6 +186,30 @@ describe('the quit main() installs', () => {
     // The quit that follows goes ahead.
     expect(t.emit('before-quit')).toBe(false)
     expect(t.calls.at(-1)).toBe('markQuitting')
+  })
+
+  it('draws the question in red when quitting loses something, with « Annuler » as the default button', () => {
+    const askSheet = vi.fn(() => Promise.resolve({ response: 1, checked: false }))
+    const t = setup({ askSheet, privateTabs: 2 })
+    t.emit('before-quit')
+    expect(askSheet).toHaveBeenCalledWith('main', expect.objectContaining({ name: 'quit', tone: 'destroy', defaultId: 1, cancelId: 1 }))
+  })
+
+  it('asks in the dialog of the window that can be seen, without the box of the system, and takes « Ne plus demander » from it', async () => {
+    const askSheet = vi.fn(() => Promise.resolve({ response: 0, checked: true }))
+    const t = setup({ askSheet })
+    expect(t.emit('before-quit')).toBe(true)
+    await vi.waitFor(() => expect(t.calls).toContain('app.quit'))
+    expect(askSheet).toHaveBeenCalledWith('main', expect.objectContaining({ name: 'quit', tone: 'question', buttons: ['Quitter', 'Annuler'], check: 'Ne plus demander' }))
+    expect(t.dialog.showMessageBox).not.toHaveBeenCalled()
+    expect(t.store.dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { warnBeforeQuitting: false } })
+  })
+
+  it('asks with the box of the system when the window cannot show the dialog', async () => {
+    const t = setup({ askSheet: () => null, answer: { response: 0 } })
+    t.emit('before-quit')
+    await vi.waitFor(() => expect(t.calls).toContain('app.quit'))
+    expect(t.dialog.showMessageBox).toHaveBeenCalled()
   })
 
   it('stays open on the answer Annuler, and asks again at the next quit', async () => {

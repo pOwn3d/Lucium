@@ -1,8 +1,10 @@
 // The rows of the sidebar: tabs, the row of a split view, folders and favourites' icons. They share a small context with the
 // selection, the drag in progress, the insertion mark and the hover card (see Sidebar.tsx, which owns that state).
 
+import { SizedIcon } from './ui/SizedIcon'
+import { formatTime, formatWhen } from '@shared/engine-status'
 import { monogramFor, monogramGround } from '@shared/favicon'
-import { Fragment, createContext, memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useId, Fragment, createContext, memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { tabName, type Folder, type RuntimeState, type TabItem } from '@shared/model'
 import type { Container } from '@shared/containers'
 import type { ProxyMarkReason } from '@shared/proxy-mark'
@@ -13,10 +15,12 @@ import { isDeveloperUrl } from '@shared/developer-mode'
 import { tabStateClasses, tabStateLabel, tabStates } from '@shared/tab-state'
 import { splitCloseActions, tabCloseAction } from '@shared/tab-close'
 import { opensMenu } from '@shared/menu-key'
+import { Icon } from './ui/Icon'
+import { isPickerSymbol } from '@shared/space-icon'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
-import { AutoReloadMark } from './AutoReloadMark'
+import { AutoReloadMark, AutoReloadRing } from './AutoReloadMark'
 import { TabMark } from './TabPicture'
 import { ExtensionsFaviconIcon, FaviconIcon } from './components/favicon-icon'
 import { isInternalPageUrl } from '@shared/internal-page'
@@ -130,23 +134,34 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
 
 /**
  * The icon of a tab: its picture or its emoji when the user chose one, else its favicon (TabPicture.tsx); a developer tab wears a badge. A tab that sleeps
- * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css).
+ * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css). A frozen page wears a snowflake
+ * and a page that did not load a « ! », in the same place (mock-up W04): the shape tells the state, never the colour alone.
  */
-function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false }: { tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean }) {
+export function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false, frozen = false, quiet = false, reloadAt }: { tab: Parameters<typeof TabMark>[0]['tab'] & Pick<TabItem, 'private' | 'autoReload'>; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean; frozen?: boolean; /** No bubble of its own: the control around the icon says the states (a tile of the folded sidebar). */ quiet?: boolean; reloadAt?: number | undefined }) {
   return (
-    <span className="tab-icon" title={asleep ? t('sidebar.en-veille-info-bulle') : undefined}>
+    <span className="tab-icon" title={asleep && !quiet ? t('sidebar.en-veille-info-bulle') : undefined}>
       <TabMark tab={tab} />
+      {tab.autoReload && <AutoReloadRing autoReload={tab.autoReload} reloadAt={reloadAt} />}
       {asleep && (
         <span className="tab-moon" aria-hidden="true">
           <MoonGlyph size={9} />
+        </span>
+      )}
+      {frozen && (
+        <span className="tab-frozen" title={quiet ? undefined : tabStateLabel('frozen')} aria-hidden="true">
+          <FrozenGlyph />
         </span>
       )}
       {developer && <DeveloperBadge />}
       {tab.private && <PrivateBadge />}
       {container && <ContainerBadge name={container.name} color={container.color} />}
       {proxy && <ProxyBadge reason={proxy} />}
-      {/* A red dot on the icon of a page that did not load. The words are in the label of the row, so the colour is not the only signal. */}
-      {failed && <span className="tab-error-dot" aria-hidden="true" />}
+      {/* The « ! » of a page that did not load. The words are in the label of the row too. */}
+      {failed && (
+        <span className="tab-error-dot" title={quiet ? undefined : tabStateLabel('error')} aria-hidden="true">
+          !
+        </span>
+      )}
     </span>
   )
 }
@@ -171,28 +186,37 @@ function RenameField({ tab, onDone }: { tab: TabItem; onDone: () => void }) {
     if (name !== null && name !== tabName(tab)) void act.dispatch({ type: 'tab/rename', id: tab.id, title: name })
     onDone()
   }
+  const help = useId()
   return (
-    <input
-      ref={field}
-      className="tab-input"
-      aria-label={t('sidebar.nom-de-l-onglet')}
-      defaultValue={tabName(tab)}
-      maxLength={120}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-      onBlur={(e) => finish(e.currentTarget.value)}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') finish(e.currentTarget.value)
-        if (e.key === 'Escape') finish(null)
-      }}
-    />
+    <>
+      <input
+        ref={field}
+        aria-describedby={help}
+        className="tab-input"
+        aria-label={t('sidebar.nom-de-l-onglet')}
+        defaultValue={tabName(tab)}
+        maxLength={120}
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        onBlur={(e) => finish(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') finish(e.currentTarget.value)
+          if (e.key === 'Escape') finish(null)
+        }}
+      />
+      <span id={help} className="rename-help">
+        {t('sidebar.aide-renommer-onglet')}
+      </span>
+    </>
   )
 }
 
 interface RowProps {
   tab: TabItem
   active: boolean
+  /** A folded branch under this row holds the tab on screen: the row wears its mark. */
+  holdsActive?: boolean
   inSplit: boolean
   runtime: RuntimeState
   /** The row is a stop of the Tab key: the selected one, or (when none is on screen) every one. The arrow keys move between rows. */
@@ -220,7 +244,7 @@ export function focusCard(event: { target: EventTarget | null }, open: () => voi
   if (event.target instanceof Element && event.target.matches(':focus-visible')) open()
 }
 
-function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: RowProps) {
+function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = active, tree }: RowProps) {
   const act = api()
   const ui = useSidebarUi()
   const info = runtime.tabs[tab.id]
@@ -243,7 +267,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   const frozen = info?.frozen === true
   // With a speaker, a "back" or a thaw button on the row, the cross keeps its place (hidden) so nothing moves under the pointer when it arrives.
   const aux = !!(info?.audible || info?.muted) || info?.capturedBy !== undefined || away || frozen || info?.floating === true || info?.callOut !== undefined
-  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
+  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', holdsActive && 'holds-active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
   // « Actualiser tous les onglets » marks the rows it covers: to come (a quiet ring), under way (the loading ring, from the start of its turn), and
   // « Actualisé » a moment after (a sleeping tab is asleep again by then: the mark is what says it was reloaded). Not on a page still loading or that failed.
   const reloadMark = runtime.reloadMarks?.[tab.id]
@@ -287,7 +311,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   }
   const icon = (
     <>
-      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} />
+      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} frozen={states.includes('frozen')} reloadAt={info?.reloadAt} />
       {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}>⫼</span>}
     </>
   )
@@ -345,7 +369,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
         </button>
       )}
       {(info?.loading || reloading) && (
-        <span className="spinner" role="img" aria-label={t('sidebar.chargement')}>
+        <span className="spinner" role="img" title={t('sidebar.chargement')} aria-label={t('sidebar.chargement')}>
           <LoadingRing arc />
         </span>
       )}
@@ -374,12 +398,11 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
       {ui.badges && info?.changedIcon === true && <span className="tab-icon-dot" role="img" title={t('sidebar.icone-changee')} aria-label={t('sidebar.icone-changee')} />}
       {/* "zz" shows when the pointer or the focus is on a sleeping row (CSS). Neither it nor the snowflake of a frozen page exists with the switch off. */}
       {states.includes('asleep') && <span className="tab-zz" aria-hidden="true">zz</span>}
-      {/* « Dégeler l'onglet »: with the switch on, the snowflake of the frozen page is the button, and turns into a drop under the pointer or the
-          focus; with it off, the button shows only then, like the cross. A 28 px target either way. */}
+      {/* « Dégeler l'onglet »: a drop, under the pointer or the focus like the cross. The state itself is the snowflake on the icon. */}
       {frozen && (
         <button
           type="button"
-          className={`tab-button tab-thaw ${states.includes('frozen') ? 'marked' : 'hover-only'}`}
+          className="tab-button tab-thaw hover-only"
           title={t('sidebar.degeler-l-onglet')}
           aria-label={t('sidebar.degeler-l-onglet')}
           onClick={(e) => {
@@ -387,11 +410,6 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
             act.thawTab(tab.id)
           }}
         >
-          {states.includes('frozen') && (
-            <span className="tab-frozen" aria-hidden="true">
-              <FrozenGlyph />
-            </span>
-          )}
           <span className="tab-thaw-glyph" aria-hidden="true">
             <ThawGlyph />
           </span>
@@ -488,10 +506,10 @@ function undoSplit(act: ReturnType<typeof api>, tabs: readonly TabItem[]): void 
 }
 
 /** The tabs of a split view as one sidebar row, with a pill for each. */
-function SplitRowView({ tabs, anchor, activeId, runtime, view }: { tabs: TabItem[]; anchor: string; activeId: string | null | undefined; runtime: RuntimeState; view?: { emoji: string; name: string } | undefined }) {
+function SplitRowView({ tabs, anchor, activeId, holdsActive, runtime, view }: { tabs: TabItem[]; anchor: string; activeId: string | null | undefined; holdsActive?: boolean; runtime: RuntimeState; view?: { emoji: string; name: string } | undefined }) {
   const act = api()
   const ui = useSidebarUi()
-  const current = tabs.some((t) => t.id === activeId)
+  const current = holdsActive === true || tabs.some((t) => t.id === activeId)
   // The cross at the end of the row closes every tab of the view at once, each the way its own cross would (shared/tab-close.ts).
   const archives = tabs.every((tab) => !tab.pinned && !tab.private)
   const closeLabel = archives ? t('sidebar.archiver-les-onglets-de-la-vue-scindee', { count: tabs.length }) : t('sidebar.fermer-les-onglets-de-la-vue-scindee', { count: tabs.length })
@@ -632,22 +650,29 @@ function FolderBody({ open, children }: { open: boolean; children: ReactNode }) 
   )
 }
 
-/** The field that renames a folder in place: Enter or leaving it keeps the name, Escape drops it. */
-function FolderField({ name, onCommit }: { name: string; onCommit: (name: string | null) => void }) {
+/** The field that renames a folder or a space in place: Enter or leaving it keeps the name, Escape drops it. */
+export function FolderField({ name, label = t('sidebar.nom-du-dossier'), onCommit }: { name: string; label?: string; onCommit: (name: string | null) => void }) {
   const field = useRef<HTMLInputElement>(null)
   useSelectOnMount(field)
+  const help = useId()
   return (
-    <input
-      ref={field}
-      className="folder-input"
-      aria-label={t('sidebar.nom-du-dossier')}
-      defaultValue={name}
-      onBlur={(e) => onCommit(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') onCommit(e.currentTarget.value)
-        if (e.key === 'Escape') onCommit(null)
-      }}
-    />
+    <>
+      <input
+        ref={field}
+        aria-describedby={help}
+        className="folder-input"
+        aria-label={label}
+        defaultValue={name}
+        onBlur={(e) => onCommit(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onCommit(e.currentTarget.value)
+          if (e.key === 'Escape') onCommit(null)
+        }}
+      />
+      <span id={help} className="rename-help">
+        {t('sidebar.aide-renommer-dossier')}
+      </span>
+    </>
   )
 }
 
@@ -655,15 +680,19 @@ function FolderField({ name, onCommit }: { name: string; onCommit: (name: string
  * What stands at the start of a folder's row: the emoji the user chose for it, else the folder drawing, open or closed. The emoji is decoration (the row is
  * named by the folder's name, and `aria-expanded` says whether it is open).
  */
-function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whose last look failed: the `!` badge of an error (design handoff § 5.2 and § 13). */ failed?: boolean }) {
+function FolderMark({ folder, failed, feed }: { folder: Folder; /** A live folder while the function is on. */ feed?: boolean; /** A live folder whose last look failed: the `!` badge of an error (design handoff § 5.2 and § 13). */ failed?: boolean }) {
   return (
-    <span className="folder-icon">
+    // The colour is the person's choice (planche A11): a variable, mixed with the text colour by the sheet so that it holds in light and in dark.
+    <span className="folder-icon" data-color={folder.color} style={folder.color ? ({ '--folder-color': folder.color } as CSSProperties) : undefined}>
       {folder.icon !== undefined ? (
         <span className="folder-emoji" aria-hidden="true">
           {folder.icon}
         </span>
+      ) : isPickerSymbol(folder.symbol) ? (
+        <Icon name={folder.symbol} />
       ) : (
-        <FolderIcon open={!folder.collapsed} />
+        // A live folder wears the sign of a feed (planche C07), unless the person gave it an icon of its own.
+        feed ? <SizedIcon name="rss" size={16} /> : <FolderIcon open={!folder.collapsed} />
       )}
       {failed && (
         <span className="folder-error-dot" aria-hidden="true">
@@ -674,8 +703,8 @@ function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whos
   )
 }
 
-/** A folder: its row (the state is the icon, no chevron), then its tabs and the folders inside it, 16 px deeper. */
-export function FolderBlock({ folder, first, side, count, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
+/** A folder: its row (icon, name, the number of its links while closed, a chevron), then its tabs and the folders inside it, 26 px deeper. */
+export function FolderBlock({ folder, holdsActive, held, feed, first, side, count, updatedAt, unread = 0, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A live folder while the function is on: it wears the sign of a feed. */ feed?: boolean; /** Closed over the tab on screen: its row wears the mark of that tab. */ holdsActive?: boolean; /** The row of the tab on screen, drawn under this closed folder. */ held?: ReactNode; /** When a live folder was last looked at: written beside its name. */ updatedAt?: number; /** The new items of a live folder, in a pill after its name (planche C07). */ unread?: number; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
@@ -693,12 +722,12 @@ export function FolderBlock({ folder, first, side, count, failure, autoEdit, onA
     <div className="folder">
       {editing ? (
         <div className="folder-title editing">
-          <FolderMark folder={folder} />
+          <FolderMark folder={folder} feed={feed} />
           <FolderField name={folder.name} onCommit={commit} />
         </div>
       ) : (
         <button
-          className={`folder-title ${folder.collapsed ? '' : 'open'} ${ui.dragging.has(`folder:${folder.id}`) ? 'dragging' : ''} ${mark}`}
+          className={`folder-title ${folder.collapsed ? '' : 'open'} ${holdsActive ? 'holds-active' : ''} ${ui.dragging.has(`folder:${folder.id}`) ? 'dragging' : ''} ${mark}`}
           draggable
           data-drop="folder"
           data-id={folder.id}
@@ -727,8 +756,18 @@ export function FolderBlock({ folder, first, side, count, failure, autoEdit, onA
             act.showMenu({ kind: 'folder', id: folder.id })
           }}
         >
-          <FolderMark folder={folder} failed={failure !== undefined} />
+          <FolderMark folder={folder} feed={feed} failed={failure !== undefined} />
           <span className="folder-name">{folder.name}</span>
+          {unread > 0 && (
+            <span className="folder-unread" role="img" title={tp('live-rows.nouveaux-articles', unread)} aria-label={tp('live-rows.nouveaux-articles', unread)}>
+              {unread}
+            </span>
+          )}
+          {updatedAt !== undefined && failure === undefined && !folder.collapsed && (
+            <span className="folder-updated" title={t('live-rows.derniere-mise-a-jour', { when: formatWhen(updatedAt) })}>
+              {formatTime(updatedAt)}
+            </span>
+          )}
           {/* The word and the badge say it together, never colour alone; the cause is the tooltip and the name read by a screen reader. */}
           {failure !== undefined && (
             <span className="folder-error" role="img" title={t('live-rows.lecture-impossible-error', { error: failure })} aria-label={t('live-rows.erreur-cause', { cause: failure })}>
@@ -742,17 +781,30 @@ export function FolderBlock({ folder, first, side, count, failure, autoEdit, onA
             </span>
           )}
           {/* The number is drawn small and dimmed; a screen reader hears the sentence (« 3 liens ») after the name, not a bare digit. */}
+          {/* Drawn while the folder is closed only (open, its content is on screen); read either way. */}
           {count !== undefined && count > 0 && (
             <>
-              <span className="folder-count" aria-hidden="true">
-                {count}
-              </span>
+              {folder.collapsed && (
+                <span className="folder-count" aria-hidden="true">
+                  {count}
+                </span>
+              )}
               <span className="folder-count-words">{tp('sidebar.dossier-liens-count', count)}</span>
             </>
           )}
+          <span className="folder-chevron">
+            <Icon name="chevron" />
+          </span>
         </button>
       )}
-      <FolderBody open={!folder.collapsed}>{children}</FolderBody>
+      {/* A closed folder that holds the tab on screen shows that row alone, outside `FolderBody`: it would draw it twice while the rest slides away. */}
+      {folder.collapsed && held !== undefined ? (
+        <div className="folder-body expanded settled">
+          <div className="folder-body-inner">{held}</div>
+        </div>
+      ) : (
+        <FolderBody open={!folder.collapsed}>{children}</FolderBody>
+      )}
     </div>
   )
 }

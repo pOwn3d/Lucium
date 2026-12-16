@@ -36,6 +36,7 @@ import { ColorSchemeEmulation, emulationCommand } from './color-scheme'
 import { ownSessionOf, sharedDebugger } from './own-session'
 import { HttpsUpgrades } from './https-upgrade'
 import type { Page, PageEvents } from './types'
+import { pageIconChooser } from './page-icon'
 import { t } from '@shared/i18n'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
 import { SELECTION_PREVIEW_CHARS, HELD_MENU_MAX_MS, HELD_MENU_FALLBACK_MS, VERDICT_FRESH_MS, copyText, isNavigable } from './electron-page-scripts'
@@ -90,7 +91,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
      */
     private readonly askAppLink?: (scheme: string, clicked: boolean, asker?: LinkAsker) => Promise<boolean>,
     /** The windows of document Picture-in-Picture (the floating window of a call); none: such a request is refused, without a tab. */
-    private readonly documentPip?: DocumentPipWindows
+    private readonly documentPip?: DocumentPipWindows,
+    /** How « Signaler un problème… » is opened for a page, once the shell has registered it. */
+    private readonly getProblemReporter: () => ((pageId: string) => (() => void) | undefined) | undefined = () => undefined
   ) {
     super(id, view, win, events, relocate, networkSettled, lendHost)
     const wc = view.webContents
@@ -116,10 +119,16 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     })
 
     wc.on('page-title-updated', (_e, title) => events.update({ title }))
-    wc.on('page-favicon-updated', (_e, favicons) => {
-      const [faviconUrl] = favicons
-      if (faviconUrl) events.update({ faviconUrl })
+    const chooseIcon = pageIconChooser({
+      read: async (script) => wc.mainFrame.executeJavaScript(script),
+      show: (faviconUrl) => {
+        if (!this.gone) events.update({ faviconUrl })
+      },
+      warn: (what, error) => {
+        if (!this.gone) warn(what, error)
+      }
     })
+    wc.on('page-favicon-updated', (_e, favicons) => chooseIcon(favicons))
     const visits = new VisitTracker()
     // Whether the document on screen may have come over a certificate let through (« Non sécurisé »): told with each address the page commits.
     const untrusted = () => ({ untrustedCertificate: this.errors.certificateUntrusted() })
@@ -294,6 +303,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       openMini: (url) => {
         if (!events.keptPrivate?.(url)) this.getMiniOpener()?.(url, this.id)
       },
+      problemReporter: () => this.getProblemReporter()?.(this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       developerSite: (url) => events.developerSite?.(url) === true,
@@ -302,7 +312,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         if (this.errors.certificateUntrusted()) events.update({ untrustedCertificate: true })
       }
     }))
-    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused() }))
+    this.reader = new ReaderMode(wc, this.hang({ win, radius: PAGE_RADIUS, navigate: (url) => this.loadURL(url), readAloud: () => events.menuOptions?.().readAloud === true, focused: () => events.focused(), progress: (share) => events.readProgress?.(share) }))
     this.markdown = new MarkdownPicker(wc)
     // HTTPS first: the page tells the upgrade state when a navigation starts or commits, and can be sent back to http.
     upgrades.attach(wc.id, {
@@ -317,9 +327,10 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       // What a regular-expression search painted is gone with the old document.
       if (details.isMainFrame && !details.isSameDocument) this.regexFinder?.reset()
       // A new document has registered nothing yet: what the previous one offered (its next track) is gone with it.
-      if (details.isMainFrame && !details.isSameDocument && (this.trackActions.previous || this.trackActions.next)) {
+      if (details.isMainFrame && !details.isSameDocument && (this.trackActions.previous || this.trackActions.next || this.callSession)) {
         this.trackActions = { previous: false, next: false }
-        events.update({ trackActions: this.trackActions })
+        this.callSession = null
+        events.update({ trackActions: this.trackActions, callSession: null })
       }
     })
     wc.on('did-navigate', (_e, url, httpResponseCode) => {

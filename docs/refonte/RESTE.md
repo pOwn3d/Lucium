@@ -2,6 +2,8 @@
 
 État au 15 décembre 2026, relevé sur la branche `travail/fix4-1215` (base `main` à `0ce544a0`) puis repris sur `travail/fin-1215` (base `main` à `59977d30`) pour les cartes 1697, 1699 et 1708, à partir des verdicts du vérificateur sur les cartes 1693, 1696, 1697, 1699, 1701, 1703, 1704 et 1708, et d'une relecture du code. La [SPEC](SPEC.md) fait foi. Cette page dit ce qui n'est **pas** dans le code ; elle ne dit pas quand ce sera fait.
 
+Mis à jour le 16 décembre à la clôture de la 1.1.22 (branche `integrate/1.1.22`). Contrastes mesurés : [CONTRASTES.md](CONTRASTES.md). Le mainteneur a essayé la build d'essai de la 1.1.22 le 16 décembre (« tout marche ») : cet essai ne coche pas un à un les points « non vu » ci-dessous, et il n'a pas porté sur Windows ni sur Linux. Les contrôles moteur dits « non lancés » plus bas l'étaient à la date du point ; le passage moteur de la 1.1.22 reste à faire.
+
 Chaque point cite le paragraphe de la SPEC et, quand il existe, l'endroit du code où il se trouverait.
 
 ## Carte 1699 : vue scindée, mini-fenêtre, Coup d'œil (§ 18.5, § 18.6)
@@ -12,12 +14,12 @@ Le 15 décembre, décision A du chef : la **barre de panneau** fait 28 px (`PANE
 
 Reste :
 
-- **§ 18.5, à voir à l’écran** : la barre des volets de la rangée du haut est au pied de la rangée de 32 px que la fenêtre garde au-dessus de la scène (feux de macOS, boutons du système de Windows) : 4 px de fond au-dessus d’elle, et les feux, centrés sur 32 px, sont 2 px plus haut que le centre de la barre quand la barre latérale est à droite. Réduire cette rangée à 28 px en vue scindée toucherait `stageTop` (`src/shared/frame-layout.ts`), la hauteur des boutons de Windows (`src/shared/window-controls.ts`) et la place des feux : non fait.
-- **§ 18.5, séparateur** : la zone de prise est l’écart entre deux volets, 10 px (`SPLIT_GAP`), donc au moins les 8 px de la SPEC ; elle n’a pas été réduite à 8 px.
+- **§ 18.5, rangée de 28 px** : faite le 16 décembre. En vue scindée, la rangée au-dessus de la scène a la hauteur de la barre de volet (`stageTop`, `controlsHeight` sous Windows) : avec la bordure par défaut de 10 px, les feux de macOS (centre à 24 px) sont au milieu de la barre sans avoir bougé. À voir à l'écran, surtout sous Windows (boutons du système 4 px moins hauts en vue scindée).
+- **§ 18.5, séparateur** : la SPEC demande une zone de prise de 8 px ; l'écart entre deux volets fait 10 px (`SPLIT_GAP`) et sert de zone. Gardé ainsi : la réduire changerait l'espace entre les pages.
 - **Ancienne bande, ce qui a changé de forme** : l’historique d’un appui long sur Précédent ou Suivant est dans « Plus » (Pages précédentes ›, Pages suivantes ›) ; les icônes d’extension ne sont plus sur la barre, ni leur badge : une extension s’ouvre depuis Plus › Extensions, sans ancrage sur son icône ; le menu suit la règle des 12 entrées de `MENUS.md`, les dernières passent dans « Plus › ».
 - **Contrôle moteur** `smoke-iso-toolbar.ts` (section 6) et `smoke-navigation.ts` adaptés à la barre de 28 px, **non lancés** (ils ouvrent une fenêtre).
-- **§ 18.6, mini-fenêtre** : rayon 10 et `--ombre-grande` (`little.css` garde les couleurs fixes `--fixed-*`, et les coins et l'ombre restent ceux du système). La faisabilité du rayon et de l'ombre sur une fenêtre transparente d'Electron n'est pas établie.
-- Le tableau des contrastes de `split-bar.css` et `little.css` n'existe pas (celui de la barre des volets est ci-dessus).
+- **§ 18.6, mini-fenêtre, rayon 10 et ombre** : non faits, et pas faisables sans perdre autre chose. La fenêtre est une fenêtre système à barre de titre masquée, redimensionnable (480 × 360 au minimum). Electron 45 n'offre qu'un arrondi activé ou non (`roundedCorners`) et une ombre activée ou non (`hasShadow`), sans valeur. Un rayon et une ombre à nous exigeraient une fenêtre transparente sans cadre, qui, selon la documentation d'Electron (`custom-window-styles`), n'est pas redimensionnable et n'a plus l'ombre de macOS ; les feux natifs seraient probablement perdus aussi (hypothèse). Les coins et l'ombre restent ceux du système ; `--ombre-grande` n'existe pas dans les jetons. `little.css` garde les couleurs fixes `--fixed-*`. Non essayé à l'écran.
+- Tableau des contrastes de `split-bar.css` et `little.css` : écrit le 16 décembre dans [CONTRASTES.md](CONTRASTES.md), recalculé par `split-little-contrast.test.ts`.
 
 ## Carte 1701 : avis et écrans du § 14
 
@@ -25,11 +27,11 @@ Fait : feuille de mise à jour, feuille « données d'une version plus récente 
 
 Reste :
 
-- **§ 14, Extensions** : les icônes épinglées après un filet, avant « Toutes les extensions », dans une tuile 22 px `--accent-doux` pour une extension sans icône. Non vu dans le code de la barre d'outils.
-- **§ 14, Partage d'écran** : retirer les touches dessinées de « Partager ». `SharePicker.tsx` dessine toujours `<kbd>↑ ↓ ← →</kbd>`, `<kbd>↵</kbd>` et `<kbd>Esc</kbd>` (lignes 228 à 234).
+- **§ 14, Extensions** : fait (vérifié le 16 décembre dans le code) : les icônes épinglées suivent le filet, avant « Toutes les extensions » (`Toolbar.tsx`), et une extension sans icône a la tuile de l'interface (`dressActionTiles`, `ExtensionActions.tsx`). Non vu à l'écran.
+- **§ 14, Partage d'écran**, touches dessinées de « Partager » : retirées (vérifié le 16 décembre : `SharePicker.tsx` ne dessine plus de `<kbd>`).
 - **§ 14, Partage d'écran** : la palette d'annotation est un popover sans cadre de 280 px (`share-palette-window.ts`, `window-share.ts`) : déplaçable par son en-tête, bouton et Échap (canal `window-share:close`, relu côté principal), toujours au-dessus, hors Dock et sélecteurs de fenêtres, focus rendu à la fenêtre d'origine. À essayer à l'écran, jamais vu : le déplacement par l'en-tête sous Wayland, le maintien au-dessus sous Wayland (impossible à demander), la présence dans Alt+Tab sous Windows (`skipTaskbar` ne la retire que de la barre des tâches), le rendu de la bordure de 1 px et des coins sans cadre sous Windows 10 et Linux, le retour du focus à la page ou à la barre depuis macOS, et qu'un Échap pendant un partage termine bien le partage voulu. Aucun contrôle moteur (smoke) n'existe pour ce partage : l'application de test n'a pas d'accès à la palette.
-- **§ 14, Linux** : la barre des menus dans la fenêtre, avec les mêmes menus que macOS (`MENUS.md` § 4). Le seul `autoHideMenuBar` du code est celui des fenêtres surgissantes (`src/main/engine/popup-windows.ts`).
-- **§ 14, Windows** : bouton « ≡ » en tête de barre latérale qui ouvre les menus, boutons de fenêtre à droite de la barre d'outils, Ctrl/Alt/Maj écrits en toutes lettres. Non fait, et jamais vu sur un Windows réel.
+- **§ 14, Linux** : la fenêtre garde sa barre des menus (`autoHideMenuBar: false`, `src/main/platform/index.ts`). Non vu sur un Linux réel par cette relecture.
+- **§ 14, Windows** : le bouton des menus (`AppMenuButton`, barre d'outils ou tête de barre latérale) et la place des boutons du système (`window-controls.css`) sont dans le code. Jamais vu sur un Windows réel par cette relecture, et les noms de touches écrits en toutes lettres n'y ont pas été relus.
 - **§ 14, Appel** : l'état vide avec « Ramener l'appel ici » existe (`CallAway.tsx`) ; il n'a pas été revu par cette carte ni vu à l'écran.
 - Non vérifié : que la préférence « Ne plus me le dire » passe par le réducteur (`src/shared/sidebar.ts`).
 
@@ -40,8 +42,8 @@ Fait : navigation 200 px sans points, « Réglages modifiés {n} » en texte, me
 Reste :
 
 - **§ 8.3, menus déroulants natifs** : fait le 15 décembre. Les `<select>` natifs des 22 pages des Réglages, de `Choice` (`settings-parts.tsx`) et des 17 fichiers hors Réglages sont remplacés par le sélecteur dessiné `src/renderer/ui/Select.tsx` : bouton 28 px, liste au rendu du menu § 4.5 (coche sur la valeur, ligne choisie en `--accent`), qui s'ouvre au-dessus quand la place manque. Rôles : `combobox` (sélection seule, WAI-ARIA) et `listbox` / `option`, puisqu'il choisit une valeur ; le focus reste sur le bouton (`aria-activedescendant`). Clavier : ↓ ↑ Entrée Espace pour ouvrir, ↓ ↑ Début Fin Page↑ Page↓ et première lettre pour se déplacer, Entrée ou Espace pour choisir, Échap pour fermer sans fermer la feuille, Tab pour sortir sans rien changer. Les trois `<select>` qui servaient de menus d'actions (« Effacer une période… » de l'historique, « Préréglages… » de l'éditeur de Retouche, « Autre langue… » de la traduction rapide) deviennent un bouton qui ouvre un menu (`ui/MenuButton.tsx`, rôle `menu`). Aucune valeur ni aucun format de stockage ne change. La recherche des Réglages lit les options du nouveau sélecteur (`settings-filter.ts`). Les contrôles moteur (`src/main/smoke-*.ts`, aides `chooseInDropDown` et `dropDownValueOf` de `smoke-kit.ts`) et les tests e2e (`tests/e2e/helpers.ts`) pilotent le nouveau sélecteur ; ils n'ont pas été lancés.
-- Reste du § 8.3 : la page `src/renderer/window-share-command.html` (fenêtre « Partager une fenêtre », HTML sans React) garde un `<select>` natif. Non vu à l'écran : le rendu du sélecteur et de sa liste dans chaque fenêtre (clair, sombre, contraste élevé), une liste dans un conteneur qui défile ou rogne (`.scc-scroll`, `.xp-main`, cartes des Réglages), la largeur des sélecteurs des formulaires `.pref-form` (ils ne prennent plus `flex: 1`), l'icône du dossier de téléchargement (couleur du bouton au lieu de `--accent-text`). Les captures de référence de `tests/e2e/settings.spec.ts-snapshots` sont à refaire.
-- Le 15 décembre : `menu-button.test.ts` tient la fermeture du menu quand le focus quitte le bouton et son menu (il échoue sans le `onBlur` de `MenuButton.tsx`) ; `settings-more.test.ts` repasse (voir « Tests encore rouges »). La note de version des menus dessinés est `changelog.d/{fr,en}/drawn-drop-downs.md`.
+- Reste du § 8.3 : `window-share-command.html` n'a plus de `<select>` natif (vérifié le 16 décembre, `window-share-command.test.ts`). Non vu à l'écran : le rendu du sélecteur et de sa liste dans chaque fenêtre (clair, sombre, contraste élevé), une liste dans un conteneur qui défile ou rogne (`.scc-scroll`, `.xp-main`, cartes des Réglages), la largeur des sélecteurs des formulaires `.pref-form` (ils ne prennent plus `flex: 1`), l'icône du dossier de téléchargement (couleur du bouton au lieu de `--accent-text`). Les captures de référence de `tests/e2e/settings.spec.ts-snapshots` sont à refaire.
+- Le 15 décembre : `menu-button.test.ts` tient la fermeture du menu quand le focus quitte le bouton et son menu (il échoue sans le `onBlur` de `MenuButton.tsx`) ; `settings-more.test.ts` repasse (voir « Tests encore rouges »). La note de version des menus dessinés est dans la section 1.1.21 des journaux (`CHANGELOG.md`, `CHANGELOG.fr.md`).
 - Non vérifié : rendu clair, sombre, contraste élevé et animations réduites ; ratios de « Modifié » et du surlignage de recherche ; lignes-liens avec chevron.
 
 ## Carte 1703 : couleurs d'espace et voile (§ 15.3, § 18.3)
@@ -50,8 +52,8 @@ Fait : les quatre jetons d'espace. Le voile automatique du § 15.3 est retiré l
 
 Reste :
 
-- **§ 18.3, aplat** : fait le 15 décembre (`2ad0f829`) : la fenêtre, le mode translucide et l'aperçu d'un thème peignent `--espace`, la première couleur de l'espace (le format enregistré ne change pas) ; les encres de la barre et les tests de contraste sont mesurés sur cet aplat. Reste : `sidebar.css` (barre flottante) et `little.css` (mini-fenêtre) lisent encore `--bg-gradient`, qui porte désormais le même aplat, à passer à `--espace` par leurs cartes ; l'éditeur de thème n'offre plus ses réglages de dégradé (deuxième et troisième couleurs, harmonie, angle, intensité : retirés le 15 décembre (`8e272e72`) ; les thèmes enregistrés gardent ces données, toujours lues et exportées à l'identique, le format du code ne change pas) ; les contrôles moteur `smoke-themes` et `smoke-iso-settings` adaptés n'ont pas été lancés ; rendu non vu.
-- `sidebar.css` lit encore surtout les anciens jetons (relevé du vérificateur : 14 nouveaux, 96 anciens).
+- **§ 18.3, aplat** : fait le 15 décembre (`2ad0f829`) et complété le 16 : la fenêtre, le mode translucide, l'aperçu d'un thème, la barre flottante et la mini-fenêtre peignent `--espace`, la première couleur de l'espace (le format enregistré ne change pas). L'éditeur de thème n'offre plus ses réglages de dégradé (deuxième et troisième couleurs, harmonie, angle, intensité : retirés le 15 décembre, `8e272e72`) ; les thèmes enregistrés gardent ces données. Les contrôles moteur `smoke-themes` et `smoke-iso-settings` adaptés n'ont pas été lancés ; rendu non vu.
+- **`sidebar.css` et les jetons** : fait le 16 décembre. La feuille lit les jetons de la refonte ; les encres de la barre viennent de `spaceInkVars` (`src/shared/theme-roles.ts`), qui les corrige jusqu'à 4,5 : 1 sur l'espace, au survol et à l'appui. Reste : les feuilles voisines (`sidebar-states`, `sidebar-interactions`, `docked-sidebar`, `media-player`, `live-folders`…) lisent encore des anciens jetons (`--tile`, `--text`…) ; non traitées, hors de ce point.
 - Non vérifié : lisibilité du texte sur une photo claire ou sombre sans voile (rendu réel).
 
 ## Carte 1704 : accessibilité (§ 16)
@@ -72,18 +74,17 @@ Reste :
 
 - Non vérifié : rendu réel (720, 560, 320 px), états du popover Téléchargements face à `MENUS.md` § 2.8, filtre de thèmes de Découvrir.
 - `scripts/site-captures.mjs` lit aussi les titres de groupe de la barre de commandes par `.results li.group-title` : non rejoué sur la barre refaite.
-- La commande `setTabAddress` (canal `lucium:tab-address`) n'a plus d'appelant dans l'interface ; les tests de bout en bout (`tests/e2e/tabs-effects.spec.ts`, `tests/e2e/tools.spec.ts`) l'appellent encore par le préchargement, `smoke-extensions-page.ts` par le processus principal. Le 15 décembre, `src/shared/ipc-policy.test.ts` la liste avec cette raison parmi les canaux que l'interface n'appelle pas.
+- La commande `setTabAddress` (canal `lucium:tab-address`), sans appelant dans le produit, est retirée le 16 décembre ; les tests de bout en bout et `smoke-extensions-page.ts` passent par `submitUrl` (non lancés).
 
 ## Carte 1698 : premier lancement, verrou, export, états (§ 11 à § 13)
 
-Fait le 15 décembre : la case « Ensuite, régler le reste… » quitte l'étape 3 du premier lancement ; la fenêtre vide (§ 4.13, `EmptyWindow.tsx`) montre le nom de l'espace, « Rien d'ouvert pour l'instant. », « Nouvel onglet » avec son raccourci, « Importer depuis un navigateur », « Découvrir Lucium », puis le lien « Régler le reste en quelques questions… ».
+Fait le 15 décembre : la case « Ensuite, régler le reste… » quitte l'étape 3 du premier lancement. La fenêtre vide (`EmptyWindow.tsx`) a changé le 16 (refonte de la barre latérale, lot 1.1.22) : elle montre le nom de l'espace, « Rien d'ouvert pour l'instant. » et la seule action « Nouvel onglet » avec son raccourci ; l'import, « Découvrir Lucium » et les questions de réglage sont dans la bienvenue, les menus et les Réglages.
 
 Reste :
 
-- Hypothèse : le lien est montré dans toute fenêtre vide, pas seulement celle qui suit le premier lancement (rien dans l'état ne retient que les questions ont été faites) ; à trancher à l'écran.
-- **§ 13, glisser** : le délai d'apparition de 150 ms de la zone de dépôt (marqué « proposition » par la SPEC) n'est pas dans `SplitDrop.tsx`.
-- `docs/refonte/textes/textes.csv` n'a pas les clés ajoutées par la carte.
-- Non vu à l'écran : la fenêtre vide (clair, sombre, contraste élevé, fenêtre étroite où les trois boutons passent à la ligne).
+- **§ 13, glisser** : le délai de 150 ms de la zone de dépôt existe (`split-drop-delay.test.ts`).
+- `docs/refonte/textes/textes.csv` est la liste de départ du design, avec ses propres identifiants ; aucun code ne la lit. Les clés ajoutées depuis n'y sont pas toutes reportées : les catalogues `i18n-*.ts` font foi.
+- Non vu à l'écran : la fenêtre vide (clair, sombre, contraste élevé, fenêtre étroite).
 
 ## Carte 1696 : demandes de site, dialogues, page figée (§ 10)
 
@@ -95,17 +96,9 @@ Reste :
 
 ## Carte 1708 : relecture
 
-- Le tableau clé / texte / verdict des clés espagnoles `cookie-manager.*` n'est pas dans le dépôt : la carte le demandait, la SPEC ne l'exige pas (elle ne parle des cookies qu'au § 9, ligne « Cookies par site »). Il n'est pas écrit ici ; ces clés restent sans relecteur hispanophone.
+- Clés espagnoles `cookie-manager.*` : les 41 relues le 16 décembre contre le français et l'anglais, une corrigée (« no se conservará ningún sitio »). Relecture faite par un assistant, pas par une personne hispanophone.
 - Fonctions retirées sur toute la refonte 1 à 10 : seules les huit cartes ont été relues.
 
-## Tests encore rouges
+## Tests
 
-État au 15 décembre, branche `travail/fin-1215` (base `main` à `59977d30`), chaque fichier lancé seul (`pnpm vitest run <fichier>`), sans la suite complète.
-
-- Les 13 tests rouges relevés par le premier verdict de la carte 1708 (11 fichiers : `ipc-policy`, `code-text-source`, `panel-text-source`, `shared-exports`, `ios-state-contract`, `fixed-waits`, `settings-paths`, `space-background-load` (2), `secondary-windows-wiring`, `title-bar-windows`) repassent. Les fichiers de l'ancien bloc (`docked-sidebar-window`, `seen-surfaces-contrast`, `sidebar-*`, `sleep-contrast`, `toolbar-*`) passaient déjà sur `main`.
-- Les quatre rouges que ce lot avait laissés repassent le 15 décembre, et aucun n'était antérieur à la refonte (tous verts sur `origin/main`) :
-  - `src/main/shared-exports.test.ts` : `siteRequest` n'avait plus d'appelant depuis la barre de volet de 28 px (carte 1699) ; elle est retirée, et les cas de `paneRightInset` passent dans `src/shared/frame-layout.test.ts`.
-  - `src/main/engine-test-cuts.test.ts` : la lecture de `--smoke` de `own-windows-wiring.ts` (menus de page dessinés, refonte 4/10) est listée, et nommée dans `docs/architecture.md` (« Ce que le mode `--smoke` débranche »).
-  - `src/main/changelog-fragments.test.ts` : les lignes françaises de la palette d'annotation et de la barre de volet sont raccourcies pour tenir dans la feuille « Nouveautés » (le fragment `split-mini-contrast.md` l'est aussi, ajouté ensuite).
-  - `src/renderer/settings-more.test.ts` : la mesure lit le titre d'un thème de « Fonctions en option » dans la tête de son repli (§ 18.10), comme `settings-paths.test.ts` ; elle échoue toujours si ce titre disparaît.
-- Non vérifié : les autres lecteurs de sources hors des fichiers lancés ; la suite complète n'a pas tourné.
+Aucun test rouge connu. Les rouges relevés les 15 et 16 décembre (cartes 1708 et 1814) sont corrigés ; `zero-cost-inventory.test.ts` et `keys-off-mac.test.ts` relancés seuls le 16 décembre à la clôture : verts.

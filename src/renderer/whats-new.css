@@ -1,7 +1,10 @@
-/* "Quoi de neuf" (WhatsNewSheet.tsx): the sheet of ui/surfaces.tsx (720 px, design handoff § 9). The header, the segmented selector of the headings, the foot
+/* "Quoi de neuf" (WhatsNewSheet.tsx): the sheet of ui/surfaces.tsx (880 px, design handoff § 9). The header, its filter of the headings, the foot
    and the scrolling of the body belong to the sheet; what follows draws the changes. Tokens only. */
 .news-body { padding: var(--e-2) var(--e-4) var(--e-3); }
-.news-intro { margin: 0; padding-bottom: var(--e-4); border-bottom: 1px solid var(--ligne); font-size: var(--t-texte); line-height: 1.45; user-select: text; }
+.news-intro { max-width: 690px; margin: 0; padding-bottom: var(--e-3); font-size: 15px; line-height: 1.55; user-select: text; }
+.news-heading { margin: var(--e-3) 0 0; padding-bottom: var(--e-2); border-bottom: 1px solid var(--ligne); font-size: var(--t-etiquette); font-weight: var(--g-fort); letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-2); }
+/* The link to Découvrir Lucium leads elsewhere and closes nothing: it is in the accent. */
+.lu-sheet[data-sheet='whats-new'] .lu-foot-start .lu-btn:first-child { color: var(--accent); font-weight: var(--g-fort); }
 .news-points { list-style: none; margin: 0; padding: 0; }
 .news-points li { display: flex; flex-direction: column; gap: 2px; padding: var(--e-3) 0; font-size: var(--t-texte); line-height: 1.45; user-select: text; }
 .news-points li + li { border-top: 1px solid var(--ligne); }
@@ -9,3 +12,5 @@
 .news-points span { color: var(--texte-2); }
 .news-empty { margin: 0; padding: var(--e-6) 0; color: var(--texte-2); font-size: var(--t-texte); text-align: center; }
 .news-lead { margin: var(--e-3) 0 0; color: var(--texte-3); font-size: var(--t-aide); line-height: 1.45; }
+.news-offer { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-3); }
+.news-offer > span { display: flex; flex: 1; flex-direction: column; }

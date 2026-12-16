@@ -1,4 +1,4 @@
-// Espaces et fenêtre (Apparence): the side of the sidebar, and the switches the category adds under it (the compact mode, the media player…). The web
+// Barre latérale (Mon Lucium): the side of the sidebar, and the switches the category adds under it (the compact mode, the media player…). The web
 // panels are a feature to add, in « Fonctions en option » (FeaturesPage.tsx).
 
 import type { ReactNode } from 'react'
@@ -34,7 +34,7 @@ export function SidebarSideRow({ snapshot, update, mirror }: { snapshot: UiSnaps
 /** `children`: more rows of the group (the switches of the compact mode and of the media player, which have no pane of their own). */
 export function SpacesSettings({ snapshot, update, children }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void; children?: ReactNode }) {
   return (
-    <Group title={t('spaces-settings.espaces-et-fenetre')}>
+    <Group title={t('settings.section-barre-laterale')}>
       <SidebarSideRow snapshot={snapshot} update={update} />
       {children}
     </Group>

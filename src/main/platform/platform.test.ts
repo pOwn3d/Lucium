@@ -364,3 +364,11 @@ describe('the platform of this process', () => {
     if (process.platform === 'darwin' || process.platform === 'win32') expect(currentPlatform().id).toBe(process.platform)
   })
 })
+
+describe('the menu bar of a browser window', () => {
+  // Linux draws its own bar in the window: the system's stays installed (its shortcuts) and hidden. Elsewhere the window is made as before.
+  it('hides the system bar on Linux only', () => {
+    expect(createPlatform('linux').browserWindowMenu()).toEqual({ autoHideMenuBar: true })
+    for (const id of ['darwin', 'win32'] as const) expect(createPlatform(id).browserWindowMenu(), id).toEqual({})
+  })
+})

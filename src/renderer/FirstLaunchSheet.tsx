@@ -6,7 +6,6 @@ import { api, useSnapshot } from './api'
 import { FIRST_LAUNCH_COLORS, NO_CHOICES, firstLaunchActions, firstLaunchRequest, runFirstLaunchImport, type FirstLaunchChoices, type FirstLaunchColor } from './first-launch'
 import { t } from '@shared/i18n'
 import { Button, Segmented, Switch } from './ui/controls'
-import { Icon } from './ui/Icon'
 import { Select } from './ui/Select'
 import { Sheet } from './ui/surfaces'
 import './first-launch.css'
@@ -33,31 +32,24 @@ const colorName = (id: FirstLaunchColor | null): string => {
 type Appearance = Settings['interfaceAppearance']
 
 /**
- * First-launch guide: a sheet of 440 px with three steps on a new profile (design handoff § 11).
- * Step 1: the browsers found on this Mac as cards, the one to take data from (or none), its profile and what to bring along.
+ * First-launch guide: a form sheet of 520 px with three steps on a new profile (design handoff § 11, mockups T01 to T03).
+ * The step and its progress are in the header; the main button holds the focus at every step, and the title of the step is announced.
+ * Step 1: the browsers found on this Mac as radio rows, the one to take data from (or none), its profile and what to bring along.
  * Step 2: the appearance (a segmented selector), and the colour of the space on screen, named under the chips.
- * Step 3: the two switches of the protection (the blocker, the cookie banners).
+ * Step 3, « Vie privée » (mockup Y06): the blocker, the cookie banners, and the search in the text of the pages visited (off until turned on).
  * The last button records the choices (settings, colour of the space) and runs the import chosen through the import service; « Plus tard »
  * records nothing. « Plus tard » is on the left of the foot, « Retour » and the main button on the right, each on one line.
  */
-/**
- * Puts the focus on the title of a step when it is drawn: each step is another element, so this runs once per step shown. A screen reader then
- * reads the title of the new step; before, « Suivant » replaced what the sheet showed without a word, and the focus stayed on a button.
- */
-const focusNode = (node: HTMLElement | null): void => node?.focus()
+/** The main button of a step, the one the focus goes back to: « Retour » leaves the page at step 1, and its focus with it. */
+const MAIN_ACTION = 'first-launch-main'
 
-/**
- * One choice of step 1: a radio the whole card answers for. The chosen card has a 1 px accent contour and a round mark with a check (never a thick frame,
- * never a colour alone); the name is all it says, what the browser would bring is written under the list once one is chosen.
- */
+/** One choice of step 1: a radio the whole row answers for. The chosen row has the soft accent ground, its contour and a filled round mark: one mark, at the left. */
 function ChoiceCard({ name, chosen, onChoose }: { name: string; chosen: boolean; onChoose: () => void }) {
   return (
     <label className={`fl-card${chosen ? ' chosen' : ''}`}>
       <input type="radio" name="first-launch-source" checked={chosen} onChange={onChoose} />
+      <span className="fl-mark" aria-hidden="true" />
       <span className="fl-card-name">{name}</span>
-      <span className="fl-mark" aria-hidden="true">
-        {chosen && <Icon name="check" />}
-      </span>
     </label>
   )
 }
@@ -66,14 +58,6 @@ export function FirstLaunchSheet() {
   const act = api()
   const snapshot = useSnapshot()
   const [step, setStep] = useState(1)
-  // Whether « Suivant » or « Retour » was pressed: from then on the title of the step drawn takes the focus (the sheet opens with the focus where the host puts it).
-  const [moved, setMoved] = useState(false)
-  const goTo = (next: number) => {
-    setMoved(true)
-    setStep(next)
-  }
-  // `data-autofocus`: the sheet opens on the title of its first step (read aloud, no ring), not on « Suivant », whose ring was drawn before any key was pressed.
-  const title = { tabIndex: -1, 'data-autofocus': true, ...(moved ? { ref: focusNode } : {}) }
   const [sources, setSources] = useState<ImportSourceInfo[] | null>(null)
   const [choices, setChoices] = useState<FirstLaunchChoices>(NO_CHOICES)
   /** What the sheet is waiting for ('' when idle): the label of the main button while it does. */
@@ -102,10 +86,19 @@ export function FirstLaunchSheet() {
     }
   }, [act])
 
+  // The first step is focused by the sheet itself (`autoFocus`); after « Suivant » or « Retour » the focus goes back to the main button.
+  const [opened] = useState({ step: 1 })
+  useEffect(() => {
+    if (opened.step === step) return
+    opened.step = step
+    document.querySelector<HTMLElement>(`[data-action="${MAIN_ACTION}"]`)?.focus()
+  }, [step, opened])
+
   const settings = snapshot?.state.settings
   const appearance = choices.appearance ?? settings?.interfaceAppearance ?? 'auto'
   const blocker = choices.blocker ?? (settings ? adsBlockingOn(settings) : true)
   const banners = choices.cookieBanners ?? settings?.blockCookieBanners ?? true
+  const pageText = choices.pageText ?? settings?.pageContentIndex ?? false
   const space = snapshot?.state.spaces.find((sp) => sp.id === snapshot.state.activeSpaceId)
   const source = sources?.find((s) => s.id === choices.source)
   const change = (patch: Partial<FirstLaunchChoices>) => setChoices((current) => ({ ...current, ...patch }))
@@ -119,7 +112,7 @@ export function FirstLaunchSheet() {
   const close = () => {
     if (!busy) act.closeOverlay()
   }
-  // The end of the guide closes it: the questions that set up the rest are a link of the empty window that follows (EmptyWindow.tsx, § 11).
+  // The end of the guide closes it: the menu and the Settings offer the questions that set up the rest.
   const done = close
 
   /** Runs one import request of the sheet and shows its answer; a failure of the request is shown the same way, and logged. */
@@ -165,7 +158,7 @@ export function FirstLaunchSheet() {
   if (report) {
     return (
       <Sheet
-        width={440}
+        width={520}
         name="first-launch"
         busy={busy}
         icon="sparkle"
@@ -213,44 +206,46 @@ export function FirstLaunchSheet() {
     )
   }
 
-  /** « Étape {i} sur {n} » with a segment for each step: the ones reached are in the accent. The words are the label, the segments are only drawn. */
+  /** « Étape {i} sur {n} » with a segment for each step, at the right of the title: the ones reached are in the accent. The words are the label, the segments are only drawn. */
   const progress = (
-    <div className="fl-progress">
-      <span className="lu-help">{t('first-launch.etape-i-sur-n', { i: step, n: STEPS })}</span>
+    <span className="fl-progress">
+      <span>{t('first-launch.etape-i-sur-n', { i: step, n: STEPS })}</span>
       <span className="fl-segments" aria-hidden="true">
         {Array.from({ length: STEPS }, (_, index) => (
           <span key={index} className={index < step ? 'done' : undefined} />
         ))}
       </span>
-    </div>
+    </span>
   )
+  const heading = step === 1 ? { title: t('first-launch.etape-1-titre'), intro: t('first-launch.etape-1-intro') } : step === 2 ? { title: t('first-launch.etape-2-titre'), intro: t('first-launch.etape-2-intro') } : { title: t('first-launch.etape-3-titre'), intro: t('first-launch.etape-3-intro') }
 
   return (
     <Sheet
-      width={440}
+      width={520}
       name="first-launch"
       busy={busy}
       icon="sparkle"
       title={t('first-launch.titre')}
+      tools={progress}
       onCancel={close}
       footStart={
-        <Button disabled={busy} onClick={close}>
+        <Button variant="text" disabled={busy} onClick={close}>
           {t('first-launch.plus-tard')}
         </Button>
       }
       actions={
         <>
           {step > 1 && (
-            <Button disabled={busy} onClick={() => goTo(step - 1)}>
+            <Button disabled={busy} onClick={() => setStep(step - 1)}>
               {t('import-sheet.retour')}
             </Button>
           )}
           {step < STEPS ? (
-            <Button variant="primary" disabled={busy || (choices.source !== null && choices.categories.length === 0)} onClick={() => goTo(step + 1)}>
+            <Button variant="primary" autoFocus dataAction={MAIN_ACTION} disabled={busy || (choices.source !== null && choices.categories.length === 0)} onClick={() => setStep(step + 1)}>
               {t('first-launch.suivant')}
             </Button>
           ) : (
-            <Button variant="primary" busy={busy} disabled={snapshot === null} onClick={() => void finish()}>
+            <Button variant="primary" autoFocus dataAction={MAIN_ACTION} busy={busy} disabled={snapshot === null} onClick={() => void finish()}>
               {busy ? working : request ? t('first-launch.importer-et-commencer') : t('first-launch.c-est-pret')}
             </Button>
           )}
@@ -258,14 +253,14 @@ export function FirstLaunchSheet() {
       }
     >
       <div className="lu-sheet-form">
-        {progress}
+        {/* One region that stays: a screen reader says the title of the step that replaces the last one, while the focus stays on the main button. */}
+        <div className="fl-head" aria-live="polite" aria-atomic="true">
+          <h3 className="fl-step">{heading.title}</h3>
+          <p>{heading.intro}</p>
+        </div>
 
         {step === 1 && (
           <>
-            <h3 className="fl-step" {...title}>
-              {t('first-launch.etape-1-titre')}
-            </h3>
-            <p>{t('first-launch.etape-1-intro')}</p>
             {sources === null && <p className="lu-help">{t('first-launch.recherche')}</p>}
             {sources !== null && sources.length === 0 && <p className="lu-help">{t('first-launch.aucun-autre-navigateur-trouve-sur-ce-mac')}</p>}
             <ul className="fl-cards" role="radiogroup" aria-label={t('import-sheet.navigateur')}>
@@ -307,11 +302,6 @@ export function FirstLaunchSheet() {
 
         {step === 2 && (
           <>
-            <h3 className="fl-step" {...title}>
-              {t('first-launch.etape-2-titre')}
-            </h3>
-            <p>{t('first-launch.etape-2-intro')}</p>
-
             <div className="fl-field">
               <span className="fl-label">{t('first-launch.etape-2-theme')}</span>
               <Segmented<Appearance>
@@ -344,22 +334,17 @@ export function FirstLaunchSheet() {
                     aria-pressed={choices.color === id}
                   />
                 ))}
+                {/* The name of the colour chosen, in words beside the chips (never the colour alone). */}
+                <p className="fl-color-name" aria-live="polite">
+                  {colorName(choices.color)}
+                </p>
               </div>
-              {/* The name of the colour chosen, in words under the chips (never the colour alone). */}
-              <p className="lu-help" aria-live="polite">
-                {colorName(choices.color)}
-              </p>
             </div>
           </>
         )}
 
         {step === 3 && (
           <>
-            <h3 className="fl-step" {...title}>
-              {t('first-launch.etape-3-titre')}
-            </h3>
-            <p>{t('first-launch.etape-3-intro')}</p>
-
             <div className="fl-toggle">
               <span className="fl-toggle-text">
                 <span>{t('first-launch.etape-3-blocker')}</span>
@@ -373,6 +358,13 @@ export function FirstLaunchSheet() {
                 <span className="lu-help">{t('first-launch.etape-3-bannieres-aide')}</span>
               </span>
               <Switch label={t('settings.bloquer-les-bannieres-de-cookies')} checked={banners} onChange={(value) => change({ cookieBanners: value })} />
+            </div>
+            <div className="fl-toggle">
+              <span className="fl-toggle-text">
+                <span>{t('page-text.retrouver-une-page')}</span>
+                <span className="lu-help">{t('page-text.retrouver-une-page-aide')}</span>
+              </span>
+              <Switch label={t('page-text.retrouver-une-page')} checked={pageText} onChange={(value) => change({ pageText: value })} />
             </div>
           </>
         )}

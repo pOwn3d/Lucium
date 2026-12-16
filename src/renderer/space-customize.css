@@ -53,3 +53,7 @@
 .sc-edit .sc-confirm { display: grid; gap: 6px; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: color-mix(in srgb, var(--danger) 10%, transparent); font-size: var(--t-s); }
 .sc-edit .sc-confirm b { font-weight: var(--w-semibold); color: var(--text); }
 .sc-edit .sc-confirm-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* The lightness of the colour of the space, under its swatches and its contrast alert. */
+.sc-edit .sc-lightness { display: grid; gap: 2px; font-size: var(--t-aide); color: var(--texte-2); }
+.sc-edit .sc-lightness input[type='range'] { width: 100%; height: var(--cible); margin: 0; accent-color: var(--accent); }

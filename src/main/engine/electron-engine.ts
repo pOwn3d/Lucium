@@ -16,6 +16,7 @@ import type { PrivacyOptions } from '@shared/privacy'
 import { type EphemeralEngine, type Engine, type ExtensionTabHooks, type OpenedWindow, type Page, type PageEvents, type GenericLocaleProvider, type InnerGuardProvider, type PageGuardProvider, type RequestBlocker, type ResponsePolicy, NO_DOWNLOAD_POLICY } from './types'
 import { ElectronPage } from './electron-page'
 import { ElectronOpenedWindow } from './popup-windows'
+import { recordCertificates } from './certificate-recorder'
 import { installInternalPages } from './internal-pages'
 import type { DocumentPipWindows } from './document-pip-windows'
 import { ColorSchemePages, type PageColorScheme } from './color-scheme'
@@ -87,7 +88,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     const judged = withJudgedIcon(noted, shellId, pageUrl, () => (scope ? scope.blocker : this.requestBlocker) ?? null)
     let page: ElectronPage
     try {
-      page = new ElectronPage(opts.id, view, win, judged, this.upgrades, this.popups, scope?.key ?? null, this.unsaved, relocate, () => this.beforeNavigation(sessionOfPage, profile ?? this.routedProfileOf(scope)), (pageId) => this.blockExceptionHandlers.get(pageId), () => this.miniOpener, () => this.popupPolicy, lendHost, (scheme, clicked, asker) => (asker ? this.askAppLink(wc, scheme, clicked, asker) : this.askAppLink(wc, scheme, clicked)), this.documentPip)
+      page = new ElectronPage(opts.id, view, win, judged, this.upgrades, this.popups, scope?.key ?? null, this.unsaved, relocate, () => this.beforeNavigation(sessionOfPage, profile ?? this.routedProfileOf(scope)), (pageId) => this.blockExceptionHandlers.get(pageId), () => this.miniOpener, () => this.popupPolicy, lendHost, (scheme, clicked, asker) => (asker ? this.askAppLink(wc, scheme, clicked, asker) : this.askAppLink(wc, scheme, clicked)), this.documentPip, () => this.problemReporter)
     } catch (error) {
       // The window of a page was taken for this tab: with no page to hold it, nothing else would ever close it.
       if (opened) {
@@ -196,6 +197,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     if (ses.isPersistent() || ses.getStoragePath() !== null) throw new Error('A private session must not be persistent')
     // The Extensions page never opens in a private window: whatever asks for it in this session is refused (engine/internal-pages.ts).
     installInternalPages(ses, 'refuse')
+    recordCertificates(ses)
     const key = `ephemeral:${n}`
     const scope: Scope = { key, routeProfile, prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, genericLocale: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
     this.routeScope(scope)
@@ -205,6 +207,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.installDownloads(ses, key, scope)
     // From the start, before any blocker or privacy option reaches the scope: what a local page may read of the disk (local-file-guard.ts).
     this.installRequestBlocker(ses, () => scope.blocker, scope.prefix, () => scope.privacy)
+    // Before its first page, with or without a blocker: no passkey of a private session is left to Touch ID (shared/passkeys.ts).
+    if (this.passkeys) this.installResponsePolicy(ses, () => scope.responsePolicy)
     this.scopes.set(key, scope)
     return new EphemeralScope(this, scope)
   }
@@ -222,6 +226,7 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     if (!ses.isPersistent()) throw new Error('A container session must be persistent')
     // Nor in a tab container, whose session is not its profile's.
     installInternalPages(ses, 'refuse')
+    recordCertificates(ses)
     const key = containerScopeKey(containerId)
     const scope: Scope = { key, routeProfile: parsed.profileId ?? 'default', prefix: `${key}/`, windowId, session: ses, policy: null, blocker: null, responsePolicy: null, guard: null, innerGuard: null, genericLocale: null, privacy: null, namer: null, dirResolver: null, downloadPolicy: NO_DOWNLOAD_POLICY, downloadListeners: [] }
     this.routeScope(scope)

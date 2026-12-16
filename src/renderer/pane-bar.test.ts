@@ -103,8 +103,8 @@ describe('the bars of the split layer', () => {
   const layer = (activeId = 'a') =>
     mount(createElement(SplitDividers, { split, tabs: [tab('a'), tab('b')], activeId, runtime, draggable: false, stageLeft: null, scrollSync: false, synced: false }))
 
-  it('draws one bar of 28 px over each pane, at the foot of the row above the stage, the focused one marked', () => {
-    expect(PANE_BAR_HEIGHT).toBe(28)
+  it('draws one bar of 32 px over each pane, at the foot of the row above the stage, the focused one marked', () => {
+    expect(PANE_BAR_HEIGHT).toBe(32)
     const bars = [...layer().querySelectorAll<HTMLElement>('.pane-bar')]
     expect(bars).toHaveLength(2)
     expect(bars.map((el) => el.style.top)).toEqual([`-${PANE_BAR_HEIGHT}px`, `-${PANE_BAR_HEIGHT}px`])
@@ -133,22 +133,23 @@ describe('the sheet of the bar (SPEC § 18.5)', () => {
     return start < 0 ? '' : css.slice(start, css.indexOf('}', start))
   }
 
-  it('is 28 px, the ground of the window at rest and the surface when focused, with a line of --ligne under it', () => {
-    expect(rule('.pane-bar')).toMatch(/height: 28px/)
+  it('is 32 px, the ground of the window at rest and the surface when focused, with a line of --ligne under it', () => {
+    expect(rule('.pane-bar')).toMatch(/height: 32px/)
     expect(rule('.pane-bar')).toMatch(/background: var\(--fenetre\)/)
     expect(rule('.pane-bar')).toMatch(/box-shadow: inset 0 -1px 0 var\(--ligne\)/)
     expect(rule('.pane-bar.focused')).toMatch(/background: var\(--surface\)/)
   })
 
-  it('writes the domain 12/600 in --texte-2, cut, and the icon of the site 14 px', () => {
-    expect(rule('.pb-domain')).toMatch(/font-size: 12px; font-weight: 600/)
+  it('writes the domain 12 px, semi-bold when focused, in --texte-2, cut, and the icon of the site 14 px', () => {
+    expect(rule('.pb-domain')).toMatch(/font-size: 12px; font-weight: var\(--g-normal\)/)
+    expect(rule('.pane-bar.focused .pb-domain')).toMatch(/font-weight: var\(--g-fort\)/)
     expect(rule('.pb-domain')).toMatch(/color: var\(--texte-2\)/)
     expect(rule('.pb-domain')).toMatch(/text-overflow: ellipsis/)
     expect(rule('.pb-icon')).toMatch(/width: 14px; height: 14px/)
   })
 
-  it('has buttons of 22 px, shown under the pointer, with the keyboard in the bar and always in the focused pane, never out of the order of Tab', () => {
-    expect(rule('.pb-button')).toMatch(/width: 22px; height: 22px/)
+  it('has buttons of 26 px, shown under the pointer, with the keyboard in the bar and always in the focused pane, never out of the order of Tab', () => {
+    expect(rule('.pb-button')).toMatch(/width: 26px; height: 26px/)
     expect(rule('.pb-actions')).toMatch(/opacity: 0/)
     expect(css).toMatch(/\.pane-bar:hover \.pb-actions, \.pane-bar:focus-within \.pb-actions, \.pane-bar\.focused \.pb-actions \{ opacity: 1; \}/)
     // Hidden by their opacity only: no `display: none` nor `visibility: hidden`, which would take them out of the order of Tab.

@@ -357,7 +357,10 @@ describe('§7 abuse 3: an older file put back, and a clone', () => {
     copy.folder = copy.make()
     const sealed = copy.store.macFolder().sealedId
     const status = await copy.join({ create: false })
-    expect(status).toMatchObject({ state: 'identity-unreadable', wrote: false, read: 0, files: [] })
+    expect(status).toMatchObject({ state: 'identity-unreadable', wrote: false, read: 0 })
+    // The files are only named, for the person (card 5): nothing of them is taken.
+    expect(status.files.map((file) => file.state)).toEqual(['listed'])
+    expect(copy.applied).toEqual([])
     expect(readdirSync(folder)).toEqual([folderFileName('mac-a')])
     expect(readFileSync(a.file(), 'utf8')).toBe(theirs)
     expect(copy.store.macFolder()).toMatchObject({ sealedId: sealed, sequence: 1 })
@@ -720,6 +723,55 @@ describe('what is read of the folder', () => {
   })
 })
 
+describe('the folder changed while a reading is under way', () => {
+  /** Two Macs in the first folder, a third one with another phrase in the second. */
+  const twoFolders = async () => {
+    const first = sharedFolder()
+    const second = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Un' }] }, first.folder)
+    const c = new Mac('mac-c', {}, second.folder)
+    await a.join({ create: true })
+    await c.join({ create: true, phrase: OTHER_PHRASE })
+    return { a, second: second.folder, ownInSecond: join(second.folder, folderFileName('mac-a')) }
+  }
+  const expectNotJoined = async (a: Mac, ownInSecond: string): Promise<void> => {
+    expect(await a.read(NOW + 9000)).toMatchObject({ state: 'not-joined', wrote: false })
+    expect(existsSync(ownInSecond)).toBe(false)
+  }
+
+  it('does not write in the new folder on the proof a file of the old one gave', async () => {
+    const { a, second, ownInSecond } = await twoFolders()
+    const b = new Mac('mac-b', {}, a.shared)
+    await b.join({ create: false })
+    const reading = a.read(NOW + 1000)
+    await a.folder.chooseFolder(async () => second)
+    await reading
+    await expectNotJoined(a, ownInSecond)
+  })
+
+  it('does not take its own file of the old folder, being opened, as a proof for the new one', async () => {
+    const { a, second, ownInSecond } = await twoFolders()
+    // The phrase given again forgets what was written: its own file is opened again.
+    a.folder.setPassphrase(PHRASE, { create: false })
+    const reading = a.read(NOW + 1000)
+    await a.folder.chooseFolder(async () => second)
+    await reading
+    await expectNotJoined(a, ownInSecond)
+  })
+
+  it('does not write the file it was sealing for the old folder', async () => {
+    const { a, second, ownInSecond } = await twoFolders()
+    const before = readFileSync(a.file(), 'utf8')
+    a.edit('t1', { customTitle: 'Deux' }, NOW + 1000)
+    let chosen: Promise<boolean> | null = null
+    a.duringSeal = () => void (chosen ??= a.folder.chooseFolder(async () => second))
+    await a.read(NOW + 2000)
+    await chosen
+    expect(readFileSync(a.file(), 'utf8')).toBe(before)
+    await expectNotJoined(a, ownInSecond)
+  })
+})
+
 describe('when it reads (§5.3)', () => {
   it('reads at once when switched on, every minute after, and 30 s after a change of this Mac', async () => {
     const { folder } = sharedFolder()
@@ -732,5 +784,81 @@ describe('when it reads (§5.3)', () => {
     a.timers.runDelay(30_000)
     await vi.waitFor(() => expect(a.folder.status().at).toBe(NOW + 1000))
     expect(a.folder.status().wrote).toBe(true)
+  })
+})
+
+describe('what the page of the settings needs (card 5)', () => {
+  it('writes nothing when the switch is turned off while its file is being sealed', async () => {
+    const shared = tempDir('lucium-folder-')
+    const mac = new Mac('aaaa', {}, shared)
+    mac.duringSeal = () => mac.folder.setEnabled(false)
+    await mac.join({ create: true })
+    expect(readdirSync(shared)).toEqual([])
+    expect(mac.folder.view()).toMatchObject({ enabled: false, status: { state: 'off' } })
+  })
+
+  it('asks the keychain nothing while the switch is off', () => {
+    const mac = new Mac('aaaa', {}, tempDir('lucium-folder-'))
+    mac.store.setMacFolderIdentity(keychainOf('aaaa').seal(Buffer.from('aaaa')).toString('base64'))
+    mac.machine = 'another'
+    expect(mac.folder.view().ownFile).toBeNull()
+    expect(logged).toEqual([])
+  })
+
+  it('names its own file, and says whose are the files of a folder with more Macs than four, taking nothing of them', async () => {
+    const shared = tempDir('lucium-folder-')
+    const first = new Mac('aaaa', {}, shared)
+    await first.join({ create: true })
+    expect(first.folder.view()).toMatchObject({ path: shared, hasPassphrase: true, ownFile: folderFileName('aaaa') })
+    for (const id of ['bbbb', 'cccc', 'dddd']) await new Mac(id, {}, shared).join({ create: false })
+    const fifth = new Mac('eeee', {}, shared)
+    const status = await fifth.join({ create: false })
+    expect(status.state).toBe('too-many-files')
+    expect(status.files.map((file) => [file.id, file.state, file.name])).toEqual(['aaaa', 'bbbb', 'cccc', 'dddd'].map((id) => [id, 'listed', `Mac ${id}`]))
+    expect(fifth.applied).toEqual([])
+    expect(existsSync(join(shared, folderFileName('eeee')))).toBe(false)
+  })
+
+  it('says whose are the files when its identity cannot be opened any more', async () => {
+    const shared = tempDir('lucium-folder-')
+    const mac = new Mac('aaaa', {}, shared)
+    await mac.join({ create: true })
+    mac.machine = 'another'
+    const status = await mac.folder.readNow()
+    expect(status.state).toBe('identity-unreadable')
+    expect(status.files).toMatchObject([{ id: 'aaaa', state: 'listed', name: 'Mac aaaa', sequence: 1 }])
+  })
+
+  it('keeps the number of the conflicts of the last merge that had some', async () => {
+    const shared = tempDir('lucium-folder-')
+    const seed: Seed = { spaces: [{ id: 's', name: 'S' }], tabs: [{ id: 't', spaceId: 's', url: 'https://example.org/' }] }
+    const desk = new Mac('aaaa', seed, shared)
+    const laptop = new Mac('bbbb', seed, shared)
+    await desk.join({ create: true })
+    await laptop.join({ create: false })
+    await desk.folder.readNow()
+    await laptop.folder.readNow()
+    desk.edit('t', { customTitle: 'on the desk' }, NOW + 1000)
+    laptop.edit('t', { customTitle: 'on the road' }, NOW + 2000)
+    await laptop.folder.readNow()
+    await desk.folder.readNow()
+    expect(desk.folder.view().lastConflicts).toEqual({ count: 1, at: desk.clock })
+  })
+
+  it('logs the code of a failed reading it started on its own, never the path', async () => {
+    const shared = tempDir('lucium-folder-')
+    const refusing: FolderFs = {
+      ...nodeFolderFs,
+      list: () => {
+        throw Object.assign(new Error(`EACCES: permission denied, scandir '${shared}'`), { code: 'EACCES' })
+      }
+    }
+    const mac = new Mac('aaaa', {}, shared, 'aaaa', refusing)
+    mac.folder.start()
+    mac.folder.setEnabled(true)
+    await mac.folder.chooseFolder(async () => shared)
+    mac.folder.setPassphrase(PHRASE, { create: true })
+    await vi.waitFor(() => expect(logged.join('\n')).toContain('the reading of the folder failed: EACCES'))
+    expect(logged.join('\n')).not.toContain(shared)
   })
 })

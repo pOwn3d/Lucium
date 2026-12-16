@@ -78,7 +78,7 @@ describe('the mark of the connection', () => {
       holder.snapshot = { state: stateOn(url), extensions: [], runtime: { tabs: {} }, private: false }
       return balancedSpan(renderToStaticMarkup(createElement(SitePanel)), /<span class="scc-secure[^"]*">/)
     }
-    for (const url of SECURE) expect(footer(url), url).toMatch(new RegExp(`^<span class="scc-secure ">[\\s\\S]*${t('site-panel.securise')}</span>$`))
+    for (const url of SECURE) expect(footer(url), url).toMatch(new RegExp(`^<span class="scc-secure safe">[\\s\\S]*${t('site-panel.securise')}</span>$`))
     for (const url of INSECURE) expect(footer(url), url).toMatch(new RegExp(`^<span class="scc-secure warning">[\\s\\S]*${t('site-panel.non-securise')}</span>$`))
     for (const url of LOCAL) expect(footer(url), url).toMatch(new RegExp(`^<span class="scc-secure ">[\\s\\S]*${t('site-panel.page-locale')}</span>$`))
   })

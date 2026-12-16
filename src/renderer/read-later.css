@@ -10,6 +10,8 @@
 /* The actions of the chosen row, at the right of its text. */
 .readlater .readlater-actions { display: flex; align-items: center; flex: none; gap: var(--e-1); }
 .readlater .readlater-row { border-radius: 0; }
+.readlater .lu-row { min-height: 48px; }
+.readlater .lu-row-meta { flex: none; font-variant-numeric: tabular-nums; }
 .readlater .readlater-row.dragging { opacity: 0.45; }
 .readlater .readlater-row.drop-before { box-shadow: 0 -2px 0 0 var(--accent); }
 .readlater .readlater-folder-select { flex: none; max-width: 110px; }

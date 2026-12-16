@@ -23,6 +23,7 @@ const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
 vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => holder.snapshot }))
 
 import { DetailRows, ExtensionCard, ExtensionsPage } from './ExtensionsPage'
+import css from './extensions-page.css?raw'
 import { dropDown, dropDowns } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -65,14 +66,20 @@ describe('the list', () => {
     for (const name of ['Sonde API', 'Lecteur de flux', 'Dictionnaire']) expect(markup).toContain(frenchSpaces(`aria-label="Activer « ${name} »"`))
     expect(markup.match(/>Détails</g)).toHaveLength(3)
     expect(markup.match(/>Supprimer</g)).toHaveLength(3)
-    expect(markup).toMatch(/xp-chip ok">Activée</)
-    expect(markup).toContain('Non empaquetée')
+    // Each state pill has its word and its icon (mockup T06); the colour alone tells nothing.
+    expect(markup).toMatch(/xp-chip ok">(?:(?!<\/span>).)*<svg(?:(?!xp-chip).)*Activée</)
+    expect(markup).toMatch(/xp-chip ">(?:(?!<\/span>).)*<svg(?:(?!xp-chip).)*Non empaquetée</)
+    expect(markup).toMatch(/<h2 class="xp-label">Installées <span class="xp-count">3</)
+    expect(markup).toMatch(/<span class="xp-label">Développeur<\/span>/)
+    expect(markup.match(/tk-btn quiet xp-remove/g)).toHaveLength(3)
+    expect(css).toContain('.settings-window .xp-acts .xp-remove { color: var(--danger-ink); }')
+    expect(css).toMatch(/\.xp-title \{[^}]*font-size: var\(--t-2xl\)/)
     expect(unnamedButtons(markup)).toEqual([])
   })
 
   it('has the developer’s bar and the id on the cards behind the switch only (on by default: the page showed them all)', () => {
     const on = show(infos)
-    for (const text of ['Charger une extension non empaquetée', 'Empaqueter l’extension', 'Mettre à jour', 'aria-label="Recharger"', `<b>ID</b> ${PROBE}`]) expect(on, text).toContain(text)
+    for (const text of ['Charger une extension non empaquetée…', 'Empaqueter l’extension…', 'Mettre à jour', 'aria-label="Recharger"', `<b>ID</b> ${PROBE}`]) expect(on, text).toContain(text)
     // "Empaqueter l'extension" lists the folders only: a Web Store extension is not packed.
     expect(on).toMatch(/xp-pack[\s\S]*>Lecteur de flux<\/button>/)
     expect(on).not.toMatch(/xp-pack[\s\S]*>Sonde API<\/button>/)
@@ -434,5 +441,25 @@ describe('the card of an extension that asks to drive the proxy', () => {
     const markup = renderToStaticMarkup(card({ default: { proxyPilot: { id: PROBE, name: 'Sonde' } } }))
     expect(allow(markup)).toBe(false)
     expect(markup).not.toContain('piloter le proxy')
+  })
+})
+
+describe('the width of the page', () => {
+  it('shares the width between one to three columns, never a track of a fixed width', () => {
+    expect(css).toContain('grid-template-columns: repeat(auto-fill, minmax(max(min(340px, 100%), (100% - 2 * var(--sp-3)) / 3), 1fr));')
+  })
+
+  it('gives the header and the list the same side margins', () => {
+    expect(css).toContain('.settings-window .xp { --xp-side: max(40px, (100% - 1824px) / 2);')
+    expect(css).toMatch(/\.xp-titlebar \{[^}]*padding: var\(--sp-5\) var\(--xp-side\)/)
+    expect(css).toMatch(/\.xp-main \{[^}]*padding: var\(--sp-2\) var\(--xp-side\)/)
+  })
+
+  it('keeps the state pill beside the name, however long: the name wraps, the pill does not', () => {
+    const markup = show([extension({ name: 'Surfshark VPN Extension : sécurité, confidentialité et proxy' })])
+    expect(markup).toMatch(/<div class="xp-name"><div class="xp-lead"><span class="xp-called"><span id="[^"]+">Surfshark[^<]*<\/span> <span class="xp-ver">1\.4\.2<\/span><\/span><span class="xp-chip ok">/)
+    expect(css).toMatch(/\.xp-lead \{[^}]*display: flex;(?![^}]*wrap)[^}]*\}/)
+    expect(css).toMatch(/\.xp-called \{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere/)
+    expect(css).toMatch(/\.xp-lead \.xp-chip \{[^}]*flex: none;[^}]*white-space: nowrap/)
   })
 })

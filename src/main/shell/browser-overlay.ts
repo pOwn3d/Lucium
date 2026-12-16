@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The overlay (command bar, panels), the address
 // submitted, the switcher of ⌃Tab and the drag of a split view.
 
+import type { SpaceTheme } from '@shared/theme'
 import { omniboxSessionsOf } from './omnibox-sessions'
 import { nativeImage, screen } from 'electron'
 import { Channel, type CommandBarMode, type OverlayRequest } from '@shared/ipc'
@@ -114,7 +115,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (this.zapping && request.panel === 'boost' && !request.zap) return this.endZap()
     if (this.isPrivate() && !canOpenInPrivate(request.panel)) return
     // Over the lock screen nothing opens: the command bar of a window made while the application is locked (the Dock's New Window) would hide the field of the phrase.
-    if (!canOpenWhileLocked(request.panel, getLockService()?.isAppLocked() === true || this.isWindowLocked())) return
+    if (!canOpenWhileLocked(request.panel, getLockService()?.isAppLocked() === true || this.isWindowLocked())) return this.refuseUnanswerable(request)
     // The person gave their new tabs to an extension: its page opens in place of the bar.
     if (request.panel === 'commandbar' && this.openExtensionNewTab(request)) return
     // The editor of a locked space would only collect changes that are refused: the notice says why it does not open.
@@ -141,7 +142,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (request.panel === 'livefolder' && !this.store.get().settings.liveFolders) return
     if (request.panel === 'notes' && !this.store.get().settings.notes) return
     // The sheet of a work view: never while the function is off (its menu entries are gone then), nor in a private window, which keeps no view.
-    if (request.panel === 'workview' && (!this.store.get().settings.workViewsEnabled || this.isPrivate())) return
+    if ((request.panel === 'workview' || request.panel === 'workviews') && (!this.store.get().settings.workViewsEnabled || this.isPrivate())) return
     // The notices of this window, read again: the list is this window's own, whatever the request carries.
     if (request.panel === 'notices') request = { panel: 'notices', items: this.noticeLog.list() }
     // The panel of the site hangs from the pane of the tab it is about: opened by ⌘I or the menu in a split view, it takes the place the button of that pane gives it.
@@ -166,6 +167,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     // The sheets and dialogs are centred the same way. A page in full screen has the whole window: nothing to leave out.
     if (PAGE_CENTRED_PANELS.has(request.panel) && !this.fullscreenTab) request = { ...request, page: this.pageInsetsCss() }
     this.overlayRequest = request
+    this.dropThemePreview()
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
     // A yes that also hands over the proxy waits like the yes to a permission: it must have been seen.
     if (request.panel === 'extreview' && (request.request.mode === 'optional' || request.request.proxy?.heldBy === null)) this.reviewArmed = { id: request.request.id, at: Date.now() }
@@ -192,6 +194,18 @@ export abstract class BrowserOverlay extends BrowserSite {
   }
 
   /**
+   * A question that cannot be drawn over the lock screen is refused, as closing its panel would: whoever asked is not left waiting. « Quitter ce
+   * site ? », « Partager avec … » and the questions of Lucium itself see for themselves that their panel did not open.
+   */
+  private refuseUnanswerable(request: OverlayRequest): void {
+    if (request.panel === 'permission') this.answerPermission(request.request.id, false, false, true)
+    else if (request.panel === 'auth') this.answerAuth(request.request.id, null, true)
+    else if (request.panel === 'dialog') this.answerDialog(request.request.id, PROMPT_CANCELLED, true)
+    else if (request.panel === 'extreview') this.answerExtensionReview(request.request.id, false, true)
+    else if (request.panel === 'passphrase') this.answerPassphrase(request.request.id, null, true)
+  }
+
+  /**
    * Another panel takes the place of a question the user has not answered (a shortcut opened the command bar over a permission, a menu opened a
    * sheet over a login a server asks for). The question is not dropped: whoever asked would wait for good, and a page whose login is left
    * without an answer asks nothing else. It goes back to the head of its line and shows again when the panel closes. « Quitter ce site ? » has
@@ -205,7 +219,22 @@ export abstract class BrowserOverlay extends BrowserSite {
     else if (shown.panel === 'extreview' && this.reviewAnswers.has(shown.request.id)) this.reviewQueue.unshift(shown.request)
     else if (shown.panel === 'passphrase' && this.passphraseAnswers.has(shown.request.id)) this.passphraseQueue.unshift(shown.request)
     else if (shown.panel === 'leave') this.answerLeave(shown.request.id, false, true)
+    else if (shown.panel === 'ask') this.cancelAsk(shown.request.id, true)
     else if (shown.panel === 'share') this.shareQuestions.cancel(shown.request.id)
+  }
+
+  /** Draws a theme on a space without saving it, only under the theme panel of that space and never on a locked one. Null ends the look. */
+  previewTheme(spaceId: string, theme: SpaceTheme | null): void {
+    const shown = this.overlayRequest
+    if (!theme || shown?.panel !== 'theme' || shown.spaceId !== spaceId || getLockService()?.isSpaceLocked(spaceId) === true) return this.dropThemePreview()
+    this.themePreview = { spaceId, theme }
+    this.publish()
+  }
+
+  private dropThemePreview(): void {
+    if (!this.themePreview) return
+    this.themePreview = null
+    this.publish()
   }
 
   closeOverlay(): void {
@@ -220,6 +249,8 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (closing.panel === 'dialog') this.answerDialog(closing.request.id, PROMPT_CANCELLED, true)
     // Dismissing "Quitter ce site ?" without answering is staying.
     if (closing.panel === 'leave') this.answerLeave(closing.request.id, false, true)
+    // Dismissing a question of Lucium without answering is cancelling.
+    if (closing.panel === 'ask') this.cancelAsk(closing.request.id, true)
     // Dismissing « Partager avec … » without answering is refusing the share.
     if (closing.panel === 'share') this.shareQuestions.cancel(closing.request.id)
     if (closing.panel === 'extreview') this.answerExtensionReview(closing.request.id, false, true)
@@ -231,6 +262,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     // The sheet that was showing a capture goes with it: leaving it unsaved is giving it up.
     if (closing.panel === 'annotate') this.dropCapture(closing.id)
     this.overlayRequest = null
+    this.dropThemePreview()
     // The layer is told that its panel is closed, and unmounts it: what the panel held (a password typed, a capture, a list) is let go, its
     // listeners and timers end, and a deletion that was waiting to be taken back is made now. Without this the panel stayed mounted, out of
     // sight, until the next one opened, and that next one could be drawn for an instant over the old content.

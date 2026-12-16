@@ -1,7 +1,7 @@
 @import './palette.css';
 /*
  * The header of the mini window: 32 px tall (SPEC § 18.6), with the page's icon, title and
- * address, and a 28 px banner for the archiving delay under it (shared/ipc.ts: LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT).
+ * address, and a 28 px banner for the archiving delay at the foot (shared/ipc.ts: LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT).
  * Loaded after styles.css, which still holds the older `.little-*` rules: the la- prefix keeps them out of the way.
  */
 body.little { background: var(--fixed-17171c); }
@@ -65,8 +65,8 @@ body.little { background: var(--fixed-17171c); }
 .la-pin[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); }
 .la-pin:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-/* The banner under the header: what becomes of a window that is forgotten, and the link to the delay. The page starts under it (28 px). */
-.la-strip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg); background: var(--fixed-000000-14); border-top: 1px solid var(--fixed-ffffff-08); border-bottom: 1px solid var(--fixed-000000-20); }
+/* The banner at the foot of the window: what becomes of a window that is forgotten, the link to the delay and its ×. The page ends above it (28 px). */
+.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg); background: var(--fixed-000000-14); border-top: 1px solid var(--fixed-ffffff-08); border-bottom: 1px solid var(--fixed-000000-20); }
 .la.light .la-strip { background: var(--fixed-ffffff-40); border-top-color: var(--fixed-ffffff-50); border-bottom-color: var(--fixed-000000-10); }
 .la-strip-icon { flex: none; color: var(--la-glyph); }
 .la-strip.kept .la-strip-icon { color: var(--fixed-4fc47f); }

@@ -32,8 +32,8 @@ describe('the popover of the downloads', () => {
     expect(css).toMatch(/\.dlpop \.dlpop-head \{[^}]*min-height: 44px/)
   })
 
-  it('has its buttons at 24 px, and the empty state of § 4.13 when nothing was downloaded', () => {
-    expect(css).toMatch(/\.dlpop \.dlpop-button \{[^}]*width: 24px; height: 24px/)
+  it('has its buttons at 30 px, and the empty state of § 4.13 when nothing was downloaded', () => {
+    expect(css).toMatch(/\.dlpop \.dlpop-button \{[^}]*width: 30px; height: 30px/)
     expect(panelsSource).toMatch(/<EmptyState icon="download"/)
   })
 
@@ -43,8 +43,6 @@ describe('the popover of the downloads', () => {
 
   it('draws no icon of its own: the icons are those of the family (and play and pause the media player’s, which a test demands)', () => {
     expect(panelsSource).not.toContain('ICON_PROPS')
-    expect(panelsSource).toContain('<UiIcon name="folder-open" />')
-    expect(panelsSource).toContain('<UiIcon name="external" />')
-    expect(panelsSource).toContain('<UiIcon name="close" />')
+    expect(panelsSource).toContain("<UiIcon name={action === 'reveal' ? 'search' : 'close'} />")
   })
 })

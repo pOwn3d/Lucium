@@ -1,19 +1,22 @@
 /*
  * The Extensions page (chrome://extensions), in the family of Settings (settings.css gives the switch and the
- * muted text, templates/primitives.css the buttons, the field, the key and the empty state): a title bar with ☰, the search and "Mode développeur",
- * the developer's bar, a grid of cards. Only tokens: the state of an extension is written in a chip, the colour repeats it.
+ * muted text, templates/primitives.css the buttons, the field, the key and the empty state): a header with ⋯, the title, the search and "Mode développeur",
+ * the developer's commands, a grid of cards (mockup T06). Only tokens: the state of an extension is written in a chip, the colour repeats it.
  */
-.settings-window .xp { display: grid; grid-template-rows: 52px minmax(0, 1fr); height: 100%; background: var(--surface-2); color: var(--text); font-size: var(--t-m); }
+.settings-window .xp { --xp-side: max(40px, (100% - 1824px) / 2); display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100%; background: var(--fenetre); color: var(--text); font-size: var(--t-m); }
 .settings-window .xp svg { fill: none; stroke: currentColor; stroke-width: var(--icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
 .settings-window .xp :focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: var(--r-s); }
 
+/* --xp-side: the header and the list share their side margins; past 1824px of content (three columns of 600px) the whole page is centered. */
+
 /* ---- title bar: the page is a tab, so no traffic lights to clear and no window to drag ---- */
-.settings-window .xp-titlebar { display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-4); border-bottom: 1px solid var(--line); background: var(--surface); }
-.settings-window .xp-title { margin: 0; font-size: var(--t-m); font-weight: var(--w-semibold); }
+.settings-window .xp-titlebar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-5) var(--xp-side) var(--sp-3); }
+/* The one page title of the application: 22 px, as on an error page (U01). */
+.settings-window .xp-title { margin: 0; font-size: var(--t-2xl); font-weight: var(--w-semibold); }
 .settings-window .xp-back { gap: var(--sp-1); }
-.settings-window .xp-tools { display: flex; align-items: center; gap: var(--sp-3); margin-left: auto; }
-/* Wide enough for « Rechercher dans les extensions »: at 220px the French placeholder was cut after « extensio ». */
-.settings-window .xp-search { width: 280px; }
+.settings-window .xp-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-3); margin-left: auto; }
+/* 240 px, or the whole line when the window is narrow; the French placeholder is whole at this size. */
+.settings-window .xp-search { width: 240px; }
 .settings-window .xp-search .tk-field { height: var(--target); font-size: var(--t-s); }
 .settings-window .xp-icon { width: var(--target); min-width: var(--target); padding: 0; justify-content: center; }
 
@@ -29,10 +32,13 @@
 .settings-window .xp-item:hover:not(:disabled), .settings-window .xp-item[aria-current='page'] { background: var(--accent-soft); }
 .settings-window .xp-dev { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--target); font-size: var(--t-s); color: var(--text-2); cursor: pointer; }
 
-.settings-window .xp-main { overflow-y: auto; overflow-x: hidden; padding: var(--sp-3) var(--sp-4) var(--sp-5); user-select: text; }
+.settings-window .xp-main { overflow-y: auto; overflow-x: hidden; padding: var(--sp-2) var(--xp-side) var(--sp-5); user-select: text; }
 
-/* ---- The developer's bar, then the profile (when there are several) ---- */
-.settings-window .xp-devbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-4)) var(--sp-3); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--line); background: var(--surface); }
+/* ---- The developer's commands, named as such, then the profile (when there are several) ---- */
+.settings-window .xp-devbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.settings-window .xp-label { margin: 0 var(--sp-2) 0 0; color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.04em; text-transform: uppercase; }
+.settings-window h2.xp-label { margin-bottom: var(--sp-3); }
+.settings-window .xp-count { margin-left: var(--sp-1); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .settings-window .xp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .settings-window .xp-bar .xp-note { margin: 0; }
 .settings-window .xp-note { margin: var(--sp-1) 0 0; font-size: var(--t-s); color: var(--text-3); }
@@ -41,8 +47,8 @@
 .settings-window .xp-notice span { flex: 1; }
 .settings-window .xp-notice.failed { background: color-mix(in srgb, var(--danger) 12%, transparent); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 
-/* ---- the grid of cards (two columns in the default window, one when it is narrow) ---- */
-.settings-window .xp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--sp-3); align-items: start; margin-bottom: var(--sp-3); }
+/* ---- the grid of cards: one to three columns of equal width, as many of 340px as fit; the max() caps the count at three ---- */
+.settings-window .xp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(340px, 100%), (100% - 2 * var(--sp-3)) / 3), 1fr)); gap: var(--sp-3); align-items: start; margin-bottom: var(--sp-3); }
 .settings-window .xp-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
 /* An extension that is off: its icon alone is greyed and dimmed. Dimming the card took its grey texts (version, facts, hints) under 4.5:1. */
 .settings-window .xp-card.off .xp-glyph { filter: grayscale(1); opacity: 0.6; }
@@ -50,6 +56,10 @@
 .settings-window .xp-glyph { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-s); background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-xl); font-weight: var(--w-semibold); overflow: hidden; }
 .settings-window .xp-glyph img { display: block; width: 36px; height: 36px; object-fit: contain; }
 .settings-window .xp-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: var(--w-semibold); }
+/* The name, its version and the state stay on one row: a long name wraps inside its own box, the pill does not leave it. The other pills may go below. */
+.settings-window .xp-lead { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.settings-window .xp-called { min-width: 0; overflow-wrap: anywhere; }
+.settings-window .xp-lead .xp-chip { flex: none; white-space: nowrap; }
 .settings-window .xp-ver { font-weight: var(--w-regular); font-size: var(--t-s); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .settings-window .xp-desc { margin: 2px 0 var(--sp-1); color: var(--text-2); font-size: var(--t-s); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .settings-window .xp-failed { color: var(--danger-ink); }
@@ -58,11 +68,13 @@
 .settings-window .xp-facts { display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); font: var(--t-xs)/1.4 var(--mono); color: var(--text-3); overflow-wrap: anywhere; }
 .settings-window .xp-facts b { font: var(--w-semibold) var(--t-xs)/1.4 var(--font); }
 .settings-window .xp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: var(--sp-2) 14px; border-top: 1px solid var(--line); }
+/* The one destruction of a card: red words, no ground, so that it is not taken for « Détails ». */
+.settings-window .xp-acts .xp-remove { color: var(--danger-ink); }
 .settings-window .xp-end { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
 .settings-window .xp-main .tk-btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 
 /* the chips: the word is the state; ok / danger / warn borrow the AA inks of the tokens */
-.settings-window .xp-chip { display: inline-flex; align-items: center; min-height: 18px; padding: 0 var(--sp-2); border-radius: 999px; background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); font-variant-numeric: tabular-nums; }
+.settings-window .xp-chip { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 20px; padding: 0 var(--sp-2); border-radius: 999px; background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); font-variant-numeric: tabular-nums; }
 .settings-window .xp-chip.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok-ink); }
 .settings-window .xp-chip.danger { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger-ink); }
 .settings-window .xp-chip.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn-ink); }

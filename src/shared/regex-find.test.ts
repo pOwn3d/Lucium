@@ -59,8 +59,9 @@ describe('allowedFindOptions', () => {
   })
 
   it('drops the expression, the whole words and the accents when the setting is off, and keeps the rest (the case is Chromium\'s own)', () => {
-    expect(allowedFindOptions(asked, { findRegex: false })).toEqual({ forward: true, next: true, matchCase: true })
-    expect(usesOwnEngine(allowedFindOptions(asked, { findRegex: false }))).toBe(false)
+    // The whole words stay: Find and Replace offers them without the setting.
+    expect(allowedFindOptions(asked, { findRegex: false })).toEqual({ forward: true, next: true, matchCase: true, wholeWord: true })
+    expect(usesOwnEngine(allowedFindOptions({ regex: true, accents: true }, { findRegex: false }))).toBe(false)
   })
 })
 

@@ -57,7 +57,8 @@ vi.mock('electron', () => {
 const { FullscreenNotice, fullscreenNoticePage, noticeBounds, NOTICE_SHADOW, NOTICE_TOP } = await import('./fullscreen-notice')
 const { FULLSCREEN_NOTICE_MS } = await import('@shared/fullscreen-notice')
 const { escapeHtml } = await import('@shared/html-escape')
-const { default: tokensCss } = await import('../../renderer/tokens.css?raw')
+const { AA_TEXT, contrastRatio, parseColor } = await import('@shared/contrast')
+const { default: tokensCss } = await import('../../renderer/ui/ui-tokens.css?raw')
 
 const CONTENT = { width: 1600, height: 1000 }
 
@@ -259,6 +260,19 @@ describe('the page of the notice', () => {
     // The colours are those of the tokens copied into :root; the rules of the notice write none of their own.
     const rules = style.replace(/:root \{[^}]*\}/, '')
     expect(rules).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(/i)
+  })
+})
+
+describe('the colours of the notice', () => {
+  const html = fullscreenNoticePage({ site: 'a', exit: 'b' })
+  const colour = (rule: string, property: 'color' | 'background', side: 0 | 1) => {
+    const name = new RegExp(`${rule} \\{[^}]*?[\\s;{]${property}: var\\((--[\\w-]+)\\)`).exec(html)![1]!
+    return parseColor(new RegExp(`${name}: [^;]*?light-dark\\((#[0-9A-Fa-f]{6}), (#[0-9A-Fa-f]{6})\\)`).exec(html)![side + 1]!)!
+  }
+
+  it.each([0, 1] as const)('keep both lines readable on its ground (scheme %i)', (side) => {
+    const ground = colour('#notice', 'background', side)
+    for (const line of ['#site', '#exit']) expect(contrastRatio(colour(line, 'color', side), ground), line).toBeGreaterThanOrEqual(AA_TEXT)
   })
 })
 

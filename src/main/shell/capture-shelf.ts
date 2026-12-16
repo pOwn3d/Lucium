@@ -12,6 +12,8 @@ export interface HeldCapture extends PictureSize {
   suffix: string
   /** Private when the picture was taken: what is on screen when the sheet is closed says nothing of it. */
   private: boolean
+  /** When the picture was taken: its title, and the name proposed for its file. */
+  taken: Date
 }
 
 export class CaptureShelf {
@@ -23,11 +25,11 @@ export class CaptureShelf {
     private readonly panel: () => OverlayRequest | null
   ) {}
 
-  /** Keeps a fresh capture and says how big it is; null when the sheet is not for it (the setting is off, or the picture is not one the sheet can take): it goes the way it always went. */
-  hold(png: Buffer, suffix: string, isPrivate: boolean): ({ id: string } & PictureSize) | null {
-    const size = annotationSheetFor(png, this.enabled())
+  /** Keeps a fresh capture and says how big it is; null when the sheet is not for it (the setting is off and the person did not ask for it, or the picture is not one the sheet can take): it goes the way it always went. */
+  hold(png: Buffer, suffix: string, isPrivate: boolean, asked = false): ({ id: string } & PictureSize) | null {
+    const size = annotationSheetFor(png, asked || this.enabled())
     if (!size) return null
-    this.held = { id: randomUUID(), png, suffix, private: isPrivate, ...size }
+    this.held = { id: randomUUID(), png, suffix, private: isPrivate, taken: new Date(), ...size }
     return { id: this.held.id, ...size }
   }
 

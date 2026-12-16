@@ -31,7 +31,7 @@ import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
-import { block, entry, firstLevel, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
+import { renameOnRow, block, entry, firstLevel, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
 import { dispositionItem, saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
 import { hasShareMenu } from './share-menu'
@@ -75,7 +75,7 @@ function selectionMenuItems(tabs: TabItem[], browser: Browser, store: StateStore
     [
       block(t('ctx.bloc-organiser'), [
         entry('folder', { label: labels.newFolder, click: () => browser.dispatch({ type: 'folder/create-with', tabIds: ids }) }),
-        entry('copy', { label: labels.copyLinks, click: () => writeClipboard(browser, markdownLinks(tabs, state.settings.stripCopiedLinks), () => browser.showToast(tp('ctx.liens-markdown-copies', tabs.length))) }),
+        entry('copy', { label: labels.copyLinks, click: () => writeClipboard(browser, markdownLinks(tabs, state.settings.stripCopiedLinks), () => browser.showToast(tp('ctx.liens-markdown-copies', tabs.length), undefined, undefined, { done: true })) }),
         // A session keeps the selection only (File › Sessions…); a private window keeps no session.
         ...(browser.isPrivate() ? [] : [entry('save', { label: t('ctx.enregistrer-comme-session'), click: () => browser.openOverlay({ panel: 'sessions', focus: 'save', tabIds: ids }) })]),
         entry('pin', {
@@ -283,7 +283,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
           ]
         : [])
     ]),
-    block(t('ctx.bloc-personnaliser'), [...soundEntry, ...captured, entry('rename', { label: t('ctx.renommer'), click: edit('name') })]),
+    block(t('ctx.bloc-personnaliser'), [...soundEntry, ...captured, entry('rename', { label: t('ctx.renommer'), click: () => renameOnRow(win, `.tab[data-id=${JSON.stringify(tab.id)}]`, edit('name')) })]),
     block(
       t('ctx.bloc-archiver-et-fermer'),
       [

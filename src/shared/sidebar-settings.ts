@@ -9,6 +9,7 @@ import { setJavascriptOff } from './site-javascript'
 import { withCopyUnblock } from './copy-unblock'
 import { normalizeBlockHost, setBlockingExempt, withSiteBlockMode } from './blocker'
 import { withSiteAutoplay } from './autoplay'
+import { withSiteCookieChoice } from './cookie-choice'
 import { withSiteUnreadOff } from './unread-sites'
 import { withSiteMuted } from './muted-sites'
 import { withSiteReadable } from './readable-mode'
@@ -21,8 +22,16 @@ import { readScreen, withNoticed, withPanelSize } from './panel-scale'
 import type { Ctx, Action } from './sidebar-actions'
 import { BOOST_ID, uniqueBoostName, cleanBoost, clampSettings } from './sidebar-state'
 import { USAGE_KEY_PREFIX, fromPrivateTab, onlyPrivateTabsOn } from './sidebar-helpers'
-import { USAGE_KEY_MAX, usageAfterPick, usageWithPageBack, usageWithoutPages } from './command-bar-usage'
+import { USAGE_KEY_MAX, pruneUsageProfiles, usageAfterPick, usageWithPageBack, usageWithoutPages } from './command-bar-usage'
 import { activeTab } from './sidebar-selectors'
+
+/**
+ * The state with these profile settings. A profile that only its entry still named goes with the last thing in it, and so does its ranking of
+ * the command bar: `normalize` would drop it at the next start.
+ */
+function withProfiles(state: SidebarState, profiles: SidebarState['settings']['profiles']): SidebarState {
+  return profiles === state.settings.profiles ? state : pruneUsageProfiles({ ...state, settings: { ...state.settings, profiles } })
+}
 
 /** The actions on the settings and what is decided per site (blocking, sleep, autoplay, readable mode, permissions, filter lists, Tweaks, the side panel) (settings/, blocking/, sleep/, autoplay/, unread/, mute/, readable/, siteclear/, extension/, developer/, permission/, filterlist/, boost/, commandbar/, sidepanel/); undefined for the others. */
 export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): SidebarState | undefined {
@@ -45,6 +54,12 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const before = state.settings.blockModeSites
       const next = withSiteBlockMode(before, action.site, action.mode)
       return JSON.stringify(next) === JSON.stringify(before) ? state : { ...state, settings: { ...state.settings, blockModeSites: next } }
+    }
+    case 'cookies/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.cookieBannerSites
+      const next = withSiteCookieChoice(before, action.site, action.choice)
+      return JSON.stringify(next) === JSON.stringify(before) ? state : { ...state, settings: { ...state.settings, cookieBannerSites: next } }
     }
     case 'autoplay/site': {
       if (fromPrivateTab(state, action.tabId)) return state
@@ -118,35 +133,35 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
     case 'extension/set-enabled': {
       // The ids come from the interface: a profile or an extension that is not well formed changes nothing.
       const profiles = withExtensionEnabled(state.settings.profiles, action.profileId, action.extensionId, action.enabled === true)
-      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+      return withProfiles(state, profiles)
     }
     case 'extension/set-tab-capture': {
       const profiles = withExtensionTabCapture(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
-      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+      return withProfiles(state, profiles)
     }
     case 'extension/set-proxy-control': {
       const profiles = withProxyPilot(state.settings.profiles, action.profileId, action.extensionId, action.name ?? '', action.allowed === true)
-      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+      return withProfiles(state, profiles)
     }
     case 'extension/forget-proxy-control': {
       const profiles = withProxyForgotten(state.settings.profiles, action.profileId, action.extensionId)
-      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+      return withProfiles(state, profiles)
     }
     case 'extension/fold-proxy-mark': {
       const profiles = withProxyMarkFolded(state.settings.profiles, action.profileId, action.folded === true)
-      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+      return withProfiles(state, profiles)
     }
     case 'extension/set-proxy-route': {
       const profiles = withProxyRoute(state.settings.profiles, action.profileId, action.extensionId, action.route)
-      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+      return withProfiles(state, profiles)
     }
     case 'extension/set-user-scripts': {
       const profiles = withExtensionUserScripts(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
-      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+      return withProfiles(state, profiles)
     }
     case 'extension/set-new-tab': {
       const profiles = withNewTabExtension(state.settings.profiles, action.profileId, action.extensionId, action.allowed === true)
-      return profiles === state.settings.profiles ? state : { ...state, settings: { ...state.settings, profiles } }
+      return withProfiles(state, profiles)
     }
     case 'developer/site': {
       const site = normalizeBlockHost(action.site)

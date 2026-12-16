@@ -141,7 +141,7 @@ describe('when a folder is due', () => {
   it('records a look that worked (no failure left) and one that failed (the last items stay, the reason is told)', () => {
     const before = live({ items: [{ title: 'ancien', url: 'https://a.example/old' }], failure: 'HTTP 500', checkedAt: 1 })
     const worked = afterLook(before, [{ title: 'neuf', url: 'https://a.example/new' }], 99)
-    expect(worked).toEqual({ source: before.source, items: [{ title: 'neuf', url: 'https://a.example/new' }], checkedAt: 99 })
+    expect(worked).toEqual({ source: before.source, items: [{ title: 'neuf', url: 'https://a.example/new', unread: true }], checkedAt: 99 })
     const failed = afterFailure(before, 'Délai dépassé\u0000', 100)
     expect(failed).toMatchObject({ items: before.items, checkedAt: 100, failure: 'Délai dépassé' })
     expect(afterFailure(before, '   ', 100).failure).toBe('Lecture impossible.')

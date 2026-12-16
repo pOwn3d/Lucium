@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { AboutUpdateState } from './about'
 import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
 import type { BlockedHost } from './blocked-hosts'
@@ -8,7 +9,7 @@ import type { OllamaModelList } from './ollama'
 import type { TranslateRequest, TranslateView } from './translate-local'
 import type { HistoryEntry } from './model'
 import type { DISCOVER_BACK } from './discover'
-import type { PageMatch } from './page-index'
+import type { PageMatch, PageSearchFilters } from './page-index'
 import type { HistoryRange } from './history-range'
 import type { Action } from './sidebar'
 import type { AddFilterListResult } from './custom-filter-lists'
@@ -47,7 +48,7 @@ import type { ScreenView } from './panel-scale'
 import type { ClipboardTextReply } from './clipboard-text'
 import type { DropTarget } from './dnd'
 import type { CycleKey } from './tab-cycle'
-import type { AnnotateDoneRequest, AnnotateReply } from './annotate'
+import type { AnnotateDoneRequest, AnnotateReply, CaptureThen } from './annotate'
 import type { PasswordReply, PasswordRequest } from './passwords'
 import type { ExtensionsReply, ExtensionsRequest } from './extension-page'
 import type { NotesReply, NotesRequest } from './notes'
@@ -70,7 +71,7 @@ export interface LuciumApi {
   loadExtension(): Promise<void>
   find(text: string, options?: FindOptions): void
   /** The history of the profile of the space on screen. `profileId` (the history panel): the profile the caller lists; no page when it is no longer the one on screen. */
-  searchHistory(query: string, limit?: number, profileId?: string): Promise<HistoryEntry[]>
+  searchHistory(query: string, limit?: number, profileId?: string, spaceId?: string): Promise<HistoryEntry[]>
   /**
    * Removes one page from the history: of `profileId` when given (the profile the page was listed from), otherwise of the space on screen.
    * `undoable`: the page is kept aside for a few seconds, the time for `putBackHistory` to put it back.
@@ -85,18 +86,24 @@ export interface LuciumApi {
   /** « Effacer l'historique » over a span named by a word (the last hour, today, 7 days, 4 weeks, all): the main process works the bounds out. Answers how many pages went. */
   forgetHistoryRange(range: HistoryRange, profileId: string): Promise<number>
   /** The pages whose text holds the words (the full-text index of the profile on screen; nothing while the setting is off or in a private window). */
-  searchPageContent(query: string, profileId?: string): Promise<PageMatch[]>
+  searchPageContent(query: string, profileId?: string, filters?: PageSearchFilters): Promise<PageMatch[]>
+  /** The pages the full-text index keeps and the room they take, all profiles together. */
+  pageIndexStats(): Promise<{ pages: number; bytes: number }>
   /** Erases the full-text index of every profile; answers whether nothing is left. */
   clearPageIndex(): Promise<boolean>
   showMenu(target: MenuTarget): void
   /**
    * The button ☰ of the toolbar (Windows, where the window has no menu bar): opens the menu of the application, at `anchor` (the lower left corner of the button,
-   * in CSS pixels of the window). The main process reads the point again and opens nothing for one outside the window.
+   * in CSS pixels of the window). The menu bar drawn in the window (Linux) names the `menu` it asks for, and says with `field` that a text field of the
+   * interface has the keyboard. The main process reads it all again and opens nothing for a point outside the window or a menu that is not one.
+   * Answers when the menu closes, or at once when none opened.
    */
-  showAppMenu(anchor: { x: number; y: number }): void
+  showAppMenu(anchor: { x: number; y: number; menu?: number; field?: boolean; title?: boolean }): Promise<void>
   /** A click on the toolbar's button « Contraste de la page »: the page of tab `id` goes dark or light, or back to Original (the main process looks at the page and decides). */
   /** « Aperçu mobile » of tab `id`, on or off: its page takes the room of a phone (shared/phone-preview.ts). */
   togglePhonePreview(id: string): void
+  /** The phone of a tab in preview, and whether it is turned (planche A08). */
+  setPhonePreview(tabId: string, choice: { device: string; landscape: boolean }): void
   downloadAction(id: string, command: DownloadCommand): void
   /** Starts the system's drag of a finished download (main revalidates the id and the file). */
   dragDownload(id: string): void
@@ -131,6 +138,8 @@ export interface LuciumApi {
   answerDialog(id: string, answer: PromptAnswer): void
   /** The answer of "Quitter ce site ?": true leaves the page, false stays. Only the question of the window is answered, once. */
   answerLeave(id: string, leave: boolean): void
+  /** The answer to a question of Lucium (⌘Q, « Tout effacer »): the index of the button and the box ticked. Only the question of the window is answered, once. */
+  answerAsk(id: string, response: number, checked: boolean): void
   /** The answer of the picker of what to share: the source picked and whether the box for the sound was ticked. Only the question of the window is answered, once, for a source that was offered. Closing the sheet without answering refuses the share. */
   answerShare(id: string, picked: string, audio: boolean): void
   /** The pictures (small `data:` JPEGs, by source id) of the sources the picker asked for, drawn once after its list is shown; `{}` when the system cannot draw them. */
@@ -143,7 +152,7 @@ export interface LuciumApi {
   /** The colour the current page declares (its theme-color), as hex, or null when it has none. */
   siteColor(): Promise<string | null>
   /** Captures the part of the page under a rectangle drawn by the user (window coordinates). */
-  captureRegion(rect: { x: number; y: number; width: number; height: number }): void
+  captureRegion(rect: { x: number; y: number; width: number; height: number }, then?: CaptureThen): void
   /** The whole page from top to bottom (the button of the selection layer), as the menu's "Capturer la page entière" does. */
   captureFullPage(): void
   /** The tile « Annoter la page » of the site panel (and the « Plus d'actions » entry in the main process): starts or ends the annotation of the page, in this window (on by default; LUCIUM_ANNOTATE=0 turns it off). */
@@ -198,6 +207,8 @@ export interface LuciumApi {
   toastAction(id: number, second?: boolean): void
   /** Closes the notice that is showing (its ✕, Escape); a stale id does nothing. */
   toastDismiss(id: number): void
+  /** A card notice makes way: for the one that waits behind it (`next`), or until the next one comes (`later`). */
+  toastTurn(id: number, turn: 'next' | 'later'): void
   /** The pointer or the focus entered (true) or left (false) the notice: its time stops and goes on. */
   toastHold(id: number, held: boolean): void
   /** The view of the messages: how big its stack is in CSS pixels, its band of shadow included (the main process checks it, shared/message-view.ts). */
@@ -207,7 +218,8 @@ export interface LuciumApi {
   /** The processes of the application, for the task manager. */
   listProcesses(): Promise<ProcessRow[]>
   /** Ends the process of a tab (it reloads when selected again). */
-  killProcess(pid: number): Promise<void>
+  /** Ends the process of a tab's page. `'unsaved'`: nothing was done, a tab of it holds input not sent; asked again with `confirmed`. */
+  killProcess(pid: number, confirmed?: boolean): Promise<'unsaved' | void>
   /** The tile « Partager » of the site panel: opens the system share menu for the current page (what Page › Share… does). */
   shareSite(): void
   /** Opens the developer tools of the current page. */
@@ -284,12 +296,12 @@ export interface LuciumApi {
   sleepTab(tabId: string): void
   /** « Dégeler l'onglet » (the button on the row of a frozen tab): its page runs again where it was, without being shown or reloaded. */
   thawTab(tabId: string): void
-  /** Loads what is typed (an address or a search) in a tab's page; anything else is refused (the main process checks it again). The interface no longer calls it (the tab editor keeps the name and the icon only): the end-to-end tests do. */
-  setTabAddress(tabId: string, input: string): void
   /** How many requests the blocker cancelled on a tab since it last navigated. */
   blockedCount(tabId: string): Promise<number>
   /** The hosts the blocker cancelled requests for on a tab since it last navigated, the most blocked first; none for a private tab (the detail of the site panel). */
   blockedHosts(tabId: string): Promise<BlockedHost[]>
+  /** « Afficher le bandeau »: reloads the tab with its cookie banner left alone and the site's recorded answer forgotten, so that the user answers. */
+  showCookieBanner(tabId: string): void
   /** How many requests the blocker cancelled on every page since the application started (or since the last reset). */
   sessionBlockedCount(): Promise<number>
   /** Tests the connection to Ollama at `url`, an address of this Mac (any other is refused); the request is made by the main process. */
@@ -336,6 +348,10 @@ export interface LuciumApi {
   aboutEngine(): Promise<AboutEngine>
   /** "Rechercher les mises à jour" of the About window: the same look as the menu's, its answer a box of the system on that window; resolves when the box is closed. */
   aboutCheckUpdates(): Promise<void>
+  /** What this run already knows of the updates, for the pill of the About window: asks nothing of the network. */
+  aboutUpdateState(): Promise<AboutUpdateState>
+  /** « Redémarrer »: installs the update that waits and starts again; nothing without one. */
+  aboutRestartUpdate(): void
   /**
    * The screens that are connected, for the size of the windows and panels (Settings › Apparence): each with its size, its density and its name, whether it is the
    * one the asking window is on, and where the main window of the application stands on it. Read-only; an empty list when refused.

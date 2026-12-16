@@ -5,7 +5,7 @@ import { BrowserWindow, nativeImage, shell, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import type { AnnotateReply } from '@shared/annotate'
 import type { Browser } from './browser'
-import { finishAnnotation } from './capture'
+import { finishAnnotation, saveCaptureAs } from './capture'
 import type { ScopedIpc } from './ipc-scope'
 import { popupShareMenu } from './share-menu'
 import { t } from '@shared/i18n'
@@ -23,6 +23,7 @@ export function registerAnnotateIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
     return finishAnnotation(
       {
         holdCapture: (png, suffix, isPrivate) => browser.holdCapture(png, suffix, isPrivate),
+        saveAs: (png, taken, isPrivate) => saveCaptureAs(BrowserWindow.fromWebContents(e.sender) ?? win, png, taken, isPrivate),
         openOverlay: (request) => browser.openOverlay(request),
         currentOverlay: () => browser.currentOverlay(),
         dropCapture: (id) => browser.dropCapture(id),

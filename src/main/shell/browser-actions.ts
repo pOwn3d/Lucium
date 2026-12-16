@@ -19,7 +19,8 @@ import { hiddenIds, lockRefusalMessage, lockRefuses, namesHiddenId, sparingLocke
 import { closedHistoryOf } from '@shared/closed-history'
 import { confirmedPurge, unusedProfileIds } from '@shared/profile-purge'
 import { profileDeletionRefusal, retiredSettings, retiredToSweep } from '@shared/profile-retire'
-import type { Action } from '@shared/sidebar'
+import { activeTab, type Action } from '@shared/sidebar'
+import { readerUnavailableNotice } from '@shared/reader'
 import { applyWithDeveloperTools } from './devtools-command'
 import { eraseProfile, eraseProfiles } from './profile-erase'
 import { WHOLE_STATE_ACTIONS } from '@shared/site-clear'
@@ -34,7 +35,7 @@ import { OfflineCopyTaker } from './offline-copy-taker'
 import { getLockService } from '../lock-service'
 import { sweepSpaceImages } from './space-images-electron'
 import { t, tp } from '@shared/i18n'
-import { IMAGE_SWEEP_ACTIONS, PROFILE_ID } from './browser-base'
+import { IMAGE_SWEEP_ACTIONS, PROFILE_ID, RELOAD_ALL_LOAD_LIMIT_MS } from './browser-base'
 import { BrowserNetwork } from './browser-network'
 import { sidebarCauseOf } from './sidebar-trace'
 
@@ -77,6 +78,17 @@ export abstract class BrowserActions extends BrowserNetwork {
     return [...this.group].flatMap((browser) => Object.values(browser.store.get().activeTabBySpace).filter((id): id is string => typeof id === 'string'))
   }
 
+  /** « Lire » of the reading list: the article of the new tab, on its own, once its page has loaded. A page left meanwhile, or in error, stays as it is. */
+  private async openInReader(id: string): Promise<void> {
+    const deadline = Date.now() + RELOAD_ALL_LOAD_LIMIT_MS
+    do await this.untilLoaded(id, deadline - Date.now())
+    while (this.runtime.tabs[id]?.loading === true && Date.now() < deadline)
+    const page = this.pages.get(id)
+    if (!page || this.runtime.tabs[id]?.loading === true || page.loadFailure() || activeTab(this.store.get())?.id !== id) return
+    // Opened, never toggled: a reader the person opened while the page loaded stays.
+    if ((await page.openReader()) === 'unavailable') this.showToast(readerUnavailableNotice())
+  }
+
   /** Whether a request from the interface (an action, `{ id }`, `{ ids }`) names a tab, folder, archive entry or split view that a lock hides. */
   namesLockedTarget(request: unknown): boolean {
     const view = getLockService()?.view()
@@ -98,6 +110,8 @@ export abstract class BrowserActions extends BrowserNetwork {
       this.showToast(lockRefusalMessage(action))
       return
     }
+    // « Essayer » of the dead tabs loads pages: the state has nothing to reduce.
+    if (action.type === 'tabs/try-dead') return void this.retryDeadTabs(action.ids).catch((error: unknown) => console.warn('[dead-tabs] the tabs could not be tried again:', (error as Error).message))
     // « Lire plus tard » with an offline copy: the entry is made now, the tab is closed once its page has been read.
     if (action.type === 'readlater/add' && action.keepOpen !== true && this.saveWithOfflineCopy(action.tabId)) return
     // The interface never decides which spaces « Vider l'archive » spares, nor gives a theme to a locked space: that is set from the lock, or removed.
@@ -196,6 +210,11 @@ export abstract class BrowserActions extends BrowserNetwork {
     if (closedPane) this.showToast(closedPane.notice, { label: t('menu.annuler'), run: () => this.dispatch(closedPane.undo) })
     if (action.type === 'readlater/add' && action.keepOpen !== true) this.announceReadLater(action.tabId, state)
     if (action.type === 'bookmark/add') this.announceBookmark(action.tabId, state)
+    if (action.type === 'readlater/open' && action.reader === true) {
+      const opened = activeTab(this.store.get())
+      // Only a tab this action made: an entry that is gone opens nothing, and the page on screen is left as it is.
+      if (opened && !state.tabs.some((tab) => tab.id === opened.id)) void this.openInReader(opened.id).catch((error: unknown) => console.warn('[reader] the page of the reading list could not be read:', (error as Error).message))
+    }
     if (action.type === 'boost/save' || action.type === 'boost/delete' || action.type === 'boost/import') this.boostsChanged(action, state)
     // The row of the site panel and ⌃D both end here: the notice says what the mode does, since the only marks are a small badge and the reload.
     if (action.type === 'developer/site' && this.store.get().settings.developerHosts !== state.settings.developerHosts) {
@@ -279,6 +298,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       read: page && (() => page.readArticle()),
       saveKeepingOpen: () => this.dispatch({ type: 'readlater/add', tabId, keepOpen: true }),
       closeTab: () => this.dispatch({ type: 'tab/close', id: tabId }),
+      measured: (id, minutes) => this.dispatch({ type: 'readlater/measure', id, minutes }),
       announce: (before, done) => this.announceReadLater(tabId, before, done)
     })
   }

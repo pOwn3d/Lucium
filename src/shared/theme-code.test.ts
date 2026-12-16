@@ -409,6 +409,13 @@ describe('fuzz', () => {
 })
 
 describe('parseThemeRequest', () => {
+  it('reads the two requests about the whole appearance, and refuses one that brings anything with it', () => {
+    for (const kind of ['export-appearance', 'pick-appearance'] as const) {
+      expect(parseThemeRequest({ kind })).toEqual({ kind })
+      for (const extra of [{ text: '{}' }, { theme: {} }, { spaceId: 's1' }]) expect(parseThemeRequest({ kind, ...extra }), JSON.stringify(extra)).toBeNull()
+    }
+  })
+
   it('reads the three kinds of request the editor sends', () => {
     expect(parseThemeRequest({ kind: 'copy', text: '#bd93f9' })).toEqual({ kind: 'copy', text: '#bd93f9' })
     expect(parseThemeRequest({ kind: 'paste', spaceId: 's1' })).toEqual({ kind: 'paste', spaceId: 's1' })

@@ -78,6 +78,8 @@ export interface Scene {
   commandBar?: { text: Localized<string>; expect: 'calc' | 'open-tab' | 'rows' | 'extension'; openTab?: string; pick?: Localized<string> }
   /** Glance: a Shift-click on this link of the page of `tab`. */
   peek?: { link: string }
+  /** The resource panel of the foot of the sidebar, open; `asleep`: just after « Tout mettre en veille sauf l’onglet affiché ». */
+  resourcePanel?: 'open' | 'asleep'
   /**
    * The import sheet reading the bookmarks file of the demonstration (demo.ts `bookmarksFile`, the answer of the file chooser; never the data of
    * this Mac). `preview`: what it would bring, nothing imported yet. `done`: confirmed, the sheet closed, the new space on screen.
@@ -270,6 +272,15 @@ export const SHOTS: readonly Shot[] = [
     scene: { space: 'work', tab: 'notes', peek: { link: '#peek-link' } }
   },
   {
+    id: 'resource-panel',
+    description: 'Panneau des ressources ouvert au pied de la barre latérale : la mémoire et les onglets qui en consomment le plus.',
+    session: 'demo',
+    window: 'main',
+    size: MAIN_SIZE,
+    ...all,
+    scene: { space: 'work', tab: 'board', resourcePanel: 'open' }
+  },
+  {
     id: 'space-switch',
     description: 'Changement d’espace : l’espace Maison, ses couleurs et ses onglets, les recettes de saison à l’écran.',
     session: 'demo',
@@ -399,6 +410,15 @@ export const SHOTS: readonly Shot[] = [
     scene: { space: 'work', tab: 'notes', importBookmarks: 'done' },
     developmentOnly: FILE_CHOOSER,
     noBrowserNames: true
+  },
+  {
+    id: 'resource-panel-asleep',
+    description: 'Panneau des ressources juste après « Tout mettre en veille sauf l’onglet affiché » : la notice des onglets mis en veille, les icônes pâlies, la mémoire plus basse.',
+    session: 'demo',
+    window: 'main',
+    size: MAIN_SIZE,
+    ...all,
+    scene: { space: 'work', tab: 'board', resourcePanel: 'asleep' }
   },
   {
     id: 'little-window',

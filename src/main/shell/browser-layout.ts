@@ -1,18 +1,19 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Where everything goes on screen: the sync of the
 // views with the state, the stage, the split view, the overlay, the traffic lights, the sliding sidebar.
 
-import { Menu, screen, type View } from 'electron'
-import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest } from '@shared/ipc'
+import { isCardNotice } from '@shared/message-queue'
+import { Menu, webContents, screen, type BrowserWindow, type View } from 'electron'
+import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest, SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
-import { phoneBounds } from '@shared/phone-preview'
+import { PHONE_BAR_HEIGHT, PHONE_RADIUS, phoneBounds, phoneSize, type PhonePreview } from '@shared/phone-preview'
 import { messagesBounds } from '@shared/message-view'
-import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
+import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame, shownPanelWidth, drawnSidebarWidth } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
 import { resolveAppearance } from '@shared/theme'
 import { findPanelFor } from '@shared/regex-find'
-import { findLayerBounds, scaled, uiFactor } from '@shared/ui-scale'
+import { browserWindowMin, findLayerBounds, grownBounds, scaled, uiFactor } from '@shared/ui-scale'
 import { PANEL_NEED, panelFactor, panelIsScaled, screenOf } from '@shared/panel-scale'
 import { opensPlayer } from '@shared/media-player'
 import { autoWindowWasClosed, floatingOnReturn } from '@shared/auto-pip'
@@ -24,7 +25,7 @@ import { runtimeOfTabs } from '@shared/lock'
 import { withSleepingEntries } from '@shared/sleep'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
 import { toolbarIsLight } from '@shared/toolbar'
-import { appMenuAnchor, controlsOverlay } from '@shared/window-controls'
+import { appMenuRequest, controlsOverlay } from '@shared/window-controls'
 import { pageMargin } from '@shared/window-look'
 import { activeTab, splitFor } from '@shared/sidebar'
 import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
@@ -32,12 +33,13 @@ import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
 import { currentPlatform } from '../platform'
-import { popupApplicationMenu } from './app-menu-popup'
+import { popupApplicationMenu, type PopupMenu } from './app-menu-popup'
 import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH } from './browser-base'
 import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
 import { scrollMemory } from '../scroll-memory-store'
 import { drawnMenus } from './drawn-menu'
+import { showDrawnTemplate } from './drawn-context-menu'
 
 export abstract class BrowserLayout extends BrowserPages {
   /** The site and Escape, said for a few seconds over a page that took the window in full screen (shared/fullscreen-notice.ts). */
@@ -68,6 +70,7 @@ export abstract class BrowserLayout extends BrowserPages {
     if (this.leader === this) this.slept.forget(tabIds)
     // The preview ends with its tab: one brought back (⇧⌘T) comes back at full size.
     if (this.leader === this) for (const id of this.phoneTabs) if (!tabIds.has(id)) this.phoneTabs.delete(id)
+    if (this.leader === this) for (const id of this.phoneChoices.keys()) if (!tabIds.has(id)) this.phoneChoices.delete(id)
     if (this.leader === this) scrollMemory().forget(tabIds)
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
@@ -263,8 +266,26 @@ export abstract class BrowserLayout extends BrowserPages {
   }
 
   /** The room the page of this tab takes of `pane`: all of it, or a phone's in « Aperçu mobile » (shared/phone-preview.ts). */
-  protected phoneRoom(tabId: string, pane: Bounds): Bounds {
-    return this.leader.phoneTabs.has(tabId) ? phoneBounds(pane, this.pageZoomOf(tabId)) : pane
+  protected phoneRoom(tabId: string, pane: Bounds, bar = false): Bounds {
+    if (!this.leader.phoneTabs.has(tabId)) return pane
+    // A single page has its bar above it (PhoneBar.tsx); a pane of a split view has its note beside it.
+    const top = bar ? Math.round(PHONE_BAR_HEIGHT * this.k()) : 0
+    return phoneBounds({ ...pane, y: pane.y + top, height: Math.max(0, pane.height - top) }, this.pageZoomOf(tabId), phoneSize(this.leader.phoneChoices.get(tabId)))
+  }
+
+  /** The corners of the page of a tab in preview, those of the phone; undefined outside the preview. */
+  protected phoneRadius(tabId: string): number | undefined {
+    return this.leader.phoneTabs.has(tabId) ? Math.round(PHONE_RADIUS * this.pageZoomOf(tabId)) : undefined
+  }
+
+  /** The phone chosen in the bar, for a tab that is in preview. */
+  setPhonePreview(tabId: string, choice: PhonePreview): void {
+    if (!this.leader.phoneTabs.has(tabId)) return
+    this.leader.phoneChoices.set(tabId, choice)
+    for (const browser of this.group) {
+      browser.layout()
+      browser.publish()
+    }
   }
 
   /** « Aperçu mobile » of a tab (the one on screen when none is named), on or off; every window of the group lays its pages out again. */
@@ -284,7 +305,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const tab = activeTab(state)
     if (!tab) return stage
     const pane = localStripPresent({ settings: state.settings, splits: state.splits, tab, runtime: this.runtime.tabs[tab.id] }) ? stageAboveStrip(stage, this.k()) : stage
-    return this.phoneRoom(tab.id, pane)
+    return this.phoneRoom(tab.id, pane, true)
   }
 
   /**
@@ -300,14 +321,18 @@ export abstract class BrowserLayout extends BrowserPages {
     const k = this.k()
     const margin = pageMargin(settings)
     const dock = this.dockWidth()
+    const active = activeTab(this.store.get())
+    const split = !!active && !!splitFor(this.store.get(), active.id)
+    const side = docked ? DOCK_WIDTH : sidebarVisible ? drawnSidebarWidth(sidebarWidth, width / k, margin) : margin
     return frameLayout({
       width,
       height,
-      sideInset: this.cardLeft(sidebarVisible, scaled(docked ? DOCK_WIDTH : sidebarVisible ? sidebarWidth : margin, k)),
+      sideInset: this.cardLeft(sidebarVisible, scaled(side, k)),
       sidebarRight,
-      panelWidth: dock === null ? null : scaled(dock, k),
-      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay }), k),
-      margin: scaled(margin, k)
+      panelWidth: dock === null ? null : scaled(shownPanelWidth({ wanted: dock, windowWidth: width / k, sideWidth: side, margin }), k),
+      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split, menuBar: currentPlatform().facts.drawnMenuBar }), k),
+      margin: scaled(margin, k),
+      panelHeaderHeight: scaled(this.webPanel ? WEB_PANEL_HEADER_HEIGHT : SIDE_PANEL_HEADER_HEIGHT, k)
     })
   }
 
@@ -319,7 +344,7 @@ export abstract class BrowserLayout extends BrowserPages {
   }
 
   /** What the page card leaves of the window at each side, in CSS pixels of the interface (the command bar is centred between them). */
-  protected pageInsetsCss(): { left: number; right: number } {
+  protected pageInsetsCss(): { left: number; right: number; top: number } {
     return pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))
   }
 
@@ -376,9 +401,24 @@ export abstract class BrowserLayout extends BrowserPages {
     if (!force && this.uiZoom === k && this.layerZoom === layer) return
     this.uiZoom = k
     this.layerZoom = layer
+    this.keepRoomForZoom(k)
     for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k], [this.messagesView?.current()?.webContents, k]] as const) {
       if (wc && !wc.isDestroyed() && Math.abs(wc.getZoomFactor() - factor) > 0.001) wc.setZoomFactor(factor)
     }
+  }
+
+  /**
+   * The smallest size of the window follows the zoom of the interface (shared/ui-scale.ts `browserWindowMin`), so that the toolbar and the sidebar are
+   * never cut; a window smaller than it (the setting was just raised) is grown, unless it already fills the screen.
+   */
+  private keepRoomForZoom(k: number): void {
+    const bounds = this.win.getBounds()
+    const area = screen.getDisplayMatching(bounds).workArea
+    const min = browserWindowMin(k, area)
+    this.win.setMinimumSize(min.width, min.height)
+    if (this.win.isFullScreen() || this.win.isMaximized()) return
+    const grown = grownBounds(bounds, min, area)
+    if (grown) this.win.setBounds(grown)
   }
 
   /**
@@ -483,17 +523,32 @@ export abstract class BrowserLayout extends BrowserPages {
     if (platform.syncControlsOverlay(this.win, overlay)) this.controlsOverlayGiven = key
   }
 
+  /** A rectangle the interface gave (its CSS pixels), in points of the window's content: where a menu that hangs from a button goes. */
+  windowRect(rect: Bounds): Bounds {
+    return this.fromCss(rect)
+  }
+
   /**
-   * The button ☰ of the toolbar: the menu of the application, popped up where the interface says (CSS pixels of the window, read again here: a point outside the
-   * window opens nothing). Answers whether a menu opened.
+   * The button ☰ of the toolbar, or a title of the menu bar drawn in the window: the menu of the application, drawn where the interface says (CSS pixels of
+   * the window, read again here: a point outside the window opens nothing). Answers whether a menu opened; `closed` is called when it goes.
    */
-  popupAppMenu(anchor: unknown): boolean {
+  popupAppMenu(request: unknown, closed?: () => void): boolean {
     if (this.win.isDestroyed()) return false
     const bounds = this.win.getContentBounds()
-    const at = appMenuAnchor(anchor, this.toCss({ x: 0, y: 0, width: bounds.width, height: bounds.height }))
-    if (!at) return false
-    const point = this.fromCss({ x: at.x, y: at.y, width: 0, height: 0 })
-    return popupApplicationMenu(Menu.getApplicationMenu(), this.win, { x: Math.round(point.x), y: Math.round(point.y) })
+    const asked = appMenuRequest(request, this.toCss({ x: 0, y: 0, width: bounds.width, height: bounds.height }))
+    if (!asked) return false
+    const point = this.fromCss({ x: asked.x, y: asked.y, width: 0, height: 0 })
+    const at = { x: Math.round(point.x), y: Math.round(point.y) }
+    // The page takes the keyboard back first, unless a field of the interface has it: the menu gives it to whoever had it, and « Copier » acts there.
+    if (!asked.field) this.activePage()?.focus()
+    return popupApplicationMenu(Menu.getApplicationMenu() as PopupMenu<BrowserWindow> | null, this.win, at, {
+      ...(asked.menu === undefined ? {} : { index: asked.menu }),
+      contents: webContents.getFocusedWebContents(),
+      ...(closed ? { closed } : {}),
+      // A menu of the bar has submenus of submenus (MENUS.md § 3): the whole bar under ☰ goes one level further.
+      // Opened from a title of the drawn bar with the keyboard: left without a choice (Escape), the interface takes it back, not the page.
+      draw: (template) => showDrawnTemplate(this.win, template, false, at, 4, closed, asked.title ? this.win.webContents : undefined)
+    })
   }
 
   /**
@@ -515,7 +570,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const host = this.messagesView
     if (!host) return
     host.want(this.toast !== null)
-    const bounds = this.toast !== null && allowed ? messagesBounds(stage, this.messagesSize ?? undefined, k) : null
+    const bounds = this.toast !== null && allowed ? messagesBounds(stage, this.messagesSize ?? undefined, k, isCardNotice(this.toast) ? 'middle' : 'foot') : null
     if (bounds) {
       const view = host.ensure()
       view.setBounds(bounds)
@@ -566,13 +621,13 @@ export abstract class BrowserLayout extends BrowserPages {
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
-        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), scaled(pageRadius(id === active?.id), k))
+        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), this.phoneRadius(id) ?? scaled(pageRadius(id === active?.id), k))
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.
       this.activePage()?.hide()
     } else {
-      this.activePage()?.show(this.pageStage(stage))
+      this.activePage()?.show(this.pageStage(stage), active ? this.phoneRadius(active.id) : undefined)
     }
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page
@@ -597,7 +652,7 @@ export abstract class BrowserLayout extends BrowserPages {
       // The panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs.
       const window = this.win.getContentBounds()
       const right = this.placement().right
-      const box = floatingBox({ width: window.width, height: window.height, sidebarWidth: settings.sidebarWidth, sidebarRight: right })
+      const box = floatingBox({ width: window.width, height: window.height, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.width / k, pageMargin(settings)), sidebarRight: right })
       const w = scaled(box.width, k)
       view.setBounds({ ...box, x: right ? window.width - w : 0, width: w })
       onTop.push(view)

@@ -13,6 +13,7 @@ import { isClosedPageUrl } from '@shared/closed-history'
 import type { LoadFailure } from '@shared/dead-tabs'
 import type { CertificateReport } from '@shared/certificate-info'
 import { pageCertificate } from './page-certificate'
+import { recordedCertificate } from './certificate-recorder'
 import { ownSessionOf, sharedDebugger } from './own-session'
 import { inspectDevToolsAt, showDevTools } from './devtools-open'
 import { restorableHistory } from './history-restore'
@@ -206,6 +207,9 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   toggleReader(): Promise<ReaderOutcome> {
     return this.gone ? Promise.resolve('unavailable') : this.reader.toggle()
   }
+  openReader(): Promise<'opened' | 'unavailable'> {
+    return this.gone ? Promise.resolve('unavailable') : this.reader.open()
+  }
   markdownSelection(): Promise<string | null> {
     return this.gone ? Promise.resolve(null) : this.markdown.selection()
   }
@@ -310,18 +314,17 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
       failure: () => this.errors.loadFailure(),
       untrusted: () => this.errors.certificateUntrusted(),
       seen: (host) => this.errors.seenCertificate(host),
+      recorded: (host) => recordedCertificate(this.webContents.session, host),
       chain: (origin) => this.certificateChain(origin)
     })
   }
   /**
-   * The certificates Chromium holds for the origin of the page (`Network.getCertificate`): read through the protocol session Lucium shares on the page
-   * (own-session.ts), joined for this one command and left at once; someone else's session (an extension's, DevTools) is used as it is, never taken.
-   * Null when the protocol cannot say: the sheet then says the certificate could not be read.
-   * LIMIT, measured on Chromium 159 (headless, a page over a local TLS server): `Network.getCertificate` answers only for responses that came while the
-   * `Network` domain was enabled (enable before the load: one certificate; enable after it: none). Lucium enables nothing, so for a page that loaded without
-   * error this answers an empty list unless an extension's debugger or the DevTools had the domain on. Not measured on Electron 45 itself (no window may be
-   * opened here). The variant that would hold for every page is a recorder in `session.setCertificateVerifyProc` (it gets the certificate and its issuers for
-   * each verification and answers -3, Chromium's own verdict): it changes the verification path of every session, so it waits for a decision and an engine run.
+   * The fallback of the sheet, for a host the recorder (certificate-recorder.ts) kept nothing of: `Network.getCertificate`, read through the protocol
+   * session Lucium shares on the page (own-session.ts), joined for this one command and left at once; someone else's session (an extension's, DevTools)
+   * is used as it is, never taken. Null when the protocol cannot say: the sheet then says the certificate could not be read.
+   * LIMIT, measured on Chromium 159 (headless, a page over a local TLS server): it answers only for responses that came while the `Network` domain was
+   * enabled (enable before the load: one certificate; enable after it: none). Lucium enables nothing, so this answers an empty list unless an
+   * extension's debugger or the DevTools had the domain on.
    */
   private async certificateChain(origin: string): Promise<readonly unknown[] | null> {
     const wc = this.webContents

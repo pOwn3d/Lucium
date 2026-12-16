@@ -6,7 +6,7 @@ import type { TabItem } from '@shared/model'
 import { activeTab, splitFor } from '@shared/sidebar'
 import { commandPane } from '@shared/split'
 import { themeHue } from '@shared/theme'
-import { canOpenWhileLocked } from '@shared/lock'
+import { staysOverLockedSpace } from '@shared/lock'
 import type { PrivateWindowLock } from './private-lock'
 import type { Bounds, Page } from '../engine/types'
 import { getLockService } from '../lock-service'
@@ -140,6 +140,8 @@ export abstract class BrowserAnnotation extends BrowserDownloads {
 
   /** The lock changed: the pages of what is locked are dropped (the tabs reload when they are unlocked and shown), and what the window shows follows. */
   protected onLockChange(): void {
+    // A theme looked at is not kept across a lock; the `sync` below publishes without it.
+    this.themePreview = null
     // The delay of this window follows the lock and the setting (it lets go of its timer, and a window whose lock was removed opens).
     this.privateLock?.follow()
     // A capture of the sound of a tab the lock now hides ends, and the sound comes back (the page itself goes below).
@@ -162,9 +164,9 @@ export abstract class BrowserAnnotation extends BrowserDownloads {
     } else if (lock?.isSpaceLocked(state.activeSpaceId)) {
       // The space on screen alone is locked (its own lock, or the sleep of the Mac while the application is not locked as a whole): what is open
       // over the window belongs to that space as much as its pages, and would stay alive and usable over its lock screen. A question that has to
-      // be answered stays (the same ones as over a locked application): the phrase of the space may be the one being asked.
+      // be answered stays (the application still hears the answer): the phrase of the space may be the one being asked.
       const panel = this.overlayRequest?.panel
-      if (panel !== undefined && !canOpenWhileLocked(panel, true)) this.closeOverlay()
+      if (panel !== undefined && !staysOverLockedSpace(panel)) this.closeOverlay()
       this.destroyPeek()
       this.destroySidePanel()
       if (this.find) this.endFind()

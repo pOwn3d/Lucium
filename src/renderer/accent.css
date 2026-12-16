@@ -1,0 +1,58 @@
+/* The chosen accent (« Mon Lucium », shared/accent.ts): the root carries `data-accent` and these blocks take the place of the accents of tokens.css and
+ * ui/ui-tokens.css. Indigo, the default, sets no attribute. Imported by api.ts, which puts the attribute; accent.test.ts keeps the values equal to
+ * the table of shared/accent.ts and measures them. */
+:root[data-accent='blue'],
+:root[data-accent='blue'] :is(.lu, .sidebar, .sidebar .tk-dark, .tk-hue, .shell, .la) {
+  --accent: light-dark(#1D5FC2, #8AB8FF);
+  --accent-strong: light-dark(#184E9F, #A1C6FF);
+  --accent-text: light-dark(#1A54AB, #8AB8FF);
+  --accent-text-settings: light-dark(#1A54AB, #8AB8FF);
+  --accent-soft: light-dark(#E8EFF9, #343D51);
+  --accent-doux: light-dark(#E8EFF9, #343D51);
+  --focus: light-dark(#1D5FC2, #8AB8FF);
+  --link: var(--accent-text);
+}
+:root[data-accent='teal'],
+:root[data-accent='teal'] :is(.lu, .sidebar, .sidebar .tk-dark, .tk-hue, .shell, .la) {
+  --accent: light-dark(#0A7468, #5FD4BF);
+  --accent-strong: light-dark(#085F55, #7FDDCC);
+  --accent-text: light-dark(#09665C, #5FD4BF);
+  --accent-text-settings: light-dark(#09665C, #5FD4BF);
+  --accent-soft: light-dark(#E6F1F0, #2B4244);
+  --accent-doux: light-dark(#E6F1F0, #2B4244);
+  --focus: light-dark(#0A7468, #5FD4BF);
+  --link: var(--accent-text);
+}
+:root[data-accent='raspberry'],
+:root[data-accent='raspberry'] :is(.lu, .sidebar, .sidebar .tk-dark, .tk-hue, .shell, .la) {
+  --accent: light-dark(#A8326E, #FF9CC8);
+  --accent-strong: light-dark(#8A295A, #FFB0D3);
+  --accent-text: light-dark(#942C61, #FF9CC8);
+  --accent-text-settings: light-dark(#942C61, #FF9CC8);
+  --accent-soft: light-dark(#F6EAF0, #4B3746);
+  --accent-doux: light-dark(#F6EAF0, #4B3746);
+  --focus: light-dark(#A8326E, #FF9CC8);
+  --link: var(--accent-text);
+}
+:root[data-accent='amber'],
+:root[data-accent='amber'] :is(.lu, .sidebar, .sidebar .tk-dark, .tk-hue, .shell, .la) {
+  --accent: light-dark(#9A4A00, #FFB46B);
+  --accent-strong: light-dark(#7E3D00, #FFC389);
+  --accent-text: light-dark(#884100, #FFB46B);
+  --accent-text-settings: light-dark(#884100, #FFB46B);
+  --accent-soft: light-dark(#F5EDE6, #4B3C33);
+  --accent-doux: light-dark(#F5EDE6, #4B3C33);
+  --focus: light-dark(#9A4A00, #FFB46B);
+  --link: var(--accent-text);
+}
+:root[data-accent='graphite'],
+:root[data-accent='graphite'] :is(.lu, .sidebar, .sidebar .tk-dark, .tk-hue, .shell, .la) {
+  --accent: light-dark(#4A4757, #C9C7D6);
+  --accent-strong: light-dark(#3D3A47, #D4D2DE);
+  --accent-text: light-dark(#413E4D, #C9C7D6);
+  --accent-text-settings: light-dark(#413E4D, #C9C7D6);
+  --accent-soft: light-dark(#EDEDEE, #404048);
+  --accent-doux: light-dark(#EDEDEE, #404048);
+  --focus: light-dark(#4A4757, #C9C7D6);
+  --link: var(--accent-text);
+}

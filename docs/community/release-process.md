@@ -73,7 +73,7 @@ Once the release commit is merged (step 5), `node scripts/release-test-channel.m
 - Before anything is built, the SSH key of the publication must exist (the one of the settings, else `~/.ssh/id_ed25519`; it is never opened): `publish-update.mjs` looks for it only after the tag is pushed. The server is not reached before the publication itself.
 - It stops at the first thing that fails. Started again, it keeps the build, the disk image and the tag of this commit; it never moves or deletes a tag, and never builds again once the tag exists. Do not merge into `main` in the middle of a release.
 - `--dry-run` runs the checks that only read and prints the rest.
-- It reads `~/.config/lucium/release.json` (names and paths, never a secret; the environment variables `LUCIUM_SIGN_IDENTITY`, `LUCIUM_NOTARY_PROFILE`, `LUCIUM_KEYCHAIN_PROFILE`, `LUCIUM_PUBLISH_SSH_KEY`, `LUCIUM_EVS_BIN` come first):
+- It reads `~/.config/lucium/release.json` (names and paths, never a secret; the environment variables `LUCIUM_SIGN_IDENTITY`, `LUCIUM_NOTARY_PROFILE`, `LUCIUM_KEYCHAIN_PROFILE`, `LUCIUM_APP_PROFILE` (optional: passkeys with Touch ID, [cles-d-acces.md](../cles-d-acces.md), in French), `LUCIUM_PUBLISH_SSH_KEY`, `LUCIUM_EVS_BIN` come first):
 
   ```json
   { "signIdentity": "Developer ID Application: …", "notaryProfile": "…", "keychainProfile": "~/…/….provisionprofile", "publishSshKey": "~/…" }
@@ -367,7 +367,7 @@ One line per check, `ok` or `FAIL` with what was found; every check is made, wha
 
 | Check | What must be true |
 |---|---|
-| signature | `codesign --verify --deep --strict` accepts the bundle, every nested piece and every sealed resource. An installed copy that carries the icon chosen in Settings › About and updates › App icon fails it on the Finder attribute of its root, and the line says so: the build handed out carries none ([docs/drm.md](../drm.md), section 8) |
+| signature | `codesign --verify --deep --strict` accepts the bundle, every nested piece and every sealed resource. An installed copy that carries the icon chosen in Settings › My Lucium › App icon fails it on the Finder attribute of its root, and the line says so: the build handed out carries none ([docs/drm.md](../drm.md), section 8) |
 | signer | a Developer ID Application certificate, the hardened runtime, the team of the official builds, or the one named by `--team` or `LUCIUM_TEAM_ID` (with `--any-team`, the team is read from the signature and only compared between the pieces) |
 | designated requirement | it names the identifier `app.lucium.browser` and the team: what an update is checked against, and what macOS ties the granted permissions to |
 | identifier, version, address schemes, downgrades | `Info.plist` has the identifier of `electron-builder.yml`, the version of `package.json` (or `--version`), the schemes `http`, `https` and `lucium` and no other, and `ElectronSquirrelPreventDowngrades` |
@@ -390,7 +390,7 @@ The last two lines are the only ones that start the app. They are made only when
 | Condition | The file it reads | What makes it |
 |---|---|---|
 | The archive holds the app that was checked | `Lucium-X.Y.Z-arm64.zip` and `mac-arm64/Lucium.app` beside it | The same build: the executable in the archive is the built one, byte for byte, so its signature is. An app built again after the archive was made is refused |
-| The archive carries no custom icon | `Lucium-X.Y.Z-arm64.zip` (`zipinfo -1`) | No `Lucium.app/Icon\r` in it: the icon chosen in Settings › About and updates › App icon is put on a running copy, and an archive made by hand from such a copy would hand it to every copy it updates. The build archives the app before anything runs it |
+| The archive carries no custom icon | `Lucium-X.Y.Z-arm64.zip` (`zipinfo -1`) | No `Lucium.app/Icon\r` in it: the icon chosen in Settings › My Lucium › App icon is put on a running copy, and an archive made by hand from such a copy would hand it to every copy it updates. The build archives the app before anything runs it |
 | The build has a commit | `dist-drm/Lucium-X.Y.Z-arm64.build.json` (`--build-record`) | `scripts/build-drm-release.sh --notarize` writes it: the commit, the SHA-256 and the size of the archive. Refused: no record, the record of another archive, or a build made while a tracked file was modified or while a file Git does not track lay in a folder the build reads (`src/`, `resources/`, `native/`, `build/`: such a file can be in the archive, and the commit does not hold it) |
 | The tag names that commit | `git` | When a tag `vX.Y.Z` exists it must name the commit of the build. No tag is said and kept in the journal, not refused: the versions made before the public repository have none |
 | The changelogs carry the date | `CHANGELOG.md`, `CHANGELOG.fr.md` | The heading of the version is `## [X.Y.Z] - YYYY-MM-DD` in both (step 3). `Unreleased` is refused |
@@ -719,6 +719,8 @@ Alone, the key gives nothing: a signed feed must still reach a copy, from the ad
 The low advisory of `minimatch` (GHSA-3924-r96c-gp9w) no longer shows: the lockfile has 11.0.10.
 
 The lockfile marks four packages as deprecated: `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 and `boolean` 3.2.0.
+
+On 16 December 2026 (before 1.1.22), `pnpm audit --prod` still reports no known vulnerability. `pnpm audit` reports 3 moderate advisories, all GHSA-rfgr-cjwv-66j6 on `semver` (a slow regular expression when it parses a range), and counts 23 more as ignored (21 high, 2 moderate). The three come from development dependencies only (`electron-builder` and `electron-vite`), so nothing of them is in the application.
 
 Run `pnpm audit` and `pnpm audit --prod` again before a release, and write here what changed.
 

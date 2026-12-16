@@ -21,6 +21,7 @@ export function sameData(a: unknown, b: unknown): boolean {
 export interface TabRowInputs {
   tab: TabItem
   active: boolean
+  holdsActive?: boolean | undefined
   inSplit: boolean
   tabbable?: boolean
   tree?: TreeRow | undefined
@@ -28,7 +29,7 @@ export interface TabRowInputs {
 }
 
 export function sameTabRow(a: TabRowInputs, b: TabRowInputs): boolean {
-  return a.active === b.active && a.inSplit === b.inSplit && a.tabbable === b.tabbable && sameData(a.tab, b.tab) && sameData(a.tree, b.tree) && sameData(a.runtime.tabs[a.tab.id], b.runtime.tabs[b.tab.id]) && a.runtime.reloadMarks?.[a.tab.id] === b.runtime.reloadMarks?.[b.tab.id]
+  return a.active === b.active && a.holdsActive === b.holdsActive && a.inSplit === b.inSplit && a.tabbable === b.tabbable && sameData(a.tab, b.tab) && sameData(a.tree, b.tree) && sameData(a.runtime.tabs[a.tab.id], b.runtime.tabs[b.tab.id]) && a.runtime.reloadMarks?.[a.tab.id] === b.runtime.reloadMarks?.[b.tab.id]
 }
 
 /** What the row of a split view reads: its tabs, the anchor it stands for, the tab on screen, whether each tab is awake, and the work view it was opened from. */
@@ -36,13 +37,14 @@ export interface SplitRowInputs {
   tabs: TabItem[]
   anchor: string
   activeId: string | null | undefined
+  holdsActive?: boolean | undefined
   runtime: RuntimeState
   /** The icon and the name of the work view the split view stands for (its mark at the start of the row); absent for any other split view. */
   view?: { emoji: string; name: string } | undefined
 }
 
 export function sameSplitRow(a: SplitRowInputs, b: SplitRowInputs): boolean {
-  return a.anchor === b.anchor && a.activeId === b.activeId && a.view?.emoji === b.view?.emoji && a.view?.name === b.view?.name && sameData(a.tabs, b.tabs) && a.tabs.every((tab) => a.runtime.tabs[tab.id]?.awake === b.runtime.tabs[tab.id]?.awake)
+  return a.anchor === b.anchor && a.activeId === b.activeId && a.holdsActive === b.holdsActive && a.view?.emoji === b.view?.emoji && a.view?.name === b.view?.name && sameData(a.tabs, b.tabs) && a.tabs.every((tab) => a.runtime.tabs[tab.id]?.awake === b.runtime.tabs[tab.id]?.awake)
 }
 
 /** What the toolbar of a single page reads (a split view draws a bar of its own over each pane, PaneBar.tsx). */

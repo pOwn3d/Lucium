@@ -1,4 +1,7 @@
 import { CallAway } from './CallAway'
+import { useSidebarWidth, useWindowWidth } from './window-width'
+import { activeTab } from '@shared/sidebar'
+import { webPanelAddress, webPanelRefusal } from '@shared/web-panels'
 import { EmptyWindow } from './EmptyWindow'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
@@ -6,12 +9,12 @@ import type { RuntimeState, SplitGrid, SplitView, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
 import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerValues, gridDividers, gridKeyShare, gridRoom, isGridCount, paneContent, resizeRatios, resizeShare, splitBarRect, splitDividers, splitLayout, splitPaneStage, type GridAxis } from '@shared/split'
 import { PANE_BAR_HEIGHT, type UiSnapshot } from '@shared/ipc'
-import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, toolbarLeading } from '@shared/frame-layout'
+import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, shownPanelWidth, toolbarLeading } from '@shared/frame-layout'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import { drawnLook, isTranslucent, pageMargin, windowLookVars, type SystemLook } from '@shared/window-look'
 import { zoomMark } from '@shared/site-zoom'
 import { resolveAppearance, themeVars } from '@shared/theme'
-import { readyThemeRoleVars, spaceColorVars } from '@shared/theme-roles'
+import { readyThemeRoleVars, spaceColorVars, spaceInkVars } from '@shared/theme-roles'
 import { effectiveAccelerator, formatAccelerator, toolbarKeys, toolbarSuffixes, type ToolbarKeys, type ToolbarSuffixes } from '@shared/keybindings'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
@@ -22,8 +25,9 @@ import { startDrag } from './drag'
 import { SidePanelFrame } from './SidePanelFrame'
 import { LocalSiteStrip } from './LocalSiteStrip'
 import { localStripPresent } from '@shared/local-site'
+import { PhoneBar } from './PhoneBar'
 import { PhoneNote } from './PhoneNote'
-import { phoneNoteZoom } from '@shared/phone-preview'
+import { PHONE_DEVICES, phoneNoteZoom, phoneSize } from '@shared/phone-preview'
 import { LockScreen } from './LockScreen'
 import { SplitBar, SyncGlyph } from './SplitBar'
 import { dragShareLabel, hasRatioPicker, opensRatioPicker, ratioPickerAnchor } from '@shared/split-bar'
@@ -33,6 +37,7 @@ import './sidebar-right.css'
 import { useSystemDark } from './system-dark'
 import { useSystemLook } from './system-look'
 import { useControlsOverlay } from './window-controls'
+import { WindowMenuBar } from './WindowMenuBar'
 import { sidebarHoldsMenu, stripHoldsMenu, stripUnderControls } from '@shared/window-controls'
 import './window-controls.css'
 
@@ -180,7 +185,7 @@ export function SplitDividers({ split, tabs, activeId, runtime, draggable, stage
         const page = paneContent(pane, id === activeId)
         return (
           <div key={`phone-${id}`} className="phone-slot" style={{ left: page.x, top: page.y, width: page.width, height: page.height }}>
-            <PhoneNote zoom={phoneZoom} uiScale={uiScale} onLeave={() => act.togglePhonePreview(id)} />
+            <PhoneNote zoom={phoneZoom} size={phoneSize(runtime.tabs[id]!.phonePreview)} uiScale={uiScale} onLeave={() => act.togglePhonePreview(id)} />
           </div>
         )
       })}
@@ -294,7 +299,11 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   // Windows: the buttons of the system lie over the window's top right and the window has no menu bar (window-controls.ts); false on every other system, and on the
   // floating copy of the sidebar, which is a surface of its own.
   const controls = useControlsOverlay(true)
+  const windowWidth = useWindowWidth()
+  const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING, pageMargin(state.settings))
   const lights = PLATFORM_FACTS[platformOf(snapshot.platform)].trafficLights
+  // Linux: the window draws its menu bar above the page, which starts one row lower (shared/frame-layout.ts `stageTop`).
+  const menuBar = PLATFORM_FACTS[platformOf(snapshot.platform)].drawnMenuBar
   const space = state.spaces.find((s) => s.id === state.activeSpaceId) ?? state.spaces[0]!
   const activeId = state.activeTabBySpace[space.id]
   const current = state.tabs.find((t) => t.spaceId === space.id && t.id === activeId)
@@ -308,7 +317,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const appearance = resolveAppearance(space.theme, systemDark)
   // The twenty ready themes also give the roles of the new interface (repaired to their contrasts); any other theme leaves them to the stylesheet.
   // Whatever the theme, the colour of the space gives its four tokens (`--espace`...: § 1.2), the ten named colours and a custom one by the same calculation.
-  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), ...privateGround(snapshot), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform, systemLook)) } as CSSProperties
+  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), ...spaceInkVars(space.theme, appearance), ...privateGround(snapshot), '--sidebar-width': `${docked ? DOCK_WIDTH : sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform, systemLook)) } as CSSProperties
   const margin = pageMargin(state.settings)
   // Classes only for a window that was changed: the default window has none of them.
   const look = `${isTranslucent(drawnLook(state.settings, snapshot.platform, systemLook)) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`
@@ -332,7 +341,30 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
 
   // The panel docked beside the page: an extension's side panel, or one of the sites of the space (a web panel). One at a time.
   const dock = sidePanel ? { name: sidePanel.name } : snapshot.webPanel ? { name: snapshot.webPanel.title } : null
-  const panelWidth = state.settings.sidePanelWidth
+  const panelWidth = shownPanelWidth({ wanted: state.settings.sidePanelWidth, windowWidth, sideWidth: docked ? DOCK_WIDTH : sidebarVisible ? sidebarWidth : margin, margin })
+  // A web panel shows the sites its space keeps, the open one among them; an extension's panel has its name alone.
+  const panelSpace = state.spaces.find((space) => space.id === state.activeSpaceId)
+  const pageUrl = activeTab(state)?.url
+  const panelSites =
+    !sidePanel && snapshot.webPanel
+      ? {
+          items: panelSpace?.webPanels ?? [],
+          openId: snapshot.webPanel.id,
+          onOpen: (panelId: string) => act.webPanel({ op: 'open', panelId }),
+          onAdd: pageUrl !== undefined && webPanelRefusal(panelSpace?.webPanels, pageUrl) === null ? () => act.webPanel({ op: 'add' }) : undefined
+        }
+      : undefined
+  const panelNav =
+    !sidePanel && snapshot.webPanel
+      ? {
+          address: webPanelAddress(snapshot.webPanel.shownUrl ?? snapshot.webPanel.url),
+          space: panelSpace?.name ?? '',
+          canGoBack: snapshot.webPanel.canGoBack === true,
+          onBack: () => act.webPanel({ op: 'back' }),
+          onReload: () => act.webPanel({ op: 'reload' }),
+          onOpenInTab: () => act.webPanel({ op: 'open-tab' })
+        }
+      : undefined
   // The card gives up the window border (`margin`) on the side away from the sidebar, or the panel with a margin on each side of it; on the sidebar's side
   // it gives up nothing while the sidebar is shown (the sidebar is its neighbour) and the border while it is hidden.
   const outer = dock ? panelWidth + margin * 2 : margin
@@ -343,7 +375,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const leading = toolbarLeading({ sidebarRight: right, docked, outer, lights })
   // The buttons of the system start `--controls-w` from the window's right edge (window-controls.css); the card ends this far from it, so the toolbar leaves
   // the difference empty. In the style of the shell: the sidebar's row and the panel's header read it too.
-  const cardGap = cardRightGap({ sidebarRight: right, sidebarVisible, docked, sidebarWidth: state.settings.sidebarWidth, outer, margin })
+  const cardGap = cardRightGap({ sidebarRight: right, sidebarVisible, docked, sidebarWidth, outer, margin })
   const platform = platformOf(snapshot.platform)
   // Windows: the button ☰ starts the sidebar when the full sidebar is on screen, else the toolbar (spec § 14).
   const menuInBar = controls && !sidebarHoldsMenu({ sidebarVisible, docked, showToolbar })
@@ -357,12 +389,13 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
     <div className={`shell ${appearance}${look} ${right ? 'sidebar-right' : ''}`} style={controls ? ({ ...style, '--card-gap-right': `${cardGap}px` } as CSSProperties) : style}>
       {sidebar}
       {dock && (
-        <SidePanelFrame lights={lights} name={dock.name} width={panelWidth} margin={margin} panelAtLeft={right} onClose={() => act.closeSidePanel()} onWidth={(sidePanelWidth) => void act.dispatch({ type: 'settings/update', patch: { sidePanelWidth } })} />
+        <SidePanelFrame sites={panelSites} nav={panelNav} lights={lights} name={dock.name} width={panelWidth} margin={margin} panelAtLeft={right} onClose={() => act.closeSidePanel()} onWidth={(sidePanelWidth) => void act.dispatch({ type: 'settings/update', patch: { sidePanelWidth } })} />
       )}
       <main
-        className={`stage ${showToolbar || right || docked || controls ? 'with-toolbar' : ''}`}
+        className={`stage ${showToolbar || right || docked || controls ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
         style={right ? { marginLeft: outer, marginRight: inner } : { marginLeft: inner, marginRight: outer }}
       >
+        {menuBar && <WindowMenuBar key={getLanguage()} />}
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
@@ -390,9 +423,16 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.callOut !== undefined && (
           <CallAway tabId={current.id} onTop={runtime.tabs[current.id]!.callOut!.onTop} />
         )}
-        {/* « Aperçu mobile »: the page has the room of a phone in the middle of the card; what it leaves beside it says so and gives the way out. */}
+        {/* « Aperçu mobile »: the page has the room of a phone in the middle of the card, under the bar that chooses the phone and gives the way out. */}
         {current && !activeSplit && phoneNoteZoom(runtime.tabs[current.id], spaceLocked) !== undefined && (
-          <PhoneNote zoom={phoneNoteZoom(runtime.tabs[current.id], spaceLocked)!} uiScale={state.settings.uiScale} onLeave={() => act.togglePhonePreview(current.id)} />
+          <PhoneBar
+            devices={PHONE_DEVICES}
+            device={runtime.tabs[current.id]!.phonePreview!.device ?? PHONE_DEVICES[0].id}
+            landscape={runtime.tabs[current.id]!.phonePreview!.landscape === true}
+            onDevice={(device) => act.setPhonePreview(current.id, { device, landscape: runtime.tabs[current.id]!.phonePreview!.landscape === true })}
+            onRotate={() => act.setPhonePreview(current.id, { device: runtime.tabs[current.id]!.phonePreview!.device ?? PHONE_DEVICES[0].id, landscape: runtime.tabs[current.id]!.phonePreview!.landscape !== true })}
+            onLeave={() => act.togglePhonePreview(current.id)}
+          />
         )}
         {/* Under the page of a local site: the shell leaves this room free (shared/local-site.ts). Not where the page is elsewhere. */}
         {current && !spaceLocked && localStripPresent({ settings: state.settings, splits: state.splits, tab: current, runtime: runtime.tabs[current.id] }) && (

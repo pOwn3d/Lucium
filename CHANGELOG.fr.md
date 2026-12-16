@@ -2,6 +2,148 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.22] - 2026-12-16
+
+La nouvelle interface gagne le reste de la fenêtre : barre latérale, feuilles, menus, vue scindée, captures et fenêtres flottantes. Aussi : retrouver une page par le texte qu’elle contenait (désactivé d’usine), des styles prêts et des couleurs d’accent dans « Mon Lucium », la synchronisation entre vos Mac par un dossier que vous choisissez (désactivée d’usine), et le retour de la jauge mémoire. Sécurité : avec la recherche dans le contenu des pages activée, les versions 1.1.6 à 1.1.21 écrivaient sur le disque le texte lu en fenêtre privée ; cette version l’efface au lancement.
+
+Les Mac Intel (x64) restent une bêta, jamais essayée sur un Mac Intel ; Netflix et Touch ID n’y sont pas vérifiés.
+
+Windows et Linux restent une bêta non signée, sans mise à jour automatique stable : téléchargez la nouvelle version à la main. Ce que cette version ajoute n’a pas été essayé sur une vraie machine Windows ou Linux. Si vous venez de la 1.1.16, ce que les sections 1.1.17 à 1.1.21 ci-dessous disent de votre système est nouveau pour vous aussi.
+
+### Ajouts
+
+- **Styles prêts** : quatre styles dans « Mon Lucium » (thème, couleur d’accent, côté de la barre), votre apparence gardée comme style, et un retour à l’apparence d’avant.
+- **Couleur d’accent** : six couleurs, lisibles en clair et en sombre.
+- **Couleurs des espaces** : « Mon Lucium » dit lesquelles se lisent mal, et une alerte avec « Corriger » apparaît dans le panneau Thème et dans « Personnaliser l’espace ». Sur un thème « auto », « Corriger » vaut pour l’apparence affichée et y fixe le thème ; les couleurs que Lucium donne à un nouvel espace ne sont pas signalées.
+- **Apparence en fichier** : export et import, avec un aperçu de ce qui change avant d’appliquer ; rien n’est envoyé.
+- **Bandeaux de cookies refusés pour vous** : un nouveau profil clique sur « Refuser » chez les plateformes de consentement connues, jamais sur « Accepter » ; un bandeau sans bouton de refus sûr est masqué. Les profils existants gardent leur comportement ; les réglages et le panneau du site proposent Refuser pour moi, Masquer ou Laisser.
+- **Jauge mémoire de retour** : le rond après Téléchargements et son panneau « Ressources » reviennent (les pages les plus gourmandes, désormais avec leur adresse sous leur nom, mise en veille, fermeture, « Libérer maintenant »), avec leur réglage dans Réglages › Mon Lucium ; la jauge est allumée d’origine, comme en 1.1.20.
+- **Retrouver une page par ce qu’elle disait** : la barre de commandes liste les pages visitées dont le texte contient les mots tapés, et le panneau Historique gagne le choix « Texte des pages » avec filtres d’espace et de date ; coupé par défaut, proposé à la bienvenue et dans « Nouveautés ».
+- **Réglage de la recherche dans les pages** : sites exclus, espaces un par un, taille de l’index et effacement confirmé ; le texte reste sur cet ordinateur et s’efface avec l’historique.
+- **Lire plus tard** : chaque page montre sa durée de lecture estimée et son avancement, et « Tout marquer comme lu » marque toute la liste.
+- **Dossiers en direct** : les articles non ouverts sont en gras avec un point, et le dossier compte les nouveautés.
+- **Import** : le rapport d’un import propose « Ouvrir l’espace importé ».
+- **Page hors ligne** : elle se recharge seule quand la connexion revient.
+- **Actualiser depuis le menu d’Aujourd’hui** : un clic droit sur « Aujourd’hui » propose d’actualiser les onglets de cet espace, ou tous les onglets de tous les espaces.
+- **Synchroniser ses Mac par un dossier** : dans Réglages › Téléchargements et fichiers › Synchronisation, chaque Mac écrit un fichier chiffré dans le dossier que vous choisissez (espaces, dossiers, favoris et onglets épinglés), sans aucune connexion de Lucium ; désactivé par défaut.
+
+### Changements
+
+- **Panneau Thème** : une rangée de thèmes prêts, « Tous les thèmes » pour la liste complète, la couleur avant l’arrière-plan média, et la vraie barre latérale sert d’aperçu au survol.
+- **Espace à la couleur par défaut, en sombre** : sa pastille et sa tuile prennent un violet plus clair, visible sur la barre.
+- **Captures et mini-fenêtre redessinées** : La zone de capture, la feuille d’annotation et la mini-fenêtre suivent le nouveau dessin : dimensions et touches affichées pendant le choix de la zone, date de la capture au-dessus, et bandeau d’archivage en bas de la mini-fenêtre, que l’on peut fermer.
+- **Actions sous la zone choisie** : Une zone capturée propose Copier, Annoter, Enregistrer… et Annuler ; la feuille d’annotation ouvre aussi la capture dans la Bibliothèque.
+- **Jauge mémoire, panneau web et avis** : La jauge mémoire dit son niveau (normal, élevé à partir de 25 %, très élevé au-delà de 50 %) en mots et en couleur, le panneau web a une rangée des sites de l’espace, et un avis à lire et à traiter s’affiche en carte au centre de la page.
+- **Panneau web, avis et mémoire complétés** : Le panneau web se recule, s’actualise et s’ouvre dans un onglet, les avis en carte passent un par un, et la jauge mémoire met en veille d’un coup les onglets listés.
+- **Surfaces autour de la page redessinées** : Remplacer, Coup d’œil, le choix des blocs Markdown, l’avis de plein écran, la traduction, l’actualisation automatique, la vue JSON et « À propos » suivent le nouveau dessin. Remplacer affiche « x sur y » et le nombre de remplacements que ferait « Tout ».
+- **Options ajoutées** : « Mot entier » dans Remplacer, actualisation seulement quand l’onglet est visible, part de page traduite, compte des blocs Markdown (navigation et publicité exclues au départ), « Enregistrer… » dans la vue JSON, état des mises à jour dans « À propos ».
+- **Grille des onglets** : Suppr ou ⌫ sur une carte archive l’onglet, comme ⌘W, au lieu de le fermer sans trace.
+- **Page Extensions** : elle utilise la largeur de la fenêtre, avec une à trois colonnes de cartes, et la pastille « Activée » reste à côté d’un nom long.
+- **Boutons Archives et Historique** : leur clic droit propose aussi Vider l’archive et Tout effacer, avec la même confirmation que la barre des menus.
+- **Navigation au curseur** : l’entrée passe du menu Édition au menu Affichage.
+- **Index du texte des pages** : seules les pages servies en HTTPS sont gardées (celles en HTTP déjà gardées sont retirées), et les espaces verrouillés restent hors des résultats.
+- **Barre latérale d’une fenêtre privée** : une carte « Navigation privée » dit ce que la fenêtre ne garde pas ; le nom de l’espace, sans effet ici, est retiré, et « Fenêtre privée » est écrit en bas.
+- **Bienvenue** : les trois étapes tiennent dans une feuille plus étroite, avec l’étape dans son en-tête ; « Suivant » a le focus clavier et « Plus tard » est un bouton texte.
+- **Pages d’erreur** : une étiquette dit ce qui s’est passé ; la page de certificat montre d’abord « Retour en lieu sûr », « Continuer quand même… » redemande une confirmation, et le certificat se déplie sous « Détails du certificat ».
+- **Mode lecture** : une nouvelle barre, aux couleurs de Lucium, avec un nom sur chaque bouton ; « Quitter » est un bouton.
+- **Extensions** : une page plus légère avec un en-tête titré, des étiquettes d’état avec icône et « Supprimer » en rouge ; le menu a un état vide illustré ; la fenêtre d’une extension a les coins arrondis.
+- **Barre d’annotation** : plus courte ; formes, couleurs (noir en plus, touches 1 à 6) et épaisseur dans des menus à côté.
+- **Actions d’annotation** : « Effacer » demande confirmation pour toutes les pages, « Quitter » devient « Terminé ».
+- **Astuce d’annotation** : une bulle à côté de la barre, fermée par « Compris » ; les info-bulles montrent les touches.
+- La minuterie et le bouton « Position » ouvrent chacun un menu à côté de la barre : la durée de l'effacement automatique (ou désactivé), et le bord de la fenêtre où poser la barre.
+- **Linux et Windows** : sous Linux, la barre des menus est dessinée dans la fenêtre, au-dessus de la page (Alt montre toujours celle du système), le titre du menu ouvert reste surligné et en gras et une fenêtre étroite ajoute un bouton « » » qui réunit tous les menus ; sous Windows, le bouton « ≡ » ouvre les menus dessinés par Lucium.
+- **Info-bulles** : celles de la barre d’outils, de la barre des volets et de la barre repliée partagent un style, sous le bouton (à côté d’une tuile de la barre repliée), après une demi-seconde puis aussitôt pour la suivante. Les autres ne changent pas.
+- **Demandes des sites** : la demande montre le nom du site en entier et la case « retenir » au pied de la carte.
+- **Onglets et pages d’erreur** : les onglets gelés ou en échec portent une pastille sur leur icône, les pages d’erreur nomment le cas plus précisément, et celle d’un onglet planté propose « Signaler un problème… ».
+- **Barre repliée** : les tuiles portent les pastilles de veille, de gel et d’erreur, leur info-bulle ajoute le domaine, et le lecteur d’écran annonce « onglet 2 sur 5 ».
+- **Guide d’arrivée** : il passe sur deux colonnes et son bouton principal mène à l’import.
+- **Détails** : l’écran verrouillé dit que les fichiers ne sont pas chiffrés, le glisser-déposer dans la barre latérale montre un trait d’accent, et les longs noms de fichiers gardent leur extension dans les téléchargements et la bibliothèque.
+- **Accessibilité** : des contours plus nets en contraste renforcé, un fondu plus court avec les animations réduites, et un nom plus complet pour la jauge de mémoire de la barre repliée.
+- **Couleurs de la barre latérale** : nouvelle palette, texte lisible sur tout espace.
+- **Vue scindée** : les barres des volets touchent le haut de la fenêtre.
+- **Menus** : la ligne choisie prend un accent doux, les coins font 10 px, les entrées indisponibles sont grises, et le menu ⋯ s’ouvre sous son bouton.
+- **Tout archiver** : « Vider les onglets du jour » change de nom dans les menus et la barre de commandes, et le menu Affichage propose les deux actualisations (cet espace, tous les espaces), comme la barre latérale.
+- **Mini-fenêtre** : même langage que la barre de commandes, ligne choisie en accent doux, et une ligne qui dit comment voir des suggestions.
+- **Panneau du site** : mêmes tuiles, au style des menus ; « Capturer » ouvre son sous-menu (zone, partie visible, page entière) ; les états sont des pastilles avec une icône.
+- **Panneau du site** : en sombre, les tuiles d’actions ressortent du fond au lieu de s’y enfoncer.
+- **Vidéo flottante** : des commandes redessinées, avec le retour à l’onglet, l’épingle, le volume et la fermeture.
+- **Vue d’ensemble des onglets** : des cartes sur quatre colonnes. Fermer une carte archive désormais l’onglet (il est retrouvable dans l’Archive) au lieu de le jeter.
+- **Ctrl+Tab** : une rangée d’aperçus, avec le titre, le site et l’espace de l’onglet choisi.
+- **Gestionnaire de tâches** : la mémoire d’abord, une colonne Espace, les onglets en veille à la fin, et une confirmation avant d’arrêter un onglet à la saisie non envoyée.
+- **Lecteur de la barre latérale** : une carte avec l’avancement, −10 s et +10 s ; une lecture en pause depuis dix minutes est retirée.
+- **Gérer les espaces** : les actions d’un espace sont réunies dans un menu « ⋯ », avec ses raccourcis clavier : renommer, changer l’icône, les couleurs ou le profil, dupliquer.
+- **Retoucher** : les polices sont nommées, la taille et la casse affichent leur valeur, « Réinitialiser » est au pied du panneau.
+- **Icônes** : des symboles de Lucium pour les espaces et les dossiers, une couleur de dossier, le choix s’ouvre sous l’icône de l’espace ; « Aucune icône » remet l’initiale.
+- **Renommer** : « Renommer » écrit directement sur la ligne d’un onglet ou sur le nom de l’espace en tête de barre ; les touches sont écrites dessous.
+- **Fenêtre d’appel et aperçu mobile** : la barre latérale dit où est l’appel, avec micro, caméra et raccrocher quand le site les propose ; l’aperçu mobile a une barre pour choisir le téléphone et le pivoter.
+- **Vues de travail** : une liste, ouverte depuis le « + ».
+- **Libellés** : « Archivée après … » sur la mini-fenêtre ; « Tout prendre » et « Tout exclure » dans le choix des blocs Markdown.
+- **Signets, Lire plus tard et Bibliothèque de fichiers** : une ligne par élément, les autres actions sous « ⋯ », des filtres en puces, et un message clair avec « Réessayer » quand les fichiers ne peuvent pas être listés.
+- **Mots de passe** : un écran simple pour ouvrir le coffre, la recherche en tête, les mots de passe faibles ou réutilisés signalés en toutes lettres, et « Nouveau » en pied.
+- **Ranger les onglets et Onglets morts** : une ligne par dossier ou onglet, la raison écrite, et le bouton principal dit ce qu’il va faire.
+- **Dossiers en direct et imports** : un dossier en direct montre son flux, sa dernière mise à jour et « Actualiser » ; après un import, un rapport dit ce qui est arrivé et ce qui a été laissé de côté.
+- **Lire plus tard** : « Lire » ouvre la page en mode lecture.
+- **Onglets morts** : « Essayer » et « Tout essayer » rechargent les pages ; celles qui répondent quittent la liste. La raison est écrite avant l’adresse, et Entrée archive.
+- **Clavier** : Tab parcourt toute la feuille, le focus reste en place après une action de « ⋯ », et le filtre des mots de passe le prend à l’ouverture du coffre.
+- **Corrections** : un import de barre latérale avec ses espaces annonce des onglets épinglés et non des signets ; fonction coupée, un dossier en direct redevient un dossier ordinaire.
+- **Rechercher dans la page** : la barre prend la forme d’une bulle, avec des boutons de 30 px.
+- **Capture d’écran** : le bandeau de choix de la zone prend les boutons et la surface de la nouvelle interface, et la sélection la couleur d’accent.
+- **Petites surfaces** : l’info-bulle, l’avis du plein écran et le choix des blocs en Markdown suivent le nouveau dessin, en clair et en sombre.
+- **Couleurs et formes** : les Réglages, les panneaux et les feuilles prennent les couleurs, les boutons et les arrondis de la nouvelle interface ; l’accent y est indigo, ou celui choisi dans « Mon Lucium ».
+- **Feuilles** : historique, notes, sessions, cookies et les autres feuilles se posent sous la barre d’outils à une même taille, avec le même en-tête, des filtres en pastilles et des lignes de 44 px.
+- **Historique** : sous « Tout », les pages sont regroupées par jour.
+- **Sessions** : « Enregistrer » attend un nom, une recherche apparaît dès qu’une session existe, et « Réglages des copies… » mène aux réglages des copies automatiques.
+- **Cookies** : « Nettoyer… » devient « Effacer les cookies… », et un bouton « Garder » ajoute un site à la liste gardée.
+- **Nouveautés** : toutes les rubriques s’affichent d’un coup, avec un filtre à droite de l’en-tête.
+- **Nouvel espace** : l’aperçu tient sur une ligne et la raison du bouton inactif est écrite sous le nom.
+- **Boutons inactifs** : un fond uni et un texte lisible au lieu d’un bouton estompé.
+- **Bibliothèque de fichiers** : ce que contient la liste est écrit dessous, sans bouton d’information.
+- **Quitter et Tout effacer** : les deux questions sont dessinées par Lucium, comme ses menus, avec ce qui sera effacé en liste.
+- **Phrase secrète** : demandée dans le même dialogue que les autres questions ; quand vous en choisissez une, sa longueur est comptée sous le champ.
+- **Avis** : au milieu du bas de la page, sombres dans les deux thèmes ; une confirmation montre une coche et part après 3 secondes, une action reste 10 secondes.
+- **Bandeaux** : l’avis sur les suggestions de recherche passe en tête de la barre de commandes, et l’alerte de contraste du thème prend la même forme.
+- **Lucium verrouillé** : aucune question ne s’affiche plus par-dessus l’écran de verrouillage. ⌘Q passe par la boîte du système, et une demande d’un site ou d’une extension est refusée.
+- **Téléchargements** : chaque ligne montre son état, le temps restant et un seul bouton principal ; « Ouvrir » et les autres commandes sont au clic droit, et un double clic ou Entrée ou Espace sur le nom d’un fichier terminé l’ouvre.
+- **Vue scindée** : en-têtes de volet de 32 px avec des boutons plus grands, volet actif mieux marqué, barre de répartition en bulle.
+- **Boutons d’actualisation** : « tout actualiser » est dessiné par deux flèches en boucle, et l’actualisation de l’espace par une flèche autour d’un carré : les deux ne se confondent plus.
+- **Mon Lucium** : la page « Apparence » des Réglages change de nom et réunit l’interface, la barre latérale, l’icône de l’application et l’apparence des sites, sous un aperçu en direct de votre fenêtre qui reste en haut.
+- **Vérification de sécurité** : elle s’ouvre depuis une carte en tête de « Vie privée et sécurité », qui dit combien de points sont à relire.
+- **Réglages plus lisibles** : titres de section sans filet, rangées plus hautes, lien vers la catégorie à côté du titre dans « Pour commencer », et ⌘[ pour revenir d’une sous-page.
+- **Barre latérale** : l’en-tête d’Aujourd’hui réunit ses commandes sur une ligne (ranger, tout archiver, archive), les boutons d’actualisation restent en haut de la barre, l’onglet affiché est en relief, les dossiers montrent leur compteur et un chevron, et le bas de barre place les espaces au-dessus des outils.
+- **Replier la barre** : son bouton montre un chevron vers le bord de la fenêtre, et non plus le même dessin que « Masquer la barre latérale ».
+- **Barre repliée** : elle liste désormais les onglets du jour, avec les actualisations et « Tout archiver » en haut, et « Lire plus tard » et la jauge mémoire en bas.
+- **Carte de survol d’un onglet** : elle s’affiche après une demi-seconde, ne couvre plus son onglet, écrit « Épinglé » à côté du nom et garde ses quatre actions ; la légende des marques et l’aide au renommage sont retirées.
+- **Barre de commandes** : la ligne choisie est un fond doux avec sa touche à droite, les filtres sont en pastilles, « Privé » garde son libellé, le bandeau des suggestions tient sur une ligne et ne s’affiche qu’une fois.
+- **Fenêtre vide** : une seule action, Nouvel onglet.
+- **Focus clavier** : l’anneau prend la couleur d’accent.
+- **Ranger les onglets** : le bouton a sa propre icône et vient en premier dans l’en-tête d’Aujourd’hui, où il apparaît au survol ; la barre repliée l’a aussi.
+
+### Corrections
+
+- **Barre d’adresse** : un clic n’importe où dedans ouvre maintenant la saisie, et plus seulement un clic sur le texte de l’adresse, dans la barre d’outils comme dans les barres d’une vue scindée.
+- **Certificat d’un site valide** : la feuille « Certificat » du panneau du site montre désormais qui a émis le certificat d’une page HTTPS chargée normalement, ses dates et son empreinte SHA-256, au lieu de dire qu’il n’a pas pu être lu.
+- **Longues entrées de menu** : les menus dessinés par Lucium écrivent désormais leurs entrées les plus longues en entier, en français et en espagnol.
+- **Ordre des favoris** : le menu d’un favori propose de nouveau « Déplacer vers le haut » et « Déplacer vers le bas », et ⌥↑ / ⌥↓ (Alt+↑ / Alt+↓ sous Windows et Linux) déplacent la tuile qui a le focus.
+- **Vider l’archive en fenêtre privée** : l’entrée y est grisée, et elle agit désormais sur la fenêtre au premier plan, et non sur la principale.
+- **Icône d’un onglet** : quand une page déclare plusieurs icônes, l’onglet montre celle qu’un navigateur choisirait (la bonne taille, sinon la dernière déclarée), et non plus la première dans l’ordre alphabétique des adresses.
+- **Clés d’accès et Touch ID** : les versions signées gèrent de nouveau les clés d’accès avec Touch ID, gardées sur ce Mac. Une fenêtre privée propose une clé de sécurité ou un téléphone, sans rien créer sur accounts.google.com, accounts.youtube.com ni dans un cadre du réseau. Un cadre vide fait par un site le peut encore : clé perdue à la fermeture.
+- **Phrase d’un export chiffré** : la boîte qui la demande est centrée sur la page, comme les autres feuilles.
+- **Import depuis un autre navigateur** : le contenu de la feuille ne touche plus ses bords.
+- **Onglet affiché dans un dossier replié** : sa ligne apparaît désormais sous le dossier, qui reste replié et porte le gris de l’onglet courant (de même sous une branche repliée de l’arbre des onglets).
+- **Petites fenêtres et interface agrandie** : la taille minimale d’une fenêtre suit maintenant la taille de l’interface, la barre d’outils n’est plus coupée à 150 % ni à 200 %.
+- **Barres étroites** : dans une barre d’outils, un volet ou une bulle de partage étroits, « Extensions », « Plus d’actions » et « Fermer ce volet » restent accessibles.
+- **Fenêtres basses** : une boîte de confirmation défile, ses boutons toujours en bas.
+- **Panneau latéral** : dans une petite fenêtre, un panneau d’extension ou un volet web ne recouvre plus la barre latérale.
+- **Barre latérale large** : dans une fenêtre étroite elle est dessinée moins large (le choix est conservé) : les boutons de la barre d’outils restent accessibles et une page non sécurisée garde son signe d’alerte près du nom du site (sauf dans la barre la plus étroite, fenêtre minimale avec un panneau ouvert).
+- **Écrans ultra larges** : le tableau du gestionnaire de tâches ne s’étire plus sur tout l’écran.
+- **Offre de mise à jour avec Lucium verrouillé** : la question est maintenant posée dans une boîte du système au lieu d’être perdue.
+- **Boutons du fond vidéo** : Pause / Lire et « Toujours lire » (∞) reviennent au pied de la barre latérale, cachés sous la vidéo depuis la 1.1.21 ; de même le champ d’adresse, les favoris et les lecteurs de médias.
+
+### Sécurité
+
+- **Fenêtres privées et recherche dans le contenu des pages** : de la 1.1.6 à la 1.1.21, recherche activée, le texte lu en fenêtre privée était écrit sur le disque. Ce n’est plus le cas : Lucium l’efface au lancement, du profil et de ses propres copies faites avant mise à jour, même interrompues. Vos copies et sauvegardes (Time Machine) ne sont pas touchées.
+- **Retouches partagées et sites sensibles** : une Retouche visant le domaine parent d’une banque, d’une messagerie ou d’un site de santé (google.com, live.com) est désormais signalée, les sites listés avec « www. » sont reconnus, et un site écrit avec un « www. » répété est refusé.
+
 ## [1.1.21] - 2026-12-16
 
 Une interface redessinée : menus, feuilles, bulles et panneaux dessinés par Lucium lui-même, une fenêtre Réglages avec un aperçu en direct, une barre latérale plus calme, et un panneau du site qui redonne ses actions sous forme de tuiles. Nouveau aussi : une barre de commandes qui peut prendre jusqu’à 90 % de la fenêtre, des fichiers de Retouche faits par quelqu’un d’autre que l’on lit en entier avant de les accepter (un seul site chacun, désactivés), un haut-parleur sur le bouton du son d’un onglet qui en émet, le certificat d’une page dont le certificat a été refusé, un paquet .rpm pour Fedora, et un fichier pour emporter vos données d’un Mac à l’autre.

@@ -107,8 +107,8 @@ export const PROTECTION_BASELINE_OF_EARLIER_PROFILES: ProtectionBaseline = 'stan
  * four settings of the protection, which are those the profile began with (`Settings.protectionBaseline`), so that a profile made before « Renforcée »
  * is not shown as having changed what it never touched, and « Rétablir » gives it back the protection it had.
  */
-export function referenceSettings(settings: Pick<Settings, 'protectionBaseline'>): Settings {
-  return { ...defaultSettings(), ...(settings.protectionBaseline === PROTECTION_BASELINE_OF_EARLIER_PROFILES ? PROTECTION_OF_EARLIER_PROFILES : PROTECTION_OF_NEW_PROFILES) }
+export function referenceSettings(settings: Pick<Settings, 'protectionBaseline' | 'cookieBannerBaseline'>): Settings {
+  return { ...defaultSettings(), ...(settings.protectionBaseline === PROTECTION_BASELINE_OF_EARLIER_PROFILES ? { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false } : { ...PROTECTION_OF_NEW_PROFILES, refuseCookieBanners: settings.cookieBannerBaseline === 'refuse' }) }
 }
 
 export function defaultSettings(): Settings {
@@ -119,11 +119,13 @@ export function defaultSettings(): Settings {
     linkRoutes: [],
     sidebarVisible: true,
     sidebarWidth: SIDEBAR_WIDTH_DEFAULT,
-    sidePanelWidth: 400,
+    sidePanelWidth: 380,
     searchSuggestions: true,
     keyBindings: {},
     allowThemeToSites: false,
     interfaceAppearance: 'auto',
+    accentColor: 'indigo',
+    savedLook: null,
     websiteAppearance: 'auto',
     warnBeforeQuitting: true,
     autoUpdate: true,
@@ -143,6 +145,8 @@ export function defaultSettings(): Settings {
     tabStateBadges: true,
     downloadStatusChip: true,
     favoriteNames: false,
+    // On, as up to 1.1.20: 1.1.21 removed the ring and it was asked back.
+    resourceGauge: true,
     pauseVideoOnLoad: true,
     suggestionsNoticeSeen: false,
     welcomeDone: false,
@@ -170,6 +174,11 @@ export function defaultSettings(): Settings {
     blockAds: true,
     blockTrackers: true,
     blockCookieBanners: PROTECTION_OF_NEW_PROFILES.blockCookieBanners,
+    // A new profile refuses the banners; one made before only hides them (`mergeSettings`).
+    refuseCookieBanners: true,
+    cookieBannerSites: {},
+    cookieRefusalNoticeSeen: false,
+    cookieBannerBaseline: 'refuse',
     blockCosmetic: true,
     disabledFilterLists: [],
     filterUpdateDays: 4,
@@ -323,6 +332,8 @@ export function defaultSettings(): Settings {
     caretBrowsing: false,
     mouseGestureActions: {},
     pageContentIndex: false,
+    pageIndexExcludedHosts: [],
+    pageIndexOffSpaces: [],
     pageWatch: false,
     pageWatches: [],
     readAloud: false,

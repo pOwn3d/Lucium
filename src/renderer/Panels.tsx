@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type HTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
+import type { PlatformId } from '@shared/platform'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
-import { commandPress, platformOf, revealLabel } from '@shared/platform'
+import { commandPress, platformOf, revealLabel, ariaKeyShortcut } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent } from '@shared/peek'
 import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findHasNoMatch, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
@@ -13,7 +14,7 @@ import { hostnameOf } from '@shared/url'
 import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayRemember, permissionPhrase } from '@shared/permissions'
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
-import { canPauseDownload, downloadProgress, downloadStatus, fileExtension, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
+import { canPauseDownload, downloadProgress, popoverStatus, remainingText, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
@@ -29,6 +30,7 @@ import './ui/ui.css'
 import './find-peek.css'
 import './find-bar.css'
 import './prompt-panel.css'
+import { FileName } from './FileName'
 import { COPIED_MS, useTransient } from './transient'
 import { useSystemDark } from './system-dark'
 import { HostText } from './HostText'
@@ -36,6 +38,7 @@ import { Banner, Dialog, EmptyState, Popover } from './ui/surfaces'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
 import { settingsPath } from '@shared/settings-path'
 import { zoneKey, type Zone } from '@shared/capture-zone'
+import type { CaptureThen } from '@shared/annotate'
 
 /** The icon of a space in plain text, for a line of meta (nothing for a space that is gone). */
 const spaceGlyphOf = (space: Space | undefined): string => (space ? spaceGlyph(space) : '')
@@ -164,19 +167,17 @@ export function FindBar() {
 /** Pause and resume of a download are the play and pause of the media player (media-glyphs.tsx), at the height of the strokes of the 16 px icons. */
 const DOWNLOAD_GLYPH_HEIGHT = 10
 
-/** A sheet of paper with the file's extension on it. */
-function FileIcon({ filename, ...drag }: { filename: string } & DragHandle) {
-  const extension = fileExtension(filename)
+/** The tile of a row says where the download is: coming, waiting, done or failed. It is also a handle that drags a finished file. */
+function FileTile({ download, ...drag }: { download: DownloadInfo } & DragHandle) {
+  const name = download.paused === true && download.state === 'progressing' ? 'pause' : TILE_ICON[download.state]
   return (
     <span className="dlpop-icon" aria-hidden="true" {...drag}>
-      <svg viewBox="0 0 28 34" width="28" height="34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
-        <path d="M5 1.750h12.500L26 10.250V30.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3.750a2 2 0 0 1 2-2Z" />
-        <path d="M17.500 1.750v6.500a2 2 0 0 0 2 2H26" />
-      </svg>
-      {extension && <span className="dlpop-ext">{extension}</span>}
+      <UiIcon name={name} />
     </span>
   )
 }
+
+const TILE_ICON = { progressing: 'download', completed: 'download-done', cancelled: 'close', interrupted: 'download-failed' } as const
 
 /** What makes a part of a row the handle that drags its file out. */
 type DragHandle = Pick<HTMLAttributes<HTMLElement>, 'draggable' | 'onDragStart'>
@@ -198,8 +199,9 @@ export function DownloadsPanel() {
   }, [])
   const downloads = sortDownloads(snapshot?.downloads ?? [])
   const finished = finishedDownloads(downloads)
-  // The speed after the size, with the status chip on (off, the list keeps its default rows).
-  const speeds = useDownloadSpeeds(snapshot?.downloads ?? NO_DOWNLOADS, snapshot?.state.settings.downloadStatusChip === true)
+  // Measured while the list is open, for the time left; the speed itself is written only with the status chip on.
+  const speeds = useDownloadSpeeds(snapshot?.downloads ?? NO_DOWNLOADS, true)
+  const showsSpeed = snapshot?.state.settings.downloadStatusChip === true
   // Extra: the buttons that pause and resume exist only with the setting on.
   const buttons = { pause: snapshot?.state.settings.downloadPause === true, resumeRecorded: snapshot?.state.settings.downloadResume === true }
   const pausable = buttons.pause
@@ -238,6 +240,13 @@ export function DownloadsPanel() {
           // Without the settings the popover is the default one: a download is running or it is not (a pause that outlived the setting is lifted by the main process).
           const d = shownDownload(raw, buttons)
           const progress = downloadProgress(d)
+          const speed = speedOf(speeds, d.id)
+          const left = remainingText(d, speed)
+          const line = showsSpeed ? withSpeed(popoverStatus(d), speed) : popoverStatus(d)
+          // One button for each row, the main action of its state; every other one is in the menu of the row (right click, the key of the menu). With the pause
+          // setting on, the button that pauses stays beside it: the setting promises it.
+          const action = d.state === 'completed' ? 'reveal' : offersResume(d, buttons) ? 'resume' : d.state === 'progressing' ? 'cancel' : 'clear'
+          const actionLabel = { reveal, resume: t('ctx.reprendre-le-telechargement'), cancel: t('ctx.annuler-le-telechargement'), clear: t('ctx.retirer-de-la-liste') }[action]
           // A finished file is dragged out by its icon or its name, never by the whole row: a click on a button that slips a few pixels would
           // drag the file instead. The drag is the system's, which only the main process can start.
           const drag: DragHandle = {
@@ -262,42 +271,42 @@ export function DownloadsPanel() {
                 act.showMenu({ kind: 'download', id: d.id })
               }}
             >
-              <FileIcon filename={d.filename} {...drag} />
+              <FileTile download={d} {...drag} />
               <div className="dlpop-main" {...drag}>
-                <div className="dlpop-name" title={d.filename}>
-                  {d.filename}
-                </div>
-                <div className="dlpop-status">{withSpeed(downloadStatus(d), speedOf(speeds, d.id))}</div>
+                {d.state === 'completed' ? (
+                  // « Ouvrir » without the menu of the row: a double click, Enter or Space (a click without a pointer, `detail` 0, is a screen reader pressing it).
+                  <div
+                    className="dlpop-name"
+                    role="button"
+                    tabIndex={0}
+                    title={t('panels.ouvrir-au-double-clic', { name: d.filename })}
+                    onDoubleClick={() => act.downloadAction(d.id, 'open')}
+                    onClick={(e) => e.detail === 0 && act.downloadAction(d.id, 'open')}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' && e.key !== ' ') return
+                      e.preventDefault()
+                      if (e.repeat) return
+                      act.downloadAction(d.id, 'open')
+                    }}
+                  >
+                    <FileName name={d.filename} />
+                  </div>
+                ) : (
+                  <div className="dlpop-name" title={d.filename}>
+                    <FileName name={d.filename} />
+                  </div>
+                )}
+                <div className="dlpop-status">{left ? `${line} · ${left}` : line}</div>
                 {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: d.filename })} />}
               </div>
               <div className="dlpop-actions">
-                {d.state === 'completed' && (
-                  <>
-                    <button className="dlpop-button" title={reveal} aria-label={reveal} onClick={() => act.downloadAction(d.id, 'reveal')}>
-                      <UiIcon name="folder-open" />
-                    </button>
-                    <button className="dlpop-button" title={t('panels.ouvrir')} aria-label={t('panels.ouvrir')} onClick={() => act.downloadAction(d.id, 'open')}>
-                      <UiIcon name="external" />
-                    </button>
-                  </>
-                )}
                 {pausable && canPauseDownload(d) && (
                   <button className="dlpop-button" data-action="pause" title={t('ctx.mettre-en-pause')} aria-label={t('ctx.mettre-en-pause')} onClick={() => act.downloadAction(d.id, 'pause')}>
                     <PauseGlyph height={DOWNLOAD_GLYPH_HEIGHT} />
                   </button>
                 )}
-                {offersResume(d, buttons) && (
-                  <button className="dlpop-button" data-action="resume" title={t('ctx.reprendre-le-telechargement')} aria-label={t('ctx.reprendre-le-telechargement')} onClick={() => act.downloadAction(d.id, 'resume')}>
-                    <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} />
-                  </button>
-                )}
-                <button
-                  className="dlpop-button"
-                  title={d.state === 'progressing' ? t('ctx.annuler-le-telechargement') : t('ctx.retirer-de-la-liste')}
-                  aria-label={d.state === 'progressing' ? t('ctx.annuler-le-telechargement') : t('ctx.retirer-de-la-liste')}
-                  onClick={() => act.downloadAction(d.id, d.state === 'progressing' ? 'cancel' : 'clear')}
-                >
-                  <UiIcon name="close" />
+                <button className="dlpop-button" data-action={action} title={actionLabel} aria-label={actionLabel} onClick={() => act.downloadAction(d.id, action)}>
+                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'search' : 'close'} />}
                 </button>
               </div>
             </li>
@@ -309,6 +318,18 @@ export function DownloadsPanel() {
 }
 
 // ---------- Permission prompt ----------
+
+/** The title of a request with the name of the site in the code face (mock-up W02): a look-alike letter shows in it. */
+function siteTitle(title: string, site: string): ReactNode {
+  const at = site === '' ? -1 : title.indexOf(site)
+  return at < 0 ? title : (
+    <>
+      {title.slice(0, at)}
+      <code>{site}</code>
+      {title.slice(at + site.length)}
+    </>
+  )
+}
 
 /** The icon of a request (§ 10: 18 px, in the header of the popover): what the site asks for, at a glance. The others have the plain `info`. */
 const PERMISSION_ICON: Record<string, string> = { geolocation: 'location', media: 'video', notifications: 'bell', 'display-capture': 'screen-share', openExternal: 'external' }
@@ -371,10 +392,12 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
       align="center"
       wide
       icon={appLinkSchemeOf(request.permission) !== null ? 'external' : (PERMISSION_ICON[request.permission] ?? 'info')}
-      title={t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) })}
+      tile
+      title={siteTitle(t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) }), site)}
       onClose={() => answer(false)}
       foot={
         <>
+          {canRemember && <Checkbox label={rememberLabel} checked={remember} onChange={setRemember} />}
           <Button autoFocus onClick={() => answer(false)}>
             {t('permissions.refuser')}
           </Button>
@@ -385,7 +408,6 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
       }
     >
       {lead && <p className="lu-popover-help">{lead}</p>}
-      {canRemember && <Checkbox label={rememberLabel} checked={remember} onChange={setRemember} />}
     </Popover>
   )
 }
@@ -420,7 +442,8 @@ export function AuthPrompt({ request }: { request: AuthRequest }) {
       align="center"
       wide
       icon="key"
-      title={title}
+      tile
+      title={request.isProxy ? title : siteTitle(title, request.host)}
       onClose={cancel}
       foot={
         <>
@@ -622,17 +645,16 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
               <PeekIcon name={copied ? PEEK_ICON.done : PEEK_ICON.copy} />
             </button>
           </div>
-          <button className="pk-btn primary" onClick={() => act.peekAction('open-in-tab')}>
-            {t('peek.ouvrir-en-onglet')}
-            <kbd>{commandPress('↩', platform)}</kbd>
-          </button>
           <button className="pk-btn split" title={t('ctx.ouvrir-en-vue-scindee')} aria-label={t('ctx.ouvrir-en-vue-scindee')} onClick={() => act.peekAction('open-in-split')}>
             <PeekIcon name={PEEK_ICON.split} />
             <span className="pk-btn-label">{t('peek.vue-scindee')}</span>
           </button>
-          <button className="pk-btn quiet" aria-label={t('panels.fermer-l-apercu-echap')} onClick={() => act.peekAction('close')}>
-            {t('peek.fermer')}
-            <kbd>{t('peek.touche-echap')}</kbd>
+          <button className="pk-btn primary" onClick={() => act.peekAction('open-in-tab')}>
+            {t('peek.ouvrir-en-onglet')}
+            <kbd>{commandPress('↩', platform)}</kbd>
+          </button>
+          <button className="pk-btn quiet close" title={t('panels.fermer-l-apercu-echap')} aria-label={t('panels.fermer-l-apercu-echap')} onClick={() => act.peekAction('close')}>
+            <PeekIcon name="close" />
           </button>
           <span className={`pk-progress ${loading ? 'on' : ''}`} aria-hidden="true" />
         </div>
@@ -739,6 +761,26 @@ export { SitePanel } from './SitePanel'
 
 // ---------- Region capture ----------
 
+/** The corners and sides of the zone, by their compass names (the classes of styles.css). */
+const CAPTURE_HANDLES = ['at-nw', 'at-n', 'at-ne', 'at-e', 'at-se', 'at-s', 'at-sw', 'at-w']
+
+/** The keys of the keyboard's way through a capture, as the system writes them, each with what it does. */
+const captureKeys = (platform: PlatformId): Array<[string, string]> => [
+  ['←→↑↓', t('panels.capture-deplacer')],
+  [platform === 'darwin' ? '⇧' : t('platform.maj'), t('panels.capture-taille')],
+  [platform === 'darwin' ? '↩' : t('platform.entree'), t('panels.capture-valider')],
+  [t('peek.touche-echap'), t('panels.capture-annuler')]
+]
+
+/** Where the buttons of a chosen zone go: under it, above it when there is no room, else on the foot of the window; never past a side. */
+export function captureActionsAt(zone: Zone, view: { width: number; height: number }): { left: number; top: number } {
+  const bar = { width: 420, height: 40, gap: 8 }
+  const below = zone.y + zone.height + bar.gap
+  const above = zone.y - bar.gap - bar.height
+  const top = below + bar.height <= view.height ? below : above >= bar.gap ? above : view.height - bar.height - bar.gap
+  return { left: Math.max(bar.gap, Math.min(zone.x, view.width - bar.width - bar.gap)), top }
+}
+
 /**
  * Full-window crosshair: drag to choose what to capture, Escape to cancel. From the keyboard the arrows show a zone in the middle and move it,
  * Shift and the arrows size it, Return takes it (shared/capture-zone.ts); 2 and 3 take the whole page or what is on screen.
@@ -748,12 +790,21 @@ export function RegionCapture() {
   const [end, setEnd] = useState<{ x: number; y: number } | null>(null)
   const [zone, setZone] = useState<Zone | null>(null)
   const hintId = useId()
+  const snapshot = useSnapshot()
+  const platform = platformOf(snapshot?.platform)
+  // « Annoter les captures »: every capture goes to the sheet, a zone as soon as it is drawn.
+  const toSheet = snapshot?.state.settings.annotateCapture === true
   const act = api()
   const dragged =
     start && end
       ? { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y) }
       : null
   const box = dragged ?? zone
+  // The zone is chosen and waits for what to do with it (board B01).
+  const chosen = !dragged && zone ? zone : null
+  const take = (rect: Zone, then: CaptureThen): void => act.captureRegion(rect, then)
+  const validate = (rect: Zone): void => (toSheet ? act.captureRegion(rect) : take(rect, 'copy'))
+  const commandKey = commandPress('C', platform)
   return (
     <div
       className="capture-surface"
@@ -769,8 +820,13 @@ export function RegionCapture() {
         if (e.key === '2') return act.captureFullPage()
         if (e.key === '3') return act.captureVisible()
         if (e.key === 'Enter') {
-          if (zone) act.captureRegion(zone)
+          // On a button, Return presses that button.
+          if (chosen && e.target === e.currentTarget) validate(chosen)
           return
+        }
+        if (chosen && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c') {
+          e.preventDefault()
+          return take(chosen, 'copy')
         }
         // The first arrow shows the zone where it starts; the next ones move or size it.
         const next = zoneKey(zone, e.key, e.shiftKey, { width: window.innerWidth, height: window.innerHeight })
@@ -784,20 +840,61 @@ export function RegionCapture() {
         setEnd({ x: e.clientX, y: e.clientY })
       }}
       onMouseMove={(e) => start && setEnd({ x: e.clientX, y: e.clientY })}
-      onMouseUp={() => (dragged && dragged.width >= 4 && dragged.height >= 4 ? act.captureRegion(dragged) : act.closeOverlay())}
+      onMouseUp={() => {
+        if (!dragged || dragged.width < 4 || dragged.height < 4) return act.closeOverlay()
+        if (toSheet) return act.captureRegion(dragged)
+        setZone(dragged)
+        setStart(null)
+        setEnd(null)
+      }}
     >
       {!dragged && (
-        <div className="capture-hint" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
-          <span id={hintId}>{t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
-          <button type="button" className="capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
+        <div className="lu capture-hint" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
+          <UiIcon name="capture-area" />
+          {/* The sentence, then each key in a capsule with its verb: the whole of it describes the dialog to a screen reader. */}
+          <span id={hintId} className="capture-text">
+            <span className="capture-lead">{t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
+            {captureKeys(platform).map(([key, verb]) => (
+              <span className="capture-key" key={verb}>
+                <kbd>{key}</kbd> {verb}
+              </span>
+            ))}
+          </span>
+          <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
             {t('panels.page-entiere')}
           </button>
-          <button type="button" className="capture-full" title={t('panels.capturer-l-ecran-touche-3')} aria-keyshortcuts="3" onClick={() => act.captureVisible()}>
+          <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-l-ecran-touche-3')} aria-keyshortcuts="3" onClick={() => act.captureVisible()}>
             {t('panels.fenetre-visible')}
           </button>
         </div>
       )}
-      {box && <div className="capture-box" style={{ left: box.x, top: box.y, width: box.width, height: box.height }} />}
+      {box && (
+        <div className="capture-box" style={{ left: box.x, top: box.y, width: box.width, height: box.height }}>
+          {/* The size above the zone, on the left, and the eight marks of its corners and sides: drawn only, the zone is set by the drag or the arrows. */}
+          <span className="capture-size" aria-hidden="true">
+            {t('panels.capture-dimensions', { width: Math.round(box.width), height: Math.round(box.height) })}
+          </span>
+          {CAPTURE_HANDLES.map((at) => (
+            <span key={at} className={`capture-handle ${at}`} aria-hidden="true" />
+          ))}
+        </div>
+      )}
+      {chosen && (
+        <div className="lu capture-actions" style={captureActionsAt(chosen, { width: window.innerWidth, height: window.innerHeight })} onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
+          <button type="button" className="lu lu-btn primary" aria-keyshortcuts={ariaKeyShortcut('C', platform)} onClick={() => take(chosen, 'copy')}>
+            <UiIcon name="copy" /> {t('cmd.copier')} <kbd>{commandKey}</kbd>
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => take(chosen, 'annotate')}>
+            <UiIcon name="annotate" /> {t('panels.capture-annoter')}
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => take(chosen, 'save')}>
+            {t('panels.capture-enregistrer')}
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => act.closeOverlay()}>
+            {t('panels.capture-abandon')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

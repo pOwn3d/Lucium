@@ -1,3 +1,4 @@
+import type { SpaceTheme } from './theme'
 import type { TabCloseAction } from './tab-close'
 import type { DownloadInfo, FindState, PeekState, SidePanelState, WebPanelState, PermissionRequest, RuntimeState, SidebarState } from './model'
 import type { BlockingStatus } from './filter-lists'
@@ -5,6 +6,7 @@ import type { PlusAnchor } from './plus-menu'
 import type { AuthRequest } from './http-auth'
 import type { DialogRequest } from './page-dialog'
 import type { LeaveRequest } from './leave-sheet'
+import type { AskSheetRequest } from './ask-sheet'
 import type { SharePickerRequest } from './display-media'
 import type { ArcImported } from './arc-guide'
 import type { WhatsNewSheet } from './whats-new'
@@ -25,7 +27,7 @@ import type { VideoPauseReason } from './video-load-pause'
 
 // Moved to modules of their own, still importable from here.
 export { Channel, InternalChannel } from './ipc-channels'
-export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, PANE_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
+export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, MENU_BAR_HEIGHT, PANE_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
 export { type InternalPageApi, type LuciumApi, type PageSummaryReply } from './ipc-api'
 
 /** Query parameter that marks the UI surfaces of a private window: the preload and the renderer read it. */
@@ -35,8 +37,8 @@ export const isPrivateSurface = (search: string): boolean => new URLSearchParams
 export const GUEST_QUERY = 'guest'
 export const isGuestSurface = (search: string): boolean => new URLSearchParams(search).has(GUEST_QUERY) && isPrivateSurface(search)
 
-/** What "Personnaliser l'espace" puts the cursor on when it opens (the context menu has an entry for the name and one for the new profile; the icon and the colours are sections of the panel). */
-export const SPACE_EDITOR_FOCUS = ['name', 'icon', 'profile', 'color'] as const
+/** `profile` opens on a new profile to name, `profiles` on the choice among the profiles. What "Personnaliser l'espace" puts the cursor on when it opens (the context menu has an entry for the name and one for the new profile; the icon and the colours are sections of the panel). */
+export const SPACE_EDITOR_FOCUS = ['name', 'icon', 'profile', 'profiles', 'color'] as const
 export type SpaceEditorFocus = (typeof SPACE_EDITOR_FOCUS)[number]
 
 /**
@@ -62,7 +64,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
-export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive'] as const
+export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups', 'pageindex'] as const
 
 /**
  * The subpages of the Settings (shared/settings-subpages.ts): a list or an editor on a page of its own, opened by a row of its category that says its
@@ -128,6 +130,8 @@ export type LittleCommand =
   | 'keep:off'
   /** The link of the banner: opens Settings › Liens, where the delay is. */
   | 'archive-delay'
+  /** The × of the banner: this window no longer shows it, and its page takes the room. */
+  | 'strip-hide'
   | `open-in:${string}`
   | `go:${string}`
   /** A row "Onglets ouverts" of the bar: the main window goes to that tab and this window closes. */
@@ -147,8 +151,13 @@ export interface TooltipRequest {
   y: number
   /** `media`: the bubble of the media player (its own colours, a longer wait on the UI side, and it opens nearer the pointer). */
   variant?: 'media'
-  /** `left`: it opens to the left of the point (a tile of the sidebar docked at the right: the bubble falls on the page, not off the window). */
-  side?: 'left'
+  /**
+   * Where it opens from the point. `under`: centred under it (the point is the middle of the bottom edge of the control). `left` and `right`: beside it,
+   * centred on its height (a tile of the collapsed sidebar: the point is the middle of the edge that faces the page). None: beside the pointer.
+   */
+  side?: 'left' | 'right' | 'under'
+  /** `under` only: the top edge of the control, above which the capsule opens when there is no room for it under the window. */
+  top?: number
 }
 
 /**
@@ -167,7 +176,7 @@ export type CommandBarMode = (typeof COMMAND_BAR_MODES)[number]
 /** What the single overlay surface should display. Modal panels cover the window, small ones do not. */
 type OverlayPanelRequest =
   /** `page`: what the page card leaves of the window at each side, in CSS pixels, set by the main process so that the card is centred on the page (`pageInsets`). */
-  | { panel: 'commandbar'; mode: CommandBarMode; initial: string; page?: { left: number; right: number } }
+  | { panel: 'commandbar'; mode: CommandBarMode; initial: string; page?: { left: number; right: number; top?: number } }
   /** The sheet of the shortcuts by context (⌘/, setting `shortcutHelp`). */
   | { panel: 'shortcuts' }
   | { panel: 'find' }
@@ -183,13 +192,14 @@ type OverlayPanelRequest =
   | { panel: 'extensions'; target?: ExtensionsTarget }
   | { panel: 'archive' }
   /** `clearRange`: the panel opens with the menu of « Effacer une période… » already open (the right click on the history button). */
-  | { panel: 'history'; clearRange?: true }
+  | { panel: 'history'; clearRange?: true; /** Opens on « Texte des pages » with these words (« Tout l’historique » of the command bar). */ find?: string }
   | { panel: 'spaces' }
   | { panel: 'capture' }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
-  | { panel: 'annotate'; id: string; width: number; height: number }
+  | { panel: 'annotate'; id: string; width: number; height: number; private?: true }
   | { panel: 'site'; anchor?: PlusAnchor }
-  | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus }
+  /** With `anchor` (the icon at the head of the sidebar) and `focus: 'icon'`, the picker alone hangs under it. */
+  | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus; anchor?: PlusAnchor }
   /** The name of a favourite (its menu's Renommer…). `anchor` (the favourite's tile) hangs the sheet from it as a bubble; without it the sheet is centred. */
   | { panel: 'favorite'; favoriteId: string; anchor?: PlusAnchor }
   /**
@@ -197,6 +207,8 @@ type OverlayPanelRequest =
    * sites and the layout are the ones on screen); with `viewId`, « Modifier… » of that view; with neither, « Nouvelle vue de travail… » from nothing.
    * `full` opens the whole sheet (sites, order, layout, proportions, where it opens) rather than the name and the icon. `anchor` hangs it from the tile.
    */
+  /** The list of the work views of the space on screen (planche A12). */
+  | { panel: 'workviews' }
   | { panel: 'workview'; splitId?: string; viewId?: string; full?: true; anchor?: PlusAnchor }
   /** The sheet that creates a space in one go: name, icon, profile and theme colour. */
   | { panel: 'spacecreate' }
@@ -228,7 +240,7 @@ type OverlayPanelRequest =
   /** The list of pages kept to be read later (Historique › Liste de lecture…). */
   | { panel: 'readlater' }
   /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
-  | { panel: 'filelibrary' }
+  | { panel: 'filelibrary'; kind?: 'capture' }
   /** The bookmark library (Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */
@@ -256,6 +268,8 @@ type OverlayPanelRequest =
   | { panel: 'dialog'; request: DialogRequest }
   /** "Quitter ce site ?": a page on screen holds the navigation the shell started (`beforeunload`). Main-only; the panel answers with `answerLeave`, and closing it without answering is staying. */
   | { panel: 'leave'; request: LeaveRequest }
+  /** A question of Lucium itself (⌘Q, « Tout effacer »). Main-only; the panel answers with `answerAsk`, and closing it without answering is cancelling. */
+  | { panel: 'ask'; request: AskSheetRequest }
   /** « Partager avec … »: what to share, asked by a page that calls getDisplayMedia (shared/display-media.ts). Main-only; the panel answers with `answerShare`, and closing it without answering refuses the share. */
   | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch: import, appearance, default browser. Main-only (the first launch, Aide › Premier lancement…). */
@@ -297,7 +311,7 @@ type OverlayPanelRequest =
   /** Page › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
   | { panel: 'translate' }
   /** « Traduire la sélection » (page menu): the bubble at the place of the click. Main-only: it carries the translated text; no `text` and no `error`: under way. */
-  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string }
+  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string; from?: string; to?: string }
   /**
    * The popover of the toolbar button « Traduction de la page » (only while the function is on), hung from the button (`anchor`, window coordinates): translate
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
@@ -331,7 +345,7 @@ type OverlayPanelRequest =
  * What the layer is asked to show. `page` (set by the main process, never by the caller): what the page card leaves of the window at each side, in CSS pixels
  * of the interface, so that a sheet or a dialog is centred on the page area and not on the window (`pageInsets`, `PAGE_CENTRED_PANELS`).
  */
-export type OverlayRequest = OverlayPanelRequest & { page?: { left: number; right: number } }
+export type OverlayRequest = OverlayPanelRequest & { page?: { left: number; right: number; top?: number } }
 
 /** The longest passphrase any field takes (the main process refuses a longer one). */
 export const PASSPHRASE_MAX_LENGTH = 1024
@@ -347,6 +361,8 @@ export interface PassphraseRequest {
    * phrase, an empty text for the file without encryption, or null to give up.
    */
   seal?: boolean
+  /** The phrase is being chosen: the fewest characters it takes. It is counted under the field, and the answer stays off below it. */
+  minimum?: number
 }
 
 /**
@@ -385,7 +401,12 @@ export type MenuTarget =
   | { kind: 'nav'; id: 'back' | 'forward' }
   /** The « button of the toolbar: `hidden` are the extensions it holds (the ones that did not fit, and the ones unpinned). */
   /** The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page. */
-  | { kind: 'toolbar'; id: 'more' }
+  /**
+   * The menu « ⋯ » of the toolbar; `anchor`: the button, in the CSS pixels of the interface, which the menu hangs under. `capture` is the submenu « Capturer »
+   * alone, opened at the pointer by the tile of the site panel.
+   */
+  | { kind: 'toolbar'; id: 'more'; anchor?: PlusAnchor }
+  | { kind: 'toolbar'; id: 'capture' }
   /** A right click on a part of the sidebar that had no menu (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », a button of the foot. */
   | { kind: 'part'; id: SidebarPart }
 
@@ -475,12 +496,18 @@ export interface ToastState {
   secondAction?: string
   /** The second action is the cross of the notice (« Ne plus me le dire » of the graphics notice, § 14): it is drawn as the cross, named by its words, and there is no other. */
   secondAsCross?: boolean
+  /** It only confirms what was done: a check, nothing to press, and a shorter time. */
+  done?: boolean
   /** How long the notice stays, in ms (shared/toast.ts): the time line under it runs this long, and stops while the pointer or the focus is on it. */
   durationMs: number
   /** A second line, under the message (the phase of « Actualiser tous les onglets »). */
   detail?: string
   /** A job that goes on: the bar under the notice says how far it is, in place of the time line. */
   progress?: ToastProgress
+  /** The notice warns: amber, with the sign of a warning. */
+  attention?: boolean
+  /** A card with others behind it: « 1 sur 2 ». */
+  waiting?: { current: number; total: number }
 }
 
 /** How far the job of a notice is: `done` of `total`. */
@@ -492,6 +519,8 @@ export interface ToastProgress {
 /** Everything the UI surfaces need to render, pushed on every change. */
 export interface UiSnapshot {
   state: SidebarState
+  /** A theme is being looked at (shared/theme-preview.ts): `state` shows it on that space, and this is the theme that is saved. */
+  themePreview?: { spaceId: string; saved: SpaceTheme }
   runtime: RuntimeState
   engine: EngineInfo
   extensions: ExtensionInfo[]
@@ -570,6 +599,8 @@ export interface UiSnapshot {
    * during the run, adds them as they come. Absent when there are none.
    */
   deadTabs?: DeadTabEntry[]
+  /** The tabs « Essayer » loaded again and found answering: the sheet leaves them out. Absent when there are none. */
+  deadAnswered?: string[]
 }
 
 /** Tabs being dragged out of another window (see `TabDragLedger`): `token` tells one drag from the next. */

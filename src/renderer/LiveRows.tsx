@@ -5,13 +5,7 @@ import { hostOf } from '@shared/url'
 import { api } from './api'
 import { focusSibling } from './SidebarRows'
 import './live-folders.css'
-import { SizedIcon } from './ui/SizedIcon'
-import { t } from '@shared/i18n'
-
-/** A page, small: the glyph at the head of an item of a live folder. */
-function ItemGlyph() {
-  return <SizedIcon name="document" size={14} />
-}
+import { t, tp } from '@shared/i18n'
 
 /**
  * What a live folder holds: the latest items of its feed or repository, one row each, like the pinned tabs of a folder (the same row, so the
@@ -26,8 +20,11 @@ function ItemGlyph() {
  */
 export function LiveItems({ folder, tabbable = false }: { folder: Folder & { live: LiveFolder }; tabbable?: boolean }) {
   const act = api()
-  const { items, failure, checkedAt } = folder.live
-  const open = (url: string, background: boolean) => void act.dispatch({ type: 'tab/open', url, ...(background ? { background: true } : {}) })
+  const { items, failure, checkedAt, source } = folder.live
+  const open = (url: string, background: boolean) => {
+    if (items.some((item) => item.url === url && item.unread)) void act.dispatch({ type: 'livefolder/read', id: folder.id, url })
+    void act.dispatch({ type: 'tab/open', url, ...(background ? { background: true } : {}) })
+  }
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
@@ -37,10 +34,11 @@ export function LiveItems({ folder, tabbable = false }: { folder: Folder & { liv
   return (
     <>
       {items.map((item, index) => (
-        <div key={item.url} className="tab live-item" data-live-item={folder.id} onClick={onClick(item.url)} onAuxClick={(e) => e.button === 1 && open(item.url, true)}>
-          <button type="button" className="tab-main" tabIndex={tabbable && index === 0 ? 0 : -1}title={`${item.title}\n${hostOf(item.url)}${item.at ? ` · ${liveItemDate(item.at)}` : ''}`} onKeyDown={onKey}>
-            <span className="tab-icon live-glyph">
-              <ItemGlyph />
+        <div key={item.url} className={`tab live-item ${item.unread ? 'unread' : 'read'}`} data-live-item={folder.id} onClick={onClick(item.url)} onAuxClick={(e) => e.button === 1 && open(item.url, true)}>
+          <button type="button" className="tab-main" tabIndex={tabbable && index === 0 ? 0 : -1} aria-label={item.unread ? t('live-rows.non-lu-title', { title: item.title }) : undefined} title={`${item.title}\n${hostOf(item.url)}${item.at ? ` · ${liveItemDate(item.at)}` : ''}`} onKeyDown={onKey}>
+            {/* The place of the dot, kept when there is none so that the titles stand in one column. */}
+            <span className="tab-icon live-glyph" aria-hidden="true">
+              {item.unread && <i className="live-dot" />}
             </span>
             <span className="tab-title">{item.title}</span>
           </button>
@@ -49,6 +47,16 @@ export function LiveItems({ folder, tabbable = false }: { folder: Folder & { liv
       {items.length === 0 && (
         <div className="live-status" role="status" data-live-status={folder.id}>
           {failure ? t('live-rows.lecture-impossible-error', { error: failure }) : checkedAt === undefined ? t('live-rows.premiere-lecture-en-cours') : t('live-rows.rien-a-afficher-pour-le-moment')}
+        </div>
+      )}
+      {items.length > 0 && (
+        <div className="live-foot" data-live-foot={folder.id}>
+          <span>
+            {tp('live-rows.derniers-articles', items.length)} · {source.kind === 'feed' ? t('live-rows.flux-rss') : t('live-rows.depot-github')}
+          </span>
+          <button type="button" className="live-refresh" onClick={() => void act.dispatch({ type: 'livefolder/refresh', id: folder.id })}>
+            {t('live-rows.actualiser')}
+          </button>
         </div>
       )}
       {items.length > 0 && failure && (

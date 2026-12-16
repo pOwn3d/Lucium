@@ -206,6 +206,7 @@ const GENERATORS: Generators = {
   }),
   'space/select': (g) => ({ type: 'space/select', id: g.spaceId() }),
   'space/delete': (g) => ({ type: 'space/delete', id: g.spaceId() }),
+  'space/duplicate': (g) => ({ type: 'space/duplicate', id: g.spaceId() }),
   'space/update': (g) => ({ type: 'space/update', id: g.spaceId(), patch: { ...(g.chance(0.5) ? { name: g.text() } : {}), ...(g.chance(0.3) ? { emoji: g.pick(['🚀', '', ' ']) } : {}), ...(g.chance(0.5) ? { profileId: g.pick(PROFILES) } : {}), ...(g.chance(0.3) ? { theme: g.theme() } : {}), ...(g.chance(0.15) ? { background: g.pick([{ type: 'video' as const, value: 'v.mp4' }, { type: 'video' as const, value: 'w.webm', position: { x: 20, y: 80 } }, { type: 'image' as const, value: 'p.png' }]) } : {}) } }),
   // Mostly a space that has a video behind it (the run starts with one, and `space/update` above now and then gives or takes one); a value out of range or that is not a number is part of the draw.
   'space/background-position': (g) => {
@@ -263,6 +264,7 @@ const GENERATORS: Generators = {
   'tab/archive-group': (g) => ({ type: 'tab/archive-group', id: g.tabId(), scope: g.pick(['above', 'below', 'others'] as const) }),
   'tabs/archive-many': (g) => ({ type: 'tabs/archive-many', ids: g.tabIds() }),
   'tabs/keep-dead': (g) => ({ type: 'tabs/keep-dead', ids: g.tabIds() }),
+  'tabs/try-dead': (g) => ({ type: 'tabs/try-dead', ids: g.tabIds() }),
   'tab/separate': (g) => ({ type: 'tab/separate', id: g.tabWhere((t) => t.pinned && t.anchorUrl !== undefined && t.url !== t.anchorUrl) }),
   'tab/back-to-anchor': (g) => ({ type: 'tab/back-to-anchor', id: g.tabWhere((t) => t.pinned && t.anchorUrl !== undefined && t.url !== t.anchorUrl) }),
   'tab/replace-anchor': (g) => ({ type: 'tab/replace-anchor', id: g.tabId() }),
@@ -338,6 +340,7 @@ const GENERATORS: Generators = {
   'folder/bottom': (g) => ({ type: 'folder/bottom', id: g.folderId(), bottom: g.chance(0.6) }),
   'folder/no-wake': (g) => ({ type: 'folder/no-wake', id: g.folderId(), on: g.chance(0.5) }),
   // An emoji, nothing, or what a hand-edited message could hold: the reducer must keep the state valid whichever it gets.
+  'folder/look': (g) => ({ type: 'folder/look', id: g.folderId(), ...(g.chance(0.6) ? { symbol: g.pick(['book', 'nothing', null]) } : {}), ...(g.chance(0.6) ? { color: g.pick(['#4b6bd6', 'red', null]) } : {}) }),
   'folder/icon': (g) => ({ type: 'folder/icon', id: g.folderId(), icon: g.pick(['📚', '🏳️‍🌈', null, 'x', '', '📚📚']) }),
   'tabs/tidy': (g) => {
     // What the panel sends: groups of the Today tabs of the space on screen (a name now and then that a folder already has, a tab that cannot move, a name that is no text).
@@ -421,7 +424,8 @@ const GENERATORS: Generators = {
     const ranked = Object.keys(g.state.commandBarUsage[profileId] ?? {}).map((key) => key.slice('url:'.length))
     return { type: 'commandbar/forget', profileId, urls: g.chance(0.9) ? [g.idFrom(ranked, 'https://never.example/'), g.pick(URLS)] : (7 as unknown as string[]) }
   },
-  'commandbar/put-back': (g) => ({ type: 'commandbar/put-back', profileId: g.pick(['default', 'work', 'gone', '__proto__']), url: `${g.pick(URLS)}${g.int(400)}`, count: g.pick([1, 3, 0, -2, 1.5, Number.NaN, 1e12]) }),
+  // Mostly values the reducer accepts: drawn evenly, so few pass that a change of the list of actions could leave the run without one.
+  'commandbar/put-back': (g) => ({ type: 'commandbar/put-back', profileId: g.chance(0.6) ? 'default' : g.pick(['work', 'gone', '__proto__']), url: `${g.pick(URLS)}${g.int(400)}`, count: g.chance(0.7) ? g.pick([1, 3]) : g.pick([0, -2, 1.5, Number.NaN, 1e12]) }),
   'sidepanel/behavior': (g) => ({ type: 'sidepanel/behavior', extensionId: g.pick(['ext1', 'ext2']), openOnActionClick: g.chance(0.5) }),
   // A visit means something only for a site that holds an answer: the run draws one of them when there is one.
   'permission/visit': (g) => ({ type: 'permission/visit', origin: g.chance(0.8) && Object.keys(g.state.sitePermissions).length > 0 ? g.pick(Object.keys(g.state.sitePermissions)) : `https://o${g.int(30)}.example`, day: g.int(30_000) }),
@@ -543,7 +547,16 @@ const GENERATORS: Generators = {
   'extension/set-user-scripts': (g) => ({ type: 'extension/set-user-scripts', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'extension/set-new-tab': (g) => ({ type: 'extension/set-new-tab', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'readlater/put': (g) => ({ type: 'readlater/put', url: g.pick(['https://a.example/', 'https://b.example/', 'file:///x']), title: g.text(), read: g.chance(0.5), profileId: g.pick(PROFILES) }),
-  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) })
+  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) }),
+  'cookies/site': (g) => ({ type: 'cookies/site', site: g.pick(['a.example', 'b.example']), choice: g.pick(['refuse', 'hide', 'leave', null] as const), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) }),
+  'readlater/mark-all-read': () => ({ type: 'readlater/mark-all-read' }),
+  'readlater/measure': (g) => ({ type: 'readlater/measure', id: g.idFrom(g.state.readLater.map((i) => i.id)), minutes: g.pick([1, 6, 0, -1, 1.5, 1e9]) }),
+  'readlater/progress': (g) => ({ type: 'readlater/progress', url: g.pick([...g.state.readLater.map((i) => i.url), 'https://a.example/']), profileId: g.state.readLater[0]?.profileId ?? g.pick(PROFILES), percent: g.pick([1, 40, 100, 0, 101, Number.NaN]) }),
+  'livefolder/read': (g) => {
+    const live = g.state.folders.filter((f) => f.live && f.live.items.length > 0)
+    const folder = live.length > 0 && !g.chance(0.2) ? g.pick(live) : undefined
+    return { type: 'livefolder/read', id: folder?.id ?? 'gone', url: folder ? g.pick(folder.live!.items).url : g.url() }
+  },
 }
 
 const ACTION_TYPES = Object.keys(GENERATORS) as Array<Action['type']>
@@ -775,7 +788,8 @@ export function play(seed: number, steps: number, survey?: (failure: Failure) =>
     const url = gen.state.tabs.find((tab) => tab.id === tabId)?.url
     return url !== undefined && isClosedPageUrl(url) ? { entries: [{ url: 'https://a.example/', title: 'A' }, { url: 'https://b.example/page', title: '' }, { url, title: 'T' }], index: 2 } : undefined
   }
-  const types = ACTION_TYPES
+  // An action of the shell alone is not picked: drawing it would only shift the sequences of the others.
+  const types = ACTION_TYPES.filter((type) => !SHELL_ONLY.has(type))
   // Start from a small populated state, so that the first actions have something to act on, with a random choice of the optional functions on.
   const patch: Record<string, unknown> = Object.fromEntries(FEATURES.filter(([, odds]) => gen.chance(odds)).map(([key]) => [key, true]))
   // The one option that is a delay, not a switch: the sweep of the permissions of unvisited sites does nothing without it.
@@ -848,6 +862,8 @@ const EVERYDAY: Array<Action['type']> = [
   'split/create', 'split/create', 'split/create', 'split/remove', 'split/move', 'split/ratios', 'split/orientation', 'split/orientation', 'split/restore', 'split/layout', 'split/layout', 'split/grid', 'split/grid',
   'archive/restore', 'archive/restore-last', 'archive/sweep', 'tab/tree-collapse', 'tab/tree-detach', 'settings/update', 'tab/back-to-origin', 'import/merge', 'import/revert',
   'container/create', 'container/update', 'container/rule', 'container/permission', 'container/delete', 'tab/set-container', 'space/panel-add', 'space/panel-remove', 'bookmark/add', 'bookmark/tag-rename', 'bookmark/tag-delete', 'bookmark/edit', 'readlater/add', 'readlater/move', 'readlater-folder/create', 'readlater-folder/collapse', 'tabs/reset-pinned', 'tab/back-to-anchor', 'tab/separate', 'tab/replace-anchor', 'livefolder/result', 'livefolder/refresh', 'livefolder/edit', 'livefolder/edit', 'livefolder/create', 'filterlist/add', 'filterlist/enable', 'filterlist/remove', 'favicon/fill', 'tab/forget-origin',
+  // An item is opened only after a look brought some, in a live folder.
+  'livefolder/result', 'livefolder/read', 'livefolder/read', 'livefolder/read',
   'session/save', 'session/restore', 'space/reopen', 'livefolder/create', 'permission/forget-visits', 'archive/forget-pages',
   'view/save', 'view/save', 'view/open', 'view/open', 'view/edit', 'view/capture', 'view/capture', 'view/capture', 'view/reset', 'view/move', 'view/remove', 'view/restore', 'view/create',
   'sync/apply', 'sync/apply', 'sync/apply',
@@ -869,6 +885,9 @@ const SEED = env['PROP_SEED'] !== undefined ? Number(env['PROP_SEED']) : undefin
 const SEEDS = Number(env['PROP_SEEDS'] ?? 60)
 const STEPS = Number(env['PROP_STEPS'] ?? 300)
 
+/** Actions the shell handles itself: the reducer leaves the state as it is. */
+const SHELL_ONLY: ReadonlySet<string> = new Set(['tabs/try-dead'])
+
 describe('the sidebar reducer, on random sequences of every action', () => {
   it('has a generator for every action of the reducer (the table is typed on the Action union)', () => {
     expect(ACTION_TYPES.length).toBeGreaterThan(100)
@@ -886,7 +905,7 @@ describe('the sidebar reducer, on random sequences of every action', () => {
     }
     expect(failures.join('\n')).toBe('')
     // A generator that never gets its action to change anything tests nothing: every action type must have done something somewhere in the run.
-    if (SEED === undefined && SEEDS >= 40) expect(ACTION_TYPES.filter((type) => !effective.has(type))).toEqual([])
+    if (SEED === undefined && SEEDS >= 40) expect(ACTION_TYPES.filter((type) => !effective.has(type) && !SHELL_ONLY.has(type))).toEqual([])
     // A long run (PROP_SEEDS=2000) takes minutes: the default of the suite is a few seconds.
   }, 600_000)
 

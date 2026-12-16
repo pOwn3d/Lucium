@@ -11,8 +11,8 @@
 //   const { roles, changed } = fixRoles(raw)        // roles reads everywhere; changed lists what was moved
 
 import { clamp } from './clamp'
-import { contrastRatio, AA_CONTROL, AA_TEXT } from './contrast'
-import { backgroundColors, hexToHsl, hslToHex, isHex, mix, resolveAppearance, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme } from './theme'
+import { compositeOver, contrastRatio, parseColor, AA_CONTROL, AA_TEXT, type Rgba } from './contrast'
+import { backgroundColors, hexToHsl, hslToHex, isHex, mix, defaultTheme, resolveAppearance, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme, themeFromHue } from './theme'
 import { readyThemeOf } from './theme-presets'
 
 export type Scheme = ResolvedAppearance
@@ -32,7 +32,7 @@ export const DEFAULT_ROLES: Record<Scheme, ThemeRoles> = {
     'fenetre': '#F5F4F8', 'surface': '#FFFFFF', 'surface-2': '#EFEEF4', 'ligne': '#E4E2EA', 'ligne-forte': '#8E8A9C',
     'voile': 'rgba(20,18,40,.32)', 'survol': 'rgba(30,28,60,.07)', 'presse': 'rgba(30,28,60,.12)',
     'texte': '#1B1A24', 'texte-2': '#4A4757', 'texte-3': '#68657A', 'texte-inverse': '#F2F2F6', 'inverse': '#1F1E27',
-    'accent': '#3D2BD0', 'sur-accent': '#FFFFFF', 'accent-doux': '#ECE9FB', 'focus': '#3B2FC9',
+    'accent': '#3D2BD0', 'sur-accent': '#FFFFFF', 'accent-doux': '#ECE9FB', 'focus': '#3D2BD0',
     'danger': '#B3261E', 'sur-danger': '#FFFFFF', 'danger-doux': '#FBE4E2',
     'attention': '#8A5300', 'attention-doux': '#FCEBD2', 'succes': '#17703A', 'succes-doux': '#DDF3E4', 'info': '#1F5E9E', 'info-doux': '#DCEAFB'
   },
@@ -40,7 +40,7 @@ export const DEFAULT_ROLES: Record<Scheme, ThemeRoles> = {
     'fenetre': '#1E1E25', 'surface': '#2A2A33', 'surface-2': '#34343E', 'ligne': '#3A3A44', 'ligne-forte': '#7C7A8C',
     'voile': 'rgba(0,0,0,.50)', 'survol': 'rgba(255,255,255,.08)', 'presse': 'rgba(255,255,255,.14)',
     'texte': '#F2F2F6', 'texte-2': '#CFCDDA', 'texte-3': '#A9A7B7', 'texte-inverse': '#1B1A24', 'inverse': '#F2F2F6',
-    'accent': '#A193F8', 'sur-accent': '#16141F', 'accent-doux': '#2F2B50', 'focus': '#9DB2FF',
+    'accent': '#A193F8', 'sur-accent': '#16141F', 'accent-doux': '#2F2B50', 'focus': '#A193F8',
     'danger': '#FF8F87', 'sur-danger': '#2A0E0B', 'danger-doux': '#4A2A2E',
     'attention': '#F2C14E', 'attention-doux': '#4A3B1E', 'succes': '#6EE7A8', 'succes-doux': '#1E3D2C', 'info': '#8CC2FF', 'info-doux': '#1E3047'
   }
@@ -159,7 +159,8 @@ export function deriveRoles(source: ThemeRoleSource, scheme: Scheme): ThemeRoles
   roles.ligne = atGap(fenetre, scheme, 'ligne')
   roles['ligne-forte'] = atGap(fenetre, scheme, 'ligne-forte')
   if (source.texte) roles.texte = upper(source.texte)
-  roles.focus = source.accent ? accent : base.focus
+  // The ring of the keyboard is the accent (mockup U01): no colour of its own.
+  roles.focus = accent
   for (const [ground, intention] of [['accent-doux', 'accent'], ['danger-doux', 'danger'], ['attention-doux', 'attention'], ['succes-doux', 'succes'], ['info-doux', 'info']] as const) {
     roles[ground] = soft(roles[intention], scheme, ground, fenetre)
   }
@@ -177,7 +178,7 @@ export const rawRolesOf = (theme: SpaceTheme, appearance: Scheme): ThemeRoles =>
 // ---------- the repair ----------
 
 /** The foregrounds repaired, in the order that leaves the grounds they stand on as they are: the grounds are never moved. */
-const REPAIRED: readonly RoleName[] = ['texte', 'texte-2', 'texte-3', 'texte-inverse', 'accent', 'focus', 'ligne-forte', 'danger', 'attention', 'succes', 'info']
+const REPAIRED: readonly RoleName[] = ['texte', 'texte-2', 'texte-3', 'texte-inverse', 'accent', 'ligne-forte', 'danger', 'attention', 'succes', 'info']
 /** The text on a plain colour (a button): the default one where it reads, else plain black or white. Chosen once the colour under it is final. */
 const ON_COLOR: ReadonlyArray<readonly [RoleName, RoleName]> = [['sur-accent', 'accent'], ['sur-danger', 'danger']]
 
@@ -192,6 +193,8 @@ export function fixRoles(raw: ThemeRoles): { roles: ThemeRoles; changed: RoleNam
     const pairs = ROLE_PAIRS.filter((pair) => pair.fg === name)
     roles[name] = upper(adjustUntil(roles[name], pairs.map((pair) => roles[pair.bg]), Math.max(...pairs.map((pair) => pair.min))))
   }
+  // The ring follows the accent as repaired (it reads as text, so it reads as a ring).
+  roles.focus = roles.accent
   for (const [name, ground] of ON_COLOR) {
     const candidates = [roles[name], '#FFFFFF', '#000000']
     roles[name] = candidates.find((candidate) => contrastRatio(candidate, roles[ground]) >= AA_TEXT + MARGIN) ?? '#000000'
@@ -262,6 +265,10 @@ function adjustSpace(color: string, against: string, target: number, darker: boo
   return current
 }
 
+const DEFAULT_DARK_MARK = '#B48BC9'
+/** The colour Lucium gives a space (`defaultTheme`). */
+const isDefaultSpaceColor = (color: string): boolean => color.toLowerCase() === defaultTheme().baseColors[0]!.toLowerCase()
+
 /**
  * The four tokens of a colour of space in a scheme (§ 1.2; `space_tokens` of outils/tokens.py):
  *   - `espace`: the colour at 22 % over `#F7F6FB` (light) or at 16 % over `#1A1A24` (dark), the tint of the sidebar;
@@ -270,6 +277,8 @@ function adjustSpace(color: string, against: string, target: number, darker: boo
  */
 export function spaceTokens(color: string, scheme: Scheme): SpaceTokens {
   const tint = upper(mix(SPACE_BASE[scheme], color, SPACE_TINT[scheme]))
+  // The default colour is too dark to be drawn on the dark bar (2:1): its marks take the dark variant of « Lavande ». Drawn only, never saved.
+  if (scheme === 'dark' && isDefaultSpaceColor(color)) return { 'espace': tint, 'espace-glyphe': DEFAULT_DARK_MARK, 'espace-plein': DEFAULT_DARK_MARK, 'sur-espace-plein': ON_SPACE_PLEIN[1]! }
   const glyph = adjustSpace(color, tint, AA_CONTROL, scheme === 'light')
   const startLightness = hexToHsl(color).l
   let best: { drift: number; solid: string; on: string } | null = null
@@ -299,6 +308,26 @@ export function spaceColorVars(theme: SpaceTheme, appearance: Scheme): Record<st
   return vars
 }
 
+// ---------- the inks written on the colour of a space ----------
+
+const hexOf = ({ r, g, b }: Rgba): string => `#${[r, g, b].map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
+/** A translucent role laid over an opaque colour, as the colour the eye gets. */
+const washed = (wash: string, ground: string): string => hexOf(compositeOver(parseColor(wash)!, parseColor(ground)!))
+
+/**
+ * The two inks of the sidebar on the colour of its space: `--texte` and `--texte-2` (of the ready theme, or of the stylesheet), moved in lightness only
+ * where they read under 4.5:1 on the colour itself or on it under the wash of a row pointed at or pressed. A person chooses any colour: on the darkest
+ * and the lightest ones the second text of the tokens falls to 4:1.
+ */
+export function spaceInkVars(theme: SpaceTheme, appearance: Scheme): Record<string, string> {
+  const color = spaceColorOf(theme)
+  if (!color) return {}
+  const roles = readyThemeOf(theme) ? themeRoles(theme, appearance).roles : DEFAULT_ROLES[appearance]
+  const ground = spaceTokens(color, appearance).espace
+  const grounds = [ground, washed(roles.survol, ground), washed(roles.presse, ground)]
+  return { '--space-texte': adjustUntil(roles.texte, grounds, AA_TEXT), '--space-texte-2': adjustUntil(roles['texte-2'], grounds, AA_TEXT) }
+}
+
 // ---------- the colour of a space as text (§ 15.2) ----------
 
 /**
@@ -326,6 +355,49 @@ export function spaceTextContrast(color: string, scheme: Scheme): { ok: boolean;
  */
 export function themeNeedsAdjusting(theme: SpaceTheme, systemDark: boolean): boolean {
   const color = spaceColorOf(theme)
-  if (readyThemeOf(theme) !== null) return false
-  return color !== null && !spaceTextContrast(color, resolveAppearance(theme, systemDark)).ok
+  return color !== null && readyThemeOf(theme) === null && !spaceTextContrast(color, resolveAppearance(theme, systemDark)).ok
+}
+
+export interface SpaceReading {
+  ok: boolean
+  /** The lowest ratio among the schemes that fail; of the schemes measured when none does. */
+  ratio: number
+  /** The schemes the colour does not read in. */
+  failing: Scheme[]
+  /** The colour that reads instead, to write with `pin` when there is one. Null when nothing fails, or for an « auto » theme whose shown scheme is not given. */
+  fixed: string | null
+  /** For an « auto » theme (no colour reads in both schemes): the scheme shown, which the correction fixes the theme on. */
+  pin?: Scheme
+}
+
+/**
+ * The colours Lucium gives a new space itself (the sheet and the importers, `themeFromHue` of a hue that walks round the wheel by 47, so every whole
+ * degree comes up): nobody chose them, so they are not reported.
+ */
+let givenSpaceColors: Set<string> | null = null
+function isGivenSpaceColor(color: string): boolean {
+  givenSpaceColors ??= new Set(Array.from({ length: 360 }, (_, hue) => themeFromHue(hue).baseColors[0]!.toLowerCase()))
+  return givenSpaceColors.has(color.toLowerCase())
+}
+
+/**
+ * The one measure of « peu lisible » (the theme editor, « Personnaliser l'espace », « Mon Lucium » and the import of an appearance): the colour of the
+ * space as text on its tint, in the scheme of the theme, and in both for an « auto » theme, so that the verdict does not change with the system; only
+ * its correction follows `shown`. A ready theme ships repaired, and a colour Lucium gave is repaired by the sidebar as it draws: neither is reported.
+ */
+export function spaceReadability(theme: SpaceTheme, shown?: Scheme): SpaceReading {
+  const color = spaceColorOf(theme)
+  if (color === null || readyThemeOf(theme) !== null || isGivenSpaceColor(color)) return { ok: true, ratio: AA_TEXT, failing: [], fixed: null }
+  const schemes: Scheme[] = theme.appearance === 'auto' ? ['light', 'dark'] : [theme.appearance]
+  const measures = schemes.map((scheme) => ({ scheme, ...spaceTextContrast(color, scheme) }))
+  const bad = measures.filter((measure) => !measure.ok)
+  const pin = theme.appearance === 'auto' && bad.length > 0 ? shown : undefined
+  const corrected = theme.appearance === 'auto' ? measures.find((measure) => measure.scheme === pin) : bad[0]
+  return {
+    ok: bad.length === 0,
+    ratio: Math.min(...(bad.length > 0 ? bad : measures).map((measure) => measure.ratio)),
+    failing: bad.map((measure) => measure.scheme),
+    fixed: corrected?.fixed ?? null,
+    ...(pin ? { pin } : {})
+  }
 }

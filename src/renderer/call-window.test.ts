@@ -45,7 +45,8 @@ describe('the band of the call mini window', () => {
   it('names the site, and goes back or closes', () => {
     const sent: unknown[] = []
     const host = render(createElement(CallBand, { state: { site: 'zoom.us', warning: false }, act: (command) => void sent.push(command) }))
-    expect(host.textContent).toContain(t('call-window.titre', { site: 'zoom.us' }))
+    expect(host.textContent).toContain(t('call-window.en-cours'))
+    expect(host.textContent).toContain('zoom.us')
     expect(host.textContent).not.toContain(t('call-window.partage'))
     click(host, t('floating-video.revenir-a-l-onglet'))
     click(host, t('call-window.fermer'))
@@ -67,7 +68,7 @@ describe('the band in its window', () => {
     const sent: unknown[] = []
     const host = render(createElement(CallWindowBand, { act: (command) => void (sent.push(command), main.listener?.({ site: 'zoom.us', warning: false })) }))
     expect(sent).toEqual([{ kind: 'ready' }])
-    expect(host.textContent).toContain(t('call-window.titre', { site: 'zoom.us' }))
+    expect(host.textContent).toContain('zoom.us')
   })
 })
 

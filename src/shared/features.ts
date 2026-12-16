@@ -529,6 +529,15 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'resource-gauge',
+    key: 'resourceGauge',
+    get label() { return t('features.jauge-des-ressources-au-pied-de-la-barre') },
+    group: 'interface',
+    get description() { return t('features.un-anneau-montre-la-part-de-la-memoire-du-mac') },
+    // The ring is read at the beat of the sleep sweep (app.getAppMetrics, and sysctl for the pressure of macOS); the 2 s refresh exists only while its panel is open.
+    cost: ['timer', 'process']
+  },
+  {
     id: 'video-load-pause',
     key: 'pauseVideoOnLoad',
     get label() { return t('features.pause-automatique-de-la-video-de-fond') },
@@ -1256,6 +1265,8 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   showToolbar: 'état d’affichage de la fenêtre (menu Affichage › Masquer la barre d’outils), pas une fonction',
   showAdvancedSettings: 'ancien niveau de la fenêtre Réglages (Essentiel / Tous les réglages), retiré, pas une fonction : plus rien ne le lit, la clé reste pour qu’un ancien fichier d’état se charge',
   suggestionsNoticeSeen: 'mémoire d’une note déjà lue, pas une fonction',
+  refuseCookieBanners: 'manière de traiter les bandeaux de cookies (refuser ou masquer), sous l’interrupteur des bannières, pas une fonction à part',
+  cookieRefusalNoticeSeen: 'mémoire d’un avis déjà montré, pas une fonction',
   firstLaunchDone: 'mémoire de la feuille de premier lancement déjà montrée, pas une fonction',
   discoverTip: 'interrupteur de l’astuce du jour de « Découvrir Lucium » (`discover-tips.ts`), pas une fonction : une carte en tête de la page, activée par défaut, que la carte éteint d’un clic (« Ne plus afficher ») et que la case de la page rallume ; rien ne tourne, rien n’est compté ni envoyé',
   annotateBarHintSeen: 'mémoire de l’astuce montrée une fois au-dessus de la poignée de la barre d’annotation, pas une fonction',
@@ -1396,6 +1407,7 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   applescript: 'features.des-scripts-et-l-application-raccourcis',
   'compact-mode': 'features.une-commande-cache-d-un-coup-la-barre',
   'media-player': 'features.une-barre-au-pied-de-la-barre-laterale',
+  'resource-gauge': 'features.un-anneau-au-pied-de-la-barre-laterale',
   'video-load-pause': 'features.la-video-de-fond-s-arrete-pendant-un-appel',
   'tab-state-badges': 'features.chaque-onglet-montre-s-il-charge-dort-joue',
   'download-status-chip': 'features.l-avancement-d-un-telechargement-s-affiche',

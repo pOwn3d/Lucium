@@ -7,7 +7,8 @@ import { clipboard } from 'electron'
 import type { PeekAction } from '@shared/ipc'
 import { platformOf } from '@shared/platform'
 import { isPeekOpenKey, peekCardRect } from '@shared/peek'
-import { WEB_PANEL_REFUSALS, webPanelHeading, webPanelRefusal, webPanelTitle, webPanelsOff, type WebPanelRequest } from '@shared/web-panels'
+import type { WebPanelState } from '@shared/model'
+import { WEB_PANEL_REFUSALS, webPanelHeading, webPanelRefusal, webPanelTitle, webPanelUrl, webPanelsOff, type WebPanelRequest } from '@shared/web-panels'
 import { tabName } from '@shared/model'
 import { httpsFallbackNotice } from '@shared/privacy'
 import { applyOptions, optionsReachDockedPanel, panelContextsOf, panelProfile, panelUrl, PRIVATE_PANEL_REFUSAL, resolvePanel, type PanelOptions } from '@shared/sidepanel'
@@ -290,8 +291,12 @@ export abstract class BrowserPanels extends BrowserTranslate {
         // The address the panel is at: the name over it says so when it is no longer the site it was opened for.
         update: (patch) => {
           const open = this.webPanel
-          if (patch.url === undefined || open?.page !== page || open.shownUrl === patch.url) return
-          open.shownUrl = patch.url
+          if (open?.page !== page) return
+          const moved = patch.url !== undefined && open.shownUrl !== patch.url
+          const history = patch.canGoBack !== undefined && (open.canGoBack ?? false) !== patch.canGoBack
+          if (!moved && !history) return
+          if (patch.url !== undefined) open.shownUrl = patch.url
+          if (patch.canGoBack !== undefined) open.canGoBack = patch.canGoBack
           this.publish()
         },
         openWindow: (target) => this.dispatch({ type: 'tab/open', url: target, spaceId: space.id }),
@@ -349,9 +354,20 @@ export abstract class BrowserPanels extends BrowserTranslate {
   }
 
   /** What the interface is told of the open panel (the name over it, see `webPanelHeading`). */
-  protected webPanelOfSnapshot(): { webPanel?: { id: string; title: string; url: string } } {
+  protected webPanelOfSnapshot(): { webPanel?: WebPanelState } {
     const open = this.webPanel
-    return open ? { webPanel: { id: open.panelId, title: webPanelHeading(open.title, open.url, open.shownUrl), url: open.url } } : {}
+    if (!open) return {}
+    const { panelId: id, url, shownUrl, canGoBack } = open
+    return { webPanel: { id, title: webPanelHeading(open.title, url, shownUrl), url, ...(shownUrl !== undefined ? { shownUrl } : {}), ...(canGoBack ? { canGoBack } : {}) } }
+  }
+
+  /** « Ouvrir dans un onglet »: the page the panel is at becomes a tab of its space and the panel goes. An address that is not a web page is left for the site's own. */
+  protected openWebPanelInTab(): void {
+    const open = this.webPanel
+    if (!open) return
+    const url = webPanelUrl(open.shownUrl) ?? open.url
+    this.closeWebPanel()
+    this.dispatch({ type: 'tab/open', url, spaceId: open.spaceId })
   }
 
   /** Adds the page on screen to the web panels of the space on screen. A page that cannot be one says why in a notice. */
@@ -376,6 +392,9 @@ export abstract class BrowserPanels extends BrowserTranslate {
   webPanelRequest(request: WebPanelRequest): void {
     if (request.op === 'open') this.openWebPanel(request.panelId)
     else if (request.op === 'close') this.closeWebPanel()
+    else if (request.op === 'back') this.webPanel?.page.goBack()
+    else if (request.op === 'reload') this.webPanel?.page.reload()
+    else if (request.op === 'open-tab') this.openWebPanelInTab()
     else this.addWebPanelFromPage()
   }
 

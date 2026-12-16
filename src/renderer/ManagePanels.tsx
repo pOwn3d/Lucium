@@ -2,24 +2,31 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { MenuButton } from './ui/MenuButton'
 import { historyOwnerLine } from '@shared/history-scope'
 import { HISTORY_RANGES, HISTORY_RANGE_TEXTS, isHistoryRange } from '@shared/history-range'
-import { RANGE_UNDO, historyList, visitTime, type HistoryFilter, type HistoryList as HistoryRows } from '@shared/history-days'
+import { RANGE_UNDO, historyDays, historyList, visitTime, type HistoryFilter, type HistoryList as HistoryRows } from '@shared/history-days'
 import type { HistoryEntry } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import type { PlusAnchor } from '@shared/plus-menu'
 import { SPACE_UNDO_MS, archiveRefusal, archivedSpaces, asideSessionOf, canDeleteSpace, dropIndex, manageCounts, managedSpaces, stepIndex } from '@shared/space-manage'
 import { hostOf } from '@shared/url'
 import { api, useSnapshot } from './api'
+import type { SpaceEditorFocus } from '@shared/ipc'
 import { PageContentResults } from './PageContentResults'
 import { radioGroupKeys } from './radio-keys'
+import { Segmented } from './ui/controls'
+import { Select } from './ui/Select'
+import { indexSummary } from './page-text-summary'
+import type { MessageKey } from '@shared/i18n'
 import { SpaceMark } from './SpaceMark'
 import { TabMark } from './TabPicture'
 import { pictureNote } from '@shared/space-customize'
 import { emojiOnlyChoice } from '@shared/space-icon'
 import { IconPicker } from './IconPicker'
 import { useActionNotice } from './notice-hold'
-import { ArchiveGlyph, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
+import { ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
 import './manage-panels.css'
+import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
+import { platformOf } from '@shared/platform'
 import './space-manage.css'
 import { actionName } from './action-name'
 
@@ -52,36 +59,50 @@ export function latestHistorySearch(search: (query: string) => Promise<HistoryEn
 interface HistoryViewProps {
   list: HistoryRows
   query: string
+  /** What « Aujourd’hui » and « Hier » are reckoned from. */
+  now?: number
   onOpen: (entry: HistoryEntry) => void
   onForget: (entry: HistoryEntry, index: number) => void
 }
 
 /** The pages of the filter shown, as the panel draws them from what the search found. */
-export function HistoryView({ list, query, onOpen, onForget }: HistoryViewProps) {
-  const { alive, filter, rows } = list
+export function HistoryView({ list, query, now = Date.now(), onOpen, onForget }: HistoryViewProps) {
+  const { alive, rows } = list
   if (alive.length === 0) {
     return query ? <ListEmpty icon={<UiIcon name="search" size={20} />} title={t('manage-panels.aucun-resultat')} /> : <ListEmpty icon={<UiIcon name="history" size={20} />} title={t('empty.history.title')} hint={t('empty.history.text')} />
   }
+  const row = (entry: HistoryEntry, index: number) => (
+    <ListRow
+      key={entry.url}
+      icon={(hostOf(entry.url)[0] ?? '·').toUpperCase()}
+      title={entry.title || entry.url}
+      subtitle={hostOf(entry.url)}
+      hint={entry.url}
+      // Under a heading of its day the hour is enough; a search is ordered by match, so each line says its date.
+      meta={visitTime(entry.lastVisitAt, query !== '')}
+      onOpen={() => onOpen(entry)}
+      actions={
+        <button type="button" className="tk-btn quiet small" aria-label={actionName(t('manage-panels.oublier'), entry.title || entry.url)} onClick={() => onForget(entry, index)}>
+          {t('manage-panels.oublier')}
+        </button>
+      }
+    />
+  )
+  if (query !== '') {
+    return (
+      <div className="hist-pages">
+        <ListGroup>{rows.map(row)}</ListGroup>
+      </div>
+    )
+  }
+  let index = 0
   return (
     <div className="hist-pages">
-      <ListGroup>
-        {rows.map((entry, index) => (
-          <ListRow
-            key={entry.url}
-            icon={(hostOf(entry.url)[0] ?? '·').toUpperCase()}
-            title={entry.title || entry.url}
-            subtitle={hostOf(entry.url)}
-            hint={entry.url}
-            meta={visitTime(entry.lastVisitAt, filter === 'all')}
-            onOpen={() => onOpen(entry)}
-            actions={
-              <button type="button" className="tk-btn quiet small" aria-label={actionName(t('manage-panels.oublier'), entry.title || entry.url)} onClick={() => onForget(entry, index)}>
-                {t('manage-panels.oublier')}
-              </button>
-            }
-          />
-        ))}
-      </ListGroup>
+      {historyDays(rows, now).map((day) => (
+        <ListGroup key={day.key} title={day.label}>
+          {day.rows.map((entry) => row(entry, index++))}
+        </ListGroup>
+      ))}
     </div>
   )
 }
@@ -91,20 +112,39 @@ export function HistoryView({ list, query, onOpen, onForget }: HistoryViewProps)
  * open panel, the list is made again for that profile (the key), and what the old list still had to send (a page forgotten within its six
  * seconds) names the profile it was listed from: it never lands on the history of the new one.
  */
-export function HistoryPanel({ clearRange = false }: { clearRange?: boolean }) {
+export function HistoryPanel({ clearRange = false, find }: { clearRange?: boolean; find?: string }) {
   const snapshot = useSnapshot()
   const profileId = snapshot ? activeProfileId(snapshot.state) : null
-  return profileId === null ? null : <HistoryList key={profileId} profileId={profileId} clearRange={clearRange} />
+  return profileId === null ? null : <HistoryList key={profileId} profileId={profileId} clearRange={clearRange} find={find} />
 }
 
-function HistoryList({ profileId, clearRange }: { profileId: string; clearRange: boolean }) {
-  const [query, setQuery] = useState('')
+/** « N’importe quand » narrowed: the visits since a time, or all of them. */
+type Period = 'any' | 'today' | 'week' | 'month'
+const PERIODS: ReadonlyArray<{ value: Period; label: MessageKey; days: number | null }> = [
+  { value: 'any', label: 'page-text.n-importe-quand', days: null },
+  { value: 'today', label: 'history-days.aujourd-hui', days: 0 },
+  { value: 'week', label: 'page-text.sept-jours', days: 7 },
+  { value: 'month', label: 'page-text.trente-jours', days: 30 }
+]
+const periodStart = (period: Period): number | undefined => {
+  const days = PERIODS.find((one) => one.value === period)?.days
+  return days === null || days === undefined ? undefined : new Date().setHours(0, 0, 0, 0) - days * 86_400_000
+}
+
+function HistoryList({ profileId, clearRange, find }: { profileId: string; clearRange: boolean; find?: string }) {
+  const [query, setQuery] = useState(find ?? '')
+  // « Titres et adresses » or « Texte des pages »: the second is offered while the index is on.
+  const [mode, setMode] = useState<'titles' | 'text'>(find === undefined ? 'titles' : 'text')
+  const [spaceId, setSpaceId] = useState('')
+  const spaceRef = useRef('')
+  const [period, setPeriod] = useState<Period>('any')
+  const [stats, setStats] = useState<{ pages: number; bytes: number } | null>(null)
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
   const [chosen, setChosen] = useState<HistoryFilter | null>(null)
   const [rangeFailed, setRangeFailed] = useState(false)
   const refocus = useRef<number | null>(null)
   const act = api()
-  const [latest] = useState(() => latestHistorySearch((text) => api().searchHistory(text, HISTORY_ROWS, profileId)))
+  const [latest] = useState(() => latestHistorySearch((text) => (spaceRef.current ? api().searchHistory(text, HISTORY_ROWS, profileId, spaceRef.current) : api().searchHistory(text, HISTORY_ROWS, profileId))))
   const snapshot = useSnapshot()
   const undo = useUndoQueue()
   // The panel lists the history of the profile of the space shown; with several profiles it says whose.
@@ -114,7 +154,13 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
     // An answer that is no longer the last one, or a failed search, leaves the list as it is.
     const timer = setTimeout(() => void latest(query).then((found) => { if (found) setEntries(found) }), SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [query, latest])
+  }, [query, latest, spaceId])
+
+  const searchesText = mode === 'text' && snapshot?.state.settings.pageContentIndex === true
+  useEffect(() => {
+    if (!searchesText) return
+    api().pageIndexStats().then(setStats, (error: unknown) => console.warn('[page-index] the size of the index could not be read:', error))
+  }, [searchesText])
 
   // A page that was forgotten gives the focus to the one that took its place.
   useEffect(() => {
@@ -159,7 +205,8 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
     const target = event.target as HTMLElement
     const item = target.closest('li.lp-row')
     if (!item || !target.classList.contains('lp-main')) return
-    const index = Array.from(item.parentElement?.children ?? []).indexOf(item)
+    // Across the groups of the days: the place of the row among all the rows of the list.
+    const index = Array.from(event.currentTarget.querySelectorAll('.hist-pages li.lp-row')).indexOf(item)
     const entry = rows[index]
     if (!entry) return
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -169,6 +216,12 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
       event.preventDefault()
       forgetPage(entry, index)
     }
+  }
+
+  const spaces = snapshot ? snapshot.state.spaces.filter((space) => space.profileId === profileId) : []
+  const chooseSpace = (id: string) => {
+    spaceRef.current = id
+    setSpaceId(id)
   }
 
   return (
@@ -185,17 +238,47 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
           setChosen(null)
         },
         label: t('manage-panels.rechercher-dans-l-historique'),
-        onSubmit: (behind) => rows[0] && open(rows[0].url, behind)
+        onSubmit: (behind) => !searchesText && rows[0] && open(rows[0].url, behind)
       }}
+      action={
+        snapshot?.state.settings.pageContentIndex && (
+          <Segmented<'titles' | 'text'>
+            label={t('page-text.chercher-dans')}
+            options={[
+              { value: 'titles', label: t('page-text.titres-et-adresses') },
+              { value: 'text', label: t('page-text.texte-des-pages') }
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+        )
+      }
       state={entries === null ? 'loading' : 'ready'}
-      // One filter at a time (SPEC § 9): a segmented selector, which the arrows move and choose. A search lists every page, so « Tout » is the one shown.
-      filtersRole="radiogroup"
-      filtersLabel={t('history-days.jour')}
-      filters={(['today', 'all'] as const).map((id) => (
-        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} onClick={() => setChosen(id)}>
-          {t(id === 'today' ? 'history-days.aujourd-hui' : 'history-days.tout')}
-        </button>
-      ))}
+      // The space filter serves both searches; under « Titres et adresses » one day filter at a time (SPEC § 9), under « Texte des pages » a period.
+      filtersLabel={t('page-text.filtres')}
+      filters={
+        <>
+          {spaces.length > 1 && (
+            <Select<string>
+              label={t('page-text.espace')}
+              value={spaceId}
+              onChange={chooseSpace}
+              options={[{ value: '', label: t('page-text.tous-les-espaces') }, ...spaces.map((space) => ({ value: space.id, label: space.name }))]}
+            />
+          )}
+          {searchesText ? (
+            <Select<Period> label={t('page-text.periode')} value={period} onChange={setPeriod} options={PERIODS.map((one) => ({ value: one.value, label: t(one.label) }))} />
+          ) : (
+            <div className="hist-range" role="radiogroup" aria-label={t('history-days.jour')} onKeyDown={radioGroupKeys}>
+              {(['today', 'all'] as const).map((id) => (
+                <button key={id} type="button" role="radio" className="tk-chip" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} onClick={() => setChosen(id)}>
+                  {t(id === 'today' ? 'history-days.aujourd-hui' : 'history-days.tout')}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      }
       footStart={
         <MenuButton variant="text-danger" above openAtStart={clearRange} entries={HISTORY_RANGES.map((range) => ({ id: range, label: t(HISTORY_RANGE_TEXTS[range].label) }))} onChoose={forgetRange}>
           {t('history-days.effacer-une-periode')}
@@ -209,10 +292,27 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
         {owner && <p className="tk-status">{owner}</p>}
         {rangeFailed && <p className="tk-status" role="alert">{t('history-days.periode-echec')}</p>}
         {/* The list is cut at its limit (always far more than one page): said, so that an old day does not pass for complete. */}
-        {query === '' && entries !== null && entries.length >= HISTORY_ROWS && <p className="tk-status">{t('history-days.liste-coupee', { count: HISTORY_ROWS })}</p>}
-        <HistoryView list={list} query={query} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />
+        {!searchesText && query === '' && entries !== null && entries.length >= HISTORY_ROWS && <p className="tk-status">{t('history-days.liste-coupee', { count: HISTORY_ROWS })}</p>}
+        {!searchesText && <HistoryView list={list} query={query} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />}
       </div>
-      <PageContentResults enabled={snapshot?.state.settings.pageContentIndex === true} query={query} profileId={profileId} onOpen={(url) => open(url)} />
+      {searchesText && (
+        <>
+          <PageContentResults
+            enabled
+            query={query}
+            profileId={profileId}
+            spaces={spaces}
+            filters={{ ...(spaceId ? { spaceId } : {}), ...(periodStart(period) === undefined ? {} : { since: periodStart(period) }) }}
+            onOpen={(url) => open(url)}
+          />
+          <div className="pt-foot">
+            <p className="tk-status">{stats ? t('page-text.pied', { index: indexSummary(stats) }) : ''}</p>
+            <button type="button" className="tk-btn quiet small" onClick={() => act.openOverlay({ panel: 'settings', pane: 'protection', anchor: 'pageindex' })}>
+              {t('page-text.reglages-de-l-index')}
+            </button>
+          </div>
+        </>
+      )}
       </>
     </ListPanel>
   )
@@ -251,7 +351,8 @@ export function SpacesPanel() {
   const archived = archivedSpaces(state).filter((space) => !hidden.has(`session:${space.sessionId}`))
   const counts = manageCounts(state, hidden, snapshot.spaceTabs)
 
-  const personalize = (id: string) => act.openOverlay({ panel: 'space', spaceId: id })
+  const platform = platformOf(snapshot.platform)
+  const personalize = (id: string, focus?: SpaceEditorFocus) => act.openOverlay({ panel: 'space', spaceId: id, ...(focus ? { focus } : {}) })
   const move = (id: string, toIndex: number | null, keepFocus = true) => {
     if (toIndex === null) return
     if (keepFocus) refocus.current = id
@@ -316,6 +417,7 @@ export function SpacesPanel() {
         </button>
       }
       onDone={() => act.closeOverlay()}
+      doneLabel={t('space-manage.termine')}
       undo={notice}
     >
       <p className="tk-status">{t('space-manage.glissez-une-ligne')}</p>
@@ -369,30 +471,41 @@ export function SpacesPanel() {
                 </span>
               </span>
             </button>
-            <span className="lp-actions">
-              <button type="button" className="tk-btn quiet icon" disabled={index === 0} aria-label={t('space-manage.monter-name', { name: space.name })} title={`${t('space-manage.monter-name', { name: space.name })} (⌥↑)`} onClick={() => move(space.id, stepIndex(state.spaces, space.id, -1), false)}>
-                <ArrowGlyph up />
-              </button>
-              <button type="button" className="tk-btn quiet icon" disabled={index === spaces.length - 1} aria-label={t('space-manage.descendre-name', { name: space.name })} title={`${t('space-manage.descendre-name', { name: space.name })} (⌥↓)`} onClick={() => move(space.id, stepIndex(state.spaces, space.id, 1), false)}>
-                <ArrowGlyph />
-              </button>
-              <button type="button" className="tk-btn quiet icon" aria-label={t('space-manage.personnaliser-name', { name: space.name })} title={`${t('space-manage.personnaliser-name', { name: space.name })} (↩)`} onClick={() => personalize(space.id)}>
-                <EditGlyph />
-              </button>
-              <button
-                type="button"
-                className="tk-btn quiet icon"
-                disabled={archiveRefusal(state, hidden, space.id) !== null}
-                aria-label={t('space-manage.mettre-name-de-cote', { name: space.name })}
-                title={archiveRefusal(state, hidden, space.id) ?? t('space-manage.mettre-name-de-cote', { name: space.name })}
-                onClick={() => archive(space.id, space.name)}
-              >
-                <ArchiveGlyph />
-              </button>
-              <button type="button" className="tk-btn quiet icon danger" disabled={!canDeleteSpace(state, hidden, space.id)} aria-label={t('space-manage.supprimer-name', { name: space.name })} title={!canDeleteSpace(state, hidden, space.id) ? t('space-customize.le-dernier-espace-ne-peut-pas-etre-supprime') : `${t('space-manage.supprimer-name', { name: space.name })} (⌫)`} onClick={() => remove(space.id, space.name, space.tabs)}>
-                <TrashGlyph />
-              </button>
-            </span>
+            {(() => {
+              // The keys that show this space (⌃1 to ⌃9 follow the order of the list).
+              const keys = index < 9 ? effectiveAccelerator(`space${index + 1}`, state.settings.keyBindings, platform) : undefined
+              return keys ? <kbd className="sm-keys">{formatAccelerator(keys, platform)}</kbd> : null
+            })()}
+            <MenuButton
+              className="sm-more"
+              variant="secondary"
+              end
+              buttonLabel={t('space-manage.actions-de-name', { name: space.name })}
+              entries={[
+                { id: 'personalize', label: t('space-manage.menu-personnaliser'), shortcut: '↩' },
+                { id: 'name', label: t('space-manage.menu-renommer') },
+                { id: 'icon', label: t('space-manage.menu-changer-l-icone') },
+                { id: 'color', label: t('space-manage.menu-couleur-et-theme') },
+                { id: 'profiles', label: t('space-manage.menu-profil') },
+                { id: 'duplicate', label: t('space-manage.menu-dupliquer') },
+                { id: 'up', label: t('space-manage.menu-monter'), shortcut: '⌥↑', disabled: index === 0 },
+                { id: 'down', label: t('space-manage.menu-descendre'), shortcut: '⌥↓', disabled: index === spaces.length - 1 },
+                { id: 'aside', label: t('space-manage.menu-mettre-de-cote'), disabled: archiveRefusal(state, hidden, space.id) !== null },
+                { id: 'separator', type: 'separator' },
+                { id: 'delete', label: t('space-manage.menu-supprimer'), danger: true, shortcut: '⌫', disabled: !canDeleteSpace(state, hidden, space.id) }
+              ]}
+              onChoose={(entry) => {
+                if (entry === 'personalize') personalize(space.id)
+                else if (entry === 'name' || entry === 'icon' || entry === 'color' || entry === 'profiles') personalize(space.id, entry)
+                else if (entry === 'duplicate') void act.dispatch({ type: 'space/duplicate', id: space.id })
+                else if (entry === 'up') move(space.id, stepIndex(state.spaces, space.id, -1), false)
+                else if (entry === 'down') move(space.id, stepIndex(state.spaces, space.id, 1), false)
+                else if (entry === 'aside') archive(space.id, space.name)
+                else if (entry === 'delete') remove(space.id, space.name, space.tabs)
+              }}
+            >
+              ⋯
+            </MenuButton>
           </li>
         ))}
       </ListGroup>
@@ -432,12 +545,6 @@ export function SpacesPanel() {
 
 function GripGlyph() {
   return <UiIcon name="grip" />
-}
-function ArrowGlyph({ up }: { up?: boolean }) {
-  return <UiIcon name={up ? 'arrow-up' : 'arrow-down'} />
-}
-function EditGlyph() {
-  return <UiIcon name="rename" />
 }
 function RestoreGlyph() {
   return <UiIcon name="reload" />

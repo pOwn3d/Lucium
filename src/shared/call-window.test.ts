@@ -90,7 +90,7 @@ describe('the shortcuts of the menus that would hang up, pressed in the mini win
     expect(callKey(press('r'), 'darwin', { reload: 'CmdOrCtrl+J' })).toBeNull()
   })
 
-  it('keeps « Vider les onglets du jour » and the clearing of the site’s data, which unload the tab too', () => {
+  it('keeps « Tout archiver » and the clearing of the site’s data, which unload the tab too', () => {
     expect(callKey(press('K', { shift: true }), 'darwin')).toBe('swallow')
     expect(callKey(press('X', { shift: true }), 'darwin')).toBe('swallow')
   })

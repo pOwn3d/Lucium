@@ -52,7 +52,7 @@ export const SUBPAGES: readonly SettingsSubpageDef[] = [
   { id: 'userscripts', pane: 'features', title: 'settings.sub-userscripts', intro: 'settings.sub-userscripts-intro', keys: [], at: 'page' },
   { id: 'focus', pane: 'features', title: 'focus.subpage-title', intro: 'focus.subpage-intro', keys: ['focusSites', 'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes'], at: 'page' },
   { id: 'pagewatches', pane: 'features', title: 'web-tools-settings.pages-surveillees', intro: 'settings.sub-pagewatches-intro', keys: ['pageWatches'], at: 'page' },
-  // The synchronisation with the iPhone is kept by the main process (src/main/sync/), not in the settings: the row that opens it says its state itself (`syncSummary`).
+  // The synchronisation (iPhone, and the folder of the Macs) is kept by the main process (src/main/sync/), not in the settings: the row that opens it says its state itself (`syncSummary`).
   { id: 'sync', pane: 'files', title: 'settings.sub-sync', intro: 'settings.sub-sync-intro', keys: [], at: 'page' }
 ]
 
@@ -160,8 +160,9 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
 export const scriptsSummary = (count: number): string => (count === 0 ? t('settings.sub-no-script') : tp('settings.sub-scripts', count))
 
 /** What the row of the synchronisation says of it: off, or how many devices are paired and whether this Mac is listening for them. */
-export function syncSummary(status: { enabled: boolean; devices: number; listening: boolean }): string {
-  if (!status.enabled) return t('sync.state-off')
+export function syncSummary(status: { enabled: boolean; devices: number; listening: boolean; folder?: boolean }): string {
+  // The folder of the Macs has its own switch: « Désactivée » would be false while it writes.
+  if (!status.enabled) return t(status.folder ? 'sync.state-folder' : 'sync.state-off')
   const devices = status.devices === 0 ? t('sync.state-none') : tp('sync.state-devices', status.devices)
-  return status.listening ? `${devices} · ${t('sync.state-listening')}` : devices
+  return [devices, ...(status.listening ? [t('sync.state-listening')] : []), ...(status.folder ? [t('sync.state-folder')] : [])].join(' · ')
 }

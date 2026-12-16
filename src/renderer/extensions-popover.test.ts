@@ -123,12 +123,23 @@ describe('with no extension in the profile', () => {
   })
 })
 
+describe('the ring of the keyboard (mockup T07)', () => {
+  it('is not drawn on a popover just opened, and is from the first key pressed', async () => {
+    const { container } = await popover([ALPHA, BETA])
+    const bubble = () => container.querySelector('.lu-popover')!
+    expect(bubble().classList.contains('quiet')).toBe(true)
+    await key(main(container, A), 'ArrowDown')
+    expect(bubble().classList.contains('quiet')).toBe(false)
+    expect(css).toContain('.xm.quiet :focus-visible { outline: none; }')
+  })
+})
+
 describe('the measures of the designer (card 1775)', () => {
   const rule = (selector: string): string => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.[\]()']/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
 
-  it('is 320 px wide, at most 364 px high (so that the list scrolls past eight rows), with rows of 36 px', () => {
+  it('is 320 px wide, at most 376 px high (so that the list scrolls past eight rows), with rows of 36 px', () => {
     expect(rule('.lu-popover.xm')).toMatch(/width: 320px/)
-    expect(rule('.lu-popover.xm')).toMatch(/max-height: 364px/)
+    expect(rule('.lu-popover.xm')).toMatch(/max-height: 376px/)
     expect(rule('.xm-row')).toMatch(/height: 36px/)
     expect(rule('.xm-row')).not.toMatch(/min-height/)
   })

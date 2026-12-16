@@ -28,17 +28,17 @@ describe('the rows at the top of their page', () => {
     const byPane = Object.fromEntries(SETTINGS_PAGES.map((pane) => [pane, (SETTINGS_KEYS[pane] as readonly SettingKey[]).filter((key) => PAGE_KEYS.has(key))]))
     expect(byPane).toEqual({
       home: ['language', 'interfaceTranslated'],
-      appearance: ['uiScale', 'interfaceAppearance', 'sidebarRight', 'compactMode', 'websiteAppearance', 'readableMode'],
+      appearance: ['uiScale', 'interfaceAppearance', 'accentColor', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode'],
       tabs: ['sleepAfterMinutes', 'autoArchiveHours', 'restoreWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'],
       navigation: ['searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground'],
-      protection: ['blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'lockEnabled', 'passwordManager'],
+      protection: ['blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'lockEnabled', 'passwordManager'],
       files: ['downloadAskWhere', 'autoBackup'],
       tools: ['boostsEnabled', 'translateLocal', 'translateTarget'],
       keyboard: ['littleArcShortcut', 'annotateGlobalShortcut', 'mouseGestures', 'autoScroll', 'spaceSwipe', 'keyBindings', 'tabCycleRecent'],
       profiles: ['profileNames', 'profiles'],
       // The catalogue is drawn whole: every line of it at the top, and no fold.
       features: [...SETTINGS_KEYS.features],
-      about: ['autoUpdate', 'windowsAutoUpdate', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'appIcon']
+      about: ['autoUpdate', 'windowsAutoUpdate', 'whatsNewSheet', 'profileCopyBeforeUpdate']
     })
     // The variants of a setting, the regular expressions, the measures, what is right by default: in the fold.
     for (const key of ['forceReduceMotion', 'blockScriptlets', 'blockMode', 'panelSizes', 'webStoreInstall'] as const) {

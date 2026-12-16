@@ -41,7 +41,7 @@ describe('findInPage', () => {
   it('hands the page the case and the direction only when the setting is off, whatever the interface sent', () => {
     const { page, find, published } = searching(false)
     find('é+', asked)
-    expect(page.find).toHaveBeenCalledWith('é+', { next: true, forward: false, matchCase: true })
+    expect(page.find).toHaveBeenCalledWith('é+', { next: true, forward: false, matchCase: true, wholeWord: true })
     expect(published.find).toEqual({ text: 'é+', matches: 0, ordinal: 0 })
   })
 

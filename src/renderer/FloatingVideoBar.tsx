@@ -1,9 +1,9 @@
-// The bar of Lucium's floating video window (shell/floating-video.ts), laid over the page in the window: at the foot, play or pause, the sound and
-// its volume, −10 s and +10 s (a recorded video only), the time (or « En direct », which takes the stream back to its live edge when it is behind),
-// and « Revenir à l'onglet », which closes the window and gives the video back to its tab. Nothing else is drawn over the picture: the top of the
-// window is a handle that moves it, and so is the whole video (no header, no pin, no close button: ⌘W also closes). A small window keeps pause, the sound and
-// « Revenir à l'onglet ». The bar shows as the pointer moves over the window and hides 2 s after it stops (shared/floating-video.ts, BarVisibility);
-// what it shows comes from the main process.
+// The controls of Lucium's floating video window (shell/floating-video.ts), laid over the page in the window (refonte A01): at the top, « Revenir à
+// l'onglet » and « Garder au premier plan » on the left, the sound, its volume and the close button on the right; in the middle, −10 s, play or pause
+// and +10 s (a recorded video only); at the foot, the time elapsed, the site, the time left and a bar of the progress (or « En direct », which takes
+// the stream back to its live edge when it is behind). The whole video moves the window. A small window keeps « Revenir à l'onglet », pause, the
+// sound and the close button. The controls show as the pointer moves over the window and hide 2 s after it stops (shared/floating-video.ts,
+// BarVisibility); what they show comes from the main process.
 
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 import { t } from '@shared/i18n'
@@ -16,8 +16,10 @@ import {
   canSeek,
   compactBar,
   floatingKeyCommand,
+  playedShare,
+  remainingText,
+  clockText,
   soundCut,
-  timeText,
   type DragPhase,
   type FloatingVideoCommand,
   type FloatingVideoState
@@ -35,8 +37,6 @@ const JumpGlyph = ({ forward }: { forward: boolean }) => (
     </text>
   </svg>
 )
-const BackGlyph = () => <SizedIcon name="back" size={18} />
-
 export interface FloatingVideoViewProps {
   state: FloatingVideoState | null
   /** The bar is on screen (the pointer moved over the window, a key was pressed, or the keyboard is in it). */
@@ -57,7 +57,8 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
   const live = facts?.live === true
   const playing = facts !== null && !facts.paused && !facts.ended
   const cut = state !== null && soundCut(state)
-  const time = facts ? timeText(facts) : null
+  const share = facts ? playedShare(facts) : null
+  const left = facts ? remainingText(facts) : null
   const keyboard = (inside: boolean) => (event: FocusEvent<HTMLElement>) => {
     // The keyboard only: a click also gives the button the focus, and the bar would then never hide.
     if (inside && !(event.target as HTMLElement).matches?.(':focus-visible')) return
@@ -81,76 +82,115 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
     <div className={`fv${visible ? ' shown' : ''}${compact ? ' compact' : ''}`}>
       {/* The whole video moves the window (under the bar: its buttons and its slider are above it); a click on it does nothing, as before. */}
       <div className="fv-grab" aria-hidden="true" onPointerDown={grab('start')} onPointerMove={grab('move')} onPointerUp={grab('end')} onPointerCancel={grab('end')} onLostPointerCapture={grab('end')} />
+      {/* Only the top and the foot take a shade, so that the white text reads over any picture. */}
+      <div className="fv-shade" aria-hidden="true" />
       {/* The handle that moves the frameless window: nothing is drawn in it. */}
       <div className="fv-top" aria-hidden="true" />
       {/* A group, not a toolbar: ← and → seek the video here (see the keys of the window), so they cannot also go from button to button. */}
       <div className="fv-bar" role="group" aria-label={t('floating-video.commandes')} onFocus={keyboard(true)} onBlur={keyboard(false)}>
-        <button
-          type="button"
-          className="fv-icon fv-play"
-          aria-label={playing ? t('floating-video.pause') : t('floating-video.lecture')}
-          title={playing ? t('floating-video.pause-espace') : t('floating-video.lecture-espace')}
-          aria-keyshortcuts="Space"
-          disabled={facts === null}
-          onClick={() => act({ kind: 'toggle' })}
-        >
-          {playing ? <PauseGlyph /> : <PlayGlyph />}
-        </button>
-        <span className="fv-sound">
-          <button
-            type="button"
-            className="fv-icon"
-            aria-label={cut ? t('floating-video.reactiver-le-son') : t('floating-video.couper-le-son')}
-            title={cut ? t('floating-video.reactiver-le-son-m') : t('floating-video.couper-le-son-m')}
-            aria-keyshortcuts="M"
-            disabled={state === null}
-            onClick={() => act({ kind: 'mute' })}
-          >
-            <SoundGlyph cut={cut} />
+        <div className="fv-head">
+          <button type="button" className="fv-icon fv-glass" aria-label={t('floating-video.revenir-a-l-onglet')} title={t('floating-video.revenir-a-l-onglet')} onClick={() => act({ kind: 'back' })}>
+            <SizedIcon name="app-window" size={16} />
           </button>
           {!compact && (
-            <input
-              type="range"
-              className="fv-slider"
-              min={0}
-              max={1}
-              step={0.05}
-              value={cut ? 0 : (facts?.volume ?? 1)}
-              aria-label={t('floating-video.volume')}
-              title={t('floating-video.volume-fleches')}
-              aria-keyshortcuts="ArrowUp ArrowDown"
-              disabled={facts === null}
-              onChange={(event) => act({ kind: 'volume', value: Number(event.currentTarget.value) })}
-              onPointerDown={() => onSliding?.(true)}
-              onPointerUp={() => onSliding?.(false)}
-            />
+            <button type="button" className="fv-icon fv-glass" aria-label={t('floating-video.premier-plan')} title={t('floating-video.premier-plan')} aria-pressed={state?.pinned === true} disabled={state === null} onClick={() => act({ kind: 'pin' })}>
+              <SizedIcon name="pin" size={16} />
+            </button>
           )}
-        </span>
-        {!compact && canSeek(facts) && (
-          <>
-            <button type="button" className="fv-icon" aria-label={t('floating-video.reculer-de-10-s')} title={t('floating-video.reculer-de-10-s-fleche')} aria-keyshortcuts="ArrowLeft" onClick={() => act({ kind: 'seek', seconds: -FLOATING_SEEK_SECONDS })}>
+          <span className="fv-spacer" />
+          <span className="fv-sound">
+            <button
+              type="button"
+              className="fv-icon"
+              aria-label={cut ? t('floating-video.reactiver-le-son') : t('floating-video.couper-le-son')}
+              title={cut ? t('floating-video.reactiver-le-son-m') : t('floating-video.couper-le-son-m')}
+              aria-keyshortcuts="M"
+              disabled={state === null}
+              onClick={() => act({ kind: 'mute' })}
+            >
+              <SoundGlyph cut={cut} />
+            </button>
+            {!compact && (
+              <input
+                type="range"
+                className="fv-slider"
+                min={0}
+                max={1}
+                step={0.05}
+                value={cut ? 0 : (facts?.volume ?? 1)}
+                aria-label={t('floating-video.volume')}
+                title={t('floating-video.volume-fleches')}
+                aria-keyshortcuts="ArrowUp ArrowDown"
+                disabled={facts === null}
+                onChange={(event) => act({ kind: 'volume', value: Number(event.currentTarget.value) })}
+                onPointerDown={() => onSliding?.(true)}
+                onPointerUp={() => onSliding?.(false)}
+              />
+            )}
+          </span>
+          <button type="button" className="fv-icon" aria-label={t('floating-video.fermer')} title={t('floating-video.fermer')} onClick={() => act({ kind: 'close' })}>
+            <SizedIcon name="close" size={13} />
+          </button>
+        </div>
+        <div className="fv-middle">
+          {!compact && canSeek(facts) && (
+            <button type="button" className="fv-icon fv-jump" aria-label={t('floating-video.reculer-de-10-s')} title={t('floating-video.reculer-de-10-s-fleche')} aria-keyshortcuts="ArrowLeft" onClick={() => act({ kind: 'seek', seconds: -FLOATING_SEEK_SECONDS })}>
               <JumpGlyph forward={false} />
             </button>
-            <button type="button" className="fv-icon" aria-label={t('floating-video.avancer-de-10-s')} title={t('floating-video.avancer-de-10-s-fleche')} aria-keyshortcuts="ArrowRight" onClick={() => act({ kind: 'seek', seconds: FLOATING_SEEK_SECONDS })}>
+          )}
+          <button
+            type="button"
+            className="fv-icon fv-play"
+            aria-label={playing ? t('floating-video.pause') : t('floating-video.lecture')}
+            title={playing ? t('floating-video.pause-espace') : t('floating-video.lecture-espace')}
+            aria-keyshortcuts="Space"
+            disabled={facts === null}
+            onClick={() => act({ kind: 'toggle' })}
+          >
+            {playing ? <PauseGlyph /> : <PlayGlyph />}
+          </button>
+          {!compact && canSeek(facts) && (
+            <button type="button" className="fv-icon fv-jump" aria-label={t('floating-video.avancer-de-10-s')} title={t('floating-video.avancer-de-10-s-fleche')} aria-keyshortcuts="ArrowRight" onClick={() => act({ kind: 'seek', seconds: FLOATING_SEEK_SECONDS })}>
               <JumpGlyph forward />
             </button>
-          </>
+          )}
+        </div>
+        {!compact && facts !== null && (
+          <div className="fv-foot">
+            <div className="fv-line">
+              {live ? (
+                facts.behindLive ? (
+                  <button type="button" className="fv-live behind" onClick={() => act({ kind: 'live' })}>
+                    {t('floating-video.revenir-au-direct')}
+                  </button>
+                ) : (
+                  <span>{t('floating-video.en-direct')}</span>
+                )
+              ) : (
+                <span className="fv-time" role="timer" aria-label={t('floating-video.temps')}>
+                  {clockText(facts.currentTime)}
+                </span>
+              )}
+              <span className="fv-site" title={state?.title ?? state?.site}>{state?.title ?? state?.site}</span>
+              <span className="fv-time">{left ?? ''}</span>
+            </div>
+            {share !== null && (
+              <div className="fv-progress" aria-hidden="true">
+                <i style={{ width: `${share * 100}%` }} />
+              </div>
+            )}
+          </div>
         )}
-        {!compact && live && facts?.behindLive ? (
-          <button type="button" className="fv-live behind" onClick={() => act({ kind: 'live' })}>
-            {t('floating-video.revenir-au-direct')}
-          </button>
-        ) : null}
-        {!compact && !(live && facts?.behindLive) && (
-          <span className="fv-time" role={time !== null ? 'timer' : undefined} aria-label={time !== null ? t('floating-video.temps') : undefined}>
-            {time ?? (live ? t('floating-video.en-direct') : facts === null ? t('floating-video.recherche-de-la-video') : '')}
-          </span>
-        )}
-        <span className="fv-spacer" />
-        <button type="button" className="fv-icon" aria-label={t('floating-video.revenir-a-l-onglet')} title={t('floating-video.revenir-a-l-onglet')} onClick={() => act({ kind: 'back' })}>
-          <BackGlyph />
-        </button>
       </div>
+      {facts === null && (
+        <div className="fv-search" role="status">
+          <span className="fv-spinner" aria-hidden="true" />
+          <span>
+            <b>{t('floating-video.recherche-de-la-video')}</b>
+            <small>{t('floating-video.lancez-la-lecture')}</small>
+          </span>
+        </div>
+      )}
     </div>
   )
 }

@@ -63,12 +63,13 @@ export function parseFindOptions(raw: unknown): FindOptions {
 
 
 /**
- * What the find bar asked for, as far as the setting allows: with `findRegex` off the buttons do not exist, so a request for the regular
- * expression, the whole words or the accents is not honoured, whatever the interface sent. The case option is Chromium's own and always is.
+ * What the find bar asked for, as far as the setting allows: with `findRegex` off its buttons do not exist, so a request for the regular
+ * expression or the accents is not honoured, whatever the interface sent. The case option is Chromium's own and always is, and the whole
+ * words are a button of Find and Replace, which asks no setting.
  */
 export function allowedFindOptions(options: FindOptions, settings: Pick<Settings, 'findRegex'>): FindOptions {
   if (settings.findRegex) return options
-  const { regex: _regex, wholeWord: _wholeWord, accents: _accents, ...plain } = options
+  const { regex: _regex, accents: _accents, ...plain } = options
   return plain
 }
 

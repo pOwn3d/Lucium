@@ -12,6 +12,9 @@ import {
   parsePlaybackRate,
   PLAYBACK_RATES,
   playersFoldToButton,
+  positionNow,
+  mediaClock,
+  MEDIA_PICTURE_MAX,
   parseSessionActions,
   parseVolume,
   prunePlayers,
@@ -158,8 +161,8 @@ describe('the bar in a small window', () => {
   it('stays a row while the list of tabs keeps three lines, and folds into the button of the foot below that', () => {
     expect(playersFoldToButton(300, 1)).toBe(false)
     // 146 px free: 146 - 46 = 100, the list keeps its three lines.
-    expect(playersFoldToButton(146, 1)).toBe(false)
-    expect(playersFoldToButton(145, 1)).toBe(true)
+    expect(playersFoldToButton(198, 1)).toBe(false)
+    expect(playersFoldToButton(197, 1)).toBe(true)
     expect(playersFoldToButton(60, 1)).toBe(true)
   })
 
@@ -237,5 +240,28 @@ describe('what the pages report', () => {
     expect(mergeProbes([null, { playing: true, media: true, video: false }, { playing: false, media: true, video: true }, undefined])).toEqual({ playing: true, media: true, video: true })
     expect(mergeProbes([{ playing: false, media: false, video: false }])).toEqual({ playing: false, media: false, video: false })
     expect(mergeProbes([{ playing: 'yes' as unknown as boolean }])).toEqual({ playing: false, media: false, video: false })
+  })
+})
+
+describe('where the media is (planche A02)', () => {
+  it('writes a time in minutes, and in hours past one', () => {
+    expect([mediaClock(0), mediaClock(252.9), mediaClock(3727), mediaClock(-3)]).toEqual(['0:00', '4:12', '1:02:07', '0:00'])
+  })
+
+  it('moves on from what the page said while it plays, at its speed, and never past the end', () => {
+    const info = { position: 10, positionAt: 1_000, duration: 100, playing: true, audible: true }
+    expect(positionNow(info, 6_000)).toBe(15)
+    expect(positionNow({ ...info, rate: 2 }, 6_000)).toBe(20)
+    expect(positionNow({ ...info, playing: false }, 6_000)).toBe(10)
+    expect(positionNow(info, 600_000)).toBe(100)
+  })
+
+  it('keeps the times and the picture of the frame that plays, and nothing that is not a number or a small JPEG', () => {
+    const paused = { playing: false, media: true, video: false, position: 5, duration: 50 }
+    const playing = { playing: true, media: true, video: true, position: 7, duration: 70, picture: 'data:image/jpeg;base64,AAAA' }
+    expect(mergeProbes([paused, playing])).toEqual({ playing: true, media: true, video: true, position: 7, duration: 70, picture: 'data:image/jpeg;base64,AAAA' })
+    for (const bad of ['https://exemple.fr/a.jpg', 'data:text/html;base64,AAAA', `data:image/jpeg;base64,${'A'.repeat(MEDIA_PICTURE_MAX)}`, 'data:image/jpeg;base64,AA")<', 4])
+      expect(mergeProbes([{ ...playing, picture: bad as string }]).picture, String(bad)).toBeUndefined()
+    for (const duration of [Infinity, NaN, 0, -1, '70' as unknown as number]) expect(mergeProbes([{ ...playing, duration }]).duration, String(duration)).toBeUndefined()
   })
 })

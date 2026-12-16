@@ -181,6 +181,8 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
   browser.setLittleBarOpener((from) => little.openBar(from))
   // An error page's « Ouvrir en mini-fenêtre » opens the address in one of these windows.
   engine.setMiniWindowOpener((url, pageId) => browser.openLittle(url, pageId))
+  // The page of a crashed tab leads to Aide › Signaler un problème… in the window that holds the tab.
+  engine.setProblemReporter((pageId) => browser.problemReporter(pageId))
 
   // The windows of their own (Réglages, the task manager, À propos) take the size the screen they open on gives the panels (Settings › Apparence):
   // their size is multiplied and their page zoomed by that factor, and they follow it while they are open (shell/panel-scaling.ts).
@@ -234,7 +236,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
     trusted,
     createWindow: () => {
       const aw = panelScaling.open(
-        { width: 340, height: 520 },
+        { width: 400, height: 520 },
         (size) =>
           new BrowserWindow({
             ...size,

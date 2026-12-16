@@ -1,21 +1,32 @@
-// « Aperçu en direct » (design handoff § 18.9): a card at the top of the pages that hold visual settings, with a schematic window of 168 x 96 that is drawn with
-// the settings as they are now, so that the effect of a switch is seen without a button « Voir l'effet ». Drawn with the tokens of the interface, not a
-// capture. What the window looks like is decided in shared/settings-preview.ts. Only the top of a page draws it: a search, « Réglages modifiés » and
-// « Plus de réglages » show settings, not this card.
+// « Aperçu en direct »: the card at the top of « Mon Lucium », a schematic of the window drawn with the settings as they are now and the colour of the
+// space on screen, so that the effect of a switch is seen without a button. Drawn, not a capture. What the window looks like is decided in
+// shared/settings-preview.ts. Only the top of that page draws it: a search, « Réglages modifiés » and « Plus de réglages » show settings, not this card.
 
 import { useContext, type CSSProperties } from 'react'
-import type { Settings } from '@shared/model'
+import type { Settings, Space } from '@shared/model'
 import { previewDescription, previewModel } from '@shared/settings-preview'
+import { spaceGround } from '@shared/theme'
+import { spaceColorVars } from '@shared/theme-roles'
 import { t } from '@shared/i18n'
+import { Icon } from './ui/Icon'
 import { FoldPassContext } from './settings-context'
 import './live-preview.css'
 
-/** Five rows of tabs in the sidebar, the first of them the one on screen. */
-const TAB_ROWS = [0, 1, 2, 3, 4]
-/** Four tiles of favourites, over the rows. */
-const FAVORITES = [0, 1, 2, 3]
+/** Four rows of tabs in the sidebar, the first of them the one on screen. */
+const TAB_ROWS = [0, 1, 2, 3]
 
-export function LivePreview({ settings }: { settings: Settings }) {
+/** The colours of the space on screen, in both schemes: the ground of its window and the mark of its button. Nothing without a space: the card keeps its own. */
+function spaceStyle(space: Space | undefined): Record<string, string> {
+  if (!space) return {}
+  const mark = (scheme: 'light' | 'dark'): string | undefined => spaceColorVars(space.theme, scheme)['--espace-plein']
+  const [light, dark] = [mark('light'), mark('dark')]
+  return {
+    '--pv-space': `light-dark(${spaceGround(space.theme, 'light')}, ${spaceGround(space.theme, 'dark')})`,
+    ...(light && dark ? { '--pv-mark': `light-dark(${light}, ${dark})` } : {})
+  }
+}
+
+export function LivePreview({ settings, space }: { settings: Settings; space?: Space }) {
   const pass = useContext(FoldPassContext)
   if (pass !== 'page') return null
   const model = previewModel(settings)
@@ -25,8 +36,7 @@ export function LivePreview({ settings }: { settings: Settings }) {
     '--pv-scale': String(model.scale),
     '--pv-border': String(model.border),
     '--pv-opacity': String(model.opacity),
-    '--pv-bar-width': `${model.bar.width}%`,
-    '--pv-bar-height': `${model.bar.height}%`
+    ...spaceStyle(space)
   } as CSSProperties
   return (
     <div className="preview-card">
@@ -45,20 +55,28 @@ export function LivePreview({ settings }: { settings: Settings }) {
       >
         {model.sidebar !== 'none' && (
           <div className="pv-sidebar" aria-hidden="true">
-            <div className="pv-favorites">
-              {FAVORITES.map((index) => (
-                <span key={index} className="pv-favorite" />
-              ))}
+            <div className="pv-head">
+              <span className="pv-lights">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className="pv-buttons">
+                {model.reload && (
+                  <>
+                    <Icon name="reload" />
+                    <Icon name="reload-all" />
+                  </>
+                )}
+                <Icon name="archive" />
+              </span>
             </div>
             <div className="pv-tabs">
               {TAB_ROWS.map((index) => (
                 <span key={index} className={index === 0 ? 'pv-tab active' : 'pv-tab'} />
               ))}
             </div>
-            <div className="pv-foot">
-              <span />
-              <span />
-            </div>
+            <span className="pv-mark" />
           </div>
         )}
         <div className="pv-main" aria-hidden="true">
@@ -72,12 +90,6 @@ export function LivePreview({ settings }: { settings: Settings }) {
               <span />
               <span />
               <span />
-              {/* The card of the command bar, at the size, the shape and the width the Search settings give it. */}
-              <div className="pv-bar">
-                <span className="pv-bar-field" />
-                <span className="pv-bar-row" />
-                <span className="pv-bar-row" />
-              </div>
             </div>
           </div>
         </div>

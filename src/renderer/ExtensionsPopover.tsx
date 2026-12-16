@@ -36,6 +36,8 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
   const manage = useRef<HTMLButtonElement>(null)
   // The row the Tab key stops at (a list is one stop, like a menu); the arrows move it. It is kept by id: a pin moves its row, and the stop goes with it.
   const [stopId, setStopId] = useState<string | null>(null)
+  // The popover puts the focus on its first control by itself: its ring shows from the first key pressed, not on a popover opened with the pointer (mockup T07).
+  const [keyed, setKeyed] = useState(false)
   if (!snapshot) return null
 
   const { state } = snapshot
@@ -103,10 +105,10 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
       side="bottom"
       align="end"
       title={t('toolbar.extensions')}
-      className="xm"
+      className={keyed ? 'xm' : 'xm quiet'}
       onClose={leave}
       foot={
-        <div className="xm-foot" onKeyDown={onFootKey}>
+        <div className="xm-foot" onKeyDownCapture={() => setKeyed(true)} onKeyDown={onFootKey}>
           <button ref={manage} type="button" className="xm-manage" data-action="extensions-manage" onClick={goManage}>
             <Icon name="settings" />
             <span>{t('menu.gerer-les-extensions')}</span>
@@ -115,7 +117,10 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
       }
     >
       {rows.length === 0 ? (
-        <div className="xm-empty">
+        <div className="xm-empty" onKeyDownCapture={() => setKeyed(true)}>
+          <span className="xm-tile" aria-hidden="true">
+            <Icon name="puzzle" size={20} />
+          </span>
           <h3>{t('extmenu.empty-title')}</h3>
           <p>{t('extmenu.empty-text')}</p>
           <Button variant="secondary" dataAction="extensions-store" onClick={openStore}>
@@ -123,7 +128,7 @@ export function ExtensionsPopover({ anchor }: { anchor: PlusAnchor }) {
           </Button>
         </div>
       ) : (
-        <ul className="xm-list" aria-label={t('toolbar.extensions')} onKeyDown={onListKey}>
+        <ul className="xm-list" aria-label={t('toolbar.extensions')} onKeyDownCapture={() => setKeyed(true)} onKeyDown={onListKey}>
           {rows.map((row, index) => {
             const roving = index === current ? 0 : -1
             return (

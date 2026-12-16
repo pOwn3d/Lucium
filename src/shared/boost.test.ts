@@ -1,44 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BOOST_FONTS,
-  BOOST_SIZE_STEPS,
-  HISTORY_LIMIT,
-  PRIMARY_REST,
-  SECONDARY_REST,
-  boostIsModified,
-  bundledFaceName,
-  bundledFontsOf,
-  cleanBoostExtras,
-  combineBoosts,
-  composeBoostCss,
-  draftToInput,
-  scriptPreview,
-  scriptPreviewMessage,
-  fontFaceScript,
-  missingFacesScript,
-  nextBoostName,
-  nextTextCase,
-  nextZoom,
-  primaryPoint,
-  primaryToTint,
-  pushHistory,
-  resetBoost,
-  ringColors,
-  secondaryPoint,
-  secondaryToTint,
-  shuffleTint,
-  sizeColor,
-  sizeLabel,
-  sliderOf,
-  textCaseLabel,
-  tintWithSlider,
-  zapScript,
-  zapStopName,
-  zapStopScript,
-  zapSelectors,
-  ZAP_FRAME,
-  type BoostDraft
-} from './boost'
+import { BOOST_FONTS, BOOST_SIZE_STEPS, HISTORY_LIMIT, PRIMARY_REST, SECONDARY_REST, boostIsModified, bundledFaceName, bundledFontsOf, cleanBoostExtras, combineBoosts, composeBoostCss, draftToInput, scriptPreview, scriptPreviewMessage, fontFaceScript, missingFacesScript, nextBoostName, nextZoom, primaryPoint, primaryToTint, pushHistory, resetBoost, ringColors, secondaryPoint, secondaryToTint, shuffleTint, sliderOf, tintWithSlider, zapScript, zapStopName, zapStopScript, zapSelectors, ZAP_FRAME, type BoostDraft, stepZoom } from './boost'
 import { setLanguage } from './i18n'
 import { NEUTRAL_TINT, type Boost } from './model'
 import { frenchSpaces } from './french-typography'
@@ -177,14 +138,6 @@ describe('fonts and case', () => {
     expect(cleanBoostExtras({ fontFamily: 7, textCase: null, invert: false })).toEqual({})
     expect(cleanBoostExtras({})).toEqual({})
   })
-
-  it('the Case button goes upper, lower, capitalize, then back to the page\'s own case', () => {
-    expect(nextTextCase(undefined)).toBe('upper')
-    expect(nextTextCase('upper')).toBe('lower')
-    expect(nextTextCase('lower')).toBe('capitalize')
-    expect(nextTextCase('capitalize')).toBeUndefined()
-    expect(['upper', 'lower', 'capitalize', undefined].map((c) => textCaseLabel(c as never))).toEqual(['AA', 'aa', 'Aa', 'Casse'])
-  })
 })
 
 describe('bundled fonts', () => {
@@ -247,30 +200,6 @@ describe('Size button', () => {
     expect(nextZoom(0.75)).toBe(1)
     expect(nextZoom(1.15)).toBe(1.2)
     expect(nextZoom(2)).toBe(1)
-  })
-
-  it('says "Taille" until the zoom changes, then the percentage', () => {
-    expect(sizeLabel(1)).toBe('Taille')
-    expect(sizeLabel(1.3)).toBe(frenchSpaces('130 %'))
-    expect(sizeLabel(0.75)).toBe(frenchSpaces('75 %'))
-  })
-
-  it('says "Size" in an English interface', () => {
-    setLanguage('en')
-    try {
-      expect(sizeLabel(1)).toBe('Size')
-      expect(sizeLabel(1.3)).toBe('130%')
-    } finally {
-      setLanguage('fr')
-    }
-  })
-
-  it('turns from orange at 110 % to red at 150 %, and has no colour at 100 % or less', () => {
-    expect(sizeColor(1)).toBeNull()
-    expect(sizeColor(0.8)).toBeNull()
-    expect(sizeColor(1.1)).toBe('rgb(255, 159, 26)')
-    expect(sizeColor(1.5)).toBe('rgb(245, 32, 15)')
-    expect(sizeColor(1.3)).toBe('rgb(250, 96, 21)')
   })
 })
 
@@ -512,5 +441,15 @@ describe('Eraser mode (blue frame, hint, Terminé)', () => {
     // The regexes of the selector builder must reach the page with their single backslash.
     expect(script).toContain('[\\w-]')
     expect(() => new Function(`return ${script}`)).not.toThrow()
+  })
+})
+
+describe('stepping the text size (planche A04)', () => {
+  it('goes one step each way and stops at the ends of the list', () => {
+    const sizes = [...BOOST_SIZE_STEPS].sort((a, b) => a - b)
+    expect(stepZoom(sizes[0]!, 1)).toBe(sizes[1])
+    expect(stepZoom(sizes[1]!, -1)).toBe(sizes[0])
+    expect(stepZoom(sizes[0]!, -1)).toBeUndefined()
+    expect(stepZoom(sizes[sizes.length - 1]!, 1)).toBeUndefined()
   })
 })

@@ -28,11 +28,11 @@ export { foldedText, foldedQuery, matchScore, scoreFolded } from './command-bar-
 export { windowSidebarActions, windowSidebarChangeOf, jotCandidate, bookmarkCandidates } from './command-bar-sources'
 export { actionToDispatch, candidateDispatches } from './command-bar-actions'
 export { candidateHint, actionShortcut, actionKeys, keyParts } from './command-bar-shortcuts'
-export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, BAR_FILTERS, nextBarFilter, splitScope, inScope } from './command-bar-groups'
+export { type CandidateGroup, candidateGroup, groupCandidates, withPageText, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, BAR_FILTERS, nextBarFilter, splitScope, inScope } from './command-bar-groups'
 export { BAR_WIDTH, PREVIEW_WIDTH, BAR_AUTO_PERCENT, BAR_WIDTH_MIN, BAR_WIDTH_MAX, PREVIEW_MIN_BOX, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor } from './command-bar-box'
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
 export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'
-export { footReminders, rowSpaceName, noLocalMatch, type FootReminder, type FootContext } from './command-bar-rows'
+export { footReminders, rowSpaceName, type FootReminder, type FootContext } from './command-bar-rows'
 export { COMMAND_BAR_CARD, commandBarHeight, type CardSurface, pageColorBehind, cardSurface, SITE_POPOVER_MOTION, type PopoverSurface, popoverSurface, SPACE_CARD_SHARE, spacePopoverSurface } from './command-bar-surface'
 
 const USAGE_BONUS_PER_PICK = 8
@@ -296,7 +296,7 @@ export function rankCandidates(
     const key = text.toLowerCase()
     if (seen.has(key) || result.filter((c) => c.kind === 'suggestion').length >= MAX_SUGGESTIONS) continue
     seen.add(key)
-    result.push({ kind: 'suggestion', id: `suggestion:${text}`, label: text, detail: t('cmd.suggestion'), query: text })
+    result.push({ kind: 'suggestion', id: `suggestion:${text}`, label: text, detail: '', query: text })
   }
 
   const openUrls = new Set(suggestTabs ? state.tabs.map((t) => t.url) : [])
@@ -310,7 +310,9 @@ export function rankCandidates(
       .slice(0, MAX_HISTORY)
       .map(({ h }): Candidate => ({ kind: 'history', id: `history:${h.url}`, label: h.title || h.url, detail: t('cmd.historique-host', { host: hostOf(h.url) }), url: h.url }))
   )
-  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) > 0))
+  // "Personnaliser l'espace" no longer names what it holds: the colour and the profile of the space still find it.
+  const spaceContents = nameScore(t('cmd.personnaliser-l-espace-synonymes'), q) > 0
+  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) > 0 || (spaceContents && c.kind === 'action' && c.action === 'edit-space')))
   result.push(...searchOnlyActions(state, options.platform).filter((c) => nameScore(c.label, q) > 0))
   result.push(...discoverActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
   result.push(...fileLibraryActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))

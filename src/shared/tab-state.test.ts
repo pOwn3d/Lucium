@@ -2,7 +2,7 @@
 // every tab (so no class is put on a row, no badge is drawn, and the hover card carries no legend).
 
 import { describe, expect, it } from 'vitest'
-import { failedAfter, tabStateClasses, tabStateLabel, tabStateNotes, tabStates, TAB_STATE_ORDER, type TabStateInput } from './tab-state'
+import { failedAfter, tabStateClasses, tabStateLabel, tabStateNotes, tabStates, type TabStateInput } from './tab-state'
 
 const awake: TabStateInput = { loading: false, awake: true, audible: false, muted: false }
 
@@ -37,17 +37,16 @@ describe('tabStates', () => {
     expect(tabStates(true, { ...awake, awake: false })).toEqual(['asleep'])
   })
 
-  it('lists the states in the order of the legend, and names each by a class of the row', () => {
+  it('lists the states in a fixed order, and names each by a class of the row', () => {
     const all = tabStates(true, { loading: true, awake: false, audible: true, muted: false, failed: true })
     expect(all).toEqual(['loading', 'asleep', 'sound', 'error'])
     expect(tabStateClasses(all)).toEqual(['st-loading', 'st-asleep', 'st-sound', 'st-error'])
-    expect(all.every((state, i, list) => i === 0 || TAB_STATE_ORDER.indexOf(list[i - 1]!) < TAB_STATE_ORDER.indexOf(state))).toBe(true)
   })
 })
 
 describe('the words of the states', () => {
-  it('has five labels in the legend, one per state', () => {
-    expect(TAB_STATE_ORDER.map(tabStateLabel)).toEqual(['Chargement', 'En veille', 'Gelé', 'Son', 'Erreur'])
+  it('has five labels, one per state', () => {
+    expect((['loading', 'asleep', 'frozen', 'sound', 'error'] as const).map(tabStateLabel)).toEqual(['Chargement', 'En veille', 'Gelé', 'Son', 'Erreur'])
   })
 
   it('gives the card a line for a failed load, a sleeping page (memory released) and a frozen one, and none for the rest', () => {

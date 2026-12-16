@@ -173,3 +173,11 @@ describe('the names of the languages', () => {
     expect(languageName('qq')).toBe('qq')
   })
 })
+
+describe('the share of a translation under way', () => {
+  it('goes to the offer while working, and not once the page is translated', () => {
+    const at = 'https://news.example/a'
+    expect(translateOffer(true, at, { translation: { state: 'working', from: 'en', to: 'fr', percent: 62 } }, 'fr')).toEqual({ state: 'working', from: 'en', to: 'fr', percent: 62 })
+    expect(translateOffer(true, at, { translation: { state: 'translated', from: 'en', to: 'fr', percent: 62 } }, 'fr')).toEqual({ state: 'translated', from: 'en', to: 'fr' })
+  })
+})

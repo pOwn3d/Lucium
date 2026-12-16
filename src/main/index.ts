@@ -13,7 +13,7 @@ import { showSystemNotice } from './shell/system-notice'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
 import { applySingleStream } from './engine/single-stream'
 import { HistoryBook } from './history'
-import { PageIndexBook, eraseIndexWhenSwitchedOff, setPageIndex } from './page-index'
+import { PageIndexBook, followIndexSettings, setPageIndex } from './page-index'
 import { Browser } from './shell/browser'
 import { containersNamedBeforeRestore, mayDeleteBackgroundMedia, readSessionCopies, sweepBackgroundMedia } from './shell/background-media-sweep'
 import { removeRetiredFiles } from './retired-files'
@@ -35,6 +35,7 @@ import { registerIpc } from './shell/ipc'
 import { installAppMenus } from './shell/app-menu-wiring'
 import { createOwnWindows } from './shell/own-windows-wiring'
 import { installPasswordVault } from './shell/password-wiring'
+import { installPasskeys } from './shell/passkeys'
 import { installImportService } from './shell/import-wiring'
 import { openDebugPanelSoon } from './shell/dev-aids'
 import { installAnnotation } from './shell/annotate-wiring'
@@ -70,7 +71,7 @@ import { logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
 import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './lock-service'
 import { LockStore } from './lock-store'
 import { STATE_VERSION } from '@shared/model'
-import { setSyncService } from './sync/registry'
+import { setMacFolderSync, setSyncService } from './sync/registry'
 import { createMacFolderSync, createSyncService, SYNC_FILES } from './sync/sync-wiring'
 import { SyncStore } from './sync/sync-store'
 import type { SessionHost } from './sync/apply-snapshot'
@@ -243,6 +244,17 @@ async function main(): Promise<void> {
   // The engine can give the graphics card up and say nothing, on every system (shell/rendering-watch.ts). Listening before `ready`, so that no news is missed.
   const renderingWatch = new RenderingWatch({ app, log: (line) => console.error(line) }).start()
   setRenderingWatch(renderingWatch)
+  // Passkeys with Touch ID, in a build signed for them (shell/passkeys.ts). Listening before `ready`, so that the first session is followed too.
+  const passkeys = installPasskeys({
+    group: import.meta.env.MAIN_VITE_WEBAUTHN_GROUP ?? '',
+    app,
+    windowOf: (frame) => {
+      const contents = electronModule.webContents.fromFrame(frame)
+      return contents ? BrowserWindow.fromWebContents(contents) : null
+    },
+    showMessageBox: (window, options) => dialog.showMessageBox(window as BrowserWindow, options),
+    log: (message, detail) => console.error(message, detail)
+  })
   await app.whenReady()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
   // such module and nothing happens. A test run contacts nobody.
@@ -291,7 +303,7 @@ async function main(): Promise<void> {
   // (not at launch: a state that could not be read starts from the defaults, and must not take the index with it).
   const pageIndex = new PageIndexBook(app.getPath('userData'))
   setPageIndex(pageIndex)
-  eraseIndexWhenSwitchedOff(sharedStore, pageIndex)
+  followIndexSettings(sharedStore, pageIndex)
   const preload = join(__dirname, '../preload/index.js')
   const webPreferences = { preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
 
@@ -313,6 +325,7 @@ async function main(): Promise<void> {
     ...smokeWindowOptions(smoke),
     // Windows: the system's three buttons over the right end of the toolbar (the page draws the rest of the title bar); the layout follows what is behind them.
     ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors })),
+    ...platform.browserWindowMenu(),
     webPreferences
   })
   const overlay = new WebContentsView({ webPreferences })
@@ -332,7 +345,7 @@ async function main(): Promise<void> {
     const target = windows.get(id ?? 'main')
     if (!target) throw new Error(`Unknown window: ${id}`)
     return target
-  })
+  }, passkeys.served)
   // « Redémarrer sans extensions » (`--no-extensions`): the engine makes every profile of this run with no extension, and the Web Store stays idle. Told before the
   // first profile is made; nothing is written, so the next normal launch loads everything again.
   const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32')
@@ -417,6 +430,7 @@ async function main(): Promise<void> {
   // The folder shared by the Macs of the person (docs/etude-synchro-mac.md §5): OFF by default, and while it is off, without a folder or without a passphrase, it reads and writes
   // nothing. The passphrase is in memory only: forgotten at the lock and at the quit.
   const macFolder = createMacFolderSync({ userData: app.getPath('userData'), store: syncStore, host: syncHost, subscribe: (listener) => sharedStore.subscribe(() => listener()) })
+  setMacFolderSync(macFolder)
   macFolder.start()
   lock.subscribe(() => macFolder.lockChanged(lock.isAppLocked()))
   app.on('will-quit', () => macFolder.dispose())
@@ -513,6 +527,9 @@ async function main(): Promise<void> {
 
   // The menu bar and the menu of the Dock, built from the window that has the focus and rebuilt when what they show changed (shell/app-menu-wiring.ts).
   const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart, restartWithoutExtensions: () => restartWithoutExtensions() })
+  // Once the menu has applied the language: the sentence of the Touch ID prompt is in it, and follows a change of the setting.
+  passkeys.configure()
+  sharedStore.subscribe(() => passkeys.configure())
   // The lock changed: the menu follows, and a locked application closes the windows that are not part of the locked ones (a window of settings and the task
   // manager show page names) and keeps the links other applications sent for when it is unlocked.
   lock.subscribe(() => {
@@ -582,6 +599,7 @@ async function main(): Promise<void> {
   const systemQuit = installQuitFlow({
     app,
     dialog,
+    askSheet: (hostId, content) => windowManager.list().find((record) => record.id === hostId)?.browser.askSheet(content) ?? null,
     proc: process,
     power: powerMonitor,
     store,

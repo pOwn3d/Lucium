@@ -12,6 +12,11 @@ interface ImportMetaEnv {
    * `updateChannel` setting is `test`. Absent from a build made without it, which then has no test channel.
    */
   readonly MAIN_VITE_UPDATE_FEED_TEST?: string
+  /**
+   * The keychain access group of the passkeys, written by scripts/package-drm.mjs only into a build that holds its rights (LUCIUM_APP_PROFILE):
+   * absent or empty, the application does not configure WebAuthn (shell/passkeys.ts).
+   */
+  readonly MAIN_VITE_WEBAUTHN_GROUP?: string
 }
 
 interface ImportMeta {

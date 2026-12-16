@@ -383,7 +383,7 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
       mouse('mouseMove', 800, 500)
       await sleep(200)
     }
-    /** The card of a tab, with the real mouse: the pointer comes from outside, rests on the row, and the card shows after about 1.5 s. */
+    /** The card of a tab, with the real mouse: the pointer comes from outside, rests on the row, and the card shows after about 0.5 s. */
     const hover = async (name: string) => {
       let target = { x: 0, y: 0, rect: { x: 0, y: 0, w: 0, h: 0 } as Box }
       for (let attempt = 1; attempt <= 3; attempt++) {
@@ -412,7 +412,7 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
     // A fixed wait, for want of a witness: what is checked is that time passes with the card open and nothing asked; a measure would come at the
     // card's own pace, and nothing says it will not.
     await sleep(1800)
-    check('card: with the setting off, the card holds the name and the hint to rename, and no line of figures', !!offCard && offCard.text.includes('Alpha') && offCard.text.includes('Double-cliquez pour renommer') && !offCard.text.includes('Mémoire'), offCard?.text)
+    check('card: with the setting off, the card holds the name and the actions, and no line of figures', !!offCard && offCard.text.includes('Alpha') && offCard.text.includes('Fermer l’onglet') && !offCard.text.includes('Mémoire'), offCard?.text)
     check('card: ...and no measure is asked of the main process while it is open', measured === 0, String(measured))
     await park()
 
@@ -492,8 +492,8 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
     browser.dispatch({ type: 'settings/update', patch: { hoverCards: true } })
     await hover('Gamma')
     const previewText = (await cardBox())?.text ?? ''
-    const order = ['Gamma', 'En veille', 'Mémoire', 'Double-cliquez pour renommer'].map((s) => previewText.indexOf(s))
-    check('card: with the preview, the line sits after the state and before the hint', order.every((i) => i >= 0) && order.every((v, i) => i === 0 || v > order[i - 1]!), previewText.replace(/\n/g, ' | '))
+    const order = ['Gamma', 'En veille', 'Mémoire', 'Fermer l’onglet'].map((s) => previewText.indexOf(s))
+    check('card: with the preview, the line sits after the state and before the actions', order.every((i) => i >= 0) && order.every((v, i) => i === 0 || v > order[i - 1]!), previewText.replace(/\n/g, ' | '))
     await park()
 
     // ---- off again: gone ----

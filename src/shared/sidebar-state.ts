@@ -1,6 +1,8 @@
 // The state of the sidebar as it is created, read from a file, repaired and kept consistent: the defaults, the loading of a saved state, the
 // cleaning of the settings and of the Tweaks, and the pruning that keeps references from dangling. Pure; re-exported by `@shared/sidebar`.
 
+import { cleanAccent } from './accent'
+import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
 import { NEUTRAL_TINT, BOOST_JS_MAX, BOOST_ZAP_MAX, BOOST_ZOOM_MAX, BOOST_ZOOM_MIN, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, cleanBarWidthPercent, SIDEBAR_WIDTH_LEGACY, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, STATE_REVISION, STATE_VERSION, WEB_STORE_UPDATES, defaultSettings, type Boost, type BoostInput, type Settings, type SplitView, type SidebarState, type Space, type SiteSearch } from './model'
 import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES, type ProtectionDefaults } from './model-defaults'
@@ -24,6 +26,7 @@ import { cleanSleepHosts, cleanSleepSettings } from './sleep'
 import { cleanDiscoverDay, cleanDiscoverPath } from './discover-tips'
 import { cleanDiscoverSeen } from './discover-marks'
 import { cleanBlockingSettings } from './blocker'
+import { cleanCookieSites } from './cookie-choice'
 import { cleanFingerprintSettings } from './fingerprint'
 import { cleanPrivacySettings } from './privacy'
 import { cleanSafeBrowsingSettings } from './safe-browsing'
@@ -327,7 +330,7 @@ function mergeSettings(savedOrNot: unknown): Settings {
   // profile like `settings: {}` does. Only a first launch, which reads no file (`freshState`), starts at « Renforcée ».
   const saved = isRecord(savedOrNot) ? savedOrNot : {}
   // The same goes for the baseline the Settings compare the protection with: a file that does not name it is an existing profile's, whose own default was Standard.
-  const merged = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES, ...saved }
+  const merged = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES, ...saved }
   // The configuration of Ollama, field by field: wrong kinds and numbers out of bounds get their default, an address that is not one of this Mac is dropped.
   merged.ollamaConfig = cleanOllamaConfig(merged.ollamaConfig)
   // The summary once could be made by an online provider. A file that named one gets the summary switched off: the local model is never
@@ -348,8 +351,7 @@ function revisionOf(raw: unknown): number {
  * The forced dark mode (revision 2) became the readable mode: its three settings are read once, in a file of an earlier revision, and then dropped.
  */
 function migrateSettings(settings: Settings, revision: number): Settings {
-  // `resourceGauge` is retired (card 1790: the ring and its setting are gone): read here only to be left out, so it is not written back.
-  const { autoArchiveHoursByProfile, forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions, resourceGauge: _retiredGauge, ...older } = settings as Settings & { autoArchiveHoursByProfile?: unknown; resourceGauge?: unknown } & ForcedDarkSettings
+  const { autoArchiveHoursByProfile, forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions, ...older } = settings as Settings & { autoArchiveHoursByProfile?: unknown } & ForcedDarkSettings
   // A file with none of the three has nothing to carry over: its readable mode is the default, or what the file says.
   const readable = revision < 2 && [forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions].some((value) => value !== undefined) ? readableFromForcedDark({ forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions }) : {}
   // The old default width gives way to 323 px; any other width was the user's own, and so is any width saved since the files have a revision.
@@ -381,7 +383,10 @@ function withProtectionRepaired(input: Settings): Settings {
   const raw = input as unknown as Record<string, unknown>
   const damaged = (Object.keys(PROTECTION_OF_EARLIER_PROFILES) as Array<keyof ProtectionDefaults>).filter((key) => typeof raw[key] !== 'boolean')
   const baseline = raw['protectionBaseline'] === 'renforcee' ? 'renforcee' : PROTECTION_BASELINE_OF_EARLIER_PROFILES
-  return damaged.length === 0 && raw['protectionBaseline'] === baseline ? input : { ...input, ...Object.fromEntries(damaged.map((key) => [key, PROTECTION_OF_EARLIER_PROFILES[key]])), protectionBaseline: baseline }
+  // A damaged choice between refusing and hiding hides: in doubt, nothing is clicked in a page.
+  const refuse = raw['refuseCookieBanners'] === true
+  const refusalBaseline = raw['cookieBannerBaseline'] === 'refuse' ? 'refuse' : 'hide'
+  return damaged.length === 0 && raw['protectionBaseline'] === baseline && raw['refuseCookieBanners'] === refuse && raw['cookieBannerBaseline'] === refusalBaseline ? input : { ...input, ...Object.fromEntries(damaged.map((key) => [key, PROTECTION_OF_EARLIER_PROFILES[key]])), refuseCookieBanners: refuse, cookieBannerBaseline: refusalBaseline, protectionBaseline: baseline }
 }
 
 export function clampSettings(input: Settings): Settings {
@@ -409,6 +414,7 @@ export function clampSettings(input: Settings): Settings {
     discoverSeen: cleanDiscoverSeen(settings.discoverSeen),
     ...cleanSleepSettings(settings),
     ...cleanBlockingSettings(settings),
+    cookieBannerSites: cleanCookieSites(settings.cookieBannerSites),
     ...cleanFingerprintSettings(settings),
     ...cleanPrivacySettings(settings),
     ...cleanSafeBrowsingSettings(settings),
@@ -447,6 +453,8 @@ export function clampSettings(input: Settings): Settings {
     passwordTouchIdOnFill: settings.passwordTouchIdOnFill === true,
     passwordContactFill: settings.passwordContactFill === true,
     passwordNeverSaveHosts: cleanSleepHosts(settings.passwordNeverSaveHosts),
+    pageIndexExcludedHosts: cleanSleepHosts(settings.pageIndexExcludedHosts),
+    pageIndexOffSpaces: cleanLockedSpaces(settings.pageIndexOffSpaces),
     ...cleanFocusSettings(settings),
     openWithApps: cleanOpenWithApps(settings.openWithApps),
     annotateBar: cleanBarPosition(settings.annotateBar),
@@ -478,6 +486,8 @@ export function clampSettings(input: Settings): Settings {
     littleArcArchiveHours: cleanDelay(settings.littleArcArchiveHours, defaults.littleArcArchiveHours),
     forgetUnusedPermissionsDays: cleanUnusedPermissionDays(settings.forgetUnusedPermissionsDays),
     interfaceAppearance: settings.interfaceAppearance === 'light' || settings.interfaceAppearance === 'dark' ? settings.interfaceAppearance : 'auto',
+    accentColor: cleanAccent(settings.accentColor),
+    savedLook: cleanSavedLook(settings.savedLook),
     websiteAppearance: settings.websiteAppearance === 'light' || settings.websiteAppearance === 'dark' ? settings.websiteAppearance : 'auto',
     // A word that is not one of the sizes or shapes of the command bar's card gives back the card it always had.
     commandBarSize: COMMAND_BAR_SIZES.find((size) => size === settings.commandBarSize) ?? defaults.commandBarSize,

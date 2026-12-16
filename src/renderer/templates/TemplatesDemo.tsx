@@ -4,6 +4,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { ERROR_PAGE_STYLE, ERROR_TONES, errorButton, errorFrame } from '@shared/error-page-template'
+import { errorIcon } from '@shared/error-page-icons'
 import { ArchiveGlyph, DownloadGlyph, KeyGlyph, LockGlyph, QrGlyph, TrashGlyph } from './glyphs'
 import { Invite } from './Invite'
 import { ListEmpty, ListGroup, ListPanel, ListRow } from './ListPanel'
@@ -157,7 +158,9 @@ export function DemoInvites({ hue }: { hue?: number }) {
 export function errorPageDemo(tone: (typeof ERROR_TONES)[number]): string {
   const body = errorFrame({
     tone,
-    icon: '<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="5"/><path d="M17 20v2M31 20v2M17 33c2-4 12-4 14 0"/></svg>',
+    label: 'Sans réponse',
+    icon: errorIcon('offline'),
+    address: 'http://127.0.0.1:8765/',
     title: 'Ce site ne répond pas',
     content: '<p><strong>127.0.0.1:8765</strong> a refusé la connexion.</p><ul><li>Le serveur est peut-être arrêté.</li></ul><p class="code">ERR_CONNECTION_REFUSED</p>',
     actions: errorButton('#', 'Réessayer')

@@ -36,7 +36,7 @@ export function littleStrip(kept: boolean, hours: number): LittleStrip {
   return Number.isFinite(hours) && hours > 0 ? { kind: 'after', hours } : { kind: 'never' }
 }
 
-/** The sentence of the banner: "Fermée et archivée après 12 h sans activité", "Gardée ouverte : pas d’archivage automatique" or "Jamais archivée automatiquement". */
+/** The sentence of the banner: "Archivée après 12 h sans activité", "Gardée ouverte : pas d’archivage automatique" or "Jamais archivée automatiquement". */
 export function littleStripText(strip: LittleStrip): string {
   if (strip.kind === 'kept') return t('littlearc.gardee-ouverte-pas-d-archivage')
   if (strip.kind === 'never') return t('littlearc.jamais-archivee-automatiquement')

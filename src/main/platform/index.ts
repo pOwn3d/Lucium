@@ -27,7 +27,7 @@ export interface WindowFrame {
   trafficLightPosition?: Point
   titleBarOverlay?: { color: string; symbolColor: string; height: number }
   /** Linux: the menu bar stays in the window, always shown (design handoff § 14, MENUS.md § 4); Alt does not hide it. */
-  autoHideMenuBar?: false
+  autoHideMenuBar?: boolean
 }
 
 export type { ControlsOverlay }
@@ -102,6 +102,11 @@ export interface Platform {
    * Linux (no menu bar of the system, no buttons over the page) keeps the menus of the application in a bar of the window, shown for good.
    */
   windowFrame(trafficLight: Point, overlay?: ControlsOverlay): WindowFrame
+  /**
+   * What a browser window is given where it draws its menu bar itself (Linux): the system's is hidden. The menu stays installed, so its shortcuts
+   * answer, and Alt shows the system's bar as before.
+   */
+  browserWindowMenu(): Pick<WindowFrame, 'autoHideMenuBar'>
   /** Gives the buttons laid over a window (see `windowFrame`) new colours or a new height. False when this system has none (nothing was called). */
   syncControlsOverlay(win: ControlsWindow, overlay: ControlsOverlay): boolean
   /** Puts the material behind the window ('none' removes it). False when the system has none (nothing was called). */
@@ -188,6 +193,7 @@ export function createPlatform(id: PlatformId, seams: PlatformSeams = {}): Platf
       win.setWindowButtonVisibility(visible)
       return true
     },
+    browserWindowMenu: () => (facts.drawnMenuBar ? { autoHideMenuBar: true } : {}),
     removeWindowMenu: (win) => {
       if (facts.globalMenuBar) return false
       win.removeMenu()

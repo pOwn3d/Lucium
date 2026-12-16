@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HistoryEntry } from './model'
 import { setLanguage } from './i18n'
-import { dayKey, historyList, isToday, shownFilter, visitTime } from './history-days'
+import { dayKey, historyList, isToday, shownFilter, visitTime, historyDays } from './history-days'
 
 afterEach(() => setLanguage('fr'))
 
@@ -59,5 +59,36 @@ describe('the time of a visit', () => {
   it('is the hour of the day in a day column, and the date and the hour in the column of every day', () => {
     expect(visitTime(at(28, 15), false)).toBe('15:00')
     expect(visitTime(at(28, 15), true)).toBe('28 oct. 15:00')
+  })
+})
+
+const visitOn = (day: number, hour: number): HistoryEntry => ({ url: `https://exemple.fr/${day}/${hour}`, title: 'Page', lastVisitAt: new Date(2026, 11, day, hour).getTime() }) as HistoryEntry
+
+describe('the history by day', () => {
+  it('puts the visits of one day under one heading, named for today and yesterday', () => {
+    const days = historyDays([visitOn(16, 11), visitOn(16, 9), visitOn(15, 23), visitOn(3, 8)], new Date(2026, 11, 16, 12).getTime())
+    expect(days.map((day) => [day.label, day.rows.length])).toEqual([
+      ['Aujourd’hui', 2],
+      ['Hier', 1],
+      ['3 décembre 2026', 1]
+    ])
+  })
+})
+
+describe('pages that are not newest first (the results of a search just erased)', () => {
+  const mixed = [page('https://a.fr/', at(27, 9)), page('https://b.fr/', at(28, 9)), page('https://c.fr/', at(27, 11))]
+
+  it('has one group for a day, never two with the same key', () => {
+    expect(historyDays(mixed, now).map((day) => [day.key, day.rows.length])).toEqual([['2026-10-27', 2], ['2026-10-28', 1]])
+  })
+
+  it('lists them as the headings draw them once no search is under way, so that a row keeps its place in `rows`', () => {
+    const { rows } = historyList(mixed, new Set(), 'all', false, now)
+    expect(rows.map((entry) => entry.url)).toEqual(['https://a.fr/', 'https://c.fr/', 'https://b.fr/'])
+    expect(historyDays(rows, now).flatMap((day) => day.rows)).toEqual(rows)
+  })
+
+  it('leaves the order of the matches while a search is under way', () => {
+    expect(historyList(mixed, new Set(), null, true, now).rows).toEqual(mixed)
   })
 })

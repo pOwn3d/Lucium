@@ -58,13 +58,13 @@ const rule = (css: string, selector: string): string =>
   [...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;{}]*;/g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors!.trim() === selector)?.[2]?.trim() ?? ''
 
 describe('the foot of the sidebar (§ 5.5)', () => {
-  it('is two rows: the space and its dots above, the tools and « Nouvel espace » below, 76 px in all', () => {
+  it('is two rows: the space and its dots above, the tools and « Nouvel espace » below, 86 px in all', () => {
     const body = rule(sidebarCss, '.sidebar .footer')
     expect(body).toContain('flex-direction: column')
-    expect(body).toContain('height: 76px')
+    expect(body).toContain('height: 86px')
     expect(body).toContain('gap: 4px')
     expect(rule(sidebarCss, '.sidebar .footer-space')).toContain('height: 32px')
-    expect(rule(sidebarCss, '.sidebar .footer-tools')).toContain('height: 32px')
+    expect(rule(sidebarCss, '.sidebar .footer-tools')).toContain('height: 30px')
     const markup = footer(createInitialState(ctx))
     expect(markup.indexOf('footer-space')).toBeGreaterThan(0)
     expect(markup.indexOf('footer-tools')).toBeGreaterThan(markup.indexOf('footer-space'))
@@ -78,11 +78,12 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     const button = rule(sidebarCss, '.sidebar .space-button')
     expect(button).toContain('height: 32px')
     expect(button).toContain('border-radius: 8px')
-    expect(button).toContain('var(--espace-plein, var(--accent)) 24%')
+    // No ground of its own: the tile alone wears the colour of the space.
+    expect(button).not.toContain('background')
     expect(button).toContain('font-size: 13px')
     expect(button).toContain('font-weight: 600')
     const tile = rule(sidebarCss, '.sidebar .space-tile')
-    expect(tile).toContain('width: var(--space-tile, 24px)')
+    expect(tile).toContain('width: var(--space-tile, 22px)')
     expect(tile).toContain('background: var(--espace-plein, var(--accent))')
     expect(tile).toContain('color: var(--sur-espace-plein, var(--sur-accent))')
   })
@@ -93,8 +94,8 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(name).toContain('text-overflow: ellipsis')
     expect(name).toContain('white-space: nowrap')
     expect(name).toContain('overflow: hidden')
-    // The chevron keeps the right edge although the name no longer stretches.
-    expect(rule(sidebarCss, '.sidebar .space-button > .lu-icon')).toContain('margin-left: auto')
+    // The chevron follows the name, the dots take the right edge.
+    expect(rule(sidebarCss, '.sidebar .space-button > .lu-icon')).toContain('margin-left: -2px')
   })
 
   it('hides the header of the space above the tabs by default, and draws it only for a space that chose to show it (§ 20.2)', () => {
@@ -107,14 +108,14 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(sidebar({ ...base, spaces: base.spaces.map((sp) => ({ ...sp, hideHeader: true })) })).not.toContain('class="space-header')
   })
 
-  it('has a dot per space up to six, 14 x 28 around a dot of 8 px, the one on screen a capsule of 18 x 8', () => {
+  it('has a dot per space up to six, 16 x 28 around a dot of 10 px, the one on screen a capsule of 18 x 10', () => {
     const six = footer(withSpaces(6))
     expect(six.match(/class="space-dot /g)).toHaveLength(6)
     expect(six).not.toContain('space-counter')
     expect(six.match(/class="space-dot current/g)).toHaveLength(1)
     expect(six).toMatch(/aria-label="Aller à l’espace [^"]+"/)
-    expect(rule(sidebarCss, '.sidebar .space-dot')).toMatch(/width: 14px; height: 28px/)
-    expect(rule(sidebarCss, '.sidebar .space-dot-mark')).toMatch(/width: 8px; height: 8px/)
+    expect(rule(sidebarCss, '.sidebar .space-dot')).toMatch(/width: 16px; height: 28px/)
+    expect(rule(sidebarCss, '.sidebar .space-dot-mark')).toMatch(/width: 10px; height: 10px/)
     expect(rule(sidebarCss, '.sidebar .space-dot.current .space-dot-mark')).toContain('width: 18px')
     expect(rule(sidebarCss, '.sidebar .space-dot.current .space-dot-mark')).toContain('var(--espace-plein, var(--accent))')
   })
@@ -126,9 +127,14 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(footer(withSpaces(10))).toContain('>1 / 10</button>')
   })
 
-  it('draws no ring after « Téléchargements »: the gauge of the memory is gone (card 1790, designer answer 3)', () => {
-    expect(Object.keys(createInitialState(ctx).settings)).not.toContain('resourceGauge')
-    expect(footer(createInitialState(ctx))).not.toContain('rg-ring')
+  it('draws the gauge of the memory right after « Téléchargements » by default, and not once its setting is off', () => {
+    const state = createInitialState(ctx)
+    expect(state.settings.resourceGauge).toBe(true)
+    const markup = footer(state)
+    const at = ['footer-downloads', 'rg-ring', 'footer-new-space'].map((name) => markup.indexOf(name))
+    expect(at[0]).toBeGreaterThan(0)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    expect(footer({ ...state, settings: { ...state.settings, resourceGauge: false } })).not.toContain('rg-ring')
   })
 
   it('has the tools in the order of the spec (§ 19.12: Archives, Historique, Lire plus tard, Bibliothèque, Téléchargements), a free room, then « Nouvel espace » (the square in dotted lines)', () => {
@@ -140,7 +146,7 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     // The dotted square is the icon of the family `space-new`; the + of a tab stays the row « Nouvel onglet ».
     expect(markup).toContain('stroke-dasharray')
     expect(rule(sidebarCss, '.sidebar .footer-tools .footer-tail')).toBe('margin-left: auto;')
-    expect(rule(sidebarCss, '.sidebar .footer-side')).toContain('width: 26px; height: 26px')
+    expect(rule(sidebarCss, '.sidebar .footer-side')).toContain('width: 30px; min-width: 24px; height: 30px')
   })
 
   it('keeps no history, library, reading list or list of spaces in a private window, which has one space and keeps nothing', () => {
@@ -148,7 +154,9 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(markup).toContain('footer-archive')
     expect(markup).toContain('footer-downloads')
     expect(markup).not.toMatch(/footer-history|footer-library|footer-readlater|space-dot|space-counter/)
-    expect(markup).toContain('class="space-button private"')
+    // No row of spaces either: the mention of the window stands among the tools.
+    expect(markup).not.toContain('footer-space')
+    expect(markup).toContain('<span class="footer-private footer-tail">Fenêtre privée</span>')
   })
 
   it('moves nothing when the bar is at the right: the sheet has no rule that mirrors the foot', () => {
@@ -203,9 +211,14 @@ describe('the bar in icons only (§ 5.7)', () => {
     const order = [markup.indexOf('dock-space'), ...(['archive', 'history', 'library', 'downloads', 'new-space'] as const).map((name) => markup.indexOf(`aria-label="${t(`sidebar.bottom.${name}`)}"`))]
     expect(order.every((at) => at > 0), JSON.stringify(order)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(markup.indexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[5]!)
-    expect(markup.indexOf(t('docked.deplier-la-barre'))).toBeGreaterThan(markup.indexOf(t('sidebar.nouvel-onglet')))
-    expect(rule(dockedCss, '.sidebar .dock-tool')).toContain('width: 26px; height: 26px')
+    // The « + » of the list comes before the foot: the one of the tools is the last.
+    expect(markup.lastIndexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[5]!)
+    expect(markup.indexOf(t('docked.deplier-la-barre'))).toBeGreaterThan(markup.lastIndexOf(t('sidebar.nouvel-onglet')))
+    expect(markup.indexOf(`aria-label="${t('menu.lire-plus-tard')}"`)).toBeGreaterThan(order[2]!)
+    expect(markup.indexOf(`aria-label="${t('menu.lire-plus-tard')}"`)).toBeLessThan(order[3]!)
+    expect(markup.indexOf('rg-gauge')).toBeGreaterThan(order[4]!)
+    expect(markup.indexOf('rg-gauge')).toBeLessThan(order[5]!)
+    expect(rule(dockedCss, '.sidebar .dock-tool')).toContain('width: 30px; height: 30px')
   })
 
   it('has no history or library in a private window', () => {
@@ -221,12 +234,12 @@ describe('the media player (§ 18.4)', () => {
   const info = { audible: true, playing: true, previous: true, next: false, video: false }
   const runtime = { tabs: { [tab.id]: info }, media: [tab.id], canGoBack: false, canGoForward: false } as never
 
-  it('is a row of 40 px, 6 px above the foot, on the surface-2 of the theme with corners of 8 px', () => {
+  it('is a row of 40 px, 6 px above the foot, on the surface of the theme with corners of 10 px (a card, refonte A02)', () => {
     expect(rule(mediaPlayerCss, '.media-players')).toContain('margin: 0 8px 6px')
     expect(rule(mediaPlayerCss, '.media-player .mp-controls')).toContain('height: 40px')
     const clip = rule(mediaPlayerCss, '.media-player .mp-clip')
-    expect(clip).toContain('background: var(--surface-2)')
-    expect(clip).toContain('border-radius: 8px')
+    expect(clip).toContain('background: var(--surface)')
+    expect(clip).toContain('border-radius: 10px')
     expect(MEDIA_PLAYER.row).toBe(40)
   })
 
@@ -237,12 +250,13 @@ describe('the media player (§ 18.4)', () => {
     expect(rule(mediaPlayerCss, '.media-player .mp-origin')).toContain('color: var(--text-3)')
   })
 
-  it('draws the title, the site, previous, play or pause and next in the row, and keeps the speed, the picture in picture, the volume and the cross', () => {
+  it('draws the title and the site, then −10 s, play or pause, +10 s, the volume and the picture in picture, and keeps previous, next, the speed and the cross', () => {
     const markup = renderToStaticMarkup(createElement(MediaPlayer, { tab, info: info as never }))
-    expect(markup).toContain('class="mp-origin">exemple.fr</span>')
-    for (const name of ['mp-site', 'mp-previous', 'mp-toggle', 'mp-next', 'mp-rate', 'mp-pip', 'mp-volume-button', 'mp-close', 'mp-slider']) expect(markup, name).toContain(name)
+    expect(markup).toMatch(/class="mp-origin">exemple\.fr</)
+    for (const name of ['mp-site', 'mp-rewind', 'mp-toggle', 'mp-forward', 'mp-previous', 'mp-next', 'mp-rate', 'mp-pip', 'mp-volume-button', 'mp-close', 'mp-slider']) expect(markup, name).toContain(name)
     // The row comes first, then what unfolds under it.
-    expect(markup.indexOf('mp-controls')).toBeLessThan(markup.indexOf('mp-header'))
+    expect(markup.indexOf('mp-controls')).toBeLessThan(markup.indexOf('mp-commands'))
+    expect(markup.indexOf('mp-commands')).toBeLessThan(markup.indexOf('mp-header'))
     expect(markup.indexOf('mp-header')).toBeLessThan(markup.indexOf('mp-volume-row'))
     expect(markup).toContain(`aria-label="${t('media-player.lecteur-title-site', { title: tabName(tab), site: 'exemple.fr' })}"`)
   })

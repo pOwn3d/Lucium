@@ -287,6 +287,15 @@ export abstract class BrowserNetwork extends BrowserPublish {
     return tab !== undefined && tab.private !== true && !this.isTabLocked(tab) ? blockingService().blockedHosts(tabId) : []
   }
 
+  /** The next load of this tab leaves its cookie banner alone, once the user asked to see it. Nothing for a locked tab or one this window does not hold. */
+  showCookieBanner(tabId: string): void {
+    const tab = this.store.get().tabs.find((t) => t.id === tabId)
+    const page = this.pages.get(tabId)
+    if (!tab || !page || this.isTabLocked(tab)) return
+    blockingService().showBanner(tabId, tab.url)
+    page.reload()
+  }
+
   sessionBlockedByKind(): { ads: number; banners: number } {
     return blockingService().sessionBlockedByKind()
   }

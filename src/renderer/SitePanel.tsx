@@ -18,6 +18,7 @@ import { READABLE_LABELS, isReadableWebPage, siteReadableOf, type ReadableMode }
 import { blockingFacts, pageStorage, readSections, sectionSummary, sectionTitle, toggleSection, writeSections, type SectionSummary, type SiteFacts, type SiteSectionId } from '@shared/site-sections'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
+import { CookieBannerPanel } from './CookieBannerPanel'
 import { Icon } from './ui/Icon'
 import { SizedIcon } from './ui/SizedIcon'
 import { Shields } from './Shields'
@@ -36,7 +37,7 @@ import { siteActions, type SiteActionId } from '@shared/site-actions'
 const SITE_TILES: Record<SiteActionId, { title: () => string; icon: string }> = {
   find: { title: () => t('cmd.rechercher-dans-la-page'), icon: 'search' },
   translate: { title: () => t('translate.translate'), icon: 'translate' },
-  capture: { title: () => t('menu.capturer'), icon: 'capture' },
+  capture: { title: () => t('toolbar.capturer'), icon: 'capture' },
   annotate: { title: () => t('toolbar.annoter-la-page-titre'), icon: 'annotate' },
   json: { title: () => t('json-panel.titre'), icon: 'json' },
   tweak: { title: () => t('toolbar.retoucher-ce-site'), icon: 'brush' },
@@ -86,7 +87,12 @@ export function SiteSection({ id, open, summary, onToggle, children }: { id: Sit
       <button type="button" className="scc-section-head" aria-expanded={open} aria-controls={open ? body : undefined} onClick={onToggle}>
         <SizedIcon name="chevron-right" size={12} className="scc-section-chevron" />
         <span className="scc-section-title">{title}</span>
-        {summary && <span className={`scc-section-sum ${summary.tone ?? ''}`}>{summary.text}</span>}
+        {summary && (
+          <span className={`scc-section-sum ${summary.tone ?? ''}`}>
+            {summary.tone && <SizedIcon name={summary.tone === 'ok' ? 'check' : 'warning'} size={12} />}
+            {summary.text}
+          </span>
+        )}
       </button>
       {open && (
         <div id={body} className="scc-section-body" role="group" aria-label={title}>
@@ -234,7 +240,8 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   const run = (id: SiteActionId) => {
     // The panels replace this one when they open; the share menu and the annotation act on the page itself, so the panel is put away first.
     if (id === 'find') act.openOverlay({ panel: 'find' })
-    else if (id === 'capture') act.openOverlay({ panel: 'capture' })
+    // The tile opens the same submenu as « Capturer » of the menu ⋯ (area, visible part, whole page): the panel is put away, the menu opens at the pointer.
+    else if (id === 'capture') (act.closeOverlay(), act.showMenu({ kind: 'toolbar', id: 'capture' }))
     else if (id === 'translate') act.openOverlay({ panel: 'translate' })
     else if (id === 'json') act.openOverlay({ panel: 'json' })
     else if (id === 'tweak') act.openOverlay({ panel: 'boost', host })
@@ -250,9 +257,10 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
       {arrow}
       <div className="scc-tiles">
         {tiles.map((id) => (
-          <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} onClick={() => run(id)}>
+          <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} aria-haspopup={id === 'capture' ? 'menu' : undefined} onClick={() => run(id)}>
             <Icon name={SITE_TILES[id].icon} />
             <span>{SITE_TILES[id].title()}</span>
+            {id === 'capture' && <SizedIcon name="chevron-right" size={12} className="scc-tile-more" />}
           </button>
         ))}
       </div>
@@ -261,6 +269,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
         {blocking.shown && (
           <SiteSection id="blocking" open={sections.blocking} summary={sectionSummary('blocking', facts)} onToggle={() => toggle('blocking')}>
             <Shields url={tab.url} tabId={tab.id} />
+            <CookieBannerPanel url={tab.url} tabId={tab.id} privateTab={tab.private === true} />
           </SiteSection>
         )}
 
@@ -524,7 +533,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
 
       <div className="scc-footer">
         {/* Only http: warns. A page with no connection to judge (a file, about:blank, a page of an extension) says what it is, not that it is unsafe. */}
-        <span className={`scc-secure ${connection === 'insecure' ? 'warning' : ''}`}>
+        <span className={`scc-secure ${connection === 'insecure' ? 'warning' : connection === 'secure' ? 'safe' : ''}`}>
           <SizedIcon name={CONNECTION_GLYPHS[connection]} size={14} />
           {connection === 'secure' ? t('site-panel.securise') : untrusted && connection === 'insecure' ? t('site-panel.non-securise-certificat-accepte') : connection === 'insecure' ? t('site-panel.non-securise') : t('site-panel.page-locale')}
         </span>

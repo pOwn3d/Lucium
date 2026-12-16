@@ -255,6 +255,22 @@ describe('the copies', () => {
     expect(write).toHaveBeenCalledWith(' {"a" : 1}\n')
   })
 
+  it('saves the whole text as it was received, under the name of the document (board B12)', async () => {
+    const blobs: Blob[] = []
+    vi.spyOn(window.URL, 'createObjectURL').mockImplementation((blob) => {
+      blobs.push(blob as Blob)
+      return 'blob:saved'
+    })
+    const saved: Array<[string, string]> = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push([this.getAttribute('href')!, this.download])
+    })
+    await show(' {"a" : 1}\n', { name: 'canal' })
+    click(button(config().messages['save'] ?? 'save'))
+    expect(saved).toEqual([['blob:saved', 'canal.json']])
+    expect(await blobs[0]!.text()).toBe(' {"a" : 1}\n')
+  })
+
   it('falls back to the copy command of the page when the clipboard is not there, and says when nothing worked', async () => {
     Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true })
     const exec = vi.fn().mockReturnValue(true)

@@ -65,6 +65,7 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
   ['src/shared/space-emoji.ts', 'FLAG_REGIONS', 'the codes of the regions that have a flag'],
   ['src/shared/space-emoji.ts', 'SINGLE', 'the source of a regular expression'],
   ['src/shared/command-bar-match.ts', 'FILLER_WORDS', 'the small words (« les », « des ») the command bar ignores when it matches a name word by word: compared with what is typed, never shown'],
+  ['src/shared/phone-preview.ts', 'PHONE_DEVICES', 'names of phones (iPhone SE, Pixel 8): brand names, the same in every language'],
   ['src/shared/translate-local.ts', 'STOP_WORDS', 'the common words a language is recognised by, in that language'],
   ['src/shared/settings-search.ts', 'STOP_WORDS', 'the common words of French and English that the search of the Settings leaves out of a query: compared with what is typed, never shown'],
   ['src/shared/discover.ts', 'DISCOVER_ENTRIES', 'the words a card of « Découvrir Lucium » is found by, in French and in English on purpose (folded, no accent): compared with what is typed, never shown; the name, the line and the place of a card are keys of the catalogue, by their type'],
@@ -75,6 +76,8 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
   ['src/shared/tab-grouping.ts', 'COUNTRY_SECOND_LEVEL', 'second-level domains (`ne`, `co`): parts of addresses'],
   ['src/shared/boost.ts', 'BOOST_FONTS', 'font families and their names (Gill Sans, Comic Sans MS): names of typefaces, the same in every language'],
   ['src/shared/reader-pill.ts', 'READER_PILL_STYLE', 'a stylesheet'],
+  ['src/shared/error-page-template.ts', 'FRAME_STYLE', 'a stylesheet'],
+  ['src/shared/error-page-template.ts', 'NEW_TOKENS', 'names of custom properties of the sheets, copied into the page'],
   ['src/shared/i18n.ts', 'LANGUAGE_NAMES', 'each language named in its own words, as the choice of a language must show it'],
   ['src/shared/little-name.ts', 'LITTLE_NAME', 'the noun of the small window, one entry per language: the two catalogues build every sentence that names it from these words (littleForms)'],
   [
@@ -83,6 +86,7 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
     'the instruction sent to the summary model, never shown: one per language of the interface, so that the summary is written in that language'
   ],
   ['src/shared/summary-prompt.ts', 'LENGTH_INSTRUCTION', 'the part of that instruction that says how long the summary is, in each language of the interface'],
+  ['src/shared/cookie-refusal.ts', 'REFUSALS', 'the labels of the refusal buttons of consent platforms, in the languages of the web: compared with the words of a page, never shown'],
   ['src/shared/blank-tabs.ts', 'openedBlankTabsToClose', 'the reason of a closing, written to the journal by blank-tab-watch.ts'],
   ['src/shared/profiles.ts', 'newProfileId', 'the identifier given to a profile whose name has no letter'],
   ['src/shared/containers.ts', 'newContainerId', 'the identifier given to a container whose name has no letter'],
@@ -93,6 +97,10 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
   ['src/shared/theme-roles.ts', 'ROLE_NAMES', 'the names of the colour roles of ui-tokens.css (`texte`, `fenetre`): identifiers of custom properties, never shown'],
   ['src/shared/theme-roles.ts', 'ROLE_PAIRS', 'the pairs of roles whose contrast is measured, named by those identifiers'],
   ['src/shared/theme-roles.ts', 'REPAIRED', 'the roles the repair moves, named by those identifiers'],
+  ['src/main/engine/markdown-picker.ts', 'PICKER_TOKENS', 'names of custom properties of ui-tokens.css copied into the picker drawn in the page'],
+  ['src/main/engine/markdown-picker.ts', 'PICKER_CSS', 'the style of the picker drawn in the page: rules, no word'],
+  ['src/main/shell/fullscreen-notice.ts', 'NOTICE_TOKENS', 'names of custom properties of ui-tokens.css copied into the page of the notice'],
+  ['src/main/shell/fullscreen-notice.ts', 'fullscreenNoticePage', 'the markup and the style of the page of the notice: its two lines are given by fullscreenNoticeLines, through t(…)'],
   ['src/main/shell/link-bubble.ts', 'BUBBLE_TOKENS', 'names of custom properties of ui-tokens.css copied into the page of the bubble'],
   ['src/main/shell/link-bubble.ts', 'linkBubblePage', 'the markup and the style of the page of the bubble: it holds no word, its one line is the hovered address, put by linkBubbleScript']
 ]

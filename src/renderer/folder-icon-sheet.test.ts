@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// « Changer l'icône… » of a folder, mounted in a document as a panel is: the picker of the spaces with its emoji tab alone, an emoji kept only at
-// « Enregistrer », and the way back to the folder drawing.
+// « Changer l'icône… » of a folder, mounted in a document as a panel is: the picker with its symbols and its emoji (planche A11), the colour of the
+// folder, everything kept only at « Enregistrer », and the way back to the folder drawing.
 
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,6 +44,8 @@ const cell = (container: Element, emoji: string): HTMLButtonElement => {
   return found
 }
 
+const emojiTab = (container: Element): Promise<void> => click(button(container, t('icon-picker.emoji')))
+
 beforeEach(() => setLanguage('fr'))
 afterEach(() => {
   mounted?.unmount()
@@ -56,10 +58,10 @@ describe('the icon sheet of a folder', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull()
   })
 
-  it('offers the emoji alone: no letter, no picture, no switch between them', async () => {
+  it('opens on the symbols and offers the emoji: no letter, no picture', async () => {
     const container = await sheet()
-    expect(container.querySelector('.ip-grid')).not.toBeNull()
-    expect(container.querySelector('.ip-seg')).toBeNull()
+    expect(container.querySelector('.ip-symbols')).not.toBeNull()
+    expect([...container.querySelectorAll('.ip-seg button')].map((each) => each.textContent)).toEqual([t('icon-picker.symboles'), t('icon-picker.emoji')])
     expect(container.querySelector('.ip-keys')).toBeNull()
     expect(container.querySelector('.ip-letter')).toBeNull()
     expect(container.querySelector('.ip-drop')).toBeNull()
@@ -83,8 +85,19 @@ describe('the icon sheet of a folder', () => {
     expect(container.textContent).toContain(t('folder-icon.aide'))
   })
 
+  it('keeps a symbol and a colour at « Enregistrer », in one action', async () => {
+    const container = await sheet('🚀')
+    await click(button(container, t('icon-picker.symboles')))
+    await click(container.querySelector(`[aria-label="${t('icon-picker.symbole-book')}"]`)!)
+    await click(container.querySelector(`[aria-label="${t('theme-colors.vert')}"]`)!)
+    expect(dispatch).not.toHaveBeenCalled()
+    await click(button(container, t('templates.enregistrer')))
+    expect(dispatch.mock.calls).toEqual([[{ type: 'folder/look', id: 'dossier', symbol: 'book', color: '#1a7f48' }]])
+  })
+
   it('keeps nothing until an emoji is picked, then saves it with one action and closes', async () => {
     const container = await sheet()
+    await emojiTab(container)
     expect(button(container, t('templates.enregistrer')).getAttribute('aria-disabled') === 'true').toBe(true)
     await click(cell(container, '📚'))
     expect(dispatch).not.toHaveBeenCalled()
@@ -97,6 +110,7 @@ describe('the icon sheet of a folder', () => {
 
   it('leaves the folder as it was on « Annuler »', async () => {
     const container = await sheet()
+    await emojiTab(container)
     await click(cell(container, '📚'))
     await click(button(container, t('templates.annuler')))
     expect(dispatch).not.toHaveBeenCalled()
@@ -105,15 +119,15 @@ describe('the icon sheet of a folder', () => {
 
   it('has nothing to take away on a folder without an icon', async () => {
     const container = await sheet()
-    expect([...container.querySelectorAll('button')].some((one) => one.textContent === t('folder-icon.retirer-l-icone'))).toBe(false)
+    expect([...container.querySelectorAll('button')].some((one) => one.textContent === t('folder-icon.icone-par-defaut'))).toBe(false)
   })
 
-  it('opens on the emoji of the folder and takes it away with « Retirer l’icône »', async () => {
+  it('opens on the emoji of the folder and takes it away with « Icône de dossier par défaut »', async () => {
     const container = await sheet('🚀')
     expect(cell(container, '🚀').getAttribute('aria-pressed')).toBe('true')
     // Nothing was changed yet: the folder can only be saved once another emoji is picked.
     expect(button(container, t('templates.enregistrer')).getAttribute('aria-disabled') === 'true').toBe(true)
-    await click(button(container, t('folder-icon.retirer-l-icone')))
+    await click(button(container, t('folder-icon.icone-par-defaut')))
     expect(dispatch).toHaveBeenCalledWith({ type: 'folder/icon', id: 'dossier', icon: null })
     expect(closeOverlay).toHaveBeenCalled()
   })
@@ -125,6 +139,7 @@ describe('the icon sheet of a folder', () => {
     ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = { getSnapshot: async () => snapshot(), onSnapshot: () => () => undefined, dispatch: dispatch as never, closeOverlay: closeOverlay as never }
     mounted = mount(createElement(FolderIconSheet, { folderId: 'dossier' }))
     await settle()
+    await emojiTab(mounted.container)
     const recents = [...mounted.container.querySelectorAll('.ip-recents button')].map((one) => one.textContent)
     expect(recents).toEqual(['🎧'])
   })

@@ -55,7 +55,7 @@ describe('the width of the panel of the site', () => {
 
   for (const language of ['fr', 'en', 'es']) {
     it(`leaves the label of a tile of page actions its two lines, in ${language}`, () => {
-      const keys = ['cmd.rechercher-dans-la-page', 'menu.capturer', 'translate.translate', 'json-panel.titre', 'toolbar.retoucher-ce-site', 'toolbar.partager', 'toolbar.annoter-la-page-titre', 'toolbar.toutes-les-notes', 'toolbar.ajouter-une-vue-scindee', 'menu.code-qr-de-cette-page']
+      const keys = ['cmd.rechercher-dans-la-page', 'toolbar.capturer', 'translate.translate', 'json-panel.titre', 'toolbar.retoucher-ce-site', 'toolbar.partager', 'toolbar.annoter-la-page-titre', 'toolbar.toutes-les-notes', 'toolbar.ajouter-une-vue-scindee', 'menu.code-qr-de-cette-page']
       for (const key of keys) {
         const lines = Math.ceil(((CATALOGUES[language]![key] ?? '').length * (14 * 0.6)) / TILE_LABEL)
         expect(lines, `${key}: ${(CATALOGUES[language]![key] ?? '').length} characters in ${Math.round(TILE_LABEL)} px`).toBeLessThanOrEqual(TILE_LINES)

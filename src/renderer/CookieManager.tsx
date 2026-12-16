@@ -26,8 +26,8 @@ const errorText = ipcErrorText
 /**
  * "Cookies par site": what the profile of the space on screen holds, by site, with the room it takes. A cookie's value is never shown here
  * or sent here: the names and sizes are all the main process gives. Each site can be removed or kept for good (the list "Garder toujours"),
- * and the clean-up removes every cookie but those of the kept sites. It is a sheet of the new interface (design handoff § 9): the explanation that
- * stood at the head is behind the ⓘ of the header, « Nettoyer… » is the red action of the foot, and the row that is chosen alone shows its actions.
+ * and the clean-up removes every cookie but those of the kept sites. It is a sheet of the new interface (design handoff § 9): what the sheet shows
+ * and does not show is written above the list, « Effacer les cookies… » is the red action of the foot, and the row that is chosen alone shows its actions.
  */
 function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
   const { state } = snapshot
@@ -44,7 +44,6 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const [help, setHelp] = useState(false)
   // The row that shows its actions (§ 4.12): the one the pointer or the keyboard chose last.
   const [chosen, setChosen] = useState<string | null>(null)
   // The site whose « Supprimer » was clicked once: its cookies go at the second click only, as « Nettoyer » asks before it removes.
@@ -148,17 +147,12 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
 
   return (
     <Sheet
-      width={560}
+      width={640}
       name="cookies"
       icon="cookie"
       title={t('cookie-manager.titre')}
       count={sites === null ? undefined : tp('site-data.count-sites', sites.length)}
-      tools={
-        <>
-          {!confirming && <SearchField label={t('cookie-manager.filtrer-les-sites')} value={filter} onChange={setFilter} autoFocus />}
-          <IconButton icon="info" label={t('cookie-manager.a-propos-de-cette-liste')} pressed={help} onClick={() => setHelp(!help)} />
-        </>
-      }
+      tools={confirming ? undefined : <SearchField label={t('cookie-manager.filtrer-les-sites')} value={filter} onChange={setFilter} autoFocus />}
       footStart={
         confirming ? undefined : (
           <Button variant="text-danger" disabled={busy || sites === null || sites.length === 0} onClick={() => setConfirming(true)}>
@@ -185,15 +179,6 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
       onCancel={() => act.closeOverlay()}
     >
       <div className="cookies">
-        {help && (
-          <div className="cookies-help">
-            <Banner gravity="info">
-              {t('cookie-manager.profil-profile-seuls-les-noms-et-la-taille', { profile })}
-              {sites !== null && describeCookieTotals(total, sites.length) !== '' && ` ${describeCookieTotals(total, sites.length)}`}
-            </Banner>
-          </div>
-        )}
-
         {confirming ? (
           <div className="cookies-confirm" role="group" aria-label={t('cookie-manager.confirmer-le-nettoyage')}>
             <Banner gravity="danger">{keep.length === 0 ? t('cookie-manager.retirer-les-cookies-de-tous-les-sites-sauf-aucun') : tp('cookie-manager.retirer-les-cookies-de-tous-les-sites-sauf-gardes', keep.length)}</Banner>
@@ -222,6 +207,11 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
             ) : shown.length === 0 ? (
               <p className="cookies-note">{t('cookie-manager.aucun-site-ne-correspond')}</p>
             ) : (
+              <>
+              <p className="cookies-note">
+                {t('cookie-manager.profil-profile-seuls-les-noms-et-la-taille', { profile })}
+                {describeCookieTotals(total, sites.length) !== '' && ` ${describeCookieTotals(total, sites.length)}`}
+              </p>
               <ul className="cookies-sites" aria-label={t('cookie-manager.sites')}>
                 {shown.slice(0, ROWS_SHOWN).map((site) => {
                   const kept = isSiteKept(site.host, keep)
@@ -255,9 +245,11 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
                   )
                 })}
               </ul>
+              </>
             )}
             {shown.length > ROWS_SHOWN && <p className="cookies-note">{t('cookie-manager.shown-sites-sur-total-filtrez', { shown: ROWS_SHOWN, total: shown.length })}</p>}
 
+            {/* The kept sites stand below a rule, with or without a cookie: the list is set up before there is one. */}
             <h3 className="cookies-group">
               {t('cookie-manager.gardes-toujours')} <span className="lu-counter">{tp('site-data.count-sites', keep.length)}</span>
             </h3>
@@ -271,6 +263,7 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
                 ))}
               </ul>
             )}
+            <div className="cookies-add">
             <input
               className="cookies-draft"
               spellCheck={false}
@@ -286,6 +279,10 @@ function CookieSheet({ snapshot }: { snapshot: UiSnapshot }) {
                 }
               }}
             />
+            <Button dataAction="keep" disabled={keepHostOf(draft) === null} onClick={addDraft}>
+              {t('cookie-manager.garder')}
+            </Button>
+            </div>
             {draftInvalid && (
               <p className="cookies-note warning" {...draftError.message}>
                 {t('cookie-manager.adresse-non-valide-domaine-avec-ou-sans-https')}

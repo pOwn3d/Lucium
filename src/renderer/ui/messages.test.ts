@@ -5,7 +5,10 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ui from './ui.css?raw'
+import { t } from '@shared/i18n'
 import { Messages } from './Messages'
+import { Icon } from './Icon'
+import { renderToStaticMarkup } from 'react-dom/server'
 import type { Message } from '@shared/message-queue'
 
 vi.mock('../api', () => ({ api: () => ({ tooltip: () => undefined }) }))
@@ -44,14 +47,25 @@ describe('the messages', () => {
     expect(rows()[0]!.textContent).toContain('Onglet archivé')
   })
 
-  it('leave after five seconds, eight with an action', () => {
+  it('leave after five seconds, ten with an action', () => {
     show([{ id: 1, text: 'Copié' }, { id: 2, text: 'Onglet archivé', action: 'Annuler' }])
     wait(4999)
     expect(dismiss).not.toHaveBeenCalled()
     wait(1)
     expect(dismiss.mock.calls).toEqual([[1]])
-    wait(3000)
+    wait(5000)
     expect(dismiss.mock.calls).toEqual([[1], [2]])
+  })
+
+  it('show a confirmation with a check and nothing to press, and keep the cross of a message with a button', () => {
+    show([
+      { id: 1, text: 'Lien copié', done: true },
+      { id: 2, text: 'Onglet archivé', done: true, action: 'Annuler' }
+    ])
+    expect(rows()[0]!.querySelector('.lu-message-done')).not.toBeNull()
+    expect(rows()[0]!.querySelector('button')).toBeNull()
+    expect(rows()[1]!.querySelector('.lu-message-done')).toBeNull()
+    expect(rows()[1]!.querySelector('.lu-message-close')).not.toBeNull()
   })
 
   it('wait while the pointer is on them, and go on with the time they had left', () => {
@@ -172,17 +186,62 @@ describe('the notice of the window, whose clock is the shell\'s', () => {
 describe('the place of the stack', () => {
   const rule = (selector: string): string => new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(ui.replace(/\/\*[\s\S]*?\*\//g, ''))![1]!
 
-  it('is the bottom left of the page area, 12 px from the edge, never over the sidebar', () => {
+  it('is the middle of the foot of the page area, 16 px from the edge, never over the sidebar', () => {
     const body = rule('.lu-messages')
-    expect(body).toMatch(/left:\s*calc\(var\(--page-l, 0px\) \+ 12px\)/)
-    expect(body).toMatch(/bottom:\s*12px/)
+    expect(body).toMatch(/left:\s*var\(--page-l, 0px\)/)
+    expect(body).toMatch(/right:\s*var\(--page-r, 0px\)/)
+    expect(body).toMatch(/margin:\s*0 auto/)
+    expect(body).toMatch(/bottom:\s*16px/)
   })
 
-  it('is a 40 px line on the inverted ground, which never wraps', () => {
+  it('is a 40 px line on the ground of the notices, which never wraps', () => {
     const body = rule('.lu-message')
     expect(body).toMatch(/height:\s*40px/)
-    expect(body).toMatch(/background:\s*var\(--inverse\)/)
-    expect(body).toMatch(/color:\s*var\(--texte-inverse\)/)
+    expect(body).toMatch(/background:\s*var\(--avis\)/)
+    expect(body).toMatch(/color:\s*var\(--avis-texte\)/)
     expect(rule('.lu-message-text')).toMatch(/white-space:\s*nowrap/)
+  })
+})
+
+describe('a card that others wait behind (board B15)', () => {
+  const next = vi.fn<(id: number) => void>()
+  const later = vi.fn<(id: number) => void>()
+  const card = (extra: Partial<Message> = {}): Message => ({ id: 7, text: 'Titre', body: 'Détail', action: 'Voir', waiting: { current: 1, total: 2 }, ...extra })
+  const render = (message: Message): void => act(() => root.render(createElement(Messages, { messages: [message], onDismiss: dismiss, onAction: action, onNext: next, onLater: later, closeLabel: 'Fermer' })))
+  const button = (label: string): HTMLButtonElement | undefined => [...host.querySelectorAll('button')].find((one) => one.textContent === label)
+
+  it('says where it stands and hands « Message suivant » and « Plus tard » its number', () => {
+    render(card())
+    expect(host.textContent).toContain(t('messages.position', { current: 1, total: 2 }))
+    act(() => button(t('messages.suivant'))!.click())
+    act(() => button(t('messages.plus-tard'))!.click())
+    expect(next).toHaveBeenCalledWith(7)
+    expect(later).toHaveBeenCalledWith(7)
+  })
+
+  it('has no count when it is alone, and keeps its own second button in place of « Plus tard »', () => {
+    render(card({ waiting: undefined, second: 'Non merci' }))
+    expect(button(t('messages.suivant'))).toBeUndefined()
+    expect(button(t('messages.plus-tard'))).toBeUndefined()
+    expect(button('Non merci')).toBeDefined()
+  })
+
+  it('turns amber with the sign of a warning, a line of the foot too', () => {
+    render(card({ attention: true }))
+    expect(host.querySelector('.lu-message.card.attention')).not.toBeNull()
+    show([{ id: 8, text: 'Fenêtre bloquée', attention: true }, { id: 9, text: 'Copié' }])
+    expect(rows().map((one) => one.querySelector('.lu-message-warning') !== null)).toEqual([true, false])
+  })
+})
+
+describe('the mark of a card that warns (board B15)', () => {
+  it('is the sign of a warning, not that of an information', () => {
+    const mark = (attention: boolean): string => {
+      show([{ id: attention ? 31 : 32, text: 'Fenêtre bloquée', body: 'Détail', attention }])
+      return host.querySelector('.lu-message-mark')!.innerHTML
+    }
+    const drawn = (name: 'danger' | 'info'): string => renderToStaticMarkup(createElement(Icon, { name }))
+    expect(mark(true)).toBe(drawn('danger'))
+    expect(mark(false)).toBe(drawn('info'))
   })
 })

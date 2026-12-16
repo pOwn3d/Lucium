@@ -1,11 +1,13 @@
 // The notices that offer something to do ("Annuler", "Rouvrir"), wherever they are drawn (the foot of the sidebar, the Settings, the panels of a list, the
-// tab search, the task manager): one duration, and one rule of pause (WCAG 2.2.1: time to act). A notice stays eight seconds, and waits while the pointer
+// tab search, the task manager): one duration, and one rule of pause (WCAG 2.2.1: time to act). A notice stays ten seconds, and waits while the pointer
 // or the focus is on it. A notice with nothing to press is read at a glance and keeps its own shorter time.
 
-/** A notice with nothing to press. */
+/** A notice with nothing to press that explains or reports. */
 export const TOAST_PLAIN_MS = 5000
+/** A notice that only confirms what was just done (« Lien copié »). */
+export const TOAST_DONE_MS = 3000
 /** How long a notice with an action stays: the one duration of all of them, paused while the pointer or the focus is on it. */
-export const ACTION_NOTICE_MS = 8000
+export const ACTION_NOTICE_MS = 10_000
 
 /**
  * How long a notice stays: what the caller asked for, else the plain or the action duration. A notice with an action is never shorter than

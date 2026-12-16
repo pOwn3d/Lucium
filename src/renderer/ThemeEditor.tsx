@@ -1,18 +1,18 @@
-// The theme panel of a space, with a live preview: a list of named themes (dark, light, the themes of the user's other spaces) with a drawing
-// of the sidebar that takes the theme under the pointer or the focus before it is clicked, then the colour to start from, the hue, the strength and the texture;
-// everything else (the colour pad, the codes) stays under "Contrôles de couleur avancés". The sidebar behind the panel is the live preview of what is
-// chosen: the changes reach the main process at most once per frame. "Terminé" keeps them, Escape and "Réinitialiser" go back to the theme the panel opened with.
+// The theme panel of a space: a row of ready themes as named pills (« Tous les thèmes » opens the whole list, dark, light and the themes of the
+// user's other spaces), then the colour, the hue and the texture with the alert of a colour that does not read, the background media, and under
+// "Contrôles de couleur avancés" the colour pad and the codes. The sidebar behind the panel is the live preview, of what is chosen and of the theme under
+// the pointer or the focus: the changes reach the main process at most once per frame. "Terminé" keeps them, Escape and "Réinitialiser" go back to the
+// theme the panel opened with.
 
 import { SizedIcon } from './ui/SizedIcon'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { t } from '@shared/i18n'
 import { radioGroupKeys } from './radio-keys'
-import { LIGHTNESS_RANGE, OVERLAYS, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, resolveAppearance, themeHue, withColorAt, type Appearance, type Overlay, type SpaceTheme } from '@shared/theme'
+import { LIGHTNESS_RANGE, OVERLAYS, cleanTheme, colorAtPadPoint, hexToHsl, hslToHex, padPointOf, themeHue, withColorAt, type Appearance, type Overlay, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode, parseThemeCode } from '@shared/theme-code'
-import { spaceTextContrast } from '@shared/theme-roles'
 import { NAMED_COLORS } from '@shared/theme-colors'
 import { hueOfTheme, huePatch, noisePatch, overlayPatch } from '@shared/theme-controls'
-import { currentChoice, flatChoices, previewedTheme, themeGroups, type ThemeChoice } from '@shared/theme-list'
+import { currentChoice, flatChoices, pillChoices, themeGroups, type ThemeChoice } from '@shared/theme-list'
 import { appearanceLabel } from '@shared/space-customize'
 import { builtinBackground } from '@shared/builtin-backgrounds'
 import { userFileBackground, type AutoVeilLook } from '@shared/auto-veil'
@@ -21,13 +21,11 @@ import { platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { startDrag } from './drag'
 import { useFirstKnown } from './first-known'
-import { SidebarThumb } from './SidebarThumb'
-import { SpaceMark } from './SpaceMark'
+import { ContrastNote } from './ContrastNote'
 import { SpaceMediaPanel } from './SpaceMediaPanel'
 import { Select } from './ui/Select'
 import './templates/primitives.css'
 import './theme-editor.css'
-import { useSystemDark } from './system-dark'
 
 const OVERLAY_LABELS: Record<Overlay, string> = {
   get none() { return t('appearance-settings.aucune') },
@@ -79,6 +77,23 @@ function useThemeDraft(spaceId: string, saved: SpaceTheme) {
     if (!frame.current) frame.current = requestAnimationFrame(flush)
   }
 
+  // Another theme only looked at (pointer or focus on a ready theme): the main process draws it and writes nothing, so a panel closed, a space
+  // locked or a window shut has nothing to give back.
+  const looking = useRef(false)
+  const look = (next?: SpaceTheme) =>
+    void api()
+      .themeCode({ kind: 'preview', spaceId, ...(next ? { theme: next } : {}) })
+      .catch((error: unknown) => console.warn('[theme] preview failed:', error))
+  const preview = (next: SpaceTheme) => {
+    looking.current = true
+    look(next)
+  }
+  const endPreview = () => {
+    if (!looking.current) return
+    looking.current = false
+    look()
+  }
+
   /** Sends what is waiting now (the panel is about to close: a frame that has not come yet would be lost). */
   const flushNow = () => {
     if (!frame.current) return
@@ -88,6 +103,7 @@ function useThemeDraft(spaceId: string, saved: SpaceTheme) {
 
   useEffect(
     () => () => {
+      endPreview()
       flushNow()
       if (settle.current) clearTimeout(settle.current)
     },
@@ -100,7 +116,8 @@ function useThemeDraft(spaceId: string, saved: SpaceTheme) {
     if (draft && !queued.current && JSON.stringify(saved) === JSON.stringify(draft)) setDraft(null)
   }, [saved, draft])
 
-  return { theme: draft ?? saved, change, flushNow }
+  const theme = draft ?? saved
+  return { theme, change, preview, endPreview, flushNow }
 }
 
 function Segmented<T extends string>({ value, options, labels, onChange, label }: { value: T; options: readonly T[]; labels: Record<T, string>; onChange: (value: T) => void; label: string }) {
@@ -197,10 +214,12 @@ function ColorPad({ theme, onMove }: { theme: SpaceTheme; onMove: (index: number
 /** The pastille of a choice in the list. Only values of the tables (shared/theme-presets.ts) or of a validated theme reach the style. */
 const swatchStyle = (choice: ThemeChoice): CSSProperties => ({ background: choice.swatch })
 
-export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space' }) {
+/** `allOpen` draws the panel with « Tous les thèmes » already open (a test). */
+export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: string; from?: 'space'; allOpen?: boolean }) {
   const snapshot = useSnapshot()
   const space = snapshot?.state.spaces.find((s) => s.id === spaceId)
-  const saved = space?.theme
+  // While a theme is only looked at, the snapshot shows it on the space: the panel goes on editing the theme that is saved.
+  const saved = snapshot?.themePreview?.spaceId === spaceId ? snapshot.themePreview.saved : space?.theme
   // What the theme and media background were when the panel opened: "Réinitialiser" and Escape go back to them.
   const original = useRef<SpaceTheme | null>(null)
   // Taken once: a space that had no background when the panel opened goes back to none, whatever was added since.
@@ -208,18 +227,18 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
   if (saved && !original.current) original.current = saved
   const [hexInput, setHexInput] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
-  const [hovered, setHovered] = useState<ThemeChoice | null>(null)
+  const [allShown, setAllShown] = useState(allOpen)
   const [rover, setRover] = useState<string | null>(null)
   const [pasted, setPasted] = useState('')
-  const systemDark = useSystemDark()
   const [codeNotice, setCodeNotice] = useState<{ text: string; ok: boolean } | null>(null)
   const [copied, setCopied] = useState<'color' | 'code' | null>(null)
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const card = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const { theme, change, flushNow } = useThemeDraft(spaceId, saved ?? cleanTheme(null))
+  const { theme, change, preview, endPreview, flushNow } = useThemeDraft(spaceId, saved ?? cleanTheme(null))
 
   const close = () => {
+    endPreview()
     flushNow()
     void api().closeOverlay()
   }
@@ -228,6 +247,7 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
   }
   // Escape goes back to the theme and background the panel opened with (and says so in the foot): the sidebar behind showed every step, so nothing is asked.
   const cancel = () => {
+    endPreview()
     if (original.current) change(original.current)
     restoreBackground()
     close()
@@ -249,7 +269,7 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
   const groups = themeGroups(snapshot.state.spaces, space.id)
   const choices = flatChoices(groups)
   const current = currentChoice(groups, theme)
-  const shown = previewedTheme(hovered, theme)
+  const pills = pillChoices(groups, current)
   // The window is one flat colour (§ 18.3): only the first colour of a theme is edited.
   const index = 0
   const color = theme.baseColors[index]!
@@ -262,8 +282,6 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
   const canEditSelected = free || index === 0
   const themeCode = encodeThemeCode(theme)
   const primary = theme.baseColors[0]?.toLowerCase()
-  // The colour of the space (the first one) is drawn as text and icons on its own tint: § 15.2 says so under the colour and offers the nearest that reads.
-  const textContrast = spaceTextContrast(theme.baseColors[0]!, resolveAppearance(theme, systemDark))
 
   // A request the main process did not answer (it threw, or the channel failed): said in the line of the panel, with the cause in the console.
   // Without this the button would do nothing and say nothing.
@@ -316,20 +334,47 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
   }
 
   const choose = (choice: ThemeChoice) => {
+    // Written first, then the look ends: the other way round shows the old theme for an instant.
     change(choice.theme)
+    flushNow()
+    endPreview()
     setRover(choice.id)
   }
-  const rovingId = rover && choices.some((choice) => choice.id === rover) ? rover : (current?.id ?? choices[0]?.id)
+  // The row holds one tab stop, on a button that is drawn: the pills when the list is closed, any choice when it is open.
+  const drawn = allShown ? choices : pills
+  const rovingId = rover && drawn.some((choice) => choice.id === rover) ? rover : (drawn.find((choice) => choice.id === current?.id)?.id ?? drawn[0]?.id)
   const onListKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    // The row of pills is walked with the side arrows too; the list only up and down.
+    const key = !allShown && event.key === 'ArrowRight' ? 'ArrowDown' : !allShown && event.key === 'ArrowLeft' ? 'ArrowUp' : event.key
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return
     const buttons = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
-    const to = buttons[nextRowIndex(at, buttons.length, event.key)]
+    const to = buttons[nextRowIndex(at, buttons.length, key)]
     if (!to) return
     event.preventDefault()
     to.focus()
     to.scrollIntoView?.({ block: 'nearest' })
   }
+
+  const themeButton = (choice: ThemeChoice, withAppearance: boolean) => (
+    <button
+      key={choice.id}
+      type="button"
+      className="tp-theme"
+      aria-pressed={current?.id === choice.id}
+      tabIndex={choice.id === rovingId ? 0 : -1}
+      onMouseEnter={() => preview(choice.theme)}
+      onFocus={() => {
+        preview(choice.theme)
+        setRover(choice.id)
+      }}
+      onClick={() => choose(choice)}
+    >
+      <i style={swatchStyle(choice)} aria-hidden="true" />
+      <span>{choice.name}</span>
+      {withAppearance && <small>{choice.appearance === 'auto' ? t('menu.automatique') : choice.appearance === 'dark' ? t('menu.sombre') : t('menu.clair')}</small>}
+    </button>
+  )
 
   return (
     <div ref={card} tabIndex={-1} className="theme-pop tk-panel tk-hue" role="dialog" aria-label={t('cmd.modifier-le-theme-de-l-espace')} style={{ '--hue': themeHue(theme) } as CSSProperties}>
@@ -361,81 +406,52 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
         </div>
       </div>
 
-      <div className="tp-twocol">
-        <div className="tp-left">
-          <div className="tp-label">
-            {t('theme-panel.themes-prets')} <span className="tp-n">· {choices.length}</span>
-          </div>
-          <div
-            ref={list}
-            className="tp-list"
-            role="group"
-            aria-label={t('theme-panel.liste-des-themes')}
-            onKeyDown={onListKey}
-            onMouseLeave={() => setHovered(null)}
-            onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setHovered(null)}
-          >
-            {groups.map((group) => (
-              <section key={group.id}>
-                <h3 className="tp-group">{group.id === 'dark' ? t('theme-panel.sombres') : group.id === 'light' ? t('theme-panel.clairs') : t('theme-panel.mes-themes')}</h3>
-                {group.choices.map((choice) => (
-                  <button
-                    key={choice.id}
-                    type="button"
-                    className="tp-theme"
-                    aria-pressed={current?.id === choice.id}
-                    tabIndex={choice.id === rovingId ? 0 : -1}
-                    onMouseEnter={() => setHovered(choice)}
-                    onFocus={() => {
-                      setHovered(choice)
-                      setRover(choice.id)
-                    }}
-                    onClick={() => choose(choice)}
-                  >
-                    <i style={swatchStyle(choice)} aria-hidden="true" />
-                    <span>{choice.name}</span>
-                    {group.id === 'mine' && <small>{choice.appearance === 'auto' ? t('menu.automatique') : choice.appearance === 'dark' ? t('menu.sombre') : t('menu.clair')}</small>}
-                  </button>
-                ))}
-              </section>
-            ))}
-          </div>
-          <SpaceMediaPanel
-            space={space}
-            onMediaChange={changeBackground}
-            onBackgroundChange={(background) => void api().dispatch({ type: 'space/update', id: spaceId, patch: { background } })}
-            onPositionChange={(x, y) => void api().dispatch({ type: 'space/background-position', id: spaceId, x, y })}
-            forceReduceMotion={snapshot.state.settings.forceReduceMotion}
-            platform={platformOf(snapshot.platform)}
-          />
-          <p className="tp-hint">{t('theme-panel.apercu-au-survol')}</p>
-          <button type="button" className="tp-link" disabled={snapshot.state.spaces.length < 2} onClick={() => told('applying the theme to every space', applyToAll())}>
-            {t('theme-panel.appliquer-a-tous-les-espaces')}
+      <div className="tp-label">
+        {t('theme-panel.themes-prets')} <span className="tp-n">· {choices.length}</span>
+        <span className="tp-spacer" />
+        <button type="button" className="tp-link tp-all" aria-expanded={allShown} onClick={() => setAllShown((shown) => !shown)}>
+          {t('theme-panel.tous-les-themes')}
+          <SizedIcon name="chevron-right" size={11} turn={allShown ? 90 : 0} />
+        </button>
+      </div>
+      <div
+        ref={list}
+        className={allShown ? 'tp-list' : 'tp-pills'}
+        role="group"
+        aria-label={t('theme-panel.liste-des-themes')}
+        onKeyDown={onListKey}
+        onMouseLeave={endPreview}
+        onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && endPreview()}
+      >
+        {allShown ? (
+          groups.map((group) => (
+            <section key={group.id}>
+              <h3 className="tp-group">{group.id === 'dark' ? t('theme-panel.sombres') : group.id === 'light' ? t('theme-panel.clairs') : t('theme-panel.mes-themes')}</h3>
+              {group.choices.map((choice) => themeButton(choice, group.id === 'mine'))}
+            </section>
+          ))
+        ) : (
+          pills.map((choice) => themeButton(choice, false))
+        )}
+      </div>
+      <div className="tp-links">
+        {!allShown && groups.some((group) => group.id === 'mine') && (
+          <button type="button" className="tp-link" onClick={() => setAllShown(true)}>
+            {t('theme-panel.mes-themes')}
           </button>
-        </div>
-        <SidebarThumb
-          className="tp-thumb"
-          theme={shown}
-          name={space.name}
-          mark={<SpaceMark space={space} className="thumb" />}
-          systemDark={systemDark}
-        />
+        )}
+        <button type="button" className="tp-link" disabled={snapshot.state.spaces.length < 2} onClick={() => told('applying the theme to every space', applyToAll())}>
+          {t('theme-panel.appliquer-a-tous-les-espaces')}
+        </button>
       </div>
 
-      <div className="tp-label">{t('theme-panel.couleur-de-depart')}</div>
+      <div className="tp-label">{t('theme-panel.couleur')}</div>
       <div className="tp-swatches" role="group" aria-label={t('theme-panel.couleur-de-depart')}>
         {NAMED_COLORS.map((named) => (
           <button key={named.id} type="button" className="tp-swatch" style={{ '--c': named.hex } as CSSProperties} title={named.name()} aria-label={named.name()} aria-pressed={primary === named.hex} onClick={() => moveColor(0, named.hex)} />
         ))}
       </div>
-      {!textContrast.ok && (
-        <p className="tp-note warning" role="status">
-          {t('theme-editor.ce-texte-manque-de-contraste')}{' '}
-          <button type="button" className="tk-btn" onClick={() => moveColor(0, textContrast.fixed)}>
-            {t('theme-editor.corriger-le-contraste')}
-          </button>
-        </p>
-      )}
+      <ContrastNote theme={theme} warningClass="tp-note warning" onFix={(hex, appearance) => change({ ...withColorAt(theme, 0, hex), appearance })} />
 
       <div className="tp-sliders">
         <label>
@@ -459,6 +475,16 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
           <Select<Overlay> label={t('theme-panel.texture')} value={theme.overlay} onChange={(overlay) => change(overlayPatch(theme, overlay))} options={OVERLAYS.map((overlay) => ({ value: overlay, label: OVERLAY_LABELS[overlay] }))} />
         </div>
       </div>
+
+      <SpaceMediaPanel
+        space={space}
+        onMediaChange={changeBackground}
+        onBackgroundChange={(background) => void api().dispatch({ type: 'space/update', id: spaceId, patch: { background } })}
+        onPositionChange={(x, y) => void api().dispatch({ type: 'space/background-position', id: spaceId, x, y })}
+        forceReduceMotion={snapshot.state.settings.forceReduceMotion}
+        platform={platformOf(snapshot.platform)}
+      />
+      <p className="tp-hint">{t('theme-panel.apercu-au-survol')}</p>
 
       <details className="theme-advanced">
         <summary>{t('theme-editor.controles-de-couleur-avances')}</summary>

@@ -524,10 +524,13 @@ describe('the ads and banners of the page of a window', () => {
 })
 
 describe('the header of the window', () => {
-  it('starts the page under the 32 px header (SPEC § 18.6) and the 28 px banner of the archiving delay', () => {
+  it('places the page between the 32 px header (SPEC § 18.6) and the 28 px banner of the archiving delay, and gives it the room of a banner that was closed', () => {
     const t = setup()
     t.little.open('https://page.example/')
-    expect(t.pages[0]!.show).toHaveBeenCalledWith({ x: 0, y: 60, width: 900, height: 650 - 60 })
+    expect(t.pages[0]!.show).toHaveBeenCalledWith({ x: 0, y: 32, width: 900, height: 650 - 60 })
+    const id = t.little.open('https://other.example/')
+    t.little.command(id, 'strip-hide')
+    expect(t.pages[1]!.show).toHaveBeenLastCalledWith({ x: 0, y: 32, width: 900, height: 650 - 32 })
   })
 
   it('opens Réglages › Liens from the link of the banner: that is where the delay is', () => {

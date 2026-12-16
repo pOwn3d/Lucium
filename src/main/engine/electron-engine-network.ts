@@ -11,6 +11,7 @@ import { app, net as electronNet, session, ipcMain, webContents, type Session, t
 import type { EngineInfo } from '@shared/ipc'
 import { cleanMinimumFontSize } from '@shared/min-font-size'
 import type { SiteDataResult } from '@shared/site-data'
+import { isBannerState } from '@shared/cookie-refusal'
 import { NO_PLAN, PAGE_GUARD, guardPageUrl, type GuardPlan } from '@shared/page-guard'
 import { pageOrigin } from '@shared/inner-guard'
 import type { UploadPart } from '@shared/extension-request-body'
@@ -40,6 +41,7 @@ import type { CookieEntry, CookieRemoval } from '@shared/cookies'
 import { readPageText, type ReadOutcome } from './page-reader'
 import { rewriteNavigation, type PrivacyOptions } from '@shared/privacy'
 import { withTrimmedReferer } from '@shared/referer-trim'
+import { refusesPasskeyCreation, withoutPasskeyCreation } from '@shared/passkeys'
 import { takesNavigationHints, withNavigationHints, type ClientHintHeaders } from '@shared/client-hints'
 import { SIGN_IN_PRELOAD_EXCLUDES, isSignInRequest, signInRequestHeaders } from '@shared/google-sign-in'
 import { engineClientHints, type HintSource } from './engine-client-hints'
@@ -863,7 +865,9 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     // The JSON viewer reads the type of the main documents of http as well as https while it is on (the APIs of a developer often answer over http).
     const viewing = this.jsonViewer.enabled
     // The handshake of a WebSocket carries the cookies and may set some: it is looked at as soon as the cookies are cut.
-    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : policyOf() || viewing ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
+    // In a build that serves Touch ID, a session held in memory also answers its frames: no passkey is created there (shared/passkeys.ts).
+    const noPasskey = this.passkeys && !ses.isPersistent()
+    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : noPasskey ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const, 'subFrame' as const, 'object' as const] } : policyOf() || viewing ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
     ses.webRequest.onHeadersReceived(filter, (details, callback) => {
       if (local && this.keptFromLocalPage(details)) return callback({ cancel: true })
       const sent = (details.responseHeaders ?? {}) as ResponseHeaders
@@ -884,6 +888,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
             console.error('[engine] the response policy failed, so the document keeps the headers it came with:', error instanceof Error ? error.message : error)
           }
         }
+        if (noPasskey && refusesPasskeyCreation(details.url, details.resourceType)) headers = withoutPasskeyCreation(headers)
         // A third-party answer is kept without its cookies.
         if (cookieCut && details.resourceType !== 'mainFrame' && this.thirdPartyCookiesCut(details, privacyOf?.() ?? null)) headers = withoutSetCookie(headers)
         callback(fromExtensions.statusLine !== undefined ? { responseHeaders: headers, statusLine: fromExtensions.statusLine } : headers !== sent ? { responseHeaders: headers } : {})
@@ -967,8 +972,21 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const wanted = this.guard !== null || [...this.scopes.values()].some((scope) => scope.guard !== null)
     if (wanted === this.guardListening) return
     this.guardListening = wanted
-    if (wanted) ipcMain.on(PAGE_GUARD.plan, this.onGuardPlan)
-    else ipcMain.removeListener(PAGE_GUARD.plan, this.onGuardPlan)
+    if (wanted) {
+      ipcMain.on(PAGE_GUARD.plan, this.onGuardPlan)
+      ipcMain.on(PAGE_GUARD.banner, this.onBannerReport)
+    } else {
+      ipcMain.removeListener(PAGE_GUARD.plan, this.onGuardPlan)
+      ipcMain.removeListener(PAGE_GUARD.banner, this.onBannerReport)
+    }
+  }
+
+  /** What the page guard did with a cookie banner: heard from the main frame of a tab of ours only, and only one of the known words. */
+  protected readonly onBannerReport = (event: IpcMainEvent, state: unknown): void => this.answerBannerReport(event, state)
+
+  protected answerBannerReport(event: IpcMainEvent, state: unknown): void {
+    if (!isBannerState(state) || !isMainFrameSender(event)) return
+    this.pageOfContents(event.sender)?.noteCookieBanner(state)
   }
 
   /** The preload waits for the answer (the page must not run before it is protected): this always sets `returnValue`, and answers "nothing" for anything that is not a tab of ours. */
@@ -981,7 +999,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       const popup = this.popups.ownerKeyOf(event.sender) !== undefined
       // The blank window a page writes into has no address of its own: it gets what its opener gets (see `guardPageUrl`).
       const url = isMainFrameSender(event) && (popup || this.pageOfContents(event.sender)) ? guardPageUrl(claimed, event.senderFrame?.url, event.sender.opener?.url) : ''
-      if (provider && url !== '') plan = provider({ pageUrl: url })
+      const id = this.pageOfContents(event.sender)?.id
+      if (provider && url !== '') plan = provider({ pageUrl: url, ...(id !== undefined ? { pageId: id } : {}) })
       // A page that is not a tab (a popup, a preview, a mini window, an application) has no entry in the `PageGuard` of its window: its WebRTC policy is set here.
       if (url !== '') this.syncWebRtc(event.sender, plan.fingerprint !== null)
       // The frames and the workers of this document get what the document gets; a page that is not a web page (no address here) gives them nothing.

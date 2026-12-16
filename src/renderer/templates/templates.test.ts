@@ -129,20 +129,20 @@ describe('ListPanel', () => {
     expect(list({ hue: 140 })).not.toMatch(/tk-hue|--hue/)
   })
 
-  it('is 560 wide for a list and 720 for a tool with a preview, and draws a plain icon, not a pastille', () => {
-    expect(list()).toContain('data-width="560"')
-    expect(list({ width: 720 })).toContain('data-width="720"')
+  it('is 640 wide for a list and 880 for a tool with a preview, and draws a plain icon, not a pastille', () => {
+    expect(list()).toContain('data-width="640"')
+    expect(list({ width: 880 })).toContain('data-width="880"')
     expect(list({ icon: 'archive' })).toMatch(/<span class="lp-icon" aria-hidden="true"><span class="lu-icon" data-size="16">/)
     expect(list()).not.toContain('tk-glyph')
   })
 
-  it('is drawn on the tokens of the new interface: the sheet frame, a counter in plain text, group titles in normal case, rows of 40 px', () => {
+  it('is drawn on the tokens of the new interface: the sheet frame, a counter in plain text, group titles in small capitals, rows of 44 px', () => {
     const rule = (selector: string): string => listPanelCss.split('\n').find((line) => line.startsWith(`${selector} {`)) ?? ''
     expect(rule('.lp.lu')).toContain('border-radius: var(--r-feuille)')
     expect(rule('.lp-head h2 .lp-count')).toContain('color: var(--texte-3)')
-    expect(rule('.lp-group h3')).not.toMatch(/text-transform|letter-spacing/)
+    expect(rule('.lp-group h3')).toContain('text-transform: uppercase')
     expect(rule('.lp-group h3')).toContain('font-weight: var(--g-fort)')
-    expect(rule('.lp-row')).toContain('min-height: var(--ligne-liste)')
+    expect(rule('.lp-row')).toContain('min-height: 44px')
     expect(rule('.lp-undo')).toContain('background: var(--inverse)')
   })
 
@@ -191,6 +191,12 @@ describe('ListEmpty', () => {
 
 describe('Sheet', () => {
   const sheet = (props: Record<string, unknown> = {}, children?: ReactNode): string => html(createElement(Sheet, { title: 'Modifier le favori', onCancel: noop, ...props }, children))
+
+  it('draws no icon in its header unless one is asked for: no ⓘ by default', () => {
+    const header = (markup: string): string => /<header[\s\S]*?<\/header>/.exec(markup)![0]
+    expect(header(sheet())).not.toContain('<svg')
+    expect(header(sheet({ icon: 'lock' }))).toContain('<svg')
+  })
 
   it('is a modal form named by its title, with what is edited in grey beside it', () => {
     const markup = sheet({ context: 'agenda.local' })
@@ -330,25 +336,32 @@ describe('the panels moved onto the templates', () => {
     expect(markup).not.toContain('qr-code')
   })
 
-  it('PassphrasePrompt is an invite with one password field, "Annuler ESC" before "Ouvrir ↩", and the main answer off while the field is empty', () => {
+  it('PassphrasePrompt is a dialog with one password field, "Annuler" before "Ouvrir", no key drawn on them, and the main answer off while the field is empty', () => {
     vi.stubGlobal('window', { lucium: {} })
     const markup = html(createElement(PassphrasePrompt, { request: { id: 'r1', title: 'Phrase secrète', message: 'Cette sauvegarde est chiffrée.' } }))
-    expect(markup).toMatch(/<form class="iv tk-panel passphrase-prompt"[^>]*role="alertdialog"/)
+    expect(markup).toMatch(/<div class="lu lu-dialog ask passphrase-prompt"[^>]*role="alertdialog"/)
     expect(markup).toContain('<h2')
     expect(markup).toContain('Phrase secrète')
     expect(markup).toContain('Cette sauvegarde est chiffrée.')
-    expect(markup).toMatch(/<input class="tk-field" type="password"[^>]*name="passphrase"/)
+    expect(markup).toMatch(/<input class="passphrase-field" type="password"[^>]*name="passphrase"/)
     expect(markup.indexOf('Annuler')).toBeLessThan(markup.indexOf('Ouvrir'))
-    expect(markup).toContain('<kbd class="tk-kbd">ESC</kbd>')
-    expect(markup).toContain('<kbd class="tk-kbd">↩</kbd>')
-    expect(markup).toMatch(/class="tk-btn primary" disabled=""/)
+    expect(markup).not.toContain('<kbd')
+    expect(markup).toMatch(/class="lu lu-btn primary" aria-disabled="true"[^>]*>Ouvrir/)
+    // Nothing is counted when the phrase of a file is typed: any length may be the right one.
+    expect(markup).not.toContain('passphrase-count')
     expect(markup).not.toContain('role="alert"')
+  })
+
+  it('PassphrasePrompt counts the characters under the field when the phrase is being chosen', () => {
+    vi.stubGlobal('window', { lucium: {} })
+    const markup = html(createElement(PassphrasePrompt, { request: { id: 'r1', title: 'Phrase secrète', message: 'Choisissez.', minimum: 12 } }))
+    expect(markup).toContain('<p class="passphrase-count">0 / 12 caractères au moins</p>')
   })
 
   it('PassphrasePrompt says that the phrase was wrong, as an alert, when the main process says so', () => {
     vi.stubGlobal('window', { lucium: {} })
     const markup = html(createElement(PassphrasePrompt, { request: { id: 'r1', title: 'Phrase secrète', message: 'Cette sauvegarde est chiffrée.', problem: 'Phrase incorrecte.' } }))
-    expect(markup).toMatch(/<p class="tk-banner iv-banner warn" role="alert"><span class="lu-icon" data-size="16"><svg[^>]*>.*<\/svg><\/span><span>Phrase incorrecte\.<\/span><\/p>/)
+    expect(markup).toContain('<p class="passphrase-problem" role="alert">Phrase incorrecte.</p>')
   })
 })
 
@@ -373,7 +386,7 @@ describe('the demonstration page', () => {
   it('writes each error page as a complete document that follows the system', () => {
     for (const tone of ERROR_TONES) {
       const page = errorPageDemo(tone)
-      expect(page).toContain(`class="ep-icon ${tone}"`)
+      expect(page).toContain(`class="ep-pill ${tone}"`)
       expect(page).toContain('<meta name="color-scheme" content="light dark">')
     }
   })

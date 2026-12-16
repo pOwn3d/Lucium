@@ -1,6 +1,7 @@
 import { OverlayHost } from './OverlayHost'
 import { mountRoot } from './root'
 import './styles.css'
+import './roles.css'
 import './forced-colors.css'
 import './private'
 import { lockDocumentDrops } from './surface'

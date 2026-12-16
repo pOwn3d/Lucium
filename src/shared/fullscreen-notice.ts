@@ -46,10 +46,11 @@ export function noticeHost(url: string): string {
 }
 
 /** The two lines of the notice: which page took the window, and how to leave it. */
-export function fullscreenNoticeLines(url: string): { site: string; exit: string } {
+export function fullscreenNoticeLines(url: string): { site: string; exit: string; key: string } {
   const host = noticeHost(url)
   return {
     site: host ? t('fullscreen-notice.site-en-plein-ecran', { host }) : t('fullscreen-notice.page-en-plein-ecran'),
-    exit: t('fullscreen-notice.echap-pour-quitter')
+    exit: t('fullscreen-notice.echap-pour-quitter', { key: t('peek.touche-echap') }),
+    key: t('peek.touche-echap')
   }
 }

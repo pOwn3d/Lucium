@@ -14,6 +14,8 @@
   /* The row the buttons cover: the border above the toolbar and the toolbar (the card starts under it, shared/frame-layout.ts `stageTop`). */
   --controls-h: calc(var(--window-border, 10px) + 32px);
 }
+/* In a split view the row is the one of the bars of the panes (window-controls.ts, `controlsHeight`). */
+:root[data-controls='overlay'] .shell:has(.stage.split-view) { --controls-h: calc(var(--window-border, 10px) + 32px); }
 
 /* The end of the bar of the card: an empty element in its right group, as wide as what of the buttons lies over this bar. The card ends `--card-gap-right`
    from the window's edge (the border, the docked panel, or the sidebar at the right), the bar keeps 5 px of padding, so the buttons start `--controls-w`
@@ -30,6 +32,7 @@
 .app-menu-button { flex: none; }
 .sidebar .sidebar-menu { width: 32px; height: 32px; margin-top: 7px; color: var(--sb-glyph); }
 .sidebar .sidebar-menu:hover:not(:disabled) { color: var(--text-on-space); }
+.sidebar .sidebar-menu:has(.app-menu-word) { display: flex; align-items: center; gap: var(--sp-1); width: auto; padding: 0 var(--sp-2); font-size: var(--t-s); }
 
 /* With the toolbar hidden the strip above the page card is bare (the card still starts under the buttons): it drags the window, as the bar would. */
 :root[data-controls='overlay'] .stage-strip { position: absolute; left: 0; right: 0; top: -32px; height: 32px; -webkit-app-region: drag; }

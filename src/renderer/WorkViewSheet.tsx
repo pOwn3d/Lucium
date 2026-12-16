@@ -204,6 +204,7 @@ export function WorkViewSheet({ splitId, viewId, full, anchor }: { splitId?: str
       {!whole && kept && (
         <>
           <p className="wv-summary">{workViewSummary(kept)}</p>
+          <p className="wv-note">{t('work-view.ce-qu-elle-garde')}</p>
           <p className="wv-note">{t('work-view.sites-repris', { sites: kept.panes.map((pane) => pane.title).join(', ') })}</p>
         </>
       )}

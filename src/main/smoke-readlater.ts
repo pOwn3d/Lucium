@@ -100,13 +100,21 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
     ).then(clickBox)
   /** A real click on the "Ouvrir" or "Supprimer" button of the row of the page with this title. */
   const clickRow = async (title: string, action: 'open' | 'remove'): Promise<boolean> => {
-    // The row is chosen first: only the chosen row shows its buttons (design handoff § 4.12).
+    // The row is chosen first, as a person pointing at it does.
     const main = await evaluate<Box | null>(
       ui,
       `(() => { const row = [...document.querySelectorAll('.readlater-row')].find((r) => r.querySelector('.lu-row-title')?.textContent === ${JSON.stringify(title)}); const el = row?.querySelector('.lu-row-main'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`
     )
     if (!(await clickBox(main))) return false
-    // The buttons come with the choice of the row: wait until the one wanted is drawn, not a fixed time.
+    // « Supprimer » is in the card of « ⋯ » (planche C02): open it before the click.
+    if (action === 'remove') {
+      const more = await evaluate<Box | null>(
+        ui,
+        `(() => { const row = [...document.querySelectorAll('.readlater-row')].find((r) => r.querySelector('.lu-row-title')?.textContent === ${JSON.stringify(title)}); const el = row?.querySelector('[data-action="more"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`
+      )
+      if (!(await clickBox(more))) return false
+    }
+    // The buttons come with the card: wait until the one wanted is drawn, not a fixed time.
     let button: Box | null = null
     await waitFor(async () => {
       button = await evaluate<Box | null>(
@@ -137,7 +145,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   const rows = () =>
     evaluate<Array<{ id: string; title: string; meta: string; icon: 'img' | 'letter'; iconSrc: string; loaded: boolean }>>(
       ui,
-      `[...document.querySelectorAll('.readlater-row')].map((li) => { const img = li.querySelector('img.readlater-icon'); return { id: li.dataset.id, title: li.querySelector('.lu-row-title')?.textContent ?? '', meta: li.querySelector('.lu-row-sub')?.textContent ?? '', icon: img ? 'img' : 'letter', iconSrc: img ? img.src : (li.querySelector('.readlater-icon')?.textContent ?? ''), loaded: img ? img.complete && img.naturalWidth > 0 : false } })`
+      `[...document.querySelectorAll('.readlater-row')].map((li) => { const img = li.querySelector('img.readlater-icon'); return { id: li.dataset.id, title: li.querySelector('.lu-row-title')?.textContent ?? '', meta: [li.querySelector('.lu-row-sub')?.textContent, li.querySelector('.lu-row-meta')?.textContent].join(' · '), icon: img ? 'img' : 'letter', iconSrc: img ? img.src : (li.querySelector('.readlater-icon')?.textContent ?? ''), loaded: img ? img.complete && img.naturalWidth > 0 : false } })`
     )
   const panelText = () => evaluate<string>(ui, `document.querySelector('.readlater')?.textContent ?? ''`)
   /** A request sent while the overlay page is still starting is lost: ask again until the panel is drawn. */
@@ -249,11 +257,11 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   await waitFor(async () => (await rows())[0]?.icon === 'letter')
   let list = await rows()
   check('it lists the saved pages, newest first, one row each', list.length === state().readLater.length && list[0]?.title === 'Second article' && list[1]?.title === 'Article à lire', JSON.stringify(list.map((r) => r.title)))
-  check('each row says the site and how long ago: "<hôte> · à l’instant"', list[0]?.meta === `${host} · à l’instant`, list[0]?.meta)
+  check('each row says the site and how long ago: "<hôte> · Ajouté à l’instant"', list[0]?.meta === `${host} · Ajouté à l’instant`, list[0]?.meta)
   check('the page whose icon loads shows it, the one whose icon is missing (404) falls back to the initial of its site', list[1]?.icon === 'img' && list[1]?.iconSrc === iconSource(`${base}/icon.png`) && list[1].loaded && list[0]?.icon === 'letter' && list[0].iconSrc === '1', JSON.stringify([list[0], list[1]]))
   check('the title shows the number of pages', (await evaluate<string>(ui, `document.querySelector('.lu-sheet-head .lu-counter')?.textContent ?? ''`)) === String(state().readLater.length))
   // Only the chosen row shows its buttons (design handoff § 4.12): the others have none until they are chosen.
-  check('the panel is a sheet in the overlay with a row per page, the buttons of the chosen row alone, and its Tout effacer button', (await evaluate<number>(ui, `document.querySelectorAll('.lu-sheet .readlater-row').length`)) === list.length && (await evaluate<number>(ui, `document.querySelectorAll('.readlater-row [data-action="remove"]').length`)) <= 1 && (await evaluate<boolean>(ui, `!!document.querySelector('.readlater, .lu-sheet-foot [data-action="clear"]')`)))
+  check('the panel is a sheet in the overlay with a row per page, « Lire » and « ⋯ » on each, and its Tout effacer button', (await evaluate<number>(ui, `document.querySelectorAll('.lu-sheet .readlater-row').length`)) === list.length && (await evaluate<number>(ui, `document.querySelectorAll('.readlater-row [data-action="more"]').length`)) === list.length && (await evaluate<boolean>(ui, `!!document.querySelector('.readlater, .lu-sheet-foot [data-action="clear"]')`)))
 
   // ---- 8. filter ----
   await typeText('second')
@@ -354,10 +362,10 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   await waitFor(() => browser.currentPanel() === null)
   await openBar('article')
   const found = await barRows()
-  const savedRow = found.find((r) => r.detail.startsWith('— Lire plus tard'))
-  check('a saved page is a suggestion when its title is typed, marked "Lire plus tard · <hôte>"', !!savedRow && savedRow.label === 'Article à lire' && savedRow.detail === `— Lire plus tard · ${host}`, JSON.stringify(found))
+  const savedRow = found.find((r) => r.detail.startsWith('Lire plus tard'))
+  check('a saved page is a suggestion when its title is typed, marked "Lire plus tard · <hôte>"', !!savedRow && savedRow.label === 'Article à lire' && savedRow.detail === `Lire plus tard · ${host}`, JSON.stringify(found))
   const tabsNow = state().tabs.length
-  await choose('Article à lire', '— Lire plus tard')
+  await choose('Article à lire', 'Lire plus tard')
   check('choosing it opens the page in a new tab, and it stays in the list', await waitFor(() => state().tabs.length === tabsNow + 1 && state().tabs.at(-1)?.url === `${base}/article`) && state().readLater.length === 1)
   await waitFor(() => browser.currentPanel() === null)
   await openBar('liste de lecture')

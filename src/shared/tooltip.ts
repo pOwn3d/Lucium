@@ -14,7 +14,7 @@ export function parseTooltip(raw: unknown): TooltipRequest | null {
   if (r.keys !== undefined && (!Array.isArray(r.keys) || r.keys.length > TOOLTIP_KEYS_MAX || r.keys.some((k) => typeof k !== 'string' || k.length === 0 || k.length > TOOLTIP_KEY_MAX))) return null
   // The only variant is the media player's bubble; any other name would be a surface asking for a look it does not have.
   if (r.variant !== undefined && r.variant !== 'media') return null
-  // The only side asked for is the left (a tile of a column docked at the right); the default opens to the right.
-  if (r.side !== undefined && r.side !== 'left') return null
-  return { text: r.text, ...(r.keys ? { keys: r.keys } : {}), x: r.x, y: r.y, ...(r.variant ? { variant: r.variant } : {}), ...(r.side ? { side: r.side } : {}) }
+  if (r.side !== undefined && r.side !== 'left' && r.side !== 'right' && r.side !== 'under') return null
+  if (r.top !== undefined && (typeof r.top !== 'number' || !Number.isFinite(r.top))) return null
+  return { text: r.text, ...(r.keys ? { keys: r.keys } : {}), x: r.x, y: r.y, ...(r.variant ? { variant: r.variant } : {}), ...(r.side ? { side: r.side } : {}), ...(r.top !== undefined ? { top: r.top } : {}) }
 }

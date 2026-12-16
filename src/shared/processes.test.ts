@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { ProcessRow } from './ipc'
-import { CPU_INTERVAL_MAX_MS, CpuMeter, contentsHost, filterProcessRows, isKillablePid, mayKillProcess, memoryShare, processRows, processSummary, rendererRow, sleepTargetOf, sortProcessRows, stepProcessRow, tabResourcesOf, type RendererHost } from './processes'
+import { CPU_INTERVAL_MAX_MS, CpuMeter, contentsHost, filterProcessRows, isKillablePid, mayKillProcess, memoryShare, processRows, processSummary, rendererRow, sleepTargetOf, sortProcessRows, stepProcessRow, tabResourcesOf, type RendererHost, sleepingLast } from './processes'
 import { frenchSpaces } from './french-typography'
+
+describe('the sleeping tabs of the task manager', () => {
+  it('go after the others, each part in its order', () => {
+    const row = (pid: number, asleep?: boolean) => ({ pid, kind: 'tab' as const, name: String(pid), cpu: 0, memoryMb: 0, ...(asleep ? { asleep } : {}) })
+    expect(sleepingLast([row(1, true), row(2), row(3, true), row(4)]).map((r) => r.pid)).toEqual([2, 4, 1, 3])
+  })
+})
 
 describe('processRows', () => {
   const raw = [

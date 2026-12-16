@@ -35,6 +35,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** Opens the menu of the row of a space and chooses « Mettre de côté ». */
+const setAside = async (root: ParentNode, name: string): Promise<void> => {
+  await click(root.querySelector(`[aria-label="${t('space-manage.actions-de-name', { name })}"]`)!)
+  await click(root.querySelector('[data-entry="aside"]')!)
+}
+
 describe('the first state of a view', () => {
   it('that cannot be read is written in the console, and the view draws the next state the main process publishes', async () => {
     let publish: (snapshot: UiSnapshot) => void = () => undefined
@@ -56,7 +62,7 @@ describe('« Archiver » in the panel of the spaces', () => {
     installBridge({ getSnapshot: async () => ({ state }) as unknown as UiSnapshot, dispatch: () => Promise.reject(FAILURE) })
     mounted = mount(createElement(SpacesPanel))
     await settle()
-    await click(mounted.container.querySelector(`[aria-label="${t('space-manage.mettre-name-de-cote', { name: space.name })}"]`)!)
+    await setAside(mounted.container, space.name)
     await settle()
     expect(mounted.container.querySelector('.tk-status.error[role="alert"]')?.textContent).toBe(t('space-manage.l-espace-n-a-pas-pu-etre-mis-de-cote', { name: space.name }))
     expect(warn).toHaveBeenCalledWith('[spaces] the space could not be archived:', FAILURE)

@@ -4,6 +4,8 @@
 //
 // Pure: no Electron, no Node.
 
+import { PASSPHRASE_MAX_LENGTH } from './ipc'
+
 /**
  * The categories the person ticks (§10.1). A category passes only when both devices ticked it. `todayTabs` (§27, card 508) is the data side of the shared Today tabs: its
  * row on the page, its sentence and its box at the pairing are the interface cards'. The category `openTabs` of the first design (« Reprendre un onglet du Mac ») is retired [Q8, §27.11]: a stored value is ignored.
@@ -34,6 +36,79 @@ export type SyncRequest =
   | { kind: 'answer'; allow: boolean; shareToday?: boolean }
   | { kind: 'forget'; id: string }
   | { kind: 'leave' }
+  // ---- the folder shared by the Macs of one person (docs/synchronisation.md §19) ----
+  | { kind: 'folder-enable'; on: boolean }
+  /** Opens the dialog of the system: the page names no path. */
+  | { kind: 'folder-choose' }
+  /** `confirmation` null: this Mac joins a group. A string (the phrase typed again, equal to it): a new group starts in the folder. */
+  | { kind: 'folder-passphrase'; passphrase: string; confirmation: string | null }
+  | { kind: 'folder-forget' }
+  | { kind: 'folder-new-identity' }
+
+/** What became of one file of the folder at the last reading. */
+export type FolderFileState =
+  /** Opened and taken (or already taken: its sequence is the last one seen). */
+  | 'read'
+  /** The disk does not hold its content yet (a folder copied by a tool that fetches files on demand): nothing of it is read. */
+  | 'not-downloaded'
+  /** §7 abuse 3: its sequence is below the last one taken from that Mac. */
+  | 'old-version'
+  /** Sealed with another passphrase. */
+  | 'wrong-passphrase'
+  /** Not a file of this kind, damaged, too large, a link, of a version this one does not read, or written under another Mac's name. */
+  | 'unreadable'
+  /** Opened only to say who wrote it, because the folder is refused as it is (too many files, identity this Mac cannot open): nothing of it is taken. */
+  | 'listed'
+
+export interface FolderFileReport {
+  id: string
+  state: FolderFileState
+  /** What the file said of itself, once opened. */
+  name?: string
+  sequence?: number
+  writtenAt?: number
+}
+
+export type FolderState =
+  | 'off'
+  | 'no-folder'
+  | 'no-passphrase'
+  | 'app-locked'
+  | 'folder-missing'
+  | 'no-keychain'
+  /** The keychain of this Mac cannot open the identifier it sealed (a copied profile, a keychain made again): nothing is read or written until the person asks for a new identity. */
+  | 'identity-unreadable'
+  | 'too-many-files'
+  /** The phrase opened no file of the folder and the person did not say a new group starts here: nothing is written. */
+  | 'not-joined'
+  /** A file under this Mac's identifier is newer than the last one it wrote: another Mac uses the same identity. Nothing is written or taken. */
+  | 'clone'
+  | 'ok'
+
+/** Where the folder stands. Holds no secret: identifiers, numbers and kinds, never the passphrase nor the content of a file. */
+export interface FolderStatus {
+  state: FolderState
+  /** Files of other Macs read (« n fichiers lus »), not readable (« m illisibles »), not downloaded, old versions. */
+  read: number
+  unreadable: number
+  notDownloaded: number
+  oldVersions: number
+  files: FolderFileReport[]
+  /** This Mac wrote its file at this reading. */
+  wrote: boolean
+  at: number | null
+}
+
+/** What the page draws of the folder: the switch, the folder the person chose, whether the phrase is held, the name of this Mac's file, the state and the last conflicts. */
+export interface FolderView {
+  enabled: boolean
+  path: string | null
+  hasPassphrase: boolean
+  ownFile: string | null
+  status: FolderStatus
+  /** The last merge that found the same element changed on two Macs: how many, and when. The value set aside is kept nowhere. */
+  lastConflicts: { count: number; at: number } | null
+}
 
 export interface SyncDeviceView {
   id: string
@@ -109,9 +184,11 @@ export interface SyncStatus {
   problem: SyncProblem | null
 }
 
-export type SyncReply = { ok: true; status: SyncStatus } | { ok: false; message: string; status: SyncStatus | null }
+export type SyncReply = { ok: true; status: SyncStatus; folder?: FolderView } | { ok: false; message: string; status: SyncStatus | null; folder?: FolderView }
 
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
+/** A text of a passphrase's size; its least length is the business of the seal (`checkMacSyncPassphrase`), which says it in words. */
+const isPhrase = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= PASSPHRASE_MAX_LENGTH
 const hasOnly = (value: Record<string, unknown>, keys: readonly string[]): boolean => Object.keys(value).every((key) => keys.includes(key))
 
 /**
@@ -129,7 +206,19 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
     case 'pair-start':
     case 'pair-close':
     case 'leave':
+    case 'folder-choose':
+    case 'folder-forget':
+    case 'folder-new-identity':
       return hasOnly(request, ['kind']) ? { kind } : null
+    case 'folder-enable':
+      return hasOnly(request, ['kind', 'on']) && typeof own('on') === 'boolean' ? { kind, on: own('on') as boolean } : null
+    case 'folder-passphrase': {
+      const passphrase = own('passphrase')
+      const confirmation = own('confirmation')
+      if (!hasOnly(request, ['kind', 'passphrase', 'confirmation']) || !isPhrase(passphrase)) return null
+      // A group is started only with the same phrase typed twice, checked here again: a typo would seal the file with a phrase nobody knows.
+      return confirmation === null || confirmation === passphrase ? { kind, passphrase, confirmation: confirmation as string | null } : null
+    }
     case 'enable':
       return hasOnly(request, ['kind', 'on']) && typeof own('on') === 'boolean' ? { kind, on: own('on') as boolean } : null
     case 'category': {

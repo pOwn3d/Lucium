@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { tokenValues } from '@shared/design-tokens'
+import uiTokens from './ui/ui-tokens.css?raw'
 
 const sheets = {
   ...(import.meta.glob('./*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>),
@@ -95,13 +96,13 @@ describe('« Toujours augmenter le contraste »', () => {
     expect(mismatches('@media (prefers-reduced-motion: reduce) { .a { animation: none; } }')).toEqual([])
   })
 
-  it('reaches the greys of the sidebar and the secondary inks of the space: forced, they are the text of the space itself, as when the system asks', () => {
+  it('reaches the greys of the sidebar and the secondary inks of the space: forced, they are the main text, as when the system asks', () => {
     const sidebar = sheets['./sidebar.css']!.replace(/\s*!important/g, '')
+    const worked = (contrast: boolean | 'forced') => tokenValues([sheets['./tokens.css']!, uiTokens, sidebar], { scheme: 'dark', hue: 250, contrast, scopes: ['.sidebar', ...(contrast === 'forced' ? [`${FORCED} .sidebar`] : [])] })
     for (const contrast of [true, 'forced'] as const) {
-      const values = tokenValues(`${sheets['./tokens.css']}\n${sidebar}`, { scheme: 'dark', hue: 250, contrast })
-      for (const name of ['--sb-dim', '--sb-dim-tile', '--sb-dim-hover', '--sb-faint', '--sb-glyph', '--muted', '--text-on-space-2', '--text-on-tile-2', '--glyph-on-space']) expect(values.get(name), `${name} ${contrast}`).toBe(values.get('--text-on-space'))
+      const values = worked(contrast)
+      for (const name of ['--sb-dim', '--sb-glyph', '--muted', '--text-on-space-2', '--text-on-tile-2']) expect(values.get(name), `${name} ${contrast}`).toBe(values.get('--sb-text'))
     }
-    const plain = tokenValues(`${sheets['./tokens.css']}\n${sidebar}`, { scheme: 'dark', hue: 250 })
-    expect(plain.get('--sb-dim')).not.toBe(plain.get('--text-on-space'))
+    expect(worked(false).get('--sb-dim')).not.toBe(worked(false).get('--sb-text'))
   })
 })

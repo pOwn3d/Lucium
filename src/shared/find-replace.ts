@@ -7,9 +7,12 @@
  */
 import { t, tp } from './i18n'
 
-export const REPLACE_IN_TEXT_SOURCE = `function replaceInText(text, query, replacement, matchCase, limit) {
+export const REPLACE_IN_TEXT_SOURCE = `function replaceInText(text, query, replacement, matchCase, limit, wholeWord) {
   if (!query) return { text: text, count: 0, total: 0 }
-  var pattern = new RegExp(query.replace(/[.*+?^\${}()|[\\]\\\\]/g, '\\\\$&'), matchCase ? 'g' : 'gi')
+  var source = query.replace(/[.*+?^\${}()|[\\]\\\\]/g, '\\\\$&')
+  // A whole word touches no letter, digit or underscore, as the search of the page reads it (main/engine/regex-find.ts).
+  if (wholeWord) source = '(?<![\\\\p{L}\\\\p{N}_])(?:' + source + ')(?![\\\\p{L}\\\\p{N}_])'
+  var pattern = new RegExp(source, (matchCase ? 'g' : 'gi') + (wholeWord ? 'u' : ''))
   var count = 0
   var total = 0
   var out = text.replace(pattern, function (found) {
@@ -33,7 +36,8 @@ export const replaceInText = new Function(`return (${REPLACE_IN_TEXT_SOURCE})`)(
   query: string,
   replacement: string,
   matchCase: boolean,
-  limit: number
+  limit: number,
+  wholeWord?: boolean
 ) => ReplaceResult
 
 export interface ReplaceRequest {
@@ -42,6 +46,8 @@ export interface ReplaceRequest {
   /** Every occurrence, or only the first one. */
   all: boolean
   matchCase: boolean
+  /** Only where the text stands as a word of its own. */
+  wholeWord?: boolean
 }
 
 /** What the page reports: occurrences replaced, and occurrences found in editable places (the rest are in read-only text). */
@@ -55,17 +61,17 @@ const EDITABLE =
 
 /** The script a page runs to replace text in its editable places. It answers a `ReplaceOutcome`. */
 export function buildReplaceScript(request: ReplaceRequest): string {
-  const { query, replacement, all, matchCase } = request
+  const { query, replacement, all, matchCase, wholeWord } = request
   return `(() => {
   const replaceInText = ${REPLACE_IN_TEXT_SOURCE}
-  const query = ${JSON.stringify(query)}, replacement = ${JSON.stringify(replacement)}, matchCase = ${matchCase === true}, all = ${all === true}
+  const query = ${JSON.stringify(query)}, replacement = ${JSON.stringify(replacement)}, matchCase = ${matchCase === true}, all = ${all === true}, wholeWord = ${wholeWord === true}
   let replaced = 0, editable = 0
   const room = () => (all ? Infinity : 1 - replaced)
   const announce = (el) => el.dispatchEvent(new Event('input', { bubbles: true }))
   for (const el of document.querySelectorAll(${JSON.stringify(EDITABLE)})) {
     if (el.disabled || el.readOnly) continue
     if ('value' in el) {
-      const result = replaceInText(el.value, query, replacement, matchCase, room())
+      const result = replaceInText(el.value, query, replacement, matchCase, room(), wholeWord)
       editable += result.total
       if (result.count === 0) continue
       // The page's framework listens to the native setter: assigning .value directly would not reach its state.
@@ -76,7 +82,7 @@ export function buildReplaceScript(request: ReplaceRequest): string {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
       let changed = false
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const result = replaceInText(node.nodeValue, query, replacement, matchCase, room())
+        const result = replaceInText(node.nodeValue, query, replacement, matchCase, room(), wholeWord)
         editable += result.total
         if (result.count === 0) continue
         node.nodeValue = result.text
@@ -105,5 +111,5 @@ export function parseReplaceRequest(raw: unknown): ReplaceRequest | null {
   const r = raw as Record<string, unknown>
   if (typeof r['query'] !== 'string' || r['query'] === '' || r['query'].length > REPLACE_TEXT_MAX) return null
   if (typeof r['replacement'] !== 'string' || r['replacement'].length > REPLACE_TEXT_MAX) return null
-  return { query: r['query'], replacement: r['replacement'], all: r['all'] === true, matchCase: r['matchCase'] === true }
+  return { query: r['query'], replacement: r['replacement'], all: r['all'] === true, matchCase: r['matchCase'] === true, ...(r['wholeWord'] === true ? { wholeWord: true } : {}) }
 }

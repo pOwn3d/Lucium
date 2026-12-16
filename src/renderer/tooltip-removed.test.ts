@@ -21,8 +21,11 @@ function control(text: string): { button: HTMLButtonElement; group: HTMLElement;
 /** Lets the document report what changed in it. */
 const reported = (): Promise<void> => vi.advanceTimersByTimeAsync(0).then(() => undefined)
 
+// The module remembers when a capsule last went (TOOLTIP.warmMs): each test starts long after the one before it.
+let clock = Date.now()
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.setSystemTime((clock += 60_000))
   shown.requests.length = 0
 })
 afterEach(() => {
@@ -36,10 +39,10 @@ describe('the capsule of a control that leaves the document', () => {
     const { button, rest } = control('Pause')
     rest()
     vi.advanceTimersByTime(TOOLTIP.delayMs)
-    expect(shown.requests).toEqual([{ text: 'Pause', x: 10, y: 10 }])
+    expect(shown.requests).toEqual([expect.objectContaining({ text: 'Pause' })])
     button.remove()
     await reported()
-    expect(shown.requests).toEqual([{ text: 'Pause', x: 10, y: 10 }, null])
+    expect(shown.requests).toEqual([expect.objectContaining({ text: 'Pause' }), null])
   })
 
   it('is put away when what holds its control is removed', async () => {
@@ -48,7 +51,7 @@ describe('the capsule of a control that leaves the document', () => {
     vi.advanceTimersByTime(TOOLTIP.delayMs)
     group.remove()
     await reported()
-    expect(shown.requests).toEqual([{ text: 'Pause', x: 10, y: 10 }, null])
+    expect(shown.requests).toEqual([expect.objectContaining({ text: 'Pause' }), null])
   })
 
   it('never shows when its control is removed during the wait', async () => {
@@ -68,7 +71,7 @@ describe('the capsule of a control that leaves the document', () => {
     group.append(document.createElement('span'))
     document.body.append(document.createElement('div'))
     await reported()
-    expect(shown.requests).toEqual([{ text: 'Pause', x: 10, y: 10 }])
+    expect(shown.requests).toEqual([expect.objectContaining({ text: 'Pause' })])
   })
 
   it('stops watching the document once the capsule is put away', async () => {

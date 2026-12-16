@@ -1,4 +1,6 @@
+import './cookie-banner.css'
 import { memo, useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { rectOf } from './anchor'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
@@ -20,17 +22,17 @@ import { COPIED_MS, useTransient } from './transient'
 /** The sidebar button: the frame of the window with its sidebar (family of the handoff, § 3). */
 export const SidebarIcon = () => <UiIcon name="sidebar" size={20} />
 
-/** « Plier la barre »: the sidebar, the same drawing as its button (mirrored with the window). */
-export const FoldSidebarIcon = () => <UiIcon name="sidebar" size={20} />
+/** « Plier la barre »: the reverse of « Déplier », a chevron away from the page (drawn for a column at the left; mirrored at the right). */
+export const FoldSidebarIcon = () => <UiIcon name="chevron-left" size={20} />
 
 /** « Déplier la barre », at the foot of the docked column: a chevron towards the page (drawn for a column at the left; mirrored at the right). */
 export const UnfoldSidebarIcon = () => <UiIcon name="chevron-right" size={20} />
 
 // Reload every tab of every space: it lives in the sidebar header (next to the sidebar button).
-export const ReloadAllIcon = () => <UiIcon name="reload" size={20} />
+export const ReloadAllIcon = () => <UiIcon name="reload-all" />
 
-// Reload the tabs of this space only (the tooltip tells it apart from the one above).
-export const ReloadSpaceIcon = () => <UiIcon name="reload" size={20} />
+// Reload the tabs of this space only: one arrow around a square, where the one above is two arrows.
+export const ReloadSpaceIcon = () => <UiIcon name="reload-space" />
 
 interface ToolbarProps {
   space: Space
@@ -135,6 +137,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
 
   // A split view draws a bar of its own over each pane (PaneBar.tsx): this one is the bar of a single page.
   const tabInfo = current ? runtime.tabs[current.id] : undefined
+  // A banner dealt with on the page on screen marks the shield; one the site had already answered does not.
+  const bannerMark = tabInfo?.cookieBanner && tabInfo.cookieBanner.state !== 'answered' ? tabInfo.cookieBanner.state : null
   // Back on the first page of a tab opened from a link closes the tab: the button stays enabled.
   const canGoBack = runtime.canGoBack || runtime.backCloses === true
   const canGoForward = runtime.canGoForward
@@ -144,6 +148,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const addressName = current ? address.host || addressLabel(current.url) : ''
   const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true) : false
   const connection = current ? connectionIcon(current.url, insecure) : null
+  const editAddress = () => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })
   // The main process copies (it does not depend on this window having the focus) and says so in a toast; the glyph confirms it too.
   const copy = () => {
     if (!current) return
@@ -167,7 +172,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         <button className="tb-button" aria-label={t('toolbar.precedent')} {...tip(t('toolbar.precedent'), 'back')} disabled={!canGoBack} onClick={go('back')} {...history('back')}>
           <UiIcon name="back" />
         </button>
-        <button className="tb-button" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.suivant'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
+        <button className="tb-button tb-forward" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.suivant'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
           <UiIcon name="forward" />
         </button>
         {/* « Actualiser » becomes « Arrêter » (the `close` icon) while the page loads; the main process answers `stop` as the menu View › Arrêter le chargement does. */}
@@ -176,7 +181,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             <UiIcon name="close" />
           </button>
         ) : (
-          <button className="tb-button" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser'), 'reload')} onClick={go('reload')}>
+          <button className="tb-button tb-reload" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser'), 'reload')} onClick={go('reload')}>
             <UiIcon name="reload" />
           </button>
         )}
@@ -184,7 +189,14 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
 
       <div className="tb-address">
         {/* The field of the address (design handoff § 6.2): from the left, the label of a private page, the mark of the connection, the host in bold then the path, and at the right the zoom and « Copier l'adresse ». `lu` gives it the tokens of the new interface. */}
-        <div className="tb-address-inner lu">
+        {/* The whole field opens the entry, not the host alone: the click of « .tb-url » (the control of the keyboard) comes up to here, the other buttons keep theirs. */}
+        <div
+          className="tb-address-inner lu"
+          onClick={(event) => {
+            const button = (event.target as Element).closest('button')
+            if (!button || button.classList.contains('tb-url')) editAddress()
+          }}
+        >
           {/* « Navigation privée » with the mask, before the address: lit for a private tab, and by `html.private` in a private window (toolbar.css). */}
           <span className={`tb-chip ${current?.private ? 'on' : ''}`}>
             <UiIcon name="mask" />
@@ -196,7 +208,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
               <UiIcon name={connection} />
             </span>
           )}
-          <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })}>
+          <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')}>
             {addressName ? (
               <>
                 {address.host ? <HostText host={address.host} className="tb-host" /> : <span className="tb-host">{addressName}</span>}
@@ -228,9 +240,15 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         <>
           {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
           {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-          <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+          <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
             <UiIcon name="shield" />
+            {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
           </button>
+          {bannerMark && (
+            <span id="tb-cookie-mark" className="tb-cookie-words">
+              {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
+            </span>
+          )}
           {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
           <BarEnd moreActions={moreActions}>
             <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
@@ -291,7 +309,7 @@ function BarEnd({ children, moreActions }: { children?: ReactNode; moreActions: 
         </button>
       )}
       {moreActions && (
-        <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={() => act.showMenu({ kind: 'toolbar', id: 'more' })}>
+        <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={(e) => act.showMenu({ kind: 'toolbar', id: 'more', anchor: rectOf(e.currentTarget) })}>
           <UiIcon name="more" />
         </button>
       )}

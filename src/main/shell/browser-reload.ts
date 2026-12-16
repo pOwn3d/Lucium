@@ -30,7 +30,7 @@ export abstract class BrowserReload extends BrowserSleep {
     return this.store.get().tabs.flatMap((tab): AutoReloadTarget[] => {
       const page = this.pages.get(tab.id)
       if (!tab.autoReload || !page || this.frozen.has(tab.id)) return []
-      return [{ tab, page, loading: this.runtime.tabs[tab.id]?.loading === true, reload: () => page.reload(), isEditing: () => this.pageIsBeingEdited(page) }]
+      return [{ tab, page, loading: this.runtime.tabs[tab.id]?.loading === true, shown: this.isShown(tab.id), reload: () => page.reload(), isEditing: () => this.pageIsBeingEdited(page) }]
     })
   }
 
@@ -57,7 +57,7 @@ export abstract class BrowserReload extends BrowserSleep {
    * is running starts nothing and says how far that one is. A run never lasts more than `RELOAD_ALL_TOTAL_LIMIT_MS`. `staggerMs` is for the
    * engine smoke test.
    */
-  async reloadAllTabs(staggerMs = RELOAD_ALL_STAGGER_MS, wakeSleeping = this.store.get().settings.reloadAllWakes, onlySpace = false): Promise<{ reloaded: number; kept: number; unanswered: number; woken: number }> {
+  async reloadAllTabs(staggerMs = RELOAD_ALL_STAGGER_MS, wakeSleeping = this.store.get().settings.reloadAllWakes, onlySpace = false, only?: ReadonlySet<string>): Promise<{ reloaded: number; kept: number; unanswered: number; woken: number }> {
     if (this.reloadRun) {
       this.tellReloadBusy(this.reloadRun)
       return { reloaded: 0, kept: 0, unanswered: 0, woken: 0 }
@@ -66,9 +66,10 @@ export abstract class BrowserReload extends BrowserSleep {
     const spaceId = onlySpace ? this.store.get().activeSpaceId : undefined
     // The pages of every window of the group, not only of this one: a tab shown by another window has its page there, and is reloaded there (the
     // sleeping ones are looked for across the group the same way, `sleepingTabIds`). A tab of a locked space has no page to reload.
-    const scoped = tabsInScope(this.store.get().tabs, spaceId).filter((tab) => !this.isTabLocked(tab))
+    const scoped = tabsInScope(this.store.get().tabs, spaceId).filter((tab) => !this.isTabLocked(tab) && (only === undefined || only.has(tab.id)))
     const awake = reloadAllTargets(scoped, new Set(scoped.filter((tab) => this.ownerOf(tab.id)).map((tab) => tab.id)), new Set([...this.group].flatMap((browser) => [...browser.frozen])))
-    const sleeping = wakeSleeping ? this.sleepingTabIds(spaceId) : []
+    // A tab asked for by name is woken even in a folder « à ne pas réveiller »: the person pointed at it.
+    const sleeping = only ? sleepingTargets(scoped, new Set(scoped.filter((tab) => this.ownerOf(tab.id)).map((tab) => tab.id)), this.frozen) : wakeSleeping ? this.sleepingTabIds(spaceId) : []
     const counts = { reloaded: 0, kept: 0, unanswered: 0, woken: 0 }
     const reloadedIds: string[] = []
     // The awake pages just reloaded are looked at while the sleeping ones are woken: a site that no longer answers is known before a long run ends.
@@ -116,11 +117,12 @@ export abstract class BrowserReload extends BrowserSleep {
         this.enterSleepingPhase(current)
         await this.wakeAndReload(sleeping, staggerMs, current, counts, current.outcomes)
       }
-    })
-    const asleep = wakeSleeping ? 0 : this.sleepingTabIds(spaceId).length
+    }, only !== undefined)
+    const asleep = wakeSleeping || only ? 0 : this.sleepingTabIds(spaceId).length
     const notice = reloadEndNotice(reloadAllNotice(counts.reloaded, counts.kept, counts.woken, counts.unanswered), run.end ?? 'done', run.total - run.done, run.done > 0)
     this.showToast(this.scopedNotice(run, notice), asleep > 0 && run.end === null ? { label: wakeOfferLabel(asleep), run: () => void this.reloadSleepingTabs(staggerMs, spaceId) } : undefined, RELOAD_ALL_RESULT_NOTICE_MS)
-    if (reloadedIds.length > 0 || run.outcomes.size > 0) void looked.then(() => this.offerFound(run))
+    if (only) void looked.then(() => this.settleRetried(run, only))
+    else if (reloadedIds.length > 0 || run.outcomes.size > 0) void looked.then(() => this.offerFound(run))
     return { ...counts }
   }
 
@@ -139,12 +141,30 @@ export abstract class BrowserReload extends BrowserSleep {
   }
 
   /**
+   * « Essayer » and « Tout essayer » of the sheet of the dead tabs: these tabs alone are loaded again, as a run over every tab would (a sleeping one
+   * is woken and put back, a page being typed in is left alone). Those that answer are told to the sheet (`deadAnswered`).
+   */
+  async retryDeadTabs(ids: unknown, staggerMs = RELOAD_ALL_STAGGER_MS): Promise<void> {
+    if (this.reloadRun) return this.tellReloadBusy(this.reloadRun)
+    const open = new Set(this.store.get().tabs.map((tab) => tab.id))
+    const asked = new Set(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string' && open.has(id)) : [])
+    if (asked.size > 0) await this.reloadAllTabs(staggerMs, true, false, asked)
+  }
+
+  /** After « Essayer »: a page that loaded leaves the list; one that failed, whatever the reason, or said nothing yet, stays. */
+  private settleRetried(run: ReloadRun, asked: ReadonlySet<string>): void {
+    for (const id of asked) if (run.outcomes.get(id) === null) this.deadAnswered.add(id)
+    this.deadFound = this.deadFound.filter((entry) => !this.deadAnswered.has(entry.id))
+    this.publish()
+  }
+
+  /**
    * Runs `work` as the run of "Actualiser tous les onglets" over these tabs: a second request meanwhile does not start another one. The notice
    * comes at once (a run of a hundred sleeping tabs lasts minutes), every row of the run is marked as to come, and the run is ended after
    * `RELOAD_ALL_TOTAL_LIMIT_MS` whatever it still waits for: what was not reached is left as it is, and the next request starts afresh. Resolves
    * the run, which says how far it went and how it ended.
    */
-  private async runReload(targets: { awake: readonly string[]; sleeping: readonly string[] }, spaceId: string | undefined, work: (run: ReloadRun) => Promise<unknown>): Promise<ReloadRun> {
+  private async runReload(targets: { awake: readonly string[]; sleeping: readonly string[] }, spaceId: string | undefined, work: (run: ReloadRun) => Promise<unknown>, retry = false): Promise<ReloadRun> {
     const total = targets.awake.length + targets.sleeping.length
     const spaceName = this.spaceNameOf(spaceId)
     const run: ReloadRun = {
@@ -162,11 +182,15 @@ export abstract class BrowserReload extends BrowserSleep {
       pending: new Set([...targets.awake, ...targets.sleeping]),
       running: new Set(),
       reloadedAt: new Map(),
-      outcomes: new Map()
+      outcomes: new Map(),
+      ...(retry ? { retry } : {})
     }
     this.reloadRun = run
     this.reloadEnded = null
-    this.deadFound = []
+    if (!retry) {
+      this.deadFound = []
+      this.deadAnswered.clear()
+    } else for (const id of [...targets.awake, ...targets.sleeping]) this.deadAnswered.delete(id)
     // The button turns and the rows are marked at once, before the first page is asked anything.
     this.publish()
     try {
@@ -249,7 +273,7 @@ export abstract class BrowserReload extends BrowserSleep {
     const view: ReloadRunView | undefined = run
       ? { done: run.done, total: run.total, phase: run.phase, ...(run.spaceId === undefined ? {} : { spaceId: run.spaceId }), ...(run.end !== null ? { stopping: true as const } : {}) }
       : undefined
-    return { ...(view ? { reloadRun: view } : {}), ...(this.deadFound.length > 0 ? { deadTabs: [...this.deadFound] } : {}) }
+    return { ...(view ? { reloadRun: view } : {}), ...(this.deadFound.length > 0 ? { deadTabs: [...this.deadFound] } : {}), ...(this.deadAnswered.size > 0 ? { deadAnswered: [...this.deadAnswered] } : {}) }
   }
 
   /** The marks of the rows the run covers (or the one that just ended), in the runtime the rows read. */
@@ -364,7 +388,7 @@ export abstract class BrowserReload extends BrowserSleep {
    * (`deadTabs` of the snapshot), and the notice of the run says how many with a button that shows them, within two seconds (`soon`).
    */
   private tellDeadTabs(run: ReloadRun): void {
-    if (this.reloadRun !== run || run.end !== null) return
+    if (this.reloadRun !== run || run.end !== null || run.retry) return
     const entries = this.deadEntriesOf(run.outcomes)
     if (sameEntries(entries, this.deadFound)) return
     this.deadFound = entries
@@ -534,7 +558,7 @@ export abstract class BrowserReload extends BrowserSleep {
    * Resolves once the page of this tab has finished loading, once it is gone from this window (put to sleep, closed, taken by another window:
    * see `dropPageState`), or once `limitMs` has passed. Called before the load starts: the next end of loading is the one waited for.
    */
-  private untilLoaded(id: string, limitMs: number): Promise<void> {
+  protected untilLoaded(id: string, limitMs: number): Promise<void> {
     return new Promise<void>((resolve) => {
       const end = (): void => {
         clearTimeout(limit)

@@ -6,7 +6,8 @@
 //
 // Pure: no Electron, no DOM. The platform layer hands the result to the window (main/platform/index.ts, `syncControlsOverlay`).
 
-import { TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
+import { APP_MENU_TITLES } from './app-menu-bar'
+import { PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
 import type { Settings } from './model'
 import { uiFactor } from './ui-scale'
 import { pageMargin } from './window-look'
@@ -51,11 +52,11 @@ export function controlsSymbolColor(back: ControlsBackdrop): string {
 }
 
 /**
- * The height of the buttons. In a browser window they cover the row of the toolbar and the border above it (the card starts under them, at
- * `stageTop`); in an application window, the header the page draws (`WEB_APP_HEADER_HEIGHT`). In CSS pixels; the caller scales it with the interface.
+ * The height of the buttons. In a browser window they cover the row of the toolbar (in a split view, of the bars of the panes, as high) and the border
+ * above it (the card starts under them, at `stageTop`); in an application window, the header the page draws (`WEB_APP_HEADER_HEIGHT`). In CSS pixels; the caller scales it with the interface.
  */
-export function controlsHeight(o: { kind: 'browser' | 'app'; margin: number }): number {
-  return o.kind === 'app' ? WEB_APP_HEADER_HEIGHT : o.margin + TOOLBAR_BAR_HEIGHT
+export function controlsHeight(o: { kind: 'browser' | 'app'; margin: number; split?: boolean }): number {
+  return o.kind === 'app' ? WEB_APP_HEADER_HEIGHT : o.margin + (o.split === true ? PANE_BAR_HEIGHT : TOOLBAR_BAR_HEIGHT)
 }
 
 /** What the window is given: the buttons over the bar, no background of their own, their symbols in the ink that reads there. */
@@ -89,6 +90,22 @@ export function appMenuAnchor(value: unknown, window: { width: number; height: n
   if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return null
   if (x < 0 || y < 0 || x > window.width || y > window.height) return null
   return { x: Math.round(x), y: Math.round(y) }
+}
+
+/**
+ * What the interface asks of the menu of the application: where (`appMenuAnchor`), which menu of the bar drawn in the window (absent: the whole bar, as
+ * the button ☰ asks), whether a text field of the interface has the keyboard, and whether a title of that bar has it. Anything that is not that opens nothing.
+ */
+export function appMenuRequest(value: unknown, window: { width: number; height: number }): { x: number; y: number; menu?: number; field: boolean; title?: true } | null {
+  const at = appMenuAnchor(value, window)
+  if (!at) return null
+  const { menu, field, title } = value as { menu?: unknown; field?: unknown; title?: unknown }
+  if (field !== undefined && typeof field !== 'boolean') return null
+  if (title !== undefined && typeof title !== 'boolean') return null
+  const onTitle = title === true ? { title: true as const } : {}
+  if (menu === undefined) return { ...at, field: field === true, ...onTitle }
+  if (typeof menu !== 'number' || !Number.isInteger(menu) || menu < 0 || menu >= APP_MENU_TITLES.length) return null
+  return { ...at, menu, field: field === true, ...onTitle }
 }
 
 /**

@@ -9,11 +9,12 @@
 // click only counts when it carries the nonce of the page on screen.
 
 import { randomUUID } from 'node:crypto'
-import { clipboard, shell, type BrowserWindow, type WebContents } from 'electron'
+import { clipboard, net, shell, type BrowserWindow, type WebContents } from 'electron'
 import {
   CertificateExceptions,
   mayProceed,
   DOCUMENT_FACTS_SCRIPT,
+  ERROR_SCHEME,
   documentFacts,
   errorName,
   errorPageDocument,
@@ -82,6 +83,8 @@ export interface PageErrorsHost {
   toggleBlockException(url: string): void
   /** Opens an address in a mini window; absent for a page that has no window of the browser to open it from (a popup). */
   openMini?(url: string): void
+  /** What opens « Signaler un problème… » for this page; undefined where there is no such sheet (a private window), and absent for a popup. */
+  problemReporter?(): (() => void) | undefined
   /** The user clicked or typed in our page laid over the tab's (a crash): a press in the page, for its pane (`PageEvents.focused`); absent for a popup. */
   focused?(): void
   /** Whether an address is on a site in Developer Mode (`developerHosts`): its invalid certificate is let through without a question. Absent: none is. */
@@ -90,7 +93,12 @@ export interface PageErrorsHost {
   certificateAccepted?(): void
 }
 
+/** How often the page « Hors ligne » asks whether the computer has a network again. */
+export const RECONNECT_POLL_MS = 2000
+
 export class PageErrors {
+  /** While the page « Hors ligne » is on screen: the watch for the network coming back. */
+  private reconnect: ReturnType<typeof setInterval> | null = null
   /** The error page on screen: its buttons answer to its nonce only. */
   private shown: ErrorPageModel | null = null
   /** A failure whose error document has not been committed yet. */
@@ -144,7 +152,10 @@ export class PageErrors {
     wc.on('did-start-loading', () => this.dismissCover())
     // A failure belongs to the navigation that failed: once another one starts, its error page must not be written into whatever loads next.
     wc.on('did-start-navigation', (details) => {
-      if (details.isMainFrame && !details.isSameDocument) this.pending = null
+      if (!details.isMainFrame || details.isSameDocument) return
+      this.pending = null
+      // The tab goes elsewhere: the address that failed is not asked for again. A button of our page is no navigation (it is cancelled).
+      if (!details.url?.startsWith(ERROR_SCHEME)) this.stopAwaiting()
     })
     wc.on('will-navigate', (event, url) => {
       const request = parseErrorAction(url)
@@ -180,6 +191,7 @@ export class PageErrors {
   }
 
   dispose(): void {
+    this.stopAwaiting()
     this.dismissCover()
     this.shown = null
     this.pending = null
@@ -269,17 +281,43 @@ export class PageErrors {
     this.shown = shown
     const page = renderErrorPage(shown)
     const markup = `<head>${page.head}</head><body>${page.body}</body>`
+    if (shown.kind === 'load' && shown.name === 'ERR_INTERNET_DISCONNECTED') this.awaitConnection(shown)
     // innerHTML does not run scripts and does not fire another load: it cannot loop back into this handler.
     // Only into the document Chromium commits for a failed load (`chrome-error:`): checked in the document itself, at the moment of the
     // write, because by the time this runs a page that loaded since may be the one on screen, and it must not be overwritten.
     this.wc
-      .executeJavaScript(`(() => { if (location.protocol !== 'chrome-error:') return false; document.documentElement.lang = 'fr'; document.documentElement.innerHTML = ${JSON.stringify(markup)}; return true })()`)
+      .executeJavaScript(`(() => { if (location.protocol !== 'chrome-error:') return false; document.documentElement.lang = 'fr'; document.documentElement.innerHTML = ${JSON.stringify(markup)}; document.querySelector('a[autofocus]')?.focus({ preventScroll: true }); return true })()`)
       .then((written: unknown) => {
         if (written !== true) console.warn('[engine] dropped an error page: the document on screen is not the one that failed')
       })
       .catch((error: unknown) => {
         if (!this.wc.isDestroyed()) console.warn('[engine] cannot show the error page:', (error as Error).message)
       })
+  }
+
+  /**
+   * The page « Hors ligne » says it reloads by itself: once the computer has a network again, the address is asked for, as « Réessayer » would. Only the
+   * passage from no network to a network counts, so a failure met while the system says it is online cannot loop.
+   */
+  private awaitConnection(model: ErrorPageModel): void {
+    this.stopAwaiting()
+    let offline = false
+    this.reconnect = setInterval(() => {
+      if (this.wc.isDestroyed() || this.shown !== model) return this.stopAwaiting()
+      if (!net.isOnline()) {
+        offline = true
+        return
+      }
+      if (!offline) return
+      this.stopAwaiting()
+      this.host.reload()
+    }, RECONNECT_POLL_MS)
+  }
+
+  private stopAwaiting(): void {
+    if (this.reconnect === null) return
+    clearInterval(this.reconnect)
+    this.reconnect = null
   }
 
   /** A click on a button of the page on screen. Anything that does not carry its nonce, or does not belong to it, is ignored. */
@@ -296,6 +334,9 @@ export class PageErrors {
       this.endedOnPurposeAt = Date.now()
       this.wc.forcefullyCrashRenderer()
       this.host.reload()
+    } else if (action === 'report' && shown.kind === 'crash' && shown.canReport) {
+      // The page stays under the sheet: the tab is still the crashed one when it closes.
+      this.host.problemReporter?.()?.()
     } else if (action === 'wait' && shown.kind === 'hung') {
       this.dismissCover()
     } else if (action === 'end-focus' && shown.kind === 'focus') {
@@ -357,7 +398,8 @@ export class PageErrors {
 
   private showCrash(reason: string): void {
     this.dismissCover()
-    const model: ErrorPageModel = { kind: 'crash', url: this.wc.getURL(), reason, nonce: randomUUID() }
+    const report = this.host.problemReporter?.() ? { canReport: true as const } : {}
+    const model: ErrorPageModel = { kind: 'crash', url: this.wc.getURL(), reason, nonce: randomUUID(), ...report }
     this.shown = model
     this.coverWith(model)
   }

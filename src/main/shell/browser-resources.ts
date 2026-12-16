@@ -40,6 +40,20 @@ export abstract class BrowserResources extends BrowserCommands {
       .map((tab) => ({ tabId: tab.id, name: tabName(tab), space: spaces.find((s) => s.id === tab.spaceId)?.name ?? '' }))
   }
 
+  /** Whether a tab whose page runs in this process holds input not sent (the watcher that also keeps such a tab awake). A page that cannot answer is not held to have any. */
+  async holdsUnsentInput(pid: number): Promise<boolean> {
+    const pages = [...this.group].flatMap((browser) => [...browser.pages.values()]).filter((page) => page.processId() === pid)
+    const probes = await Promise.all(
+      pages.map((page) =>
+        page.probeForSleep().catch((error: unknown) => {
+          console.warn('[task manager] a page could not say whether it holds unsent input:', error instanceof Error ? error.message : String(error))
+          return null
+        })
+      )
+    )
+    return probes.some((probe) => probe?.unsentInput === true)
+  }
+
   pageProcesses(): Map<number, string> {
     const named = new Map<number, string>()
     for (const browser of this.group) {

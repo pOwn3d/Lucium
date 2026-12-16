@@ -140,15 +140,34 @@ describe('the buttons', () => {
   it('are all of the guide’s buttons but its “Fermer”: one for each place', () => {
     const { elements, text } = guide()
     const labels = elements.filter((element) => element.type === 'button').map((element) => text(element))
-    expect(labels).toEqual(OPENS.map(([, , label]) => label).concat('Fermer'))
+    expect(labels).toEqual(OPENS.map(([, , label]) => label).concat('Fermer', 'Importer depuis Arc…'))
   })
 
+  const submit = (form: Element): void => (form.props['onSubmit'] as (event: { preventDefault(): void }) => void)({ preventDefault: () => undefined })
+
   it('leave the guide: “Fermer” and Escape close it and open nothing', () => {
-    const { form } = guide()
+    const { elements, text, form, click } = guide()
     holder.asked = []
-    ;(form().props['onSubmit'] as (event: { preventDefault(): void }) => void)({ preventDefault: () => undefined })
+    click(elements.find((element) => element.type === 'button' && text(element) === 'Fermer')!)
     ;(form().props['onKeyDown'] as (event: unknown) => void)({ nativeEvent: { key: 'Escape', defaultPrevented: false }, stopPropagation: () => undefined, preventDefault: () => undefined })
     expect(holder.asked).toEqual([['closeOverlay', []], ['closeOverlay', []]])
+  })
+
+  it('have « Importer depuis Arc… » as the main one, which opens the import sheet in place of the guide (mock-up W12)', () => {
+    const { elements, text, form } = guide()
+    const main = elements.find((element) => element.type === 'button' && text(element) === 'Importer depuis Arc…')!
+    expect(main.props['type']).toBe('submit')
+    holder.asked = []
+    submit(form())
+    expect(holder.asked).toEqual([['closeOverlay', []], ['openOverlay', [{ panel: 'import' }]]])
+  })
+
+  it('do not offer the import again to someone who has just imported', () => {
+    const { markup, form } = guide({}, brought)
+    expect(markup).not.toContain('Importer depuis Arc')
+    holder.asked = []
+    submit(form())
+    expect(holder.asked).toEqual([['closeOverlay', []]])
   })
 })
 

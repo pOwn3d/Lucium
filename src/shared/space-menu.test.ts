@@ -7,7 +7,7 @@ import { SPACE_MENU_ENTRIES, spaceMenuEnabled, spaceMenuGroups, spaceMenuPlaceme
 describe('the rows', () => {
   it('are, in this order and these groups: customise (the name is edited there, no separate rename) — new folder, empty Today, hide the header — manage', () => {
     expect(spaceMenuGroups().map((group) => group.map((entry) => entry.id))).toEqual([['customize'], ['folder', 'clear', 'header'], ['manage']])
-    expect(SPACE_MENU_ENTRIES().map((entry) => entry.label)).toEqual(['Personnaliser l’espace…', 'Nouveau dossier', 'Vider les onglets du jour', 'Masquer l’en-tête de l’espace', 'Gérer les espaces…'])
+    expect(SPACE_MENU_ENTRIES().map((entry) => entry.label)).toEqual(['Personnaliser l’espace…', 'Nouveau dossier', 'Tout archiver', 'Masquer l’en-tête de l’espace', 'Gérer les espaces…'])
     expect(SPACE_MENU_ENTRIES().find((entry) => entry.id === 'customize')?.hint).toBe('icône · thème · profil')
   })
 

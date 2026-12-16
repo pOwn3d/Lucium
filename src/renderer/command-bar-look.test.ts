@@ -146,23 +146,19 @@ describe('the foot of the card', () => {
 })
 
 describe('the preview of the highlighted line', () => {
-  it('is not drawn for a search nothing of the bar answers: the card keeps the list alone, and the sentence says so under the line that searches the web', () => {
+  it('is not drawn for a search nothing of the bar answers: the card keeps the list alone, with no sentence under it', () => {
     const markup = bar({}, { initial: 'zzzzqx wwwwv' })
     expect(markup).not.toContain('cb-wide')
     expect(markup).not.toContain('class="cb-preview"')
-    expect(markup).toContain('<p class="cb-nomatch">Aucun onglet, signet ni page de l’historique ne correspond.</p>')
+    expect(markup).not.toContain('cb-nomatch')
   })
 
   it('is drawn for an address, which is a page', () => {
     const markup = bar({}, { initial: 'https://exemple.org/page' })
     expect(markup).toContain('cb-wide')
     expect(markup).toContain('class="cb-preview"')
-    expect(markup).not.toContain('cb-nomatch')
   })
 
-  it('says nothing under the list while nothing is typed', () => {
-    expect(bar()).not.toContain('cb-nomatch')
-  })
 })
 
 describe('the size and the shape of the card', () => {
@@ -307,9 +303,9 @@ describe('the style sheet of the command bar', () => {
     expect(card).toContain('border-radius: var(--r-feuille);')
   })
 
-  it('draws the field 52 px high, its text at 16 px, and the lines 36 px high', () => {
+  it('draws the field 52 px high, its text at 17 px, and the lines 36 px high', () => {
     expect(rule(/\.palette:not\(\.cb-little\) \.palette-head$/)).toContain('height: 52px;')
-    expect(rule(/\.palette:not\(\.cb-little\) \.palette-input$/)).toContain('font-size: 16px;')
+    expect(rule(/\.palette:not\(\.cb-little\) \.palette-input$/)).toContain('font-size: 17px;')
     expect(rule(/\.palette:not\(\.cb-little\) \.results li$/)).toContain('min-height: 36px;')
   })
 
@@ -343,12 +339,12 @@ describe('the style sheet of the command bar', () => {
     for (const { selector, body } of little) expect(`${selector}{${body}}`, selector).not.toMatch(/--cb-(width|list|preview)/)
   })
 
-  it('draws the filters as text buttons of 26 px, in tokens, and does not let the row wrap', () => {
+  it('draws the filters as pills of 26 px, the chosen one raised, in tokens, and does not let the row wrap', () => {
     const button = rule(/\.cb-genres button$/)
     expect(button).toContain('min-height: 26px;')
     expect(button).toContain('border: 0;')
     expect(button).toContain('background: transparent;')
-    expect(rule(/\.cb-genres button\[aria-pressed='true'\]$/)).toMatch(/background: var\(--accent-doux\);[^}]*color: var\(--accent\);/)
+    expect(rule(/\.cb-genres button\[aria-pressed='true'\]$/)).toMatch(/background: var\(--surface-2\);[^}]*var\(--ombre-petite\);[^}]*color: var\(--texte\);/)
     const row = rule(/\.palette \.cb-chips$/)
     expect(row).toContain('display: flex')
     expect(row).not.toContain('flex-wrap')

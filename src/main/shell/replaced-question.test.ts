@@ -2,21 +2,25 @@
 // lost when another panel opens over it: it shows again when that panel closes, and whoever asked gets an answer. The real `openOverlay` and
 // `closeOverlay` of the shell run on a stand-in for the window (browser-fake.test-support.ts).
 
+import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import type { OverlayRequest } from '@shared/ipc'
+import type { AskSheetContent } from '@shared/ask-sheet'
+import { PROMPT_CANCELLED } from '@shared/page-dialog'
 import { methodsOf, overlayHost, showedPanel, type FakeBrowser } from './browser-fake.test-support'
 import { yesOnSheet } from '../smoke-probe-kit'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
+const { setLockService } = await import('../lock-service')
 const shell = methodsOf(Browser.prototype)
 
-const REAL = ['openOverlay', 'closeOverlay', 'setAsideQuestion', 'askPermission', 'putPermission', 'answerPermission', 'answerPermissionFromPanel', 'askAuth', 'putAuth', 'answerAuth', 'askExtensionReview', 'answerExtensionReview', 'answerExtensionReviewFromPanel', 'askPassphrase', 'answerPassphrase', 'askLeave', 'answerLeave', 'whenOnScreen', 'waitsOffScreen', 'parkOffScreenQuestions'] as const
+const REAL = ['openOverlay', 'closeOverlay', 'setAsideQuestion', 'askPermission', 'putPermission', 'answerPermission', 'answerPermissionFromPanel', 'askAuth', 'putAuth', 'answerAuth', 'askExtensionReview', 'answerExtensionReview', 'answerExtensionReviewFromPanel', 'askPassphrase', 'answerPassphrase', 'askLeave', 'answerLeave', 'askSheet', 'answerAsk', 'cancelAsk', 'askPrompt', 'showDialog', 'putDialog', 'answerDialog', 'refuseUnanswerable', 'whenOnScreen', 'waitsOffScreen', 'parkOffScreenQuestions'] as const
 
-function windowWithQuestions(pilots: Record<string, { proxyPilot: { id: string; name: string } }> = {}): { fake: FakeBrowser; call: <T>(name: string, ...args: unknown[]) => T; shown: () => OverlayRequest | null } {
+function windowWithQuestions(pilots: Record<string, { proxyPilot: { id: string; name: string } }> = {}, own: Record<string, unknown> = {}): { fake: FakeBrowser; call: <T>(name: string, ...args: unknown[]) => T; shown: () => OverlayRequest | null } {
   const fake = overlayHost(
     { profiles: pilots },
     {
@@ -43,8 +47,13 @@ function windowWithQuestions(pilots: Record<string, { proxyPilot: { id: string; 
       passphraseCounter: 0,
       leaveAnswers: new Map(),
       leaveCounter: 0,
+      askPending: null,
+      askCounter: 0,
+      dialogCounter: 0,
+      win: Object.assign(new EventEmitter(), { isDestroyed: () => false, isVisible: () => true, isMinimized: () => false, focus: vi.fn(), contentView: { removeChildView: vi.fn() } }),
       pendingSplit: null,
-      ...Object.fromEntries(REAL.map((name) => [name, shell[name]]))
+      ...Object.fromEntries(REAL.map((name) => [name, shell[name]])),
+      ...own
     }
   )
   const call = <T>(name: string, ...args: unknown[]): T => shell[name]!.call(fake.self, ...args) as T
@@ -116,6 +125,66 @@ describe('a question on screen when another panel opens over it', () => {
     w.call('closeOverlay')
     expect(w.shown()).toBeNull()
     expect(showedPanel(w.fake, 'auth')).toBe(true)
+  })
+})
+
+const question: AskSheetContent = { name: 'quit', tone: 'question', icon: 'window', title: 'Quitter ?', lines: [], bullets: false, buttons: ['Quitter', 'Annuler'], cancelId: 1, defaultId: 0 }
+const cancelled = { response: 1, checked: false }
+
+describe('a question of Lucium (⌘Q) when its panel goes', () => {
+  it('is cancelled when the panel closes, and the question waiting behind it is shown and stays', async () => {
+    const w = windowWithQuestions()
+    const answered = w.call<Promise<unknown>>('askSheet', question)
+    void w.call<Promise<boolean>>('askPermission', 'https://visio.example', 'media')
+    w.call('closeOverlay')
+    expect(await answered).toEqual(cancelled)
+    expect(w.shown()?.panel).toBe('permission')
+  })
+
+  it('is cancelled when another panel replaces it: the question in line does not flash before that panel, and keeps its turn', async () => {
+    const w = windowWithQuestions()
+    const answered = w.call<Promise<unknown>>('askSheet', question)
+    const allowed = w.call<Promise<boolean>>('askPermission', 'https://visio.example', 'media')
+    w.call('openOverlay', { panel: 'commandbar' })
+    expect(await answered).toEqual(cancelled)
+    expect(w.shown()?.panel).toBe('commandbar')
+    expect(showedPanel(w.fake, 'permission')).toBe(false)
+    w.call('closeOverlay')
+    expect(w.shown()?.panel).toBe('permission')
+    w.call('answerPermission', idOf(w.shown()), true, false)
+    expect(await allowed).toBe(true)
+  })
+})
+
+// The interface of a locked window has no channel to answer (shared/lock.ts, OPEN_WHILE_LOCKED): a question drawn there would cover the field of the
+// phrase and hear nobody.
+describe.each([
+  ['the application is locked', {}, true],
+  ['the private window is locked', { isWindowLocked: () => true }, false]
+])('a question asked while %s', (_name, own, app) => {
+  afterEach(() => setLockService(null))
+  const locked = () => {
+    if (app) setLockService({ isAppLocked: () => true, isSpaceLocked: () => false, lockedSpaces: () => [] } as never)
+    return windowWithQuestions({}, own)
+  }
+
+  it('is left to the box of the system when it is one of Lucium (⌘Q)', () => {
+    const w = locked()
+    expect(w.call('askSheet', question)).toBeNull()
+    expect(w.shown()).toBeNull()
+  })
+
+  it.each([
+    ['a permission', (w: ReturnType<typeof windowWithQuestions>) => w.call<Promise<unknown>>('askPermission', 'https://visio.example', 'media'), false],
+    ['a login', (w: ReturnType<typeof windowWithQuestions>) => w.call<Promise<unknown>>('askAuth', { id: 'auth-1', host: 'intranet.example', realm: 'Zone', isProxy: false }, 'page-1'), null],
+    ['the review of an extension', (w: ReturnType<typeof windowWithQuestions>) => w.call<Promise<unknown>>('askExtensionReview', { profileId: 'default', mode: 'install', extensionId: 'a'.repeat(32), review: {} }), false],
+    ['a passphrase', (w: ReturnType<typeof windowWithQuestions>) => w.call<Promise<unknown>>('askPassphrase', 'Titre', 'Message'), null],
+    ['a box of the page', (w: ReturnType<typeof windowWithQuestions>) => w.call<Promise<unknown>>('askPrompt', 'page-1', { kind: 'confirm', site: 'a.example', message: 'Sûr ?' }, new AbortController().signal), PROMPT_CANCELLED]
+  ])('%s is refused at once, and nothing is drawn', async (_what, ask, refusal) => {
+    const w = locked()
+    expect(await ask(w)).toEqual(refusal)
+    expect(w.shown()).toBeNull()
+    expect(w.fake.names()).not.toContain('overlay.webContents.send')
   })
 })
 

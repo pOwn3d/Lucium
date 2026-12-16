@@ -29,7 +29,7 @@ import { AGREEMENT_ACTION_TYPES, CHECKED_SETTING_KEYS, INTERFACE_ACTION_TYPES, I
  * Not in this list, on purpose: `permission/set` and `container/permission` grant or refuse a permission to a site without a question, and
  * they are the interface's to send: that is what the site panel and the permissions of the settings do when the user changes an answer.
  */
-export const MAIN_ONLY_ACTION_TYPES = ['permission/visit', 'permission/sweep', 'permission/forget-visits', 'state/restore', 'import/merge', 'import/revert', 'backup/restore', 'space/import', 'boost/import', 'filterlist/add', 'filterlist/remove', 'space/image', 'bookmarks/import', 'livefolder/result', 'split/restore', 'tabs/untidy', 'archive/forget-pages', 'tab/image', 'favicon/fill', 'profile/revert-missing', 'sidepanel/behavior', 'view/restore', 'sync/apply', 'extension/set-proxy-route', 'extension/forget-proxy-control', 'readlater/put', 'readlater/update', 'extension/set-new-tab'] as const satisfies readonly Action['type'][]
+export const MAIN_ONLY_ACTION_TYPES = ['permission/visit', 'permission/sweep', 'permission/forget-visits', 'state/restore', 'import/merge', 'import/revert', 'backup/restore', 'space/import', 'boost/import', 'filterlist/add', 'filterlist/remove', 'space/image', 'bookmarks/import', 'livefolder/result', 'split/restore', 'tabs/untidy', 'archive/forget-pages', 'tab/image', 'favicon/fill', 'profile/revert-missing', 'sidepanel/behavior', 'view/restore', 'sync/apply', 'extension/set-proxy-route', 'extension/forget-proxy-control', 'readlater/put', 'readlater/update', 'readlater/measure', 'readlater/progress', 'extension/set-new-tab'] as const satisfies readonly Action['type'][]
 
 export const MAIN_ONLY_ACTIONS: ReadonlySet<string> = new Set(MAIN_ONLY_ACTION_TYPES)
 
@@ -48,10 +48,11 @@ const INTERFACE_ACTIONS: ReadonlySet<string> = new Set(INTERFACE_ACTION_TYPES)
  * - `translateModelsDir`: the folder the translation models are kept in is chosen in the system's folder box by the main process: a path the interface sends is never kept;
  * - `retiredProfileIds`: a deleted profile's id is retired by the main process once its data is erased (profile-retire.ts): the interface could free one whose folder is on disk;
  * - `protectionBaseline`: what « modified » and « Rétablir » go back to, set when the profile is made or its file first read, never by the interface;
+ * - `cookieBannerBaseline`: the same for the refusal of cookie banners;
  * - `updateFeedUrl`: the address the updates are read at has no control in the interface, by design: it is written by hand in the state file, never sent;
  * - the settings of the lock (lock.ts) change through the lock's own handler, which checks who asks.
  */
-export const MAIN_ONLY_SETTING_KEYS = ['customFilterLists', 'containers', 'containerRules', 'translateModelsDir', 'retiredProfileIds', 'protectionBaseline', 'updateFeedUrl', ...LOCK_SETTING_KEYS] as const satisfies readonly (keyof Settings)[]
+export const MAIN_ONLY_SETTING_KEYS = ['customFilterLists', 'containers', 'containerRules', 'translateModelsDir', 'retiredProfileIds', 'protectionBaseline', 'cookieBannerBaseline', 'updateFeedUrl', ...LOCK_SETTING_KEYS] as const satisfies readonly (keyof Settings)[]
 
 /** The keys a patch of the interface may name; any other one, a setting of the main process or a key the settings do not have, is refused. */
 const INTERFACE_SETTINGS: ReadonlySet<string> = new Set([...INTERFACE_SETTING_KEYS, ...CHECKED_SETTING_KEYS])

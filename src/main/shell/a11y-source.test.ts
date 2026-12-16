@@ -187,7 +187,7 @@ describe('what a name or a state of the sidebar is made of', () => {
     const rows = read('SidebarRows.tsx')
     // The names come from the catalogue now; the French ones are the originals.
     expect(rows).toContain("aria-label={t('sidebar.nom-de-l-onglet')}")
-    expect(rows).toContain("aria-label={t('sidebar.nom-du-dossier')}")
+    expect(rows).toContain("label = t('sidebar.nom-du-dossier')")
     expect(fr['sidebar.nom-de-l-onglet']).toBe('Nom de l’onglet')
     expect(fr['sidebar.nom-du-dossier']).toBe('Nom du dossier')
   })

@@ -179,7 +179,7 @@ describe('what the interface sends is not typed until it is checked', () => {
 
   it('declares as unknown what the handlers of the interface receive and then check', () => {
     expect(source).toContain('ipcMain.handle(Channel.dispatch, (e, action: unknown) => {')
-    expect(source).toContain('ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown) =>')
+    expect(source).toContain('ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown, spaceId?: unknown) =>')
     expect(source).toContain('ipcMain.handle(Channel.suggest, (e, query: unknown) => {')
     // No handler takes a value of the interface under a type it has not earned.
     expect(source.match(/ipcMain\.handle\(Channel\.\w+, (?:async )?\(e(?:, \w+\??: (?!unknown)[^,)]+)+/g) ?? []).toEqual([])
@@ -198,10 +198,8 @@ describe('the calls of the preload', () => {
       .join('\n')
     const uncalled = methods.filter((method) => !new RegExp(`\\b${method}\\b`).test(interfaceCode))
     // `unusedProfiles` is called through the object the settings hand to shared/profile-purge.ts; `importRun` by the engine suites of the
-    // import only (the interface previews, then confirms); `setTabAddress` by the end-to-end tests only, which load an address in a given
-    // tab through it since the tab editor kept only the name and the icon. `resourcePanel`, `onResources` and `resourceAction` are what is left of the
-    // sidebar's resource panel, removed with its component (the resource gauge door was retired): the main side still serves them, and they go with the watch of resource-ipc.ts.
-    expect(uncalled.sort()).toEqual(['importRun', 'onResources', 'resourceAction', 'resourcePanel', 'setTabAddress', 'unusedProfiles'])
+    // import only (the interface previews, then confirms).
+    expect(uncalled.sort()).toEqual(['importRun', 'unusedProfiles'])
   })
 })
 

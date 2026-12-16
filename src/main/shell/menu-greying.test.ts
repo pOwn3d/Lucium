@@ -137,7 +137,7 @@ describe('the menu bar greys out what has nothing to act on', () => {
     const view = menuOf(withTab()).filter((item) => item.path.startsWith('Affichage › ') && item.path.split(' › ').length === 2).map((item) => item.label)
     const at = (label: string): number => view.indexOf(label)
     expect(at('Notifications récentes')).toBeGreaterThan(-1)
-    expect(view.slice(at('Actualiser la page'), at('Actualisation forcée') + 1)).toEqual(['Actualiser la page', 'Actualiser tous les onglets', 'Actualisation forcée'])
+    expect(view.slice(at('Actualiser la page'), at('Actualisation forcée') + 1)).toEqual(['Actualiser la page', 'Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces', 'Actualisation forcée'])
     // The rarer reloads and stopping are in « Plus d’actualisation » (MENUS.md § 3).
     const more = menuOf(withTab()).filter((item) => item.path.startsWith('Affichage › Plus d’actualisation › ')).map((item) => item.label)
     expect(more).toEqual(['Effacer les cookies et actualiser', 'Effacer le cache et actualiser', 'Arrêter le chargement'])

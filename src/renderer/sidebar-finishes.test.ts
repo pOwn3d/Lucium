@@ -118,14 +118,15 @@ describe('the sheet of the sidebar', () => {
     expect(sidebarCss).not.toMatch(/\.folder-title\.open \.folder-count/)
   })
 
-  it('writes the number of links small, dimmed, with digits of one width, at the end of the row, and never a chevron or a guide line', () => {
+  it('writes the number of links small, dimmed, with digits of one width, at the end of the row, then a chevron, and never a guide line', () => {
     const count = ruleOf(sidebarCss, '.sidebar .folder-count')
-    expect(valueOf(count, 'font-size')).toBe('var(--t-xs)')
+    expect(valueOf(count, 'font-size')).toBe('var(--t-aide)')
     expect(valueOf(count, 'color')).toBe('var(--sb-dim)')
     expect(valueOf(count, 'margin-left')).toBe('auto')
     expect(valueOf(count, 'font-variant-numeric')).toBe('tabular-nums')
     expect(valueOf(tokensCss, '--t-xs')).toBe('11px')
-    expect(sidebarCss).not.toMatch(/folder-chevron|folder-guide|\.folder-body::before/)
+    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-chevron'), 'transform')).toBe('rotate(-90deg)')
+    expect(sidebarCss).not.toMatch(/folder-guide|\.folder-body::before/)
   })
 
   it('keeps its words for a screen reader out of sight, and the digit out of the reading', () => {
@@ -133,27 +134,27 @@ describe('the sheet of the sidebar', () => {
     expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-count-words'), 'position')).toBe('absolute')
   })
 
-  it('puts what a folder holds 16 px deeper, as before the redesign (no tinted block to line the icons up in)', () => {
-    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-body'), 'margin-left')).toBe('16px')
+  it('puts what a folder holds 26 px deeper (no tinted block to line the icons up in)', () => {
+    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-body'), 'margin-left')).toBe('26px')
   })
 
   it('writes the title of the Today group in the ordinary case, 12 px semi-bold: no more spaced capitals (spec § 2 and § 5.1)', () => {
     const head = ruleOf(sidebarCss, '.sidebar .today-head')
-    expect(valueOf(head, 'font-size')).toBe('var(--t-s)')
-    expect(valueOf(head, 'font-weight')).toBe('var(--w-semibold)')
+    expect(valueOf(head, 'font-size')).toBe('var(--t-aide)')
+    expect(valueOf(head, 'font-weight')).toBe('var(--g-fort)')
     expect(head).not.toMatch(/text-transform:\s*uppercase|letter-spacing:\s*0\.0/)
   })
 
   it('gives a folder row the ring of the token on the keyboard, inside the row, not the one of Chromium', () => {
-    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-title:focus-visible'), 'outline')).toBe('var(--focus-width) solid var(--focus)')
+    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-title:focus-visible'), 'outline')).toBe('var(--focus-largeur) solid var(--focus)')
     expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-title:focus-visible'), 'outline-offset')).toBe('-2px')
   })
 
-  it('raises every tab on screen, pinned or not: the relief ground, a ring of the secondary text, the small shadow, semi-bold', () => {
+  it('raises every tab on screen, pinned or not: the relief ground, a fine line around it, the small shadow, semi-bold', () => {
     const relief = ruleOf(sidebarCss, '.sidebar .tab.active:not(.private-tab)')
     expect(valueOf(relief, 'background')).toBe('var(--surface-relief)')
-    expect(valueOf(relief, 'box-shadow')).toBe('inset 0 0 0 1px var(--text-on-space-2), var(--ombre-petite)')
-    expect(valueOf(relief, 'font-weight')).toBe('var(--w-semibold)')
+    expect(valueOf(relief, 'box-shadow')).toBe('inset 0 0 0 1px var(--ligne), var(--ombre-petite)')
+    expect(valueOf(relief, 'font-weight')).toBe('var(--g-fort)')
     expect(sidebarCss).not.toContain('.sidebar .tab.pinned.active')
   })
 
@@ -166,20 +167,20 @@ describe('the sheet of the sidebar', () => {
 
   it('writes a raised tab in the inks of its ground, which read at 4.5:1 on it in both appearances (the roles of the space are measured on the space)', () => {
     const relief = ruleOf(sidebarCss, '.sidebar .tab.active:not(.private-tab)')
-    expect([valueOf(relief, '--sb-text'), valueOf(relief, '--sb-dim'), valueOf(relief, '--sb-glyph')]).toEqual(['var(--text)', 'var(--text-2)', 'var(--text-2)'])
+    expect([valueOf(relief, '--sb-text'), valueOf(relief, '--sb-dim'), valueOf(relief, '--sb-glyph')]).toEqual(['var(--texte)', 'var(--texte-2)', 'var(--texte-2)'])
     for (const scheme of ['light', 'dark'] as const) {
       const values = tokenValues(tokensCss, { scheme, hue: 250 })
       const ground = colorOf(values, 'var(--surface-relief)', scheme)
-      for (const ink of ['var(--text)', 'var(--text-2)']) expect(contrastRatio(colorOf(values, ink, scheme), ground), `${ink} ${scheme}`).toBeGreaterThanOrEqual(AA_TEXT)
+      for (const ink of ['var(--texte)', 'var(--texte-2)']) expect(contrastRatio(colorOf(values, ink, scheme), ground), `${ink} ${scheme}`).toBeGreaterThanOrEqual(AA_TEXT)
     }
   })
 
   it('lights a favourite under the pointer with the wash of a row, not the one on screen, and draws no button on it', () => {
-    expect(valueOf(ruleOf(sidebarCss, '.sidebar .favorite:not(.active):hover'), 'background')).toBe('var(--tile-hover)')
+    expect(valueOf(ruleOf(sidebarCss, '.sidebar .favorite:not(.active):hover'), 'background')).toBeNull()
     expect(valueOf(ruleOf(sidebarCss, '.sidebar .favorite.active'), 'background')).toBe('var(--row-active)')
     expect(sidebarCss.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\.favorite[^{]*\b(?:more|menu-button|favorite-menu)\b/)
     // The bubble with the name and the ring of the keyboard are the ones that were there.
     expect(valueOf(ruleOf(sidebarCss, '.sidebar .favorite:hover .favorite-name'), 'opacity')).toBe('1')
-    expect(valueOf(ruleOf(sidebarCss, '.sidebar .favorite:focus-visible'), 'outline')).toBe('var(--focus-width) solid var(--focus)')
+    expect(valueOf(ruleOf(sidebarCss, '.sidebar .favorite:focus-visible'), 'outline')).toBe('var(--focus-largeur) solid var(--focus)')
   })
 })

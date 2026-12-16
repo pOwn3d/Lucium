@@ -59,7 +59,7 @@ export function ShortcutHelp() {
 
   return (
     <Sheet
-      width={720}
+      width={880}
       name="shortcuts"
       icon="keyboard"
       title={t('shortcut-help.raccourcis-clavier')}

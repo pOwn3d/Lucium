@@ -3,6 +3,8 @@
 // and draws the few groups that had no component of their own. `SETTINGS_KEYS` (shared/settings-catalog.ts) says which setting each page draws;
 // src/renderer/settings-structure.test.ts renders them all and compares.
 
+import { CookieBannerSettings } from './CookieBannerSettings'
+import { ReadyStyles, ShareLook, SpaceColors } from './LookSettings'
 import { systemOffers } from '@shared/settings-platform'
 import { useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
@@ -24,17 +26,16 @@ import { ExportData } from './ExportData'
 import { ExtensionRows } from './ExtensionSettings'
 import { FaviconSettings } from './FaviconSettings'
 import { FeatureSwitch } from './FeaturesSettings'
-import { AccessibilitySettings, DisplaySettings, UpdatesSettings } from './GeneralSettings'
+import { InterfaceSettings, UpdatesSettings } from './GeneralSettings'
 import { GuardSettings } from './GuardSettings'
 import { HardwareSettings } from './HardwareSettings'
-import { IconSettings } from './IconSettings'
+import { IconLink, IconSettings } from './IconSettings'
 import { VimKeysSettings } from './KeyExtSettings'
 import { AnnotateShortcutRow, LinksSettings, LittleShortcutRow } from './LinksSettings'
 import { LockSettings } from './LockSettings'
 import { PasswordsSettings } from './PasswordsSettings'
 import { PrivacyDashboard } from './PrivacyDashboard'
-import { SecurityCheck } from './SecurityCheck'
-import { securityCheck, securityCheckSummary } from '@shared/security-check'
+import { SecurityCard, SecurityCheck } from './SecurityCheck'
 import { HistorySettings, NetworkSettings } from './PrivacyExtraSettings'
 import { PrivacySettings } from './PrivacySettings'
 import { CommandBarSettings, SearchSettings } from './SearchSettings'
@@ -55,7 +56,7 @@ import { t } from '@shared/i18n'
 import { actionName } from './action-name'
 import { LivePreview } from './LivePreview'
 import { settingsPath } from '@shared/settings-path'
-import { settingsPaneLabel } from '@shared/settings-catalog'
+import { APPEARANCE_MIRROR_KEYS, settingsPaneLabel } from '@shared/settings-catalog'
 
 export interface CategoryProps {
   snapshot: UiSnapshot
@@ -117,21 +118,36 @@ function WindowGroups({ snapshot, update }: PaneProps) {
   )
 }
 
-/** Apparence: the interface, the sidebar, the window, the websites. */
-function AppearanceCategory({ snapshot, update }: PaneProps) {
+/** Mon Lucium: the live preview, the interface, the sidebar, the icon of the application, the websites (and, in the fold, the panels and the window). */
+function AppearanceCategory({ snapshot, update }: Omit<CategoryProps, 'goTo'>) {
   const { settings } = snapshot.state
+  const space = snapshot.state.spaces.find((candidate) => candidate.id === snapshot.state.activeSpaceId)
   return (
     <>
-      {/* The live preview is the first card of the page (design handoff § 19.12), drawn once. */}
-      <LivePreview settings={settings} />
-      <AccessibilitySettings snapshot={snapshot} update={update} />
-      <DisplaySettings snapshot={snapshot} update={update} />
+      {/* The live preview is the first card of the page, drawn on this page only; it stays at the top while the page scrolls. */}
+      <LivePreview settings={settings} space={space} />
+      <ReadyStyles snapshot={snapshot} update={update} />
+      <InterfaceSettings snapshot={snapshot} update={update} />
+      <SpaceColors snapshot={snapshot} />
       <SpacesSettings snapshot={snapshot} update={update}>
         <FeatureSwitch id="compact-mode" snapshot={snapshot} update={update} />
+        {/* The same setting as the line of « Fonctions en option », drawn again where the header of the sidebar is set. */}
+        <Check
+          settingKey={APPEARANCE_MIRROR_KEYS[0]}
+          mirror
+          placement="page"
+          label={t('settings.boutons-d-actualisation')}
+          hint={t('settings.boutons-d-actualisation-aide')}
+          checked={settings.showReloadAllButton}
+          onChange={(showReloadAllButton) => update({ showReloadAllButton })}
+        />
         <FeatureSwitch id="media-player" snapshot={snapshot} update={update} />
         <FeatureSwitch id="favorite-names" snapshot={snapshot} update={update} />
+        <FeatureSwitch id="resource-gauge" snapshot={snapshot} update={update} />
         <FeatureSwitch id="video-load-pause" snapshot={snapshot} update={update} />
       </SpacesSettings>
+      <ShareLook snapshot={snapshot} />
+      {systemOffers('dock', snapshot.platform) && <IconSettings snapshot={snapshot} update={update} />}
       <AppearanceSettings snapshot={snapshot} update={update} />
       <Group title={t('settings.section-pages-web')} className="with-icons">
         <Check
@@ -195,14 +211,12 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
  * page, each setting the level writes with its own switch: four at the top under the level, the others in « Plus de réglages » with the dashboard.
  */
 function BlockerCategory({ snapshot, update }: PaneProps) {
-  const { settings } = snapshot.state
   return (
     <>
+      {/* The check of the security heads the page, as a card that says its state. */}
+      <SecurityCard snapshot={snapshot} />
       <Group title={t('settings.section-protection')}>
         <ProtectionLevelRow snapshot={snapshot} update={update} />
-      </Group>
-      <Group title={t('security-check.title')}>
-        <SubpageEntry id="securitycheck" snapshot={snapshot} summary={securityCheckSummary(securityCheck({ settings, sitePermissions: snapshot.state.sitePermissions, extensions: snapshot.extensions, engine: snapshot.engine, platform: snapshot.platform }))} />
       </Group>
       <Subpage id="securitycheck">
         <SecurityCheck snapshot={snapshot} />
@@ -212,7 +226,9 @@ function BlockerCategory({ snapshot, update }: PaneProps) {
       </Place>
       <Group title={t('settings.bloqueur')} footnote={t('settings.les-listes-de-filtres-se-telechargent-quand')} more={t('settings.le-blocage-s-appuie-sur-les-listes-de', { settingsPath: settingsPath('filterLists') })}>
         <BlockAdsRow snapshot={snapshot} update={update} />
-        <Check settingKey="blockCookieBanners" label={t('settings.bloquer-les-bannieres-de-cookies')} hint={t('settings.bloque-les-plateformes-de-consentement-et')} checked={settings.blockCookieBanners} onChange={(blockCookieBanners) => update({ blockCookieBanners })} />
+      </Group>
+      <Group title={t('cookie-banner.title')} keys={['blockCookieBanners', 'refuseCookieBanners']}>
+        <CookieBannerSettings snapshot={snapshot} update={update} />
       </Group>
       <BlockingSettings snapshot={snapshot} update={update} />
       <PrivacySettings snapshot={snapshot} update={update} />
@@ -488,7 +504,6 @@ export function CategoryContent({ pane, snapshot, update, goTo }: CategoryProps 
     case 'tabs':
       return (
         <>
-          <LivePreview settings={snapshot.state.settings} />
           <LaunchGroup snapshot={snapshot} update={update} />
           <SleepSettings snapshot={snapshot} update={update} />
           <TabsSettings snapshot={snapshot} update={update} />
@@ -547,7 +562,7 @@ export function CategoryContent({ pane, snapshot, update, goTo }: CategoryProps 
       return (
         <>
           <UpdatesSettings snapshot={snapshot} update={update} />
-          {systemOffers('dock', snapshot.platform) && <IconSettings snapshot={snapshot} update={update} />}
+          {systemOffers('dock', snapshot.platform) && <IconLink snapshot={snapshot} goTo={goTo} />}
           <AboutSettings />
           {/* What informs the support (the state of the engine, the log, the report) waits in the fold. */}
           <Place at="more">

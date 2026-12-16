@@ -35,8 +35,7 @@ function windowWithPage() {
     showToast: (message: string) => void toasts.push(message),
     searchTemplateFor: shell['searchTemplateFor'],
     submitUrl: shell['submitUrl'],
-    pageEvents: shell['pageEvents'],
-    setTabAddress: shell['setTabAddress']
+    pageEvents: shell['pageEvents']
   })
   return { call: (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args), page, toasts, littleOpener, dispatch, spaceId: state.activeSpaceId }
 }
@@ -116,29 +115,3 @@ describe('the page of a private tab asked for in another place (⌘↩ on its li
   })
 })
 
-describe('an address typed in the address editor of a tab that has no page in this window (asleep, or shown by another window)', () => {
-  it('is not lost in silence: the person is told that the address did not change', () => {
-    const w = windowWithPage()
-    expect(() => w.call('setTabAddress', 'tab-asleep', 'https://b.example/')).not.toThrow()
-    expect(w.toasts).toEqual([t('browser.adresse-non-changee-onglet-non-charge')])
-    expect(w.page.loadURL).not.toHaveBeenCalled()
-  })
-
-  it('says nothing when the tab has its page: the address is loaded', () => {
-    const w = windowWithPage()
-    w.call('setTabAddress', 'tab-1', 'https://b.example/')
-    expect(w.page.loadURL).toHaveBeenCalledWith('https://b.example/')
-    expect(w.toasts).toEqual([])
-  })
-})
-
-describe('an address that cannot be read, typed in the address editor of a tab', () => {
-  it('is told, and the page loads nothing', () => {
-    for (const input of UNREADABLE) {
-      const w = windowWithPage()
-      expect(() => w.call('setTabAddress', 'tab-1', input)).not.toThrow()
-      expect(w.toasts).toEqual([t('browser.adresse-invalide')])
-      expect(w.page.loadURL).not.toHaveBeenCalled()
-    }
-  })
-})

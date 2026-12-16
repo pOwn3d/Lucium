@@ -38,13 +38,13 @@ export function stalePaths(text: string, language: Language): string[] {
 
 describe('the paths to the Settings in the documents', () => {
   it('has the eleven pages the test knows the names of, in both languages', () => {
-    expect(categories('fr')).toEqual(['Pour commencer', 'Apparence', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'])
-    expect(categories('en')).toEqual(['Start here', 'Appearance', 'Tabs and windows', 'Navigation', 'Privacy and security', 'Downloads and files', 'Extensions and tools', 'Keyboard and mouse', 'Profiles', 'Optional features', 'About and updates'])
+    expect(categories('fr')).toEqual(['Pour commencer', 'Mon Lucium', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'])
+    expect(categories('en')).toEqual(['Start here', 'My Lucium', 'Tabs and windows', 'Navigation', 'Privacy and security', 'Downloads and files', 'Extensions and tools', 'Keyboard and mouse', 'Profiles', 'Optional features', 'About and updates'])
   })
 
   it('tells a path to a pane that is gone from one to a category, a group of it, the guided setup or the system’s own settings', () => {
     expect(stalePaths('voir **Réglages › Avancé › Extensions** et Réglages › Raccourcis ; puis Réglages › Protection.', 'fr')).toEqual(['Réglages › Avancé', 'Réglages › Raccourcis', 'Réglages › Protection'])
-    expect(stalePaths('Réglages › Vie privée et sécurité › API matérielles du web, Réglages › Apparence au groupe de la taille, « Réglages › Régler en quelques questions »', 'fr')).toEqual([])
+    expect(stalePaths('Réglages › Vie privée et sécurité › API matérielles du web, Réglages › Mon Lucium au groupe de la taille, « Réglages › Régler en quelques questions »', 'fr')).toEqual([])
     expect(stalePaths('open *System Settings › Privacy & Security*, then Settings › Start here › Language', 'en')).toEqual([])
     expect(stalePaths('Settings › General › Language', 'en')).toEqual(['Settings › General'])
     expect(stalePaths('Settings › Advanced › Mini Window', 'en')).toEqual(['Settings › Advanced'])

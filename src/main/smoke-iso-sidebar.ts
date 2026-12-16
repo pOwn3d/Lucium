@@ -259,9 +259,11 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
     const view = messages()
     return view && win.contentView.children.includes(view) ? view.getBounds() : undefined
   }
-  check('the toast sits at the bottom left of the page area, clear of the sidebar', await waitFor(() => {
+  check('the toast sits at the middle of the foot of the page area, clear of the sidebar', await waitFor(() => {
     const bounds = laidOut()
-    return !!bounds && bounds.width > 0 && bounds.height > 0 && bounds.x >= SIDEBAR_WIDTH - 1 && bounds.x <= SIDEBAR_WIDTH + 24 && bounds.y + bounds.height <= win.getContentBounds().height && bounds.y > win.getContentBounds().height / 2
+    // Centred on the page: its middle is past the middle of what is left of the window beside the sidebar, give or take the frame of the page.
+    const middle = (SIDEBAR_WIDTH + win.getContentBounds().width) / 2
+    return !!bounds && bounds.width > 0 && bounds.height > 0 && bounds.x >= SIDEBAR_WIDTH - 1 && Math.abs(bounds.x + bounds.width / 2 - middle) <= 24 && bounds.y + bounds.height <= win.getContentBounds().height && bounds.y > win.getContentBounds().height / 2
   }), JSON.stringify(laidOut()))
   browser.runToastAction(browser.snapshot().toast!.id)
   await sleep(400)
@@ -341,7 +343,7 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   // Something is pinned here: the 1 px line of the spec (§ 5.1) lies between the pinned part and Today, its margin 4 px on each side, and the header under it is 28 px.
   const divider = await rect('.section-divider')
   check('the Today header is a row of the sidebar, 28 px high, under a line of 1 px that ends what is pinned', within(headBox, sidebar) && near(headBox?.h, 28) && !!divider && near(divider.h, 1) && near(divider.w, SIDEBAR_WIDTH - 16 - 8) && divider.y < headBox!.y, `${fmt(headBox)} / ${fmt(divider)}`)
-  const todayCount = await evaluate<{ title: string; count: string; bubble: string }>(`(() => { const c = document.querySelector('.today-count'); return { title: document.querySelector('.today-title')?.textContent ?? '', count: c?.textContent ?? '', bubble: c?.getAttribute('title') ?? '' } })()`)
+  const todayCount = await evaluate<{ title: string; count: string; bubble: string }>(`(() => { const c = document.querySelector('.today-count'); return { title: document.querySelector('.today-title')?.textContent ?? '', count: c?.querySelector('.today-count-words')?.textContent ?? '', bubble: c?.getAttribute('title') ?? '' } })()`)
   check('it reads « Aujourd’hui » then the count of the tabs of Today, with no folder of Today here to count: no bubble', todayCount.title === 'Aujourd’hui' && todayCount.count === `${todayRows.length} onglets` && todayCount.bubble === '', JSON.stringify(todayCount))
   check('the current action is the Today header button "Tout archiver", at the right end of that row', !!clearBox && !!headBox && clearBox.x > headBox.x + headBox.w / 2 && clearBox.x + clearBox.w <= headBox.x + headBox.w + 1, `${fmt(clearBox)} in ${fmt(headBox)}`)
   check('and there is no legacy per-line or per-header clear button in this runtime', await evaluate<boolean>(`!document.querySelector('.section-divider .space-clear') && !document.querySelector('.space-header .space-clear')`))
@@ -378,7 +380,7 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const badge = await rectIn(row('Deux avec un titre très long qui doit être tronqué avec des points de suspension'), '.developer-badge')
   const deviconBox = await rectIn(row('Deux avec un titre très long qui doit être tronqué avec des points de suspension'), '.tab-icon')
   check('a tab of a developer site wears a badge on the corner of its icon', !!badge && !!deviconBox && badge.x + badge.w > deviconBox.x + deviconBox.w - 3 && badge.y + badge.h > deviconBox.y + deviconBox.h - 3, `${fmt(badge)} / ${fmt(deviconBox)}`)
-  check('which says "Mode développeur"', (await evaluate<string>(`document.querySelector('.developer-badge')?.getAttribute('aria-label') ?? ''`)) === 'Mode développeur')
+  check('which says the mode is on for the site', (await evaluate<string>(`document.querySelector('.developer-badge')?.getAttribute('aria-label') ?? ''`)) === 'Mode développeur activé pour ce site')
   await shot('developer')
   browser.dispatch({ type: 'settings/update', patch: { developerHosts: [] } })
   check('and loses it when the site stops being one', await waitFor(() => evaluate<boolean>(`!document.querySelector('.developer-badge')`)))
@@ -417,19 +419,19 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
     win.focus()
     await sleep(100)
     target = await hoverRow('Cinq', 0.4)
-    await sleep(700)
+    await sleep(250)
     if (attempt === 1) early = await evaluate<boolean>(`!document.querySelector('.hover-card')`)
-    await sleep(900)
+    await sleep(1350)
     card = await rect('.hover-card')
   }
-  check('no card yet after 0.9 s: the card waits for the pointer to rest', early)
+  check('no card yet after 0.25 s: the card waits for the pointer to rest', early)
   const cardStyle = await style('.hover-card', ['backgroundColor', 'borderTopColor'])
   const cardText = await evaluate<string>(`document.querySelector('.hover-card')?.innerText ?? ''`)
-  check('after about 1.5 s a card shows the name of the tab and the hint to rename it', cardText.includes('Cinq') && cardText.includes('Double-cliquez pour renommer'), cardText)
+  check('after about 0.5 s a card shows the name of the tab and its actions', cardText.includes('Cinq') && cardText.includes('Fermer l’onglet'), cardText)
   // The card is drawn with the tokens of the interface (`--overlay`, `--line`), not with colours of its own: they are read where the card is, so that they follow the theme.
   const cardTokens = await evaluate<{ backgroundColor: string; borderTopColor: string }>(`(() => { const probe = document.createElement('div'); probe.style.cssText = 'background: var(--overlay); border: 1px solid var(--line)'; document.querySelector('.hover-card').parentElement.append(probe); const s = getComputedStyle(probe); const found = { backgroundColor: s.backgroundColor, borderTopColor: s.borderTopColor }; probe.remove(); return found })()`)
   check('it is drawn with the overlay and line colours of the interface', cardStyle?.backgroundColor === cardTokens.backgroundColor && cardStyle.borderTopColor === cardTokens.borderTopColor, JSON.stringify({ cardStyle, cardTokens }))
-  check('it appears at the row of its tab, not further down', !!card && card.y >= target.rect.y - 1 && card.y <= target.rect.y + target.rect.h + 1, `${fmt(card)} / row ${fmt(target.rect)}`)
+  check('it appears just under the row of its tab, without covering it', !!card && card.y >= target.rect.y + target.rect.h && card.y <= target.rect.y + target.rect.h + 6, `${fmt(card)} / row ${fmt(target.rect)}`)
   check('and stays inside the sidebar', !!card && card.x >= 0 && card.x + card.w <= SIDEBAR_WIDTH, fmt(card))
   await shot('card')
   await park()

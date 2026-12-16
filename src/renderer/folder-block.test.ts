@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The row of a folder of the sidebar, rendered to markup: a folder marked « Ne jamais réveiller automatiquement » carries a moon, with its words, so that
 // it can be told from the others at a glance.
 
@@ -5,7 +6,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Folder } from '@shared/model'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
+import { mount } from './dom.test-support'
 import { FolderBlock, SidebarUiContext, type SidebarUi } from './SidebarRows'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -36,13 +38,14 @@ const markup = (folder: Folder, count?: number, failure?: string): string =>
 const base: Folder = { id: 'f1', spaceId: 's1', name: 'Anciens sites', collapsed: true }
 
 describe('the number of links of a folder', () => {
-  it('is written at the end of the row, open or closed, as a bare digit for the eye and a sentence for a screen reader', () => {
+  it('is written at the end of a closed row as a bare digit, and said as a sentence to a screen reader whether the folder is open or closed', () => {
     for (const collapsed of [true, false]) {
       const html = markup({ ...base, collapsed }, 12)
-      expect(html, String(collapsed)).toContain('<span class="folder-count" aria-hidden="true">12</span>')
+      expect(html.includes('<span class="folder-count" aria-hidden="true">12</span>'), String(collapsed)).toBe(collapsed)
       expect(html, String(collapsed)).toContain('<span class="folder-count-words">12 liens</span>')
-      // After the name, so that the row reads « Anciens sites, 12 liens ».
+      // After the name, so that the row reads « Anciens sites, 12 liens »; then the chevron.
       expect(html.indexOf('folder-name'), String(collapsed)).toBeLessThan(html.indexOf('folder-count'))
+      expect(html.indexOf('folder-count-words'), String(collapsed)).toBeLessThan(html.indexOf('folder-chevron'))
     }
   })
 
@@ -129,5 +132,16 @@ describe('the icon of a folder row', () => {
     const html = markup({ ...base, noWake: true, icon: '🌙' })
     expect(html).toContain('folder-emoji')
     expect(html).toContain('class="folder-asleep"')
+  })
+})
+
+describe('renaming in place (planche A13)', () => {
+  it('writes the keys under the field and names them as its description', () => {
+    const mounted = mount(createElement(SidebarUiContext.Provider, { value: ui }, createElement(FolderBlock, { folder: base, first: true, children: null, autoEdit: true })))
+    const field = mounted.container.querySelector('.folder-input')!
+    const help = mounted.container.querySelector('.rename-help')!
+    expect(help.textContent).toBe(t('sidebar.aide-renommer-dossier'))
+    expect(field.getAttribute('aria-describedby')).toBe(help.id)
+    mounted.unmount()
   })
 })

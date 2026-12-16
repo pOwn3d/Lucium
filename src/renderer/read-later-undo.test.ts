@@ -141,10 +141,10 @@ describe('« Lire plus tard » with its folders', () => {
     expect(container.querySelector('[data-field="new-folder"]')?.getAttribute('aria-label')).toBe('Nom du nouveau dossier')
   })
 
-  it('names what each button of a row or a folder acts on: « Ouvrir » alone does not say which page', async () => {
+  it('names what each button of a row or a folder acts on: « Lire » alone does not say which page', async () => {
     const container = panel(filed)
     await choose(container, 'b')
-    expect(button(container, 'open', 'b').getAttribute('aria-label')).toBe('Ouvrir Page b')
+    expect(button(container, 'open', 'b').getAttribute('aria-label')).toBe('Lire Page b')
     expect(button(container, 'remove', 'b').getAttribute('aria-label')).toBe('Supprimer Page b')
     expect(button(container, 'rename-folder').getAttribute('aria-label')).toBe('Renommer À lire')
     expect(button(container, 'delete-folder').getAttribute('aria-label')).toBe('Supprimer le dossier À lire')

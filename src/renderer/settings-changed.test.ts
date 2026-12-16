@@ -69,6 +69,18 @@ describe('a row that is not at its default', () => {
     expect(window.querySelectorAll('main .pref-reset')).toHaveLength(1)
   })
 
+  it.each(['light', 'dark'] as const)('has the tag and « Rétablir » when the appearance of Lucium is %s', async (interfaceAppearance) => {
+    const row = rowOf(await open('#appearance', snapshotWith({ interfaceAppearance })), 'interfaceAppearance')
+    expect(row.querySelector('.pref-changed')?.textContent).toBe('Modifié')
+    expect(row.querySelector('.pref-reset')?.textContent).toBe('Rétablir')
+  })
+
+  it('has neither once the appearance of Lucium follows the system again', async () => {
+    const row = rowOf(await open('#appearance', snapshotWith({ interfaceAppearance: 'auto' })), 'interfaceAppearance')
+    expect(row.querySelector('.pref-changed')).toBeNull()
+    expect(row.querySelector('.pref-reset')).toBeNull()
+  })
+
   it('goes back to its default with « Rétablir », and « Annuler » of the notice puts the value back', async () => {
     const window = await open('#tabs', snapshotWith({ warnBeforeQuitting: false }))
     await click(rowOf(window, 'warnBeforeQuitting').querySelector('.pref-reset')!)
@@ -148,7 +160,7 @@ describe('« Réglages modifiés »', () => {
     expect(window.querySelector('#pane-heading')?.textContent).toBe(t('settings.modifies-titre'))
     expect(new Set(shownKeys(window))).toEqual(new Set(['sleepMode', 'restoreWindows', 'interfaceAppearance']))
     const shownCategories = [...window.querySelectorAll<HTMLElement>('main [data-category-label]')].filter((one) => !one.hidden).map((one) => one.dataset['categoryLabel'])
-    expect(shownCategories).toEqual(['Apparence', 'Onglets et fenêtres'])
+    expect(shownCategories).toEqual(['Mon Lucium', 'Onglets et fenêtres'])
     expect(rowOf(window, 'sleepMode').querySelector('.pref-open')?.textContent).toBe(t('settings.open-in', { path: 'Onglets et fenêtres › Mise en veille' }))
     expect(rowOf(window, 'sleepMode').querySelector('[role="combobox"]')).not.toBeNull()
   })
@@ -189,7 +201,7 @@ describe('« Réglages modifiés »', () => {
 
 describe('a profile made before « Renforcée »', () => {
   // Its file names no baseline, so it reads as Standard: the protection it has is the one it began with, and nothing in the window says it changed.
-  const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: 'standard' } as Partial<Settings>
+  const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, protectionBaseline: 'standard' } as Partial<Settings>
   const link = (window: HTMLElement) => window.querySelector<HTMLButtonElement>('.settings-changed-link')!
   const dotsOf = (window: HTMLElement) => [...window.querySelectorAll<HTMLElement>('.settings-cat .settings-cat-changed')].map((dot) => [dot.closest<HTMLElement>('.settings-cat')!.dataset['cat'], dot.textContent])
 

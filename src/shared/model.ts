@@ -1,5 +1,6 @@
 // Persistent browser state. Pure data: no Electron imports, safe to use in main and renderer.
 
+import type { BannerState } from './cookie-refusal'
 import type { SpaceTheme } from './theme'
 import type { LiveFolder } from './live-folders'
 import type { SpaceBackground } from './space-media'
@@ -18,7 +19,7 @@ export const STATE_VERSION = 1
 export const STATE_REVISION = 2
 
 /** What stands for a space in the sidebar. */
-export type SpaceIconKind = 'emoji' | 'letter' | 'image'
+export type SpaceIconKind = 'emoji' | 'letter' | 'image' | 'symbol'
 
 export interface Space {
   id: string
@@ -36,6 +37,8 @@ export interface Space {
   iconKind?: SpaceIconKind
   /** The letters (one or two, in capitals) of the coloured-letter icon. */
   iconLetter?: string
+  /** The symbol of Lucium the space wears when `iconKind` is `symbol` (space-icon.ts `PICKER_SYMBOLS`). */
+  iconSymbol?: string
   /** The colour behind the letters: `#rrggbb`. Absent = the first colour of the picker. */
   iconColor?: string
   /** The letter icon is a circle rather than a rounded square. */
@@ -58,6 +61,8 @@ export interface WebPanel {
 /** A tab's automatic reload: the page is reloaded every `seconds` (whole seconds, within the bounds of auto-reload.ts). */
 export interface AutoReload {
   seconds: number
+  /** Only while the tab is on screen (board B10): one that is not is looked at again, not reloaded. */
+  visibleOnly?: true
 }
 
 export interface TabItem {
@@ -163,6 +168,10 @@ export interface Folder {
    * has always had, so a file saved before the choice existed needs no migration (`cleanFolders` keeps it only when it is exactly one emoji).
    */
   icon?: string
+  /** A symbol of Lucium in place of the folder drawing (space-icon.ts); the emoji (`icon`) and the symbol never stand together. */
+  symbol?: string
+  /** One of the seven colours of a folder (space-icon.ts `FOLDER_COLORS`): the drawing and the symbol take it. */
+  color?: string
 }
 
 /**
@@ -230,7 +239,16 @@ export interface ReadLaterItem {
   /** What an extension said through chrome.readingList: the page was read, and when the entry last changed. */
   read?: true
   updatedAt?: number
+  /** The estimated time to read the page, in minutes, measured on this Mac from its text when it was saved. */
+  minutes?: number
+  /** The furthest point of the page reached, in percent (1 to 100). */
+  progress?: number
 }
+
+/** A reading time past this is no page. */
+export const READ_LATER_MINUTES_MAX = 9999
+/** From this share of the page on, it is read: few people scroll past the footer. */
+export const READ_LATER_DONE_PERCENT = 95
 
 /** A named folder of the read-later list. Pages are in at most one; the list shows the folders first, then the loose pages. */
 export interface ReadLaterFolder {
@@ -526,7 +544,7 @@ export interface SidebarState {
 /** Volatile per-tab information, never persisted. */
 export interface TabRuntime {
   /** The tab is in « Aperçu mobile »: its page has the room of a phone (shared/phone-preview.ts). For as long as the tab is open; never persisted. Absent otherwise. `zoom` is the zoom of the page: the phone is that many times wider. */
-  phonePreview?: { zoom: number }
+  phonePreview?: { zoom: number; device?: string; landscape?: true }
   loading: boolean
   audible: boolean
   muted: boolean
@@ -536,6 +554,8 @@ export interface TabRuntime {
   frozen?: true
   /** The last load did not come to a page: one of our error pages is on screen (the site does not answer, a refused certificate). Absent otherwise. */
   failed?: true
+  /** The cookie banner of the page on screen: refused for the user, only hidden, or left because the site holds an answer; `at` is when. Gone with the document. */
+  cookieBanner?: { state: BannerState; at: number }
   /**
    * The page may have come over a certificate that was not valid: one was let through for its site in this session (« Continuer quand même », or a
    * site in Developer Mode). The address says « Non sécurisé », never a padlock (`connectionState`). Absent otherwise.
@@ -566,10 +586,18 @@ export interface TabRuntime {
   /** The page has a media element at all, and a video that can float (false: the player has nothing left to drive). */
   media?: boolean
   video?: boolean
+  /** Of the media the player shows (media-player.ts): where it was at `positionAt` (ms since the epoch) and its length, a picture of its video, and whether it is protected. */
+  position?: number
+  positionAt?: number
+  duration?: number
+  picture?: string
+  protected?: boolean
   /** When the countdown of the automatic reload ends (ms since the epoch); only for a tab that has the setting and a live page. The row counts down by itself between two publications. */
   reloadAt?: number
   /** The page of the tab is in Lucium's floating video window (« Image dans l'image »): its row has a mark, the place of its page says so. Absent otherwise. */
   floating?: true
+  /** The page is in a call (its script holds a live microphone or camera, shared/call-window.ts): since when, and the gestures the site offers. */
+  call?: { since: number; commands: { kind: 'mic' | 'camera' | 'hangup'; on?: boolean }[] }
   /** The whole page of the tab is in the call mini window (shared/call-window.ts); `onTop`: the system holds that window above the others. Absent otherwise. */
   callOut?: { onTop: boolean }
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
@@ -588,6 +616,8 @@ export interface TabTranslation {
   state: 'working' | 'translated'
   from: string
   to: string
+  /** Share of the page's texts already in the page, once a first batch is (`working` only). */
+  percent?: number
 }
 
 export interface RuntimeState {
@@ -598,6 +628,8 @@ export interface RuntimeState {
   backCloses?: boolean
   /** The tabs that have a media player at the foot of the sidebar, oldest first (the shell's own list; see media-player.ts). */
   media?: string[]
+  /** The tab of this window whose call is not on screen: the line « Appel en cours » at the head of the sidebar. */
+  callElsewhere?: string
   /**
    * The rows a run of « Actualiser tous les onglets » covers (shared/reload-all.ts, `reloadMarks`): to come, under way, or reloaded a moment ago.
    * Absent outside a run. A tab never opened in this session has no entry in `tabs`, so the marks are kept apart.
@@ -662,6 +694,10 @@ export interface WebPanelState {
   id: string
   title: string
   url: string
+  /** The address the panel is at now, when it left the one it was opened for or moved inside it. */
+  shownUrl?: string
+  /** The panel has a page to go back to. */
+  canGoBack?: boolean
 }
 
 /** The Glance preview currently open, if any. */

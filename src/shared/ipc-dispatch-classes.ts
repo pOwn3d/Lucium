@@ -7,22 +7,23 @@ import type { Settings } from './model-settings'
 
 /** The actions the interface sends itself: the sidebar, the menus of the interface, the panels and the settings pages. */
 export const INTERFACE_ACTION_TYPES = [
-  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode',
+  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode', 'cookies/site',
   'bookmark/add', 'bookmark/edit', 'bookmark/open', 'bookmark/remove', 'bookmark/tag-delete', 'bookmark/tag-rename', 'boost/delete', 'boost/save',
   'commandbar/forget', 'commandbar/put-back', 'commandbar/used', 'compact/toggle', 'container/create', 'container/delete', 'container/permission',
   'container/rule', 'container/update', 'copyunblock/site', 'developer/site', 'extension/fold-proxy-mark', 'extension/set-enabled', 'favorite/add',
   'favorite/edit', 'favorite/move', 'favorite/open', 'favorite/place', 'favorite/remove', 'filterlist/enable', 'folder/archive', 'folder/bottom',
-  'folder/collapse-all', 'folder/create', 'folder/create-with', 'folder/delete', 'folder/duplicate', 'folder/icon', 'folder/move', 'folder/no-wake',
-  'folder/rename', 'folder/to-space', 'folder/toggle', 'javascript/site', 'livefolder/create', 'livefolder/edit', 'livefolder/refresh', 'mute/site',
+  'folder/collapse-all', 'folder/create', 'folder/create-with', 'folder/delete', 'folder/duplicate', 'folder/icon', 'folder/look', 'folder/move', 'folder/no-wake',
+  'folder/rename', 'folder/to-space', 'folder/toggle', 'javascript/site', 'livefolder/create', 'livefolder/edit', 'livefolder/read', 'livefolder/refresh', 'mute/site',
   'panel-size/noticed', 'panel-size/set', 'permission/set', 'profile/used', 'readable/site', 'readlater-folder/collapse', 'readlater-folder/create',
-  'readlater-folder/delete', 'readlater-folder/rename', 'readlater/add', 'readlater/clear', 'readlater/move', 'readlater/open', 'readlater/remove',
+  'readlater-folder/delete', 'readlater-folder/rename', 'readlater/add', 'readlater/clear', 'readlater/mark-all-read', 'readlater/move', 'readlater/open', 'readlater/remove',
   'reminder/add', 'reminder/cancel', 'reminder/fire', 'reminder/open', 'session/delete', 'session/rename', 'session/restore', 'session/save',
   'settings/update', 'siteclear/site', 'sleep/exclude-site', 'space/apply-themes', 'space/aside', 'space/background-position', 'space/create', 'space/delete',
+  'space/duplicate',
   'space/header', 'space/move', 'space/panel-add', 'space/panel-remove', 'space/reopen', 'space/select', 'space/update', 'split/create', 'split/grid',
   'split/layout', 'split/move', 'split/orientation', 'split/ratios', 'split/remove', 'tab/archive', 'tab/archive-group', 'tab/auto-reload',
   'tab/back-to-anchor', 'tab/back-to-origin', 'tab/close', 'tab/close-others', 'tab/duplicate', 'tab/forget-origin', 'tab/icon', 'tab/keep-awake', 'tab/move',
   'tab/move-to-space', 'tab/open', 'tab/pin', 'tab/remove-pinned', 'tab/rename', 'tab/replace-anchor', 'tab/select', 'tab/separate', 'tab/set-container',
-  'tab/tree-collapse', 'tab/tree-detach', 'tab/unpin', 'tab/update', 'tabs/archive-many', 'tabs/keep-dead', 'tabs/move', 'tabs/reset-pinned', 'tabs/tidy',
+  'tab/tree-collapse', 'tab/tree-detach', 'tab/unpin', 'tab/update', 'tabs/archive-many', 'tabs/keep-dead', 'tabs/move', 'tabs/reset-pinned', 'tabs/tidy', 'tabs/try-dead',
   'today/clear', 'unread/site', 'view/capture', 'view/create', 'view/edit', 'view/move', 'view/open', 'view/remove', 'view/reset', 'view/save'
 ] as const satisfies readonly Action['type'][]
 
@@ -34,13 +35,13 @@ export const AGREEMENT_ACTION_TYPES = ['extension/set-proxy-control', 'extension
 
 /** The settings the interface writes with `settings/update`, as the settings pages, the guide and the menus do. */
 export const INTERFACE_SETTING_KEYS = [
-  'searchUrlTemplate', 'privateSearchUrlTemplate', 'siteSearches', 'linkRoutes', 'sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'interfaceAppearance',
+  'searchUrlTemplate', 'privateSearchUrlTemplate', 'siteSearches', 'linkRoutes', 'sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'interfaceAppearance', 'accentColor', 'savedLook',
   'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar',
   'suggestionsNoticeSeen', 'welcomeDone', 'firstLaunchDone', 'arcGuideSeen', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'lastSeenVersion',
   'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',
-  'downloadStatusChip', 'favoriteNames', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
+  'downloadStatusChip', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
   'warnBeforeQuitting', 'autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'chromeNativeHosts', 'littleArcShortcut', 'boostsEnabled', 'boostScriptImport',
-  'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'blockCosmetic',
+  'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'refuseCookieBanners', 'cookieBannerSites', 'cookieRefusalNoticeSeen', 'blockCosmetic',
   'disabledFilterLists', 'filterUpdateDays', 'blockExceptions', 'popupExceptions', 'blockMode', 'blockModeSites', 'blockScriptlets', 'reduceFingerprint',
   'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing',
   'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm', 'profileNames',
@@ -58,7 +59,7 @@ export const INTERFACE_SETTING_KEYS = [
   'userScripts', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts',
   'passwordContactFill', 'qrCode', 'jsonFormatter', 'jsonViewer', 'autoScroll', 'scrollSync', 'rememberScroll', 'workViewsEnabled', 'focusMode', 'focusSites',
   'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'focusUntil', 'focusSnoozeUntil', 'mouseGestures', 'mouseGestureExcludedHosts',
-  'caretBrowsing', 'mouseGestureStep', 'mouseGestureActions', 'pageContentIndex', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause',
+  'caretBrowsing', 'mouseGestureStep', 'mouseGestureActions', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause',
   'downloadResume', 'downloadAskWhere', 'warnExecutableDownload', 'openWithMemory', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
   'useReadLaterFolders', 'readLaterOfflineCopy', 'readableMode', 'siteReadableMode', 'readableToolbarButton', 'windowVibrancy', 'sidebarOpacity',
   'windowBorder', 'cardOutline', 'backClosesOpenedTab', 'tabCycleRecent', 'spaceSwipe', 'dragToSplit', 'raiseAllWindows', 'warnBeforeClosingWindow',

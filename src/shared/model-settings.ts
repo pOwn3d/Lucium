@@ -1,6 +1,9 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { CookieChoice } from './cookie-choice'
+import type { AccentId } from './accent'
+import type { Look } from './appearance'
 import type { PdfMargins } from './pdf-source'
 import type { AutoplayMode } from './autoplay'
 import type { ReadableDefault, ReadableMode } from './readable-mode'
@@ -71,6 +74,10 @@ export interface Settings {
    * moves `nativeTheme.themeSource` (shell/appearance.ts). A space whose theme is set to Light or Dark keeps its own in the sidebar.
    */
   interfaceAppearance: 'auto' | 'light' | 'dark'
+  /** The accent of the interface (buttons, focus, selection), one of six (shared/accent.ts). « indigo », the default, changes nothing. */
+  accentColor: AccentId
+  /** The look kept by « Garder mon apparence » (shared/appearance.ts): one, or none. */
+  savedLook: Look | null
   /**
    * The appearance asked of the websites: what a page reads of `prefers-color-scheme`, light or dark; automatic leaves the pages with the appearance of Lucium.
    * Only the pages: it never changes the interface (engine/color-scheme.ts). Before this setting had a name of its own it was both appearances at once.
@@ -134,6 +141,8 @@ export interface Settings {
   downloadStatusChip: boolean
   /** A favourite shows its name under its icon (tiles 70 x 58). Off by default: the tile holds the icon only and the name is a bubble. */
   favoriteNames: boolean
+  /** The foot of the sidebar has a ring of the memory the browser holds; a click opens the heaviest tabs, to put to sleep or close (shared/resources.ts). */
+  resourceGauge: boolean
   /** The video behind a space stops by itself while a page holds the camera, the microphone or the screen (a call), or while the Mac is loaded, and plays again when that is over (shared/video-load-pause.ts). On by default. */
   pauseVideoOnLoad: boolean
   /** The bar above the page with back, forward, reload, the address and the extension icons. */
@@ -193,6 +202,14 @@ export interface Settings {
   blockTrackers?: boolean
   /** Remove cookie-consent banners: block the consent platforms and hide the banners left in the page. */
   blockCookieBanners: boolean
+  /** With `blockCookieBanners`: click the refusal button of a known consent platform for the user; off, the banner is only hidden (shared/cookie-choice.ts). */
+  refuseCookieBanners: boolean
+  /** The choice for the banners of some sites (host and subdomains), which replaces the general one: set from the site panel, kept per site. */
+  cookieBannerSites: Record<string, CookieChoice>
+  /** The notice that says a banner was refused for the user was shown: it is shown once. */
+  cookieRefusalNoticeSeen: boolean
+  /** What « modified » and « Rétablir » compare `refuseCookieBanners` with: « hide » for a profile made before the refusal. Never written by the interface. */
+  cookieBannerBaseline: 'refuse' | 'hide'
   /** Hide the elements the filter lists name (ad slots, banners), on top of cancelling their requests. */
   blockCosmetic: boolean
   /** Filter lists the user switched off (ids from filter-lists.ts); the others of a switched-on category are in use. */
@@ -553,6 +570,10 @@ export interface Settings {
   mouseGestureActions: Record<string, import('./gestures').GestureChoice>
   /** Full-text search in the pages visited: the text of each page read is kept in a local index, per profile (see page-index.ts). Off by default; off, the index is erased. */
   pageContentIndex: boolean
+  /** Sites whose pages the full-text index never keeps (hosts; their subdomains with them). Empty at first. */
+  pageIndexExcludedHosts: string[]
+  /** Spaces (ids) whose pages the full-text index never keeps. */
+  pageIndexOffSpaces: string[]
   /** Page › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
   pageWatch: boolean
   /** The pages being watched, at most `PAGE_WATCH_MAX`. Never written from a private window. */

@@ -73,8 +73,8 @@ describe('the lines of the list', () => {
     expect(rule(interactionsCss, '.sidebar .pin-drop')).toContain('height: var(--ligne-barre)')
     expect(rule(interactionsCss, '.sidebar .folder-bottom-drop')).toContain('height: var(--ligne-barre)')
     expect(rule(interactionsCss, '.sidebar .drag-ghost.favorite')).toContain('height: 36px')
-    // The line of a drop fills the 2 px between two rows.
-    expect(rule(interactionsCss, '.sidebar .tab.drop-before::before, .sidebar .split-row.drop-before::before, .sidebar .folder-title.drop-before::before')).toBe('top: -2px;')
+    // The 2 px line of a drop fills the 2 px between two rows; its box is 6 px for the dot (mock-up W09), centred on the gap.
+    expect(rule(interactionsCss, '.sidebar .tab.drop-before::before, .sidebar .split-row.drop-before::before, .sidebar .folder-title.drop-before::before')).toBe('top: -4px;')
   })
 
   it('have buttons of 24 px at their right, whose cross is last (spec § 5.3)', () => {
@@ -139,20 +139,20 @@ describe('the header of Today', () => {
     expect(rule(sidebarCss, '.sidebar .today-head')).toContain('height: 28px')
     const markup = head(sidebar(run(createInitialState(ctx), ...open('https://a.example/', 'https://b.example/'))))
     expect(markup).toContain('<span class="today-title">Aujourd’hui</span>')
-    expect(markup).toContain('<span class="today-count">2 onglets</span>')
+    expect(markup).toContain('<span class="today-count"><span aria-hidden="true">2</span><span class="today-count-words">2 onglets</span></span>')
   })
 
   it('counts the tabs of the folders of Today and says how many in the bubble of the count: « dont 2 dans des dossiers »', () => {
     const filed = folderOfTwo()
     // A folder above the Today tabs is the pinned part: its tabs are not Today's.
-    expect(head(sidebar(filed))).toContain('<span class="today-count">2 onglets</span>')
+    expect(head(sidebar(filed))).toContain('<span class="today-count"><span aria-hidden="true">2</span><span class="today-count-words">2 onglets</span></span>')
     const inToday = run(filed, { type: 'folder/bottom', id: filed.folders[0]!.id, bottom: true })
-    expect(head(sidebar(inToday))).toContain('<span class="today-count" title="dont 2 dans des dossiers">4 onglets</span>')
+    expect(head(sidebar(inToday))).toContain('<span class="today-count" title="dont 2 dans des dossiers"><span aria-hidden="true">4</span><span class="today-count-words">4 onglets</span></span>')
   })
 
   it('agrees with its count: « 1 onglet », and a bubble of one in a folder says « un dossier »', () => {
     const base = run(createInitialState(ctx), ...open('https://a.example/'))
-    expect(head(sidebar(base))).toContain('>1 onglet<')
+    expect(head(sidebar(base))).toContain('<span class="today-count-words">1 onglet</span>')
     const one = run(base, { type: 'folder/create-with', tabIds: [base.tabs[0]!.id], name: 'Seul' })
     const inToday = run(one, { type: 'folder/bottom', id: one.folders[0]!.id, bottom: true })
     expect(head(sidebar(inToday))).toContain('title="dont 1 dans un dossier"')
@@ -161,30 +161,34 @@ describe('the header of Today', () => {
   it('reads in English and in Spanish', () => {
     const two = run(createInitialState(ctx), ...open('https://a.example/', 'https://b.example/'))
     setLanguage('en')
-    expect(head(sidebar(two))).toContain('<span class="today-title">Today</span><span class="today-count">2 tabs</span>')
+    expect(head(sidebar(two))).toContain('<span class="today-title">Today</span><span class="today-count"><span aria-hidden="true">2</span><span class="today-count-words">2 tabs</span></span>')
     setLanguage('es')
-    expect(head(sidebar(two))).toContain('<span class="today-title">Hoy</span><span class="today-count">2 pestañas</span>')
+    expect(head(sidebar(two))).toContain('<span class="today-title">Hoy</span><span class="today-count"><span aria-hidden="true">2</span><span class="today-count-words">2 pestañas</span></span>')
   })
 
-  it('keeps the header on one line, « Tout archiver » with its words until they do not fit (measured, spec § 20.3)', () => {
-    const wide = sidebar(run(createInitialState(ctx), ...open('https://a.example/')))
-    expect(wide).not.toMatch(/class="sidebar [^"]*narrow/)
-    expect(head(wide)).not.toContain('aria-label="Tout archiver"')
-    expect(head(wide)).toContain('<span class="today-all-label">Tout archiver</span>')
-    // The width of the sidebar alone decides nothing any more: 200 px keeps the words in the markup of a first render.
-    expect(sidebar(run(createInitialState(ctx), { type: 'settings/update', patch: { sidebarWidth: 200 } }, ...open('https://a.example/')))).not.toMatch(/class="sidebar [^"]*narrow/)
+  // The commands of the header are icons of 26 px (the mockups N01 of the sidebar redesign): their names are their bubbles.
+  it('keeps the header on one line, its commands as named icons: « Tout archiver », then « Archives »', () => {
+    const markup = head(sidebar(run(createInitialState(ctx), ...open('https://a.example/'))))
+    expect(markup).toMatch(/<button class="today-all" title="Tout archiver · ⇧⌘K" aria-label="Tout archiver">/)
+    expect(markup).toMatch(/<button class="today-archives" title="Archives · ⌥⌘A" aria-label="Archives">/)
+    expect(markup.indexOf('today-all')).toBeLessThan(markup.indexOf('today-archives'))
     expect(rule(sidebarCss, '.sidebar .today-head')).toContain('white-space: nowrap')
-    expect(rule(sidebarCss, '.sidebar .today-all')).toContain('white-space: nowrap')
-    // Icon only: the words go out of sight, not out of the markup, and the count is the bare number.
-    expect(rule(sidebarCss, '.sidebar.narrow .today-all')).toContain('width: var(--cible)')
-    expect(rule(sidebarCss, '.sidebar.narrow .today-all-label')).toContain('clip: rect(0 0 0 0)')
+    expect(rule(sidebarCss, '.sidebar .today-title')).toContain('text-overflow: ellipsis')
+    expect(rule(sidebarCss, '.sidebar .today-actions')).toContain('flex: none')
+    expect(rule(sidebarCss, '.sidebar .today-actions button')).toContain('width: 26px; height: 26px')
     expect(rule(sidebarCss, '.sidebar .today-count-words')).toContain('clip: rect(0 0 0 0)')
+  })
+
+  it('keeps « Tout archiver » and « Archives » in their place with no tab of Today, the first one greyed', () => {
+    const markup = head(sidebar(createInitialState(ctx)))
+    expect(markup).toMatch(/<button class="today-all"[^>]* disabled="">/)
+    expect(markup).not.toMatch(/<button class="today-archives"[^>]* disabled/)
   })
 
   it('does not count the private tabs, which have their own section « Onglets privés · n » (spec § 19.10)', () => {
     const state = run(createInitialState(ctx), ...open('https://a.example/', 'https://b.example/'))
     const marked = { ...state, tabs: state.tabs.map((tab, i) => (i === 1 ? { ...tab, private: true } : tab)) }
-    expect(head(sidebar(marked))).toContain('<span class="today-count">1 onglet</span>')
+    expect(head(sidebar(marked))).toContain('<span class="today-count-words">1 onglet</span>')
     expect(sidebar(marked)).toContain('Onglets privés · 1')
   })
 })

@@ -46,12 +46,12 @@ describe('an extension that is off, on the page of the extensions', () => {
   })
 })
 
-describe('the detail of the highlighted row, where the highlight is the accent', () => {
-  it('takes the whole ink of the accent, in the mini window and in the lists that keep the plain highlight', () => {
+describe('the detail of the highlighted row', () => {
+  it('takes the second ink on the soft accent of the mini window, and the whole ink of the accent in the lists that keep the plain highlight', () => {
     const little = rulesOf(commandBar, '.palette.cb-little .results li.selected .detail')
     const plain = rulesOf(styles, '.results li.selected .detail')
-    expect(little).toHaveLength(1)
-    expect(plain).toHaveLength(1)
-    for (const rule of [...little, ...plain]) expect(rule.trim()).toBe('color: var(--on-accent);')
+    expect(little.map((rule) => rule.trim())).toEqual(['color: var(--texte-2);'])
+    expect(plain.map((rule) => rule.trim())).toEqual(['color: var(--on-accent);'])
+    expect(rulesOf(commandBar, '.palette.cb-little .results li.selected').join(' ')).toContain('background: var(--accent-doux)')
   })
 })

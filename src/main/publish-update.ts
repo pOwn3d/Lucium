@@ -1459,7 +1459,7 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       }
       ok('the executable in the archive is the built one, with its signature')
 
-      // 2a'. The archive carries no custom icon. Settings › About and updates › App icon puts the chosen icon on a running copy (an `Icon\r` at the root of its
+      // 2a'. The archive carries no custom icon. Settings › My Lucium › App icon puts the chosen icon on a running copy (an `Icon\r` at the root of its
       // bundle, src/main/shell/bundle-icon.ts): an archive made from such a copy would hand that file to every copy it updates. The build makes the
       // archive from the app it has just checked, before anything runs it; this is read in the archive itself.
       const listing: Command = { program: '/usr/bin/zipinfo', args: ['-1', input.archive], timeoutMs: MINUTE }
@@ -1467,7 +1467,7 @@ export async function publish(input: PublishInput, deps: PublishDeps): Promise<P
       const listed = deps.run(listing)
       if (listed.status !== 0) fail(`cannot list the files of ${input.archive}: ${failureOf(listed)}`)
       if (listed.stdout.split('\n').includes(ARCHIVED_CUSTOM_ICON)) {
-        fail(`the archive carries a custom icon (Lucium.app/Icon\\r): it was made from a copy that the icon of Settings › About and updates › App icon was put on, not from the build as it was checked. Build the release again, archive and disk image together`)
+        fail(`the archive carries a custom icon (Lucium.app/Icon\\r): it was made from a copy that the icon of Settings › My Lucium › App icon was put on, not from the build as it was checked. Build the release again, archive and disk image together`)
       }
       ok('the archive carries no custom icon')
 

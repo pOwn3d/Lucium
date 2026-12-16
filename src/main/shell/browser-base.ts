@@ -2,6 +2,8 @@
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import type { PhonePreview } from '@shared/phone-preview'
+import type { ThemePreview } from '@shared/theme-preview'
 import { ShareQuestions } from './share-picker'
 import type { LittleOrigin } from '@shared/little'
 import type { SiteMute } from '@shared/muted-sites'
@@ -9,6 +11,7 @@ import type { BrowserWindow, WebContents, WebContentsView } from 'electron'
 import { InternalPages } from './internal-pages'
 import type { ScreenWatch } from './screen-notice'
 import type { OnDemandView } from './on-demand-view'
+import type { AskSheetAnswer, AskSheetRequest } from '@shared/ask-sheet'
 import type { OverlayRequest, PassphraseRequest, SettingsAnchor, SettingsPane, ToastProgress, ToastState, UiSnapshot } from '@shared/ipc'
 import type { DeadTabEntry, LoadFailure } from '@shared/dead-tabs'
 import type { ReloadPace, ReloadPhase } from '@shared/reload-all'
@@ -66,6 +69,7 @@ import { ReopenLedger } from './reopen-ledger'
 import { SleptHistory } from './slept-history'
 import type { HistoryChange } from '../history'
 import { ToastClock } from '@shared/toast'
+import { EMPTY_CARD_RING, type CardRing } from '@shared/notice-cards'
 import type { MessagesSize } from '@shared/message-view'
 import type { Browser } from './browser'
 
@@ -110,7 +114,7 @@ export const DEAD_TABS_LAUNCH_SETTLE_MS = 30_000
 export const LAUNCH_WAKE_BATCH = 6
 export const LAUNCH_WAKE_GAP_MS = 2_000
 /** The theme panel sits beside the sidebar so the sidebar shows the theme live while it is edited (420 px, a list of themes and the drawing of the sidebar). */
-export const THEME_WIDTH = 420
+export const THEME_WIDTH = 440
 // Room for the list, the colours, the sliders and the foot; the advanced controls (the pad alone is 340) scroll inside the panel.
 export const THEME_MAX_HEIGHT = 680
 /** The floating sidebar hides as soon as the pointer leaves it; this is only the margin that keeps it from flickering at its edge. */
@@ -153,7 +157,7 @@ export interface ProfileHistoryLog {
   record(url: string, title: string): void
   /** The page just recorded takes the title it ended up with (not a visit). */
   retitle(url: string, title: string): boolean
-  search(query: string, limit?: number): HistoryEntry[]
+  search(query: string, limit?: number, spaceId?: string): HistoryEntry[]
   /** The page at this address, if the history holds it. */
   get(url: string): HistoryEntry | undefined
   /** The pages last visited from `from` (included) to `to` (excluded), most recent first. */
@@ -239,20 +243,30 @@ export interface OpenWebPanel {
   url: string
   /** The address the page is at now, once it said so: what the name over the panel is completed with when it left its site. */
   shownUrl?: string
+  canGoBack?: boolean
   page: Page
 }
 
 /** Actions after which a picture of a space may have lost the last thing that referred to it. */
 export const IMAGE_SWEEP_ACTIONS: ReadonlySet<string> = new Set(['space/delete', 'space/image', 'session/delete', 'state/restore', 'backup/restore'])
 
+/** A notice of the shell with what its buttons do. */
+export type ShownToast = ToastState & { run?: () => void; runSecond?: () => void }
+
 /** What a notice may carry besides its words: a second line, and the bar of a job that goes on (in place of its time line). */
 export interface ToastMore {
+  /** The notice warns: amber, with the sign of a warning. */
+  attention?: boolean
   detail?: string
   progress?: ToastProgress
+  /** The notice only confirms what was just done (« Lien copié »): a check, no button, TOAST_DONE_MS. */
+  done?: boolean
 }
 
 /** A run of "Actualiser tous les onglets" under way (browser-sleep.ts): how far it is, what ended it, and the notice that tells it. */
 export interface ReloadRun {
+  /** « Essayer » of the dead tabs: the list it was asked from stays as it is until the run has ended. */
+  retry?: boolean
   /** The tabs it covers (awake ones to reload, sleeping ones to wake), and how many it has dealt with. */
   total: number
   done: number
@@ -314,6 +328,8 @@ export abstract class BrowserBase {
   protected reloadEnded: ReloadRun | null = null
   /** The tabs whose site no longer answers that the last run (or the load at launch) found, so far: the list open meanwhile adds them. */
   protected deadFound: DeadTabEntry[] = []
+  /** The tabs « Essayer » found answering, until the next run over every tab. */
+  protected deadAnswered = new Set<string>()
   /** Called when the page of a tab next finishes loading (`untilLoaded`, for the tabs "reload all tabs" woke). */
   protected readonly loadEnds = new Map<string, () => void>()
   /** Running downloads by id, with the tab that started them: such a tab is not put to sleep. Kept by the leader, for the whole group. */
@@ -398,6 +414,8 @@ export abstract class BrowserBase {
   protected readonly panelConfigs = new Map<string, PanelConfig>()
   protected peekCounter = 0
   protected overlayRequest: OverlayRequest | null = null
+  /** The theme looked at in the theme panel of this window (shared/theme-preview.ts). */
+  protected themePreview: ThemePreview | null = null
   /** The capture the annotation sheet is open for: one at a time, dropped when the sheet goes (see `holdCapture`). */
   protected readonly shelf = new CaptureShelf(
     () => this.store.get().settings.annotateCapture,
@@ -483,8 +501,11 @@ export abstract class BrowserBase {
   /** Where the tabs of this window can be sent from their menu (set by the window manager for a normal window); absent in a private window or a test. */
   protected windowMoves: WindowMoves | null = null
   protected systemDark = true
-  protected toast: (ToastState & { run?: () => void; runSecond?: () => void }) | null = null
+  protected toast: ShownToast | null = null
   protected toastCounter = 0
+  /** The card notices waiting their turn, and those « Plus tard » put aside until the next one (shared/notice-cards.ts). */
+  protected cardRing: CardRing<ShownToast> = EMPTY_CARD_RING
+  protected laterCards: ShownToast[] = []
   protected toastTimer: ReturnType<typeof setTimeout> | null = null
   /** The time the notice on screen has left: it stops while the pointer or the focus holds it. */
   protected readonly toastClock = new ToastClock()
@@ -499,6 +520,9 @@ export abstract class BrowserBase {
   /** The questions "Quitter ce site ?" waiting for an answer, by id, with the page that asked (see `askLeave`). */
   protected readonly leaveAnswers = new Map<string, { pageId: string; resolve: (leave: boolean) => void }>()
   protected leaveCounter = 0
+  /** The question of Lucium (⌘Q, « Tout effacer ») this window shows, one at most. */
+  protected askPending: { request: AskSheetRequest; settle: (answer: AskSheetAnswer) => void; release: () => void } | null = null
+  protected askCounter = 0
   /** The questions « Partager avec … » waiting for the sheet (see `askShare`, share-picker.ts). */
   protected readonly shareQuestions = new ShareQuestions()
   protected settingsOpener: ((pane?: SettingsPane, anchor?: SettingsAnchor) => void) | null = null
@@ -513,11 +537,13 @@ export abstract class BrowserBase {
   protected readonly volatileZoom = new Map<string, number>()
   /** The tabs in « Aperçu mobile ». The leader's set answers for every window of the group, so a tab moved to another window keeps it. Never persisted. */
   protected readonly phoneTabs = new Set<string>()
+  /** The phone each of those tabs was given in the bar of the preview; the first of the list when none was. */
+  protected readonly phoneChoices = new Map<string, PhonePreview>()
   protected unsubscribeBlocking: (() => void) | null = null
   /** The stylesheet that hides ads and banners: what each page was last given (a new document starts clean) and the generation of its markup scans. */
   protected readonly blockerCss = new BlockerCss({
     settings: () => this.store.get().settings,
-    blocker: { cosmeticCss: (url, settings, dom) => blockingService().cosmeticCss(url, settings, dom) },
+    blocker: { cosmeticCss: (url, settings, dom, pageId) => blockingService().cosmeticCss(url, settings, dom, pageId) },
     delays: BLOCKER_SCAN_DELAYS_MS,
     skipped: (key, reason) => console.debug(`[blocker] cosmetic scan skipped for ${key}:`, reason)
   })
@@ -538,6 +564,10 @@ export abstract class BrowserBase {
   protected mediaPlayers: readonly string[] = []
   /** The media questions due, by tab: the events of a track change come in bursts and one answer is enough. */
   protected readonly mediaDue = new Map<string, NodeJS.Timeout>()
+  /** Of the players (browser-media.ts): the next look at a media that plays, the end of a card paused too long, and the tabs whose card ended that way. */
+  protected readonly mediaRefresh = new Map<string, NodeJS.Timeout>()
+  protected readonly mediaExpiry = new Map<string, NodeJS.Timeout>()
+  protected readonly mediaExpired = new Set<string>()
   /** The floating windows the automatic Picture in Picture opened, and the sites where the user closed them (shared/auto-pip.ts). Held by the leader, for the whole group. */
   protected readonly autoPip = new AutoPipMemory()
   /** Lucium's floating video window (shell/floating-video.ts): one video floats at a time, for the whole group. Held by the leader; absent in a test. */
@@ -846,14 +876,14 @@ export abstract class BrowserBase {
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
   protected abstract pageStage(stage?: Bounds): Bounds
-  protected abstract phoneRoom(tabId: string, pane: Bounds): Bounds
+  protected abstract phoneRoom(tabId: string, pane: Bounds, bar?: boolean): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean
   protected abstract stepCycle(direction: 1 | -1): boolean
   abstract stop(): void
   protected abstract sync(): void
   protected abstract toCss(b: Bounds): Bounds
-  protected abstract pageInsetsCss(): { left: number; right: number }
+  protected abstract pageInsetsCss(): { left: number; right: number; top: number }
   protected abstract toolbarLine(): boolean
   protected abstract treeParent(openerId: string | undefined): { parentId?: string }
   protected abstract visibleIds(): string[]

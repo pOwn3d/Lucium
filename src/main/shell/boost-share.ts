@@ -11,13 +11,15 @@
 //   (the settings window draws it whole in its import sheet, no native dialog), `importCommunityBoostFromPath` installs it switched off, if the file is still the one shown.
 // Nothing is ever fetched: a link is a text, a file is a file.
 
+import { basename } from 'node:path'
 import { createHash } from 'node:crypto'
 import { THEME_FILE_MAX_BYTES, BOOST_BUNDLE_MAX_BYTES, BOOST_FILE_EXTENSION, COMMUNITY_FILE_MAX_BYTES, boostFileText, boostLink, boostsFileText, importBundlePreview, importPreview, isCommunityFilePath, parseBoostFile, parseBoostFiles, parseBoostLink, parseThemeFile, scriptExportWarning, shareFileName, shareRefusalMessage, shareableBoost, shareableBoosts, themeFileText, type BoostShareRequest, type ImportPreview, type SharedBoost, type ShareReply } from '@shared/boost-share'
 import { communityPreview, communityRefusalMessage, communityTooLargeMessage, type CommunityPreview } from '@shared/boost-community'
 import type { SidebarState } from '@shared/model'
 import type { Action } from '@shared/sidebar'
 import type { SpaceTheme } from '@shared/theme'
-import type { ThemeFileRequest } from '@shared/theme-code'
+import type { AppearanceFileRequest, ThemeFileRequest, ThemeReply } from '@shared/theme-code'
+import { APPEARANCE_EXTENSION, APPEARANCE_FILE_MAX_BYTES, APPEARANCE_NAME_MAX, appearanceFileText, appearanceRefusalMessage, lookOf, parseAppearanceFile } from '@shared/appearance'
 import { fileFailureMessage, type BoundedRead } from './bounded-file'
 import { spaceLookRefusal } from '@shared/lock'
 import { themeNeedsAdjusting } from '@shared/theme-roles'
@@ -43,13 +45,15 @@ export interface ShareEnvironment {
   isPrivate(): boolean
   /** Whether the system is in its dark scheme: what a theme of automatic appearance is shown in. Without it, the light one. */
   systemDark?(): boolean
+  /** The system's own scheme, whatever Lucium is forced to (system-scheme.ts). */
+  systemScheme?(): 'light' | 'dark' | Promise<'light' | 'dark'>
   /** The spaces locked at this moment: their theme does not change. Without it none is. */
   lockedSpaces?(): readonly string[]
   newId(): string
   /** Whether the site is a whole family of sites (a public suffix): a shared Tweak must aim at one site. */
   isWideHost(host: string): boolean
   /** Asks for a file to open; null when the person cancels. */
-  chooseOpenFile(title: string): Promise<string | null>
+  chooseOpenFile(title: string, extension?: string): Promise<string | null>
   /** Asks where to save; null when the person cancels. `extension` is without its dot. */
   chooseSaveFile(title: string, defaultName: string, extension: string): Promise<string | null>
   readFile(path: string, maxBytes: number): Promise<BoundedRead>
@@ -486,5 +490,56 @@ export function importThemeFromFile(env: ShareEnvironment, spaceId: string): Pro
 
 /** One theme file request of the interface. */
 export function runThemeFileRequest(env: ShareEnvironment, request: ThemeFileRequest): Promise<ShareReply> {
+  if (request.kind === 'export-appearance' || request.kind === 'pick-appearance') return runAppearanceFileRequest(env, request)
   return request.kind === 'export-file' ? exportThemeToFile(env, request.spaceId) : importThemeFromFile(env, request.spaceId)
+}
+
+// ---------- the whole appearance ----------
+
+/**
+ * « Exporter mon apparence » and « Importer une apparence » (shared/appearance.ts). Not part of the sharing of Tweaks, so its switch does not reach
+ * them. The interface sends no path and no text; a private window reads and writes nothing.
+ */
+export async function runAppearanceFileRequest(env: ShareEnvironment, request: AppearanceFileRequest): Promise<ShareReply & ThemeReply> {
+  if (env.isPrivate()) return fail(inPrivate())
+  if (busy.has(env.window)) return fail(alreadySharing())
+  busy.add(env.window)
+  try {
+    return await (request.kind === 'export-appearance' ? exportAppearanceToFile(env) : pickAppearanceFile(env))
+  } finally {
+    busy.delete(env.window)
+  }
+}
+
+async function exportAppearanceToFile(env: ShareEnvironment): Promise<ShareReply> {
+  const path = await env.chooseSaveFile(t('appearance-file.export-title'), shareFileName(t('appearance-file.default-name'), APPEARANCE_EXTENSION), APPEARANCE_EXTENSION)
+  if (path === null) return cancelled()
+  // The state is read after the sheet: what is written is the appearance of that moment.
+  const state = env.state()
+  // A locked space gives neither its name nor its theme (as « Exporter le thème » refuses it). Asked after the sheet: the lock may come while it is open.
+  // Its namesakes stay out too: an import matches spaces by name, and their theme would go to the locked one.
+  const locked = env.lockedSpaces?.() ?? []
+  const nameOf = (space: { name: string }): string => space.name.slice(0, APPEARANCE_NAME_MAX)
+  const hidden = new Set(state.spaces.filter((space) => locked.includes(space.id)).map(nameOf))
+  const shared = state.spaces.filter((space) => !hidden.has(nameOf(space)))
+  const left = state.spaces.length - shared.length
+  try {
+    await env.writeFile(path, appearanceFileText(lookOf(state.settings), shared))
+    noteExport(path)
+  } catch (error) {
+    console.error(`[share] cannot write ${path}:`, error)
+    return problem(env, t('appearance-file.export-failed'), notWritten(error))
+  }
+  return { ok: true, message: left > 0 ? tp('appearance-file.exported-without', left) : t('appearance-file.exported') }
+}
+
+async function pickAppearanceFile(env: ShareEnvironment): Promise<ShareReply & ThemeReply> {
+  const path = await env.chooseOpenFile(t('appearance-file.import-title'), APPEARANCE_EXTENSION)
+  if (path === null) return cancelled()
+  const read = await env.readFile(path, APPEARANCE_FILE_MAX_BYTES)
+  if (!read.ok) return problem(env, t('appearance-file.import-refused'), fileFailureMessage(read, APPEARANCE_FILE_MAX_BYTES))
+  const parsed = parseAppearanceFile(read.text)
+  if (!parsed.ok) return problem(env, t('appearance-file.import-refused'), appearanceRefusalMessage(parsed))
+  const scheme = await env.systemScheme?.()
+  return { ok: true, message: '', appearance: { name: basename(path), size: Buffer.byteLength(read.text), file: parsed.file, ...(scheme ? { systemScheme: scheme } : {}) } }
 }

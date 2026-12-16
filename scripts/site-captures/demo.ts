@@ -17,8 +17,9 @@ import type { DemoExtensionKind, Lang, Localized, SpaceKey, Theme } from './shot
  * out here: that module cannot be loaded by Node alone (it and its neighbours import each other without an extension), and this one has to be, as
  * the header says. demo.test.ts compares the state read back with the application's own constant, so the two cannot drift apart unseen.
  */
-const DEMO_PROTECTION: Pick<Settings, 'blockCookieBanners' | 'sendGpc' | 'stripTrackingParams' | 'stripCopiedLinks'> = {
+const DEMO_PROTECTION: Pick<Settings, 'blockCookieBanners' | 'refuseCookieBanners' | 'sendGpc' | 'stripTrackingParams' | 'stripCopiedLinks'> = {
   blockCookieBanners: true,
+  refuseCookieBanners: true,
   sendGpc: true,
   stripTrackingParams: true,
   stripCopiedLinks: true

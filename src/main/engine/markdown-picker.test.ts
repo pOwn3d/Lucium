@@ -2,6 +2,7 @@ import { Script, createContext, runInContext } from 'node:vm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { WebContents } from 'electron'
 import { getLanguage, setLanguage, tIn } from '@shared/i18n'
+import { AA_TEXT, contrastRatio, parseColor } from '@shared/contrast'
 import { Window } from 'happy-dom'
 import { MarkdownPicker, MARKDOWN_WORLD, pageScript, pickerScript, selectionScript } from './markdown-picker'
 import { SCROLL_WALK_MAX_HEIGHT, SCROLL_WALK_MAX_STEPS, SCROLL_WALK_STEP_MS } from './page-scroll-walk'
@@ -108,7 +109,7 @@ class FakeElement {
 }
 
 /** Opens the picker on a page without a selection; gives back its bar, its promise and a way to click a block of the page. */
-function openPicker(language: 'fr' | 'en'): { reply: Promise<unknown>; bar: FakeElement; buttons: FakeElement[]; state: FakeElement; click(block: FakeElement): void } {
+function openPicker(language: 'fr' | 'en', content: { blocks?: FakeElement[]; around?: FakeElement[] } = {}): { tally: FakeElement; reply: Promise<unknown>; bar: FakeElement; buttons: FakeElement[]; state: FakeElement; click(block: FakeElement): void } {
   const before = getLanguage()
   setLanguage(language)
   const script = pickerScript()
@@ -118,7 +119,12 @@ function openPicker(language: 'fr' | 'en'): { reply: Promise<unknown>; bar: Fake
   const context = createContext({
     window: { addEventListener: (name: string, handler: (event?: unknown) => void) => page.addEventListener(name, handler), removeEventListener: () => undefined },
     getComputedStyle: () => ({ display: 'block' }),
-    document: { createElement: (tag: string) => new FakeElement(tag), documentElement: root, activeElement: null },
+    document: {
+      createElement: (tag: string) => new FakeElement(tag),
+      documentElement: root,
+      activeElement: null,
+      querySelectorAll: (selector: string) => (selector.startsWith('nav') ? (content.around ?? []) : (content.blocks ?? []))
+    },
     HTMLElement: FakeElement,
     Element: FakeElement,
     getSelection: () => null,
@@ -133,8 +139,37 @@ function openPicker(language: 'fr' | 'en'): { reply: Promise<unknown>; bar: Fake
     const event = { isTrusted: true, composedPath: () => [block], preventDefault: () => undefined, stopPropagation: () => undefined }
     for (const handler of page.listeners.get('click') ?? []) handler(event)
   }
-  return { reply, bar, buttons: all.filter((element) => element.localName === 'button'), state: all.find((element) => element.className === 'state')!, click }
+  return { reply, bar, buttons: all.filter((element) => element.localName === 'button'), state: all.find((element) => element.className === 'state')!, tally: all.find((element) => element.className === 'tally')!, click }
 }
+
+describe('the style of the picker', () => {
+  const css = JSON.parse(/style\.textContent = (".*")\n/.exec(pickerScript())![1]!) as string
+
+  // Custom properties are inherited through the shadow root: a page that names its own --theme-surface would paint the picker.
+  it('reads no property the page could set', () => {
+    expect(css).not.toContain('var(--theme-')
+    const declared = new Set([...css.matchAll(/(--[\w-]+):/g)].map((found) => found[1]))
+    for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) expect(declared, name).toContain(name)
+  })
+
+  const rule = (selector: string): string => css.split('}').find((part) => part.startsWith(`${selector}{`))!
+  const colour = (selector: string, property: 'color' | 'background' | 'background-color', side: 0 | 1) => {
+    const name = new RegExp(`[{;]${property}:var\\((--[\\w-]+)\\)`).exec(rule(selector))![1]!
+    return parseColor(new RegExp(`${name}:\\s*light-dark\\((#[0-9A-Fa-f]{6}), (#[0-9A-Fa-f]{6})\\)`).exec(css)![side + 1]!)!
+  }
+
+  it.each([0, 1] as const)('keeps every word of it readable (scheme %i)', (side) => {
+    const pairs = [
+      ['.tag', '.tag', 'background'],
+      ['.out .tag', '.out .tag', 'background'],
+      ['.bar', '.bar', 'background'],
+      ['button', 'button', 'background-color'],
+      ['button', 'button[aria-pressed=true]', 'background-color'],
+      ['button.primary', 'button.primary', 'background-color']
+    ] as const
+    for (const [ink, ground, property] of pairs) expect(contrastRatio(colour(ink, 'color', side), colour(ground, property, side)), ground).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+})
 
 describe('the picker in a page', () => {
   it('opens, its words in the language of the interface (the page has no translator of its own)', async () => {
@@ -165,6 +200,19 @@ describe('the picker in a page', () => {
       click(new FakeElement('p'))
       expect(state.textContent).toBe(tIn(language, 'markdown-picker.page-entiere-sauf-blocs.other').replace('{count}', '2'))
     }
+  })
+
+  it('leaves out the navigation and the advertising from the start, and counts the blocks live (board B06)', () => {
+    const nav = new FakeElement('nav')
+    const blocks = ['h1', 'p', 'p'].map((tag) => new FakeElement(tag))
+    const { state, tally, buttons, click } = openPicker('fr', { blocks, around: [nav, new FakeElement('aside')] })
+    expect(tally.textContent).toBe('5 blocs · 2 exclus')
+    expect(state.textContent).toBe(tIn('fr', 'markdown-picker.page-entiere-sauf-blocs.other').replace('{count}', '2'))
+    click(blocks[1]!)
+    expect(tally.textContent).toBe('5 blocs · 3 exclus')
+    // « Tout prendre » takes them back.
+    buttons[0]!.listeners.get('click')![0]!()
+    expect(tally.textContent).toBe('3 blocs · 0 exclu')
   })
 
   it('reads no translator in the page: every word is handed over as data', () => {

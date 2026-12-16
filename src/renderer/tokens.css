@@ -95,11 +95,13 @@
   --warn: light-dark(#8a5000, #f0b24a);
   --danger: light-dark(#c93a2f, #ff6b5e);
   --info: light-dark(#2868d3, #6ea2ff); /* #2a6fdb was 4.4:1 on a window background */
+  --mark: light-dark(#ffe58f, #5c4700); /* the ground of the words found in a text: they are in bold too */
   /* text on a tint of the same colour at 16 %: >= 5.7:1 measured */
   --ok-ink: light-dark(#14633a, #8fe0ad);
   --warn-ink: light-dark(#7a4700, #f7cf86);
   --danger-ink: light-dark(#a3271e, #ffa198);
   --info-ink: light-dark(#1d55ad, #a9c6ff);
+  --syntax-bool: light-dark(#97206a, #ffabdc); /* a boolean of the JSON viewer (json-view.css) */
 
   /* ---- depth ---- */
   --shadow: 0 12px 36px light-dark(rgb(10 14 30 / 0.18), rgb(0 0 0 / 0.5)), 0 1px 2px light-dark(rgb(10 14 30 / 0.12), rgb(0 0 0 / 0.4));
@@ -108,7 +110,7 @@
   /* ---- roles: a stylesheet speaks of these ---- */
   --surface-raised: var(--surface); /* card, panel */
   --text-muted: var(--text-3); /* help, meta: >= 4.5:1 on --surface and --surface-2 */
-  --focus: light-dark(#3b2fc9, #9db2ff); /* handoff value: the ring of the keyboard, 3:1 on --surface and --fenetre; it no longer follows the hue */
+  --focus: light-dark(#3d2bd0, #a193f8); /* the ring of the keyboard is the accent of the handoff, 3:1 on --surface and --fenetre; it does not follow the hue */
   --link: var(--accent-text);
 
   /* ---- names the stylesheets used before the tokens (the shells still set their own, inline): same roles ---- */
@@ -129,6 +131,7 @@
   --accent-strong: light-dark(hsl(var(--hue) 78% calc(var(--accent-l) - 6%)), hsl(var(--hue) 80% 75%)); /* hover: darker in light, lighter in dark */
   --accent-text: light-dark(hsl(var(--hue) 70% calc(var(--accent-l) - 14%)), hsl(var(--hue) 70% 78%)); /* the accent as text, link or icon */
   --accent-soft: light-dark(hsl(var(--hue) 70% 92%), #2f2b50); /* the dark one is --accent-doux of the handoff */
+  --space-accent: light-dark(hsl(var(--hue) 78% var(--accent-l)), hsl(var(--hue) 80% 70%)); /* the colour of a space as a mark (its dot): never the chosen accent */
   --space-a: light-dark(hsl(var(--hue) 72% 84%), hsl(var(--hue) 36% 18%)); /* the background of the space (one end of its gradient) */
   --space-b: light-dark(hsl(calc(var(--hue) + 40) 60% 88%), hsl(calc(var(--hue) + 40) 28% 14%));
   --surface-2: light-dark(hsl(var(--hue) 20% 97%), #262932); /* window background, rail */
@@ -154,6 +157,12 @@
   --texte-3: light-dark(#68657A, #A9A7B7); /* Aides, domaines, heures */
   --texte-inverse: light-dark(#F2F2F6, #1B1A24); /* Texte des messages (surface inversée) */
   --inverse: light-dark(#1F1E27, #F2F2F6); /* Fond des messages et info-bulles */
+  /* The notices (refonte P10): dark in the light scheme, raised with a rim in the dark one so that they stand out from a dark page. */
+  --avis: light-dark(#1F1E27, #3A3A46);
+  --avis-texte: #F2F2F6;
+  --avis-action: #C9C0FF;
+  --avis-discret: #B5B3C3;
+  --avis-contour: light-dark(transparent, rgb(255 255 255 / .12));
   --sur-accent: light-dark(#FFFFFF, #16141F); /* Texte et icône sur l'accent */
   --accent-doux: light-dark(#ECE9FB, #2F2B50); /* Fond de la ligne choisie, étiquette « Modifié » */
   --sur-danger: light-dark(#FFFFFF, #2A0E0B); /* Texte du bouton danger */
@@ -280,6 +289,11 @@
   --texte-3: var(--texte-2);
   --focus-largeur: 3px;
 }
+
+/* The accent as text in the windows of Settings, on the soft accent: the open category and the tag « Modifié ». In dark, the designer's value (4.5:1 on
+   --accent-soft). */
+:root { --accent-text-settings: light-dark(hsl(var(--hue) 70% calc(var(--accent-l) - 14%)), #B3A8FA); }
+
 
 /* The parts that do not follow the system. */
 [data-theme='light'],

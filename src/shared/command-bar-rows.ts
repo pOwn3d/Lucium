@@ -52,14 +52,3 @@ export function footReminders(context: FootContext): FootReminder[] {
   return list.slice(0, FOOT_REMINDERS_MAX)
 }
 
-const LOCAL_KINDS: ReadonlySet<Candidate['kind']> = new Set(['tab', 'bookmark', 'history', 'readlater', 'archived'])
-
-/**
- * Whether words are typed, the bar offers to search the web for them, and none of what it looks through (the open tabs, the bookmarks, the history, the
- * pages to read later, the archive) answers: the line that searches the web stays first and the card says so under it. Not for an address, which is a
- * page and not a search, and not in a genre, where the list is only that genre's (the caller says so).
- */
-export function noLocalMatch(query: string, candidates: readonly Candidate[]): boolean {
-  if (query.trim() === '') return false
-  return candidates.some((candidate) => candidate.kind === 'open' && candidate.search === true) && !candidates.some((candidate) => LOCAL_KINDS.has(candidate.kind))
-}

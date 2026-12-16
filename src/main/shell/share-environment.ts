@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, clipboard, dialog, nativeTheme, type BrowserWindow } from 'electron'
+import { app, clipboard, dialog, nativeTheme, type BrowserWindow, systemPreferences } from 'electron'
 import type { ImportPreview } from '@shared/boost-share'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
@@ -11,6 +11,8 @@ import { readBoundedText } from './bounded-file'
 import { BOOST_EXTENSION, THEME_EXTENSION, type ExportChoice, type ImportChoice, type ShareEnvironment } from './boost-share'
 import { t, tp } from '@shared/i18n'
 import { openedCommunityFile } from './community-open'
+import { systemScheme } from './system-scheme'
+import { systemRegistryReader } from './default-browser-ports'
 
 /**
  * The share buttons' view of a window: its state and toasts, the system clipboard and dialogs (as sheets of the window, so that a Tweak is
@@ -27,12 +29,14 @@ export function shareEnvironment(browser: Browser, store: StateStore, win: Brows
     writeClipboard: (text) => clipboard.writeText(text),
     isPrivate: () => browser.isPrivate(),
     systemDark: () => nativeTheme.shouldUseDarkColors,
+    systemScheme: () => systemScheme({ platform: process.platform, theme: nativeTheme, userDefault: (key) => systemPreferences.getUserDefault(key, 'string'), queryRegistry: systemRegistryReader() }),
     lockedSpaces: () => getLockService()?.lockedSpaces() ?? [],
     newId: () => randomUUID(),
     isWideHost,
     takeOpenedFile: () => openedCommunityFile.take(),
-    async chooseOpenFile(title) {
-      const picked = await dialog.showOpenDialog(win, { title, defaultPath: app.getPath('downloads'), properties: ['openFile'], filters: [...json(t('share-environment.retouche-ou-theme-lucium'), [BOOST_EXTENSION, THEME_EXTENSION, 'json']), { name: t('feature.tous-les-fichiers'), extensions: ['*'] }] })
+    async chooseOpenFile(title, extension) {
+      const kinds = extension ? json(t('share-environment.fichier-lucium'), [extension, 'json']) : json(t('share-environment.retouche-ou-theme-lucium'), [BOOST_EXTENSION, THEME_EXTENSION, 'json'])
+      const picked = await dialog.showOpenDialog(win, { title, defaultPath: app.getPath('downloads'), properties: ['openFile'], filters: [...kinds, { name: t('feature.tous-les-fichiers'), extensions: ['*'] }] })
       return picked.canceled ? null : (picked.filePaths[0] ?? null)
     },
     async chooseSaveFile(title, defaultName, extension) {

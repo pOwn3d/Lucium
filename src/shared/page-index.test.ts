@@ -8,7 +8,8 @@ const page = (url: string, body: string, at = 1, title = 'T'): IndexedPage => ({
 describe('indexableUrl', () => {
   it('accepts web pages only, without a login in the address', () => {
     expect(indexableUrl('https://example.org/a')).toBe(true)
-    expect(indexableUrl('http://example.org/')).toBe(true)
+    // Sent in clear: not kept.
+    expect(indexableUrl('http://example.org/')).toBe(false)
     expect(indexableUrl('https://user:pw@example.org/')).toBe(false)
     expect(indexableUrl('file:///etc/passwd')).toBe(false)
     expect(indexableUrl('lucium://settings')).toBe(false)
@@ -213,7 +214,8 @@ describe('same results as the former code', () => {
     const pages = cleanIndex(Array.from({ length: 1_000 }, (_, i) => ({ url: `https://a.org/${i}`, title: `${sentence(40)}${i}`, text: `${sentence(600)}${i === 999 ? ' zyzomys' : ''}`, at: i % 37 })))
     expect(pages).toHaveLength(1_000)
     const queries = ['page', 'tarte', 'l’onglet', "l'onglet", 'sécurité réseau', 'securite reseau', 'THE browser', 'zyzomys', 'absentword', '   ']
-    const results = queries.map((query) => searchIndex(pages, query))
+    // Where the words are (`marks`) came after the figures below were recorded: it is left out of them.
+    const results = queries.map((query) => searchIndex(pages, query).map(({ marks: _marks, ...match }) => match))
     expect(results.at(-1)).toEqual([])
     expect([results.map((r) => r.length), fingerprint(JSON.stringify([pages, results]))]).toEqual(RECORDED[key as 'FR' | 'EN'])
   })

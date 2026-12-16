@@ -2,7 +2,7 @@
 // (Netflix does: the user asked for the picture, and gets it).
 
 import { describe, expect, it, vi } from 'vitest'
-import { FRAME_RATE_FIGHT_MAX, frameRateScript, MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, VIDEO_CAN_FLOAT } from './media-scripts'
+import { FRAME_RATE_FIGHT_MAX, frameRateScript, MEDIA_PROBE, mediaSeekScript, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, VIDEO_CAN_FLOAT } from './media-scripts'
 
 /** A video as the browser has it: the attribute and the property are one thing, and its methods are those of its prototype. */
 class FakeVideoElement {
@@ -379,5 +379,27 @@ describe('the speed of an embedded player', () => {
       media.changed()
     }
     expect(media.playbackRate).toBe(1)
+  })
+})
+
+describe('−10 s and +10 s', () => {
+  const run = (seconds: number, media: object) => new Function('document', `return ${mediaSeekScript(seconds)}`)({ querySelectorAll: (selector: string) => (selector === 'video, audio' ? [media] : []) }) as boolean
+  const media = (over: object = {}) => ({ currentTime: 4, duration: 30, paused: false, ended: false, ...over })
+
+  it('moves the media by that much, within its length', () => {
+    const video = media()
+    expect(run(10, video)).toBe(true)
+    expect(video.currentTime).toBe(14)
+    run(-60, video)
+    expect(video.currentTime).toBe(0)
+    run(60, video)
+    expect(video.currentTime).toBe(30)
+  })
+
+  it('leaves a live stream and a protected media where they are', () => {
+    for (const video of [media({ duration: Infinity }), media({ mediaKeys: {} })]) {
+      expect(run(10, video)).toBe(false)
+      expect(video.currentTime).toBe(4)
+    }
   })
 })

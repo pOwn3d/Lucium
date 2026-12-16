@@ -34,7 +34,7 @@ interface Link {
 /** Every `pane/anchor` the sources ask for, with the place it announces. */
 const LINKS: Readonly<Record<string, Link>> = {
   'about/status': { from: 'Aide › État de Lucium… ; la notice d’une erreur interne (« Voir le journal »)', labels: ['menu.etat-d-lucium', 'app.voir-le-journal'], page: 'about', title: 'engine-status.etat-d-lucium', fold: true },
-  'about/icon': { from: '« Découvrir Lucium » : la carte « Icône de l’application » (« Régler »)', page: 'about', title: 'settings.icone-de-l-application' },
+  'about/icon': { from: '« Découvrir Lucium » : la carte « Icône de l’application » (« Régler »)', page: 'appearance', title: 'settings.icone-de-l-application' },
   'about/about': { from: 'chrome://settings/help, chrome://settings/about', page: 'about', title: 'about-settings.a-propos' },
   'tools/extensions': { from: 'Extensions › Gérer les extensions ; le menu d’une extension ; la page des extensions', labels: ['menu.gerer-les-extensions'], page: 'tools', title: 'settings.extensions' },
   'keyboard/shortcuts': { from: 'Aide › Raccourcis clavier essentiels ; la barre de commandes ; l’aide des raccourcis', labels: ['menu.raccourcis-clavier-essentiels'], page: 'keyboard', title: 'settings.section-raccourcis-clavier' },
@@ -44,8 +44,10 @@ const LINKS: Readonly<Record<string, Link>> = {
   'navigation/links': { from: 'la mini-fenêtre ; le guide « Vous venez d’Arc »', page: 'navigation', title: 'little-arc-settings.mini-fenetre', fold: true },
   'protection/permissions': { from: 'Infos et réglages du site (Autorisations) ; chrome://settings/content', page: 'protection', title: 'settings.sub-permissions' },
   'protection/sitedata': { from: 'la feuille « Effacer les données du site » (Réglages de l’effacement)', page: 'protection', title: 'site-data-settings.titre', fold: true },
+  'protection/pageindex': { from: 'le panneau Historique, « Texte des pages » (« Réglages de l’index… »)', page: 'protection', title: 'page-text.recherche-dans-les-pages', fold: true },
   'protection/securitycheck': { from: '« Découvrir Lucium » : la carte « Vérification de sécurité » (« Régler »)', page: 'protection', title: 'security-check.title' },
   'profiles/autoarchive': { from: 'le clic droit de l’en-tête « Aujourd’hui » (Changer le délai d’archivage…)', labels: ['ctx.changer-le-delai-d-archivage'], page: 'profiles', title: 'settings-profiles.archiver-les-onglets-apres' },
+  'files/backups': { from: 'la feuille Sessions (« Réglages des copies… »)', page: 'files', title: 'backup-settings.copies-automatiques' },
   'files/downloads': { from: 'chrome://settings/downloads ; le clic droit du bouton des téléchargements', labels: ['ctx.reglages-des-telechargements'], page: 'files', title: 'download-settings.telechargements-et-lecture' },
   'navigation/engine': { from: 'chrome://settings/search, chrome://settings/searchengines', page: 'navigation', title: 'settings-profiles.moteur-de-recherche' }
 }

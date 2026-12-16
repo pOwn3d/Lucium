@@ -45,6 +45,7 @@ import { BrowserTools } from './browser-tools'
 import { dayOf, visitOrigin } from '@shared/unused-permissions'
 import { getPageIndex } from '../page-index'
 import { drawnMenus } from './drawn-menu'
+import { isSiteExcluded } from '@shared/sleep'
 import { PAGE_INDEX_SCRIPT, PAGE_INDEX_SETTLE_MS, indexableUrl } from '@shared/page-index'
 
 export abstract class BrowserPages extends BrowserTools {
@@ -200,7 +201,7 @@ export abstract class BrowserPages extends BrowserTools {
       // The permission is the user's to give: the notice opens the very pane, where Lucium is already listed by the request that just failed.
       screenShareBlocked: (notice, openSettings) =>
         openSettings && process.platform === 'darwin'
-          ? this.showToast(notice, { label: screenSettingsLabel(), run: () => void shell.openExternal(SCREEN_RECORDING_SETTINGS_URL).catch((error: unknown) => console.warn('[display-media] cannot open System Settings:', error)) }, 15_000)
+          ? this.showToast(notice, { label: screenSettingsLabel(), run: () => void shell.openExternal(SCREEN_RECORDING_SETTINGS_URL).catch((error: unknown) => console.warn('[display-media] cannot open System Settings:', error)) }, 15_000, { attention: true })
           : this.showToast(notice),
       devToolsFailed: (message, retry) => this.devToolsNotice(message, retry),
       // Only for the page the user is looking at: what a tab behind tries has nobody to tell.
@@ -218,7 +219,7 @@ export abstract class BrowserPages extends BrowserTools {
         }
         // « Toujours autoriser » writes the site in the settings, which are saved: not offered for a private tab, whose site must leave nothing.
         const privateTab = (this.store.get().tabs.find((item) => item.id === tab.id) ?? tab).private === true
-        this.showToast(t('browser.fenetre-bloquee-sur-site-la-page-l-a-ouverte-sans-clic', { site }), { label: t('browser.ouvrir-quand-meme'), run: open, ...(privateTab ? {} : { second: { label: t('browser.toujours-autoriser-sur-ce-site'), run: allow } }) })
+        this.showToast(t('browser.fenetre-bloquee-sur-site-la-page-l-a-ouverte-sans-clic', { site }), { label: t('browser.ouvrir-quand-meme'), run: open, ...(privateTab ? {} : { second: { label: t('browser.toujours-autoriser-sur-ce-site'), run: allow } }) }, undefined, { attention: true })
       },
       openWindow: (url, disposition, byPage = false, chromium?: string, features?: string) => {
         const current = this.store.get().tabs.find((t) => t.id === tab.id)
@@ -300,6 +301,7 @@ export abstract class BrowserPages extends BrowserTools {
       ...(tab.private === true ? {} : { createShortcut: () => this.openOverlay({ panel: 'shortcut', url: this.tabNow(tab).url, title: this.tabNow(tab).title }) }),
       canOpenUnsaved: () => this.store.get().settings.openUnsaved,
       toolMessage: (message) => this.onToolMessage(tab.id, message),
+      readProgress: (share) => this.keepReadProgress(tab.id, share),
       notificationClicked: () => this.showNotificationTab(tab.id),
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),
@@ -370,6 +372,9 @@ export abstract class BrowserPages extends BrowserTools {
     // "Actualiser tous les onglets" stops waiting for a page that is gone from here (its place goes to the next sleeping tab).
     this.loadEnds.get(id)?.()
     clearTimeout(this.mediaDue.get(id))
+    clearTimeout(this.mediaRefresh.get(id))
+    clearTimeout(this.mediaExpiry.get(id))
+    this.mediaExpired.delete(id)
     this.mediaDue.delete(id)
     const { [id]: _gone, ...rest } = this.runtime.tabs
     const tab = this.store.get().tabs.find((t) => t.id === id)
@@ -454,20 +459,24 @@ export abstract class BrowserPages extends BrowserTools {
   /**
    * Whether the text of the pages of this space may be kept: the setting is on, and the profile of the space keeps its history (`profileRecordsHistory`, as `HistoryBook` does:
    * `historyOf` still answers a store when the history is off, only its `record` is silent). Text of pages must not outlive a history that was switched off.
+   * Never in a private window: its tabs carry no `private` flag and `NO_HISTORY` still answers a store, so only the window itself can say so.
    */
   private indexingOn(spaceId: string): boolean {
+    if (this.isPrivate()) return false
     const state = this.store.get()
-    return state.settings.pageContentIndex && profileRecordsHistory(state.settings, profileOfSpace(state, spaceId))
+    return state.settings.pageContentIndex && !state.settings.pageIndexOffSpaces.includes(spaceId) && profileRecordsHistory(state.settings, profileOfSpace(state, spaceId))
   }
 
   /**
    * The text of a page just loaded goes to the full-text index (page-index.ts) a moment later, once its scripts have drawn it, if the setting is still on and the
-   * tab still shows the same page. Only a tab whose visit the history keeps gets here (`historyOf`): not a private tab, not a container's.
+   * tab still shows the same page. Only a tab whose visit the history keeps gets here: not a private tab, not a container's (`historyOf`), not a private window (`indexingOn`).
    * A page the script refuses (a password field) or that fails to answer is not indexed; a failure is logged with the host of the page only.
    */
   private scheduleIndexing(id: string, tab: TabItem): void {
     const { url, spaceId } = tab
-    if (!indexableUrl(url)) return
+    // A site left out is not even read (the list is asked again after the wait, below: it may change meanwhile).
+    const leftOut = (): boolean => isSiteExcluded(url, this.store.get().settings.pageIndexExcludedHosts)
+    if (!indexableUrl(url) || leftOut()) return
     setTimeout(() => {
       const now = this.store.get()
       const current = now.tabs.find((candidate) => candidate.id === id)
@@ -478,10 +487,12 @@ export abstract class BrowserPages extends BrowserTools {
       void page.runPageIndex(PAGE_INDEX_SCRIPT).then(
         (answer) => {
           // Read again after the wait: the setting may have gone off, and the page may have changed under the script.
-          if (typeof answer !== 'string' || !this.indexingOn(spaceId)) return
+          if (typeof answer !== 'string' || !this.indexingOn(spaceId) || leftOut()) return
           const after = this.store.get().tabs.find((candidate) => candidate.id === id)
           if (after?.url !== url) return
-          book.of(profileId).add({ url, title: after.title, text: answer, at: Date.now() })
+          // The page may have been forgotten, or the history erased, during the wait: no text of a page the history no longer holds.
+          if (this.history.of(profileId, spaceId).get(url) === undefined) return
+          book.of(profileId).add({ url, title: after.title, text: answer, at: Date.now(), spaceId })
         },
         (error: unknown) => console.warn(`[page-index] the text of a page of ${hostOf(url)} could not be read:`, error)
       )
@@ -581,6 +592,16 @@ export abstract class BrowserPages extends BrowserTools {
     if (origin !== null) this.store.dispatch({ type: 'permission/visit', origin, day: dayOf(Date.now()) })
   }
 
+  /** The first banner refused for the user is said once, with the way to the setting; the shield of the address shows the next ones. */
+  private noteRefusedBanner(id: string): void {
+    const tab = this.store.get().tabs.find((item) => item.id === id)
+    // Not for a tab behind (nobody is looking), nor a private one or a private window (the site's name must not outlive it, and nothing there
+    // could record that the notice was seen).
+    if (!tab || tab.private === true || this.isPrivate() || !this.visible.has(id) || this.toast !== null || this.store.get().settings.cookieRefusalNoticeSeen) return
+    this.dispatch({ type: 'settings/update', patch: { cookieRefusalNoticeSeen: true } })
+    this.showToast(t('cookie-banner.refused-notice', { site: hostOf(tab.url) }), { label: t('cookie-banner.settings'), run: () => this.openOverlay({ panel: 'settings', pane: 'protection' }) }, 12_000)
+  }
+
   /** The sites this window has already reminded of their notes. */
   private readonly remindedNoteSites = new Set<string>()
 
@@ -597,7 +618,7 @@ export abstract class BrowserPages extends BrowserTools {
   }
 
   private handlePageUpdate(id: string, patch: PageUpdate): void {
-    const { title, faviconUrl, loading, audible, canGoBack, canGoForward, trackActions } = patch
+    const { title, faviconUrl, loading, audible, canGoBack, canGoForward, trackActions, callSession } = patch
     // What the interface is shown of this tab before the event: an event that changes none of it publishes nothing (see the end).
     const before = { entry: this.runtime.tabs[id], canGoBack: this.runtime.canGoBack, canGoForward: this.runtime.canGoForward }
     // Chromium reports its error page as a navigation; keep the URL the user actually asked for.
@@ -643,12 +664,13 @@ export abstract class BrowserPages extends BrowserTools {
     }
     // A frozen page cannot start loading by itself: someone navigated it, which gives it a live document again.
     if (loading === true && this.frozen.delete(id)) this.setAwake(id, true)
-    const { failed: wasFailed, unread: _wasUnread, unreadMark: _wasMark, changedIcon: wasIcon, untrustedCertificate: wasUntrusted, pageLanguage: wasLanguage, translation: wasTranslation, ...current } =
+    const { failed: wasFailed, unread: _wasUnread, unreadMark: _wasMark, changedIcon: wasIcon, untrustedCertificate: wasUntrusted, pageLanguage: wasLanguage, translation: wasTranslation, cookieBanner: wasBanner, ...current } =
       this.runtime.tabs[id] ?? { loading: false, audible: false, muted: false, awake: true }
     // A new document: the language and the translation of the one before are over. The language a page tells is another one than the target (or '').
     const fresh = patch.newDocument === true
     const pageLanguage = patch.pageLanguage ?? (fresh ? '' : (wasLanguage ?? ''))
     const translation = fresh ? undefined : wasTranslation
+    const cookieBanner = patch.cookieBanner !== undefined ? { state: patch.cookieBanner, at: Date.now() } : fresh ? undefined : wasBanner
     // The icon's address is only compared (the image is never read, nothing is sent): a change while the tab is in the background gets its dot, if the switch is on.
     const iconMarked =
       faviconUrl !== undefined && this.store.get().settings.tabStateBadges
@@ -677,9 +699,12 @@ export abstract class BrowserPages extends BrowserTools {
           ...(iconMarked ? { changedIcon: true as const } : {}),
           ...(pageLanguage !== '' ? { pageLanguage } : {}),
           ...(translation ? { translation } : {}),
+          ...(cookieBanner ? { cookieBanner } : {}),
           loading: loading ?? current.loading,
           audible: audible ?? current.audible,
           ...(trackActions ? { previous: trackActions.previous, next: trackActions.next } : {}),
+          // A call keeps the time it started while it goes on.
+          ...(callSession === undefined ? {} : { call: callSession ? { since: current.call?.since ?? Date.now(), commands: callSession.commands } : undefined }),
           ...(canGoBack !== undefined ? { canGoBack } : {}),
           ...(canGoForward !== undefined ? { canGoForward } : {})
         }
@@ -687,8 +712,10 @@ export abstract class BrowserPages extends BrowserTools {
     }
     // The translation of the document before is over (after the runtime above, which no longer shows it: nothing more is published for it). A page that
     // tells another language than the target is translated by itself when « Toujours traduire » says so.
+    if (callSession !== undefined) this.leader.callWindow?.sessionChanged(id)
     if (fresh) this.forgetTranslation(id)
     if (patch.pageLanguage) this.translateIfAlways(id, patch.pageLanguage)
+    if (patch.cookieBanner === 'refused') this.noteRefusedBanner(id)
     // A page that finished loading starts its automatic reload's countdown again, and one that "Actualiser tous les onglets" woke may go back to sleep.
     const countdownBefore = loading === false ? this.autoReloader?.countdownOf(id)?.at : undefined
     if (loading === false) this.autoReloader?.loaded(id)

@@ -23,7 +23,7 @@ function contents(name: string) {
 function engineWith(plan: GuardPlan) {
   const tab = contents('tab')
   const popup = contents('popup')
-  const provider = vi.fn((_request: { pageUrl: string }) => plan)
+  const provider = vi.fn((_request: { pageUrl: string; pageId?: string }) => plan)
   const engine = {
     guardProviderOf: () => provider,
     popups: { ownerKeyOf: (sender: unknown) => (sender === popup ? 'tab-1' : undefined) },
@@ -96,5 +96,33 @@ describe('the page guard of a popup and of the pages that are not tabs', () => {
     sync.call(engine, page, true)
     sync.call(engine, page, false)
     expect(page.setWebRTCIPHandlingPolicy.mock.calls).toEqual([['default_public_interface_only'], ['default']])
+  })
+})
+
+describe('what the page guard says of a cookie banner', () => {
+  const report = (state: unknown, options: { tab?: boolean; subframe?: boolean } = {}) => {
+    const noted: unknown[] = []
+    const sender = contents('tab')
+    const engine = { pageOfContents: () => (options.tab === false ? undefined : { noteCookieBanner: (value: unknown) => void noted.push(value) }) }
+    const senderFrame = options.subframe ? { url: 'https://ad.example/' } : sender.mainFrame
+    engineMethods['answerBannerReport']!.call(engine, { sender, senderFrame }, state)
+    return noted
+  }
+
+  it('reaches the tab of the main frame that says it, with one of the known words only', () => {
+    expect(report('refused')).toEqual(['refused'])
+    expect(report('accepted')).toEqual([])
+    expect(report({ state: 'refused' })).toEqual([])
+    expect(report('hidden', { subframe: true })).toEqual([])
+    expect(report('hidden', { tab: false })).toEqual([])
+  })
+})
+
+describe('the tab the guard asks for', () => {
+  it('is named to the provider, so that a choice made for one tab stays there; a popup has none', () => {
+    const { tab, popup, provider, ask } = engineWith(PROTECTED)
+    ask(tab)
+    ask(popup)
+    expect(provider.mock.calls.map(([request]) => request.pageId)).toEqual(['tab-1', undefined])
   })
 })

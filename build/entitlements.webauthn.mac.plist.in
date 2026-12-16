@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!-- Passkeys with Touch ID (docs/cles-d-acces.md). For the MAIN EXECUTABLE ALONE, and only when the build embeds the provisioning profile that
+         authorizes the three keys below (LUCIUM_APP_PROFILE, scripts/package-drm.mjs): without it macOS does not start an application that claims
+         them, and no helper has a profile. The keys of build/entitlements.drm.mac.plist, then those three; __TEAM_ID__ is filled in at the build. -->
+    <key>com.apple.application-identifier</key>
+    <string>__TEAM_ID__.app.lucium.browser</string>
+    <key>com.apple.developer.team-identifier</key>
+    <string>__TEAM_ID__</string>
+    <key>keychain-access-groups</key>
+    <array>
+      <string>__TEAM_ID__.app.lucium.browser.webauthn</string>
+    </array>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <!-- A browser: with the hardened runtime, the pages that ask for the camera, the microphone or the position are only offered the system's question with these. -->
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+    <key>com.apple.security.personal-information.location</key>
+    <true/>
+  </dict>
+</plist>

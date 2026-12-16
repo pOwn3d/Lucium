@@ -41,12 +41,23 @@ const ruleOf = (css: string, selector: string): string | null => {
 }
 
 describe('the guide when it opens', () => {
-  it('puts the focus on the title of its first step, not on « Suivant » whose ring would show before any key', async () => {
+  it('puts the focus on « Suivant » (mockup T01), and gives it back to the main button when « Retour » leaves the page', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
-    const active = document.activeElement as HTMLElement
-    expect(active.tagName).toBe('H3')
-    expect(active.textContent).toBe(t('first-launch.etape-1-titre'))
+    expect(document.activeElement).toBe(button(mounted.container, t('first-launch.suivant')))
+    await click(button(mounted.container, t('first-launch.suivant')))
+    await click(button(mounted.container, t('import-sheet.retour')))
+    expect(document.activeElement).toBe(button(mounted.container, t('first-launch.suivant')))
+  })
+
+  it('is the form sheet of 520 px, with the step and its three segments in the header', async () => {
+    mounted = mount(createElement(FirstLaunchSheet))
+    await settle()
+    expect(mounted.container.querySelector('.lu-sheet')?.getAttribute('data-width')).toBe('520')
+    const head = mounted.container.querySelector('.lu-sheet-head .fl-progress')!
+    expect(head.textContent).toBe(t('first-launch.etape-i-sur-n', { i: 1, n: 3 }))
+    expect(head.querySelectorAll('.fl-segments span')).toHaveLength(3)
+    expect(head.querySelectorAll('.fl-segments span.done')).toHaveLength(1)
   })
 })
 
@@ -59,10 +70,11 @@ describe('the cards of step 1', () => {
     expect(mounted.container.querySelectorAll('.fl-card .fl-card-text').length).toBe(0)
   })
 
-  it('mark the chosen card with a round check, and only that one', async () => {
+  it('mark the chosen card once, with the round radio at its left, and only that one', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
-    const marked = () => [...mounted!.container.querySelectorAll('.fl-card')].map((card) => card.querySelector('.fl-mark svg') !== null)
+    const marked = () => [...mounted!.container.querySelectorAll('.fl-card')].map((card) => card.classList.contains('chosen'))
+    for (const card of mounted.container.querySelectorAll('.fl-card')) expect([...card.children].map((child) => child.className || child.tagName)).toEqual(['INPUT', 'fl-mark', 'fl-card-name'])
     // Nothing brought is the way in: the last card is the chosen one.
     expect(marked()).toEqual([false, false, true])
     await click(mounted.container.querySelector<HTMLInputElement>('input[name="first-launch-source"]')!)
@@ -80,21 +92,21 @@ describe('the cards of step 1', () => {
 })
 
 describe('the foot of the guide', () => {
-  it('draws « Plus tard » as a secondary button, not as bare text', async () => {
+  it('draws « Plus tard » as text at the left, so that it does not compete with « Suivant » (mockup T01)', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
     const later = button(mounted.container, t('first-launch.plus-tard'))
-    expect(later.classList.contains('secondary')).toBe(true)
-    expect(later.classList.contains('text')).toBe(false)
+    expect(later.classList.contains('text')).toBe(true)
+    expect(later.closest('.lu-foot-start')).not.toBeNull()
   })
 })
 
 describe('the stylesheets of the guide', () => {
-  it('draws the chosen card with a 1 px contour of the accent, and no ground', () => {
+  it('draws the chosen card with a thin accent contour on the soft accent ground, and fills its round mark', () => {
     const chosen = ruleOf(firstLaunchCss, '.fl-card.chosen')!
-    expect(chosen).toContain('inset 0 0 0 1px var(--accent)')
-    expect(chosen).not.toMatch(/\b[2-9]px/)
-    expect(chosen).not.toMatch(/background/)
+    expect(chosen).toContain('inset 0 0 0 var(--trait) var(--accent)')
+    expect(chosen).toContain('background: var(--accent-doux)')
+    expect(ruleOf(firstLaunchCss, '.fl-card.chosen .fl-mark')).toContain('inset 0 0 0 5px var(--accent)')
   })
 
   it('leaves the cards in the flow of the sheet: no height of their own and no scroll bar inside the list', () => {
@@ -114,11 +126,14 @@ describe('the stylesheets of the guide', () => {
     expect(focused).toMatch(/box-shadow:\s*none/)
   })
 
-  it('centres a sheet in the layer from top to bottom, as it is from side to side', () => {
-    expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim)')).toContain('align-items: center')
+  it('hangs a sheet under the toolbar, 20 px below the top of the page area', () => {
+    for (const layer of ['.backdrop:has(> .lu-scrim), .backdrop:has(> .lp)']) {
+      expect(ruleOf(uiCss, layer)).toContain('align-items: flex-start')
+      expect(ruleOf(uiCss, layer)).toContain('padding: calc(var(--page-t, 0px) + var(--e-5))')
+    }
   })
 
   it('dims the window behind every sheet with the veil, as the library does (SPEC § 19.6)', () => {
-    expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim)')).toContain('background: var(--voile)')
+    expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim), .backdrop:has(> .lp)')).toContain('background: var(--voile)')
   })
 })

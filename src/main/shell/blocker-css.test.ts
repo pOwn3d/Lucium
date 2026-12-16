@@ -49,7 +49,7 @@ describe('the stylesheet that hides ads and banners on one page', () => {
     t.scripts[0]!.resolve(hints)
     await flush()
     expect(t.given).toEqual(['css(news.test)', 'css(news.test+dom)'])
-    expect(t.cosmeticCss).toHaveBeenLastCalledWith('https://news.test/x', expect.anything(), hints)
+    expect(t.cosmeticCss).toHaveBeenLastCalledWith('https://news.test/x', expect.anything(), hints, 'a')
   })
 
   it('drops the answer of a scan that was overtaken: another document, or the page is gone', async () => {

@@ -1,36 +1,39 @@
 /*
- * The docked sidebar (« barre collée », the bar in icons only, DockedSidebar.tsx): a column of 52 px (DOCK_WIDTH, shared/frame-layout.ts, given as --sidebar-width) of 40 px tiles,
- * the pinned tabs (the favourites when the space has none); at its foot (SPEC § 5.7) a column too: the media player's button when a media plays, the tile of the space, the
- * tools (archive, history, library, downloads, « Nouvel espace »), « Nouvel onglet » and « Déplier ». The traffic lights stay at the window's top left corner, whatever
- * the side of the column: the tiles start under the row of the toolbar. Colours: the roles of the tokens, light or dark with the shell, and the accent of
- * the space. The column carries `.sidebar` too: it slides like the sidebar when it is hidden or shown, and its icons are drawn as the sidebar's.
+ * The docked sidebar (« barre collée », the bar in icons only, DockedSidebar.tsx): a column of 52 px (DOCK_WIDTH, shared/frame-layout.ts, given as --sidebar-width).
+ * At the head, the button of the sidebar and the commands of Today; then the tiles (36 x 32: pinned tabs or favourites, a line, the Today tabs, « + »); at the
+ * foot a column too: the media player's button when a media plays, the tile of the space, the tools in the order of the full sidebar (archive, history, read
+ * later, library, downloads, the gauge of the memory, « Nouvel espace »), « Nouvel onglet » and « Déplier », targets of 30 px. The traffic lights stay at the
+ * window's top left corner, whatever the side of the column: the head starts under the row of the toolbar. Colours: the roles of the tokens. The column
+ * carries `.sidebar` too: it slides like the sidebar when it is hidden or shown, and its icons are drawn as the sidebar's.
  */
 
-.sidebar.docked-sidebar { align-items: center; padding: calc(var(--window-border, 10px) + 34px) 0 var(--window-border, 10px); }
+.sidebar.docked-sidebar { align-items: center; padding: calc(var(--window-border, 10px) + 26px) 0 var(--window-border, 10px); }
 
+/* The head: its buttons stacked, and a line under them. */
+.sidebar .dock-head { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; gap: 0; -webkit-app-region: no-drag; }
+.sidebar .dock-head::after { content: ''; width: 28px; height: 1px; margin: var(--sp-1) 0 0; background: var(--sb-line); }
 .sidebar .dock-tiles {
-  position: relative; z-index: 1; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
-  padding: var(--sp-1) 0; overflow-y: auto; scrollbar-width: none; -webkit-app-region: no-drag;
+  position: relative; z-index: 1; flex: 1; min-height: 40px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 6px 0; overflow-y: auto; scrollbar-width: none; -webkit-app-region: no-drag;
 }
 .sidebar .dock-tiles::-webkit-scrollbar { display: none; }
 :root[data-scrollbars='always'] .sidebar .dock-tiles { scrollbar-width: thin; scrollbar-color: var(--text-3) transparent; }
+:root[data-scrollbars='always'] .sidebar .dock-tools { scrollbar-width: thin; scrollbar-color: var(--text-3) transparent; }
+.sidebar .dock-divider { flex: none; width: 28px; height: 1px; margin: 2px 0; background: var(--sb-line); }
 
-/* A tile: the site's icon on a soft tile of the space. */
-.sidebar .dock-tile {
-  position: relative; flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
-  background: var(--sb-tile); color: var(--sb-text); transition: background var(--dur), box-shadow var(--dur);
+/* A tile: the site's icon alone; the ground comes under the pointer and for the site on screen. */
+.sidebar .dock-tile, .sidebar .dock-new {
+  position: relative; flex: none; width: 36px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--sb-text); transition: background var(--dur), box-shadow var(--dur);
 }
-.sidebar .dock-tile:hover { background: var(--tile-hover); }
-.sidebar .dock-tile .favicon { width: 20px; height: 20px; border-radius: 5px; }
-.sidebar .dock-tile .favicon.monogram { width: 20px; height: 20px; border-radius: 5px; font-size: var(--t-xs); }
-.sidebar .dock-tile .favicon.emoji-icon { width: 22px; font-size: 18px; line-height: 22px; }
-.sidebar .dock-tile:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.sidebar .dock-new { color: var(--sb-dim); }
+.sidebar .dock-tile:hover, .sidebar .dock-new:hover { background: var(--survol); }
+.sidebar .dock-tile .favicon { width: 16px; height: 16px; border-radius: 4px; }
+.sidebar .dock-tile .favicon.monogram { width: 16px; height: 16px; border-radius: 4px; font-size: var(--t-xs); }
+.sidebar .dock-tile .favicon.emoji-icon { width: 18px; font-size: 14px; line-height: 16px; }
+.sidebar .dock-tile:focus-visible, .sidebar .dock-new:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 
-/* The site on screen: a white tile (a lighter one in dark) ringed with the accent, and a bar on the edge that faces the page. */
-.sidebar .dock-tile.active { background: light-dark(var(--surface), var(--tile-active)); box-shadow: 0 0 0 2px var(--accent), var(--shadow-s); }
-.sidebar .dock-tile.active::before { content: ''; position: absolute; top: 12px; width: 3px; height: 16px; border-radius: 2px; background: var(--accent); }
-.sidebar.at-left .dock-tile.active::before { right: -8px; }
-.sidebar.at-right .dock-tile.active::before { left: -8px; }
+/* The site on screen is raised, as its row in the full sidebar. */
+.sidebar .dock-tile.active { --sb-text: var(--texte); background: var(--surface-relief); box-shadow: inset 0 0 0 1px var(--ligne), var(--ombre-petite); }
 
 /* The unread count, as the rows of the full sidebar show it (the accent of the space), and the dot of an icon that changed. */
 .sidebar .dock-badge {
@@ -40,13 +43,18 @@
 }
 .sidebar .dock-dot { position: absolute; bottom: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
 
-/* The foot, a column (§ 5.7): the media player's button, the tile of the space, the tools, « Nouvel onglet » and « Déplier ». The buttons are 26 px, as in the foot of the full bar. */
-.sidebar .dock-tools { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: var(--sp-2); }
-.sidebar .dock-tool { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: var(--sb-glyph); }
+/* The foot, a column: the media player's button, the tile of the space, the tools, « Nouvel onglet » and « Déplier ». It scrolls in a window too low for it. */
+.sidebar .dock-tools { position: relative; z-index: 1; flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: var(--sp-2); border-top: 1px solid var(--sb-line); -webkit-app-region: no-drag; }
+.sidebar .dock-tool { position: relative; flex: none; width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; color: var(--sb-glyph); }
+.sidebar .dock-head .dock-tool { height: 28px; }
+.sidebar .dock-tool:disabled { opacity: 0.45; }
+.sidebar .dock-tool.rg-gauge { --rg-fill: var(--sb-glyph); }
+.sidebar .dock-tool.rg-gauge.high { --rg-fill: var(--attention); }
+.sidebar .dock-tool.rg-gauge.very-high { --rg-fill: var(--danger); }
 .sidebar .dock-player { color: var(--espace-glyphe, var(--sb-text)); }
 /* The tile of the space is the whole button: 24 px in the full colour of the space, with its icon. */
-.sidebar .dock-space { width: 28px; height: 28px; }
-.sidebar .dock-tool:hover { color: var(--text-on-space); background: var(--tile-hover); }
+.sidebar .dock-space .space-tile { width: 24px; height: 24px; }
+.sidebar .dock-tool:hover:not(:disabled) { color: var(--text-on-space); background: var(--survol); }
 .sidebar .dock-tool:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 .sidebar.at-right .dock-unfold svg { transform: scaleX(-1); }
 
@@ -64,5 +72,9 @@
 .shell.sidebar-right .sidebar .sidebar-dock svg { transform: scaleX(-1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar .dock-tile { transition: none; }
+  .sidebar .dock-tile, .sidebar .dock-new { transition: none; }
 }
+/* A sleeping tab, as on its row: the icon at 55 %, the moon at full strength (the tile on screen is never asleep). */
+.docked-sidebar .dock-tile.asleep .tab-icon > :not(.tab-moon) { opacity: 0.55; }
+/* A frozen tab, as on its row: the icon at 55 % under the snowflake, except for the site on screen. */
+.docked-sidebar .dock-tile.frozen:not(.active) .tab-icon > :not(.tab-frozen) { opacity: 0.55; }

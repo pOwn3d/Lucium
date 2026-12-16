@@ -62,7 +62,7 @@ describe('the length of the generator', () => {
 
   it('can be typed key after key: the field keeps what is typed, and the bounds come when it is left', async () => {
     const container = await panel(view({ vault: 'unlocked' }))
-    await click(button(container, t('passwords-panel.ajouter')))
+    await click(button(container, t('passwords-panel.nouveau')))
     const length = field(container, 'pw-length')
     type(length, '3')
     expect(length.value).toBe('3')
@@ -75,7 +75,7 @@ describe('the length of the generator', () => {
 
   it('is held to the bounds when « Générer » is pressed, in the request and in the field', async () => {
     const container = await panel(view({ vault: 'unlocked' }))
-    await click(button(container, t('passwords-panel.ajouter')))
+    await click(button(container, t('passwords-panel.nouveau')))
     type(field(container, 'pw-length'), '500')
     await click(button(container, t('passwords-panel.generer')))
     expect(passwords).toHaveBeenLastCalledWith({ kind: 'generate', options: expect.objectContaining({ length: GENERATOR_LENGTH.max }) })
@@ -125,7 +125,7 @@ describe('the window of the passwords', () => {
   it('is the shared sheet, with no form inside the form of the sheet, whatever the section open', async () => {
     const container = await panel(view({ vault: 'unlocked', contact: { enabled: true, saved: false } }))
     expect(container.querySelector('[data-sheet="passwords"][role="dialog"]')).not.toBeNull()
-    for (const label of [t('passwords-panel.ajouter'), t('contact.section')]) {
+    for (const label of [t('passwords-panel.nouveau'), t('contact.section')]) {
       await click(button(container, label))
       expect(container.querySelectorAll('form form').length).toBe(0)
       expect(container.querySelectorAll('form').length).toBe(1)

@@ -1,5 +1,6 @@
 // The command bar's vocabulary: the actions it can run and the rows it lists. Moved out of command-bar.ts as it was.
 
+import type { PageMatch } from './page-index'
 import type { SettingsAnchor, SettingsPane } from './ipc'
 import type { ExtensionsTarget } from './extension-page'
 import type { ChromePage } from './chrome-pages'
@@ -78,6 +79,7 @@ export type CommandAction =
   | 'new-note'
   /** "note <text>" typed in the bar: the note (`text`) is made at once, tied to the page on screen, and a notice says so. Same conditions. */
   | 'jot-note'
+  | 'history-text'
   /** The sidebar of this window (window-sidebar.ts): docked to a column of icons or the full one back (⌃⌘S), on the other side, or as the new windows again. */
   | 'toggle-dock'
   | 'sidebar-left'
@@ -91,7 +93,7 @@ export type Candidate =
   | { kind: 'tab'; id: string; label: string; detail: string; tabId: string; url: string; faviconUrl?: string; split?: boolean }
   | { kind: 'suggestion'; id: string; label: string; detail: string; query: string }
   | { kind: 'archived'; id: string; label: string; detail: string; archivedId: string }
-  | { kind: 'history'; id: string; label: string; detail: string; url: string }
+  | { kind: 'history'; id: string; label: string; detail: string; url: string; /** A page found by its text (the full-text index): its snippet and where the words are in it. */ found?: Pick<PageMatch, 'snippet' | 'marks' | 'at' | 'spaceId'> }
   | { kind: 'site-search'; id: string; label: string; detail: string; keyword: string }
   | { kind: 'action'; id: string; label: string; detail: string; action: CommandAction; url?: string; /** The shortcut of the command as this system writes it (« ⌘F »), drawn at the right of the line. */ keys?: string; /** The text of the note `jot-note` makes. */ text?: string }
   /** "Lire plus tard — <title>": a page saved with Historique › Lire plus tard; choosing it opens the page in a new tab. */

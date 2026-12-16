@@ -1,0 +1,71 @@
+/* The old names of the tokens take the roles of the handoff (its table 1.3), for every surface of the React interface: each entry that loads it has the
+ * same palette as the components of ui/. The indigo is fixed; « Mon Lucium » (accent.css) and the ready themes (`--theme-*`) still choose another.
+ * The page annotation bar does not load it: it is redrawn on its own (card 1827). tokens.css keeps the former values for the pages that do not load
+ * this sheet. roles.test.ts measures the pairs. */
+:root,
+.tk-hue,
+.shell,
+.la {
+  --surface: var(--theme-surface, light-dark(#FFFFFF, #2A2A33));
+  --surface-2: var(--theme-surface-2, light-dark(#EFEEF4, #34343E));
+  --surface-3: var(--fenetre);
+  --surface-sunken: var(--surface-2);
+  --surface-inset: var(--surface-3);
+  --overlay: var(--surface);
+  --line: var(--ligne);
+  --line-strong: var(--ligne-forte);
+  --scrim: var(--voile);
+  --text: var(--texte);
+  --text-2: var(--texte-2);
+  --text-3: var(--texte-3);
+  --accent: var(--theme-accent, light-dark(#3D2BD0, #A193F8));
+  --accent-strong: color-mix(in srgb, var(--accent) 85%, light-dark(#000000, #FFFFFF));
+  --accent-text: var(--accent);
+  --accent-soft: var(--accent-doux);
+  --on-accent: var(--sur-accent);
+  --focus: var(--theme-focus, light-dark(#3D2BD0, #A193F8));
+  --danger: var(--theme-danger, light-dark(#B3261E, #FF8F87));
+  --info: var(--theme-info, light-dark(#1F5E9E, #8CC2FF));
+  --ok: var(--succes);
+  --warn: var(--attention);
+  --ok-ink: var(--succes);
+  --warn-ink: var(--attention);
+  --danger-ink: var(--danger);
+  --info-ink: var(--info);
+  --accent-text-settings: light-dark(var(--accent), #B3A8FA);
+}
+
+/* Shape, depth and type of the handoff (§ 2) under the old names. */
+:root {
+  --r-s: var(--r-moyen);
+  --r-m: var(--r-moyen);
+  --r-l: var(--r-grand);
+  --r-xl: var(--r-feuille);
+  --focus-width: var(--focus-largeur);
+  --font: var(--police);
+  --mono: var(--police-code);
+  --shadow: var(--ombre);
+  --shadow-s: var(--ombre-petite);
+}
+
+/* "Increase contrast", asked by the system or forced by the setting: the same strengthening as tokens.css, said again after the block above. */
+@media (prefers-contrast: more) {
+  :root,
+  .tk-hue,
+  .shell,
+  .la {
+    --line: light-dark(rgb(20 24 40 / 0.35), rgb(255 255 255 / 0.35));
+    --line-strong: light-dark(rgb(20 24 40 / 0.6), rgb(255 255 255 / 0.6));
+    --text-2: var(--text);
+    --text-3: light-dark(#3A3F52, #D2D5DF);
+  }
+}
+:root[data-contrast='more'],
+:root[data-contrast='more'] .tk-hue,
+:root[data-contrast='more'] .shell,
+:root[data-contrast='more'] .la {
+  --line: light-dark(rgb(20 24 40 / 0.35), rgb(255 255 255 / 0.35));
+  --line-strong: light-dark(rgb(20 24 40 / 0.6), rgb(255 255 255 / 0.6));
+  --text-2: var(--text);
+  --text-3: light-dark(#3A3F52, #D2D5DF);
+}

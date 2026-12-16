@@ -1,5 +1,5 @@
-// The view of the messages (shell/browser-layout.ts): the notice of the window, drawn at the bottom left of the page area (design handoff § 4.9, SPEC § 19.5
-// and § 19.11). It draws what the snapshot says (`toast`); the clock, the buttons and the end of the notice are the main process's, and each answer goes to it by
+// The view of the messages (shell/browser-layout.ts): the notice of the window, drawn at the middle of the foot of the page area (refonte P10).
+// It draws what the snapshot says (`toast`); the clock, the buttons and the end of the notice are the main process's, and each answer goes to it by
 // the channels of the notice. The view tells the size of its stack so that the main process lays it no bigger than that: the page stays clickable around it.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -42,8 +42,8 @@ function MessagesPage() {
       const box = element.getBoundingClientRect()
       // An empty stack has no size to give: a view laid at the size of nothing would squeeze the next message into it.
       if (box.height === 0) return
-      // 12 px of margin at the left and the foot, the band of the shadow at the right and above.
-      const size = { width: Math.ceil(box.width) + MESSAGE_VIEW.margin + MESSAGE_VIEW.shadow, height: Math.ceil(box.height) + MESSAGE_VIEW.margin + MESSAGE_VIEW.shadow }
+      // The band of the shadow on both sides and above, the margin below.
+      const size = { width: Math.ceil(box.width) + MESSAGE_VIEW.shadow * 2, height: Math.ceil(box.height) + MESSAGE_VIEW.margin + MESSAGE_VIEW.shadow }
       const key = `${size.width}x${size.height}`
       if (key === said) return
       said = key
@@ -53,7 +53,7 @@ function MessagesPage() {
     const watch = new ResizeObserver(say)
     watch.observe(element)
     return () => watch.disconnect()
-  }, [toast?.id, toast?.message, toast?.detail, toast?.action, toast?.secondAction])
+  }, [toast?.id, toast?.message, toast?.detail, toast?.action, toast?.secondAction, toast?.waiting?.total])
   if (!snapshot) return null
   const act = api()
   return (
@@ -64,6 +64,8 @@ function MessagesPage() {
         onDismiss={(id) => act.toastDismiss(id)}
         onAction={(id, second) => act.toastAction(id, second)}
         onHold={(id, held) => act.toastHold(id, held)}
+        onNext={(id) => act.toastTurn(id, 'next')}
+        onLater={(id) => act.toastTurn(id, 'later')}
       />
     </div>
   )

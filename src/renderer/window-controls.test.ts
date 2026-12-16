@@ -109,6 +109,7 @@ describe('the toolbar of a window with the buttons of the system over it', () =>
       const markup = windowWith({ sidebarRight })
       expect(count(markup, MENU), `right ${sidebarRight}`).toBe(1)
       expect(markup, `right ${sidebarRight}`).toContain('class="icon sidebar-menu app-menu-button"')
+      expect(markup, 'the word beside the lines').toContain('class="app-menu-word"')
       expect(markup, `right ${sidebarRight}`).not.toContain('class="tb-button app-menu-button"')
     }
     // A split view: no strip holds it either.
@@ -119,6 +120,12 @@ describe('the toolbar of a window with the buttons of the system over it', () =>
     const docked = windowWith({}, { docked: true })
     expect(count(docked, MENU)).toBe(1)
     expect(docked).toContain('class="tb-button app-menu-button"')
+  })
+
+  it('writes the word « Menu » beside the three lines at the head of the sidebar, and not where the row is full (mock-up W08)', () => {
+    const word = '<span class="app-menu-word">Menu</span>'
+    expect(renderToStaticMarkup(createElement(AppMenuButton, { className: 'icon sidebar-menu', word: true }))).toContain(word)
+    expect(renderToStaticMarkup(createElement(AppMenuButton, { className: 'tb-button' }))).not.toContain('app-menu-word')
   })
 
   it('tells the stylesheets how far the card ends from the window’s edge, for the room', () => {
@@ -148,6 +155,7 @@ describe('the toolbar of a window with the buttons of the system over it', () =>
     // No toolbar to hold the button ☰: it starts the first row of the sidebar, which is on screen.
     expect(count(markup, MENU)).toBe(1)
     expect(markup).toContain('class="icon sidebar-menu app-menu-button"')
+    expect(markup, 'no word where the row also holds the arrows').not.toContain('app-menu-word')
     // With the toolbar there, the strip is the toolbar's own row.
     expect(count(windowWith(), 'stage-strip')).toBe(0)
   })
@@ -254,5 +262,15 @@ describe('the glass of a window by system', () => {
     const markup = windowWith(glass, { platform })
     expect(markup).not.toContain('--window-alpha')
     expect(markup).not.toContain(' translucent')
+  })
+})
+
+describe('the menu bar drawn in the window', () => {
+  it('is on Linux, with the page one row lower, and on no other system', () => {
+    vi.stubGlobal('navigator', overlayApi(false))
+    const linux = windowWith({}, { platform: 'linux' })
+    expect(count(linux, 'class="window-menu-bar"')).toBe(1)
+    expect(linux).toContain('has-menu-bar')
+    for (const platform of ['darwin', 'win32']) expect(windowWith({}, { platform }), platform).not.toContain('menu-bar')
   })
 })

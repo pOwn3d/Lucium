@@ -49,7 +49,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({})
     expect(markup).toContain('title="Masquer la barre latérale · ⌘S"')
     expect(markup).toContain('title="Infos et protection du site · ⇧⌘I"')
-    expect(markup).toContain('title="Vider les onglets du jour · ⇧⌘K"')
+    expect(markup).toContain('title="Tout archiver · ⇧⌘K"')
     expect(markup).toContain('data-tip="Téléchargements · ⇧⌘J"')
     expect(sidebar({}, { private: true })).toContain('data-tip="Nouvel onglet · ⌘T"')
   })
@@ -58,7 +58,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({ toggleSidebar: 'CmdOrCtrl+Shift+L', siteInfo: 'CmdOrCtrl+Alt+Y', clearToday: 'CmdOrCtrl+Alt+K', downloads: 'CmdOrCtrl+Alt+L' })
     expect(markup).toContain('title="Masquer la barre latérale · ⇧⌘L"')
     expect(markup).toContain('title="Infos et protection du site · ⌥⌘Y"')
-    expect(markup).toContain('title="Vider les onglets du jour · ⌥⌘K"')
+    expect(markup).toContain('title="Tout archiver · ⌥⌘K"')
     expect(markup).toContain('data-tip="Téléchargements · ⌥⌘L"')
     expect(sidebar({ newTab: 'CmdOrCtrl+Alt+T' }, { private: true })).toContain('data-tip="Nouvel onglet · ⌥⌘T"')
   })
@@ -67,7 +67,7 @@ describe('the tooltips of the sidebar', () => {
     const markup = sidebar({ toggleSidebar: '', siteInfo: '', clearToday: '', downloads: '' })
     expect(markup).toContain('title="Masquer la barre latérale"')
     expect(markup).toContain('title="Infos et protection du site"')
-    expect(markup).toContain('title="Vider les onglets du jour"')
+    expect(markup).toContain('title="Tout archiver"')
     expect(markup).toContain('data-tip="Téléchargements"')
     expect(sidebar({ newTab: '' }, { private: true })).toContain('data-tip="Nouvel onglet"')
   })
@@ -110,9 +110,9 @@ describe('the texts of the interface', () => {
   const WRITTEN_KEYS = new Set([
     // Keys that are not commands of the table: the editors of the annotation and of the notes, the find panel, the fixed entries of the menus.
     'annotate-sheet.annuler-la-derniere-annotation-z', 'annotate-sheet.retablir-z', 'annotate-sheet.retablir-l-annotation-z', 'find-replace.remplacer-toutes-les-occurrences', 'panels.occurrence-precedente',
-    'annotate-sheet.au-clavier', 'panels.faites-glisser-pour-choisir-la-zone-a-capturer', 'boost-editor.tab-indente-sortie',
+    'annotate-sheet.au-clavier', 'boost-editor.tab-indente-sortie',
     'notes.gras', 'notes.italique', 'notes.liste-de-taches', 'notes.lien', 'notes.cmd-clic-pour-ouvrir-url', 'notes.cmd-clic-pour-ecrire-a', 'notes.le-markdown-se-met-en-forme',
-    'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou',
+    'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'settings.raccourci-recherche',
     'toolbar.contraste-de-la-page-description', 'window-share.raccourcis', 'page-annotate.note-raccourci', 'page-annotate.note-raccourci-partage', 'page-annotate.aide-maintien', 'window-share.raccourci-passage', 'window-share.raccourci-pris', 'window-share.raccourci-pris-annotation',
     'settings.annoter-depuis-toute-application', 'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o',
     'guide.quitter', 'guide.quitter-sujet', 'features.demande-une-confirmation-avant-q',

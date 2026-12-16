@@ -162,17 +162,17 @@ function shellContext(sheet: string) {
 }
 
 const splitPairs = (css: string): readonly Pair[] => {
-  const pill = (c: Context): string => declared(css, c.scheme === 'light' ? '.shell.light .split-bar' : '.split-bar', 'background')
+  const pill = (): string => declared(css, '.split-bar', 'background')
   const hovered = ".sb-btn:hover:not([aria-pressed='true'])"
   const chosen = ".sb-btn[aria-pressed='true']"
   const surface = 'split bar'
   return [
-    { surface, name: 'text of the bar', min: AA_TEXT, ink: () => declared(css, '.split-bar', 'color'), on: (c) => [pill(c)] },
-    { surface, name: 'share (« 50/50 »…)', min: AA_TEXT, ink: () => declared(css, '.sb-btn', 'color'), on: (c) => [pill(c)] },
-    { surface, name: 'share under the pointer', min: AA_TEXT, ink: () => declared(css, hovered, 'color'), on: (c) => [declared(css, hovered, 'background'), pill(c)] },
-    { surface, name: 'chosen share', min: AA_TEXT, ink: () => declared(css, chosen, 'color'), on: (c) => [declared(css, chosen, 'background'), pill(c)] },
-    { surface, name: 'ring of the chosen share, on the bar', min: AA_CONTROL, ink: () => colorWord(declared(css, chosen, 'box-shadow')), on: (c) => [pill(c)] },
-    { surface, name: 'focus ring, on the bar', min: AA_CONTROL, ink: () => colorWord(declared(css, '.sb-btn:focus-visible', 'outline')), on: (c) => [pill(c)] },
+    { surface, name: 'text of the bar', min: AA_TEXT, ink: () => declared(css, '.split-bar', 'color'), on: () => [pill()] },
+    { surface, name: 'share (« 50/50 »…)', min: AA_TEXT, ink: () => declared(css, '.sb-btn', 'color'), on: () => [pill()] },
+    { surface, name: 'share under the pointer', min: AA_TEXT, ink: () => declared(css, hovered, 'color'), on: () => [declared(css, hovered, 'background'), pill()] },
+    { surface, name: 'chosen share', min: AA_TEXT, ink: () => declared(css, chosen, 'color'), on: () => [declared(css, chosen, 'background'), pill()] },
+    { surface, name: 'ring of the chosen share, on the bar', min: AA_CONTROL, ink: () => colorWord(declared(css, chosen, 'box-shadow')), on: () => [pill()] },
+    { surface, name: 'focus ring, on the bar', min: AA_CONTROL, ink: () => colorWord(declared(css, '.sb-btn:focus-visible', 'outline')), on: () => [pill()] },
     { surface, name: 'edge of the bar, on the space', min: AA_CONTROL, ink: (c) => declared(css, '.split-bar', 'border-color', c.contrast), on: () => [], when: (c) => c.contrast !== false },
     { surface, name: 'bubble « 62 / 38 »', min: AA_TEXT, ink: () => declared(css, '.split-share-bubble', 'color'), on: () => [declared(css, '.split-share-bubble', 'background')] }
   ]
@@ -190,7 +190,7 @@ describe('the layout bar of a split view: the table of its contrasts', () => {
   })
 
   it('measures what it says: the chosen share as it was (the ink of the space on the stronger wash) with a faint ring, and a bubble in the ink of a border, fail', () => {
-    const paler = splitBarCss.replace("background: var(--hover); color: var(--text); box-shadow: inset 0 0 0 1px var(--text-on-tile-2); }", 'background: var(--active); color: var(--text-on-space); box-shadow: inset 0 0 0 1px var(--ligne); }')
+    const paler = splitBarCss.replace('background: var(--surface-2); color: var(--texte); box-shadow: inset 0 0 0 1px var(--ligne-forte); }', 'background: var(--surface-2); color: var(--ligne-forte); box-shadow: inset 0 0 0 1px var(--ligne); }')
     expect(paler).not.toBe(splitBarCss)
     const lines = failures(table(splitPairs(paler), shellContext(paler)))
     expect(lines.some((line) => line.startsWith('split bar · chosen share ('))).toBe(true)
@@ -263,7 +263,7 @@ describe('the mini window over a space: the table of its contrasts', () => {
   })
 
   it('measures what it says: a banner in the fixed grey of the glyphs, and a focus ring of white on white, fail', () => {
-    const grey = littleCss.replace('.la-strip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg);', '.la-strip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--fixed-787681);')
+    const grey = littleCss.replace('.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg);', '.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--fixed-787681);')
     expect(grey).not.toBe(littleCss)
     expect(failures(table(littlePairs(grey), littleContext(grey))).some((line) => line.startsWith('mini window · text of the banner'))).toBe(true)
     const white = littleCss.replace('.la-sq:focus-visible { outline: 2px solid var(--accent);', '.la-sq:focus-visible { outline: 2px solid var(--fixed-ffffff-60);')

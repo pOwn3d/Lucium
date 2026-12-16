@@ -65,7 +65,7 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
       detail: '',
       action: 'toggle-sidebar'
     },
-    { kind: 'action', id: 'action:clear-today', label: t('cmd.vider-les-onglets-du-jour'), detail: '', action: 'clear-today' },
+    { kind: 'action', id: 'action:clear-today', label: t('cmd.vider-les-onglets-du-jour'), detail: '', ...actionKeys('clear-today', state, platform), action: 'clear-today' },
     { kind: 'action', id: 'action:new-space', label: t('cmd.nouvel-espace'), detail: '', action: 'new-space' },
     { kind: 'action', id: 'action:edit-space', label: t('cmd.modifier-l-espace-nom-icone-couleur-profil'), detail: '', action: 'edit-space' },
     { kind: 'action', id: 'action:edit-theme', label: t('cmd.modifier-le-theme-de-l-espace'), detail: '', action: 'edit-theme' },

@@ -15,8 +15,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
     why: 'the sheet that makes a direct shortcut: built on the tokens of the other sheets, with no colour of its own',
   },
   'styles.css': {
-    exempt: [/\.hue-slider/, /body\.little/, /\.capture-box/],
-    why: 'the hue ramp is a picture, the Mini-fenêtre has its own ground, and the selection box of a capture is a fixed pink (the header of the side panel follows the theme since § 14: no exception)'
+    exempt: [/\.hue-slider/, /body\.little/],
+    why: 'the hue ramp is a picture, the Mini-fenêtre has its own ground (the header of the side panel follows the theme since § 14: no exception)'
   },
   'settings.css': { exempt: [/\.pref-icon/, /\.keycap/, /input\[type='checkbox'\]\[role='switch'\]::after/], why: 'the coloured tiles and the two pictures of the panes, and the white thumb of a switch' },
   'annotate.css': { exempt: [/\.annotate-text/], why: 'the text typed over a screenshot is drawn over a picture, not over the interface' },
@@ -35,7 +35,9 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'cookies.css': {},
   'read-later.css': {},
   'file-library.css': {},
+  'file-name.css': {},
   'manage-panels.css': {},
+  'page-text.css': {},
   'site-data.css': {},
   'qr.css': {},
   // The size suggestion at the bottom centre of the page area (§ 19.5).
@@ -47,6 +49,9 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'translate.css': {},
   'prompt-panel.css': {},
   'tab-cycle.css': {},
+  'call-drawings.css': {},
+  'phone-bar.css': {},
+  'ask-sheet.css': {},
   'import-sheet.css': {},
   'find-replace.css': {},
   'extension-review.css': {},
@@ -54,6 +59,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'extensions-page.css': {},
   'insight.css': {},
   'shields.css': {},
+  'cookie-banner.css': {},
   'about.css': {},
   // The sidebar and the toolbar: the shell says light or dark by its class and the sheets read the roles of the tokens.
   'sidebar.css': {},
@@ -77,10 +83,13 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // The spaces: the new-space sheet, "Personnaliser l'espace", "Gérer les espaces", the icon picker, the drawing of the sidebar and the theme panel.
   'spacecreate.css': {},
   'space-customize.css': {},
+  'space-icon-popover.css': {},
   'space-manage.css': {},
   'icon-picker.css': {},
   'sidebar-thumb.css': {},
   'theme-editor.css': {},
+  'contrast-note.css': {},
+  'look-settings.css': {},
   // « Régler en quelques questions » (GuideSettings.tsx): the card, the questions and the list of what changes.
   'settings-guide.css': {},
   // The presets of the Settings (PresetSettings.tsx): the buttons or the menu, the line of the option, the notice of a choice.
@@ -119,6 +128,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'floating-video.css': {},
   // The view of the menu of a page drawn by Lucium: a transparent cover, the menu's look is ui/ui.css.
   'drawn-menu.css': {},
+  'window-menu-bar.css': {},
   'messages.css': {},
   'call-window.css': {},
   // The place of a page whose call is in the mini window: the empty state of the new interface and the notes under it.
@@ -127,6 +137,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'empty-window.css': {},
   'find-peek.css': {},
   'split-drop.css': {},
+  // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).
+  'resource-panel.css': {},
   // Small sheets that never had a colour of the old names to move: listed so that one written in them tomorrow is refused like anywhere else.
   'space-image.css': {},
   'window.css': {},
@@ -141,11 +153,11 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'forced-colors.css': {}
 }
 
-/** The sheets that are not in the list, each for its reason: the two that define the colours, and the split bar, which is checked on its own below. */
-const OUTSIDE_THE_LIST = ['palette.css', 'split-bar.css', 'tokens.css']
+/** The sheets that are not in the list, each for its reason: the two that define the colours (roles.css gives the old names the roles), and the split bar, which is checked on its own below. */
+const OUTSIDE_THE_LIST = ['accent.css', 'palette.css', 'roles.css', 'split-bar.css', 'tokens.css']
 
 /** Custom properties that the TypeScript sets on an element (inline), so that no stylesheet declares them. */
-const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right', '--phone-width', '--pv-scale', '--pv-border', '--pv-opacity', '--pv-bar-width', '--pv-bar-height'])
+const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--space-texte', '--space-texte-2', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right', '--phone-width', '--pv-scale', '--pv-border', '--pv-opacity', '--pv-space', '--pv-mark', '--swatch', '--folder-color'])
 
 const COLOUR = /#[0-9a-f]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)/gi
 
@@ -227,18 +239,18 @@ describe('the sheets that are not migrated yet', () => {
     const legacyNames = /var\(--(?:text|muted|hover|active)\b/
     const users = Object.keys(sheets)
       .map((path) => path.slice(2))
-      .filter((name) => !(name in MIGRATED) && name !== 'tokens.css' && legacyNames.test(code(sheets[`./${name}`]!)))
+      .filter((name) => !(name in MIGRATED) && name !== 'tokens.css' && name !== 'roles.css' && legacyNames.test(code(sheets[`./${name}`]!)))
       .sort()
-    // What uses them today, and why it is fine: the split bar lives in the shell, which sets those names itself (inline, from the theme of the space). The sheets of
-    // the sidebar and the toolbar left this list when they were moved onto the tokens, then those of the new-space sheet and the theme panel with the spaces.
-    expect(users).toEqual(['split-bar.css'])
+    // None does today: the sheets of the sidebar and the toolbar left this list when they were moved onto the tokens, then those of the new-space sheet and
+    // the theme panel with the spaces, and the split bar with the design of its bubble.
+    expect(users).toEqual([])
   })
 
   it('leave the theme panel and the new-space sheet to the system: neither pins the dark scheme any more', () => {
     for (const name of ['theme-editor.css', 'spacecreate.css']) expect(code(sheets[`./${name}`]!), name).not.toMatch(/color-scheme\s*:\s*dark/)
   })
 
-  it('split-bar.css writes no colour either: it keeps the legacy names above, but its colours are tokens', () => {
+  it('split-bar.css writes no colour either: its colours are tokens', () => {
     expect(writtenColours(sheets['./split-bar.css']!, [])).toEqual([])
   })
 })
@@ -370,7 +382,7 @@ describe('the layers that dim the page behind a sheet or a dialog', () => {
 
   it('give the sheet and the dialog an opaque ground: --surface, never a colour with an alpha channel', () => {
     for (const selector of ['.lu-sheet', '.lu-dialog']) expect(ruleOf(ui, selector), selector).toMatch(/background:\s*var\(--surface\)/)
-    const surface = /\.lu\s*\{[^}]*--surface:\s*var\(--theme-surface,\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)\)/.exec(uiTokens)
+    const surface = /\.lu, \.sidebar, \.sidebar \.tk-dark\s*\{[^}]*--surface:\s*var\(--theme-surface,\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)\)/.exec(uiTokens)
     expect(surface, '--surface of .lu is two plain hex colours').not.toBeNull()
   })
 })

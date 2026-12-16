@@ -68,7 +68,7 @@ describe('the style of the banner of the proxy', () => {
     // The rules were once lost with a migration and the banner went flush left and high: every class the component draws needs its rule.
     for (const cls of ['sb-proxy', 'sb-proxy-words', 'sb-proxy-stop', 'sb-proxy-fold']) expect(banner(routed), cls).toContain(cls)
     const box = rule('.sidebar .sb-proxy')
-    expect(box).toContain('margin: 0 var(--sp-2)')
+    expect(box).toContain('margin: 0 var(--e-2)')
     expect(box).toContain('display: flex')
     expect(box).toContain('align-items: center')
     expect(box).toContain('min-height: 32px')

@@ -75,13 +75,14 @@ describe('the small editors', () => {
 })
 
 describe('the permission popover', () => {
-  const ask = (props: Partial<PermissionRequest> = {}): string => html(createElement(PermissionPrompt, { request: { id: 'perm-1', origin: 'https://exemple.org', permission: 'geolocation', ...props } }))
+  // The site is set in the code face (mock-up W02): the sentences are compared without the tags around it.
+  const ask = (props: Partial<PermissionRequest> = {}): string => html(createElement(PermissionPrompt, { request: { id: 'perm-1', origin: 'https://exemple.org', permission: 'geolocation', ...props } })).replace(/<\/?code>/g, '')
 
   // § 10: a popover under the address, 340 px, the title « {site} veut… », the page left undimmed, « Refuser » then « Autoriser » in its foot.
   it('is a popover under the toolbar that says « {site} veut… », with "Refuser" before "Autoriser" and the page left undimmed', () => {
     const markup = ask()
     expect(markup).toMatch(/^<div class="ab ab-bottom"/)
-    expect(markup).toContain('class="lu lu-popover wide with-icon"')
+    expect(markup).toContain('class="lu lu-popover wide with-icon tiled"')
     expect(markup).not.toContain('scrim')
     expect(markup).toMatch(/<h2[^>]*>exemple\.org veut connaître votre position<\/h2>/)
     expect(markup.indexOf('Refuser')).toBeLessThan(markup.indexOf('Autoriser'))
@@ -181,7 +182,7 @@ describe('the history under its filter', () => {
   const found = [page('https://a.example.org/', 'Tableau de bord', at(28, 15)), page('https://b.example.org/', 'Notes', at(28, 9)), page('https://c.example.org/', 'Météo', at(27, 18))]
   const noop = (): void => undefined
   const view = (hidden: string[] = [], query = '', chosen: 'today' | 'all' | null = null): string =>
-    html(createElement(HistoryView, { list: historyList(found, new Set(hidden), chosen, query !== '', at(28, 16)), query, onOpen: noop, onForget: noop }))
+    html(createElement(HistoryView, { list: historyList(found, new Set(hidden), chosen, query !== '', at(28, 16)), query, now: at(28, 16), onOpen: noop, onForget: noop }))
 
   it('lists the pages of today, with their time, and no column of days (SPEC § 9: the filter « Aujourd’hui · Tout » replaces it)', () => {
     const markup = view()
@@ -192,10 +193,17 @@ describe('the history under its filter', () => {
     expect(markup).not.toContain('hist-cols')
   })
 
-  it('shows every page, with its date, under « Tout » and while a search is under way; and names each page\'s "Oublier"', () => {
-    for (const markup of [view([], '', 'all'), view([], 'a')]) {
+  it('groups every page under its day under « Tout », says the date on each line of a search, and names each page\'s "Oublier"', () => {
+    const all = view([], '', 'all')
+    expect(all.indexOf('<h3>Aujourd’hui</h3>')).toBeGreaterThan(-1)
+    expect(all.indexOf('<h3>Aujourd’hui</h3>')).toBeLessThan(all.indexOf('<h3>Hier</h3>'))
+    expect(all.indexOf('<h3>Hier</h3>')).toBeLessThan(all.indexOf('Météo'))
+    expect(all).not.toContain('27 oct.')
+    const searched = view([], 'a')
+    expect(searched).not.toContain('<h3>')
+    expect(searched).toContain('27 oct. 18:30')
+    for (const markup of [all, searched]) {
       expect(markup).toContain('Météo')
-      expect(markup).toContain('27 oct. 18:30')
       // Each « Oublier » says which page it forgets (row-button-names.test.ts): the visible word, then the title of the page.
       expect(markup).toMatch(/<button type="button" class="tk-btn quiet small" aria-label="Oublier[^"]*Météo">Oublier<\/button>/)
     }

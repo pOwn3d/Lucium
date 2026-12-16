@@ -23,7 +23,7 @@ import { SETTINGS_ANCHORS, SETTINGS_PAGES, type SettingsPage, type UiSnapshot } 
 import { defaultSettings, type Settings } from '@shared/model'
 import { adsBlockingPatch } from '@shared/privacy-dashboard'
 import { createInitialState } from '@shared/sidebar'
-import { CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, ROW_ANCHORS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
+import { APPEARANCE_MIRROR_KEYS, CATALOGUE_FEATURES, FEATURE_ONLY_SWITCHES, FEATURE_THEMES, FLOW_ANCHORS, HOME_MIRROR_KEYS, NO_CONTROL_KEYS, PER_PROFILE_KEYS, ROW_ANCHORS, SETTINGS_CATEGORIES, SETTINGS_KEYS, categoryOfKey } from '@shared/settings-catalog'
 import { PAGE_KEYS, placementOf } from '@shared/settings-placement'
 import { SUBPAGES } from '@shared/settings-subpages'
 import { CategoryContent } from './SettingsCategories'
@@ -170,7 +170,7 @@ describe('the map of the settings (shared/settings-catalog.ts)', () => {
       if (only !== undefined) expect(pane, feature.id).toBe(only)
     }
     // The preferences with no row of their own: the compact mode, the media player, the favourite names, the pause of the background video, the states of the tabs, the status of the downloads, the news after an update.
-    expect(Object.keys(FEATURE_ONLY_SWITCHES).sort()).toEqual(['compact-mode', 'download-status-chip', 'favorite-names', 'media-player', 'tab-state-badges', 'video-load-pause', 'whats-new'])
+    expect(Object.keys(FEATURE_ONLY_SWITCHES).sort()).toEqual(['compact-mode', 'download-status-chip', 'favorite-names', 'media-player', 'resource-gauge', 'tab-state-badges', 'video-load-pause', 'whats-new'])
   })
 
   it('has the 11 pages in the order of the sidebar (the welcome page, the 8 categories, the two pages apart), each with its name, its short name and its blurb in both languages', async () => {
@@ -200,9 +200,11 @@ describe('what the categories draw', () => {
     expect([...drawn('profiles').mirrors].sort()).toEqual(Object.keys(PER_PROFILE_KEYS).sort())
     expect([...drawn('home').mirrors].sort()).toEqual([...HOME_MIRROR_KEYS].sort())
     // « Fonctions en option » draws its own lines: the features to add are no longer drawn in a category.
-    for (const pane of SETTINGS_PAGES.filter((candidate) => !['profiles', 'home'].includes(candidate))) expect([...drawn(pane).mirrors], pane).toEqual([])
+    // « Mon Lucium » draws again the setting of the two buttons of the header of the sidebar, where one looks for it.
+    expect([...drawn('appearance').mirrors]).toEqual([...APPEARANCE_MIRROR_KEYS])
+    for (const pane of SETTINGS_PAGES.filter((candidate) => !['profiles', 'home', 'appearance'].includes(candidate))) expect([...drawn(pane).mirrors], pane).toEqual([])
     // A mirror stands for a setting that has its own row in a category, never for one that has none.
-    for (const key of HOME_MIRROR_KEYS) expect(categoryOfKey(key), key).not.toBeNull()
+    for (const key of [...HOME_MIRROR_KEYS, ...APPEARANCE_MIRROR_KEYS]) expect(categoryOfKey(key), key).not.toBeNull()
     // The category that owns a mirrored row draws it for the profile of the space on screen, and says so.
     // The row carries the name of the profile and no mark of it: its page says it once, at its head (SettingsWindow.tsx, `ProfileNote`; SPEC § 8.3).
     for (const [key, pane] of Object.entries(PER_PROFILE_KEYS)) {
@@ -552,6 +554,12 @@ describe('the subpages (shared/settings-subpages.ts)', () => {
       expect(here.length, subpage.id).toBeGreaterThan(0)
       for (const html of here) {
         const row = new RegExp(`<div class="pref-row subpage-entry"( data-setting="([^"]*)")? data-placement="${part}" data-subpage-entry="${subpage.id}"><button type="button" class="subpage-open">`).exec(html)
+        // The security check is said by the card at the head of its page, not by a row.
+        if (subpage.id === 'securitycheck') {
+          expect(html.split(`data-subpage-entry="${subpage.id}"`).length - 1, subpage.id).toBe(1)
+          expect(html).toContain('<div class="security-card" data-subpage-entry="securitycheck">')
+          continue
+        }
         expect(row, subpage.id).not.toBeNull()
         expect((row![2] ?? '').split(' ').filter(Boolean), subpage.id).toEqual([...subpage.keys])
         expect(html.split(`data-subpage-entry="${subpage.id}"`).length - 1, subpage.id).toBe(1)
@@ -630,7 +638,8 @@ describe('the optional features', () => {
       for (const pane of SETTINGS_PAGES.filter((candidate) => candidate !== 'features')) {
         for (const snapshot of variants()) {
           const html = markup(pane, snapshot)
-          expect(html, `${id} dans ${pane}`).not.toContain(`data-setting="${feature.key}"`)
+          // The one mirror of « Mon Lucium » carries the key of its feature, without its label: the line stays in « Fonctions en option ».
+          if (!(pane === 'appearance' && (APPEARANCE_MIRROR_KEYS as readonly string[]).includes(feature.key))) expect(html, `${id} dans ${pane}`).not.toContain(`data-setting="${feature.key}"`)
           expect(html, `${id} dans ${pane}`).not.toContain(`aria-label="${escaped(feature.label)}"`)
         }
       }
@@ -686,7 +695,7 @@ describe('the animated cards', () => {
     return renderToStaticMarkup(pass === undefined ? content : createElement(FoldPassContext.Provider, { value: pass }, content))
   }
 
-  // SPEC § 8.3: « Voir l'effet » is removed from every row; only the card « Aperçu en direct » of four pages (the home page and three categories) shows the effect.
+  // SPEC § 8.3: « Voir l'effet » is removed from every row; only the card « Aperçu en direct » of « Mon Lucium » shows the effect.
   it('draws no "Voir l’effet" button on any row of any page', () => {
     for (const pane of SETTINGS_CATEGORIES.map((category) => category.id) as SettingsPage[]) {
       for (const pass of [undefined, 'page', 'more'] as const) {
@@ -699,10 +708,10 @@ describe('the animated cards', () => {
   })
 
   // The rows are drawn without a provider in these tests, so a button that came back behind a context would pass the test above: the sources are read too.
-  // SPEC § 8.3: the pages that hold visual settings carry the card; the page of the command bar's size, shape and width (« navigation ») is one of them.
-  it('draws the card « Aperçu en direct » at the top of the three categories that hold visual settings (« Pour commencer » is the fourth page, not a category), and of no other', () => {
+  // The refonte of the Settings (maquettes Q01 to Q05): the card is on « Mon Lucium » only.
+  it('draws the card « Aperçu en direct » at the top of « Mon Lucium », and of no other category', () => {
     const withCard = SETTINGS_CATEGORIES.map((category) => category.id).filter((pane) => cardsOf(pane as SettingsPage, 'page').includes('preview-card'))
-    expect(withCard).toEqual(['appearance', 'tabs', 'navigation'])
+    expect(withCard).toEqual(['appearance'])
     expect(cardsOf('navigation', 'page').indexOf('preview-card')).toBeLessThan(cardsOf('navigation', 'page').indexOf('pref-section'))
   })
 
@@ -756,9 +765,9 @@ describe('where the groups that the engine suites look for sit', () => {
     expect(files).toEqual(['Pause et reprise des téléchargements', 'Ouvrir sans l’enregistrer', 'Enregistrer en PDF avec l’adresse'])
   })
 
-  it('Apparence: « Espaces et fenêtre » holds the side of the sidebar, a menu of its two sides, and has no switch for the picture of a space; the web panels are in « Fonctions en option » › Barre latérale et fenêtres', () => {
-    const switches = switchesOf('appearance', 'Espaces et fenêtre')
-    const group = markup('appearance', snapshotWith()).split('<span class="pref-title">Espaces et fenêtre</span>')[1]?.split('</section>')[0] ?? ''
+  it('Mon Lucium: « Barre latérale » holds the side of the sidebar, a menu of its two sides, and has no switch for the picture of a space; the web panels are in « Fonctions en option » › Barre latérale et fenêtres', () => {
+    const switches = switchesOf('appearance', 'Barre latérale')
+    const group = markup('appearance', snapshotWith()).split('<span class="pref-title">Barre latérale</span>')[1]?.split('</section>')[0] ?? ''
     expect(dropDown(group, 'Côté de la barre latérale')?.options.map((o) => `${o.value}:${o.label}${o.selected ? '*' : ''}`)).toEqual(['false:À gauche*', 'true:À droite'])
     expect(switches).not.toContain('Côté de la barre latérale')
     expect(switches.some((label) => label.includes('image pour un espace') || label.includes('olets web'))).toBe(false)

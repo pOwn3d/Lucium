@@ -137,6 +137,7 @@ const PRIVATE_ACTIONS = new Set<Action['type']>([
   // Same for a site's autoplay choice. "Effacer à la fermeture" (siteclear/site) is not here: a private session is thrown away whole, so there is nothing to list.
   'autoplay/site',
   'javascript/site',
+  'cookies/site',
   'copyunblock/site',
   'unread/site',
   // The private window's own list: it does not inherit the main window's (see NOT_INHERITED).
@@ -160,7 +161,7 @@ export function privateAction(action: Action): Action | null {
   return PRIVATE_ACTIONS.has(action.type) ? action : null
 }
 
-const PRIVATE_PANELS = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'find', 'findreplace', 'downloads', 'settings', 'extensions', 'capture', 'annotate', 'site', 'sitedata', 'tab', 'autoreload', 'permission', 'auth', 'dialog', 'leave', 'share', 'peek', 'qr', 'windowname', 'splitdrop', 'splitratios', 'tabcycle', 'tabgrid', 'mediaplayer', 'translate', 'translatepop', 'translateselection', 'json', 'certificate'])
+const PRIVATE_PANELS = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'find', 'findreplace', 'downloads', 'settings', 'extensions', 'capture', 'annotate', 'site', 'sitedata', 'tab', 'autoreload', 'permission', 'auth', 'ask', 'dialog', 'leave', 'share', 'peek', 'qr', 'windowname', 'splitdrop', 'splitratios', 'tabcycle', 'tabgrid', 'mediaplayer', 'translate', 'translatepop', 'translateselection', 'json', 'certificate'])
 
 /** Panels that make sense in a private window; the rest (archive, history, spaces, themes, Tweaks) are about data it does not keep. */
 export function canOpenInPrivate(panel: OverlayRequest['panel']): boolean {

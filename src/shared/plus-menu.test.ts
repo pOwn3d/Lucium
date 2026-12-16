@@ -24,7 +24,7 @@ describe('the rows', () => {
 
 describe('the row of the work views', () => {
   it('comes just before « Nouvelle vue scindée », which stays the last row, only while the work views are on', () => {
-    expect(plusGroups({ workViews: true, privateWindow: true }).map((group) => group.map((entry) => entry.id))).toEqual([['space', 'folder'], ['boost'], ['workview', 'split']])
+    expect(plusGroups({ workViews: true, privateWindow: true }).map((group) => group.map((entry) => entry.id))).toEqual([['space', 'folder'], ['boost'], ['workviews', 'workview', 'split']])
     expect(plusGroups({ workViews: true, privateWindow: true }).flat().find((entry) => entry.id === 'workview')?.label).toBe('Nouvelle vue de travail…')
     expect(plusGroups({ workViews: false, privateWindow: true })).toBe(PLUS_GROUPS)
     expect(plusGroups({ privateWindow: true })).toBe(PLUS_GROUPS)
@@ -37,7 +37,7 @@ describe('the rows of the private window and the private tab', () => {
   const ids = (context: Parameters<typeof plusGroups>[0]) => plusGroups(context).map((group) => group.map((entry) => entry.id))
   it('make a group of their own before the split one, with the shortcuts of the menu', () => {
     expect(ids({ privateTabs: true })).toEqual([['space', 'folder'], ['boost'], ['privateWindow', 'privateTab'], ['split']])
-    expect(ids({ privateTabs: true, workViews: true })).toEqual([['space', 'folder'], ['boost'], ['privateWindow', 'privateTab'], ['workview', 'split']])
+    expect(ids({ privateTabs: true, workViews: true })).toEqual([['space', 'folder'], ['boost'], ['privateWindow', 'privateTab'], ['workviews', 'workview', 'split']])
     const [window, tab] = plusGroups({ privateTabs: true })[2]!
     expect([window?.label, tab?.label]).toEqual(['Nouvelle fenêtre privée', 'Nouvel onglet privé'])
     expect([window?.command, tab?.command]).toEqual(['privateWindow', 'newPrivateTab'])

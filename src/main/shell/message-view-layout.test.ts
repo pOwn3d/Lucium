@@ -3,6 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { MESSAGES_FIRST_SIZE } from '@shared/message-view'
+import { EMPTY_CARD_RING } from '@shared/notice-cards'
 import { fakeBrowser } from './browser-fake.test-support'
 import { methodsOf } from './browser-fake.test-support'
 
@@ -37,7 +38,14 @@ describe('the view of the notice, laid over the page', () => {
   it('shrinks to the size its stack reported, which keeps the page clickable around it', () => {
     const w = window({ messagesSize: { width: 292, height: 72 } })
     w.lay()
-    expect(w.view.setBounds).toHaveBeenCalledWith({ x: STAGE.x, y: STAGE.y + STAGE.height - 72, width: 292, height: 72 })
+    expect(w.view.setBounds).toHaveBeenCalledWith({ x: STAGE.x + Math.round((STAGE.width - 292) / 2), y: STAGE.y + STAGE.height - 72, width: 292, height: 72 })
+  })
+
+  it('lays a card in the middle of the page area, not at its foot (board B15)', () => {
+    const w = window({ messagesSize: { width: 292, height: 72 }, toast: { id: 1, detail: 'Détail', action: 'Voir' } })
+    w.lay()
+    const [bounds] = w.view.setBounds.mock.calls[0] as [{ y: number }]
+    expect(bounds.y).toBeLessThan(STAGE.y + STAGE.height - 72)
   })
 
   it('is kept off a page in full screen, which has its own notice, and off the window when no notice shows', () => {
@@ -84,7 +92,7 @@ describe('the size the stack reports', () => {
 describe('a notice that comes and goes', () => {
   it('lays the window out again when it shows and when it ends, and forgets the size of the stack when it ends', () => {
     const layout = vi.fn()
-    const fake = fakeBrowser({ toast: null, toastCounter: 0, toastClock: { start: vi.fn() }, noticeLog: { record: vi.fn() }, options: {}, messagesSize: { width: 300, height: 72 }, layout, guestWords: (words: string) => words, publish: vi.fn() })
+    const fake = fakeBrowser({ presentToast: shell['presentToast'], cardRing: EMPTY_CARD_RING, laterCards: [], toast: null, toastCounter: 0, toastClock: { start: vi.fn() }, noticeLog: { record: vi.fn() }, options: {}, messagesSize: { width: 300, height: 72 }, layout, guestWords: (words: string) => words, publish: vi.fn() })
     shell['showToast']!.call(fake.self, 'Onglet archivé')
     expect(layout).toHaveBeenCalledTimes(1)
     shell['dismissToast']!.call(fake.self)

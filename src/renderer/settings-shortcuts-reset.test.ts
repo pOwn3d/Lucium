@@ -103,8 +103,8 @@ describe('« Réinitialiser » on one row', () => {
     expect(container.querySelector('.shortcuts-notice')!.textContent).toContain('Clipper')
   })
 
-  it('offers the way back for 8 seconds, as « Rétablir » of the Settings and a deletion in a list do: then the notice goes, and ⌘Z does nothing', async () => {
-    expect(ACTION_NOTICE_MS).toBe(8000)
+  it('offers the way back for 10 seconds, as « Rétablir » of the Settings and a deletion in a list do: then the notice goes, and ⌘Z does nothing', async () => {
+    expect(ACTION_NOTICE_MS).toBe(10_000)
     vi.useFakeTimers()
     const { container, update } = await resetNewWindow()
     act(() => void vi.advanceTimersByTime(ACTION_NOTICE_MS - 1))

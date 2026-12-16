@@ -39,13 +39,14 @@ function find(node: ReactNode, match: (props: Record<string, unknown>, type: unk
   return found
 }
 const tree = (): ReactNode => LiveItems({ folder })
-const buttons = (): ReactElement[] => find(tree(), (_props, type) => type === 'button')
+/** The buttons of the rows; the « Actualiser » of the foot is not one of them. */
+const buttons = (): ReactElement[] => find(tree(), (props, type) => type === 'button' && (props as { className?: string }).className === 'tab-main')
 
 describe('the items of a live folder', () => {
   it('are rows that hold a real button, as a tab row does, not rows that are buttons', () => {
     const html = markup()
     expect(html).not.toMatch(/role="button"/)
-    const rows = html.match(/<div class="tab live-item"[^>]*>(<button\b[^>]*>)/g) ?? []
+    const rows = html.match(/<div class="tab live-item read"[^>]*>(<button\b[^>]*>)/g) ?? []
     expect(rows).toHaveLength(2)
     // The button is the direct child of the row: the walk of the arrows looks for `.tab > .tab-main`.
     for (const row of rows) expect(row).toMatch(/<button type="button" class="tab-main"/)
@@ -63,7 +64,7 @@ describe('the items of a live folder', () => {
   })
 
   it('give the Tab key a stop of their own, the first item only, when the sidebar has no tab row to stop on (a live folder alone, its tabs hidden)', () => {
-    const stops = (tabbable: boolean): number[] => find(LiveItems({ folder, tabbable }), (_props, type) => type === 'button').map((button) => (button.props as { tabIndex: number }).tabIndex)
+    const stops = (tabbable: boolean): number[] => find(LiveItems({ folder, tabbable }), (props, type) => type === 'button' && (props as { className?: string }).className === 'tab-main').map((button) => (button.props as { tabIndex: number }).tabIndex)
     expect(stops(true)).toEqual([0, -1])
     expect(stops(false)).toEqual([-1, -1])
     // Without the prop, as before: the arrows reach them from the tab row that holds the stop.

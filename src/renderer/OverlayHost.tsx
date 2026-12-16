@@ -1,6 +1,7 @@
 import { Component, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { SITE_POPOVER_MOTION } from '@shared/command-bar'
-import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft } from '@shared/frame-layout'
+import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, drawnSidebarWidth } from '@shared/frame-layout'
+import { pageMargin } from '@shared/window-look'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
 import { api, followSnapshots, useSnapshot } from './api'
@@ -13,6 +14,7 @@ import { FindReplace } from './FindReplace'
 import { ImportSheet } from './ImportSheet'
 import { FirstLaunchSheet } from './FirstLaunchSheet'
 import { LeaveSheet } from './LeaveSheet'
+import { AskSheet } from './AskSheet'
 import { SharePicker } from './SharePicker'
 import { WelcomeSheet } from './WelcomeSheet'
 import { WhatsNewSheet } from './WhatsNewSheet'
@@ -31,6 +33,7 @@ import { MediaPopover } from './MediaPlayer'
 import { TidyPanel } from './TidyPanel'
 import { DeadTabsSheet } from './DeadTabsSheet'
 import { FavoriteEditor } from './FavoriteEditor'
+import { WorkViewListPanel } from './WorkViewListPanel'
 import { WorkViewSheet } from './WorkViewSheet'
 import { ReadLater } from './ReadLater'
 import { Bookmarks } from './Bookmarks'
@@ -61,6 +64,7 @@ import { NotesPanel } from './NotesPanel'
 import { ThemeEditor } from './ThemeEditor'
 import { FileLibrary } from './FileLibrary'
 import { ArchivePanel, AuthPrompt, BoostEditor, RegionCapture, DownloadsPanel, FindBar, PeekHeader, PermissionPrompt, PromptDialog, SitePanel } from './Panels'
+import { SpaceIconPopover } from './SpaceIconPopover'
 import { SpaceCustomize } from './SpaceCustomize'
 import { ShortcutSheet } from './ShortcutSheet'
 import { keepPanelFocus, panelIsBusy } from './overlay-focus'
@@ -71,7 +75,7 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'tabgrid', 'share', 'json', 'certificate'])
+const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'workviews', 'tabgrid', 'share', 'json', 'certificate'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host', spacelist: 'plus-host', mediaplayer: 'plus-host' }
@@ -89,7 +93,7 @@ export function SideBackdrop({ className, onKeyDown, onMouseDown, strip, backdro
   const snapshot = useSnapshot()
   const settings = snapshot?.state.settings
   const placement = settings ? sidebarPlacement(settings, snapshot?.windowSidebar) : null
-  const width = settings && placement ? shownSidebarWidth({ docked: placement.docked, sidebarWidth: settings.sidebarWidth }) : 0
+  const width = settings && placement ? shownSidebarWidth({ docked: placement.docked, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.innerWidth, pageMargin(settings)) }) : 0
   const style = settings && placement?.right
     ? ({
         '--popover-right': `${popoverRightInset({ sidebarRight: true, sidebarVisible: settings.sidebarVisible, sidebarWidth: width })}px`,
@@ -170,6 +174,7 @@ export function OverlayHost() {
     const root = document.documentElement.style
     root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)
     root.setProperty('--page-r', `${request?.page?.right ?? 0}px`)
+    root.setProperty('--page-t', `${request?.page?.top ?? 0}px`)
   }, [request])
 
   // A panel with no field leaves the focus on nothing, and then Escape and Tab reach no one: the panel itself (a dialog or a menu) takes the focus.
@@ -230,6 +235,7 @@ export function OverlayHost() {
       case 'downloads':
         return <DownloadsPanel key={version} />
       case 'space':
+        if (request.anchor && request.focus === 'icon') return <SpaceIconPopover key={version} spaceId={request.spaceId} anchor={request.anchor} />
         return <SpaceCustomize key={version} spaceId={request.spaceId} focus={request.focus} />
       case 'spacecreate':
         return <SpaceCreate key={version} />
@@ -261,16 +267,18 @@ export function OverlayHost() {
         return <WindowName key={version} anchor={request.anchor} />
       case 'favorite':
         return <FavoriteEditor key={version} favoriteId={request.favoriteId} anchor={request.anchor} />
+      case 'workviews':
+        return <WorkViewListPanel key={version} />
       case 'workview':
         return <WorkViewSheet key={version} splitId={request.splitId} viewId={request.viewId} full={request.full} anchor={request.anchor} />
       case 'history':
-        return <HistoryPanel key={version} clearRange={request.clearRange === true} />
+        return <HistoryPanel key={version} clearRange={request.clearRange === true} find={request.find} />
       case 'spaces':
         return <SpacesPanel key={version} />
       case 'capture':
         return <RegionCapture key={version} />
       case 'annotate':
-        return <AnnotateSheet key={version} id={request.id} width={request.width} height={request.height} />
+        return <AnnotateSheet key={version} id={request.id} width={request.width} height={request.height} isPrivate={request.private === true} />
       case 'site':
         return <SitePanel key={version} closing={closing} />
       case 'sitedata':
@@ -280,7 +288,7 @@ export function OverlayHost() {
       case 'sessions':
         return <Sessions key={version} focus={request.focus} tabIds={request.tabIds} />
       case 'filelibrary':
-        return <FileLibrary key={version} />
+        return <FileLibrary key={version} initialKind={request.kind} />
       case 'readlater':
         return <ReadLater key={version} />
       case 'bookmarks':
@@ -306,6 +314,8 @@ export function OverlayHost() {
         return <PromptDialog key={version} request={request.request} />
       case 'leave':
         return <LeaveSheet key={version} request={request.request} />
+      case 'ask':
+        return <AskSheet key={version} request={request.request} />
       case 'share':
         return <SharePicker key={version} request={request.request} />
       case 'welcome':
@@ -341,7 +351,7 @@ export function OverlayHost() {
       case 'translatepop':
         return <TranslatePopover key={version} anchor={request.anchor} />
       case 'translateselection':
-        return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} />
+        return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} from={request.from} to={request.to} />
       case 'passwords':
         return <PasswordsPanel key={version} />
       case 'notes':

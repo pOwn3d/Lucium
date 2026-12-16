@@ -25,6 +25,10 @@ function run(result: unknown, closed = false) {
 const anchor = { x: 12, y: 30, width: 1, height: 1 }
 
 describe('the bubble of « Traduire la sélection »', () => {
+  it('names the languages of the translation', async () => {
+    expect((await run({ ok: true, text: 'le chat', from: 'en', to: 'fr' })).at(-1)).toMatchObject({ from: 'en', to: 'fr' })
+  })
+
   it('says it is under way at the place of the click, then shows the translation', async () => {
     expect(await run({ ok: true, text: 'le chat' })).toEqual([
       { panel: 'translateselection', anchor },

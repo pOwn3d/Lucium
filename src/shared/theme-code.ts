@@ -19,6 +19,8 @@
 // with every value checked against its own type. What comes out is a `SpaceTheme` built field by field from those checked values and then
 // passed through `cleanTheme`, so nothing of the pasted text itself reaches the state, the reducer or a stylesheet. Nothing is evaluated.
 
+import type { Scheme } from './design-tokens'
+import type { AppearanceFile } from './appearance'
 import { HARMONIES, OVERLAYS, cleanTheme, parseCssColor, withColorAt, type Appearance, type Harmony, type Overlay, type SpaceTheme } from './theme'
 import { t } from './i18n'
 
@@ -187,18 +189,30 @@ export type ThemeRequest =
   | { kind: 'copy'; text: string }
   | { kind: 'paste'; spaceId: string; text?: string }
   | { kind: 'apply-all'; spaceId: string; theme?: SpaceTheme }
+  /** A theme looked at in the theme panel: drawn on the space, never saved. Without a theme, the look ends. */
+  | { kind: 'preview'; spaceId: string; theme?: SpaceTheme }
   | ThemeFileRequest
 
 /**
  * The theme as a file (shared/boost-share.ts): `export-file` saves the theme of a space, `import-file` applies the one in a file the
  * person chooses to a space. The interface sends no path and no text: the shell shows the dialogs and reads the file itself.
  */
-export type ThemeFileRequest = { kind: 'export-file'; spaceId: string } | { kind: 'import-file'; spaceId: string }
+export type ThemeFileRequest = { kind: 'export-file'; spaceId: string } | { kind: 'import-file'; spaceId: string } | AppearanceFileRequest
+
+/**
+ * The whole appearance as a file (shared/appearance.ts): `export-appearance` saves it, `pick-appearance` reads a file the person chooses and answers
+ * with what it holds. Nothing is applied by the shell: the interface shows the changes and applies them with the usual actions.
+ */
+export type AppearanceFileRequest = { kind: 'export-appearance' } | { kind: 'pick-appearance' }
 
 /** What the shell answers: the sentence to show next to the button, and whether it worked. */
 export interface ThemeReply {
   ok: boolean
   message: string
+  /** A dialog has already told the person (a file refused with its reason): the interface does not say it twice. */
+  shown?: boolean
+  /** The answer to `pick-appearance`: the file as read and accepted, its name (no folder) and its size in bytes. */
+  appearance?: { name: string; size: number; file: AppearanceFile; systemScheme?: Scheme }
 }
 
 /** Reads a request from the interface; the shell does not trust it, so anything that is not exactly one of the three is refused. */
@@ -208,14 +222,15 @@ export function parseThemeRequest(raw: unknown): ThemeRequest | null {
   const text = typeof r.text === 'string' && r.text.length <= REQUEST_TEXT_MAX ? r.text : undefined
   if (r.text !== undefined && text === undefined) return null
   const spaceId = typeof r.spaceId === 'string' && r.spaceId.length > 0 && r.spaceId.length <= 200 ? r.spaceId : null
+  if (r.kind === 'export-appearance' || r.kind === 'pick-appearance') return text === undefined && r.theme === undefined && r.spaceId === undefined ? { kind: r.kind } : null
   if (r.kind === 'export-file' || r.kind === 'import-file') return spaceId && text === undefined && r.theme === undefined ? { kind: r.kind, spaceId } : null
   if (r.kind === 'copy') return text === undefined ? null : { kind: 'copy', text }
   if (r.kind === 'paste') return spaceId ? { kind: 'paste', spaceId, ...(text === undefined ? {} : { text }) } : null
-  if (r.kind === 'apply-all') {
+  if (r.kind === 'apply-all' || r.kind === 'preview') {
     if (!spaceId) return null
-    if (r.theme === undefined) return { kind: 'apply-all', spaceId }
+    if (r.theme === undefined) return { kind: r.kind, spaceId }
     if (typeof r.theme !== 'object' || r.theme === null || Array.isArray(r.theme)) return null
-    return { kind: 'apply-all', spaceId, theme: cleanTheme(r.theme as Partial<SpaceTheme>) }
+    return { kind: r.kind, spaceId, theme: cleanTheme(r.theme as Partial<SpaceTheme>) }
   }
   return null
 }

@@ -1,7 +1,10 @@
+import { parsePhonePreview } from '@shared/phone-preview'
 import { isSiteAddress } from '@shared/site-search'
+import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
 import { writeFileSync } from 'node:fs'
 import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, type WebContents } from 'electron'
+import { parseCaptureThen } from '@shared/annotate'
 import {
   Channel,
   type CommandBarMode,
@@ -35,7 +38,7 @@ import { typedStaysPrivate } from '@shared/command-bar'
 import { parsePurgeRequest } from '@shared/profile-purge'
 import { isExtensionId } from '@shared/extension-review'
 import { cleanExtensionsTarget } from '@shared/extension-page'
-import { mayKillProcess, processRows, withoutHiddenTitles } from '@shared/processes'
+import { endProcess, processRows, withoutHiddenTitles } from '@shared/processes'
 import { tabName } from '@shared/model'
 import { parseSiteDataBatchRequest, parseSiteHost } from '@shared/site-data'
 import { persistableState, type Action } from '@shared/sidebar'
@@ -132,7 +135,7 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
       return r.target === undefined || cleanExtensionsTarget(r.target) !== null
     // The history panel may open with the menu of « Effacer une période… » open: `clearRange` is true or absent.
     case 'history':
-      return r.clearRange === undefined || r.clearRange === true
+      return (r.clearRange === undefined || r.clearRange === true) && (r.find === undefined || (typeof r.find === 'string' && r.find.length <= HISTORY_QUERY_MAX))
     case 'find':
     case 'findreplace':
     case 'import':
@@ -178,10 +181,12 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'tidy':
       return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId)
     case 'space':
-      return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId) && (r.focus === undefined || (SPACE_EDITOR_FOCUS as readonly unknown[]).includes(r.focus))
+      return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId) && (r.focus === undefined || (SPACE_EDITOR_FOCUS as readonly unknown[]).includes(r.focus)) && (r.anchor === undefined || isPlusAnchor(r.anchor))
     case 'favorite':
       return typeof r.favoriteId === 'string' && store.get().favorites.some((f) => f.id === r.favoriteId) && (r.anchor === undefined || isPlusAnchor(r.anchor))
     // The function off, no sheet; one that names a split view or a view names one that exists, and never both (a private window is refused: canOpenInPrivate).
+    case 'workviews':
+      return store.get().settings.workViewsEnabled
     case 'workview':
       return (
         store.get().settings.workViewsEnabled &&
@@ -275,15 +280,16 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   }
 
   // `profileId` (optional): the profile the history panel listed, so that what it asks never lands on the profile of another space (see Browser.forgetHistory).
-  ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown) =>
+  ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown, spaceId?: unknown) =>
     guard(e.sender, Channel.searchHistory) && typeof query === 'string' && !tooLong(Channel.searchHistory, query, HISTORY_QUERY_MAX)
-      ? browser.searchHistory(query, typeof limit === 'number' && Number.isInteger(limit) ? Math.min(Math.max(limit, 1), HISTORY_LIMIT_MAX) : undefined, typeof profileId === 'string' ? profileId : undefined)
+      ? browser.searchHistory(query, typeof limit === 'number' && Number.isInteger(limit) ? Math.min(Math.max(limit, 1), HISTORY_LIMIT_MAX) : undefined, typeof profileId === 'string' ? profileId : undefined, typeof spaceId === 'string' && spaceId.length <= 100 ? spaceId : undefined)
       : []
   )
   // The words of the full-text search (the text is bounded and folded by the index); nothing from a window that is not the interface.
-  ipcMain.handle(Channel.searchPageContent, (e, query: unknown, profileId?: unknown) =>
-    guard(e.sender, Channel.searchPageContent) && typeof query === 'string' && query.length <= HISTORY_QUERY_MAX ? browser.searchPageContent(query, typeof profileId === 'string' ? profileId : undefined) : []
+  ipcMain.handle(Channel.searchPageContent, (e, query: unknown, profileId?: unknown, filters?: unknown) =>
+    guard(e.sender, Channel.searchPageContent) && typeof query === 'string' && query.length <= HISTORY_QUERY_MAX ? browser.searchPageContent(query, typeof profileId === 'string' ? profileId : undefined, cleanSearchFilters(filters)) : []
   )
+  ipcMain.handle(Channel.pageIndexStats, (e) => (guard(e.sender, Channel.pageIndexStats) ? browser.pageIndexStats() : { pages: 0, bytes: 0 }))
   ipcMain.handle(Channel.clearPageIndex, (e) => (guard(e.sender, Channel.clearPageIndex) ? browser.clearPageIndex() : false))
   ipcMain.handle(Channel.forgetHistory, (e, url: unknown, profileId?: unknown, undoable?: unknown) => {
     if (guard(e.sender, Channel.forgetHistory) && typeof url === 'string' && !tooLong(Channel.forgetHistory, url, HISTORY_URL_MAX)) browser.forgetHistory(url, typeof profileId === 'string' ? profileId : undefined, undoable === true)
@@ -408,8 +414,17 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   // The button ☰ of the toolbar (Windows: the window has no menu bar): the menu of the application, at the point the button names.
-  on<[unknown]>(Channel.showAppMenu, (anchor) => {
-    browser.popupAppMenu(anchor)
+  // Answered when the menu closes, so that the bar drawn in the window keeps its title marked until then.
+  ipcMain.handle(Channel.showAppMenu, (e, anchor: unknown) => {
+    if (!guard(e.sender, Channel.showAppMenu)) return
+    return new Promise<void>((closed) => {
+      if (!browser.popupAppMenu(anchor, closed)) closed()
+    })
+  })
+
+  on<[unknown, unknown]>(Channel.setPhonePreview, (id, raw) => {
+    const choice = parsePhonePreview(raw)
+    if (choice && shownTab(id)) browser.setPhonePreview(id, choice)
   })
 
   on<[unknown]>(Channel.togglePhonePreview, (id) => {
@@ -563,12 +578,12 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     return fetchSuggestions(searchUrlTemplate, query, (url, init) => net.fetch(url, init))
   })
 
-  on<[{ x: number; y: number; width: number; height: number }]>(Channel.captureRegion, (rect) => {
+  on<[{ x: number; y: number; width: number; height: number }, unknown]>(Channel.captureRegion, (rect, then) => {
     const ok = [rect?.x, rect?.y, rect?.width, rect?.height].every((n) => typeof n === 'number' && Number.isFinite(n))
     // Close the selection overlay first so the next frame is the page itself.
     browser.closeOverlay()
     if (ok && rect.width >= 4 && rect.height >= 4) {
-      void captureSelectionOrTell(browser, rect, (message) => browser.showToast(message))
+      void captureSelectionOrTell(browser, rect, (message) => browser.showToast(message), parseCaptureThen(then) ?? undefined, win)
     }
   })
 
@@ -639,10 +654,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (!guard(e.sender, Channel.tabResources)) return null
     return shownTab(tabId) ? browser.tabResources(tabId, measureForCard) : null
   })
-  ipcMain.handle(Channel.killProcess, (e, pid: unknown) => {
+  ipcMain.handle(Channel.killProcess, (e, pid: unknown, confirmed: unknown) => {
     // Only the process of a tab's page can be ended from the task manager, never the browser, a service, or the renderer of an extension.
     if (!guard(e.sender, Channel.killProcess)) return
-    if (mayKillProcess(pid, process.pid, browser.pageProcesses())) process.kill(pid)
+    return endProcess(pid, confirmed, { ownPid: process.pid, pages: () => browser.pageProcesses(), holdsUnsentInput: (id) => browser.holdsUnsentInput(id), kill: (id) => process.kill(id) })
   })
 
   on<[number, boolean?]>(Channel.toastAction, (id, second) => {
@@ -651,6 +666,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[number]>(Channel.toastDismiss, (id) => {
     if (Number.isInteger(id)) browser.dismissToastById(id)
   })
+  on<[number, unknown]>(Channel.toastTurn, (id, turn) => {
+    if (!Number.isInteger(id)) return
+    if (turn === 'next') browser.nextToast(id)
+    else if (turn === 'later') browser.laterToast(id)
+  })
   on<[number, boolean]>(Channel.toastHold, (id, held) => {
     if (Number.isInteger(id)) browser.holdToast(id, held === true)
   })
@@ -658,6 +678,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   // "Quitter ce site ?": only an explicit true leaves the page; anything else is staying.
   on<[string, unknown]>(Channel.answerLeave, (id, leave) => {
     if (isId(id)) browser.answerLeave(id, leave === true)
+  })
+  // A question of Lucium: the button and the tick are checked against the question it waits for (shared/ask-sheet.ts).
+  on<[string, unknown, unknown]>(Channel.answerAsk, (id, response, checked) => {
+    if (isId(id)) browser.answerAsk(id, response, checked)
   })
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 
@@ -735,11 +759,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[unknown]>(Channel.sleepTab, (tabId) => {
     if (shownTab(tabId)) void browser.sleepNow(tabId)
   })
+  on<[unknown]>(Channel.showCookieBanner, (tabId) => {
+    if (shownTab(tabId)) browser.showCookieBanner(tabId)
+  })
   on<[unknown]>(Channel.thawTab, (tabId) => {
     if (isId(tabId)) void browser.thawTab(tabId)
-  })
-  on<[unknown, unknown]>(Channel.tabAddress, (tabId, input) => {
-    if (shownTab(tabId) && typeof input === 'string') browser.setTabAddress(tabId, input.slice(0, 2048))
   })
 
   on<[PeekAction]>(Channel.peekAction, (action) => {
@@ -753,7 +777,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerFeatureIpc(ipcMain, guard, browser, store, win)
   registerAnnotateIpc(ipcMain, guard, browser, win)
   registerLockIpc(ipcMain, guard, browser)
-  registerSyncIpc(ipcMain, guard, browser)
+  registerSyncIpc(ipcMain, guard, browser, win)
   registerFileLibraryIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
   registerCertificateIpc(ipcMain, guard, browser)

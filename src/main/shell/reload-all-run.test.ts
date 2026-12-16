@@ -26,7 +26,7 @@ vi.mock('./battery-saver', () => ({ batterySaver: () => ({ active: () => false }
 
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
-const RUN_METHODS = ['reloadAllTabs', 'reloadSleepingTabs', 'runReload', 'enterSleepingPhase', 'startTurn', 'stepReload', 'publishMarks', 'keepLastMarks', 'reloadOfSnapshot', 'withReloadMarks', 'tellReloadProgress', 'runNotice', 'showStopNotice', 'tellReloadBusy', 'stopReload', 'scopedNotice', 'spaceNameOf', 'lookAtReloaded', 'deadEntriesOf', 'tellDeadTabs', 'offerFound', 'offerDeadTabs', 'offerDead', 'wakeAndReload', 'untilLoaded', 'showDeadTabs', 'wakeAtLaunch', 'wakeInBackground'] as const
+const RUN_METHODS = ['reloadAllTabs', 'reloadSleepingTabs', 'runReload', 'enterSleepingPhase', 'startTurn', 'stepReload', 'publishMarks', 'keepLastMarks', 'reloadOfSnapshot', 'withReloadMarks', 'tellReloadProgress', 'runNotice', 'showStopNotice', 'tellReloadBusy', 'stopReload', 'scopedNotice', 'spaceNameOf', 'lookAtReloaded', 'deadEntriesOf', 'tellDeadTabs', 'offerFound', 'offerDeadTabs', 'offerDead', 'wakeAndReload', 'untilLoaded', 'showDeadTabs', 'wakeAtLaunch', 'wakeInBackground', 'retryDeadTabs', 'settleRetried'] as const
 
 /** A promise the test settles when it says so. */
 function deferred<T>() {
@@ -126,6 +126,7 @@ function windowWith(options: { awake?: string[]; asleep?: string[]; frozen?: str
     reloadRun: null,
     reloadEnded: null,
     deadFound: [],
+    deadAnswered: new Set<string>(),
     toast: null,
     overlayRequest: null,
     quietPages: false,
@@ -842,5 +843,68 @@ describe('a page that does not say whether a field is being edited', () => {
     expect(page.reloads).toBe(0)
     expect(w.frozenAgain).toEqual(['draft'])
     expect(w.last().message).toBe(reloadAllNotice(0, 0, 0, 1))
+  })
+})
+
+// « Essayer » and « Tout essayer » of the sheet of the dead tabs: the tabs asked for, and no other, are loaded again as a run would.
+describe('trying dead tabs again', () => {
+  const NOT_FOUND: LoadFailure = { kind: 'network', name: 'ERR_NAME_NOT_RESOLVED' }
+  const retry = (w: ReturnType<typeof windowWith>, ids: unknown) => w.call<Promise<void>>('retryDeadTabs', ids, 0)
+
+  it('loads these tabs alone, awake or asleep, and tells the sheet the ones that answer', async () => {
+    const w = windowWith({ awake: ['a', 'other', 'dead'], asleep: ['s'], failures: { dead: NOT_FOUND } })
+    w.self['deadFound'] = [{ id: 'a', reason: 'refused' }, { id: 'dead', reason: 'not-found' }, { id: 's', reason: 'refused' }, { id: 'other', reason: 'timed-out' }]
+    void retry(w, ['a', 'dead', 's', 'nobody', 5])
+    await vi.runAllTimersAsync()
+    expect([w.pages.get('a')!.reloads, w.pages.get('dead')!.reloads, w.pages.get('other')!.reloads]).toEqual([1, 1, 0])
+    // The sleeping one was woken, loaded and put back.
+    expect(w.slept).toEqual(['s'])
+    expect(w.told()).toMatchObject({ deadTabs: [{ id: 'dead', reason: 'not-found' }, { id: 'other', reason: 'timed-out' }], deadAnswered: ['a', 's'] })
+    // The sheet is open: no second list is offered on top of it.
+    expect(w.overlays).toEqual([])
+    expect(w.messages()).not.toContain(deadTabsNotice(1))
+  })
+
+  it('does not take a tab for answering when the network is what failed', async () => {
+    const w = windowWith({ awake: ['a'], failures: { a: { kind: 'network', name: 'ERR_INTERNET_DISCONNECTED' } } })
+    w.self['deadFound'] = [{ id: 'a', reason: 'refused' }]
+    void retry(w, ['a'])
+    await vi.runAllTimersAsync()
+    expect(w.told()).toEqual({ deadTabs: [{ id: 'a', reason: 'refused' }] })
+  })
+
+  it('starts nothing while a run goes on', async () => {
+    // The run waits for the page to say whether a field is being edited: it is under way.
+    const held = deferred<boolean | null>()
+    const w = windowWith({ awake: ['a'], edit: () => held.promise })
+    void w.reload()
+    await vi.advanceTimersByTimeAsync(0)
+    const run = w.run()
+    void retry(w, ['a'])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.run()).toBe(run)
+    held.resolve(false)
+    await vi.runAllTimersAsync()
+    expect(w.pages.get('a')!.reloads).toBe(1)
+  })
+
+  it('keeps the whole list on the sheet while it runs', async () => {
+    const w = windowWith({ awake: ['dead', 'other'], failures: { dead: NOT_FOUND }, loadMs: 5000 })
+    const listed = [{ id: 'dead', reason: 'not-found' }, { id: 'other', reason: 'refused' }]
+    w.self['deadFound'] = listed
+    void retry(w, ['dead'])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(w.told().deadTabs).toEqual(listed)
+    await vi.runAllTimersAsync()
+    expect(w.told().deadTabs).toEqual(listed)
+  })
+
+  it('starts nothing for a request that names no open tab', async () => {
+    const w = windowWith({ awake: ['a'] })
+    await retry(w, ['nobody'])
+    await retry(w, 'a')
+    await vi.runAllTimersAsync()
+    expect(w.pages.get('a')!.reloads).toBe(0)
+    expect(w.messages()).toEqual([])
   })
 })

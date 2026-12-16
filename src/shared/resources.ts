@@ -1,9 +1,11 @@
-// The memory and processor figures of the browser (the task manager reads them): the gauge ring and its panel are retired (card 1790), what stays
-// is the pure measuring. The main process measures (shell/resource-watch.ts, Browser.resourceTabs).
+// The resources of the browser as the foot of the sidebar shows them (the function `resource-gauge`): a ring that fills with the share of the
+// Mac's memory the browser holds, amber past half of it or when macOS says memory is short, and the panel of glass that slides up from it with
+// the awake tabs that weigh the most, to put to sleep or close in one click. Pure: the main process measures (shell/resource-watch.ts,
+// Browser.resourceTabs), the sidebar draws (renderer/ResourcePanel.tsx).
 
-import { hasDecimalComma, getLanguage, t } from './i18n'
+import { hasDecimalComma, getLanguage, t, tp, type MessageKey } from './i18n'
 import type { RawProcess } from './processes'
-import { RELEASE_LEVELS, type ReleaseLevel, type ReleasePlan } from './sleep'
+import { RELEASE_LEVELS, sleepToastMessage, type ReleaseLevel, type ReleasePlan } from './sleep'
 
 /** How often the figures of the panel are measured again: only while a panel is open, in any window (shell/resource-watch.ts). */
 export const RESOURCE_REFRESH_MS = 2000
@@ -13,8 +15,24 @@ export const RESOURCE_TABS_MAX = 5
 export const RESOURCE_TABS_MORE_MAX = 10
 /** From this share of the Mac's memory (in %) the ring turns amber. */
 export const GAUGE_WARN_PERCENT = 50
+/** From this share of the computer's memory the gauge says « high »; over GAUGE_WARN_PERCENT, « very high » (board B11). */
+export const GAUGE_HIGH_PERCENT = 25
+export type GaugeLevel = 'normal' | 'high' | 'very-high'
+
+/** The level of the gauge, said in words as well as in the colour of the ring. The pressure the system reports makes it « high » at least. */
+export function gaugeLevel(gauge: Pick<MemoryGauge, 'percent' | 'pressure'>): GaugeLevel {
+  if (gauge.percent > GAUGE_WARN_PERCENT) return 'very-high'
+  return gauge.pressure || gauge.percent >= GAUGE_HIGH_PERCENT ? 'high' : 'normal'
+}
+
+const GAUGE_LEVEL_NAMES = { normal: 'resources.jauge-normal', high: 'resources.jauge-eleve', 'very-high': 'resources.jauge-tres-eleve' } as const satisfies Record<GaugeLevel, MessageKey>
+
+/** « normal », « élevé », « très élevé ». */
+export const gaugeLevelName = (level: GaugeLevel): string => t(GAUGE_LEVEL_NAMES[level])
 /** `kern.memorystatus_vm_pressure_level` says 1 (normal), 2 (warning) or 4 (critical): from 2 the ring turns amber. */
 export const PRESSURE_WARN_LEVEL = 2
+/** How long « Annuler » stays after a run of « Libérer maintenant »: fifteen seconds. */
+export const RELEASE_UNDO_MS = 15_000
 /**
  * The longest « Libérer maintenant » waits for one step of one tab (the page's answer about what it holds, then, in a second pass, its close): after it the
  * tab is counted among the ones that were too slow, and the run goes on. Above what the engine itself gives a page (3 s to answer, 5 s to answer a close),
@@ -23,6 +41,11 @@ export const PRESSURE_WARN_LEVEL = 2
 export const RELEASE_TAB_MS = 9000
 /** How many tabs « Libérer maintenant » asks (then closes) at once: the waits overlap, but a Mac that is already short of processor is not asked for dozens of pages together. */
 export const RELEASE_PARALLEL = 4
+/** How long after a run the panel measures what was really freed: the processes need a moment to go. */
+export const RELEASE_MEASURE_MS = 3000
+/** The meter of a row is hot from this memory (MB) or this processor (% of one core). */
+export const HOT_TAB_MB = 1024
+export const HOT_TAB_CPU = 30
 
 /** What the ring at the foot of the sidebar shows. Rounded to what it says, so that a smaller change publishes nothing. */
 export interface MemoryGauge {
@@ -36,6 +59,14 @@ export interface MemoryGauge {
   pressure: boolean
   /** The ring is amber: past the threshold, or under pressure. */
   warn: boolean
+}
+
+/** The address a row shows: site and path of a web page, never its query nor its fragment (they can carry a token); nothing for any other page. */
+export function rowAddress(url: string): string {
+  if (!URL.canParse(url)) return ''
+  const { protocol, host, pathname } = new URL(url)
+  if (protocol !== 'http:' && protocol !== 'https:') return ''
+  return `${host.replace(/^www\./, '')}${pathname === '/' ? '' : pathname}`
 }
 
 /** One awake tab of the panel, with the figures of the process of its page. */
@@ -115,6 +146,36 @@ export function viewOf(report: ResourceReport, sort: ResourceSort, more = false)
   return sort === 'cpu' ? report.byCpu : { tabs: report.tabs, others: report.others }
 }
 
+/** Whether « Voir plus » has anything to add: the longer list holds rows the short one does not. */
+export function hasMoreTabs(report: Pick<ResourceReport, 'tabs' | 'more'>): boolean {
+  return report.more.tabs.length > report.tabs.length
+}
+
+/**
+ * The figures that have just come, drawn while the pointer is on the rows: every row stays where it is. The list is sorted by weight and comes again every
+ * 2 s, so two tabs can swap places between the moment a person aims at ☾ or ✕ and the moment they press: the button would then act on another tab. A row
+ * that is still measured takes its new figures in place; one that left the list keeps its last figures until the pointer goes (it may only have
+ * slipped under the heaviest), unless the person just put it to sleep or closed it here (`acted`); a tab that enters the list is added at the end.
+ */
+export function heldReport(previous: ResourceReport | null, next: ResourceReport, acted: ReadonlySet<string> = new Set()): ResourceReport {
+  if (!previous) return next
+  return {
+    ...next,
+    tabs: heldTabs(previous.tabs, next.tabs, acted),
+    byCpu: { ...next.byCpu, tabs: heldTabs(previous.byCpu.tabs, next.byCpu.tabs, acted) },
+    more: { ...next.more, tabs: heldTabs(previous.more.tabs, next.more.tabs, acted) },
+    byCpuMore: { ...next.byCpuMore, tabs: heldTabs(previous.byCpuMore.tabs, next.byCpuMore.tabs, acted) }
+  }
+}
+
+/** The rows of one ranking, kept in their places (see `heldReport`). */
+function heldTabs(previous: readonly ResourceTab[], next: readonly ResourceTab[], acted: ReadonlySet<string>): ResourceTab[] {
+  const measured = new Map(next.map((tab) => [tab.tabId, tab]))
+  const shown = new Set(previous.map((tab) => tab.tabId))
+  const kept = previous.filter((tab) => !acted.has(tab.tabId)).map((tab) => measured.get(tab.tabId) ?? tab)
+  return [...kept, ...next.filter((tab) => !shown.has(tab.tabId) && !acted.has(tab.tabId))]
+}
+
 /** A button of the panel, as the sidebar asks for it. */
 export type ResourceAction = { kind: 'sleep' | 'close' | 'show'; tabId: string } | { kind: 'sleep-level'; level: ReleaseLevel } | { kind: 'undo-level' } | { kind: 'task-manager' }
 
@@ -142,6 +203,11 @@ export interface ReleaseOutcome {
  * is refused whole.
  */
 export type ResourceActionReply = { released: ReleaseOutcome } | { woken: number } | { done: boolean } | null
+
+/** Whether the answer says that the tab was put to sleep or closed. Anything else (a refusal, no answer, a request that failed) is a tab left as it was. */
+export function resourceActionDone(reply: ResourceActionReply): boolean {
+  return reply !== null && 'done' in reply && reply.done === true
+}
 
 const TAB_ID_MAX = 256
 
@@ -219,6 +285,15 @@ export function releasePreviews(plans: Record<ReleaseLevel, ReleasePlan>, pages:
   })
 }
 
+/** The memory a run really freed, in MB, from the total before and some seconds after: null when nothing measurable went (another tab may have grown meanwhile). */
+export function measuredGain(beforeMb: number, afterMb: number): number | null {
+  const freed = Math.round(beforeMb - afterMb)
+  return Number.isFinite(freed) && freed >= MEASURED_GAIN_MIN_MB ? freed : null
+}
+
+/** Under this a difference of totals is noise, not a gain. */
+export const MEASURED_GAIN_MIN_MB = 50
+
 /**
  * What the panel is sent: the figures of every process, the ring, the heaviest of these awake tabs by memory and by processor (each with what its rows
  * leave out), and what each strength would free. `pids`: the process of each tab (a tab it does not name leaves its process among the others).
@@ -229,6 +304,18 @@ export function resourceReport(raw: readonly RawProcess[], tabs: readonly Resour
     return { tabs: listed, others: otherProcesses(raw, new Set(listed.flatMap((tab) => pids.get(tab.tabId) ?? []))) }
   }
   return { memoryMb: Math.round(memoryOf(raw)), cpu: cpuOf(raw), gauge, ...view('memory', RESOURCE_TABS_MAX), byCpu: view('cpu', RESOURCE_TABS_MAX), more: view('memory', RESOURCE_TABS_MORE_MAX), byCpuMore: view('cpu', RESOURCE_TABS_MORE_MAX), levels }
+}
+
+/** How full the meter of a row is, from 0 to 1: its memory (or its processor) against the heaviest tab of the list. */
+export function meterShare(tab: Pick<ResourceTab, 'memoryMb' | 'cpu'>, tabs: readonly Pick<ResourceTab, 'memoryMb' | 'cpu'>[], by: ResourceSort = 'memory'): number {
+  const value = (one: Pick<ResourceTab, 'memoryMb' | 'cpu'>): number => (by === 'cpu' ? one.cpu : one.memoryMb)
+  const heaviest = tabs.reduce((max, other) => Math.max(max, value(other)), 0)
+  return heaviest > 0 ? Math.min(1, Math.max(0, value(tab) / heaviest)) : 0
+}
+
+/** Whether the meter of a row is drawn hot: a tab that holds a lot of memory, or keeps a core busy. */
+export function isHot(tab: Pick<ResourceTab, 'memoryMb' | 'cpu'>): boolean {
+  return tab.memoryMb >= HOT_TAB_MB || tab.cpu >= HOT_TAB_CPU
 }
 
 /** A number with the decimal mark of the language of the interface; `whole` drops a decimal that is nought ("16" rather than "16,0"). */
@@ -250,3 +337,69 @@ export function formatPercent(value: number): string {
   return t('resources.pourcent', { n: n > 0 && n < 10 ? decimal(n, 1) : String(Math.round(n)) })
 }
 
+/** The tooltip (and the accessible name) of the ring: the figures, and what macOS says when memory is short. */
+export function gaugeTip(gauge: MemoryGauge | null | undefined): string {
+  if (!gauge) return t('resources.ressources-du-navigateur')
+  const figures = t('resources.jauge', { memory: formatMemory(gauge.memoryMb), total: formatMemory(gauge.totalMb), percent: gauge.percent })
+  const said = `${figures} · ${gaugeLevelName(gaugeLevel(gauge))}`
+  return gauge.pressure ? `${said} · ${t('resources.pression')}` : said
+}
+
+// ---------- « Libérer maintenant »: the words ----------
+
+const LEVEL_NAMES = { low: 'resources.niveau-faible', medium: 'resources.niveau-moyen', high: 'resources.niveau-fort' } as const satisfies Record<ReleaseLevel, MessageKey>
+const LEVEL_HINTS = { low: 'resources.niveau-faible-hint', medium: 'resources.niveau-moyen-hint', high: 'resources.niveau-fort-hint' } as const satisfies Record<ReleaseLevel, MessageKey>
+
+/** « Faible », « Moyen », « Fort ». */
+export function releaseLevelName(level: ReleaseLevel): string {
+  return t(LEVEL_NAMES[level])
+}
+
+/** What a strength takes, in a few words. */
+export function releaseLevelHint(level: ReleaseLevel): string {
+  return t(LEVEL_HINTS[level])
+}
+
+/** « 4 onglets · ≈ 0,6 Go » (the memory only when some would really go), or « Aucun onglet ». */
+export function releaseFigures(preview: Pick<ReleasePreview, 'count' | 'memoryMb'>): string {
+  if (preview.count === 0) return t('resources.niveau-aucun')
+  return preview.memoryMb > 0 ? tp('resources.niveau-chiffres', preview.count, { memory: formatMemory(preview.memoryMb) }) : tp('resources.niveau-onglets', preview.count)
+}
+
+/** What the strongest strength costs besides memory: the notifications of the sites kept awake stop until their tab wakes. Null when it takes none of these. */
+export function releaseSitesWarning(preview: Pick<ReleasePreview, 'siteTabs'>): string | null {
+  return preview.siteTabs > 0 ? tp('resources.niveau-fort-sites', preview.siteTabs) : null
+}
+
+/** The sentence after a run: all done (with what was measured when it is known), nothing to do, or how many and why the others stayed awake. */
+export function releaseNotice(outcome: ReleaseOutcome, freedMb: number | null): string {
+  if (outcome.busy === true) return t('resources.liberer-deja-en-cours')
+  const { unsent, confirm, other, slow } = outcome.refused
+  const refused = unsent + confirm + other + slow
+  if (refused === 0) {
+    if (outcome.slept === 0) return t('resources.rien-a-endormir')
+    return freedMb === null ? sleepToastMessage(outcome.slept) : tp('resources.liberer-fait-gain', outcome.slept, { memory: formatMemory(freedMb) })
+  }
+  const reasons = [
+    ...(unsent > 0 ? [tp('resources.refus-texte', unsent)] : []),
+    ...(confirm > 0 ? [tp('resources.refus-confirmation', confirm)] : []),
+    ...(slow > 0 ? [tp('resources.refus-lent', slow)] : []),
+    ...(other > 0 ? [tp('resources.refus-autre', other)] : [])
+  ].join(', ')
+  return t('resources.liberer-partiel', { slept: outcome.slept, total: outcome.slept + refused, reasons })
+}
+
+/** The sentence after « Annuler »: how many tabs load again (none when the user opened them meanwhile). */
+export function undoNotice(woken: number): string {
+  return woken > 0 ? tp('resources.annulation', woken) : t('resources.annulation-rien')
+}
+
+/** « Autres processus » and what it holds, in a few words. */
+export function othersHint(others: Pick<OtherProcesses, 'count'>): string {
+  return tp('resources.autres-processus-detail', others.count)
+}
+
+/** The graphic process on its own line under « Autres processus », or null when it is not among the others (or uses nothing worth a line). */
+export function othersGpuLine(others: Pick<OtherProcesses, 'gpuMemoryMb' | 'gpuCpu'>): string | null {
+  return others.gpuMemoryMb > 0 || others.gpuCpu > 0 ? t('resources.dont-graphique', { memory: formatMemory(others.gpuMemoryMb), cpu: formatPercent(others.gpuCpu) }) : null
+}

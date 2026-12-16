@@ -17,25 +17,30 @@
   position: absolute; left: -9999px; top: -9999px; margin: 0; pointer-events: none; z-index: 50; opacity: 0.97;
   background: var(--surface); color: var(--text); box-shadow: var(--shadow);
 }
+/* Lifted and tilted by 2° (mock-up W09); not with « Réduire les animations ». */
+.sidebar .drag-ghost { transform: rotate(-2deg); }
+@media (prefers-reduced-motion: reduce) { .sidebar .drag-ghost { transform: none; } }
+:root[data-motion='reduce'] .sidebar .drag-ghost { transform: none; }
 .sidebar .drag-ghost.stack { box-shadow: 3px 4px 0 -1px var(--tile-active), 6px 8px 0 -2px var(--tile-hover), var(--shadow); }
 .sidebar .drag-ghost.favorite { height: 36px; width: 60px; border-radius: var(--r-moyen); display: grid; place-items: center; }
 .sidebar .drag-count { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center; background: var(--text); color: var(--surface); font-size: var(--t-xs); font-weight: var(--w-semibold); }
 
-/* The insertion mark: a 2 px line in the gap between two rows (the gap is 2 px: the line fills it). */
+/* The insertion mark: a 2 px line of the accent in the gap between two rows, with a dot at its start (mock-up W09). The box is 6 px high, centred on the gap. */
 .sidebar .tab.drop-before::before, .sidebar .tab.drop-after::after,
 .sidebar .split-row.drop-before::before, .sidebar .split-row.drop-after::after,
 .sidebar .folder-title.drop-before::before, .sidebar .folder-title.drop-after::after,
 .sidebar .new-tab.drop-after::after {
-  content: ''; position: absolute; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--text-on-space); pointer-events: none; z-index: 3;
+  content: ''; position: absolute; left: 0; right: 0; height: 6px; pointer-events: none; z-index: 3;
+  background: radial-gradient(circle closest-side, var(--focus) 98%, transparent) left center / 6px 6px no-repeat, linear-gradient(var(--focus), var(--focus)) center / 100% 2px no-repeat;
 }
-.sidebar .tab.drop-before::before, .sidebar .split-row.drop-before::before, .sidebar .folder-title.drop-before::before { top: -2px; }
-.sidebar .tab.drop-after::after, .sidebar .split-row.drop-after::after, .sidebar .folder-title.drop-after::after, .sidebar .new-tab.drop-after::after { bottom: -2px; }
+.sidebar .tab.drop-before::before, .sidebar .split-row.drop-before::before, .sidebar .folder-title.drop-before::before { top: -4px; }
+.sidebar .tab.drop-after::after, .sidebar .split-row.drop-after::after, .sidebar .folder-title.drop-after::after, .sidebar .new-tab.drop-after::after { bottom: -4px; }
 
 /* A dragged folder dropped on the new-tab row of Today goes under it: the button holds the line of the rows, drawn under it. */
 .sidebar .new-tab.drop-after { position: relative; }
 
 /* Dropping on a folder, an empty zone, the new-tab row or a space of the footer lights it up instead. */
-.sidebar .folder-title.drop-inside, .sidebar .pin-drop.drop-inside, .sidebar .new-tab.drop-inside { background: var(--row-active); box-shadow: inset 0 0 0 1.5px var(--text-on-space); }
+.sidebar .folder-title.drop-inside, .sidebar .pin-drop.drop-inside, .sidebar .new-tab.drop-inside { background: color-mix(in srgb, var(--focus) 16%, transparent); box-shadow: inset 0 0 0 1.5px var(--focus); }
 .sidebar .space-dot.drop-inside { background: var(--row-active); box-shadow: 0 0 0 1.5px var(--text-on-space); }
 
 /* The zone that appears while dragging when nothing is pinned yet. */

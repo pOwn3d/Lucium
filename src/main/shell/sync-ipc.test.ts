@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Channel } from '@shared/ipc'
 import { setKeyPlatform, t } from '@shared/i18n'
 import type { SyncReply, SyncStatus } from '@shared/sync-ipc'
+import { MacSyncError } from '../mac-sync-file'
+import type { MacFolderSync } from '../sync/mac-folder'
 import { setSyncService } from '../sync/registry'
 import { SyncServiceError, type SyncService } from '../sync/sync-service'
 import type { ScopedIpc } from './ipc-scope'
@@ -37,7 +39,7 @@ function windowSync(options: { trusted?: boolean; private?: boolean } = {}) {
   const handlers = new Map<string, Handler>()
   const ipc: ScopedIpc = { on: () => undefined, handle: (channel, listener) => void handlers.set(channel, listener as unknown as Handler) }
   const guard = vi.fn(() => options.trusted ?? true)
-  registerSyncIpc(ipc, guard, { isPrivate: () => options.private === true } as never)
+  registerSyncIpc(ipc, guard, { isPrivate: () => options.private === true } as never, {} as never)
   const sender = {}
   return { guard, sender, ask: (raw: unknown) => handlers.get(Channel.syncRequest)!({ sender }, raw) }
 }
@@ -50,7 +52,7 @@ afterEach(() => {
 describe('the channel of the synchronisation page: who may ask', () => {
   it('registers one channel, on the name the interface sends to', () => {
     const handlers: string[] = []
-    registerSyncIpc({ on: () => undefined, handle: (channel) => void handlers.push(channel) }, () => true, { isPrivate: () => false } as never)
+    registerSyncIpc({ on: () => undefined, handle: (channel) => void handlers.push(channel) }, () => true, { isPrivate: () => false } as never, {} as never)
     expect(handlers).toEqual(['lucium:sync'])
   })
 
@@ -168,5 +170,67 @@ describe.each(['win32', 'linux'] as const)('a key the system of %s cannot protec
     expect(reply).toEqual({ ok: false, message: t(`sync.error.${problem}`), status: STATUS })
     expect(reply.ok === false && reply.message).toMatch(/stockage sécurisé du système/)
     expect(reply.ok === false && reply.message).not.toMatch(/\bMac\b|macOS/)
+  })
+})
+
+describe('the folder of the Macs, on the same channel', () => {
+  const VIEW = { enabled: false }
+  function fakeFolder(over: Record<string, unknown> = {}) {
+    const calls: Array<[string, ...unknown[]]> = []
+    const record = (name: string) => (...args: unknown[]) => void calls.push([name, ...args])
+    const sync = {
+      view: () => VIEW,
+      setEnabled: record('setEnabled'),
+      chooseFolder: async (choose: () => Promise<string | null>) => record('chooseFolder')(await choose()),
+      setPassphrase: record('setPassphrase'),
+      forgetPassphrase: record('forgetPassphrase'),
+      newIdentity: record('newIdentity'),
+      readNow: async () => record('readNow')(),
+      ...over
+    } as unknown as MacFolderSync
+    return { folder: { sync, choose: async () => '/a/folder' }, calls }
+  }
+
+  it('does what each request asks, and answers where the folder stands', async () => {
+    const { service, calls: asked } = fakeService()
+    const { folder, calls } = fakeFolder()
+    for (const request of [
+      { kind: 'folder-enable', on: true },
+      { kind: 'folder-choose' },
+      { kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: null },
+      { kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: 'a phrase long enough' },
+      { kind: 'folder-forget' },
+      { kind: 'folder-new-identity' }
+    ] as const) expect(await handleSyncRequest(service, request, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW })
+    expect(calls).toEqual([
+      ['setEnabled', true],
+      ['chooseFolder', '/a/folder'],
+      ['setPassphrase', 'a phrase long enough', { create: false }],
+      ['setPassphrase', 'a phrase long enough', { create: true }],
+      ['forgetPassphrase'],
+      ['readNow'],
+      ['newIdentity'],
+      ['readNow']
+    ])
+    // Nothing of the folder reaches the service of the iPhone.
+    expect(asked).toEqual([])
+  })
+
+  it('says a short phrase in the person’s words, and never writes the phrase in a log', async () => {
+    const logged: string[] = []
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(' ')))
+    const { service } = fakeService()
+    const short = fakeFolder({ setPassphrase: () => { throw new MacSyncError('weak-passphrase', 'passphrase too short') } })
+    expect(await handleSyncRequest(service, { kind: 'folder-passphrase', passphrase: 'court', confirmation: null }, short.folder)).toMatchObject({ ok: false, message: t('mac-sync.la-phrase-doit-faire-au-moins-min-caracteres', { min: 12 }) })
+    const broken = fakeFolder({ setPassphrase: () => { throw new Error('a secret phrase of mine in /Users/me/SomeService') } })
+    expect(await handleSyncRequest(service, { kind: 'folder-passphrase', passphrase: 'a secret phrase of mine', confirmation: null }, broken.folder)).toMatchObject({ ok: false, message: t('sync.error.internal') })
+    expect(logged.join('\n')).toContain('Error')
+    expect(logged.join('\n')).not.toContain('secret phrase')
+    expect(logged.join('\n')).not.toContain('SomeService')
+  })
+
+  it('says it is not available when no folder was made', async () => {
+    const { service } = fakeService()
+    expect(await handleSyncRequest(service, { kind: 'folder-enable', on: true })).toEqual({ ok: false, message: t('sync.error.unavailable'), status: STATUS })
   })
 })

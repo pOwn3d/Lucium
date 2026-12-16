@@ -430,17 +430,17 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
     await sleep(200)
     mouse('mouseMove', bravo.x + 30, bravo.y + 10)
     // A fixed wait, for want of a witness: what is checked is that the card waits for the pointer to rest, so the time spent is the point.
-    await sleep(350)
+    await sleep(250)
     check('no card yet before the pointer has rested', (await card()) === '')
     await waitFor(async () => (await card()).includes('Bravo'), 4000)
     const text = await card()
 
-    check('after about 1.5 s on a tab the card shows its name, its address and the hint to rename it', text.includes('Bravo') && text.includes('127.0.0.1') && text.includes('Double-cliquez pour renommer'), text)
+    check('after about 0.5 s on a tab the card shows its name, its address and its actions', text.includes('Bravo') && text.includes('127.0.0.1') && text.includes('Fermer l’onglet'), text)
     // The card comes in with a short animation that lifts it by 2 px (sidebar.css, hover-card-in): its place is read once the animation is over.
     await waitFor(() => evaluate<boolean>(`(() => { const card = document.querySelector('.hover-card'); return !!card && card.getAnimations().length === 0 })()`), 3000)
     const geometry = await rectOf('.hover-card')
     const sidebar = await rectOf('.sidebar')
-    check('the card stays inside the sidebar, over the last 11 px of the row', !!geometry && !!sidebar && geometry.x >= sidebar.x && geometry.x + geometry.width <= sidebar.x + sidebar.width && Math.abs(geometry.y - (bravo.y + bravo.height - 11)) <= 1.5, JSON.stringify({ geometry, sidebar, row: bravo }))
+    check('the card stays inside the sidebar, 4 px under the row it is for', !!geometry && !!sidebar && geometry.x >= sidebar.x && geometry.x + geometry.width <= sidebar.x + sidebar.width && Math.abs(geometry.y - (bravo.y + bravo.height + 4)) <= 1.5, JSON.stringify({ geometry, sidebar, row: bravo }))
     mouse('mouseMove', bravo.x + bravo.width + 400, 5)
     check('the card goes when the pointer leaves the row', await waitFor(async () => (await card()) === ''))
 
@@ -481,7 +481,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
     mouse('mouseMove', bravo.x + 40, bravo.y + 12)
     await sleep(1900)
     const plain = await card()
-    check('with "Aperçu dans la carte de survol" off the card is the bare bubble: the name and the hint, no address or picture', plain.includes('Bravo') && plain.includes('Double-cliquez pour renommer') && !plain.includes('127.0.0.1') && (await evaluate<boolean>(`!document.querySelector('.hover-card-thumb')`)), plain)
+    check('with "Aperçu dans la carte de survol" off the card is the bare bubble: the name and the actions, no address or picture', plain.includes('Bravo') && plain.includes('Fermer l’onglet') && !plain.includes('127.0.0.1') && (await evaluate<boolean>(`!document.querySelector('.hover-card-thumb')`)), plain)
     check('and the row has no native tooltip of its own', (await evaluate<string>(`${rowEl('Bravo')}?.title ?? ''`)) === '')
     mouse('mouseMove', bravo.x + bravo.width + 400, 5)
     browser.dispatch({ type: 'settings/update', patch: { hoverCards: true } })

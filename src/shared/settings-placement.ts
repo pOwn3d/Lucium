@@ -17,7 +17,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   // Pour commencer (the language and whether the interface follows it are one row; the page draws everything at its top)
   'language', 'interfaceTranslated',
   // Apparence: Thème · Taille · Barre latérale · Pages web
-  'interfaceAppearance', 'uiScale', 'sidebarRight', 'compactMode', 'websiteAppearance', 'readableMode',
+  'interfaceAppearance', 'accentColor', 'uiScale', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode',
   // Onglets et fenêtres: Au lancement · Onglets du jour · Mise en veille · Fermer et quitter. The windows of the last session and the delay of the sleep
   // are the rows of the presets « Quand vous ouvrez Lucium » and « Mettre en veille » (settings-presets.ts); their own switch and menu wait in the fold.
   'restoreWindows', 'autoArchiveHours', 'sleepAfterMinutes', 'warnBeforeClosingWindow', 'warnBeforeQuitting',
@@ -26,7 +26,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   'searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground',
   // Vie privée et sécurité: Protection · Historique et données · Autorisations des sites · Mots de passe et verrouillage. Protection is the preset
   // « Niveau de protection » (settings-presets.ts), a row of no key, with four of the switches it writes under it; its five others wait in the fold.
-  'blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'passwordManager', 'lockEnabled',
+  'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'passwordManager', 'lockEnabled',
   // Téléchargements et fichiers: Où enregistrer · Copies et export
   'downloadAskWhere', 'autoBackup',
   // Extensions et outils: Retouches · Traduction
@@ -38,7 +38,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   // Fonctions en option: the page is the catalogue, every line of it at the top (one line a feature, its options under it), and has no fold
   ...SETTINGS_KEYS.features,
   // À propos et mises à jour. The copy of the profile stays with the updates: in the fold it drew a second group « Mises à jour » there.
-  'autoUpdate', 'windowsAutoUpdate', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'appIcon'
+  'autoUpdate', 'windowsAutoUpdate', 'whatsNewSheet', 'profileCopyBeforeUpdate'
 ])
 
 /**

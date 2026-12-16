@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { phoneBounds, phoneNoteZoom, phoneRoomWidth } from './phone-preview'
+import { phoneBounds, phoneNoteZoom, phoneRoomWidth, parsePhonePreview, phoneSize } from './phone-preview'
 
 const PANE = { x: 240, y: 50, width: 1000, height: 900 }
 
@@ -43,5 +43,18 @@ describe('when the note beside the phone is drawn', () => {
     expect(phoneNoteZoom({ ...tab, floating: true }, false)).toBeUndefined()
     expect(phoneNoteZoom({ ...tab, callOut: { onTop: true } }, false)).toBeUndefined()
     expect(phoneNoteZoom(tab, true)).toBeUndefined()
+  })
+})
+
+describe('the choice of the bar, read from a message', () => {
+  it('keeps a phone of the list and the side, and nothing else', () => {
+    expect(parsePhonePreview({ device: 'pixel-8', landscape: true, more: 1 })).toEqual({ device: 'pixel-8', landscape: true })
+    for (const bad of [null, {}, { device: 'nokia', landscape: false }, { device: 'pixel-8' }, { device: 'pixel-8', landscape: 'yes' }]) expect(parsePhonePreview(bad), JSON.stringify(bad)).toBeNull()
+  })
+
+  it('gives the size of the phone, on its side when turned', () => {
+    expect(phoneSize({ device: 'iphone-15' })).toEqual({ width: 393, height: 852 })
+    expect(phoneSize({ device: 'iphone-15', landscape: true })).toEqual({ width: 852, height: 393 })
+    expect(phoneSize(undefined)).toEqual({ width: 390, height: 844 })
   })
 })

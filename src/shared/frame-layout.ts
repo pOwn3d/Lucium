@@ -4,7 +4,8 @@
 // window being laid out: its own choice, else the setting (window-sidebar.ts, `sidebarPlacement`). A docked sidebar is a column `DOCK_WIDTH` wide.
 
 import { PANEL_PLACEMENT } from './panel-scale'
-import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
+import { FLOATING_INSET, MENU_BAR_HEIGHT, PAGE_MARGIN, PANE_BAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
+import { SIDEBAR_WIDTH_MIN } from './model-defaults'
 
 export interface Box {
   x: number
@@ -29,12 +30,15 @@ export const DOCK_WIDTH = 52
  * Distance from the top of the window to the page card. The toolbar takes a row above it (one more under a light bar, for its line). In a
  * mirrored window the traffic lights sit above the page, not in the sidebar, and so they do beside a docked column (narrower than they are):
  * a bare strip keeps them off the page when the toolbar is hidden. With `controls` (the buttons of the system over the right end of the window,
- * Windows) the strip is there whatever the side of the sidebar: the buttons are always over the card's top right.
+ * Windows) the strip is there whatever the side of the sidebar: the buttons are always over the card's top right. In a split view (`split`) the row
+ * holds the bars of the panes and is exactly as high as them, so that they touch the window's border as they touch their pages.
  */
-export function stageTop(o: { showToolbar: boolean; toolbarLine: boolean; sidebarRight: boolean; docked?: boolean; margin?: number; controls?: boolean }): number {
-  const margin = o.margin ?? PAGE_MARGIN
-  if (o.showToolbar) return margin + (o.toolbarLine ? TOOLBAR_HEIGHT : TOOLBAR_BAR_HEIGHT)
-  return margin + (o.controls === true || o.sidebarRight || o.docked === true ? TOOLBAR_BAR_HEIGHT : 0)
+export function stageTop(o: { showToolbar: boolean; toolbarLine: boolean; sidebarRight: boolean; docked?: boolean; margin?: number; controls?: boolean; split?: boolean; menuBar?: boolean }): number {
+  // The menu bar of the window (Linux) takes its row above everything else.
+  const margin = (o.margin ?? PAGE_MARGIN) + (o.menuBar === true ? MENU_BAR_HEIGHT : 0)
+  const row = o.split === true ? PANE_BAR_HEIGHT : TOOLBAR_BAR_HEIGHT
+  if (o.showToolbar) return margin + (o.toolbarLine ? TOOLBAR_HEIGHT : row)
+  return margin + (o.controls === true || o.sidebarRight || o.docked === true ? row : 0)
 }
 
 export interface FrameInput {
@@ -54,6 +58,8 @@ export interface FrameInput {
   top: number
   /** The margin around the card (Settings › window border); `PAGE_MARGIN`, the default, when absent. */
   margin?: number
+  /** Height of the strip above the docked panel; `SIDE_PANEL_HEADER_HEIGHT` when absent. */
+  panelHeaderHeight?: number
 }
 
 export interface Frame {
@@ -72,6 +78,7 @@ export interface Frame {
 export function frameLayout(input: FrameInput): Frame {
   const { width, height, sideInset, sidebarRight, panelWidth, top } = input
   const margin = input.margin ?? PAGE_MARGIN
+  const headerHeight = input.panelHeaderHeight ?? SIDE_PANEL_HEADER_HEIGHT
   // What the card gives up on the side away from the sidebar: the margin, or the panel with a margin on each side of it.
   const outer = panelWidth === null ? margin : panelWidth + margin * 2
   const x = sidebarRight ? outer : sideInset
@@ -79,8 +86,8 @@ export function frameLayout(input: FrameInput): Frame {
   const stage: Box = { x, y: top, width: Math.max(0, width - x - right), height: Math.max(0, height - top - margin) }
   if (panelWidth === null) return { stage, panel: null, panelHeader: null }
   const panelX = sidebarRight ? margin : width - margin - panelWidth
-  const header: Box = { x: panelX, y: margin, width: panelWidth, height: SIDE_PANEL_HEADER_HEIGHT }
-  const panel: Box = { x: panelX, y: margin + SIDE_PANEL_HEADER_HEIGHT, width: panelWidth, height: Math.max(0, height - margin * 2 - SIDE_PANEL_HEADER_HEIGHT) }
+  const header: Box = { x: panelX, y: margin, width: panelWidth, height: headerHeight }
+  const panel: Box = { x: panelX, y: margin + headerHeight, width: panelWidth, height: Math.max(0, height - margin * 2 - headerHeight) }
   return { stage, panel, panelHeader: header }
 }
 
@@ -91,11 +98,13 @@ export const PAGE_AREA_MIN_WIDTH = 560
  * What the page card leaves of the window at each side (CSS pixels), so that a card centred in the page area (the command bar) is centred on the page and
  * not on the window: the sidebar's column (or the docked panel) at one side, the margin at the other. Never negative, whole pixels.
  */
-export function pageInsets(window: { width: number }, stage: { x: number; width: number }): { left: number; right: number } {
+export function pageInsets(window: { width: number }, stage: { x: number; y: number; width: number }): { left: number; right: number; top: number } {
+  // Where the page area starts: a sheet hangs under the toolbar, whatever the width of the page.
+  const top = Math.max(0, Math.round(stage.y))
   // A page area narrower than a sheet gives it no room to be centred in: the window is the reference then (SPEC § 19.6).
-  if (stage.width < PAGE_AREA_MIN_WIDTH) return { left: 0, right: 0 }
+  if (stage.width < PAGE_AREA_MIN_WIDTH) return { left: 0, right: 0, top }
   const left = Math.max(0, Math.round(stage.x))
-  return { left, right: Math.max(0, Math.round(window.width - stage.x - stage.width)) }
+  return { left, right: Math.max(0, Math.round(window.width - stage.x - stage.width)), top }
 }
 
 /**
@@ -164,6 +173,35 @@ export function toolbarLeading(o: { sidebarRight: boolean; docked: boolean; oute
 
 /** How much of the window the sidebar's side takes while it is shown: the column of a docked sidebar, else the sidebar's width. */
 export const shownSidebarWidth = (o: { docked: boolean; sidebarWidth: number }): number => (o.docked ? DOCK_WIDTH : o.sidebarWidth)
+
+/** What the page keeps beside a docked panel in a narrow window, and the least a panel is drawn at (CSS pixels). */
+export const PANEL_PAGE_MIN = 120
+export const PANEL_DRAWN_MIN = 160
+
+/**
+ * The width the panel docked beside the page is drawn at: the chosen one, narrowed in a window too small to hold it with the sidebar's side and a strip
+ * of page, so that it never runs over the sidebar. The choice itself is kept. A window of no known width changes nothing.
+ */
+export function shownPanelWidth(o: { wanted: number; windowWidth: number; sideWidth: number; margin: number }): number {
+  if (!(o.windowWidth > 0)) return o.wanted
+  return Math.min(o.wanted, Math.max(PANEL_DRAWN_MIN, Math.round(o.windowWidth - o.sideWidth - o.margin * 2 - PANEL_PAGE_MIN)))
+}
+
+/**
+ * The width the full sidebar is drawn at: the chosen one, narrowed in a window too small to hold it with a docked panel and a strip of page, never under
+ * the narrowest sidebar. A panel open or not, so that opening one does not move the sidebar. `margin` is the window border that is set, on both sides of
+ * the panel. The choice itself is kept. A window of no known width changes nothing.
+ */
+export function drawnSidebarWidth(wanted: number, windowWidth: number, margin: number): number {
+  if (!(windowWidth > 0)) return wanted
+  return Math.min(wanted, Math.max(SIDEBAR_WIDTH_MIN, Math.round(windowWidth - PANEL_DRAWN_MIN - margin * 2 - PANEL_PAGE_MIN)))
+}
+
+/** The same width, read by the floating copy from its own view, which is as `floatingBox` sized it: the sidebar, its inset and its shadow. */
+export function floatingSidebarWidth(wanted: number, viewWidth: number): number {
+  if (!(viewWidth > 0)) return wanted
+  return Math.min(wanted, Math.max(SIDEBAR_WIDTH_MIN, Math.round(viewWidth - FLOATING_INSET - FLOAT_SHADOW)))
+}
 
 /**
  * Distance from the right edge of the window to the right edge of the page card, and so of its toolbar: the window border, the panel docked at that side

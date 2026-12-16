@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { BackupListing } from '@shared/session-backups'
 import { copyWhen, reasonLabel } from '@shared/session-backups'
 import { SESSIONS_MAX, SESSION_NAME_MAX, SESSION_TABS_MAX, autoSessionName, cleanSessionName, savableCount, sessionAge, tabsLabel } from '@shared/sessions'
 import { sessionSourceTabs } from '@shared/sidebar'
 import { SPACE_UNDO_MS } from '@shared/space-manage'
 import { api, useSnapshot } from './api'
-import { ListGroup, ListPanel, activeSpaceHue, useUndoQueue } from './templates'
-import { Button, IconButton } from './ui/controls'
-import { Banner } from './ui/surfaces'
+import { ListPanel, activeSpaceHue, useUndoQueue } from './templates'
+import { Button } from './ui/controls'
 import './sessions.css'
 import { settingsPath } from '@shared/settings-path'
 
@@ -37,9 +36,8 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
   const [backupFailure, setBackupFailure] = useState<'list' | 'restore' | 'copy' | null>(null)
   // The ages are worked out once per opening of the panel: they do not need to tick while it is on screen.
   const [now] = useState(() => Date.now())
-  // The « i » of the header (what a session keeps) and the section of the automatic copies, which « Copies automatiques… » at the foot leads to.
-  const [info, setInfo] = useState(false)
-  const copies = useRef<HTMLElement>(null)
+  // The text the sessions are searched by; the field only shows once there is a session to find.
+  const [query, setQuery] = useState('')
   const act = api()
   // A row can be a space set aside: a deletion waits as long here as in "Gérer les espaces", where the same space can be deleted.
   const undo = useUndoQueue(SPACE_UNDO_MS)
@@ -67,7 +65,9 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
   const savable = savableCount(source)
   const kept = Math.min(savable, SESSION_TABS_MAX)
   const full = sessions.length >= SESSIONS_MAX
-  const canSave = savable > 0 && !full
+  // « Enregistrer » waits for a name: opened by « Enregistrer la session… », the field already holds the automatic one.
+  const canSave = savable > 0 && !full && name.trim() !== ''
+  const found = sessions.filter((session) => session.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   const space = state.spaces.find((s) => s.id === state.activeSpaceId)
   const selection = tabIds !== undefined
 
@@ -137,7 +137,7 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
   }
 
   // The counts through the plural rules of the language: "1 onglet sélectionné", "3 tabs of the Space “Perso”".
-  const what = selection ? tp('sessions.onglets-selectionnes-enregistres', kept) : tp('sessions.onglets-de-l-espace-enregistres', kept, { name: space?.name ?? '' })
+  const what = selection ? tp('sessions.onglets-selectionnes-enregistres', kept) : tp('sessions.onglets-seront-enregistres', kept)
   const hint = full
     ? t('sessions.limite-de-sessions-max-sessions-atteinte', { SESSIONS_MAX })
     : savable === 0
@@ -154,36 +154,17 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
       title={t('sessions.sessions')}
       count={sessions.length}
       hue={activeSpaceHue(state.spaces, state.activeSpaceId)}
-      action={<IconButton icon="info" label={t('sessions.info.a11y')} pressed={info} dataAction="info" onClick={() => setInfo(!info)} />}
+      search={sessions.length > 0 ? { value: query, onChange: setQuery, label: t('sessions.rechercher-dans-les-sessions'), noFocus: true } : undefined}
       footStart={
-        <Button
-          variant="text"
-          dataAction="copies"
-          onClick={() => {
-            // The copies are a section of the list, not another page: the foot takes the person to it, and to what it does first.
-            copies.current?.scrollIntoView?.({ block: 'start' })
-            copies.current?.querySelector<HTMLElement>('[data-action="back-up-now"]')?.focus()
-          }}
-        >
-          {t('sessions.copies-automatiques-pied')}
+        <Button variant="text" dataAction="copy-settings" onClick={() => act.openOverlay({ panel: 'settings', pane: 'files', anchor: 'backups' })}>
+          {t('sessions.reglages-des-copies')}
         </Button>
-      }
-      footOption={
-        <label className="sessions-target">
-          <input type="checkbox" checked={newSpace} onChange={(e) => setNewSpace(e.target.checked)} />
-          {t('sessions.restaurer-dans-un-nouvel-espace')}
-        </label>
       }
       onDone={() => act.closeOverlay()}
       undo={undo.panel}
     >
-      {info && (
-        <div className="sessions-note">
-          <Banner gravity="info">{t('sessions.info.texte')}</Banner>
-        </div>
-      )}
       <div className="sessions-new">
-        <label htmlFor="sessions-name">{t('sessions.nommer-et-enregistrer-la-session-actuelle')}</label>
+        <label htmlFor="sessions-name">{selection ? t('sessions.enregistrer-les-onglets-selectionnes') : t('sessions.enregistrer-les-onglets-de', { name: space?.name ?? '' })}</label>
         <div className="sessions-save">
           <input
             id="sessions-name"
@@ -214,9 +195,14 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
         )}
       </div>
 
-      {sessions.length === 0 && <p className="tk-status sessions-empty">{t('sessions.aucune-session-enregistree')}</p>}
-      <ListGroup>
-        {sessions.map((session) => {
+      <section className="lp-group sessions-saved-list">
+        <h3>
+          {t('sessions.sessions-enregistrees')} <span className="lp-count">{sessions.length}</span>
+        </h3>
+        {sessions.length === 0 && <p className="tk-status sessions-empty">{t('sessions.aucune-session-enregistree')}</p>}
+        {sessions.length > 0 && found.length === 0 && <p className="tk-status sessions-empty">{t('sessions.aucune-session-ne-correspond')}</p>}
+        <ul className="lp-list">
+        {found.map((session) => {
           const meta = `${session.space ? tp('cmd.aside-tabs', session.space.tabs.length) : tabs(session.tabs.length)} · ${sessionAge(session.createdAt, now)}`
           const bringBack = () => (session.space ? reopen(session.id) : restore(session.id))
           const bringBackLabel = session.space ? t('cmd.reopen-space', { name: session.name }) : t('sessions.restaurer-name', { name: session.name })
@@ -283,9 +269,15 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
             </li>
           )
         })}
-      </ListGroup>
+        </ul>
+        {/* It rules how the list above restores, so it stands with it. */}
+        <label className="sessions-target">
+          <input type="checkbox" checked={newSpace} onChange={(e) => setNewSpace(e.target.checked)} />
+          {t('sessions.restaurer-dans-un-nouvel-espace')}
+        </label>
+      </section>
 
-      <section className="lp-group" ref={copies}>
+      <section className="lp-group">
         <h3>{t('sessions.copies-automatiques')}</h3>
         {backups !== null && !backups.enabled && (
           <p className="tk-status sessions-hint" data-role="backups-off">
@@ -335,7 +327,7 @@ export function Sessions({ focus, tabIds }: { focus?: 'save'; tabIds?: string[] 
           </p>
         )}
         <div className="sessions-backup-actions">
-          <button type="button" className="tk-btn quiet" data-action="back-up-now" onClick={backUpNow}>
+          <button type="button" className="tk-btn" data-action="back-up-now" onClick={backUpNow}>
             {t('sessions.faire-une-copie-maintenant')}
           </button>
         </div>

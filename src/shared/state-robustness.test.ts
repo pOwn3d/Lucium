@@ -84,12 +84,13 @@ function rich(): SidebarState {
     image: '0123456789abcdef01234567.png',
     iconKind: 'letter',
     iconLetter: 'PE',
+    iconSymbol: 'book',
     iconColor: '#2f9e63',
     iconRound: true,
     webPanels: [{ id: 'wp-1', url: 'https://web.whatsapp.com/', title: 'WhatsApp' }, { id: 'wp-2', url: 'https://calendar.example/', title: 'Agenda' }],
     background: { type: 'color', value: '#2f9e63' }
   }
-  const work: Required<Space> = { id: 'sp-work', name: 'Travail', emoji: '💼', theme: themeFromHue(200), profileId: 'work', hideHeader: false, image: 'fedcba9876543210fedcba98.png', iconKind: 'image', iconLetter: 'T', iconColor: '#4b6bd6', iconRound: false, webPanels: [{ id: 'wp-3', url: 'https://chat.example/room', title: 'Discussion' }], background: { type: 'image', value: 'space-work.webp' } }
+  const work: Required<Space> = { id: 'sp-work', name: 'Travail', emoji: '💼', theme: themeFromHue(200), profileId: 'work', hideHeader: false, image: 'fedcba9876543210fedcba98.png', iconKind: 'image', iconLetter: 'T', iconSymbol: 'code', iconColor: '#4b6bd6', iconRound: false, webPanels: [{ id: 'wp-3', url: 'https://chat.example/room', title: 'Discussion' }], background: { type: 'image', value: 'space-work.webp' } }
   const tab = (id: string, spaceId: string, over: Partial<TabItem> = {}): TabItem => ({ id, spaceId, url: `https://${id}.example/`, title: `Titre ${id}`, pinned: false, createdAt: 10, lastActiveAt: 20, ...over })
   // A private tab is the one tab that is never in a file: private-tab.test.ts covers it.
   const full: Required<Omit<TabItem, 'private' | 'openerId' | 'parentId' | 'treeCollapsed' | 'favoriteId' | 'windowKey'>> = {
@@ -114,13 +115,14 @@ function rich(): SidebarState {
   // A root folder under the Today tabs (and, below, one at the start of Today); the folder inside it has no side (only a root folder has one), so the full fixture
   // leaves `atBottom` and `atTodayStart` out.
   const root: Folder = { id: 'f-root', spaceId: home.id, name: 'Racine', collapsed: true, atBottom: true, noWake: true }
-  const sub: Required<Omit<Folder, 'atBottom' | 'atTodayStart' | 'noWake'>> = {
+  const sub: Required<Omit<Folder, 'atBottom' | 'atTodayStart' | 'noWake' | 'symbol'>> = {
     id: 'f-sub',
     spaceId: home.id,
     name: 'Dedans',
     collapsed: false,
     parentId: 'f-root',
     icon: '📚',
+    color: '#1a7f48',
     live: { source: { kind: 'github', repo: 'owner/repo', what: 'releases' }, items: [{ title: 'v1.0', url: 'https://github.com/owner/repo/releases/tag/v1.0', at: 5 }], checkedAt: 9, failure: 'HTTP 500' }
   }
   const favorite: Required<Favorite> = { id: 'fav-1', url: 'https://fav.example/', title: 'Favori', faviconUrl: 'https://fav.example/i.png', profileId: 'default' }
@@ -137,7 +139,7 @@ function rich(): SidebarState {
     anchorUrl: 'https://old.example/accueil',
     folderId: 'f-root'
   }
-  const later: Required<ReadLaterItem> = { id: 'rl-1', url: 'https://lire.example/article', title: 'À lire', faviconUrl: 'data:image/png;base64,iVBORw0KGgo=', savedAt: 6, folderId: 'rlf-1', profileId: 'default', read: true, updatedAt: 7 }
+  const later: Required<ReadLaterItem> = { id: 'rl-1', url: 'https://lire.example/article', title: 'À lire', faviconUrl: 'data:image/png;base64,iVBORw0KGgo=', savedAt: 6, folderId: 'rlf-1', profileId: 'default', read: true, updatedAt: 7, minutes: 6, progress: 100 }
   const split: SplitView = { id: 'sv-1', spaceId: home.id, tabIds: ['t-a', 't-b'], orientation: 'vertical', ratios: [0.4, 0.6], viewId: 'wv-1' }
   // Two work views: one of the home profile, always opened in its space, whose split view is open there; one of the work profile, opened in a window.
   const morning: Required<WorkView> = {
@@ -169,7 +171,7 @@ function rich(): SidebarState {
     invert: true,
     imported: { at: 1_765_800_000_000, author: 'Alice' }
   }
-  const asideSpace: Required<Space> = { id: 'sp-veille', name: 'Veille', emoji: '📰', theme: themeFromHue(120), profileId: 'work', hideHeader: true, image: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', iconKind: 'emoji', iconLetter: 'V', iconColor: '#8a5bd1', iconRound: true, webPanels: [{ id: 'wp-4', url: 'https://feeds.example/', title: 'Flux' }], background: { type: 'video', value: 'veille.mp4', muted: true, loop: true } }
+  const asideSpace: Required<Space> = { id: 'sp-veille', name: 'Veille', emoji: '📰', theme: themeFromHue(120), profileId: 'work', hideHeader: true, image: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', iconKind: 'emoji', iconLetter: 'V', iconSymbol: 'rss', iconColor: '#8a5bd1', iconRound: true, webPanels: [{ id: 'wp-4', url: 'https://feeds.example/', title: 'Flux' }], background: { type: 'video', value: 'veille.mp4', muted: true, loop: true } }
   const asideTab = (id: string, over: Partial<TabItem> = {}): TabItem => tab(id, asideSpace.id, over)
   const aside: AsideSpace = {
     space: asideSpace,
@@ -225,6 +227,7 @@ function rich(): SidebarState {
     tabStateBadges: false,
     downloadStatusChip: false,
     favoriteNames: true,
+    resourceGauge: false,
     pauseVideoOnLoad: false,
     showToolbar: false,
     sidebarRight: true,
@@ -519,6 +522,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   sidebarWidth: num(SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MAX),
   sidePanelWidth: num(SIDE_PANEL_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX),
   interfaceAppearance: (v) => v === 'auto' || v === 'light' || v === 'dark',
+  accentColor: (v) => ['indigo', 'blue', 'teal', 'raspberry', 'amber', 'graphite'].includes(v as string),
+  savedLook: (v) => v === null || (typeof v === 'object' && v !== null && 'interfaceAppearance' in v && 'accentColor' in v && 'sidebarRight' in v),
   websiteAppearance: (v) => v === 'auto' || v === 'light' || v === 'dark',
   peekWithShift: bool,
   littleArcArchiveHours: num(0),
@@ -566,6 +571,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   tabStateBadges: bool,
   downloadStatusChip: bool,
   favoriteNames: bool,
+  resourceGauge: bool,
   pauseVideoOnLoad: bool,
   showToolbar: bool,
   appIcon: isAppIconId,
@@ -593,6 +599,10 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   blockMode: (v) => v === 'standard' || v === 'strict',
   blockModeSites: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && keysOf(v).length <= 200 && Object.entries(v).every(([host, mode]) => normalizeBlockHost(host) === host && (mode === 'standard' || mode === 'strict')),
   blockScriptlets: bool,
+  refuseCookieBanners: bool,
+  cookieBannerBaseline: (v) => v === 'refuse' || v === 'hide',
+  cookieRefusalNoticeSeen: bool,
+  cookieBannerSites: (v) => isRecord(v) && keysOf(v).length <= 200 && Object.entries(v).every(([host, choice]) => normalizeBlockHost(host) === host && (choice === 'refuse' || choice === 'hide' || choice === 'leave')),
   reduceFingerprint: bool,
   fingerprintStrict: bool,
   fingerprintGenericLocale: bool,
@@ -753,6 +763,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   workViewsEnabled: bool,
   mouseGestures: bool,
   mouseGestureExcludedHosts: hostList(200),
+  pageIndexExcludedHosts: hostList(200),
+  pageIndexOffSpaces: (v) => Array.isArray(v) && v.length <= 200 && unique(v) && v.every((id) => typeof id === 'string' && id !== ''),
   mouseGestureStep: (v) => Number.isInteger(v) && (v as number) >= 12 && (v as number) <= 64,
   mouseGestureActions: (v) => isRecord(v) && Object.entries(v).every(([shape, action]) => ['L', 'R', 'D', 'UD', 'DR', 'DL'].includes(shape) && ['back', 'forward', 'new-tab', 'reload', 'close-tab', 'reopen-tab', 'close-others', 'pin', 'find', 'none'].includes(action as string)),
   caretBrowsing: bool,
@@ -910,7 +922,7 @@ function problems(state: SidebarState): string[] {
     check(text(space.name) && space.name.trim() !== '' && space.name.length <= 200 && text(space.emoji) && space.emoji.trim() !== '' && space.emoji.length <= 64, `${at}: space name or icon`)
     check(typeof space.profileId === 'string' && (space.profileId === 'default' || PROFILE.test(space.profileId)), `${at}: profile`)
     check(JSON.stringify(cleanTheme(space.theme)) === JSON.stringify(space.theme), `${at}: theme not clean`)
-    check(keysOf(space).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `${at}: space keys`)
+    check(keysOf(space).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `${at}: space keys`)
     checkSpaceExtras(space, at)
     check(Number.isInteger(a.index) && a.index >= 0, `${at}: index ${show(a.index)}`)
     const folders = new Map(a.folders.map((f) => [f.id, f]))
@@ -956,7 +968,7 @@ function problems(state: SidebarState): string[] {
     check(typeof s.profileId === 'string' && (s.profileId === 'default' || PROFILE.test(s.profileId)), `space profile ${show(s.profileId)}`)
     check(JSON.stringify(cleanTheme(s.theme)) === JSON.stringify(s.theme), 'space theme not clean')
     check(s.hideHeader === undefined || bool(s.hideHeader), 'hideHeader')
-    check(keysOf(s).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `space keys ${keysOf(s).join()}`)
+    check(keysOf(s).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `space keys ${keysOf(s).join()}`)
     checkSpaceExtras(s, `space ${s.id}`)
   }
   check(spaceIds.has(state.activeSpaceId), 'activeSpaceId unknown')
@@ -1040,7 +1052,9 @@ function problems(state: SidebarState): string[] {
     check(text(r.title) && r.title.trim() === r.title && r.title !== '' && r.title.length <= 300, `read-later title ${show(r.title)}`)
     check(r.faviconUrl === undefined || (typeof r.faviconUrl === 'string' && ((/^data:image\/[a-z+.-]+;base64,/.test(r.faviconUrl) && r.faviconUrl.length <= 16_384) || (/^https?:\/\//i.test(r.faviconUrl) && r.faviconUrl.length <= 2048))), 'read-later favicon')
     check(num()(r.savedAt), 'read-later date')
-    check(keysOf(r).every((k) => ['id', 'url', 'title', 'faviconUrl', 'savedAt', 'folderId', 'profileId', 'read', 'updatedAt'].includes(k)) && !Object.values(r).includes(undefined), `read-later keys ${keysOf(r).join()}`)
+    check(keysOf(r).every((k) => ['id', 'url', 'title', 'faviconUrl', 'savedAt', 'folderId', 'profileId', 'read', 'updatedAt', 'minutes', 'progress'].includes(k)) && !Object.values(r).includes(undefined), `read-later keys ${keysOf(r).join()}`)
+    check(r.minutes === undefined || (Number.isInteger(r.minutes) && r.minutes >= 1 && r.minutes <= 9999), 'read-later minutes')
+    check(r.progress === undefined || (Number.isInteger(r.progress) && r.progress >= 1 && r.progress <= 100), 'read-later progress')
     check(r.folderId === undefined || state.readLaterFolders.some((f) => f.id === r.folderId), `read-later page in a folder that does not exist: ${show(r.folderId)}`)
   }
   check(Array.isArray(state.readLaterFolders) && state.readLaterFolders.length <= 50 && unique(state.readLaterFolders.map((f) => f.id)), 'read-later folders: size or duplicate ids')
@@ -1267,6 +1281,9 @@ describe('a state written by an older build', () => {
       ...defaults,
       // The protection a file of its time had: a new default (« Renforcée ») never changes an existing profile.
       ...PROTECTION_OF_EARLIER_PROFILES,
+      // Cookie banners of an existing profile stay hidden: nothing starts clicking in pages on its behalf.
+      refuseCookieBanners: false,
+      cookieBannerBaseline: 'hide',
       protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES,
       searchUrlTemplate: 'https://www.google.com/search?q=%s',
       siteSearches: [{ keyword: 'yt', name: 'YouTube', url: 'https://www.youtube.com/results?search_query=%s' }],
@@ -1279,7 +1296,7 @@ describe('a state written by an older build', () => {
       extensionPaths: ['/Users/moi/extensions/une']
     })
     // The recent fields, one by one, so that a default that is silently missing is named.
-    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
+    for (const key of ['webStoreInstall', 'webStoreUpdates', 'sleepMode', 'sleepExcludedHosts', 'sleepSkipAudible', 'siteDataTypes', 'siteDataHttp', 'siteDataAnimation', 'siteZoom', 'blockExceptions', 'blockMode', 'blockModeSites', 'disabledFilterLists', 'developerHosts', 'usedProfiles', 'restoreWindows', 'chromeNativeHosts', 'profileNames', 'keyBindings', 'appIcon', 'updateFeedUrl', 'updateChannel', 'updateNotices', 'softwareNoticeMuted', 'resolveFavicons', 'autoplayPolicy', 'spellCheck', 'siteAutoplay', 'autoplayPerSite', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'customFilterListsEnabled', 'customFilterLists', 'qrCode', 'autoScroll', 'scrollSync', 'rememberScroll', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'mouseGestures', 'mouseGestureExcludedHosts', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause', 'downloadAskWhere', 'openWithMemory', 'openWithApps', 'openUnsaved', 'pdfWithSource', 'useReadLaterFolders', 'readLaterOfflineCopy', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions'] as const) {
       expect(settings[key], key).toEqual(defaults[key])
     }
     expect(settings.siteDataTypes).toEqual(SITE_DATA_TYPES.filter((type) => type !== 'history'))
@@ -1429,7 +1446,7 @@ describe('every setting, given a value that does not fit', () => {
         // A protection of « Renforcée » of the wrong kind is off, as it was before that default: a damaged value never switches one on. The baseline
         // they are compared with is the earlier profile's then, never the one of a new profile.
         if (kindOf(bad) !== kindOf(defaults[key])) {
-          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
+          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
           expect(out[key], `${key} = ${name}`).toEqual(Object.hasOwn(earlier, key) ? earlier[key] : defaults[key])
         }
         // The other settings are not touched by the bad one.
@@ -1443,10 +1460,10 @@ describe('every setting, given a value that does not fit', () => {
       const out = norm({ ...clone(base), settings: bad }).settings
       // Whatever the file holds under `settings`, it is the file of an existing profile: the protection it does not name is the one of an existing
       // profile, never the « Renforcée » of a new one (a first launch reads no file).
-      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     }
     const { settings: _gone, ...withoutSettings } = clone(base)
-    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     expect(keysOf(norm({ ...clone(base), settings: 'abc' }).settings)).not.toContain('0')
   })
 
@@ -2339,5 +2356,34 @@ describe('the checkers of a loaded state', () => {
       [{ ...state, tabs: 'not a list' } as unknown as SidebarState, /^a collection is not of its kind$/]
     ]
     for (const [broken, message] of cases) expect(problems(broken), String(message)).toContainEqual(expect.stringMatching(message))
+  })
+})
+
+describe('the memory gauge, back after 1.1.21 removed it', () => {
+  const base = createInitialState({ now: 1, newId: () => 'gauge' })
+  const saved = (patch: Record<string, unknown>) => {
+    const { resourceGauge: _dropped, ...settings } = base.settings
+    return { ...base, settings: { ...settings, ...patch } } as unknown as typeof base
+  }
+
+  it('is on for a file written by 1.1.21, which has no setting left', () => {
+    expect(normalize(saved({})).settings.resourceGauge).toBe(true)
+  })
+
+  it('stays off for a file of 1.1.20 where the person had turned it off', () => {
+    expect(normalize(saved({ resourceGauge: false })).settings.resourceGauge).toBe(false)
+  })
+})
+
+describe('the symbol and colour of a folder, read back from a file', () => {
+  const read = (extra: object) => {
+    const state = rich()
+    return restoredState(JSON.parse(JSON.stringify({ ...state, folders: state.folders.map((f) => (f.id === 'f-root' ? { ...f, ...extra } : f)) })))!.folders.find((f) => f.id === 'f-root')!
+  }
+
+  it('keeps a symbol of the list and a colour of the seven, and drops anything else', () => {
+    expect(read({ symbol: 'book', color: '#4b6bd6' })).toMatchObject({ symbol: 'book', color: '#4b6bd6' })
+    const bad = read({ symbol: '../x', color: 'url(x)' })
+    expect([bad.symbol, bad.color]).toEqual([undefined, undefined])
   })
 })

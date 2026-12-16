@@ -386,7 +386,7 @@ describe('"Modifier les raccourcis clavier" and the Settings panes', () => {
   })
 
   it('has a label for every pane, in the order of the window', () => {
-    expect(SETTINGS_PAGES.map((p) => settingsPaneLabel(p))).toEqual(['Pour commencer', 'Apparence', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'])
+    expect(SETTINGS_PAGES.map((p) => settingsPaneLabel(p))).toEqual(['Pour commencer', 'Mon Lucium', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'])
   })
 
   it('offers "Réglages › <volet>" for each pane its name answers to', () => {
@@ -984,5 +984,12 @@ describe('« Tout effacer » and « Nouvelle identité »', () => {
     expect(found('', 'new-identity')).toEqual([])
     expect(actionToDispatch('clear-everything', state)).toBeNull()
     expect(actionToDispatch('new-identity', state)).toBeNull()
+  })
+})
+
+describe('« Personnaliser l’espace » by what it holds', () => {
+  it.each(['nom', 'icône', 'couleur', 'profil'])('is found by « %s »', (query) => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    expect(rankCandidates(query, state).some((c) => c.kind === 'action' && c.action === 'edit-space')).toBe(true)
   })
 })

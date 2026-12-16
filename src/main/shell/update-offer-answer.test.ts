@@ -2,12 +2,13 @@
 // offer this window made, and only while its sheet is the panel on screen, reaches the caller. The real `openOverlay`, `closeOverlay`, `offerUpdateSheet` and
 // `answerUpdateOffer` of the shell run on a stand-in for the window (browser-fake.test-support.ts).
 
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { OverlayRequest } from '@shared/ipc'
 import { methodsOf, overlayHost } from './browser-fake.test-support'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
+const { setLockService } = await import('../lock-service')
 const shell = methodsOf(Browser.prototype)
 
 const REAL = ['openOverlay', 'closeOverlay', 'offerUpdateSheet', 'answerUpdateOffer'] as const
@@ -18,10 +19,20 @@ function windowWithOffer() {
   const call = <T>(name: string, ...args: unknown[]): T => shell[name]!.call(fake.self, ...args) as T
   const answers: string[] = []
   const offered = (): boolean => call<boolean>('offerUpdateSheet', SHEET, (choice: string) => answers.push(choice))
-  return { call, answers, offered, shown: () => fake.self['overlayRequest'] as OverlayRequest | null }
+  return { call, answers, offered, shown: () => fake.self['overlayRequest'] as OverlayRequest | null, pending: () => fake.self['updateAnswer'] }
 }
 
+afterEach(() => setLockService(null))
+
 describe('the answer of the update sheet', () => {
+  it('says it was not shown over the lock screen, so the caller asks with the box of the system, and keeps no answer', () => {
+    setLockService({ isAppLocked: () => true } as never)
+    const w = windowWithOffer()
+    expect(w.offered()).toBe(false)
+    expect(w.shown()).toBeNull()
+    expect(w.pending()).toBeNull()
+  })
+
   it('takes only one of the three words, keeps the sheet for « Toutes les nouveautés » and closes it for the others', () => {
     const w = windowWithOffer()
     expect(w.offered()).toBe(true)

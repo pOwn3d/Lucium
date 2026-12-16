@@ -11,11 +11,15 @@ const MAC_WORDS = /\bMacs?\b|macOS|\bFinder\b|\b(le|au|du|the) Dock\b|\bDock ico
 
 // Drawn on macOS only (the code asks the system first), so never read on Linux or Windows.
 const NEVER_OFF_MAC = new Set([
+  // « À propos »: the row that leads to the icons, drawn only where the system has a Dock.
+  'settings.icone-du-dock',
   // Screen recording and accessibility permissions of macOS.
   'display-media.autorisez-lucium-a-enregistrer-l-ecran', 'window-share.passage-autorisation', 'window-share.permission',
   // The browser of macOS and the button of Full Disk Access: the import offers neither elsewhere.
   'import-sources.navigateur-de-macos', 'import-sources.nous-pouvons-importer-vos-signets-et-votre-2',
   'import-sheet.ouvrir-reglages-systeme', 'import.liste-de-proprietes-illisible',
+  // « À propos »: the processor of a Mac after the version, only on darwin (shared/about.ts, `aboutEngine`; about.test.ts).
+  'about.mac-a-puce-apple', 'about.mac-intel',
   // The Finder's own name: shared/platform.ts `revealLabel` picks another key elsewhere.
   'panels.afficher-dans-le-finder',
   // The same for the copy of the sheet « données d'une version plus récente »: renderer/NewerDataSheet.tsx `revealCopyKey` picks the Explorer or the folder elsewhere.
@@ -29,6 +33,8 @@ const NEVER_OFF_MAC = new Set([
   'pwd-touch.deja-en-cours', 'pwd-touch.active', 'pwd-touch.activation-phrase-incorrecte', 'pwd-touch.activation-impossible',
   'pwd-touch.desactive', 'pwd-touch.desactivation-impossible', 'pwd-touch.phrase-changee-touch-id-desactive', 'pwd-touch.bouton',
   'pwd-touch.bouton-aria', 'pwd-touch.titre', 'pwd-touch.explication-active', 'pwd-touch.explication-inactive',
+  // The words of the locked vault when a sensor is ready (renderer/PasswordsPanel.tsx shows the other sentence otherwise).
+  'passwords-panel.touch-id-ou-phrase',
   'pwd-touch.phrase-pour-activer', 'pwd-touch.activer', 'pwd-touch.desactiver', 'pwd-touch.pas-maintenant', 'pwd-touch.pas-maintenant-court',
   // Touch ID once it can be turned on or was asked: never offered elsewhere (main/platform/index.ts NO_TOUCH_ID).
   'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',

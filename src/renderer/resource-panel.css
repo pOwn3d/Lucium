@@ -1,0 +1,130 @@
+/*
+ * The ring of the resources at the foot of the sidebar and the panel of glass that slides up from it (ResourcePanel.tsx, the function
+ * `resource-gauge`). Roles of the new interface tokens only (the panel carries `lu`), drawn like a popover of the design handoff. The panel rises in about 0.2 s with a little overshoot (transform and
+ * opacity, nothing that lays the sidebar out again) and goes down in 0.14 s; nothing moves when the system or the setting asks for less motion.
+ */
+
+/* The group holds the button and the panel without a box of its own: the button is an item of the footer, the panel hangs from the footer. */
+.sidebar .rg-group { display: contents; }
+
+/* The ring: the share of the Mac's memory (--p, 0 to 100) cut out of a disc, in the colour of the glyphs; amber past half, or under pressure. */
+.sidebar .footer .rg-gauge.footer-side { position: static; --rg-fill: var(--sb-glyph); }
+.sidebar .footer .rg-gauge.high { --rg-fill: var(--attention); }
+.sidebar .footer .rg-gauge.very-high { --rg-fill: var(--danger); }
+.sidebar .footer .rg-gauge.open { background: var(--tile-hover); color: var(--text-on-space); }
+.sidebar .rg-ring {
+  display: block; width: var(--icone); height: var(--icone); border-radius: 50%;
+  background: conic-gradient(var(--rg-fill) calc(var(--p, 0) * 1%), color-mix(in srgb, var(--text-on-space) 16%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), currentcolor calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), currentcolor calc(100% - 3px));
+}
+/* Its tooltip holds figures and, under pressure, a sentence: it spans the foot instead of hanging from a 32 px button. */
+.sidebar .footer .rg-gauge.footer-side[data-tip]::after { left: var(--e-2); right: var(--e-2); transform: none; white-space: normal; text-align: left; }
+
+/* ---- the panel ---- */
+.sidebar .rp-panel {
+  position: absolute; left: var(--e-2); right: var(--e-2); bottom: calc(100% + 2px); z-index: 30; box-sizing: border-box;
+  max-height: calc(100vh - 120px); overflow-y: auto; padding: var(--e-3);
+  border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre);
+  outline: 0; transform-origin: 50% 100%;
+  animation: rp-in 0.22s cubic-bezier(0.34, 1.45, 0.64, 1) both;
+}
+.sidebar .rp-panel.closing { animation: rp-out 0.14s ease-in both; pointer-events: none; }
+@keyframes rp-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes rp-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .rp-panel, .sidebar .rp-panel.closing { animation: none; }
+}
+:root[data-motion='reduce'] .sidebar .rp-panel { animation: none; }
+
+.sidebar .rp-head { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-2); }
+.sidebar .rp-head b { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
+.sidebar .rp-head-text { display: grid; min-width: 0; }
+.sidebar .rp-head-text span { color: var(--texte-3); font-size: var(--t-aide); font-variant-numeric: tabular-nums; }
+.sidebar .rp-gauge-ring { flex: none; width: 36px; height: 36px; border-radius: 50%; --rg-fill: var(--accent); background: conic-gradient(var(--rg-fill) calc(var(--p, 0) * 1%), var(--survol) 0); -webkit-mask: radial-gradient(closest-side, transparent 72%, black 74%); mask: radial-gradient(closest-side, transparent 72%, black 74%); }
+.sidebar .rp-gauge-ring.high { --rg-fill: var(--attention); }
+.sidebar .rp-gauge-ring.very-high { --rg-fill: var(--danger); }
+@media (forced-colors: active) { .sidebar .rp-gauge-ring { forced-color-adjust: none; } }
+
+/* The share of the Mac's memory, as the ring has it. */
+
+/* The rows: the row itself shows the tab, ☾ and ✕ are buttons of their own. */
+.sidebar .rp-rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.sidebar .rp-row { display: flex; align-items: center; gap: var(--e-1); border-radius: var(--r-petit); }
+.sidebar .rp-row:hover, .sidebar .rp-row:focus-within { background: var(--survol); }
+.sidebar .rp-show {
+  flex: 1; min-width: 0; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--e-2);
+  padding: 6px; border-radius: var(--r-petit); color: inherit; text-align: left;
+}
+.sidebar .rp-icon { display: grid; place-items: center; width: 18px; height: 18px; }
+.sidebar .rp-text { display: grid; gap: 3px; min-width: 0; }
+.sidebar .rp-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.sidebar .rp-name { min-width: 0; overflow: hidden; font-size: var(--t-texte); text-overflow: ellipsis; white-space: nowrap; }
+.sidebar .rp-where { flex: none; max-width: 45%; overflow: hidden; color: var(--texte-3); font-size: var(--t-aide); text-overflow: ellipsis; white-space: nowrap; }
+/* Two lines at most: the address is what tells two heavy pages of a site apart. */
+.sidebar .rp-address { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--texte-3); font-size: var(--t-aide); overflow-wrap: anywhere; }
+.sidebar .rp-meter { display: block; height: 3px; border-radius: 2px; background: var(--survol); overflow: hidden; }
+.sidebar .rp-meter i { display: block; height: 100%; width: calc(var(--w, 0) * 100%); border-radius: inherit; background: var(--accent); }
+.sidebar .rp-meter i.hot { background: var(--danger); }
+.sidebar .rp-num { display: grid; justify-items: end; min-width: 48px; color: var(--texte-2); font-size: var(--t-aide); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.sidebar .rp-act { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--survol); color: var(--texte-2); }
+.sidebar .rp-act:hover { background: var(--presse); color: var(--texte); }
+.sidebar .rp-act svg { width: 11px; height: 11px; }
+
+.sidebar .rp-sort { display: flex; align-items: center; gap: var(--e-2); margin: 0 0 var(--e-1); color: var(--texte-3); font-size: var(--t-aide); }
+/* The blocks that fold: the title is a button with a chevron, the figures of a folded block stay on its line. */
+.sidebar .rp-section-title { margin: 0; font-size: var(--t-aide); font-weight: var(--g-fort); }
+.sidebar .rp-fold { display: flex; align-items: center; gap: var(--e-1); width: 100%; min-height: 28px; padding: 2px var(--e-1); border-radius: var(--r-petit); color: var(--texte-2); font-size: var(--t-aide); font-weight: var(--g-fort); text-align: left; }
+.sidebar .rp-fold:hover:not(:disabled) { background: var(--presse); color: var(--texte); }
+.sidebar .rp-fold svg { flex: none; }
+.sidebar .rp-fold-name { min-width: 0; }
+.sidebar .rp-fold-aside { min-width: 0; margin-left: auto; overflow: hidden; color: var(--texte-3); font-weight: var(--g-normal); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sidebar .rp-sortbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e-2); }
+.sidebar .rp-foldall { flex: none; min-height: 28px; padding: 2px var(--e-2); border-radius: var(--r-petit); color: var(--texte-2); font-size: var(--t-aide); }
+.sidebar .rp-foldall:hover { background: var(--presse); color: var(--texte); }
+.sidebar .rp-section [hidden], .sidebar .rp-others [hidden], .sidebar .rp-release [hidden] { display: none; }
+.sidebar .rp-sub-group { display: grid; gap: 1px; }
+.sidebar .rp-others .rp-fold { padding-left: 0; }
+.sidebar .rp-details { display: block; min-height: 28px; margin-top: var(--e-1); padding: 2px var(--e-2); border-radius: var(--r-petit); color: var(--texte-2); font-size: var(--t-aide); text-align: left; }
+.sidebar .rp-details:hover { background: var(--presse); color: var(--texte); }
+/* What the rows leave out, with the graphic process on its own line: not a button, it only adds up the rows to the head. */
+.sidebar .rp-more { display: block; width: 100%; min-height: 28px; margin-top: var(--e-1); padding: 2px var(--e-2); border-radius: var(--r-petit); background: transparent; color: var(--texte-2); font-size: var(--t-aide); text-align: left; }
+.sidebar .rp-more:hover { background: var(--presse); color: var(--texte); }
+.sidebar .rp-others { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: start; gap: var(--e-2); margin-top: var(--e-1); padding: 6px; border-top: 1px solid var(--ligne); color: var(--texte-2); }
+.sidebar .rp-others .rp-text { gap: 1px; }
+.sidebar .rp-sub { color: var(--texte-3); font-size: var(--t-aide); overflow-wrap: anywhere; }
+
+.sidebar .rp-empty { margin: var(--e-2) 0; color: var(--texte-3); font-size: var(--t-aide); }
+/* What the last button did, said to a screen reader too (role="status"); empty, it takes no room. */
+.sidebar .rp-notice { margin: var(--e-1) 0 0; color: var(--texte-2); font-size: var(--t-aide); }
+.sidebar .rp-notice:empty { display: none; }
+
+.sidebar .rp-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); margin-top: var(--e-2); padding-top: var(--e-2); border-top: 1px solid var(--ligne); }
+.sidebar .rp-release { margin-top: var(--e-2); padding-top: var(--e-2); border-top: 1px solid var(--ligne); }
+.sidebar .rp-release-title { margin: 0 0 var(--e-1); font-size: var(--t-aide); font-weight: var(--g-fort); }
+/* The three strengths one under the other: the width of the panel is too short for three columns that each say what they take and how much. */
+.sidebar .rp-levels { display: grid; gap: var(--e-1); }
+.sidebar .rp-level {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: var(--cible); padding: 4px var(--e-2); border-radius: var(--r-petit);
+  background: var(--accent-doux); color: var(--accent); text-align: left;
+}
+.sidebar .rp-level:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.sidebar .rp-level:disabled { opacity: 0.5; }
+.sidebar .rp-level[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
+.sidebar .rp-level.running { opacity: 1; box-shadow: inset 0 0 0 1px var(--accent); }
+.sidebar .rp-level-text { display: grid; min-width: 0; gap: 1px; }
+.sidebar .rp-level-text b { font-size: var(--t-texte); font-weight: var(--g-fort); }
+.sidebar .rp-level-text span { color: var(--texte-2); font-size: var(--t-aide); }
+.sidebar .rp-level-figures { flex: none; max-width: 48%; font-size: var(--t-aide); font-variant-numeric: tabular-nums; text-align: right; }
+/* What the strongest one costs, and what always stays awake: written out, so that nothing hangs on a colour or a hover. */
+.sidebar .rp-warn { margin: var(--e-1) 0 0; padding-left: var(--e-2); border-left: 2px solid var(--attention); color: var(--texte); font-size: var(--t-aide); }
+.sidebar .rp-protected { margin: var(--e-1) 0 0; color: var(--texte-3); font-size: var(--t-aide); }
+
+/* What the last button did, and « Annuler » beside it while it can still be taken back. */
+.sidebar .rp-result { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.sidebar .rp-result:has(.rp-notice:empty):not(:has(.lu-btn)):not(:has(.lu-icon-btn)) { display: none; }
+.sidebar .rp-result .rp-notice { flex: 1; min-width: 0; }
+
+.sidebar .rp-show:focus-visible, .sidebar .rp-act:focus-visible, .sidebar .rp-level:focus-visible, .sidebar .rp-more:focus-visible, .sidebar .rp-fold:focus-visible, .sidebar .rp-details:focus-visible, .sidebar .rp-foldall:focus-visible {
+  outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px;
+}

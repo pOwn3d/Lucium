@@ -22,7 +22,7 @@ export function folderMenuItems(target: Extract<MenuTarget, { kind: 'folder' }>,
   // The folder's own tabs and those of the folders inside it, in the order the sidebar shows them.
   const subtree = new Set(folderSubtreeIds(state.folders, folder.id))
   const inside = sidebarOrder(state, folder.spaceId).filter((t) => t.folderId && subtree.has(t.folderId))
-  const copyLinks = (text: string) => writeClipboard(browser, text, () => browser.showToast(tp('ctx.liens-copies', inside.length)))
+  const copyLinks = (text: string) => writeClipboard(browser, text, () => browser.showToast(tp('ctx.liens-copies', inside.length), undefined, undefined, { done: true }))
   const topList = folder.parentId === undefined
   // Deleting a folder asks what becomes of its tabs (MENUS.md § 1.5); a folder with none has nothing to ask.
   const deleteFolder = (): void => {
@@ -65,7 +65,7 @@ export function folderMenuItems(target: Extract<MenuTarget, { kind: 'folder' }>,
           label: t('ctx.copier-tous-les-liens-en-markdown'),
           enabled: inside.length > 0,
           // A folder copies as a bulleted list, a selection as plain lines.
-          click: () => writeClipboard(browser, inside.map((t) => `- ${markdownLinks([t], state.settings.stripCopiedLinks)}`).join('\n'), () => browser.showToast(tp('ctx.liens-markdown-copies', inside.length)))
+          click: () => writeClipboard(browser, inside.map((t) => `- ${markdownLinks([t], state.settings.stripCopiedLinks)}`).join('\n'), () => browser.showToast(tp('ctx.liens-markdown-copies', inside.length), undefined, undefined, { done: true }))
         })
       ]),
       block(t('ctx.bloc-organiser'), [

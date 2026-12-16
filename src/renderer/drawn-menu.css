@@ -21,7 +21,10 @@ body,
 
 /* Never cut: a menu taller than the window scrolls inside it, under an arrow at the top and one at the bottom (SPEC § 4.5). The entry the keys reach is
    kept clear of the arrows. */
+/* Wider than the 320 px of ui.css: the longest names of the application menu are written whole in French and in Spanish. A name from outside (an
+   extension, a page) still ends in an ellipsis. */
 .drawn-menu-box .lu-menu {
+  max-width: min(480px, calc(100vw - 8px));
   max-height: calc(100vh - 8px);
   scroll-padding-block: 18px;
 }
@@ -41,17 +44,15 @@ body,
 
 .drawn-menu-box .drawn-menu-arrow.up {
   top: 0;
-  border-radius: var(--r-grand) var(--r-grand) 0 0;
 }
 
 .drawn-menu-box .drawn-menu-arrow.down {
   bottom: 0;
-  border-radius: 0 0 var(--r-grand) var(--r-grand);
 }
 
-/* The menus Lucium draws wear the soft hover of its lists: the entry under the pointer or the keys takes a veil (--survol), never the filled accent of a menu of the
-   system. A menu that opens under the pointer shows no entry chosen until the pointer or a key touches it (`data-quiet`, ui/Menu.tsx), and the entry whose
-   submenu is open keeps the veil while the focus is in the submenu. In forced colours the rules of forced-colors.css stand. */
+/* The menus Lucium draws wear the ground of the chosen line of its command bar: the entry under the pointer or the keys takes the soft accent (--accent-doux), never
+   the filled accent of a menu of the system. A menu that opens under the pointer shows no entry chosen until the pointer or a key touches it (`data-quiet`, ui/Menu.tsx), and the entry whose
+   submenu is open keeps that ground while the focus is in the submenu. In forced colours the rules of forced-colors.css stand. */
 @media not (forced-colors: active) {
   .drawn-menu-box .lu-menu .lu-menu-row:focus {
     background: transparent;
@@ -64,11 +65,33 @@ body,
   }
   .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row:focus,
   .drawn-menu-box .lu-menu .lu-menu-row[aria-expanded='true'] {
-    background: var(--survol);
+    background: var(--accent-doux);
   }
   .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row:focus:active {
     background: var(--presse);
   }
+}
+
+/* The shape of the refonte's menus: a corner of 10 px, filets set in from the sides, and an entry that cannot be chosen written in the quiet ink, not faded. */
+.drawn-menu-box .lu-menu {
+  border-radius: 10px;
+}
+
+.drawn-menu-box .drawn-menu-arrow.up {
+  border-radius: 10px 10px 0 0;
+}
+
+.drawn-menu-box .drawn-menu-arrow.down {
+  border-radius: 0 0 10px 10px;
+}
+
+.drawn-menu-box .lu-menu-sep {
+  margin: 5px 10px;
+}
+
+.drawn-menu-box .lu-menu .lu-menu-row[aria-disabled='true'] {
+  opacity: 1;
+  color: var(--texte-3);
 }
 
 /* The marks, the pictures and the checks share one column each, so that the names line up. The picture of an extension is a little larger than an icon of the

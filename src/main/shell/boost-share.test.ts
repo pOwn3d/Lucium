@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BOOST_BUNDLE_MAX, BOOST_BUNDLE_MAX_BYTES, COMMUNITY_FILE_MAX_BYTES, SHARE_FILE_MAX_BYTES, THEME_FILE_MAX_BYTES, boostFileText, boostLink, parseBoostFiles, themeFileText, type ImportPreview, type SharedBoost } from '@shared/boost-share'
 import type { Boost, SidebarState } from '@shared/model'
 import { NEUTRAL_TINT } from '@shared/model'
+import { tp } from '@shared/i18n'
+import { APPEARANCE_FILE_MAX_BYTES, appearanceFileText, lookOf, parseAppearanceFile } from '@shared/appearance'
 import { createInitialState, reduce, type Action, type Ctx } from '@shared/sidebar'
 import { READY_THEMES } from '@shared/theme-presets'
 import { encodeThemeCode } from '@shared/theme-code'
@@ -1142,5 +1144,79 @@ describe('importing a file of the community', () => {
     const w = environment({ files: { [FILE]: boostFileText(BOOST) } })
     await importBoostFromFile(w.env)
     expect(w.state.boosts[0]).toMatchObject({ enabled: true })
+  })
+})
+
+describe('the appearance as a file', () => {
+  const PATH = '/tmp/mine.lucium-apparence'
+  const exported = () => appearanceFileText(lookOf(createInitialState({ now: 1, newId: () => 'id' }).settings), [])
+
+  it('writes the appearance of the moment where the person says, with the Tweak sharing off too', async () => {
+    const w = environment({ settings: { boostSharing: false }, saveChoice: PATH })
+    const reply = await runThemeFileRequest(w.env, { kind: 'export-appearance' })
+    expect(reply.ok).toBe(true)
+    expect(w.log.writes).toHaveLength(1)
+    const back = parseAppearanceFile(w.log.writes[0]!.text)
+    expect(back.ok && back.file.spaces.map((space) => space.name)).toEqual(w.state.spaces.map((space) => space.name))
+    expect(w.log.chosenToSave[0]!.extension).toBe('lucium-apparence')
+  })
+
+  it('leaves a locked space out of the file, name and theme, and says so', async () => {
+    const w = environment({ saveChoice: PATH })
+    const [first] = w.state.spaces
+    const env = { ...w.env, lockedSpaces: () => [first!.id] }
+    const reply = await runThemeFileRequest(env, { kind: 'export-appearance' })
+    expect(w.log.writes[0]!.text).not.toContain(first!.name)
+    const back = parseAppearanceFile(w.log.writes[0]!.text)
+    expect(back.ok && back.file.spaces).toHaveLength(w.state.spaces.length - 1)
+    expect(reply.message).toBe(tp('appearance-file.exported-without', 1))
+  })
+
+  it('leaves the namesakes of a locked space out too: on import their theme would go to the locked one', async () => {
+    const w = environment({ saveChoice: PATH })
+    const [first] = w.state.spaces
+    const twin = { ...first!, id: 'twin' }
+    const other = { ...first!, id: 'other', name: 'Ailleurs' }
+    const env = { ...w.env, state: () => ({ ...w.state, spaces: [first!, twin, other] }), lockedSpaces: () => [first!.id] }
+    const reply = await runThemeFileRequest(env, { kind: 'export-appearance' })
+    const back = parseAppearanceFile(w.log.writes[0]!.text)
+    expect(back.ok && back.file.spaces.map((space) => space.name)).toEqual(['Ailleurs'])
+    expect(reply.message).toBe(tp('appearance-file.exported-without', 2))
+  })
+
+  it('says it when the file cannot be written', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const w = environment({ fileWriteFails: true })
+    const reply = await runThemeFileRequest(w.env, { kind: 'export-appearance' })
+    expect(reply.ok).toBe(false)
+    expect(w.log.problems).toHaveLength(1)
+  })
+
+  it('answers with what a chosen file holds, under the size limit, and applies nothing', async () => {
+    const w = environment({ openChoice: PATH, files: { [PATH]: exported() } })
+    const reply = await runThemeFileRequest(w.env, { kind: 'pick-appearance' })
+    expect(reply).toMatchObject({ ok: true, appearance: { name: 'mine.lucium-apparence', size: Buffer.byteLength(exported()) } })
+    expect(w.log.reads).toEqual([{ path: PATH, max: APPEARANCE_FILE_MAX_BYTES }])
+    expect(w.log.dispatched).toEqual([])
+  })
+
+  it('gives the scheme of the system with the file, for a file that leaves Lucium on « auto »', async () => {
+    const w = environment({ openChoice: PATH, files: { [PATH]: exported() } })
+    const reply = await runThemeFileRequest({ ...w.env, systemScheme: () => 'dark' }, { kind: 'pick-appearance' })
+    expect(reply).toMatchObject({ appearance: { systemScheme: 'dark' } })
+  })
+
+  it('refuses a file that holds anything else, with the reason in a dialog', async () => {
+    const w = environment({ openChoice: PATH, files: { [PATH]: exported().replace('"format"', '"css": "x", "format"') } })
+    const reply = await runThemeFileRequest(w.env, { kind: 'pick-appearance' })
+    expect(reply).toMatchObject({ ok: false, shown: true })
+    expect(reply).not.toHaveProperty('appearance')
+    expect(w.log.problems[0]!.sentence).toContain('css')
+  })
+
+  it('asks for no file and writes none in a private window', async () => {
+    const w = environment({ isPrivate: true })
+    for (const kind of ['export-appearance', 'pick-appearance'] as const) expect((await runThemeFileRequest(w.env, { kind })).ok, kind).toBe(false)
+    expect([w.log.chosenToOpen, w.log.chosenToSave.length, w.log.writes.length]).toEqual([0, 0, 0])
   })
 })

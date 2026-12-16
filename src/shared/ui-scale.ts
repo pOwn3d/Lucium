@@ -24,6 +24,28 @@ export function uiFactor(percent: unknown): number {
   return cleanUiScale(percent) / 100
 }
 
+/** The smallest browser window at 100 %, in points. */
+export const BROWSER_WINDOW_MIN = { width: 720, height: 480 } as const
+/** The smallest room the interface is laid out in, in CSS pixels: under it the toolbar, the foot of the sidebar and the sheets are cut. */
+export const BROWSER_CSS_MIN = { width: 600, height: 400 } as const
+
+/**
+ * The smallest size of a browser window at the zoom `factor`: it grows with the interface so that the interface keeps `BROWSER_CSS_MIN`, and never past
+ * the work area of the screen, where a window that large could not be put.
+ */
+export function browserWindowMin(factor: number, workArea: { width: number; height: number }): { width: number; height: number } {
+  const side = (side: 'width' | 'height') => Math.max(BROWSER_WINDOW_MIN[side], Math.min(scaled(BROWSER_CSS_MIN[side], factor), workArea[side]))
+  return { width: side('width'), height: side('height') }
+}
+
+/** `bounds` grown to hold `min`, moved back inside `area` on the sides it now runs past; null when it already holds it. */
+export function grownBounds(bounds: Box, min: { width: number; height: number }, area: Box): Box | null {
+  if (bounds.width >= min.width && bounds.height >= min.height) return null
+  const width = Math.max(bounds.width, min.width)
+  const height = Math.max(bounds.height, min.height)
+  return { x: Math.max(area.x, Math.min(bounds.x, area.x + area.width - width)), y: Math.max(area.y, Math.min(bounds.y, area.y + area.height - height)), width, height }
+}
+
 /** A length of the interface in points on the screen: `value` CSS pixels at `factor`. The very same number when the factor is 1. */
 export function scaled(value: number, factor: number): number {
   return factor === 1 ? value : Math.round(value * factor)

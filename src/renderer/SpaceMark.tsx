@@ -4,8 +4,9 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Space } from '@shared/model'
-import { cleanIconLetter, letterStyle, spaceIconKind } from '@shared/space-icon'
+import { cleanIconLetter, isPickerSymbol, letterStyle, spaceIconKind } from '@shared/space-icon'
 import { api } from './api'
+import { Icon } from './ui/Icon'
 
 /** The pictures already fetched, by name: a name is never reused for another picture (they are named at random), so the cache never goes stale. */
 const fetched = new Map<string, string>()
@@ -54,9 +55,15 @@ function SpaceLetters({ space, className }: { space: Pick<Space, 'iconLetter' | 
  * The icon a space wears: its picture, its coloured letters or its emoji. `enabled` is what the setting "Choisir une image pour un espace" used to be: since
  * the unified picker the space's own choice decides, and the prop is kept only for the callers that still pass it.
  */
-export function SpaceMark({ space, className }: { space: Pick<Space, 'emoji' | 'image' | 'iconKind' | 'iconLetter' | 'iconColor' | 'iconRound'>; className: string }): ReactNode {
+export function SpaceMark({ space, className }: { space: Pick<Space, 'emoji' | 'image' | 'iconKind' | 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound'>; className: string }): ReactNode {
   const kind = spaceIconKind(space)
   if (kind === 'image' && space.image) return <SpaceImage name={space.image} emoji={space.emoji} className={className} />
   if (kind === 'letter') return <SpaceLetters space={space} className={className} />
+  // A symbol is drawn in the colour of the text around it: one colour, as the icons of the interface.
+  if (kind === 'symbol' && isPickerSymbol(space.iconSymbol)) return (
+      <span className="space-symbol">
+        <Icon name={space.iconSymbol} />
+      </span>
+    )
   return <>{space.emoji}</>
 }

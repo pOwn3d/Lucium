@@ -13,9 +13,9 @@ describe('the size the stack of messages reports', () => {
 })
 
 describe('where the view of the messages goes', () => {
-  it('has its left and bottom edges on those of the page area, so that the stack, 12 px in, is 12 px from them', () => {
-    const size = { width: 260 + MESSAGE_VIEW.margin + MESSAGE_VIEW.shadow, height: 40 + MESSAGE_VIEW.margin + MESSAGE_VIEW.shadow }
-    expect(messagesBounds(page, size)).toEqual({ x: page.x, y: page.y + page.height - size.height, width: size.width, height: size.height })
+  it('is centred on the page area with its bottom edge on that of the page, so that the stack is 16 px up from it', () => {
+    const size = { width: 260 + MESSAGE_VIEW.shadow * 2, height: 40 + MESSAGE_VIEW.margin + MESSAGE_VIEW.shadow }
+    expect(messagesBounds(page, size)).toEqual({ x: page.x + (page.width - size.width) / 2, y: page.y + page.height - size.height, width: size.width, height: size.height })
   })
 
   it('is never over the sidebar to the left of the page area, nor below the page', () => {
@@ -38,5 +38,14 @@ describe('where the view of the messages goes', () => {
 
   it('has no view for an empty stack', () => {
     expect(messagesBounds(page, { width: 0, height: 0 })).toBeNull()
+  })
+})
+
+describe('where a card goes (board B15)', () => {
+  it('is centred on the page both ways, where a line sits at its foot', () => {
+    const page = { x: 200, y: 40, width: 1000, height: 600 }
+    const size = { width: 400, height: 200 }
+    expect(messagesBounds(page, size, 1, 'middle')).toEqual({ x: 500, y: 240, width: 400, height: 200 })
+    expect(messagesBounds(page, size, 1)).toEqual({ x: 500, y: 440, width: 400, height: 200 })
   })
 })

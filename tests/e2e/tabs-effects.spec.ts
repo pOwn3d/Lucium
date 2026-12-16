@@ -130,7 +130,7 @@ test.describe('in one window', () => {
       const { id } = await openTab(running, url('/a'), 'Page A')
       await dispatch(running.page, { type: 'tab/select', id })
       // The tab goes from A to the second page: two pages in its history.
-      await running.page.evaluate(([tabId, address]) => (globalThis as unknown as { lucium: { setTabAddress(id: string, input: string): void } }).lucium.setTabAddress(tabId!, address!), [id, url(page)])
+      await running.page.evaluate((address) => (globalThis as unknown as { lucium: { submitUrl(input: string, mode: 'current'): void } }).lucium.submitUrl(address, 'current'), url(page))
       await waitForState(running.page, (s) => s.state.tabs.find((tab) => tab.id === id)?.url === url(page), 'second page')
       await expect.poll(() => backList(url(page))).toBe(2)
       await chooseMenuEntry(running.app, 'CmdOrCtrl+W')

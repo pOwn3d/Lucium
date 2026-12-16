@@ -1,10 +1,10 @@
 // The lines and the foot of the command bar after the redesign (design handoff § 7): the filters ⇥ walks through, the lines that have a preview, the name
-// of a space written only when it is another one, the three reminders of the foot, and the sentence under a search that no tab, bookmark or page answers.
+// of a space written only when it is another one, and the three reminders of the foot.
 
 import { describe, expect, it } from 'vitest'
 import { BAR_FILTERS, nextBarFilter } from './command-bar-groups'
 import { hasPreview } from './command-bar-preview'
-import { FOOT_REMINDERS_MAX, footReminders, noLocalMatch, rowSpaceName, type FootContext } from './command-bar-rows'
+import { FOOT_REMINDERS_MAX, footReminders, rowSpaceName, type FootContext } from './command-bar-rows'
 import type { Candidate } from './command-bar-types'
 
 const tab = { kind: 'tab', id: 'tab:1', label: 'Alpha', detail: '', tabId: 't1', url: 'https://exemple.org/' } as Candidate
@@ -106,21 +106,5 @@ describe('the foot of the card', () => {
     expect(footReminders({ ...plain, split: true })).toEqual(['open-right', 'close'])
     expect(footReminders({ ...plain, split: true, elsewhere: true })).toEqual(['open-right', 'open-here', 'close'])
     expect(footReminders({ ...plain, privateLine: true })).toEqual(['open-private', 'next-filter', 'close'])
-  })
-})
-
-describe('the sentence under a search nothing of the bar answers', () => {
-  it('is said when words are typed, the bar offers to search the web for them, and no tab, bookmark, page of the history, page to read later or archived tab is listed', () => {
-    expect(noLocalMatch('zzzz', [search])).toBe(true)
-    expect(noLocalMatch('zzzz', [search, { kind: 'action', id: 'a', label: 'Réglages', detail: '', action: 'settings' } as Candidate])).toBe(true)
-  })
-
-  it('is not said for an address (a page, not a search), nor with nothing to show, nor while nothing is typed, nor when a line of the bar answers', () => {
-    expect(noLocalMatch('exemple.org', [{ kind: 'open', id: 'open', label: 'exemple.org', detail: '', url: 'https://exemple.org/' } as Candidate])).toBe(false)
-    expect(noLocalMatch('zzzz', [])).toBe(false)
-    expect(noLocalMatch('', [search])).toBe(false)
-    expect(noLocalMatch('   ', [search])).toBe(false)
-    expect(noLocalMatch('alpha', [search, tab])).toBe(false)
-    expect(noLocalMatch('alpha', [{ kind: 'history', id: 'h', label: 'H', detail: '', url: 'https://exemple.org/h' } as Candidate])).toBe(false)
   })
 })
