@@ -78,10 +78,17 @@ describe('the address in the bar of a pane', () => {
     expect(calls.overlays).toBe(0)
   })
 
-  it('takes the free width of the bar and is no window drag region', () => {
+  it('is a visible field that is no window drag region', () => {
     const rule = /\n\.pb-address \{([^}]*)\}/.exec(sheet('pane-bar.css'))?.[1] ?? ''
-    expect(rule).toMatch(/flex: 1 1 0/)
-    expect(rule).toMatch(/align-self: stretch/)
+    expect(rule).toMatch(/border: 1px solid/)
     expect(rule).toMatch(/-webkit-app-region: no-drag/)
+  })
+
+  // In a split view the bars of the panes are the only grip at the top of the window: the field must not take the free room of the bar.
+  it('keeps a wide grip: the field never grows and its width is bounded', () => {
+    const rule = /\n\.pb-address \{([^}]*)\}/.exec(sheet('pane-bar.css'))?.[1] ?? ''
+    expect(rule).toMatch(/flex: 0 1 40%/)
+    expect(rule).toMatch(/max-width: 320px/)
+    expect(sheet('pane-bar.css')).toMatch(/\n\.pane-bar\.draggable \{ -webkit-app-region: drag; \}/)
   })
 })
