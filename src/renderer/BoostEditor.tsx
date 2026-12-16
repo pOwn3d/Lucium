@@ -439,7 +439,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                         <span className="bx-font-sample" style={{ fontFamily: font.family }}>
                           Aa
                         </span>
-                        <span className="bx-font-name">{font.label}</span>
+                        <span className="bx-font-name">{shortFontName(font.label)}</span>
                       </button>
                     ))}
                   </div>
@@ -645,6 +645,9 @@ const TEXT_CASE_CHOICES = [
   { id: 'lower', sample: 'aa', label: () => t('boost-editor.casse-minuscules') },
   { id: 'upper', sample: 'AA', label: () => t('boost-editor.casse-majuscules') }
 ] as const
+
+/** The name under a font tile: a long one keeps its first word (the whole name stays in the tooltip and the accessible name). */
+const shortFontName = (label: string): string => (label.length > 9 ? label.split(' ')[0]! : label)
 
 // ---------- Colour pad ----------
 
