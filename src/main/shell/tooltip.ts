@@ -1,22 +1,27 @@
 import { BrowserWindow, screen } from 'electron'
 import { TOOLTIP, type TooltipRequest } from '@shared/ipc'
 import { MEDIA_BUBBLE } from '@shared/media-player'
+import uiTokensCss from '../../renderer/ui/ui-tokens.css?raw'
+import { tokenDeclaration } from '@shared/token-declaration'
 
 /**
- * The tooltip capsule: navy #090d4e, fully rounded, 29 px tall, 1 px border,
- * the label in bold 12 px lavender and the shortcut as 18 px keycaps. It lives in a window of its own because it drops below the
- * toolbar onto the page, which is a native view above everything the UI can draw.
+ * The tooltip of the handoff (§ 4.10): the inverse surface, 12 px on one line, radius 6, the shortcut written after the label. It lives in a window of its
+ * own because it drops below the toolbar onto the page, which is a native view above everything the UI can draw.
  * Its policy lets its own style and its one script run and nothing be loaded, like the other pages the main process writes itself.
- * Exported for the tests: the one of its policy, and the one that measures its colours (the keys are small text, 11 px, so they need 4.5:1).
+ * Exported for the tests: the one of its policy, and the one that measures its colours.
  */
+const TOOLTIP_TOKENS = ['--inverse', '--texte-inverse', '--police', '--t-aide'] as const
+
 export const TOOLTIP_PAGE = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><style>
-html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; font: 700 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-#tip { position: absolute; left: ${TOOLTIP.shadow}px; top: ${TOOLTIP.shadow}px; height: ${TOOLTIP.height}px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 10px; white-space: nowrap;
-  border-radius: ${TOOLTIP.height / 2}px; background: #090d4e; border: 1px solid rgb(255 255 255 / 0.18); color: #cbcff2; box-shadow: 0 3px 8px rgb(0 0 0 / 0.2); }
-#keys { display: flex; gap: 3px; }
-/* The bubble of the media player: 9 px of margin, a #1e224c edge, the label in semi-bold #d9dbfc. */
-#tip.media { gap: 0; padding: 0 ${MEDIA_BUBBLE.padding}px; border-color: #1e224c; color: #d9dbfc; font-weight: 600; }
-.key { width: 18px; height: 18px; box-sizing: border-box; display: grid; place-items: center; border-radius: 4px; background: #d2d4ff; border-bottom: 2px solid #8288eb; color: #2438cc; font-size: 11px; }
+:root { color-scheme: light dark; ${TOOLTIP_TOKENS.map((name) => tokenDeclaration(uiTokensCss, name)).join(' ')} }
+html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; font: 400 var(--t-aide)/1 var(--police); }
+#tip { position: absolute; left: ${TOOLTIP.shadow}px; top: ${TOOLTIP.shadow}px; height: ${TOOLTIP.height}px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 8px; white-space: nowrap;
+  border-radius: 6px; background: var(--inverse); color: var(--texte-inverse); box-shadow: 0 3px 8px rgb(0 0 0 / 0.2); }
+#keys { display: flex; gap: 2px; }
+#keys:empty { display: none; }
+.key { opacity: 0.72; }
+/* The bubble of the media player: the same surface, with its own margin. */
+#tip.media { gap: 0; padding: 0 ${MEDIA_BUBBLE.padding}px; }
 </style><div id="tip"><span id="text"></span><span id="keys"></span></div><script>
 window.setTip = (text, keys, variant) => {
   document.getElementById('tip').className = variant || ''

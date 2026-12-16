@@ -57,7 +57,7 @@ vi.mock('electron', () => {
 const { FullscreenNotice, fullscreenNoticePage, noticeBounds, NOTICE_SHADOW, NOTICE_TOP } = await import('./fullscreen-notice')
 const { FULLSCREEN_NOTICE_MS } = await import('@shared/fullscreen-notice')
 const { escapeHtml } = await import('@shared/html-escape')
-const { default: tokensCss } = await import('../../renderer/tokens.css?raw')
+const { default: tokensCss } = await import('../../renderer/ui/ui-tokens.css?raw')
 
 const CONTENT = { width: 1600, height: 1000 }
 

@@ -146,7 +146,7 @@ body.overlay .scc-perm .scc-setting-text { flex: 1 1 110px; }
 /* The choice is as wide as its longest answer: the name and the line under it give way (they wrap), the list never cuts « Comme partout ». */
 body.overlay .scc-perm-choice { flex: none; max-width: none; margin-left: auto; }
 body.overlay .scc-perm-forget:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
-body.overlay .scc-perm-forget { padding: 0; border: 0; background: transparent; color: var(--accent-text); font: inherit; text-decoration: underline; cursor: pointer; }
+body.overlay .scc-perm-forget { padding: 0; border: 0; background: transparent; color: color-mix(in srgb, var(--accent-text) 90%, var(--text)); font: inherit; text-decoration: underline; cursor: pointer; }
 body.overlay .scc-section-body > .scc-perm:last-child { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   body.overlay .scc-section-chevron { transition: none; }

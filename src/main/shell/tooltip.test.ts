@@ -33,7 +33,7 @@ vi.mock('electron', () => {
 })
 
 const { TooltipWindow, TOOLTIP_IDLE_CLOSE_MS, TOOLTIP_PAGE } = await import('./tooltip')
-const { AA_TEXT, contrastRatio } = await import('@shared/contrast')
+const { AA_TEXT, contrastRatio, compositeOver, parseColor } = await import('@shared/contrast')
 const { BrowserWindow } = await import('electron')
 
 const parent = (): never => {
@@ -109,10 +109,14 @@ describe('the window of the tooltip', () => {
   })
 })
 
-describe('the keys of a shortcut in the tooltip', () => {
-  // 11 px bold is small text: the ink of the keys was at 3.78:1 on their ground.
-  it('are readable on their ground', () => {
-    const key = /\.key \{[^}]*background: (#[0-9a-f]{6});[^}]*[; ]color: (#[0-9a-f]{6});/.exec(TOOLTIP_PAGE)!
-    expect(contrastRatio(key[2]!, key[1]!)).toBeGreaterThanOrEqual(AA_TEXT)
+describe('the colours of the tooltip', () => {
+  const role = (name: string, side: 0 | 1): string => new RegExp(`${name}: light-dark\\((#[0-9A-Fa-f]{6}), (#[0-9A-Fa-f]{6})\\)`).exec(TOOLTIP_PAGE)![side + 1]!
+
+  // The shortcut is written at 72 % of the text: it is 12 px, so it needs the contrast of small text in both schemes.
+  it.each([0, 1] as const)('keep the label and the shortcut readable on the inverse surface (scheme %i)', (side) => {
+    const ground = parseColor(role('--inverse', side))!
+    const ink = parseColor(role('--texte-inverse', side))!
+    expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrastRatio(compositeOver({ ...ink, a: 0.72 }, ground), ground)).toBeGreaterThanOrEqual(AA_TEXT)
   })
 })

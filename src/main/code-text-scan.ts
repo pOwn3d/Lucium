@@ -95,6 +95,12 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
   ['src/shared/theme-roles.ts', 'ROLE_NAMES', 'the names of the colour roles of ui-tokens.css (`texte`, `fenetre`): identifiers of custom properties, never shown'],
   ['src/shared/theme-roles.ts', 'ROLE_PAIRS', 'the pairs of roles whose contrast is measured, named by those identifiers'],
   ['src/shared/theme-roles.ts', 'REPAIRED', 'the roles the repair moves, named by those identifiers'],
+  ['src/main/shell/tooltip.ts', 'TOOLTIP_TOKENS', 'names of custom properties of ui-tokens.css copied into the page of the tooltip'],
+  ['src/main/shell/tooltip.ts', 'TOOLTIP_PAGE', 'the markup, the style and the script of the page of the tooltip: it holds no word, its text is given by window.setTip'],
+  ['src/main/engine/markdown-picker.ts', 'PICKER_TOKENS', 'names of custom properties of ui-tokens.css copied into the picker drawn in the page'],
+  ['src/main/engine/markdown-picker.ts', 'PICKER_CSS', 'the style of the picker drawn in the page: rules, no word'],
+  ['src/main/shell/fullscreen-notice.ts', 'NOTICE_TOKENS', 'names of custom properties of ui-tokens.css copied into the page of the notice'],
+  ['src/main/shell/fullscreen-notice.ts', 'fullscreenNoticePage', 'the markup and the style of the page of the notice: its two lines are given by fullscreenNoticeLines, through t(…)'],
   ['src/main/shell/link-bubble.ts', 'BUBBLE_TOKENS', 'names of custom properties of ui-tokens.css copied into the page of the bubble'],
   ['src/main/shell/link-bubble.ts', 'linkBubblePage', 'the markup and the style of the page of the bubble: it holds no word, its one line is the hovered address, put by linkBubbleScript']
 ]

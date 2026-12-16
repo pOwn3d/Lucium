@@ -75,4 +75,4 @@ export const FIND_HIGHLIGHT_CSS = '::search-text { background-color: #a5a623; co
 export const REGEX_HIGHLIGHT_CSS = '::highlight(lucium-find) { background-color: #a5a623; color: #000 } ::highlight(lucium-find-current) { background-color: #ff9633; color: #000 }'
 
 /** The tooltip capsule: 29 px tall, 1.0 s after the pointer rests. */
-export const TOOLTIP = { height: 29, delayMs: 1000, offsetX: 9, offsetY: 6, shadow: 12 } as const
+export const TOOLTIP = { height: 24, delayMs: 1000, offsetX: 9, offsetY: 6, shadow: 12 } as const

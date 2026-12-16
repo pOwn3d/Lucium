@@ -1,0 +1,56 @@
+# Recensement des surfaces visibles (carte 1834, 16 décembre 2026)
+
+Planches : artifact de la refonte (lecture seule). « Suit » est lu dans le code (jetons, composants) et, là où une capture est citée, vu dans un navigateur sans écran avec des données factices. Rien n’a été vu dans l’application.
+
+## Ce que la carte 1834 change
+
+- Les surfaces React chargent `src/renderer/roles.css` : les anciens noms de jetons prennent les rôles de la refonte (accent indigo, neutres, rayons, ombres). C’est une **recoloration**, pas un nouveau dessin.
+- Bandeau de capture, sélection de zone, info-bulle, avis du plein écran, sélecteur de blocs Markdown : redessinés.
+- Boutons et champs partagés (`.button`, `.field`, `.card`) aux tailles du § 4.
+
+## Surfaces
+
+| Surface | Planche | Le code la suit | À demander au graphiste |
+|---|---|---|---|
+| Barre latérale, états d’onglet, barre repliée, fenêtre privée | N01–N06, N13, W04, W10 | Oui (refonte 1) | — |
+| Barre de commandes | N10–N12, Y03 | Oui | — |
+| Menus contextuels, menus « Plus », barre des menus | T12–T16, T23, MenusComplets | Oui | — |
+| Vue scindée : barres de volet, répartition | T17, W09 | Oui (barre de 28 px : décision du 15 décembre) | — |
+| Mini-fenêtre, état vide (recherche) | T10 | Oui d’après le code | — |
+| Mini-fenêtre, habillage avec une page (barre de 32 px) | aucune (SPEC § 18.6) | Couleurs fixes propres (`little.css`), coins du système | **Planche manquante** |
+| Rechercher dans la page | T18 | Oui | — |
+| Remplacer dans la page | aucune | Recoloriée | **Planche manquante** |
+| Capture d’écran : bandeau et sélection | aucune | Redessiné (§ 4.1, § 4.7) | **Planche à faire ou à valider** |
+| Annotation d’une capture (feuille) | aucune (Z01–Z04 : barre sur la page) | Recoloriée, ancienne disposition | **Planche manquante** |
+| Barre d’annotation sur la page | T11, Z01–Z04 | Carte 1827, non touchée | — |
+| Partage d’écran : palette, sélecteur de source | SPEC § 14 | Oui | Planche manquante (seule la SPEC) |
+| Image dans l’image (vidéo flottante) | aucune | Palette fixe d’avant | **Jamais modernisée** |
+| Lecteur multimédia de la barre | aucune | Palette fixe d’avant | **Jamais modernisée** |
+| Coup d’œil | SPEC § 18.5 | En-tête de 36 px fait | **Planche manquante** |
+| Info-bulles | W01 | Oui (cette carte) | — |
+| Bulle d’adresse du lien, avis et bandeaux | P10 | Oui | — |
+| Avis du plein écran | aucune | Redessiné sur P10 | Planche à valider |
+| Demandes des sites, mot de passe, fichier dangereux, dialogues | W02, W03, P05–P07 | Oui | — |
+| Choix des blocs Markdown (dessiné dans la page) | aucune | Redessiné (cette carte) | **Planche manquante** |
+| Feuilles de liste (historique, sessions, cookies, notes) | P01–P04 | Oui | — |
+| Signets, Lire plus tard, Bibliothèque, mots de passe, archive, données des sites | gabarit P01 seulement | Gabarit suivi, recoloriées | Planches à confirmer (états remplis) |
+| Téléchargements | T19 | Oui d’après le code (vu vide) | — |
+| Panneau du site, refus des cookies | T22, Y02* | Oui | — |
+| Page Extensions, menu et fenêtre d’extension | T06–T09 | Oui d’après le code | — |
+| Panneau latéral d’extension, panneau web | SPEC § 14 | En-tête fait | **Planche manquante** (panneau web) |
+| Personnaliser l’espace, éditeur de thème, styles, import d’apparence | T20, T21, V01–V03 | Oui d’après le code | — |
+| Nouvel espace | P09 | Oui d’après le code | — |
+| Gérer les espaces, choix d’icône, icône de dossier, vues de travail, renommer | aucune | Recoloriés, ancienne disposition | **Jamais modernisés** |
+| Éditeur de Retouche (« Retoucher ») | aucune (import : ImportRetouche) | Recoloré, ancienne disposition | **Jamais modernisé** (« peut attendre », U01) |
+| Gestionnaire de tâches | aucune | Recoloré, ancienne disposition | **Jamais modernisé** (idem) |
+| Aperçu mobile | aucune | Recoloré | **Jamais modernisé** (idem) |
+| Vue d’ensemble des onglets, cycle des onglets | aucune | Recoloriées ; dégradé à la teinte de l’espace | **Jamais modernisées** |
+| Traduction : feuille (SPEC § 14), bulle et sélection | aucune | Feuille oui ; bulle recoloriée | **Planche manquante** |
+| Code QR, visionneuse JSON, actualisation automatique, anneau des ressources | aucune | Recoloriés | **Planche manquante** |
+| Ranger les onglets, onglets morts, dossier en direct, import d’Arc ou d’un navigateur | aucune | Gabarits P, recoloriés | Planche à confirmer |
+| Aide des raccourcis, Découvrir Lucium, Signaler un problème, Notifications, Arc, Restaurer | W12, W13, H20, H22, H26 | Oui d’après le code | — |
+| Réglages | Q01–Q06, R* | Oui ; recoloration des anciens jetons | — |
+| Premier lancement, bienvenue, verrouillage, nouveautés, mise à jour | T01–T03, W07, P08 | Oui | — |
+| Pages d’erreur, mode lecture | T04, T05, W05, W06 | Oui d’après le code | — |
+| Fenêtre d’appel et « appel ailleurs » | aucune | Couleurs d’avant (`call-window.css`) | **Jamais modernisée** |
+| Fenêtre « À propos », page des messages | aucune | Recoloriée / non touchée | **Planche manquante** |
