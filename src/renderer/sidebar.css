@@ -126,7 +126,7 @@
 .sidebar .space-header-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 .sidebar .space-header-chevron { flex: none; margin-left: 4px; color: var(--sb-glyph); }
 
-/* « Aujourd’hui », the number of its tabs and its commands, on one line of 28 px: the two reloads, « Ranger les onglets… », « Tout archiver » and the archive, icons of
+/* « Aujourd’hui », the number of its tabs and its commands, on one line of 28 px: « Ranger les onglets… », the two reloads, « Tout archiver » and the archive, icons of
    26 px whose names are their bubbles. In a narrow sidebar the title gives way, never a command. */
 .sidebar .today-head { display: flex; align-items: center; gap: 6px; height: 28px; margin: var(--e-1) 0 0; padding: 0 0 0 8px; color: var(--sb-dim); font-size: var(--t-aide); font-weight: var(--g-fort); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sidebar .today-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--sb-text); }
@@ -138,6 +138,9 @@
 .sidebar .today-actions button:hover:not(:disabled) { background: var(--survol); color: var(--sb-text); }
 .sidebar .today-actions button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 .sidebar .today-actions button:disabled { opacity: 0.45; }
+/* « Ranger les onglets… » shows with the pointer on the header, or the keyboard on it. It keeps its room, first of a group aligned right: nothing moves. */
+.sidebar .today-actions .today-tidy { opacity: 0; }
+.sidebar .today-head:hover .today-tidy, .sidebar .today-actions .today-tidy:focus-visible { opacity: 1; }
 /* Two facts, at the left, under the « Nouvel onglet » row. */
 .sidebar .today-empty { display: flex; flex-direction: column; margin: var(--e-2) 8px 0; color: var(--sb-dim); font-size: var(--t-aide); line-height: 1.45; }
 

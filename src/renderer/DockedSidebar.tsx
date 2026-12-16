@@ -1,5 +1,5 @@
 // The docked sidebar (« barre collée », shared/window-sidebar.ts): the sidebar of one window folded into a column of icons, at the side of the
-// sidebar. At the top, the button of the sidebar and the commands of Today (the reloads, « Tout archiver »); then the pinned tabs of the space, or its
+// sidebar. At the top, the button of the sidebar and the commands of Today (« Ranger les onglets… », the reloads, « Tout archiver »); then the pinned tabs of the space, or its
 // favourites when it has none (shared/docked-sidebar.ts), and the Today tabs; a click shows the site. The site on screen is raised, as its row is in the
 // full sidebar (the ring of the accent is left to the keyboard focus); the unread count and the dot are those of the rows. The bubble of a tile says its
 // name, its unread count and its shortcut. At the foot, the tools in the order of the full sidebar, « Nouvel onglet » and « Déplier ».
@@ -8,6 +8,7 @@ import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Space } from '@shared/model'
 import { dockColumn, type DockTile } from '@shared/docked-sidebar'
+import { canTidy } from '@shared/tab-grouping'
 import { acceleratorKeys, effectiveAccelerator } from '@shared/keybindings'
 import { platformOf } from '@shared/platform'
 import { opensMenu } from '@shared/menu-key'
@@ -101,6 +102,11 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
         <button type="button" className="dock-tool" aria-label={t('sidebar.masquer-la-barre-laterale')} {...tipProps(t('sidebar.masquer-la-barre-laterale'), keysOf(effectiveAccelerator('toggleSidebar', state.settings.keyBindings, platform)), undefined, side)} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })}>
           <SidebarIcon />
         </button>
+        {!snapshot.private && canTidy(state, space.id) && (
+          <button type="button" className="dock-tool dock-tidy" aria-label={t('sidebar.ranger-les-onglets')} {...tipProps(t('sidebar.ranger-les-onglets'), undefined, undefined, side)} onClick={() => act.openOverlay({ panel: 'tidy', spaceId: space.id })}>
+            <Icon name="tidy" />
+          </button>
+        )}
         {state.settings.showReloadAllButton && (
           <>
             <ReloadButton className="dock-tool sidebar-reload-all sidebar-reload-space" label={t('sidebar.actualiser-les-onglets-de-cet-espace')} run={reloadButtonBusy(snapshot.reloadRun, space.id) ? snapshot.reloadRun : undefined} onClick={() => act.reloadSpaceTabs()}>

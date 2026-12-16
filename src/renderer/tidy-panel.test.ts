@@ -20,7 +20,9 @@ vi.mock('./api', () => ({
   useSnapshot: () => holder.snapshot
 }))
 
+import { DockedSidebar } from './DockedSidebar'
 import { Sidebar } from './Sidebar'
+import css from './sidebar.css?raw'
 import { TidyPanel } from './TidyPanel'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -184,7 +186,11 @@ describe('the Today header', () => {
   it('has a small button "Ranger les onglets…" before "Tout archiver" when two tabs can be put in order', () => {
     const markup = header(sidebar(fixture()))
     expect(markup).toMatch(/<button class="today-tidy" title="Ranger les onglets…" aria-label="Ranger les onglets…">/)
-    expect(markup.indexOf('today-tidy')).toBeLessThan(markup.indexOf('today-all'))
+    // First of the tools, before the reloads, with its own drawing.
+    const reloads = header(sidebar(run(fixture(), { type: 'settings/update', patch: { showReloadAllButton: true } })))
+    expect(reloads).toContain('sidebar-reload-space')
+    expect(reloads.slice(reloads.indexOf('today-actions')).match(/<button class="([^"]*)"/)![1]).toBe('today-tidy')
+    expect(markup).toContain('d="M2.25 3.75h5.5M2.25 8h7.5M2.25 12.25h9.5"')
     expect(markup).toContain('Tout archiver')
   })
 
@@ -198,6 +204,21 @@ describe('the Today header', () => {
 
   it('is not there in a private window, which has no folder to put tabs in', () => {
     expect(header(sidebar(fixture(), { private: true }))).not.toContain('today-tidy')
+  })
+
+  it('shows the button with the pointer on the header or the keyboard on it, not at rest', () => {
+    expect(css).toContain('.sidebar .today-actions .today-tidy { opacity: 0; }')
+    expect(css).toContain('.sidebar .today-head:hover .today-tidy, .sidebar .today-actions .today-tidy:focus-visible { opacity: 1; }')
+  })
+
+  it('is first of the commands of the folded sidebar too, under the same conditions', () => {
+    const dock = (state: SidebarState, extra: Partial<UiSnapshot> = {}): string => renderToStaticMarkup(createElement(DockedSidebar, { snapshot: snapshotOf(state, extra), space: state.spaces.find((sp) => sp.id === state.activeSpaceId)!, right: false }))
+    const markup = dock(fixture())
+    const tools = [...markup.matchAll(/<button[^>]*class="dock-tool ?([^"]*)"/g)].map((m) => m[1])
+    expect(tools[1]).toBe('dock-tidy')
+    expect(markup).toContain('aria-label="Ranger les onglets…"')
+    expect(dock(run(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/', background: true }))).not.toContain('dock-tidy')
+    expect(dock(fixture(), { private: true })).not.toContain('dock-tidy')
   })
 
   it('does not count what cannot be put in order: pinned tabs, tabs in a folder', () => {

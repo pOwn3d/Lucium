@@ -34,6 +34,11 @@ export function tidyCandidates(state: SidebarState, spaceId: string): TabItem[] 
   )
 }
 
+/** Whether "Ranger les onglets…" has something to work on in a space: the proposal itself says what it makes of them. */
+export function canTidy(state: SidebarState, spaceId: string): boolean {
+  return tidyCandidates(state, spaceId).length >= TIDY_GROUP_MIN
+}
+
 // ---------- the site of an address ----------
 
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/

@@ -12,7 +12,7 @@ import { useFavoriteMoveKeys } from './favorite-move'
 import { splitRows, type DrawnList } from '@shared/split-place'
 import { SWIPE_IDLE, swipeStep } from '@shared/space-swipe'
 import { tabStep } from '@shared/tab-step'
-import { TIDY_GROUP_MIN, tidyCandidates } from '@shared/tab-grouping'
+import { canTidy } from '@shared/tab-grouping'
 import { favoritesOfSpace } from '@shared/favorite-scope'
 import { shownWorkViews } from '@shared/work-views'
 import { compactAddress, isCompact } from '@shared/compact'
@@ -601,7 +601,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const viewMarks = new Map(workViews.flatMap((view) => state.splits.filter((split) => split.viewId === view.id && split.spaceId === space.id).map((split) => [split.id, { emoji: view.emoji, name: view.name }] as const)))
   const splitPlan = splitRows([{ tabs: looseSplit(pinned), folder: false }, ...topFolders.flatMap(folderLists), ...startFolders.flatMap(folderLists), ...todayLists, ...bottomFolders.flatMap(folderLists)], state.splits)
   // "Ranger les onglets…" has something to work on when two Today tabs can be put in order (the proposal itself says what it makes of them). Not in a private window: it has no folder.
-  const tidyable = !snapshot.private && tidyCandidates(state, space.id).length >= TIDY_GROUP_MIN
+  const tidyable = !snapshot.private && canTidy(state, space.id)
   const draggingTabs = drag?.kind === 'tabs'
   // Tabs of another window only show the zone to pin while the pointer is over this list: nothing here moves for a drag that never comes this way.
   const showPinZone = draggingTabs || (foreign !== null && foreignOver)
@@ -853,6 +853,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   <span className="today-count-words">{tp('sidebar.aujourd-hui-onglets', todayTotals.total)}</span>
                 </span>
                 <div className="today-actions">
+                  {tidyable && (
+                    <button className="today-tidy" title={t('sidebar.ranger-les-onglets')} aria-label={t('sidebar.ranger-les-onglets')} onClick={() => act.openOverlay({ panel: 'tidy', spaceId: space.id })}>
+                      <Icon name="tidy" />
+                    </button>
+                  )}
                   {state.settings.showReloadAllButton && (
                     <>
                       {/* The buttons reload every tab of their scope, the sleeping ones too (ipc.ts). While a run goes on, its button turns and fills a bar under the
@@ -864,11 +869,6 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                         <ReloadAllIcon />
                       </ReloadButton>
                     </>
-                  )}
-                  {tidyable && (
-                    <button className="today-tidy" title={t('sidebar.ranger-les-onglets')} aria-label={t('sidebar.ranger-les-onglets')} onClick={() => act.openOverlay({ panel: 'tidy', spaceId: space.id })}>
-                      <Icon name="folder-plus" />
-                    </button>
                   )}
                   <button className="today-all" title={tip(t('sidebar.tout-archiver'), key('clearToday'))} aria-label={t('sidebar.tout-archiver')} disabled={today.length === 0} onClick={() => void act.dispatch({ type: 'today/clear' })}>
                     <Icon name="clean" />

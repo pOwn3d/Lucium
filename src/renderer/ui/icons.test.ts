@@ -6,9 +6,9 @@ import { Icon, iconShapes } from './Icon'
 const files = import.meta.glob('./icons/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 describe('the icons of the new interface', () => {
-  // The two others are `reload-all` and `reload-space`: the buttons of the two scopes must not share a drawing with each other, nor with the reload of a page.
-  it('are the 136 of the handoff and the reloads of a space and of every space', () => {
-    expect(Object.keys(files)).toHaveLength(138)
+  // The three others are `tidy`, and `reload-all` and `reload-space`: the buttons of the two scopes must not share a drawing with each other, nor with the reload of a page.
+  it('are the 136 of the handoff and the reloads of a space and of every space, and « Ranger »', () => {
+    expect(Object.keys(files)).toHaveLength(139)
   })
 
   // Icon draws the shapes of a file and nothing else: anything more in a file would be lost without a word.
