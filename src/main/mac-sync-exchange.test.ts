@@ -28,6 +28,8 @@ import { tempDir } from './temp-dir'
 
 const CHEAP: ScryptParams = { N: 2 ** 14, r: 8, p: 1 }
 const PHRASE = 'une phrase secrète assez longue'
+// Searched for in sealed files and logs: long, with characters base64 never writes, so it cannot show up by chance.
+const SECRET_TAB = 'tb1-plaintext-marker-7f3a9c2e'
 
 let logged: string[] = []
 let clock = NOW
@@ -112,7 +114,7 @@ const hooks = (over: Partial<MergeHooks> = {}): MergeHooks & { summaries: MergeS
 /** Mac A has its own space and tabs; Mac B has others. Nothing is shared: a merge that replaced A's state would erase all of A. */
 const apart = (): { a: Mac; b: Mac } => ({
   a: new Mac('mac-a', { spaces: [{ id: 'sa', name: 'Travail de A' }], tabs: [{ id: 'ta1', spaceId: 'sa' }, { id: 'ta2', spaceId: 'sa' }] }),
-  b: new Mac('mac-b', { spaces: [{ id: 'sb', name: 'Maison de B' }], tabs: [{ id: 'tb1', spaceId: 'sb' }, { id: 'tb2', spaceId: 'sb' }] })
+  b: new Mac('mac-b', { spaces: [{ id: 'sb', name: 'Maison de B' }], tabs: [{ id: SECRET_TAB, spaceId: 'sb' }, { id: 'tb2', spaceId: 'sb' }] })
 })
 
 describe('merging a file of another Mac erases nothing of this Mac', () => {
@@ -128,7 +130,7 @@ describe('merging a file of another Mac erases nothing of this Mac', () => {
     const outcome = await mergeFromMacFile(a.ports, file, answers)
     expect(outcome).toMatchObject({ ok: true, macName: 'Mac mac-b', applied: true, spaces: 1, tabs: 2 })
     expect(a.spaces()).toEqual(['sa', 'sb'])
-    expect(a.tabs()).toEqual(['ta1', 'ta2', 'tb1', 'tb2'])
+    expect(a.tabs()).toEqual(['ta1', 'ta2', SECRET_TAB, 'tb2'])
     // One patch, and it removes nothing; the question comes first, then the copy, then the write.
     expect(a.applied).toHaveLength(1)
     expect(a.applied[0]?.removals).toEqual([])
@@ -141,7 +143,7 @@ describe('merging a file of another Mac erases nothing of this Mac', () => {
     // Meanwhile: A opens a tab of its own, B closes one of its own.
     clock += 60_000
     a.state = { ...a.state, tabs: [...a.state.tabs, { ...(a.state.tabs.find((tab) => tab.id === 'ta1') as SidebarState['tabs'][number]), id: 'ta3' }] }
-    b.closeTab('tb1')
+    b.closeTab(SECRET_TAB)
     clock += 60_000
     const answers = hooks()
     const outcome = await mergeFromMacFile(a.ports, await b.writeTo('second.json'), answers)
@@ -257,7 +259,8 @@ describe('the passphrase', () => {
     expect(outcome).toEqual({ ok: false, kind: 'too-many-tries' })
     expect(count).toBe(MAC_PASSPHRASE_TRIES)
     expect(a.state).toBe(before)
-    expect(logged.join('\n')).not.toMatch(/mauvaise phrase|Maison de B|tb1/)
+    expect(logged.join('\n')).not.toMatch(/mauvaise phrase|Maison de B/)
+    expect(logged.join('\n')).not.toContain(SECRET_TAB)
   })
 
   it('stops when the person gives up, and refuses a file that is not right at the first try without asking again', async () => {
@@ -283,9 +286,13 @@ describe('writing the file for another Mac', () => {
     expect(Object.keys(read.snapshot.entities['space'] ?? {})).toEqual([])
     expect(Object.keys(read.snapshot.entities['tab'] ?? {})).toEqual([])
     // Not a word of the content is readable from outside.
-    expect(readFileSync(first, 'utf8')).not.toMatch(/Maison de B|mac-b|tb1/)
+    expect(readFileSync(first, 'utf8')).not.toMatch(/Maison de B|mac-b/)
+    expect(readFileSync(first, 'utf8')).not.toContain(SECRET_TAB)
     b.locked.clear()
     const second = await b.writeTo('two.json')
+    // This file holds the unlocked space and its tabs: none of it may be readable either.
+    expect(readFileSync(second, 'utf8')).not.toMatch(/Maison de B|mac-b/)
+    expect(readFileSync(second, 'utf8')).not.toContain(SECRET_TAB)
     const again = await openMacSyncText(readFileSync(second, 'utf8'), PHRASE, { now: clock })
     expect(again.sequence).toBe(2)
     expect(again.withheld).toEqual([])
