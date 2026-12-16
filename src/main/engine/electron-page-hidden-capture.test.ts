@@ -1,6 +1,6 @@
-// A screenshot asked by an extension (chrome.debugger, Page.captureScreenshot) of a tab that is not on screen. Off macOS a view taken out of the
-// window draws no frame, and the command never answers (seen by the engine checks on Linux and on Windows): the view is put back under what the
-// window shows for the time of the shot.
+// What an extension asks (chrome.debugger) of a tab that is not on screen. A view taken out of the window draws no frame: an input event never
+// answers (seen by the engine checks on the three systems), nor, off macOS, a screenshot. The view is put back under what the window shows for the
+// time of the command.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makePage } from './electron-page.test-support'
@@ -45,7 +45,15 @@ describe('a screenshot of a tab that is not on screen, asked by an extension', (
     expect(contentView.removeChildView).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves the view where it is on macOS, for another command, and for a page on screen', async () => {
+  it.each(['darwin', 'linux', 'win32'] as const)('has it there while an input event is dispatched too (%s)', async (name) => {
+    on(name)
+    const { page, view, contentView } = await attachedPage()
+    await page.debugSend('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+    expect(contentView.addChildView).toHaveBeenCalledWith(view, 0)
+    expect(contentView.removeChildView).toHaveBeenCalledWith(view)
+  })
+
+  it('leaves the view where it is for a screenshot on macOS, for another command, and for a page on screen', async () => {
     on('darwin')
     const mac = await attachedPage()
     await mac.page.debugSend('Page.captureScreenshot', {})
