@@ -52,6 +52,10 @@ describe('the lock screen', () => {
     }
   })
 
+  it('says under the card, in the words of the Settings, that the files are not encrypted (mock-up W07), with and without Touch ID', () => {
+    for (const touchId of [true, false]) expect(screen({ touchId, spaces: 1 })).toContain('<p class="lock-note">Le verrou cache l’interface ; vos fichiers ne sont pas chiffrés.</p>')
+  })
+
   it('makes Touch ID the main action where the Mac has it, the phrase becoming the other way in', () => {
     const markup = screen({ touchId: true, spaces: 1 })
     expect(markup).toMatch(/<button type="button" class="lu lu-btn primary large lock-button" data-touch-id=""[^>]*><span class="lu-icon"[\s\S]*?Déverrouiller avec Touch ID<\/button>/)
