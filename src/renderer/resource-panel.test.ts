@@ -268,8 +268,8 @@ describe('the rows under the pointer', () => {
     const source = readFileSync(new URL('./ResourcePanel.tsx', import.meta.url), 'utf8')
     expect(source).toContain('act.onResources((next) => setReport((shown) => (held.current ? heldReport(shown, next, acted.current) : next)))')
     expect(source).toContain('onHold={hold}')
-    // ☾ and ✕ go through one function, which marks the row it acts on.
-    expect(source.match(/acted\.current\.add\(tab\.tabId\)/g)).toHaveLength(1)
+    // ☾ and ✕ go through one function, which marks the row it acts on; « these N tabs » marks each of its own.
+    expect(source.match(/acted\.current\.add\(tab\.tabId\)/g)).toHaveLength(2)
     expect(source.match(/=> actOn\(tab, row, [12], '(?:sleep|close)'/g)).toHaveLength(2)
   })
 })

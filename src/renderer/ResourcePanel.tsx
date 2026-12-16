@@ -255,6 +255,26 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
   const sleep = (tab: ResourceTab, row: number): void => actOn(tab, row, 1, 'sleep', t('taskmanager.onglet-mis-en-veille'), t('resources.veille-impossible'))
   // The rule of the sidebar's cross: an awake pinned tab is put back on its anchor and stays pinned.
   const close = (tab: ResourceTab, row: number): void => actOn(tab, row, 2, 'close', tab.pinned ? t('taskmanager.onglet-epingle-ferme') : t('taskmanager.onglet-ferme'), t('resources.fermeture-impossible'))
+  /**
+   * « Mettre en veille ces N onglets » (board B11): the tabs of the rows, one after the other, each through the request of its ☾, so the main
+   * process refuses the same ones (a text not sent, a page that asks to stay). The sentence counts what it answered.
+   */
+  const [batch, setBatch] = useState(false)
+  const sleepShown = async (shown: ResourceTab[]): Promise<void> => {
+    if (batch) return
+    setBatch(true)
+    setNotice('')
+    dismissRelease()
+    let slept = 0
+    for (const tab of shown) {
+      acted.current.add(tab.tabId)
+      if (resourceActionDone(await ask({ kind: 'sleep', tabId: tab.tabId }))) slept += 1
+      else acted.current.delete(tab.tabId)
+    }
+    const awake = shown.length - slept
+    setNotice([slept > 0 ? tp('resources.lot-en-veille', slept) : '', awake > 0 ? tp('resources.lot-eveilles', awake) : ''].filter(Boolean).join(' '))
+    setBatch(false)
+  }
   const show = (tab: ResourceTab): void => {
     void ask({ kind: 'show', tabId: tab.tabId })
     onClose()
@@ -290,6 +310,8 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
         onRelease={release}
         onUndo={undo}
         onHold={hold}
+        batch={batch}
+        onSleepShown={(shown) => void sleepShown(shown)}
         onTaskManager={() => {
           void ask({ kind: 'task-manager' })
           onClose()
@@ -325,12 +347,15 @@ export interface ResourcePanelBodyProps {
   onRelease(preview: ReleasePreview): void
   onUndo?(): void
   onTaskManager(): void
+  /** Puts the tabs of the rows to sleep, all of them; `batch` while it runs. */
+  onSleepShown?(tabs: ResourceTab[]): void
+  batch?: boolean
   /** The pointer comes on the rows, or leaves them: while it is there, the rows keep their places. */
   onHold?(held: boolean): void
 }
 
 /** What the panel draws from its figures: the totals, the share of the Mac's memory, the heaviest tabs, the notice and the two buttons of the foot. */
-export function ResourcePanelBody({ report, sort = 'memory', onSort, more = false, onMore, sections = DEFAULT_SECTIONS, onSections, notice, running = null, undoable = false, onDismiss, onShow, onSleep, onClose, onRelease, onUndo, onTaskManager, onHold }: ResourcePanelBodyProps) {
+export function ResourcePanelBody({ report, sort = 'memory', onSort, more = false, onMore, sections = DEFAULT_SECTIONS, onSections, notice, running = null, undoable = false, onDismiss, onShow, onSleep, onClose, onRelease, onUndo, onTaskManager, onSleepShown, batch = false, onHold }: ResourcePanelBodyProps) {
   const view = report ? viewOf(report, sort, more) : null
   const tabs = view?.tabs ?? []
   return (
@@ -387,6 +412,11 @@ export function ResourcePanelBody({ report, sort = 'memory', onSort, more = fals
                   </ul>
                 )}
                 {onMore && (more || hasMoreTabs(report)) && <MoreToggle more={more} hidden={view ? Math.max(0, report.more.tabs.length - report.tabs.length) : 0} onMore={onMore} />}
+                {onSleepShown && tabs.length > 0 && (
+                  <Button dataAction="resources-sleep-shown" disabled={batch} onClick={() => onSleepShown(tabs)}>
+                    {tp('resources.veille-de-ces', tabs.length)}
+                  </Button>
+                )}
               </>
             )}
           </div>
