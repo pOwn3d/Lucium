@@ -25,7 +25,7 @@ export function ProblemReportSheet({ report, notice, onCopy, onSave, onSite, onC
   const ready = report.state === 'ready'
   return (
     <Sheet
-      width={560}
+      width={880}
       icon="bug"
       title={t('problem-report.signaler-un-probleme')}
       footStart={

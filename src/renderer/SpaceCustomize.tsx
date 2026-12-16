@@ -190,6 +190,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   return (
     <Sheet
       className="sc-edit"
+      icon="space"
       title={t('space-customize.personnaliser-l-espace')}
       hue={themeHue(space.theme)}
       onCancel={finish}

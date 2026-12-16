@@ -2,7 +2,7 @@
  * « Vous venez d’Arc ? » (ArcGuide.tsx): the small editor (templates/Sheet) widened, with a row for each name that changed and a short list of what Lucium
  * does not have. Tokens only; the sheet gives the header, the foot and the scrolling of the body.
  */
-.lu-sheet.sh.arc-guide, .lu-popover.sh.arc-guide { width: 560px; }
+.lu-sheet.sh.arc-guide, .lu-popover.sh.arc-guide { width: 520px; }
 .arc-guide .ag-intro, .arc-guide .ag-imported { margin: 0; }
 .arc-guide .ag-imported { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-s); background: var(--tile); font-size: var(--t-m); }
 .arc-guide .ag-heading { margin: 0 0 var(--sp-2); font-size: var(--t-s); font-weight: var(--w-semibold); color: var(--text-2); }

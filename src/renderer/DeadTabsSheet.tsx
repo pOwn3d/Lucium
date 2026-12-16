@@ -107,7 +107,7 @@ export function DeadTabsSheet({ entries, initialOff }: { entries: readonly DeadT
 
   return (
     <Sheet
-      width={560}
+      width={640}
       icon="offline"
       title={t('dead-tabs.sites-qui-ne-repondent-plus')}
       count={tp('dead-tabs.onglets', rows.length)}

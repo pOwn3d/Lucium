@@ -35,7 +35,7 @@ import { LIVE_START_DELAY_MS } from '@shared/live-folders'
 import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
-import { toastDurationMs } from '@shared/toast'
+import { TOAST_DONE_MS, toastDurationMs } from '@shared/toast'
 import { readableFollowsSystem } from '@shared/readable-mode'
 import type { ToastMore } from './browser-base'
 import { BrowserOverlay } from './browser-overlay'
@@ -143,16 +143,18 @@ export abstract class BrowserCommands extends BrowserOverlay {
   }
 
   /**
-   * Shows a notice at the foot of the sidebar; `action` runs when the user clicks its button. It stays 5 s, 8 s at least when it offers an action (shared/toast.ts), and
+   * Shows a notice at the foot of the page; `action` runs when the user clicks its button. It stays 5 s (3 s for a confirmation), 10 s at least when it offers an action (shared/toast.ts), and
    * waits while the pointer or the focus is in it (`holdToast`).
    */
   showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more: ToastMore = {}): void {
     if (this.toastTimer) clearTimeout(this.toastTimer)
-    const stays = toastDurationMs(action !== undefined, durationMs)
+    const done = more.done === true && !action
+    const stays = toastDurationMs(action !== undefined, durationMs ?? (done ? TOAST_DONE_MS : undefined))
     this.toast = {
       id: ++this.toastCounter,
       message: this.guestWords(message),
       durationMs: stays,
+      ...(done ? { done: true } : {}),
       ...(action ? { action: action.label, run: action.run } : {}),
       ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run, ...(action.second.cross ? { secondAsCross: true } : {}) } : {}),
       ...(more.detail !== undefined ? { detail: this.guestWords(more.detail) } : {}),
@@ -357,7 +359,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     if (!tab || this.isTabLocked(tab)) return
     const selection = format === 'quote' ? String((await this.activePage()?.evaluate('String(getSelection())')) ?? '') : ''
     await clipboard.writeText(formatCopiedUrl(format, { url: this.copyable(address ?? tab.url), title: tab.title, selection }))
-    this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'))
+    this.showToast(format === 'markdown' ? t('browser.lien-markdown-copie') : format === 'quote' ? t('browser.citation-copiee') : t('browser.lien-copie'), undefined, undefined, { done: true })
   }
 
   /** The command bar's calculator: the answer goes on the clipboard. The caller has checked it is a number (shared/calc.ts, `isCalcCopy`). */

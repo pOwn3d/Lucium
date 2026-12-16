@@ -2,7 +2,7 @@
  * « Reprendre où vous en étiez ? »: the small editor (templates/Sheet) with a row for each tab of the day, ticked at first. Tokens only; the sheet gives the width,
  * the header, the foot and the scrolling of the body, this draws the rows.
  */
-.lu-sheet.sh.restore, .lu-popover.sh.restore { width: 500px; }
+.lu-sheet.sh.restore, .lu-popover.sh.restore { width: 520px; }
 .restore .rs-rows { list-style: none; display: grid; gap: var(--sp-1); margin: 0; padding: 0; }
 .restore .rs-row { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
 .restore .rs-row.off .rs-text, .restore .rs-row.off .rs-icon { opacity: 0.55; }

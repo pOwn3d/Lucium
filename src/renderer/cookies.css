@@ -1,8 +1,8 @@
 /* "Cookies par site" (CookieManager.tsx): a sheet of the new interface (design handoff § 9, 4.6, 4.12). The rows are those of ui/surfaces.tsx;
    what follows is what is its own: the names of the cookies of a site, the sites that are kept, the field that adds one. Tokens only. */
 .cookies { display: flex; flex-direction: column; gap: var(--e-2); min-height: 220px; padding-bottom: var(--e-3); }
-.cookies .lu-empty { height: auto; min-height: 200px; }
-.cookies .cookies-help, .cookies .cookies-confirm { margin: var(--e-1) var(--e-4) 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.cookies .lu-empty { height: auto; padding: var(--e-4) var(--e-6); }
+.cookies .cookies-confirm { margin: var(--e-1) var(--e-4) 0; display: flex; flex-direction: column; gap: var(--e-2); }
 .cookies .cookies-note { margin: 0 var(--e-4); font-size: var(--t-aide); color: var(--texte-3); line-height: 1.45; }
 .cookies .cookies-note.warning { color: var(--danger); }
 .cookies .cookies-sites { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; }
@@ -11,10 +11,12 @@
 .cookies .cookies-names { list-style: none; margin: 0; padding: 0 var(--e-4) var(--e-2) 42px; display: flex; flex-direction: column; gap: 2px; max-height: 140px; overflow-y: auto; }
 .cookies .cookies-names li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-3); font-size: var(--t-aide); }
 .cookies .cookies-names code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; font-family: var(--police-code); }
-.cookies .cookies-group { margin: var(--e-2) var(--e-4) 0; font-size: var(--t-aide); font-weight: var(--g-fort); color: var(--texte-2); }
+.cookies .cookies-group { margin: var(--e-2) 0 0; padding: var(--e-4) var(--e-4) 0; border-top: 1px solid var(--ligne); font-size: var(--t-etiquette); font-weight: var(--g-fort); letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-2); }
+.cookies .cookies-group .lu-counter { letter-spacing: 0; text-transform: none; font-weight: var(--g-normal); }
+.cookies .cookies-add { display: flex; align-items: center; gap: var(--e-2); margin: 0 var(--e-4); }
 .cookies .cookies-chips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--e-1); margin: 0 var(--e-4); padding: 0; }
 .cookies .cookies-chip { display: inline-flex; align-items: center; gap: var(--e-1); min-height: 24px; padding: 0 var(--e-1) 0 var(--e-2); border-radius: var(--r-petit); background: var(--surface-2); color: var(--texte); font-family: var(--police-code); font-size: var(--t-aide); }
 .cookies .cookies-confirm .cookies-chips { margin: 0; }
-.cookies .cookies-draft { height: 30px; margin: 0 var(--e-4); padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; }
+.cookies .cookies-draft { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; }
 .cookies .cookies-draft:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 .cookies .cookies-draft[aria-invalid='true'] { border-color: var(--danger); outline: 2px solid var(--danger); outline-offset: -1px; }

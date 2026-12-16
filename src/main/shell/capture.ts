@@ -143,7 +143,7 @@ export async function copyCapture(png: Buffer): Promise<void> {
 export interface AnnotateHost extends CaptureHost {
   heldCapture(id: unknown): HeldCapture | null
   closeOverlay(): void
-  showToast(message: string): void
+  showToast(message: string, action?: undefined, durationMs?: undefined, more?: { done: true }): void
   /** Opens the system share menu for a file. */
   shareFile(path: string): void
   /** Opens a file with the application the system gives it (Aperçu for a picture). */
@@ -180,7 +180,7 @@ export async function finishAnnotation(host: AnnotateHost, raw: unknown): Promis
   try {
     if (action === 'copy') {
       await copyCapture(png)
-      host.showToast(t('capture.capture-copiee-dans-le-presse-papiers'))
+      host.showToast(t('capture.capture-copiee-dans-le-presse-papiers'), undefined, undefined, { done: true })
     } else if (action === 'save') {
       await saveCapture(png, suffix, { copy: false, private: held.private })
     } else if (action === 'open' || action === 'drag') {

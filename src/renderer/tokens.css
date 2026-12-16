@@ -154,6 +154,12 @@
   --texte-3: light-dark(#68657A, #A9A7B7); /* Aides, domaines, heures */
   --texte-inverse: light-dark(#F2F2F6, #1B1A24); /* Texte des messages (surface inversée) */
   --inverse: light-dark(#1F1E27, #F2F2F6); /* Fond des messages et info-bulles */
+  /* The notices (refonte P10): dark in the light scheme, raised with a rim in the dark one so that they stand out from a dark page. */
+  --avis: light-dark(#1F1E27, #3A3A46);
+  --avis-texte: #F2F2F6;
+  --avis-action: #C9C0FF;
+  --avis-discret: #B5B3C3;
+  --avis-contour: light-dark(transparent, rgb(255 255 255 / .12));
   --sur-accent: light-dark(#FFFFFF, #16141F); /* Texte et icône sur l'accent */
   --accent-doux: light-dark(#ECE9FB, #2F2B50); /* Fond de la ligne choisie, étiquette « Modifié » */
   --sur-danger: light-dark(#FFFFFF, #2A0E0B); /* Texte du bouton danger */

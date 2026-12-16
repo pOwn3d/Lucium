@@ -66,8 +66,8 @@
 .code-row .tk-btn { flex: none; }
 
 /* notices and the foot */
-.theme-pop .tp-note { margin: 0; font-size: var(--t-s); color: var(--text-2); }
-.theme-pop .tp-note.warning { color: var(--warn-ink); }
+.theme-pop p.tp-note { margin: 0; font-size: var(--t-s); color: var(--text-2); }
+.theme-pop p.tp-note.warning { color: var(--warn-ink); }
 .theme-pop .tp-foot { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
 .theme-pop .tp-foot .tk-btn { min-height: 32px; }
 .theme-pop .tp-spacer { flex: 1; }

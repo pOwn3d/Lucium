@@ -75,7 +75,7 @@ function selectionMenuItems(tabs: TabItem[], browser: Browser, store: StateStore
     [
       block(t('ctx.bloc-organiser'), [
         entry('folder', { label: labels.newFolder, click: () => browser.dispatch({ type: 'folder/create-with', tabIds: ids }) }),
-        entry('copy', { label: labels.copyLinks, click: () => writeClipboard(browser, markdownLinks(tabs, state.settings.stripCopiedLinks), () => browser.showToast(tp('ctx.liens-markdown-copies', tabs.length))) }),
+        entry('copy', { label: labels.copyLinks, click: () => writeClipboard(browser, markdownLinks(tabs, state.settings.stripCopiedLinks), () => browser.showToast(tp('ctx.liens-markdown-copies', tabs.length), undefined, undefined, { done: true })) }),
         // A session keeps the selection only (File › Sessions…); a private window keeps no session.
         ...(browser.isPrivate() ? [] : [entry('save', { label: t('ctx.enregistrer-comme-session'), click: () => browser.openOverlay({ panel: 'sessions', focus: 'save', tabIds: ids }) })]),
         entry('pin', {

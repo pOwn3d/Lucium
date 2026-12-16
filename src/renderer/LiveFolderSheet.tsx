@@ -54,7 +54,7 @@ function LiveFolderForm({ snapshot, folderId }: { snapshot: UiSnapshot; folderId
   const title = existing ? t('live-folder-sheet.source-du-dossier-en-direct') : t('live-folder-sheet.nouveau-dossier-en-direct')
   return (
     <Sheet
-      width={560}
+      width={640}
       name="livefolder"
       icon="rss"
       title={title}

@@ -214,7 +214,7 @@ function SiteDataSheet({ snapshot, initial }: { snapshot: UiSnapshot; initial: S
   return (
     <>
       <Sheet
-        width={400}
+        width={420}
         name="site-data"
         icon="trash"
         title={t('cmd.effacer-les-donnees-du-site')}

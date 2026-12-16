@@ -9,7 +9,7 @@ const ruleOf = (css: string, selector: string): string => css.split('\n').find((
 
 describe('the placement of the sheets', () => {
   it('centres the invite on what the page card leaves of the window, as the scrim of a sheet does', () => {
-    const inset = 'padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px);'
+    const inset = 'padding: calc(var(--page-t, 0px) + var(--e-5)) var(--page-r, 0px) 0 var(--page-l, 0px);'
     expect(ruleOf(sheet('./ui/ui.css'), '.lu-scrim')).toContain(inset)
     expect(ruleOf(sheet('./ui/ui.css'), '.iv-scrim')).toContain(inset)
   })

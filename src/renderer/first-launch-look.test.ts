@@ -114,11 +114,14 @@ describe('the stylesheets of the guide', () => {
     expect(focused).toMatch(/box-shadow:\s*none/)
   })
 
-  it('centres a sheet in the layer from top to bottom, as it is from side to side', () => {
-    expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim)')).toContain('align-items: center')
+  it('hangs a sheet under the toolbar, 20 px below the top of the page area', () => {
+    for (const layer of ['.backdrop:has(> .lu-scrim), .backdrop:has(> .lp)']) {
+      expect(ruleOf(uiCss, layer)).toContain('align-items: flex-start')
+      expect(ruleOf(uiCss, layer)).toContain('padding: calc(var(--page-t, 0px) + var(--e-5))')
+    }
   })
 
   it('dims the window behind every sheet with the veil, as the library does (SPEC § 19.6)', () => {
-    expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim)')).toContain('background: var(--voile)')
+    expect(ruleOf(uiCss, '.backdrop:has(> .lu-scrim), .backdrop:has(> .lp)')).toContain('background: var(--voile)')
   })
 })

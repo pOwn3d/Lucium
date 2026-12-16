@@ -42,8 +42,15 @@ function MessageRow({ message, onDismiss, onAction, onHold, closeLabel }: { mess
   const hold = useNoticeHold((held) => (onHold ? onHold(id, held) : held ? timer.current?.hold() : timer.current?.release()))
   // The second action may be the cross itself (« Ne plus me le dire »): named and answered as such, and there is no other.
   const cross = message.secondAsCross && message.second ? message.second : closeLabel
+  // A confirmation has nothing to press; a message with a button keeps its cross whatever it says.
+  const done = message.done === true && !message.action
   return (
     <div className="lu lu-message" role={message.failure ? 'alert' : 'status'} aria-label={message.full} {...hold} onKeyDown={(event) => event.key === 'Escape' && onDismiss(message.id)}>
+      {done && (
+        <span className="lu-message-done" aria-hidden="true">
+          <Icon name="check" />
+        </span>
+      )}
       <span className="lu-message-text">{message.text}</span>
       {message.action && (
         <button type="button" className="lu-message-action" onClick={() => onAction(message.id)}>
@@ -55,9 +62,11 @@ function MessageRow({ message, onDismiss, onAction, onHold, closeLabel }: { mess
           {message.second}
         </button>
       )}
-      <button type="button" className="lu-message-close" aria-label={cross} {...tipProps(cross)} onClick={() => (message.secondAsCross ? onAction(message.id, true) : onDismiss(message.id))}>
-        <Icon name="close" />
-      </button>
+      {!done && (
+        <button type="button" className="lu-message-close" aria-label={cross} {...tipProps(cross)} onClick={() => (message.secondAsCross ? onAction(message.id, true) : onDismiss(message.id))}>
+          <Icon name="close" />
+        </button>
+      )}
       {message.progress && <span className="lu-message-progress" aria-hidden="true" style={{ '--lu-progress': progressShare(message.progress) } as CSSProperties} />}
     </div>
   )

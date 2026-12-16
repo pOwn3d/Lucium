@@ -648,7 +648,7 @@ export function PasswordsPanel() {
 /** The window of the passwords: the shared Sheet, its body in the layout of the panel. Escape and the layer close it. */
 function PasswordsSheet({ busy, actions, children }: { busy?: boolean; actions: ReactNode; children: ReactNode }) {
   return (
-    <Sheet width={560} name="passwords" icon="key" title={t('passwords-panel.mots-de-passe')} busy={busy} actions={actions} onCancel={() => api().closeOverlay()}>
+    <Sheet width={640} name="passwords" icon="key" title={t('passwords-panel.mots-de-passe')} busy={busy} actions={actions} onCancel={() => api().closeOverlay()}>
       <div className="sitedata passwords">{children}</div>
     </Sheet>
   )

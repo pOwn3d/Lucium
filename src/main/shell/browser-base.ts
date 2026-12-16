@@ -9,6 +9,7 @@ import type { BrowserWindow, WebContents, WebContentsView } from 'electron'
 import { InternalPages } from './internal-pages'
 import type { ScreenWatch } from './screen-notice'
 import type { OnDemandView } from './on-demand-view'
+import type { AskSheetAnswer, AskSheetRequest } from '@shared/ask-sheet'
 import type { OverlayRequest, PassphraseRequest, SettingsAnchor, SettingsPane, ToastProgress, ToastState, UiSnapshot } from '@shared/ipc'
 import type { DeadTabEntry, LoadFailure } from '@shared/dead-tabs'
 import type { ReloadPace, ReloadPhase } from '@shared/reload-all'
@@ -249,6 +250,8 @@ export const IMAGE_SWEEP_ACTIONS: ReadonlySet<string> = new Set(['space/delete',
 export interface ToastMore {
   detail?: string
   progress?: ToastProgress
+  /** The notice only confirms what was just done (« Lien copié »): a check, no button, TOAST_DONE_MS. */
+  done?: boolean
 }
 
 /** A run of "Actualiser tous les onglets" under way (browser-sleep.ts): how far it is, what ended it, and the notice that tells it. */
@@ -499,6 +502,9 @@ export abstract class BrowserBase {
   /** The questions "Quitter ce site ?" waiting for an answer, by id, with the page that asked (see `askLeave`). */
   protected readonly leaveAnswers = new Map<string, { pageId: string; resolve: (leave: boolean) => void }>()
   protected leaveCounter = 0
+  /** The question of Lucium (⌘Q, « Tout effacer ») this window shows, one at most. */
+  protected askPending: { request: AskSheetRequest; settle: (answer: AskSheetAnswer) => void; release: () => void } | null = null
+  protected askCounter = 0
   /** The questions « Partager avec … » waiting for the sheet (see `askShare`, share-picker.ts). */
   protected readonly shareQuestions = new ShareQuestions()
   protected settingsOpener: ((pane?: SettingsPane, anchor?: SettingsAnchor) => void) | null = null
@@ -853,7 +859,7 @@ export abstract class BrowserBase {
   abstract stop(): void
   protected abstract sync(): void
   protected abstract toCss(b: Bounds): Bounds
-  protected abstract pageInsetsCss(): { left: number; right: number }
+  protected abstract pageInsetsCss(): { left: number; right: number; top: number }
   protected abstract toolbarLine(): boolean
   protected abstract treeParent(openerId: string | undefined): { parentId?: string }
   protected abstract visibleIds(): string[]

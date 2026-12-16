@@ -23,18 +23,19 @@ const leaveOnEscape = (leave: () => void) => (event: KeyboardEvent): void => {
 const SHEET_FOCUS = [
   '[data-autofocus]',
   '.lu-sheet-body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea, select):not(:disabled)',
-  '.lu-sheet-tools input',
+  '.lu-sheet-tools input:not(:disabled)',
   '.lu-sheet-foot > .lu-btn:last-of-type'
 ] as const
 
 export interface SheetProps {
-  /** 400 to type or confirm, 560 for a list, 720 for a tool with a preview; 300 (translation), 420 (phrase of the lock), 440 (first launch) and 460 (update, data of a newer version, permissions of an extension: § 14) are the ones the handoff names. */
-  width?: 300 | 400 | 420 | 440 | 460 | 560 | 720
+  /** 640 for a list (the default), 880 for a large sheet, 520 for a form, 420 to type or confirm; 300 (translation), 420 (phrase of the lock), 440 (first launch) and 460 (update, data of a newer version, permissions of an extension: § 14) are the ones the handoff names. */
+  width?: 300 | 420 | 440 | 460 | 520 | 640 | 880
   /** A stable name for the checks that drive the window (what the sheet says changes with the language). */
   name?: string
   /** A work is under way: the dialog says so, and the layer then does not close it on a stray Escape or click. */
   busy?: boolean
-  icon: string
+  /** The icon before the title. Without one (and without a glyph) the header is the title alone. */
+  icon?: string
   /** A sheet that warns (§ 14, « Ces données viennent de Lucium {version} »): its icon takes the colour of the gravity. */
   gravity?: Gravity
   title: string
@@ -59,7 +60,7 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-export function Sheet({ width = 560, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onEscape, onSubmit, glyph, className, style, children }: SheetProps) {
+export function Sheet({ width = 640, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onEscape, onSubmit, glyph, className, style, children }: SheetProps) {
   const root = useRef<HTMLFormElement>(null)
   const titleId = useId()
   useFocusScope(root, { trap: true, initial: SHEET_FOCUS })
@@ -75,7 +76,7 @@ export function Sheet({ width = 560, name, busy, icon, gravity, title, count, to
             <span className="tk-glyph" aria-hidden="true">
               {glyph}
             </span>
-          ) : gravity ? (
+          ) : !icon ? null : gravity ? (
             <span className={`lu-gravity ${gravity}`}>
               <Icon name={icon} />
             </span>
@@ -175,6 +176,44 @@ export interface DialogProps {
   children?: ReactNode
 }
 
+export interface TiledDialogProps {
+  /** A stable name for the checks that drive the window. */
+  name: string
+  /** A class of the dialog itself, for what is its own. */
+  className?: string
+  /** `destroy`: the tile is red; `question`: the accent. */
+  tone: 'question' | 'destroy'
+  /** An icon of src/renderer/ui/icons. */
+  icon: string
+  title: string
+  /** The foot: the caller draws its buttons, in their order. */
+  foot: ReactNode
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void
+  children?: ReactNode
+}
+
+/** The dialog of a question of Lucium itself: a tile at the left of the title, the text aligned with it, and a foot of the caller's (AskSheet.tsx). */
+export function TiledDialog({ name, className, tone, icon, title, foot, onKeyDown, children }: TiledDialogProps) {
+  const root = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const textId = useId()
+  useFocusScope(root, { trap: true })
+  return (
+    <div className="lu lu-scrim">
+      <div ref={root} className={className ? `lu lu-dialog ask ${className}` : 'lu lu-dialog ask'} data-dialog={name} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId} onKeyDown={onKeyDown}>
+        <span className={`ask-tile ${tone}`} aria-hidden="true">
+          <Icon name={icon} />
+        </span>
+        <h2 id={titleId}>{title}</h2>
+        <div id={textId} className="lu-dialog-text">
+          {children}
+        </div>
+        <footer>{foot}</footer>
+      </div>
+    </div>
+  )
+}
+
 /** One question before an action that matters. When it destroys (`danger`), the focus starts on "Cancel". */
 export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, focus, onCancel, onConfirm, children }: DialogProps) {
   const root = useRef<HTMLDivElement>(null)
@@ -209,13 +248,15 @@ export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, 
   )
 }
 
-export function Banner({ gravity, children }: { gravity: Gravity; children: ReactNode }) {
+/** `actions`: what can be done at once about what the banner says, as words at its right. `className` and `role` are those of the place that shows it. */
+export function Banner({ gravity, actions, className, role, children }: { gravity: Gravity; actions?: ReactNode; className?: string; role?: 'status'; children: ReactNode }) {
   return (
-    <div className={`lu lu-banner ${gravity}`}>
+    <div className={`lu lu-banner ${gravity}${className ? ` ${className}` : ''}`} role={role}>
       <span className={`lu-gravity ${gravity}`}>
         <Icon name={GRAVITY_ICON[gravity]} />
       </span>
       <div>{children}</div>
+      {actions && <span className="lu-banner-actions">{actions}</span>}
     </div>
   )
 }

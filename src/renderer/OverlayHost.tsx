@@ -13,6 +13,7 @@ import { FindReplace } from './FindReplace'
 import { ImportSheet } from './ImportSheet'
 import { FirstLaunchSheet } from './FirstLaunchSheet'
 import { LeaveSheet } from './LeaveSheet'
+import { AskSheet } from './AskSheet'
 import { SharePicker } from './SharePicker'
 import { WelcomeSheet } from './WelcomeSheet'
 import { WhatsNewSheet } from './WhatsNewSheet'
@@ -170,6 +171,7 @@ export function OverlayHost() {
     const root = document.documentElement.style
     root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)
     root.setProperty('--page-r', `${request?.page?.right ?? 0}px`)
+    root.setProperty('--page-t', `${request?.page?.top ?? 0}px`)
   }, [request])
 
   // A panel with no field leaves the focus on nothing, and then Escape and Tab reach no one: the panel itself (a dialog or a menu) takes the focus.
@@ -306,6 +308,8 @@ export function OverlayHost() {
         return <PromptDialog key={version} request={request.request} />
       case 'leave':
         return <LeaveSheet key={version} request={request.request} />
+      case 'ask':
+        return <AskSheet key={version} request={request.request} />
       case 'share':
         return <SharePicker key={version} request={request.request} />
       case 'welcome':

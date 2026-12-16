@@ -84,7 +84,7 @@ export function CertificateView({ reading, said, now, onCopy, onClose }: { readi
   const validity = info ? validityOf(info, now) : null
 
   return (
-    <Sheet name="certificate" width={560} icon={invalid || (report?.state === 'none' && report.reason === 'http') ? 'warning' : 'lock'} gravity={invalid ? 'danger' : undefined} title={t('certificate-sheet.titre')} onCancel={close} actions={<Button autoFocus onClick={close}>{t('certificate-sheet.fermer')}</Button>}>
+    <Sheet name="certificate" width={640} icon={invalid || (report?.state === 'none' && report.reason === 'http') ? 'warning' : 'lock'} gravity={invalid ? 'danger' : undefined} title={t('certificate-sheet.titre')} onCancel={close} actions={<Button autoFocus onClick={close}>{t('certificate-sheet.fermer')}</Button>}>
       <div className="cert-body">
         {reading.state === 'reading' && <p className="cert-note" role="status">{t('certificate-sheet.lecture')}</p>}
         {reading.state === 'failed' && <Banner gravity="danger">{t('certificate-sheet.echec-lecture')}</Banner>}

@@ -56,6 +56,7 @@ const api: LuciumApi = {
   extensionUpdates: (target) => ipcRenderer.send(Channel.extensionUpdates, target),
   answerDialog: (id, answer) => ipcRenderer.send(Channel.answerDialog, id, answer),
   answerLeave: (id, leave) => ipcRenderer.send(Channel.answerLeave, id, leave),
+  answerAsk: (id, response, checked) => ipcRenderer.send(Channel.answerAsk, id, response, checked),
   answerShare: (id, picked, audio) => ipcRenderer.send(Channel.answerShare, id, picked, audio),
   shareThumbnails: (id, ids) => ipcRenderer.invoke(Channel.shareThumbnails, id, ids),
   hotEdge: (inside) => ipcRenderer.send(Channel.hotEdge, inside),

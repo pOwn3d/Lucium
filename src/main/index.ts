@@ -583,6 +583,7 @@ async function main(): Promise<void> {
   const systemQuit = installQuitFlow({
     app,
     dialog,
+    askSheet: (hostId, content) => windowManager.list().find((record) => record.id === hostId)?.browser.askSheet(content) ?? null,
     proc: process,
     power: powerMonitor,
     store,

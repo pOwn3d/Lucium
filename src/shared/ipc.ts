@@ -5,6 +5,7 @@ import type { PlusAnchor } from './plus-menu'
 import type { AuthRequest } from './http-auth'
 import type { DialogRequest } from './page-dialog'
 import type { LeaveRequest } from './leave-sheet'
+import type { AskSheetRequest } from './ask-sheet'
 import type { SharePickerRequest } from './display-media'
 import type { ArcImported } from './arc-guide'
 import type { WhatsNewSheet } from './whats-new'
@@ -62,7 +63,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
-export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive'] as const
+export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups'] as const
 
 /**
  * The subpages of the Settings (shared/settings-subpages.ts): a list or an editor on a page of its own, opened by a row of its category that says its
@@ -167,7 +168,7 @@ export type CommandBarMode = (typeof COMMAND_BAR_MODES)[number]
 /** What the single overlay surface should display. Modal panels cover the window, small ones do not. */
 type OverlayPanelRequest =
   /** `page`: what the page card leaves of the window at each side, in CSS pixels, set by the main process so that the card is centred on the page (`pageInsets`). */
-  | { panel: 'commandbar'; mode: CommandBarMode; initial: string; page?: { left: number; right: number } }
+  | { panel: 'commandbar'; mode: CommandBarMode; initial: string; page?: { left: number; right: number; top?: number } }
   /** The sheet of the shortcuts by context (⌘/, setting `shortcutHelp`). */
   | { panel: 'shortcuts' }
   | { panel: 'find' }
@@ -256,6 +257,8 @@ type OverlayPanelRequest =
   | { panel: 'dialog'; request: DialogRequest }
   /** "Quitter ce site ?": a page on screen holds the navigation the shell started (`beforeunload`). Main-only; the panel answers with `answerLeave`, and closing it without answering is staying. */
   | { panel: 'leave'; request: LeaveRequest }
+  /** A question of Lucium itself (⌘Q, « Tout effacer »). Main-only; the panel answers with `answerAsk`, and closing it without answering is cancelling. */
+  | { panel: 'ask'; request: AskSheetRequest }
   /** « Partager avec … »: what to share, asked by a page that calls getDisplayMedia (shared/display-media.ts). Main-only; the panel answers with `answerShare`, and closing it without answering refuses the share. */
   | { panel: 'share'; request: SharePickerRequest }
   /** The sheet of the first launch: import, appearance, default browser. Main-only (the first launch, Aide › Premier lancement…). */
@@ -331,7 +334,7 @@ type OverlayPanelRequest =
  * What the layer is asked to show. `page` (set by the main process, never by the caller): what the page card leaves of the window at each side, in CSS pixels
  * of the interface, so that a sheet or a dialog is centred on the page area and not on the window (`pageInsets`, `PAGE_CENTRED_PANELS`).
  */
-export type OverlayRequest = OverlayPanelRequest & { page?: { left: number; right: number } }
+export type OverlayRequest = OverlayPanelRequest & { page?: { left: number; right: number; top?: number } }
 
 /** The longest passphrase any field takes (the main process refuses a longer one). */
 export const PASSPHRASE_MAX_LENGTH = 1024
@@ -347,6 +350,8 @@ export interface PassphraseRequest {
    * phrase, an empty text for the file without encryption, or null to give up.
    */
   seal?: boolean
+  /** The phrase is being chosen: the fewest characters it takes. It is counted under the field, and the answer stays off below it. */
+  minimum?: number
 }
 
 /**
@@ -475,6 +480,8 @@ export interface ToastState {
   secondAction?: string
   /** The second action is the cross of the notice (« Ne plus me le dire » of the graphics notice, § 14): it is drawn as the cross, named by its words, and there is no other. */
   secondAsCross?: boolean
+  /** It only confirms what was done: a check, nothing to press, and a shorter time. */
+  done?: boolean
   /** How long the notice stays, in ms (shared/toast.ts): the time line under it runs this long, and stops while the pointer or the focus is on it. */
   durationMs: number
   /** A second line, under the message (the phase of « Actualiser tous les onglets »). */

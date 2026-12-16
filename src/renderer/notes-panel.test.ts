@@ -142,11 +142,15 @@ describe('the notes panel', () => {
   })
 
   it('puts the focus on writing the first note rather than in the search when there is none, and leaves it in the search otherwise', () => {
-    // The search is drawn first (and focused as the panel opens); the button that comes with the empty list takes the focus after it.
-    expect(view({ notes: [] })).toMatch(/<button type="button" class="tk-btn" autofocus="">Nouvelle note<\/button>/)
-    expect(view()).not.toMatch(/<button[^>]*autofocus/)
-    // A note being deleted still counts as gone: the list is empty, the button is there.
-    expect(view({ notes: [NOTES[2]!], hidden: new Set(['o']) })).toMatch(/<button[^>]*autofocus="">Nouvelle note/)
+    // With no note the search takes nothing, and the main button of the foot (the only « Nouvelle note ») is marked to take the focus.
+    const none = view({ notes: [] })
+    expect(none).toMatch(/<button[^>]*data-autofocus="true"[^>]*>Nouvelle note<\/button>/)
+    expect(none).toMatch(/<input[^>]*type="search"[^>]*disabled=""/)
+    expect(none.match(/>Nouvelle note<\/button>/g)).toHaveLength(1)
+    expect(view()).not.toMatch(/<button[^>]*data-autofocus/)
+    expect(view()).toMatch(/<input[^>]*type="search"[^>]*autofocus=""/)
+    // A note being deleted still counts as gone: the list is empty, the button has the focus.
+    expect(view({ notes: [NOTES[2]!], hidden: new Set(['o']) })).toMatch(/<button[^>]*data-autofocus="true"[^>]*>Nouvelle note/)
   })
 
   it('opens "Nouvelle note" on an empty note tied to the page on screen, the cursor in its field', () => {

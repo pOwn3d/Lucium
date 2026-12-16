@@ -75,7 +75,7 @@ describe('the sheet', () => {
     expect(buttons.map((button) => button.props['type'])).toEqual(['button', 'button', 'button', 'button'])
     expect(buttons.map((button) => Boolean(button.props['aria-disabled']))).toEqual([false, false, false, false])
     // 560 px, with the icon of the report.
-    expect(sheet().markup).toMatch(/data-width="560"/)
+    expect(sheet().markup).toMatch(/data-width="880"/)
   })
 
   it('« Copier » copies, « Enregistrer… » saves, the main action goes to the site, and « Fermer » and Escape close', () => {

@@ -448,7 +448,8 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   extensions: 'tools',
   guide: 'home',
   panelsize: 'appearance',
-  autoarchive: 'profiles'
+  autoarchive: 'profiles',
+  backups: 'files'
 }
 
 /** The anchors that moved with the sidebar, and the category that held them before: `#general/about`, `#navigation/shortcuts` lead to their new page. */
@@ -484,7 +485,8 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   extensions: 'settings.extensions',
   guide: 'guide.configuration-rapide',
   panelsize: 'panel-size.titre',
-  autoarchive: 'settings-profiles.archiver-les-onglets-apres'
+  autoarchive: 'settings-profiles.archiver-les-onglets-apres',
+  backups: 'backup-settings.copies-automatiques'
 }
 
 export const settingsAnchorLabel = (anchor: SettingsAnchor): string => t(ANCHOR_LABEL_KEYS[anchor])

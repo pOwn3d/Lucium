@@ -139,7 +139,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
     // An enabled button carries no `aria-disabled` (ui/controls.tsx): the button is read, and a button that is not there is neither on nor off.
     const createState = () => evaluate<string>(ui, `(() => { const b = document.querySelector('.spacecreate .lu-btn.primary'); return !b ? 'missing' : b.getAttribute('aria-disabled') === 'true' ? 'off' : 'on' })()`)
     const createDisabled = async () => (await createState()) === 'off'
-    check('“Créer l’espace” is off while the name is empty, and the foot says why', (await createDisabled()) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Donnez un nom pour créer')
+    check('“Créer l’espace” is off while the name is empty, and a line says why', (await createDisabled()) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Un nom suffit pour créer l’espace.')
 
     await typeKeys(ui, 'atelier')
     check('typing fills the name, and the preview shows it', (await evaluate<string>(ui, `document.querySelector(${JSON.stringify(nameField)}).value`)) === 'atelier' && (await textOf(ui, '.spacecreate-title')) === 'atelier', await textOf(ui, '.spacecreate-title'))

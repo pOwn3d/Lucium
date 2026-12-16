@@ -5,7 +5,8 @@
 // emits none of these events: what they write is written on `session-end`.
 
 import type { App, Dialog } from 'electron'
-import { quitClearStep, quitDialogHost, quitQuestion, quitStep } from '@shared/quit-decision'
+import { quitClearStep, quitDialogHost, quitLosesData, quitQuestion, quitStep } from '@shared/quit-decision'
+import { askSheetOf, type AskSheetAnswer, type AskSheetContent } from '@shared/ask-sheet'
 import { windowTabCount } from '@shared/window-close'
 import { quitClearPending } from '@shared/site-clear'
 import { t } from '@shared/i18n'
@@ -46,6 +47,8 @@ export interface QuitFlowDeps {
   confirm(): void
   /** « Relancer Lucium » (shell/software-rendering.ts): the restart that follows a click, and what it is told of the question below. */
   restart?: { pending(): boolean; question(step: 'shown' | 'go' | 'cancelled'): void }
+  /** The question drawn by Lucium in the window `hostId` (Browser.askSheet). Null when that window cannot show it: the box of the system asks then. */
+  askSheet?(hostId: string, content: AskSheetContent): Promise<AskSheetAnswer> | null
 }
 
 /**
@@ -129,7 +132,8 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
     asking = true
     deps.restart?.question('shown')
     // What quitting loses (downloads, private tabs) makes "Annuler" the default button: see quitQuestion.
-    const asked = quitQuestion({ downloading: downloadsInProgress(), privateTabs: privateTabsOpen() })
+    const loss = { downloading: downloadsInProgress(), privateTabs: privateTabsOpen() }
+    const asked = quitQuestion(loss)
     const { offersNeverAsk: offered, ...question } = asked
     // « Ne plus me demander » switches the question of ⌘Q off: with it off already, there is nothing to offer.
     const offersNeverAsk = offered && warnBeforeQuitting
@@ -138,12 +142,17 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
     const records = windowManager.list()
     const hostId = quitDialogHost(records.map((r) => ({ id: r.id, destroyed: r.win.isDestroyed(), visible: r.win.isVisible() && !r.win.isMinimized() })), windowManager.focused().id)
     const host = records.find((r) => r.id === hostId)?.win
-    const shown = host ? dialog.showMessageBox(host, options) : dialog.showMessageBox(options)
-    void shown
-      .then(({ response, checkboxChecked }) => {
+    // Drawn by Lucium when the window can show it; else the box of the system.
+    const drawn = hostId === null ? null : deps.askSheet?.(hostId, askSheetOf(options, { name: 'quit', tone: quitLosesData(loss) ? 'destroy' : 'question', icon: 'window', bullets: false })) ?? null
+    const boxed = async (): Promise<AskSheetAnswer> => {
+      const { response, checkboxChecked } = await (host ? dialog.showMessageBox(host, options) : dialog.showMessageBox(options))
+      return { response, checked: checkboxChecked }
+    }
+    void (drawn ?? boxed())
+      .then(({ response, checked }) => {
         deps.restart?.question(response === 0 ? 'go' : 'cancelled')
         if (response !== 0) return
-        if (checkboxChecked) store.dispatch({ type: 'settings/update', patch: { warnBeforeQuitting: false } })
+        if (checked) store.dispatch({ type: 'settings/update', patch: { warnBeforeQuitting: false } })
         deps.confirm()
         app.quit()
       })

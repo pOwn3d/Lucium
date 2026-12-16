@@ -658,7 +658,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await waitRect(ui, '.spacecreate')
     const sheet = await rectIn(ui, '.sh.spacecreate')
     check('the sheet is a small editor of the templates, shown', !!sheet && sheet.width > 0 && sheet.height > 0, JSON.stringify(sheet))
-    check('its main button is off while the name is empty, and the foot says why', (await evaluate<boolean>(ui, `document.querySelector('.spacecreate .lu-btn.primary').getAttribute('aria-disabled') === 'true'`)) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Donnez un nom pour créer')
+    check('its main button is off while the name is empty, and a line says why', (await evaluate<boolean>(ui, `document.querySelector('.spacecreate .lu-btn.primary').getAttribute('aria-disabled') === 'true'`)) && (await textOf(ui, '.spacecreate .sc-hint')) === 'Un nom suffit pour créer l’espace.')
     check('it proposes eight icons and ten named colours', (await count(ui, '.spacecreate .sc-emoji button')) === 8 && (await count(ui, '.spacecreate .spacecreate-swatch')) === 10)
     await clickOn(ui, '.spacecreate input.tk-field')
     await typeKeys(ui, 'vacances')

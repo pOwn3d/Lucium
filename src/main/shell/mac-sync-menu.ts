@@ -96,13 +96,13 @@ export function macSyncPorts({ browser, store }: Pick<FocusedWindow, 'browser' |
 async function chooseSealPhrase(browser: Browser): Promise<string | null> {
   let problem: string | null = null
   for (;;) {
-    const first = await browser.askPassphrase(t('mac-sync.phrase-secrete'), t('mac-sync.choisissez-la-phrase-qui-chiffrera-le-fichier', { min: MAC_SYNC_PASSPHRASE_MIN }), problem)
+    const first = await browser.askPassphrase(t('mac-sync.phrase-secrete'), t('mac-sync.choisissez-la-phrase-qui-chiffrera-le-fichier'), problem, false, MAC_SYNC_PASSPHRASE_MIN)
     if (first === null) return null
     if ([...first.normalize('NFKC')].length < MAC_SYNC_PASSPHRASE_MIN) {
       problem = t('mac-sync.la-phrase-doit-faire-au-moins-min-caracteres', { min: MAC_SYNC_PASSPHRASE_MIN })
       continue
     }
-    const again = await browser.askPassphrase(t('mac-sync.phrase-secrete'), t('space-transfer.saisissez-la-une-seconde-fois-pour-la-confirmer'), null)
+    const again = await browser.askPassphrase(t('mac-sync.phrase-secrete'), t('space-transfer.saisissez-la-une-seconde-fois-pour-la-confirmer'), null, false, MAC_SYNC_PASSPHRASE_MIN)
     if (again === null) return null
     if (again === first) return first
     problem = t('passwords-panel.les-deux-phrases-ne-sont-pas-identiques')

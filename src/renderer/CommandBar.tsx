@@ -27,6 +27,7 @@ import { ICONS } from './command-icons'
 import { CommandPreview } from './CommandPreview'
 import { t, tp } from '@shared/i18n'
 import './command-bar.css'
+import { Banner } from './ui/surfaces'
 // The tokens of the new interface (`.lu` on the card gives it the new surface, accent and focus).
 import './ui/ui.css'
 import { iconSource } from '@shared/site-icon'
@@ -345,7 +346,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     const field = input.current
     if (tail && field && document.activeElement === field) field.setSelectionRange(query.length, query.length + tail.length)
   }, [query, tail])
-  // The note of the suggestions, under the list. Said once (mockup N11): closing a bar that asked for suggestions under it marks it read, as « Compris » does.
+  // The note of the suggestions, a banner at the head of the bar (mockup P10). Said once (mockup N11): closing a bar that asked for suggestions under it marks it read, as « Compris » does.
   const suggestionsNote = !!snapshot && query.trim() !== '' && !scope && !staysPrivate && snapshot.state.settings.searchSuggestions && !snapshot.state.settings.suggestionsNoticeSeen
   const markNoteSeen = (): void => void api().dispatch({ type: 'settings/update', patch: { suggestionsNoticeSeen: true } })
   useSeenOnClose(suggestionsNote && suggestionQuery(query, { staysPrivate, genre: barScope, siteSearch: scope !== null, omnibox: toExtension }) !== null, markNoteSeen)
@@ -841,6 +842,25 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           <BarNotice notice={clip} />
         </div>
       )}
+      {/* The bar of a mini window asks the search engine for suggestions too (above), so it says so as well, once, at the head of what it lists. Not where nothing is asked. */}
+      {suggestionsNote && (
+        <Banner
+          gravity="info"
+          className="palette-note"
+          actions={
+            <>
+              <button type="button" onClick={() => api().openOverlay({ panel: 'settings', pane: 'profiles' })}>
+                {t('cmd.reglages')}
+              </button>
+              <button type="button" className="quiet" onClick={markNoteSeen}>
+                {t('cmd.compris')}
+              </button>
+            </>
+          }
+        >
+          {t('cmd.nous-interrogeons-votre-moteur-de-recherche')}
+        </Banner>
+      )}
       <div className="cb-body">
         {/* The mini window has no « Copier » nor « Coller », whose live region says the notices of the bar: it says them here. Not on screen. */}
         {little && (
@@ -948,19 +968,6 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           <kbd aria-hidden="true">{commandPress('Z', platform)}</kbd>
           <button type="button" aria-keyshortcuts={ariaKeyShortcut('Z', platform)} onMouseDown={(e) => e.preventDefault()} onClick={undoForget}>
             {t('cmd.annuler')}
-          </button>
-        </div>
-      )}
-      {/* The bar of a mini window asks the search engine for suggestions too (above), so it says so as well, once. Not where nothing is asked. */}
-      {suggestionsNote && (
-        <div className="palette-note">
-          <SizedIcon name="info" size={14} />
-          <span>{t('cmd.nous-interrogeons-votre-moteur-de-recherche')}</span>
-          <button className="link-button" onClick={() => api().openOverlay({ panel: 'settings', pane: 'profiles' })}>
-            {t('cmd.reglages')}
-          </button>
-          <button className="toast-action" onClick={markNoteSeen}>
-            {t('cmd.compris')}
           </button>
         </div>
       )}

@@ -138,9 +138,9 @@ describe('"Quitter ce site ?"', () => {
     ])
   })
 
-  it('may open in a private window and over the lock screen like the other questions of a page', () => {
+  it('may open in a private window like the other questions of a page, and not over the lock screen where nobody can answer it', () => {
     expect(canOpenInPrivate('leave')).toBe(true)
-    expect(canOpenWhileLocked('leave', true)).toBe(true)
+    expect(canOpenWhileLocked('leave', true)).toBe(false)
   })
 
   // Contract: the overlay draws its panel in a window, which a unit test does not have; without this case the sheet would be an empty panel.
