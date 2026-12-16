@@ -45,7 +45,7 @@ html.private .shell {
 .page-toolbar::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 8px; background: var(--toolbar-bg); pointer-events: none; }
 .page-toolbar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 1px; background: var(--toolbar-line); pointer-events: none; }
 .page-toolbar.draggable { -webkit-app-region: drag; }
-.page-toolbar.draggable button, .page-toolbar.draggable browser-action-list, .page-toolbar.draggable .tb-actions { -webkit-app-region: no-drag; }
+.page-toolbar.draggable button, .page-toolbar.draggable browser-action-list, .page-toolbar.draggable .tb-actions, .page-toolbar.draggable .tb-address-inner { -webkit-app-region: no-drag; }
 
 .tb-left, .tb-right { display: flex; align-items: center; flex: none; }
 .tb-left { gap: 4px; }

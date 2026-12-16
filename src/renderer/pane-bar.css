@@ -22,6 +22,8 @@
 .pb-icon .favicon.emoji-icon { display: grid; place-items: center; font-size: 12px; border-radius: 0; }
 .pb-private { display: inline-flex; flex: none; color: var(--texte-2); }
 
+/* The address takes the free width of the bar, its whole height, and is no drag region: a click anywhere in it opens the entry. */
+.pb-address { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; align-self: stretch; -webkit-app-region: no-drag; }
 .pb-domain {
   min-width: 0; flex: 0 1 auto; height: 22px; padding: 0 4px; border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2);
   font: inherit; font-size: 12px; font-weight: var(--g-normal); line-height: 22px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;
