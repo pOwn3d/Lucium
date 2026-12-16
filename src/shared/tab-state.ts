@@ -2,15 +2,12 @@
 // shell already keeps for every tab (`loading`, `awake`, `audible`, `muted`, `frozen`, `failed`), and drawn by CSS from classes on the row.
 //
 // The switch (`tabStateBadges`, a feature of the registry) costs nothing when it is off: `tabStates(false, …)` answers the same empty list for
-// every tab without looking at it, so no class is put on a row, no badge is rendered, and the hover card carries no legend.
+// every tab without looking at it, so no class is put on a row, no badge is rendered, and the hover card says nothing of them.
 
 import type { TabRuntime } from './model'
 import { t } from './i18n'
 
 export type TabStateId = 'loading' | 'asleep' | 'frozen' | 'sound' | 'error'
-
-/** The states in the order the legend lists them. */
-export const TAB_STATE_ORDER: readonly TabStateId[] = ['loading', 'asleep', 'frozen', 'sound', 'error']
 
 /** What the states are read from: the part of a tab's runtime entry that says what its page is doing. */
 export type TabStateInput = Pick<TabRuntime, 'loading' | 'awake' | 'audible' | 'muted'> & Partial<Pick<TabRuntime, 'frozen' | 'failed'>>
@@ -18,7 +15,7 @@ export type TabStateInput = Pick<TabRuntime, 'loading' | 'awake' | 'audible' | '
 const NONE: readonly TabStateId[] = Object.freeze([])
 
 /**
- * The states a tab is in, in legend order. A frozen page is not awake either, but it is not asleep: it keeps its memory and its document, so it
+ * The states a tab is in, always in the same order. A frozen page is not awake either, but it is not asleep: it keeps its memory and its document, so it
  * shows as frozen only. With the switch off, or a tab the shell knows nothing of, the list is empty.
  */
 export function tabStates(enabled: boolean, info: TabStateInput | undefined): readonly TabStateId[] {
@@ -35,7 +32,7 @@ export function tabStates(enabled: boolean, info: TabStateInput | undefined): re
 /** The classes a row wears for its states (`st-loading`, `st-asleep`…): the CSS of the badges hangs on these and on nothing else. */
 export const tabStateClasses = (states: readonly TabStateId[]): string[] => states.map((state) => `st-${state}`)
 
-/** The words of a state, for the legend of the hover card and for the screen readers. */
+/** The words of a state, for the tooltip of its mark and for the screen readers. */
 export function tabStateLabel(state: TabStateId): string {
   switch (state) {
     case 'loading':

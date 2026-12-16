@@ -32,7 +32,7 @@ export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, grou
 export { BAR_WIDTH, PREVIEW_WIDTH, BAR_AUTO_PERCENT, BAR_WIDTH_MIN, BAR_WIDTH_MAX, PREVIEW_MIN_BOX, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor } from './command-bar-box'
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
 export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'
-export { footReminders, rowSpaceName, noLocalMatch, type FootReminder, type FootContext } from './command-bar-rows'
+export { footReminders, rowSpaceName, type FootReminder, type FootContext } from './command-bar-rows'
 export { COMMAND_BAR_CARD, commandBarHeight, type CardSurface, pageColorBehind, cardSurface, SITE_POPOVER_MOTION, type PopoverSurface, popoverSurface, SPACE_CARD_SHARE, spacePopoverSurface } from './command-bar-surface'
 
 const USAGE_BONUS_PER_PICK = 8
@@ -296,7 +296,7 @@ export function rankCandidates(
     const key = text.toLowerCase()
     if (seen.has(key) || result.filter((c) => c.kind === 'suggestion').length >= MAX_SUGGESTIONS) continue
     seen.add(key)
-    result.push({ kind: 'suggestion', id: `suggestion:${text}`, label: text, detail: t('cmd.suggestion'), query: text })
+    result.push({ kind: 'suggestion', id: `suggestion:${text}`, label: text, detail: '', query: text })
   }
 
   const openUrls = new Set(suggestTabs ? state.tabs.map((t) => t.url) : [])

@@ -53,7 +53,24 @@ describe('« Changer le délai d’archivage… » (the header « Aujourd’hui 
     expect(opened).toEqual([{ panel: 'settings', pane: 'profiles', anchor: 'autoarchive' }])
   })
   it('also keeps the actions of the header: new tab, new folder, tidy, archive the tabs of the day', () => {
-    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Ranger les onglets…', 'Archiver les onglets du jour', '—', 'Changer le délai d’archivage…'])
+    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Ranger les onglets…', 'Tout archiver', '—', 'Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces', '—', 'Changer le délai d’archivage…'])
+  })
+
+  it('reloads this space, or every space, waking the sleeping tabs as the buttons of the header do', () => {
+    const reloadAllTabs = vi.fn(async () => undefined)
+    const { click } = menu('today', { reloadAllTabs })
+    click('Actualiser les onglets de cet espace')
+    click('Actualiser tous les onglets de tous les espaces')
+    expect(reloadAllTabs.mock.calls).toEqual([[undefined, true, true], [undefined, true, false]])
+  })
+
+  it('says it when a run cannot start', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { click, toasts } = menu('today', { reloadAllTabs: async () => Promise.reject(new Error('boom')) })
+    click('Actualiser les onglets de cet espace')
+    await vi.waitFor(() => expect(toasts).toHaveLength(1))
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
   })
 })
 

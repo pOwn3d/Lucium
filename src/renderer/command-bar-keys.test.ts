@@ -155,7 +155,7 @@ describe('the notice of the suggestions asked of the search engine', () => {
     for (const little of [false, true]) {
       const markup = draw({}, { little })
       expect(markup, `little ${little}`).toContain('class="palette-note"')
-      expect(markup, `little ${little}`).toContain('Lucium interroge votre moteur de recherche')
+      expect(markup, `little ${little}`).toContain('Lucium demande des suggestions à votre moteur de recherche')
     }
   })
 

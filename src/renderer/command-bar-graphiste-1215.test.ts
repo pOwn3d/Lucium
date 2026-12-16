@@ -33,12 +33,11 @@ describe('the « Privé » button of the bar is never drawn empty', () => {
     expect(html).toContain('>Privé<')
   })
 
-  it('hides only its label on a narrow card: the glasses are drawn inside spans, a rule on every span left an empty square', () => {
-    const hiding = [...commandBarCss.matchAll(/([^{}]*\.cb-private[^{}]*)\{[^}]*(?:clip-path|width: 1px)[^}]*\}/g)].map((m) => m[1]!.trim())
-    expect(hiding.length).toBeGreaterThan(0)
-    for (const selector of hiding) expect(selector).toMatch(/\.cb-private-label$/)
+  it('keeps its word at every width: no rule hides the label or the button', () => {
+    expect([...commandBarCss.matchAll(/([^{}]*\.cb-private[^{}]*)\{[^}]*(?:clip-path|width: 1px|display: none)[^}]*\}/g)]).toEqual([])
     expect(html).toContain('class="cb-private-label"')
   })
+
 })
 
 describe('the keys of a command at the right of its line', () => {

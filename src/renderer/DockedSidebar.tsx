@@ -177,7 +177,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
         </button>
         {/* The ring of the memory: the column has no room for the panel of the heaviest tabs, a click opens the task manager. */}
         {!snapshot.private && state.settings.resourceGauge && (
-          <button type="button" className={`dock-tool rg-gauge ${snapshot.memoryGauge?.warn ? 'warn' : ''}`} aria-label={gaugeTip(snapshot.memoryGauge)} {...tipProps(bubbleText(gaugeTip(snapshot.memoryGauge)), undefined, undefined, side)} style={{ '--p': snapshot.memoryGauge?.percent ?? 0 } as CSSProperties} onClick={() => void ask({ kind: 'task-manager' })}>
+          <button type="button" className={`dock-tool rg-gauge ${snapshot.memoryGauge?.warn ? 'warn' : ''}`} aria-label={bubbleText(gaugeTip(snapshot.memoryGauge))} {...tipProps(bubbleText(gaugeTip(snapshot.memoryGauge)), undefined, undefined, side)} style={{ '--p': snapshot.memoryGauge?.percent ?? 0 } as CSSProperties} onClick={() => void ask({ kind: 'task-manager' })}>
             <span className="rg-ring" aria-hidden="true" />
           </button>
         )}

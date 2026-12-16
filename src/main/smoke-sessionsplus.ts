@@ -207,7 +207,7 @@ export async function smokeSessionsPlus(ctx: SmokeContext, check: Check): Promis
   const morePlus = submenuLabels(spaceEntries, 'Plus')
   const spaceAside = findMenuEntry(spaceEntries, 'Mettre l’espace de côté…')
   // MENUS.md § 1.8: "Gérer les espaces…" stays in the menu, putting a space aside and deleting it are in « Plus », which closes the menu.
-  check('the menu of a space offers it too, enabled, in "Plus", and "Supprimer l’espace…" is alone in the last block of "Plus"', spaceAside?.enabled === true && morePlus.includes('Mettre l’espace de côté…') && !spaceMenu.includes('Mettre l’espace de côté…') && spaceMenu.slice(-4).join('|') === 'Gérer les espaces…|Archiver et fermer|Vider les onglets du jour|Plus' && morePlus.slice(-2).join('|') === '——|Supprimer l’espace…', `${spaceMenu.join(' | ')} :: ${morePlus.join(' | ')}`)
+  check('the menu of a space offers it too, enabled, in "Plus", and "Supprimer l’espace…" is alone in the last block of "Plus"', spaceAside?.enabled === true && morePlus.includes('Mettre l’espace de côté…') && !spaceMenu.includes('Mettre l’espace de côté…') && spaceMenu.slice(-4).join('|') === 'Gérer les espaces…|Archiver et fermer|Tout archiver|Plus' && morePlus.slice(-2).join('|') === '——|Supprimer l’espace…', `${spaceMenu.join(' | ')} :: ${morePlus.join(' | ')}`)
 
   // ======================= putting a space aside =======================
   const favoritesBefore = JSON.stringify(state().favorites)

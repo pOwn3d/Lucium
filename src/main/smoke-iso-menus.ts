@@ -52,7 +52,7 @@ const MENU_ENTRIES: Record<string, string[]> = {
   'Affichage › Apparence': ['Automatique', 'Clair', 'Sombre'],
   'Affichage › Développeur': ['Afficher la source', 'Outils de développement', 'Inspecter les éléments', 'Console JavaScript', 'Inspecteur réseau'],
   Espaces: ['Nouvel espace…', 'Modifier le thème…', 'Personnaliser l’espace…', 'Changer de profil', 'Espace suivant', 'Espace précédent', 'Gérer les espaces…'],
-  Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Révéler l’onglet dans la barre latérale', 'Aller à un élément', 'Vider les onglets du jour', 'Réinitialiser tous les onglets épinglés de cet espace'],
+  Onglets: ['Nouvel onglet…', 'Nouveau dossier…', 'Onglet suivant', 'Onglet précédent', 'Révéler l’onglet dans la barre latérale', 'Aller à un élément', 'Tout archiver', 'Réinitialiser tous les onglets épinglés de cet espace'],
   'Onglets › Aller à un élément': ['Aller à l’élément 1 de la barre latérale', 'Aller à l’élément 9 de la barre latérale'],
   Historique: ['Page précédente', 'Page suivante', 'Afficher l’historique', 'Afficher l’archive…', 'Vider l’archive'],
   Outils: ['Notes…', 'Signets…', 'Infos et réglages du site', 'Tout effacer…', 'Gestionnaire de tâches'],
