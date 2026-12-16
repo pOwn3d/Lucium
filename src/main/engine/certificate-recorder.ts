@@ -6,7 +6,8 @@
 // verdict, whatever it was. It is given inside the call, never later (an answer Electron has to wait for is what crashed 45.0.0, certificate-error.ts).
 //
 // LIMIT: the verifier knows a host name, not a port nor a page, and the network service caches its result, so it is not asked twice for the same
-// certificate. A host that answers with several certificates (two ports, two servers) shows the last one Chromium had to verify.
+// certificate. A host that answered with two accepted certificates (two ports, two servers, or one renewed) is ambiguous: none is given for it, and the
+// sheet asks the protocol, which knows the origin.
 
 import { CERTIFICATE_CHAIN_MAX } from '@shared/certificate-info'
 import type { ElectronCertificate } from './certificate-details'
@@ -26,6 +27,8 @@ export interface RecordedVerification {
   /** Chromium's net error for this verification, 0 when the certificate was accepted. */
   errorCode: number
   certificate: ElectronCertificate
+  /** Another accepted certificate was seen for this host: which one a page came over cannot be told. */
+  ambiguous?: true
 }
 
 const recorded = new WeakMap<object, Map<string, RecordedVerification>>()
@@ -43,7 +46,12 @@ function keep(hosts: Map<string, RecordedVerification>, host: string, verificati
   const before = hosts.get(host)
   hosts.delete(host)
   // A refusal does not take the place of a certificate Chromium accepted: the page that loaded came over that one.
-  hosts.set(host, before?.errorCode === 0 && verification.errorCode !== 0 ? before : verification)
+  let kept = verification
+  if (before?.errorCode === 0) {
+    if (verification.errorCode !== 0) kept = before
+    else if (before.ambiguous || before.certificate.data !== verification.certificate.data) kept = { ...verification, ambiguous: true }
+  }
+  hosts.set(host, kept)
   if (hosts.size > RECORDED_HOSTS_MAX) hosts.delete(hosts.keys().next().value!)
 }
 
@@ -74,8 +82,8 @@ export function recordedVerification(session: object, host: string): RecordedVer
   return verification
 }
 
-/** The certificate Chromium accepted for `host` in this session, or null. */
+/** The certificate Chromium accepted for `host` in this session, or null: none was, or several were and which one is unknown. */
 export function recordedCertificate(session: object, host: string): ElectronCertificate | null {
   const verification = recordedVerification(session, host)
-  return verification?.errorCode === 0 ? verification.certificate : null
+  return verification?.errorCode === 0 && !verification.ambiguous ? verification.certificate : null
 }
