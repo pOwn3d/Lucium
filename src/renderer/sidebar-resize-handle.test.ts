@@ -86,6 +86,6 @@ describe('the edge of the sidebar, from the keyboard', () => {
   })
 
   it('shows where the focus is', () => {
-    expect(sidebarCss).toMatch(/\.sidebar \.resize-handle:focus-visible \{[^}]*outline: var\(--focus-width\) solid var\(--focus\)/)
+    expect(sidebarCss).toMatch(/\.sidebar \.resize-handle:focus-visible \{[^}]*outline: var\(--focus-largeur\) solid var\(--focus\)/)
   })
 })

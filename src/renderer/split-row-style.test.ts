@@ -86,7 +86,7 @@ describe('the rows of split views in the sidebar', () => {
   })
 
   it('light up under the pointer', () => {
-    expect(rule('.sidebar .split-pill:hover')).toMatch(/background:\s*var\(--tile-hover\)/)
+    expect(rule('.sidebar .split-pill:hover')).toMatch(/background:\s*var\(--survol\)/)
   })
 })
 

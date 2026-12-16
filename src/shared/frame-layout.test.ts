@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
+import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS, PANE_BAR_HEIGHT } from './ipc'
 import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, pageInsets, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
 
 /** The formulas the shell used before the layout was shared (browser.ts, `stageRect` and `layout`): the left layout must keep giving exactly these. */
@@ -80,6 +80,14 @@ describe('frameLayout, sidebar at the right (mirrored)', () => {
 })
 
 describe('stageTop', () => {
+  it('keeps a row as high as the bars of the panes in a split view, wherever it keeps a row', () => {
+    expect(stageTop({ showToolbar: true, toolbarLine: false, sidebarRight: false, split: true })).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT)
+    expect(stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: true, split: true })).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT)
+    expect(stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: false, split: true })).toBe(PAGE_MARGIN)
+    // The traffic lights (14 px) are then centred on the bar of a pane, with the border of a new window.
+    expect(TRAFFIC_LIGHTS.y + 7).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT / 2)
+  })
+
   it('is the margin plus the toolbar row, one more under a light bar', () => {
     expect(stageTop({ showToolbar: true, toolbarLine: false, sidebarRight: false })).toBe(PAGE_MARGIN + TOOLBAR_BAR_HEIGHT)
     expect(stageTop({ showToolbar: true, toolbarLine: true, sidebarRight: false })).toBe(PAGE_MARGIN + TOOLBAR_HEIGHT)

@@ -6,7 +6,7 @@
 //
 // Pure: no Electron, no DOM. The platform layer hands the result to the window (main/platform/index.ts, `syncControlsOverlay`).
 
-import { TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
+import { PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
 import type { Settings } from './model'
 import { uiFactor } from './ui-scale'
 import { pageMargin } from './window-look'
@@ -51,11 +51,11 @@ export function controlsSymbolColor(back: ControlsBackdrop): string {
 }
 
 /**
- * The height of the buttons. In a browser window they cover the row of the toolbar and the border above it (the card starts under them, at
- * `stageTop`); in an application window, the header the page draws (`WEB_APP_HEADER_HEIGHT`). In CSS pixels; the caller scales it with the interface.
+ * The height of the buttons. In a browser window they cover the row of the toolbar (in a split view, of the bars of the panes, 4 px lower) and the border
+ * above it (the card starts under them, at `stageTop`); in an application window, the header the page draws (`WEB_APP_HEADER_HEIGHT`). In CSS pixels; the caller scales it with the interface.
  */
-export function controlsHeight(o: { kind: 'browser' | 'app'; margin: number }): number {
-  return o.kind === 'app' ? WEB_APP_HEADER_HEIGHT : o.margin + TOOLBAR_BAR_HEIGHT
+export function controlsHeight(o: { kind: 'browser' | 'app'; margin: number; split?: boolean }): number {
+  return o.kind === 'app' ? WEB_APP_HEADER_HEIGHT : o.margin + (o.split === true ? PANE_BAR_HEIGHT : TOOLBAR_BAR_HEIGHT)
 }
 
 /** What the window is given: the buttons over the bar, no background of their own, their symbols in the ink that reads there. */

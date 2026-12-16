@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PEEK_HEADER_HEIGHT } from '@shared/ipc'
+import { PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT } from '@shared/ipc'
 import { PEEK_PAGE_RADIUS, PEEK_RADIUS } from '@shared/peek'
 import little from './little.css?raw'
 import peek from './find-peek.css?raw'
@@ -21,6 +21,16 @@ function rule(css: string, selector: string): string {
   if (found.length === 0) throw new Error(`no rule for ${selector}`)
   return found.map(([, , body]) => body).join(' ')
 }
+
+describe('the row of the bars of the panes (spec 18.5)', () => {
+  it('is as high as a bar in a split view: the card starts under it, and so do the outline and the buttons of the system', () => {
+    const controls = readFileSync(new URL('./window-controls.css', import.meta.url), 'utf8')
+    expect(rule(toolbar, '.stage.with-toolbar.split-view')).toContain(`margin-top: calc(var(--window-border, 10px) + ${PANE_BAR_HEIGHT}px)`)
+    expect(rule(styles, '.shell.outlined .stage.with-toolbar.split-view::before')).toContain(`top: -${PANE_BAR_HEIGHT}px`)
+    expect(rule(controls, ":root[data-controls='overlay'] .shell:has(.stage.split-view)")).toContain(`--controls-h: calc(var(--window-border, 10px) + ${PANE_BAR_HEIGHT}px)`)
+    expect(app).toContain("${activeSplit ? ' split-view' : ''}")
+  })
+})
 
 describe('the divider between two panes (spec 18.5)', () => {
   it('is a line of 1 px of --line', () => {

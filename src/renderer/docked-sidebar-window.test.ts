@@ -72,3 +72,11 @@ describe('the window of a docked sidebar', () => {
     expect(windowWith(undefined, { showToolbar: false })).toContain('class="stage "')
   })
 })
+
+describe('the inks of the sidebar', () => {
+  it('are posed on the window for the colour of its space (sidebar.css reads them before the plain tokens)', () => {
+    const markup = windowWith(undefined)
+    expect(markup).toContain('--space-texte:')
+    expect(markup).toContain('--space-texte-2:')
+  })
+})

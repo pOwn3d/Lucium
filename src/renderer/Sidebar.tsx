@@ -673,7 +673,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const textTone = bg && bg.type !== 'color' ? (bg.textColor ? undefined : bg.tone && bg.tone !== 'auto' ? bg.tone : bg.veilColor ? (veilIsDark(bg.veilColor) ? 'light' : 'dark') : undefined) : undefined
   // The rows read --sb-text and friends, which the shell (an ancestor) has already resolved: they are set here, on the sidebar itself.
   const ink = bg?.textColor ? [bg.textColor, bg.textColor] : textTone === 'light' ? ['var(--tone-on-dark)', 'var(--tone-on-dark-2)'] : textTone === 'dark' ? ['var(--tone-on-light)', 'var(--tone-on-light-2)'] : null
-  const textVars = ink ? { '--text-on-space': ink[0], '--text-on-space-2': ink[1], '--text-on-tile-2': ink[1], '--sb-text': ink[0], '--sb-text-hover': ink[0], '--sb-dim': ink[1], '--sb-dim-tile': ink[1], '--sb-dim-hover': ink[1], '--sb-faint': ink[1], '--sb-glyph': ink[1] } : {}
+  const textVars = ink ? { '--sb-text': ink[0], '--sb-dim': ink[1], '--sb-glyph': ink[1] } : {}
   const style = { '--sidebar-width': `${state.settings.sidebarWidth}px`, ...textVars } as unknown as CSSProperties
   const systemReduceMotion = useSystemReducedMotion()
   // The count of Today (the tabs of its folders included) and the narrow sidebar, where « Tout archiver » is an icon (spec § 5.4).
