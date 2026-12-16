@@ -119,7 +119,7 @@ export function FirstLaunchSheet() {
   const close = () => {
     if (!busy) act.closeOverlay()
   }
-  // The end of the guide closes it: the questions that set up the rest are a link of the empty window that follows (EmptyWindow.tsx, § 11).
+  // The end of the guide closes it: the menu and the Settings offer the questions that set up the rest.
   const done = close
 
   /** Runs one import request of the sheet and shows its answer; a failure of the request is shown the same way, and logged. */
