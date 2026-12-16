@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { createInitialState } from '@shared/sidebar'
 import { click, mount, type Mounted, type } from './dom.test-support'
+import sheet from './find-bar.css?raw'
 
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, finds: [] as Array<[string, unknown]> }))
 vi.mock('./api', () => ({
@@ -107,5 +108,12 @@ describe('the counter of the find bar (design handoff § 18.6)', () => {
     const container = bar(false, { text: 'a', matches: 2, ordinal: 1 })
     type(container.querySelector<HTMLInputElement>('.fb-input')!, 'a')
     for (const selector of ['.fb-prev', '.fb-next', '.fb-close']) expect(container.querySelector(`${selector} .lu-icon svg`), selector).not.toBeNull()
+  })
+})
+
+describe('the find bubble (design of the refonte, T18)', () => {
+  it('has buttons of 30 px in a bubble with the corner of the bubbles', () => {
+    expect(sheet).toMatch(/\.fb-btn \{[^}]*width: 30px; height: 30px;/)
+    expect(sheet).toMatch(/\.fb \{[^}]*border-radius: var\(--r-grand\);/)
   })
 })
