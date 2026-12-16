@@ -5,6 +5,8 @@ describe('refusesPasskeyCreation', () => {
   it('refuses every frame, and the Google sign-in pages themselves', () => {
     expect(refusesPasskeyCreation('https://widget.example/x', 'subFrame')).toBe(true)
     expect(refusesPasskeyCreation('http://localhost:3000/', 'subFrame')).toBe(true)
+    // A document put in an <object> or an <embed> is a frame too.
+    expect(refusesPasskeyCreation('https://widget.example/x', 'object')).toBe(true)
     for (const host of ['accounts.google.com', 'accounts.youtube.com']) expect(refusesPasskeyCreation(`https://${host}/signin`, 'mainFrame')).toBe(true)
   })
 

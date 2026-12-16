@@ -867,7 +867,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     // The handshake of a WebSocket carries the cookies and may set some: it is looked at as soon as the cookies are cut.
     // In a build that serves Touch ID, a session held in memory also answers its frames: no passkey is created there (shared/passkeys.ts).
     const noPasskey = this.passkeys && !ses.isPersistent()
-    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : noPasskey ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const, 'subFrame' as const] } : policyOf() || viewing ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
+    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : noPasskey ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const, 'subFrame' as const, 'object' as const] } : policyOf() || viewing ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
     ses.webRequest.onHeadersReceived(filter, (details, callback) => {
       if (local && this.keptFromLocalPage(details)) return callback({ cancel: true })
       const sent = (details.responseHeaders ?? {}) as ResponseHeaders

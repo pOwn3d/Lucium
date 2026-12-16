@@ -1,4 +1,4 @@
-// Where a page of a session held in memory (private and guest windows) may not create a passkey, and how it is told (docs/cles-d-acces.md, §4.2).
+// Where a page of a session held in memory (private and guest windows) may not create a passkey, and how it is told (docs/cles-d-acces.md, section 4, point 1).
 // Electron keeps the secret of Touch ID keys per session: the one of a private session is gone when the application quits, so a passkey created there
 // with Touch ID would leave an account with a key nobody can use.
 
@@ -6,11 +6,11 @@ import { isGoogleSignInUrl } from './google-sign-in'
 import type { ResponseHeaders } from './blocker'
 
 /**
- * Whether the answer of this document gets the refusal: every frame of a page, and the Google sign-in pages, where no script of Lucium goes. The
+ * Whether the answer of this document gets the refusal: every frame of a page (the documents of <object> and <embed> included), and the Google sign-in pages, where no script of Lucium goes. The
  * other pages keep a security key or a phone, which the preload of private windows leaves them (src/preload/private-passkeys.ts).
  */
 export function refusesPasskeyCreation(url: string, resourceType: string): boolean {
-  return resourceType === 'subFrame' || (resourceType === 'mainFrame' && isGoogleSignInUrl(url))
+  return resourceType === 'subFrame' || resourceType === 'object' || (resourceType === 'mainFrame' && isGoogleSignInUrl(url))
 }
 
 /** The values of `name`, however the server spelled it, with `value` placed first or last among them. */

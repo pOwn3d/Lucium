@@ -43,8 +43,8 @@ function hooked(passkeys: boolean, persistent: boolean) {
 describe('passkey creation in a session held in memory', () => {
   it('sees the frames of http and https, and refuses them and the Google sign-in pages', async () => {
     const { filter, answer } = hooked(true, false)
-    expect(filter).toEqual({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame'] })
-    for (const [url, type] of [['https://widget.example/', 'subFrame'], ['https://accounts.google.com/signin', 'mainFrame']] as const) {
+    expect(filter).toEqual({ urls: ['http://*/*', 'https://*/*'], types: ['mainFrame', 'subFrame', 'object'] })
+    for (const [url, type] of [['https://widget.example/', 'subFrame'], ['https://widget.example/', 'object'], ['https://accounts.google.com/signin', 'mainFrame']] as const) {
       expect((await answer(url, type))?.['Permissions-Policy']).toEqual(['publickey-credentials-create=()'])
     }
     expect(await answer('https://github.com/', 'mainFrame')).toBeUndefined()

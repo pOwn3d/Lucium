@@ -65,7 +65,7 @@ La mesure du 16 décembre montre que Touch ID ne sert pas les clés d'accès en 
    |---|---|
    | Page principale d'un site | Ramenée à une clé de sécurité ou à un téléphone (`src/preload/private-passkeys.ts`) ; le site apprend que ce Mac n'a pas d'authentificateur |
    | Pages de connexion Google (`accounts.google.com`, `accounts.youtube.com`), où aucun script de Lucium n'entre | Refusée par un en-tête de la réponse (`src/shared/passkeys.ts`, posé par le moteur), clé de sécurité et téléphone compris |
-   | Tout cadre chargé depuis le réseau | Refusée par le même en-tête, clé de sécurité et téléphone compris |
+   | Tout cadre chargé depuis le réseau (`<object>` et `<embed>` compris) | Refusée par le même en-tête, clé de sécurité et téléphone compris |
 
    L'en-tête est `Permissions-Policy: publickey-credentials-create=()`, doublé de `Feature-Policy` : Chromium jette tout le premier quand le serveur en envoie un illisible.
 
