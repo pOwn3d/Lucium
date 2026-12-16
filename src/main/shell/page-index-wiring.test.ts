@@ -1,11 +1,14 @@
 // Where the full-text index of the pages (page-index.ts) is fed and asked: the real methods of the shell, called on stand-ins (no window).
 // The rules of the index itself are in shared/page-index.test.ts and main/page-index.test.ts.
 
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAGE_INDEX_SCRIPT, PAGE_INDEX_SETTLE_MS } from '@shared/page-index'
+import { createPrivateState, privateAction } from '@shared/private-window'
+import { createInitialState } from '@shared/sidebar'
+import { HistoryBook } from '../history'
 import { PageIndexBook, setPageIndex } from '../page-index'
 import { setLockService, type LockService } from '../lock-service'
 
@@ -17,7 +20,7 @@ const electron = vi.hoisted(() => {
 })
 vi.mock('electron', () => electron.module as Record<string, unknown>)
 
-const { Browser } = await import('./browser')
+const { Browser, NO_HISTORY } = await import('./browser')
 const { BrowserPages } = await import('./browser-pages')
 const { BrowserSite } = await import('./browser-site')
 type Method = (this: unknown, ...args: unknown[]) => unknown
@@ -32,8 +35,10 @@ const BODY = 'La tarte Tatin se fait avec des pommes caramélisées et une pâte
 const URL_A = 'https://recettes.example/tatin'
 
 let book: PageIndexBook
+let dir: string
 beforeEach(() => {
-  book = new PageIndexBook(mkdtempSync(join(tmpdir(), 'lucium-page-index-wiring-')))
+  dir = mkdtempSync(join(tmpdir(), 'lucium-page-index-wiring-'))
+  book = new PageIndexBook(dir)
   setPageIndex(book)
   vi.useFakeTimers()
 })
@@ -49,7 +54,8 @@ describe('scheduleIndexing', () => {
     const state = { settings: { pageContentIndex: options.on ?? true, pageIndexExcludedHosts: [] as string[], pageIndexOffSpaces: [] as string[], historyOff: false, profiles: {} as Record<string, { historyOff?: boolean }> }, tabs: options.tab === null ? [] : [tab(options.tab ?? {})], spaces: [{ id: 's1', profileId: 'default' }] }
     const runPageIndex = vi.fn(async () => ('answer' in options ? options.answer : BODY))
     const page = { runPageIndex: options.canRun === false ? undefined : runPageIndex, showsError: () => options.showsError === true }
-    const self = shell({ store: { get: () => state }, pages: new Map([['t1', page]]), indexingOn: method('indexingOn') })
+    const history = { of: () => ({ get: (url: string) => ({ url }) }) }
+    const self = shell({ store: { get: () => state }, history, isPrivate: () => false, pages: new Map([['t1', page]]), indexingOn: method('indexingOn') })
     return { self, state, runPageIndex }
   }
   const settle = async () => {
@@ -133,6 +139,65 @@ describe('scheduleIndexing', () => {
     method('scheduleIndexing').call(late.self, 't1', tab())
     await settle()
     expect(book.of('default').size()).toBe(0)
+  })
+
+  // A private window as it really is (shell/windows.ts): the window is private, its tabs carry no `private` flag, and `NO_HISTORY` still answers a store.
+  it('neither reads nor writes anything in a private window, even with the setting on', async () => {
+    let n = 0
+    const ctx = { newId: () => `id${++n}`, now: 1 }
+    const main = createInitialState(ctx)
+    main.settings.pageContentIndex = true
+    const state = createPrivateState(main, ctx)
+    const open = privateAction({ type: 'tab/open', url: URL_A, private: true })
+    expect(open).not.toHaveProperty('private')
+    const own = { ...tab({ spaceId: state.activeSpaceId }) }
+    state.tabs = [own as unknown as (typeof state.tabs)[number]]
+    const runPageIndex = vi.fn(async () => BODY)
+    const self = shell({ store: { get: () => state }, history: NO_HISTORY, isPrivate: () => true, pages: new Map([['t1', { runPageIndex, showsError: () => false }]]), indexingOn: method('indexingOn') })
+    expect(state.settings.pageContentIndex).toBe(true)
+    expect(method('indexingOn').call(self, own.spaceId)).toBe(false)
+    method('scheduleIndexing').call(self, 't1', own)
+    await settle()
+    book.flush()
+    expect(runPageIndex).not.toHaveBeenCalled()
+    expect(readdirSync(dir)).toEqual([])
+  })
+
+  describe('a page the history no longer holds when its text is about to be kept', () => {
+    function recorded() {
+      const history = new HistoryBook(dir, () => true)
+      history.of('default').record(URL_A, 'Tatin')
+      const { self } = window()
+      Object.assign(self, { history })
+      const page = (self.pages as Map<string, { runPageIndex: () => Promise<unknown> }>).get('t1')!
+      return { history, self, page }
+    }
+
+    it('is kept while the history holds it', async () => {
+      const { self } = recorded()
+      method('scheduleIndexing').call(self, 't1', tab())
+      await settle()
+      expect(book.of('default').size()).toBe(1)
+    })
+
+    it('is not kept when it was forgotten during the wait', async () => {
+      const { history, self } = recorded()
+      method('scheduleIndexing').call(self, 't1', tab())
+      history.of('default').remove(URL_A)
+      await settle()
+      expect(book.of('default').size()).toBe(0)
+    })
+
+    it('is not kept when the history was erased while the script ran', async () => {
+      const { history, self, page } = recorded()
+      page.runPageIndex = async () => {
+        history.erase('default')
+        return BODY
+      }
+      method('scheduleIndexing').call(self, 't1', tab())
+      await settle()
+      expect(book.of('default').size()).toBe(0)
+    })
   })
 
   it('keeps with a page the space it was read in', async () => {

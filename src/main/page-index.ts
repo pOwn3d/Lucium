@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { PAGE_INDEX_TOTAL_MAX, cleanIndex, excludedFromIndex, indexCharacters, searchIndex, withPage, withoutSite, type IndexExclusions, type IndexedPage, type PageMatch } from '@shared/page-index'
-import { isProfileId } from '@shared/profiles'
+import { PRIVATE_PROFILE_ID, isProfileId } from '@shared/profiles'
 import { DEFAULT_HISTORY_PROFILE, historyFileName, profileOfHistoryFile } from './history'
 import { DATA_FILE_MAX_BYTES, readJsonBounded, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync } from './persist'
 
@@ -231,7 +231,11 @@ class ProfileIndex {
 export class PageIndexBook {
   private readonly indexes = new Map<string, ProfileIndex>()
 
-  constructor(private readonly dir: string) {}
+  constructor(private readonly dir: string) {
+    // Versions 1.1.6 to 1.1.21 wrote the text of pages read in private windows: what they left goes at launch, whatever the setting says.
+    // No profile of the user has this id (`takenProfileIds`).
+    new ProfileIndex(join(dir, pageIndexFileName(PRIVATE_PROFILE_ID))).erase()
+  }
 
   of(profileId: string): ProfileIndex {
     const id = isProfileId(profileId) ? profileId : DEFAULT_HISTORY_PROFILE

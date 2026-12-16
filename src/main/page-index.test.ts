@@ -25,6 +25,12 @@ describe('PageIndexBook', () => {
     expect(book.flush()).toBe(true)
     expect(new PageIndexBook(d).of('default').search('tatin')).toHaveLength(1)
   })
+  it('erases at launch what earlier versions kept from private windows, and nothing else', () => {
+    const d = dir()
+    for (const name of ['page-index-private.json', 'page-index-private.json.corrupt-2026', 'page-index-private.json.tmp', 'page-index-private.json.tmp-async', 'page-index.json', 'page-index-travail.json', 'history.json']) writeFileSync(join(d, name), '[]')
+    new PageIndexBook(d)
+    expect(readdirSync(d).sort()).toEqual(['history.json', 'page-index-travail.json', 'page-index.json'])
+  })
   it('keeps the profiles apart', () => {
     const book = new PageIndexBook(dir())
     book.of('default').add({ url: 'https://a.org/', title: 'A', text: body('secret'), at: 1 })
