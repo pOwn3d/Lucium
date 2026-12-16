@@ -101,11 +101,11 @@ const TABLE: Record<string, Cell> = {
   Signets: { anchor: 'icon="bookmark"', source: bookmarksSource, icon: 'bookmark', width: 880, has: ['count', 'search', 'action', 'filters'], footStart: ['import', 'export'] },
   Notes: { anchor: 'icon="document"', source: notesSource, icon: 'document', width: 640, has: ['count', 'search', 'primary'], lacks: ['footStart'] },
   Sessions: { anchor: 'icon="window"', source: sessionsSource, icon: 'window', width: 640, has: ['count', 'search'], lacks: ['filters', 'action'], footStart: ['sessions.reglages-des-copies'] },
-  Bibliothèque: { anchor: 'icon="library"', source: libraryFileSource, icon: 'library', width: 640, has: ['count', 'action', 'search', 'filters'], footStart: ['captures-folder'] },
+  Bibliothèque: { anchor: 'icon="library"', source: libraryFileSource, icon: 'library', width: 640, has: ['count', 'search', 'filters'], lacks: ['action'], footStart: ['captures-folder'] },
   Cookies: { anchor: 'icon="cookie"', source: cookiesSource, icon: 'cookie', width: 640, has: ['count', 'tools'], lacks: ['filters'], footStart: ['cookie-manager.nettoyer-2', 'text-danger'] },
   Espaces: { anchor: 'icon="space"', source: managePanelsSource, icon: 'space', width: 640, has: ['count'], lacks: ['filters', 'search'], footStart: ['space-manage.nouvel-espace'] },
   Raccourcis: { anchor: 'icon="keyboard"', source: shortcutSource, icon: 'keyboard', width: 880, has: ['tools'], lacks: ['filters', 'count'], footStart: ['shortcut-help.modifier'] },
-  Nouveautés: { anchor: 'icon="update"', source: whatsNewSource, icon: 'update', width: 880, has: ['filters'], footStart: ['discover.lien-nouveautes'] },
+  Nouveautés: { anchor: 'icon="update"', source: whatsNewSource, icon: 'update', width: 880, has: ['tools'], lacks: ['filters'], footStart: ['discover.lien-nouveautes'] },
   'Signaler un problème': { anchor: 'icon="bug"', source: problemSource, icon: 'bug', width: 880, lacks: ['filters', 'count'], footStart: ['problem-report.copier', 'problem-report.enregistrer'], footEnd: ['templates.fermer', 'problem-report.ouvrir-la-page-communaute'] }
 }
 

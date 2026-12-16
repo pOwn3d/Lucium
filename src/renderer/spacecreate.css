@@ -5,24 +5,21 @@
 .lu-sheet.sh.spacecreate, .lu-popover.sh.spacecreate { width: min(520px, calc(100% - 2 * var(--sp-4))); }
 .lu-sheet.sh.spacecreate-icons, .lu-popover.sh.spacecreate-icons { width: min(520px, calc(100% - 2 * var(--sp-4))); }
 .spacecreate .sc-desc { margin: 0; font-size: var(--t-s); color: var(--text-3); }
-.spacecreate .sc-hint { display: flex; align-items: center; gap: 6px; font-size: var(--t-xs); color: var(--text-3); }
-.spacecreate .sc-hint .tk-kbd { margin-left: 2px; }
+.spacecreate .sc-hint:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 
 /* preview: a slice of the sidebar painted with the theme being chosen */
 .spacecreate .spacecreate-preview {
   --th-bg: var(--espace, var(--fenetre));
   --th-ink: var(--text-on-space);
   --th-tile: var(--tile);
-  display: flex; flex-direction: column; gap: 8px; min-height: 78px; padding: 12px 14px; border-radius: var(--r-m); overflow: hidden;
+  display: flex; flex-direction: column; gap: 8px; min-height: 64px; justify-content: center; padding: 12px 14px; border-radius: var(--r-m); overflow: hidden;
   background: var(--th-bg); color: var(--th-ink); box-shadow: inset 0 0 0 1px var(--line);
 }
-.spacecreate .spacecreate-header { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--th-tile); font-size: var(--t-l); font-weight: var(--w-semibold); }
+.spacecreate .spacecreate-header { display: flex; align-items: center; gap: 8px; font-size: var(--t-l); font-weight: var(--w-semibold); }
 .spacecreate .spacecreate-icon { display: inline-grid; place-items: center; min-width: 26px; height: 26px; font-size: 20px; line-height: 1; }
 .spacecreate .spacecreate-icon .space-letter { width: 24px; height: 24px; }
 .spacecreate .spacecreate-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spacecreate .spacecreate-title.placeholder { opacity: 0.75; font-weight: var(--w-regular); }
-.spacecreate .spacecreate-ghost { height: 9px; border-radius: 4px; background: var(--th-tile); }
-.spacecreate .spacecreate-ghost.short { width: 55%; }
 
 /* groups of the form: a small capital title, a help line */
 .spacecreate .sc-group { display: grid; gap: 6px; }

@@ -4,3 +4,7 @@
 - **History**: under « All » the pages are grouped by day.
 - **Sessions**: « Save » waits for a name, a search appears once a session is saved, and « Copy settings… » opens the settings of the automatic copies.
 - **Cookies**: « Clean Up… » is now « Delete Cookies… », and a « Keep » button adds a site to the kept list.
+- **What’s New**: every heading is shown at once, with a filter at the right of the header.
+- **New Space**: the preview holds on one line and the reason the button is off stands under the name.
+- **Inactive buttons**: a plain ground and a readable text instead of fading.
+- **File library**: what the list holds is written under it, without the information button.

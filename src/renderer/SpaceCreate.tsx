@@ -1,6 +1,6 @@
 // "Nouvel espace": one sheet with a preview that takes the name as it is typed, the name, an icon proposed from the name (with all
 // the emoji, letters, one click away), a named colour, and the profile explained. "Créer l'espace" is a single `space/create` action; it stays off until the
-// name is free, and the foot says why. "Personnaliser…" only asks for the theme panel to open once the space exists.
+// name is free, and a line under the name says why. "Personnaliser…" only asks for the theme panel to open once the space exists.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { t } from '@shared/i18n'
@@ -11,7 +11,6 @@ import { NAMED_COLORS, namedColorOf } from '@shared/theme-colors'
 import type { SidebarState } from '@shared/model'
 import { api, useSnapshot } from './api'
 import { commandHeld } from '@shared/keybindings'
-import { commandPress } from '@shared/platform'
 import { usePlatform } from './use-platform'
 import { IconPicker } from './IconPicker'
 import { SidebarThumb, thumbStyle } from './SidebarThumb'
@@ -28,7 +27,7 @@ export function SpaceCreate() {
   return <SpaceSheet state={snapshot.state} />
 }
 
-/** What the foot of the sheet says while "Créer l'espace" is off. */
+/** What the sheet says under the name while "Créer l'espace" is off. */
 const HINTS: Record<CreateBlock, () => string> = {
   name: () => t('space-create.hint-nom'),
   'name-taken': () => t('space-create.hint-nom-pris'),
@@ -122,6 +121,7 @@ function SpaceSheet({ state }: { state: SidebarState }) {
     return (
       <Sheet
         className="spacecreate spacecreate-icons"
+      icon="space-new"
         title={t('space-create.icone-du-nouvel-espace')}
         context={draft.name.trim()}
         hue={hue}
@@ -153,22 +153,12 @@ function SpaceSheet({ state }: { state: SidebarState }) {
   return (
     <Sheet
       className="spacecreate"
+      icon="space-new"
       title={t('cmd.nouvel-espace')}
       hue={hue}
       onCancel={() => act.closeOverlay()}
       primary={{ label: busy ? t('space-create.creation') : t('space-create.creer-l-espace'), disabled: !ready, busy }}
       onSubmit={() => void create()}
-      footStart={
-        <span className="sc-hint" role="status" aria-live="polite">
-          {block === null ? (
-            <>
-              <kbd className="tk-kbd">{commandPress('↩', platform)}</kbd> {t('space-create.hint-creer')} <kbd className="tk-kbd">{t('space-create.touche-echap')}</kbd> {t('space-create.hint-fermer')}
-            </>
-          ) : (
-            HINTS[block]()
-          )}
-        </span>
-      }
     >
       <p className="sc-desc">{t('space-create.description')}</p>
 
@@ -179,13 +169,15 @@ function SpaceSheet({ state }: { state: SidebarState }) {
           </span>
           <span className={`spacecreate-title${draft.name.trim() ? '' : ' placeholder'}`}>{draft.name.trim() || t('space-create.nom-de-l-espace')}</span>
         </div>
-        <div className="spacecreate-ghost" />
-        <div className="spacecreate-ghost short" />
       </div>
 
       <SheetField label={t('space-create.nom')} error={taken ? t('space-create.nom-pris', { name: taken }) : undefined}>
         {(field) => <input {...field} className="tk-field" data-autofocus autoComplete="off" spellCheck={false} placeholder={t('space-create.exemples-de-noms')} value={draft.name} onChange={(e) => rename(e.target.value)} />}
       </SheetField>
+      {/* Why « Créer l’espace » is off, under the field it most often waits for; the foot holds buttons only. */}
+      <p className="sc-help sc-hint" role="status" aria-live="polite">
+        {block === null ? '' : HINTS[block]()}
+      </p>
 
       <div className="sc-group">
         <div className="sc-label" id="sc-icon-label">

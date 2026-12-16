@@ -31,6 +31,8 @@ export interface SheetProps {
   /** What is being edited, in grey: the name of the tab, the domain. */
   context?: string
   glyph?: ReactNode
+  /** The icon of the header when no glyph is given: a name of src/renderer/ui/icons. */
+  icon?: string
   hue?: number
   /** A class of the panel itself, for the stylesheet that draws what is its own (`qr-panel`). */
   className?: string
@@ -53,7 +55,7 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-export function Sheet({ title, context, glyph, hue, className, anchor, side, align, onCancel, onEscape, cancelLabel, primary, onSubmit, footStart, children }: SheetProps) {
+export function Sheet({ title, context, icon = 'info', glyph, hue, className, anchor, side, align, onCancel, onEscape, cancelLabel, primary, onSubmit, footStart, children }: SheetProps) {
   const formId = useId()
   const { className: hueClass, style } = hueProps(hue)
   const classes = ['sh', hueClass, className].filter(Boolean).join(' ')
@@ -75,7 +77,7 @@ export function Sheet({ title, context, glyph, hue, className, anchor, side, ali
 
   if (!anchor) {
     return (
-      <SharedSheet width={SHEET_WIDTH} icon="info" glyph={glyph} className={classes} style={style} title={title} count={context} footStart={footStart} actions={buttons} onCancel={onCancel} onEscape={onEscape} onSubmit={submit}>
+      <SharedSheet width={SHEET_WIDTH} icon={icon} glyph={glyph} className={classes} style={style} title={title} count={context} footStart={footStart} actions={buttons} onCancel={onCancel} onEscape={onEscape} onSubmit={submit}>
         <div className="sh-body">{children}</div>
       </SharedSheet>
     )
@@ -86,7 +88,7 @@ export function Sheet({ title, context, glyph, hue, className, anchor, side, ali
     submit()
   }
   return (
-    <Popover anchor={anchor} side={side} align={align} glyph={glyph} icon="info" className={classes} style={style} title={title} link={context ? <span className="sh-ctx" title={context}>{context}</span> : undefined} onClose={onEscape ?? onCancel}>
+    <Popover anchor={anchor} side={side} align={align} glyph={glyph} icon={icon} className={classes} style={style} title={title} link={context ? <span className="sh-ctx" title={context}>{context}</span> : undefined} onClose={onEscape ?? onCancel}>
       <form id={formId} className="sh-form" onSubmit={onFormSubmit} noValidate>
         <div className="sh-body">{children}</div>
         <footer className="sh-foot">

@@ -4,3 +4,7 @@
 - **Historique** : sous « Tout », les pages sont regroupées par jour.
 - **Sessions** : « Enregistrer » attend un nom, une recherche apparaît dès qu’une session existe, et « Réglages des copies… » mène aux réglages des copies automatiques.
 - **Cookies** : « Nettoyer… » devient « Effacer les cookies… », et un bouton « Garder » ajoute un site à la liste gardée.
+- **Nouveautés** : toutes les rubriques s’affichent d’un coup, avec un filtre à droite de l’en-tête.
+- **Nouvel espace** : l’aperçu tient sur une ligne et la raison du bouton inactif est écrite sous le nom.
+- **Boutons inactifs** : un fond uni et un texte lisible au lieu d’un bouton estompé.
+- **Bibliothèque de fichiers** : ce que contient la liste est écrit dessous, sans bouton d’information.

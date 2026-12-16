@@ -80,10 +80,11 @@ describe('"Nouvel espace"', () => {
     expect(unnamedButtons(markup)).toEqual([])
   })
 
-  it('has "Créer l’espace" off with no name, and says why in the foot', () => {
+  it('has "Créer l’espace" off with no name, and says why under the name, the foot holding buttons only', () => {
     const markup = sheet()
     expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary" aria-disabled="true"[^>]*>Créer l’espace<\/button>/)
-    expect(markup).toContain('Donnez un nom pour créer')
+    expect(markup).toMatch(/<p class="sc-help sc-hint" role="status" aria-live="polite">Un nom suffit pour créer l’espace\.<\/p>/)
+    expect(markup).not.toContain('lu-foot-start')
     expect(markup).not.toContain('⌘↩</kbd> créer')
   })
 
@@ -103,7 +104,7 @@ describe('"Nouvel espace"', () => {
   it('reads in English when the interface does', () => {
     setLanguage('en')
     const markup = sheet()
-    expect(markup).toContain('Give it a name to create it')
+    expect(markup).toContain('A name is all a Space needs.')
     expect(markup).toContain('>Create Space</button>')
     expect(markup).toContain('aria-label="Blue"')
   })

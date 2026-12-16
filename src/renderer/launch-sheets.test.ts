@@ -72,28 +72,25 @@ describe('the news of an update', () => {
   })
   const view = (value: ReturnType<typeof sheet>) => renderToStaticMarkup(createElement(WhatsNewView, { sheet: value, onClose: noop, onNever: noop }))
 
-  it('is the sheet of 880 px of the handoff § 9, with one segment per heading, named by the interface, and lists every change of the first one under the summary', () => {
+  it('is the sheet of 880 px, shows every heading with its changes under the summary, and offers to keep one of them', () => {
     const markup = view(sheet())
     expect(markup).toContain('Nouveautés de Lucium 0.2.0')
     expect(markup).toContain('12 décembre 2026')
     expect(markup).toContain('data-width="880"')
-    expect(markup.match(/role="radio"/g)).toHaveLength(2)
-    expect(markup).toMatch(/role="radio" aria-checked="true" tabindex="0">Ajouts</)
-    expect(markup).toMatch(/role="radio" aria-checked="false" tabindex="-1">Sécurité</)
-    expect(markup.match(/<li>/g)).toHaveLength(6)
-    expect(markup).toContain('Le résumé.')
-    // The changes are a region named by the heading shown.
-    expect(markup).toMatch(/role="region" aria-label="Ajouts"/)
-  })
-
-  it('draws the headings as a drop-down beyond five, as the segmented selector holds five at most', () => {
-    const many = ['added', 'changed', 'deprecated', 'removed', 'fixed', 'security'] as const
-    const markup = view(sheet({ sections: many.map((kind) => ({ kind, name: kind, points: points(1) })) }))
+    // The filter stands at the right of the header: every heading first, then one by one.
+    expect(dropDown(markup, 'Rubriques')?.options.map((option) => option.label)).toEqual(['Toutes les rubriques', 'Ajouts', 'Sécurité'])
+    expect(markup.indexOf('lu-sheet-tools')).toBeGreaterThan(-1)
     expect(markup).not.toContain('role="radio"')
-    expect(dropDown(markup, 'Rubriques')?.options).toHaveLength(6)
+    expect(markup.match(/<li>/g)).toHaveLength(8)
+    expect(markup).toContain('Le résumé.')
+    expect(markup.indexOf('<h3 class="news-heading">Ajouts</h3>')).toBeLessThan(markup.indexOf('<h3 class="news-heading">Sécurité</h3>'))
   })
 
-  it('names the tabs in the language of the interface, whatever the language of the notes, and keeps a heading it does not know', () => {
+  it('has no filter when there is one heading only', () => {
+    expect(dropDown(view(sheet({ sections: [{ kind: 'added', name: 'Added', points: points(1) }] })), 'Rubriques')).toBeFalsy()
+  })
+
+  it('names the headings in the language of the interface, whatever the language of the notes, and keeps a heading it does not know', () => {
     setLanguage('es')
     const markup = view(sheet({ sections: [{ kind: 'security', name: 'Security', points: points(1) }, { kind: 'other', name: 'Merci', points: points(1) }] }))
     expect(markup).toContain('>Seguridad<')
@@ -105,7 +102,7 @@ describe('the news of an update', () => {
     expect(view(sheet({ fromUpdate: false }))).not.toContain('Ne plus montrer')
   })
 
-  it('says it when the changelog holds nothing for the version, with no segment', () => {
+  it('says it when the changelog holds nothing for the version, with no filter', () => {
     const markup = view(sheet({ date: '', intro: '', sections: [] }))
     expect(markup).toContain('Le journal des changements ne dit rien de cette version.')
     expect(markup).not.toContain('role="radio')
