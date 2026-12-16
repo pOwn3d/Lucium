@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { HistoryEntry } from './model'
 import { setLanguage } from './i18n'
-import { dayKey, historyList, isToday, shownFilter, visitTime } from './history-days'
+import { dayKey, historyList, isToday, shownFilter, visitTime, historyDays } from './history-days'
 
 afterEach(() => setLanguage('fr'))
 
@@ -59,5 +59,18 @@ describe('the time of a visit', () => {
   it('is the hour of the day in a day column, and the date and the hour in the column of every day', () => {
     expect(visitTime(at(28, 15), false)).toBe('15:00')
     expect(visitTime(at(28, 15), true)).toBe('28 oct. 15:00')
+  })
+})
+
+const at = (day: number, hour: number): HistoryEntry => ({ url: `https://exemple.fr/${day}/${hour}`, title: 'Page', lastVisitAt: new Date(2026, 11, day, hour).getTime() }) as HistoryEntry
+
+describe('the history by day', () => {
+  it('puts the visits of one day under one heading, named for today and yesterday', () => {
+    const days = historyDays([at(16, 11), at(16, 9), at(15, 23), at(3, 8)], new Date(2026, 11, 16, 12).getTime())
+    expect(days.map((day) => [day.label, day.rows.length])).toEqual([
+      ['Aujourd’hui', 2],
+      ['Hier', 1],
+      ['3 décembre 2026', 1]
+    ])
   })
 })
