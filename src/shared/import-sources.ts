@@ -148,6 +148,8 @@ export interface ImportReport {
   needsDiskAccess?: boolean
   /** What the import of a sidebar of spaces brought beyond tabs and folders. */
   spaces?: number
+  /** The space the import wrote into (the first of those it made, else the one that received its tabs): what « Ouvrir l'espace importé » opens. */
+  spaceId?: string
   favorites?: number
   splits?: number
   /** One sentence per thing worth telling after the headline: what was left out and why, what an earlier import already brought, what was not found. */

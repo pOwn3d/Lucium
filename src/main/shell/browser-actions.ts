@@ -279,6 +279,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       read: page && (() => page.readArticle()),
       saveKeepingOpen: () => this.dispatch({ type: 'readlater/add', tabId, keepOpen: true }),
       closeTab: () => this.dispatch({ type: 'tab/close', id: tabId }),
+      measured: (id, minutes) => this.dispatch({ type: 'readlater/measure', id, minutes }),
       announce: (before, done) => this.announceReadLater(tabId, before, done)
     })
   }

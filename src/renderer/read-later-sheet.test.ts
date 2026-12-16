@@ -43,7 +43,7 @@ describe('« Lire plus tard » as a sheet', () => {
     expect(dialog.querySelector('.lu-counter')?.textContent).toBe('2')
     const foot = [...container.querySelectorAll('.lu-sheet-foot > button')]
     expect(foot.map((node) => node.textContent)).toEqual(['Fermer'])
-    expect(container.querySelector('.lu-foot-start')?.textContent).toBe('Tout effacer…')
+    expect(container.querySelector('.lu-foot-start')?.textContent).toBe('Tout effacer…Tout marquer comme lu')
   })
 
   it('closes with « Fermer »', async () => {

@@ -192,6 +192,23 @@ describe('the preview', () => {
 })
 
 describe('confirming', () => {
+  it('says which space received the import, to open it from the report', async () => {
+    for (const request of [chrome, { source: 'arc', categories: ['sidebar'] } as ImportRequest]) {
+      const svc = make()
+      const before = new Set(state.spaces.map((space) => space.id))
+      const done = svc.commit((await svc.preview(request)).token!)
+      expect(done.spaceId, request.source).toBeDefined()
+      expect(state.spaces.some((space) => space.id === done.spaceId && !before.has(space.id))).toBe(true)
+    }
+  })
+
+  it('names no space for pages of history alone', async () => {
+    const svc = make()
+    const done = svc.commit((await svc.preview({ ...chrome, categories: ['history'] })).token!)
+    expect(done.ok).toBe(true)
+    expect(done.spaceId).toBeUndefined()
+  })
+
   it('brings in what the preview showed, once', async () => {
     const svc = make()
     const preview = await svc.preview(chrome)

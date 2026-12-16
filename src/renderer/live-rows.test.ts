@@ -46,7 +46,7 @@ describe('the items of a live folder', () => {
   it('are rows that hold a real button, as a tab row does, not rows that are buttons', () => {
     const html = markup()
     expect(html).not.toMatch(/role="button"/)
-    const rows = html.match(/<div class="tab live-item"[^>]*>(<button\b[^>]*>)/g) ?? []
+    const rows = html.match(/<div class="tab live-item read"[^>]*>(<button\b[^>]*>)/g) ?? []
     expect(rows).toHaveLength(2)
     // The button is the direct child of the row: the walk of the arrows looks for `.tab > .tab-main`.
     for (const row of rows) expect(row).toMatch(/<button type="button" class="tab-main"/)

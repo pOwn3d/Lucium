@@ -1,4 +1,4 @@
-// Taking the offline copy when a page is saved with « Lire plus tard ». The entry is made at once, from the tab as it is when asked; the tab
+// Reading a page saved with « Lire plus tard », for its reading time and, when one is kept, its offline copy. The entry is made at once, from the tab as it is when asked; the tab
 // stays while its article is read and is closed after, unless it went elsewhere meanwhile. One of these per window.
 
 import type { SidebarState, TabItem } from '@shared/model'
@@ -6,10 +6,14 @@ import { guardedSpaceIds, offlineCopyOf, type CopyOrigin, type OfflineCopyRefusa
 import { profileOfSpace } from '@shared/profiles'
 import { isReadLaterUrl, readLaterOutcome } from '@shared/read-later'
 import { t } from '@shared/i18n'
+import { cleanArticle, readingMinutes } from '@shared/reader'
 import { heldSpaces, type OfflineCopies } from '../offline-copies'
 
 /** A page that does not give its article in this long is saved without a copy: closing a tab does not wait longer. */
 export const OFFLINE_READ_LIMIT_MS = 3000
+
+/** Without a copy to take, only the reading time is at stake: closing the tab waits far less. */
+export const MEASURE_LIMIT_MS = 800
 
 export interface PageAnswer {
   url: string
@@ -26,6 +30,8 @@ export interface TakerHost {
   /** Makes the entry and leaves the tab open. */
   saveKeepingOpen(): void
   closeTab(): void
+  /** The article of the page gave the time it takes to read. */
+  measured(entryId: string, minutes: number): void
   /** The notice of the saving: the state as it was when asked, the entry, what became of the copy, whether the tab was closed. */
   announce(before: SidebarState, done: { entryId: string; copy: string | null; closed: boolean }): void
 }
@@ -48,14 +54,16 @@ export class OfflineCopyTaker {
   private readonly pending = new Set<string>()
 
   /**
-   * Saves the tab with its offline copy, when one is to be taken. False when not (function off, private tab, locked space, page that is not
-   * alive or cannot be saved): the saving then goes its ordinary way.
+   * Saves the tab once its page has been read (its reading time, and its offline copy when one is kept). False when not (private tab,
+   * locked space, page that is not alive or cannot be saved): the saving then goes its ordinary way.
    */
   save(tabId: string, host: TakerHost): boolean {
     const before = host.state()
     const tab = before.tabs.find((each) => each.id === tabId)
     const copies = host.copies()
-    if (!tab || !copies || !host.read || !wanted(before, tab) || guardedSpaceIds(before.settings).includes(tab.spaceId)) return false
+    // The page is read for its reading time, and for its copy when the person keeps one.
+    if (!tab || !host.read || tab.private === true || !isReadLaterUrl(tab.url) || guardedSpaceIds(before.settings).includes(tab.spaceId)) return false
+    const toCopy = copies !== null && wanted(before, tab) ? copies : null
     const outcome = readLaterOutcome(before.readLater, tab)
     if (outcome !== 'saved' && outcome !== 'already') return false
     const key = `${tabId} ${tab.url}`
@@ -63,15 +71,17 @@ export class OfflineCopyTaker {
     this.pending.add(key)
     // Everything the copy depends on is fixed now; the reading starts before anything can move the page.
     const origin: CopyOrigin = { spaceId: tab.spaceId, profileId: profileOfSpace(before, tab.spaceId) }
-    const asked = copies.generation
-    const reading = bounded(host.read(), OFFLINE_READ_LIMIT_MS)
+    const asked = toCopy?.generation
+    const reading = bounded(host.read(), toCopy ? OFFLINE_READ_LIMIT_MS : MEASURE_LIMIT_MS)
     host.saveKeepingOpen()
     const entry = host.state().readLater.find((item) => item.url === tab.url)
     void reading
       .then((answer) => {
         if (!entry) return
         const state = host.state()
-        const copy = copies.generation === asked ? keep(state, tab.url, origin, entry.id, answer, copies) : unread(entry.id, copies)
+        const article = answer && answer.url === tab.url ? cleanArticle(answer.article) : null
+        if (article) host.measured(entry.id, readingMinutes(article.textLength))
+        const copy = !toCopy ? null : toCopy.generation === asked ? keep(state, tab.url, origin, entry.id, answer, toCopy) : unread(entry.id, toCopy)
         const now = state.tabs.find((each) => each.id === tabId)
         // A tab that went to another page is not the one that was to be closed: it stays.
         const close = now !== undefined && !now.pinned && now.url === tab.url

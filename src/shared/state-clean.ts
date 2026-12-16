@@ -3,7 +3,7 @@
 // never costs the others), a field of the wrong kind falls back to its default, and nothing the file adds beyond the model is kept.
 // Pure rules, shared by the main process (loading) and the reducer (restoring, importing).
 
-import { SEARCH_DISCOVERY_SEEN_MAX, READ_LATER_FAVICON_MAX, READ_LATER_FAVICON_URL_MAX, READ_LATER_FOLDERS_LIMIT, READ_LATER_FOLDER_NAME_MAX, READ_LATER_LIMIT, READ_LATER_TITLE_MAX, READ_LATER_URL_MAX, TAB_NAME_MAX, TAB_REMINDER_LIMIT, type TabReminder, defaultSettings, type ArchiveSource, type ArchivedTab, type Favorite, type Folder, type HistoryEntry, type LinkRoute, type ReadLaterFolder, type ReadLaterItem, type Settings, type SiteSearch, type Space, type GridSpan, type SplitGrid, type SplitOrientation, type SplitView, type TabItem } from './model'
+import { SEARCH_DISCOVERY_SEEN_MAX, READ_LATER_FAVICON_MAX, READ_LATER_FAVICON_URL_MAX, READ_LATER_FOLDERS_LIMIT, READ_LATER_FOLDER_NAME_MAX, READ_LATER_LIMIT, READ_LATER_MINUTES_MAX, READ_LATER_TITLE_MAX, READ_LATER_URL_MAX, TAB_NAME_MAX, TAB_REMINDER_LIMIT, type TabReminder, defaultSettings, type ArchiveSource, type ArchivedTab, type Favorite, type Folder, type HistoryEntry, type LinkRoute, type ReadLaterFolder, type ReadLaterItem, type Settings, type SiteSearch, type Space, type GridSpan, type SplitGrid, type SplitOrientation, type SplitView, type TabItem } from './model'
 import { cleanAutoReload } from './auto-reload'
 import { cleanClosedHistory } from './closed-history'
 import { isContainerId } from './container-id'
@@ -305,6 +305,9 @@ const READ_LATER_FAVICON_DATA = /^data:image\/(?:png|jpeg|gif|webp|x-icon|vnd\.m
 export const readLaterFavicon = (value: unknown): string | undefined =>
   typeof value === 'string' && ((value.length <= READ_LATER_FAVICON_MAX && READ_LATER_FAVICON_DATA.test(value)) || isWebAddress(value, READ_LATER_FAVICON_URL_MAX)) ? value : undefined
 
+export const isReadingMinutes = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= READ_LATER_MINUTES_MAX
+export const isReadingPercent = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 100
+
 /**
  * One entry of the read-later list, repaired; null when it has no usable id or address (the list never holds a page the engine could not open).
  * Its folder is kept when `folderIds` has it: a list from before the folders, or one whose folder is gone, has its pages loose.
@@ -327,6 +330,8 @@ export function cleanReadLaterItem(entry: Record<string, unknown>, id: string, f
   if (entry['read'] === true) item.read = true
   const updatedAt = finite(entry['updatedAt'], 0)
   if (updatedAt > 0) item.updatedAt = updatedAt
+  if (isReadingMinutes(entry['minutes'])) item.minutes = entry['minutes']
+  if (isReadingPercent(entry['progress'])) item.progress = entry['progress']
   return item
 }
 

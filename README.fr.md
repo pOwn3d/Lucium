@@ -152,6 +152,8 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 
 Lucium n'a ni compte ni télémétrie. Voici les connexions qu'il établit de lui-même, en dehors des pages que vous ouvrez. Si vous en voyez une qui n'y figure pas, signalez-la : c'est un bug.
 
+**Ce que Lucium retient de vos lectures**, sur ce Mac seulement, dans ses propres fichiers : pour une page de « Lire plus tard », sa durée de lecture (calculée depuis son texte quand vous l’enregistrez) et jusqu’où vous l’avez lue ; pour un dossier en direct, les articles que vous n’avez pas encore ouverts. Rien ne vient d’un onglet ou d’une fenêtre privée, et rien n’est envoyé.
+
 ### Connexions faites par Lucium
 
 Aucune ne porte de compte, et le code de Lucium n'ajoute ni identifiant ni donnée d'usage à aucune de ces connexions. Deux lignes en portent, que pose un composant sur lequel Lucium repose, et le disent : la recherche de mises à jour du Chrome Web Store (un nombre aléatoire qui dure jusqu'à ce que vous quittiez) et, dans la variante DRM, le service de mise à jour des composants du moteur (les données de comptage du protocole de mise à jour de Chromium). Chaque ligne dit ce qui part et vers qui, quand, et ce qui l'arrête, avec sa valeur par défaut.

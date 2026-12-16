@@ -91,7 +91,8 @@ function installScript(nonce: string): string {
     const y = Math.round(root().scrollTop);
     if (y === last) return;
     last = y;
-    report({ tool: 'scrollpos', y });
+    const reachable = root().scrollHeight - root().clientHeight;
+    report(reachable > 0 ? { tool: 'scrollpos', y, share: Math.min(1, Math.max(0, root().scrollTop / reachable)) } : { tool: 'scrollpos', y });
   };
   const onScroll = () => {
     if (timer) clearTimeout(timer);

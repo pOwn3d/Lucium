@@ -543,7 +543,15 @@ const GENERATORS: Generators = {
   'extension/set-user-scripts': (g) => ({ type: 'extension/set-user-scripts', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'extension/set-new-tab': (g) => ({ type: 'extension/set-new-tab', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'readlater/put': (g) => ({ type: 'readlater/put', url: g.pick(['https://a.example/', 'https://b.example/', 'file:///x']), title: g.text(), read: g.chance(0.5), profileId: g.pick(PROFILES) }),
-  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) })
+  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) }),
+  'readlater/mark-all-read': () => ({ type: 'readlater/mark-all-read' }),
+  'readlater/measure': (g) => ({ type: 'readlater/measure', id: g.idFrom(g.state.readLater.map((i) => i.id)), minutes: g.pick([1, 6, 0, -1, 1.5, 1e9]) }),
+  'readlater/progress': (g) => ({ type: 'readlater/progress', url: g.pick([...g.state.readLater.map((i) => i.url), 'https://a.example/']), profileId: g.state.readLater[0]?.profileId ?? g.pick(PROFILES), percent: g.pick([1, 40, 100, 0, 101, Number.NaN]) }),
+  'livefolder/read': (g) => {
+    const live = g.state.folders.filter((f) => f.live && f.live.items.length > 0)
+    const folder = live.length > 0 && !g.chance(0.2) ? g.pick(live) : undefined
+    return { type: 'livefolder/read', id: folder?.id ?? 'gone', url: folder ? g.pick(folder.live!.items).url : g.url() }
+  },
 }
 
 const ACTION_TYPES = Object.keys(GENERATORS) as Array<Action['type']>
@@ -848,6 +856,8 @@ const EVERYDAY: Array<Action['type']> = [
   'split/create', 'split/create', 'split/create', 'split/remove', 'split/move', 'split/ratios', 'split/orientation', 'split/orientation', 'split/restore', 'split/layout', 'split/layout', 'split/grid', 'split/grid',
   'archive/restore', 'archive/restore-last', 'archive/sweep', 'tab/tree-collapse', 'tab/tree-detach', 'settings/update', 'tab/back-to-origin', 'import/merge', 'import/revert',
   'container/create', 'container/update', 'container/rule', 'container/permission', 'container/delete', 'tab/set-container', 'space/panel-add', 'space/panel-remove', 'bookmark/add', 'bookmark/tag-rename', 'bookmark/tag-delete', 'bookmark/edit', 'readlater/add', 'readlater/move', 'readlater-folder/create', 'readlater-folder/collapse', 'tabs/reset-pinned', 'tab/back-to-anchor', 'tab/separate', 'tab/replace-anchor', 'livefolder/result', 'livefolder/refresh', 'livefolder/edit', 'livefolder/edit', 'livefolder/create', 'filterlist/add', 'filterlist/enable', 'filterlist/remove', 'favicon/fill', 'tab/forget-origin',
+  // An item is opened only after a look brought some, in a live folder.
+  'livefolder/result', 'livefolder/read', 'livefolder/read', 'livefolder/read',
   'session/save', 'session/restore', 'space/reopen', 'livefolder/create', 'permission/forget-visits', 'archive/forget-pages',
   'view/save', 'view/save', 'view/open', 'view/open', 'view/edit', 'view/capture', 'view/capture', 'view/capture', 'view/reset', 'view/move', 'view/remove', 'view/restore', 'view/create',
   'sync/apply', 'sync/apply', 'sync/apply',

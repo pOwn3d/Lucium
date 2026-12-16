@@ -23,6 +23,8 @@ export interface LiveItem {
   title: string
   url: string
   at?: number
+  /** Arrived with a look and not opened yet (planche C07). */
+  unread?: true
 }
 
 export interface LiveFolder {
@@ -157,7 +159,7 @@ export function cleanLiveItem(raw: unknown): LiveItem | null {
   const title = liveText(entry['title'], LIVE_TITLE_MAX)
   if (!isFeedUrl(url) || title === '') return null
   const at = entry['at']
-  return { title, url, ...(typeof at === 'number' && Number.isFinite(at) && at > 0 ? { at: Math.floor(at) } : {}) }
+  return { title, url, ...(typeof at === 'number' && Number.isFinite(at) && at > 0 ? { at: Math.floor(at) } : {}), ...(entry['unread'] === true ? { unread: true as const } : {}) }
 }
 
 /** The items of a folder: each address once, at most `LIVE_ITEMS_MAX`, in the order given. */
@@ -189,6 +191,8 @@ export function cleanLiveFolder(raw: unknown): LiveFolder | null {
     ...(failure ? { failure } : {})
   }
 }
+
+export const unreadCount = (live: LiveFolder): number => live.items.filter((item) => item.unread === true).length
 
 export const isLiveFolder = (folder: Folder): folder is Folder & { live: LiveFolder } => folder.live !== undefined
 
@@ -222,7 +226,10 @@ export function nextWakeAt(folders: readonly Folder[]): number | null {
 /** The fields of a look that went well. */
 export function afterLook(live: LiveFolder, items: readonly LiveItem[], now: number): LiveFolder {
   const { failure: _gone, ...rest } = live
-  return { ...rest, items: cleanLiveItems(items), checkedAt: now }
+  // New is what the folder did not hold, and what it held stays as it was. The feed says nothing about it: its own mark is dropped.
+  const held = new Map(live.items.map((item) => [item.url, item.unread === true]))
+  const next = cleanLiveItems(items).map(({ unread: _theirs, ...item }) => (held.get(item.url) ?? true ? { ...item, unread: true as const } : item))
+  return { ...rest, items: next, checkedAt: now }
 }
 
 /** The fields of a look that failed: the items stay (the last good ones are better than none), the sentence says why. */

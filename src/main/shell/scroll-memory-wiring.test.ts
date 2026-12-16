@@ -10,7 +10,7 @@ const URL_A = 'https://a.example/long'
 
 function fake(options: { rememberScroll?: boolean; tabPrivate?: boolean; windowPrivate?: boolean; url?: string } = {}) {
   const commands: ToolCommand[] = []
-  const state = { settings: { ...defaultSettings(), rememberScroll: options.rememberScroll ?? true }, tabs: [{ id: 't1', url: options.url ?? URL_A, ...(options.tabPrivate ? { private: true } : {}) }] }
+  const state = { spaces: [] as unknown[], readLater: [] as Array<{ url: string }>, settings: { ...defaultSettings(), rememberScroll: options.rememberScroll ?? true }, tabs: [{ id: 't1', url: options.url ?? URL_A, ...(options.tabPrivate ? { private: true } : {}) }] }
   const self = {
     store: { get: () => state },
     isPrivate: () => options.windowPrivate === true,
@@ -59,5 +59,32 @@ describe('the scroll memory in the window', () => {
     const moved = fake({ url: 'https://a.example/other' })
     shell['restoreScrollOnce']!.call(moved.self, 't1')
     expect(moved.commands).toEqual([])
+  })
+})
+
+describe('the progress of a page of « Lire plus tard »', () => {
+  const inList = (options: Parameters<typeof fake>[0] = {}, url = URL_A) => {
+    const sent: unknown[] = []
+    const { self } = fake(options)
+    const state = self.store.get()
+    state.readLater.push({ url })
+    return { self: { ...self, dispatch: (action: unknown) => void sent.push(action) }, sent }
+  }
+
+  it('is sent to the reducer from what the page reports, the scroll memory on or off', () => {
+    for (const rememberScroll of [true, false]) {
+      initScrollMemory(null)
+      const { self, sent } = inList({ rememberScroll })
+      shell['keepScrollPosition']!.call(self, 't1', 1800, 0.404)
+      expect(sent).toEqual([{ type: 'readlater/progress', url: URL_A, profileId: 'default', percent: 40 }])
+    }
+  })
+
+  it('is not sent for a private tab, a private window, or a page that is not in the list', () => {
+    for (const [options, url] of [[{ tabPrivate: true }, URL_A], [{ windowPrivate: true }, URL_A], [{}, 'https://b.example/']] as const) {
+      const { self, sent } = inList(options, url)
+      shell['keepScrollPosition']!.call(self, 't1', 1800, 0.5)
+      expect(sent).toEqual([])
+    }
   })
 })

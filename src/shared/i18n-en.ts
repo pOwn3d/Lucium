@@ -8127,5 +8127,9 @@ export const en: Record<MessageKey, string> = {
   'import-sheet.autre-import': 'Import Something Else',
   'import-sheet.voir-le-rapport': 'Show the Detailed Report',
   'import-sheet.masquer-le-rapport': 'Hide the Detailed Report',
-  'import-sheet.ouvrir-l-espace-importe': 'Open the Imported Space'
+  'import-sheet.ouvrir-l-espace-importe': 'Open the Imported Space',
+  'read-later.lu': 'Read',
+  'live-rows.non-lu-title': 'Unread: {title}',
+  'live-rows.nouveaux-articles.one': '{count} new article',
+  'live-rows.nouveaux-articles.other': '{count} new articles'
 } as const

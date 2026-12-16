@@ -151,11 +151,12 @@ export abstract class BrowserTools extends BrowserMedia {
   /** The tools a tab's page carries: what the settings switched on, minus the gestures on a site that is left out. All off costs one comparison. */
   protected toolsFor(tabId: string): PageTools {
     const state = this.store.get()
-    if (!anyToolWanted(state.settings)) return NO_PAGE_TOOLS
     const tab = state.tabs.find((t) => t.id === tabId)
     if (!tab) return NO_PAGE_TOOLS
+    const inReadLater = state.readLater.some((item) => item.url === tab.url)
+    if (!anyToolWanted(state.settings) && !inReadLater) return NO_PAGE_TOOLS
     // Where a private tab or a private window scrolled is never kept: the tool is not even put in the page.
-    return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id), tab.private !== true && !this.isPrivate(), tab.private === true)
+    return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id), tab.private !== true && !this.isPrivate(), tab.private === true, inReadLater)
   }
 
   /** Tells every live page which tools it carries now (a setting changed, a split view was told to scroll together). Nothing at all while the tools are off and were off. */
@@ -215,7 +216,7 @@ export abstract class BrowserTools extends BrowserMedia {
       if (action) this.runGesture(tabId, action)
       return
     }
-    if (message.tool === 'scrollpos') return this.keepScrollPosition(tabId, message.y)
+    if (message.tool === 'scrollpos') return this.keepScrollPosition(tabId, message.y, message.share)
     if (message.tool !== 'scroll') return
     const split = splitFor(this.store.get(), tabId)
     if (!split || !this.syncedSplits.has(split.id)) return
@@ -223,11 +224,13 @@ export abstract class BrowserTools extends BrowserMedia {
   }
 
   /** The page of a tab stopped scrolling: its position is kept for the next time the tab's page is made (shared/scroll-memory.ts). */
-  private keepScrollPosition(tabId: string, y: number): void {
+  private keepScrollPosition(tabId: string, y: number, share?: number): void {
     const state = this.store.get()
     const tab = state.tabs.find((t) => t.id === tabId)
-    if (!tab || !state.settings.rememberScroll || tab.private === true || this.isPrivate()) return
-    scrollMemory().remember(tabId, tab.url, y)
+    if (!tab || tab.private === true || this.isPrivate()) return
+    const percent = Math.round((share ?? 0) * 100)
+    if (percent > 0 && state.readLater.some((item) => item.url === tab.url)) this.dispatch({ type: 'readlater/progress', url: tab.url, profileId: profileOfSpace(state, tab.spaceId), percent })
+    if (state.settings.rememberScroll) scrollMemory().remember(tabId, tab.url, y)
   }
 
   /** A new document of the tab's page is ready: the first one a page gets goes back to where the tab was left, once, at the same address. */

@@ -679,7 +679,7 @@ function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whos
 }
 
 /** A folder: its row (icon, name, the number of its links while closed, a chevron), then its tabs and the folders inside it, 26 px deeper. */
-export function FolderBlock({ folder, first, side, count, updatedAt, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** When a live folder was last looked at: written beside its name. */ updatedAt?: number; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
+export function FolderBlock({ folder, first, side, count, updatedAt, unread = 0, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** When a live folder was last looked at: written beside its name. */ updatedAt?: number; /** The new items of a live folder, in a pill after its name (planche C07). */ unread?: number; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
@@ -733,6 +733,11 @@ export function FolderBlock({ folder, first, side, count, updatedAt, failure, au
         >
           <FolderMark folder={folder} failed={failure !== undefined} />
           <span className="folder-name">{folder.name}</span>
+          {unread > 0 && (
+            <span className="folder-unread" role="img" title={tp('live-rows.nouveaux-articles', unread)} aria-label={tp('live-rows.nouveaux-articles', unread)}>
+              {unread}
+            </span>
+          )}
           {updatedAt !== undefined && failure === undefined && !folder.collapsed && (
             <span className="folder-updated" title={t('live-rows.derniere-mise-a-jour', { when: formatWhen(updatedAt) })}>
               {formatTime(updatedAt)}

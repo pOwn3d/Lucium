@@ -89,6 +89,16 @@ Ce que le relevé établit, et ce qu'il n'établit pas :
 - `transports` vide ne dit pas si la clé est dans le trousseau iCloud ou sur ce Mac seul.
 - Aucun relevé de référence dans un autre navigateur (section 3, étape 6) n'est consigné.
 
+### 16 décembre 2026 : lister les clés du Mac dans « Mots de passe » (planche C04) : pas faisable
+
+La planche montre les clés d'accès du Mac en lecture seule dans le panneau « Mots de passe ». Lucium ne les affiche pas, et n'affiche aucune ligne à leur place :
+
+- **Electron 45.5 n'a pas d'appel qui liste des clés d'accès.** `app.configureWebAuthn` active les authentificateurs de la plateforme ; l'événement `select-webauthn-account` ne donne des comptes que pendant la demande d'un site donné, pour ce site. Vérifié dans `electron.d.ts` de la version installée.
+- **macOS réserve l'inventaire aux navigateurs autorisés par Apple** (le droit `com.apple.developer.web-browser.public-key-credential`, section 1), que Lucium n'a pas.
+- Retenir au passage les clés créées dans Lucium donnerait une liste fausse : celles créées ailleurs y manqueraient, et celles supprimées dans Réglages Système y resteraient.
+
+Elles se gèrent dans Réglages Système › Mots de passe. **À revérifier** : la documentation d'Electron 45.5 dit que sans `app.configureWebAuthn`, un site se voit répondre qu'il n'y a pas d'authentificateur de plateforme. Lucium ne l'appelle pas, et la mesure ci-dessus date de la 45.2.1 : refaire la sonde (section 3) sur une build en 45.5.
+
 ## 6. Ce que le produit dit en attendant
 
 - `README.fr.md` et `README.md`, « Limites connues » : les clés d'accès de plateforme marchent sur le Mac essayé, après validation de la fenêtre d'Apple ; de vrais comptes, une clé de sécurité, un téléphone par code QR et d'autres Mac n'ont pas été essayés ; garder une autre méthode de connexion tant que ce n'est pas mesuré.
