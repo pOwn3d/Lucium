@@ -125,6 +125,11 @@ describe('the failure page', () => {
   })
 
   // The icon is the one of the family of the interface, 12 px in the pill, with its French `<title>` left out (the browser would show it as a tooltip).
+  it('says in the pill that the blocker stopped the page, and keeps « Bloqué » for the other blocks (mock-up W05)', () => {
+    const body = renderErrorPage({ kind: 'load', url: 'https://ads.example/x', name: 'ERR_BLOCKED_BY_CLIENT', nonce: 'n' }).body
+    expect(body).toContain('<span>Bloqué par le bloqueur</span>')
+  })
+
   it('draws the icon of the interface family in the pill, beside its words, without the title of its file', () => {
     const body = renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name: 'ERR_NAME_NOT_RESOLVED', nonce: 'n' }).body
     expect(body).toMatch(/<div class="ep-pill neutral"><svg viewBox="0 0 16 16" width="12" height="12"[^>]*stroke-width="1.5"[^>]*>.*?<\/svg><span>Adresse introuvable<\/span><\/div>/)
