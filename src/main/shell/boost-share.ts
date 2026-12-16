@@ -46,7 +46,7 @@ export interface ShareEnvironment {
   /** Whether the system is in its dark scheme: what a theme of automatic appearance is shown in. Without it, the light one. */
   systemDark?(): boolean
   /** The system's own scheme, whatever Lucium is forced to (system-scheme.ts). */
-  systemScheme?(): 'light' | 'dark'
+  systemScheme?(): 'light' | 'dark' | Promise<'light' | 'dark'>
   /** The spaces locked at this moment: their theme does not change. Without it none is. */
   lockedSpaces?(): readonly string[]
   newId(): string
@@ -540,6 +540,6 @@ async function pickAppearanceFile(env: ShareEnvironment): Promise<ShareReply & T
   if (!read.ok) return problem(env, t('appearance-file.import-refused'), fileFailureMessage(read, APPEARANCE_FILE_MAX_BYTES))
   const parsed = parseAppearanceFile(read.text)
   if (!parsed.ok) return problem(env, t('appearance-file.import-refused'), appearanceRefusalMessage(parsed))
-  const scheme = env.systemScheme?.()
+  const scheme = await env.systemScheme?.()
   return { ok: true, message: '', appearance: { name: basename(path), size: Buffer.byteLength(read.text), file: parsed.file, ...(scheme ? { systemScheme: scheme } : {}) } }
 }

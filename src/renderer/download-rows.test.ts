@@ -61,7 +61,7 @@ describe('the name of a finished file', () => {
   const name = (container: HTMLElement, id: string): HTMLElement => [...container.querySelectorAll<HTMLElement>('.dlpop-name')].find((el) => el.textContent === `${id}.pdf`)!
   const fire = (target: HTMLElement, event: Event): void => act(() => void target.dispatchEvent(event))
 
-  it('opens it on a double click, on Enter, and when a screen reader presses it, not on a single click', () => {
+  it('opens it on a double click, on Enter or Space, and when a screen reader presses it, not on a single click', () => {
     const container = panel(false)
     const done = name(container, 'done')
     expect([done.getAttribute('role'), done.tabIndex]).toEqual(['button', 0])
@@ -70,7 +70,9 @@ describe('the name of a finished file', () => {
     fire(done, new MouseEvent('dblclick', { bubbles: true, detail: 2 }))
     fire(done, new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     fire(done, new MouseEvent('click', { bubbles: true, detail: 0 }))
-    expect(holder.asked).toEqual([['done', 'open'], ['done', 'open'], ['done', 'open']])
+    fire(done, new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+    fire(done, new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true }))
+    expect(holder.asked).toEqual([['done', 'open'], ['done', 'open'], ['done', 'open'], ['done', 'open']])
   })
 
   it('does nothing on a file that is not there yet', () => {

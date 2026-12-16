@@ -271,7 +271,7 @@ export function DownloadsPanel() {
               <FileTile download={d} {...drag} />
               <div className="dlpop-main" {...drag}>
                 {d.state === 'completed' ? (
-                  // « Ouvrir » without the menu of the row: a double click, or Enter (a click without a pointer, `detail` 0, is a screen reader pressing it).
+                  // « Ouvrir » without the menu of the row: a double click, Enter or Space (a click without a pointer, `detail` 0, is a screen reader pressing it).
                   <div
                     className="dlpop-name"
                     role="button"
@@ -280,8 +280,9 @@ export function DownloadsPanel() {
                     onDoubleClick={() => act.downloadAction(d.id, 'open')}
                     onClick={(e) => e.detail === 0 && act.downloadAction(d.id, 'open')}
                     onKeyDown={(e) => {
-                      if (e.key !== 'Enter' || e.repeat) return
+                      if (e.key !== 'Enter' && e.key !== ' ') return
                       e.preventDefault()
+                      if (e.repeat) return
                       act.downloadAction(d.id, 'open')
                     }}
                   >

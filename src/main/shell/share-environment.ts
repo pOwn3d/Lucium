@@ -12,6 +12,7 @@ import { BOOST_EXTENSION, THEME_EXTENSION, type ExportChoice, type ImportChoice,
 import { t, tp } from '@shared/i18n'
 import { openedCommunityFile } from './community-open'
 import { systemScheme } from './system-scheme'
+import { systemRegistryReader } from './default-browser-ports'
 
 /**
  * The share buttons' view of a window: its state and toasts, the system clipboard and dialogs (as sheets of the window, so that a Tweak is
@@ -28,7 +29,7 @@ export function shareEnvironment(browser: Browser, store: StateStore, win: Brows
     writeClipboard: (text) => clipboard.writeText(text),
     isPrivate: () => browser.isPrivate(),
     systemDark: () => nativeTheme.shouldUseDarkColors,
-    systemScheme: () => systemScheme({ platform: process.platform, theme: nativeTheme, userDefault: (key) => systemPreferences.getUserDefault(key, 'string') }),
+    systemScheme: () => systemScheme({ platform: process.platform, theme: nativeTheme, userDefault: (key) => systemPreferences.getUserDefault(key, 'string'), queryRegistry: systemRegistryReader() }),
     lockedSpaces: () => getLockService()?.lockedSpaces() ?? [],
     newId: () => randomUUID(),
     isWideHost,
