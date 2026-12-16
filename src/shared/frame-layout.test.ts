@@ -1,3 +1,4 @@
+import { MENU_BAR_HEIGHT } from './ipc-layout'
 import { describe, expect, it } from 'vitest'
 import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS, PANE_BAR_HEIGHT } from './ipc'
 import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, pageInsets, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
@@ -84,8 +85,8 @@ describe('stageTop', () => {
     expect(stageTop({ showToolbar: true, toolbarLine: false, sidebarRight: false, split: true })).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT)
     expect(stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: true, split: true })).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT)
     expect(stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: false, split: true })).toBe(PAGE_MARGIN)
-    // The traffic lights (14 px) are then centred on the bar of a pane, with the border of a new window.
-    expect(TRAFFIC_LIGHTS.y + 7).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT / 2)
+    // The row is the one of a window with a toolbar: the traffic lights sit the same in both.
+    expect(PANE_BAR_HEIGHT).toBe(TOOLBAR_BAR_HEIGHT)
   })
 
   it('is the margin plus the toolbar row, one more under a light bar', () => {
@@ -272,5 +273,14 @@ describe('pageInsets', () => {
   })
   it('never goes negative', () => {
     expect(pageInsets({ width: 100 }, { x: -5, y: -3, width: 200 })).toEqual({ left: 0, right: 0, top: 0 })
+  })
+})
+
+describe('the row of the menu bar drawn in the window (Linux)', () => {
+  it('lowers the page card by its height, with the toolbar and without it', () => {
+    for (const showToolbar of [true, false]) {
+      const base = { showToolbar, toolbarLine: false, sidebarRight: false }
+      expect(stageTop({ ...base, menuBar: true }) - stageTop(base), String(showToolbar)).toBe(MENU_BAR_HEIGHT)
+    }
   })
 })

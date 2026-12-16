@@ -225,6 +225,8 @@ export interface DrawnMenuMessage {
   entries: DrawnEntry[]
   x: number
   y: number
+  /** `end`: the menu's right edge is at `x` (it hangs from a button), not its left one. */
+  align?: 'end'
   label: string
 }
 
@@ -273,10 +275,10 @@ export const MENU_MARGIN = 4
  * Where the menu opened at `at` goes so that it is never cut (§ 4.5): to the right of and below the pointer, else to its left, and above it when it
  * does not fit below; a menu taller than the window starts at its top (it scrolls).
  */
-export function placeMenu(at: Point, menu: Size, area: Size, margin = MENU_MARGIN): Point {
+export function placeMenu(at: Point & { align?: 'end' }, menu: Size, area: Size, margin = MENU_MARGIN): Point {
   const right = area.width - margin
   const bottom = area.height - margin
-  let x = at.x + menu.width <= right ? at.x : at.x - menu.width
+  let x = at.align !== 'end' && at.x + menu.width <= right ? at.x : at.x - menu.width
   let y = at.y + menu.height <= bottom ? at.y : at.y - menu.height
   x = Math.max(margin, Math.min(x, right - menu.width))
   y = Math.max(margin, Math.min(y, bottom - menu.height))

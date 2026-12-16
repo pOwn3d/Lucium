@@ -462,7 +462,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   await sleep(1000)
   const bars = await rectsOf('.pane-bar')
   const [contentWidth = 0, contentHeight = 0] = win.getContentSize()
-  check('split view: two bars of 28 px side by side in one row, with room for the divider between them (spec 18.5)', bars.length === 2 && bars.every((b) => b.height === PANE_BAR_HEIGHT) && Math.abs(bars[0]!.y - bars[1]!.y) <= 0.5 && leftOf(bars[0], bars[1], SPLIT_GAP), JSON.stringify(bars))
+  check('split view: two bars of 32 px side by side in one row, with room for the divider between them (spec 18.5)', bars.length === 2 && bars.every((b) => b.height === PANE_BAR_HEIGHT) && Math.abs(bars[0]!.y - bars[1]!.y) <= 0.5 && leftOf(bars[0], bars[1], SPLIT_GAP), JSON.stringify(bars))
   const visibleRings = () => evaluate<Rect[]>(`[...document.querySelectorAll('.pane-ring')].filter((el) => el.style.visibility === 'visible').map((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const rings = await visibleRings()
   const ringStyle = await styleOf('.pane-ring', ['border-top-color', 'border-top-width'])

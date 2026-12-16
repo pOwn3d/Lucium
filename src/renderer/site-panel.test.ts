@@ -2,6 +2,7 @@
 // footer leaves for the settings about sites. Rendered with the real component and a state with one open page (no window). What a button asks of the
 // bridge is read the way site-permissions.test.ts reads it: the component is called as a function, and the handler it hands to a button is called.
 
+import tileSheet from './site-panel.css?raw'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
@@ -20,6 +21,7 @@ vi.mock('./api', () => ({
     closeOverlay: () => holder.asked.push({ call: 'closeOverlay' }),
     shareSite: () => holder.asked.push({ call: 'shareSite' }),
     annotatePage: () => holder.asked.push({ call: 'annotatePage' }),
+    showMenu: (target: unknown) => holder.asked.push({ call: 'showMenu', target } as never),
     dispatch: (action: unknown) => holder.asked.push({ call: 'dispatch', request: action })
   }),
   useSnapshot: () => holder.snapshot
@@ -83,12 +85,12 @@ const tileClick = (label: string, settings: Partial<SidebarState['settings']> = 
 describe('the actions of the site panel', () => {
   it('hold every page action: search, capture, Retoucher, Partager, Annoter, notes and split view', () => {
     const labels = tileLabels(page({ notes: true, notesListButton: true }))
-    for (const label of ['Rechercher dans la page', 'Capturer…', 'Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Ajouter une vue scindée']) expect(labels, label).toContain(label)
+    for (const label of ['Rechercher dans la page', 'Capturer', 'Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Ajouter une vue scindée']) expect(labels, label).toContain(label)
   })
 
   it('draw them in the order of the menu « Plus d’actions », without its rules, and before the sections', () => {
     const markup = page({ notes: true, notesListButton: true, translateLocal: true, qrCode: true })
-    expect(tileLabels(markup)).toEqual(['Rechercher dans la page', 'Traduire', 'Capturer…', 'Annoter la page', 'Retoucher ce site', 'Partager', 'Toutes les notes', 'Ajouter une vue scindée', 'Code QR de cette page'])
+    expect(tileLabels(markup)).toEqual(['Rechercher dans la page', 'Traduire', 'Capturer', 'Annoter la page', 'Retoucher ce site', 'Partager', 'Toutes les notes', 'Ajouter une vue scindée', 'Code QR de cette page'])
     expect(markup.indexOf('class="scc-tiles"')).toBeGreaterThan(-1)
     expect(markup.indexOf('class="scc-tiles"')).toBeLessThan(markup.indexOf('class="scc-scroll"'))
   })
@@ -125,8 +127,9 @@ describe('the actions of the site panel', () => {
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'find' } }])
     tileClick('Traduire', { translateLocal: true })
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'translate' } }])
-    tileClick('Capturer…')
-    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'capture' } }])
+    // « Capturer › » opens its submenu (area, visible part, whole page), at the pointer: the panel is put away first.
+    tileClick('Capturer')
+    expect(holder.asked).toEqual([{ call: 'closeOverlay' }, { call: 'showMenu', target: { kind: 'toolbar', id: 'capture' } }])
     tileClick('Retoucher ce site')
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'boost', host: 'exemple.fr' } }])
     tileClick('Partager')
@@ -153,7 +156,7 @@ describe('the height of the tiles', () => {
 
   it('is the same on every row, and a tile is high enough for a two-line label', () => {
     expect(grid(css)).toMatch(/grid-auto-rows:\s*1fr/)
-    expect(css).toMatch(/\.scc-tiles \.scc-tile \{[^}]*align-items:\s*center[^}]*min-height:\s*44px/)
+    expect(css).toMatch(/\.scc-tiles \.scc-tile \{[^}]*align-items:\s*center[^}]*min-height:\s*40px/)
   })
 
   it('measures what it says: a grid with rows of their own height is refused', () => {
@@ -323,5 +326,28 @@ describe('the "Son du site" row of the site panel', () => {
     expect(row({}, { private: true })).toBeNull()
     expect(row({}, { window: true })).toBe(true)
     expect(row({}, { url: 'file:///tmp/a.html' })).toBeNull()
+  })
+})
+
+describe('the look of the panel (design of the refonte, T22)', () => {
+  const css = readFileSync(join(__dirname, 'site-panel.css'), 'utf8')
+
+  it('draws flat tiles with a quiet icon, and a chevron on the one that opens a submenu', () => {
+    expect(css).toMatch(/\.scc-tiles \.scc-tile \{[^}]*box-shadow: none;[^}]*font-weight: var\(--w-regular\)/)
+    const markup = page()
+    expect([...markup.matchAll(/scc-tile-more/g)]).toHaveLength(1)
+    expect(markup).toMatch(/aria-label="Capturer" aria-haspopup="menu"/)
+  })
+
+  it('says a state with a pill and its icon: the protection that is on, the page that is secure', () => {
+    const markup = page()
+    expect(markup).toMatch(/<span class="scc-section-sum ok"><span class="lu-sized"[^>]*><span class="lu-icon"/)
+    expect(markup).toContain('class="scc-secure safe"')
+  })
+})
+
+describe('the colour of the action tiles', () => {
+  it('lays a little of the ink on the fill, so a tile is lighter than a dark card and darker than a light one', () => {
+    for (const rule of ['.scc-tiles .scc-tile { background: color-mix(in srgb, var(--text) 6%, var(--scc-fill)); }', '.scc-tiles .scc-tile:hover { background: color-mix(in srgb, var(--text) 11%, var(--scc-fill)); }']) expect(tileSheet).toContain(rule)
   })
 })

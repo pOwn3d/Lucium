@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { rectOf } from './anchor'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { connectionIcon, toolbarAddress } from '@shared/toolbar'
 import { sameToolbar } from '@shared/row-equality'
@@ -291,7 +292,7 @@ function BarEnd({ children, moreActions }: { children?: ReactNode; moreActions: 
         </button>
       )}
       {moreActions && (
-        <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={() => act.showMenu({ kind: 'toolbar', id: 'more' })}>
+        <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={(e) => act.showMenu({ kind: 'toolbar', id: 'more', anchor: rectOf(e.currentTarget) })}>
           <UiIcon name="more" />
         </button>
       )}

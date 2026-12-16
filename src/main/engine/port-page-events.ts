@@ -76,13 +76,15 @@ export const NO_MENU_OPTIONS: Readonly<PageMenuOptions> = Object.freeze({ qrCode
 export interface DrawnPageMenu {
   entries: DrawnEntry[]
   /** Where the pointer was, in the coordinates of the window's content. */
-  at: { x: number; y: number }
+  at: { x: number; y: number; align?: 'end' }
   /** The name of the menu, for screen readers. */
   label: string
   /** The entry `id` was chosen (the shell checked that the menu has it). */
   choose(id: string): void
   /** The menu went without a choice: the page gets the keyboard back. */
   dismissed(): void
+  /** The menu went, however it did: chosen, dismissed or taken off the screen. */
+  closed?(): void
 }
 
 /** A window a page opened that waits for its tab: the engine's own, the shell only hands it back to `Engine.createPage`. */

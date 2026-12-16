@@ -19,6 +19,7 @@ vi.mock('./DownloadStatus', async (importOriginal) => ({
 
 import { DownloadChip } from './DownloadStatus'
 import { DownloadsPanel } from './Panels'
+import { remainingText } from '@shared/downloads-view'
 import { frenchSpaces } from '@shared/french-typography'
 
 const download = (patch: Partial<DownloadInfo> = {}): DownloadInfo => ({ id: 'd1', filename: 'a.pdf', url: 'https://exemple.fr/a.pdf', path: '/tmp/a.pdf', state: 'progressing', receivedBytes: 0, totalBytes: 10_000_000, startedAt: 0, ...patch })
@@ -51,16 +52,18 @@ describe('where the speed is shown', () => {
     expect(after).not.toContain('Mo/s')
   })
 
-  it('is in the list under the size, measured only while the status chip is on: off, the list keeps its default rows', () => {
+  it('is in the list under the size, written with the status chip only, after which comes the time left', () => {
     for (const chip of [true, false]) {
       const state = createInitialState({ now: 1, newId: () => 'id' })
       holder.snapshot = { state: { ...state, settings: { ...state.settings, downloadStatusChip: chip } }, downloads: [coming] }
       // The hook gives the book it measured: here a reading of 1,2 Mo/s for the file.
       holder.book = { d1: { at: 0, bytes: 0, speed: 1.2 * MB } }
       const markup = renderToStaticMarkup(createElement(DownloadsPanel))
-      expect(holder.asked).toEqual([chip])
+      // Measured in both cases: the time left needs the speed; the speed itself is written with the chip only.
+      expect(holder.asked).toEqual([true])
       holder.asked.length = 0
-      expect(markup).toContain(`<div class="dlpop-status">${withSpeed(downloadStatus(coming), 1.2 * MB)}</div>`)
+      const line = chip ? withSpeed(downloadStatus(coming), 1.2 * MB) : downloadStatus(coming)
+      expect(markup).toContain(`<div class="dlpop-status">${line} · ${remainingText(coming, 1.2 * MB)}</div>`)
     }
   })
 })

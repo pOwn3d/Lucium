@@ -12,7 +12,7 @@ import type { DrawnEntry, DrawnMenuMessage } from '@shared/page-menu'
 
 vi.mock('./api', () => ({ api: () => ({ tooltip: () => undefined }) }))
 
-const TOKENS = ':root { --accent: rgb(10, 20, 200); --sur-accent: rgb(255, 255, 255); --survol: rgb(1, 1, 1); --presse: rgb(2, 2, 2); --texte: rgb(3, 3, 3); --texte-2: rgb(4, 4, 4); --texte-3: rgb(5, 5, 5); --danger: rgb(6, 6, 6); --sur-danger: rgb(7, 7, 7); --surface: rgb(8, 8, 8); --ligne-menu: 26px; --icone: 16px; --r-petit: 6px; }'
+const TOKENS = ':root { --accent: rgb(10, 20, 200); --sur-accent: rgb(255, 255, 255); --survol: rgb(1, 1, 1); --accent-doux: rgb(9, 9, 9); --presse: rgb(2, 2, 2); --texte: rgb(3, 3, 3); --texte-2: rgb(4, 4, 4); --texte-3: rgb(5, 5, 5); --danger: rgb(6, 6, 6); --sur-danger: rgb(7, 7, 7); --surface: rgb(8, 8, 8); --ligne-menu: 26px; --icone: 16px; --r-petit: 6px; }'
 const PNG = 'data:image/png;base64,iVBORw0KGgo='
 
 let host: HTMLElement
@@ -42,7 +42,7 @@ const row = (id: string): HTMLElement => host.querySelector<HTMLElement>(`[data-
 const fill = (element: HTMLElement): string => getComputedStyle(element).backgroundColor
 
 const ACCENT = 'rgb(10, 20, 200)'
-const VEIL = 'rgb(1, 1, 1)'
+const SOFT = 'rgb(9, 9, 9)'
 const TEXT = 'rgb(3, 3, 3)'
 const key = (name: string): void => act(() => void document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })))
 const hover = (id: string): void => act(() => void row(id).dispatchEvent(new PointerEvent('pointerover', { bubbles: true })))
@@ -56,30 +56,44 @@ describe('the entry chosen in a menu Lucium draws', () => {
     expect(colour(row('a'))).toBe(TEXT)
   })
 
-  it('takes the soft veil of the lists, and not the filled accent, once the pointer is on it', () => {
+  it('takes the soft accent of the command bar, and not the filled accent, once the pointer is on it', () => {
     show([{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }])
     hover('b')
     expect(document.activeElement).toBe(row('b'))
-    expect([fill(row('b')), colour(row('b'))]).toEqual([VEIL, TEXT])
+    expect([fill(row('b')), colour(row('b'))]).toEqual([SOFT, TEXT])
     expect(fill(row('b'))).not.toBe(ACCENT)
   })
 
-  it('takes the same veil when a key moves to it, the first entry included', () => {
+  it('takes the same ground when a key moves to it, the first entry included', () => {
     show([{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }])
     key('ArrowDown')
-    expect([document.activeElement, fill(row('b'))]).toEqual([row('b'), VEIL])
+    expect([document.activeElement, fill(row('b'))]).toEqual([row('b'), SOFT])
     key('ArrowUp')
-    expect([document.activeElement, fill(row('a'))]).toEqual([row('a'), VEIL])
+    expect([document.activeElement, fill(row('a'))]).toEqual([row('a'), SOFT])
   })
 
-  it('leaves the entry that opened a submenu veiled while the keys are in the submenu', () => {
+  it('leaves the entry that opened a submenu chosen while the keys are in the submenu', () => {
     show([{ id: 'a', label: 'Alpha' }, { id: 'p', label: 'Épingler', submenu: [{ id: 's', label: 'Sous' }] }])
     hover('p')
     act(() => void vi.advanceTimersByTime(0))
     key('ArrowRight')
     expect(row('p').getAttribute('aria-expanded')).toBe('true')
     expect(document.activeElement).not.toBe(row('p'))
-    expect(fill(row('p'))).toBe(VEIL)
+    expect(fill(row('p'))).toBe(SOFT)
+  })
+})
+
+describe('the shape of a menu Lucium draws (refonte, T12 and T15)', () => {
+  it('has a corner of 10 px and filets set in from the sides', () => {
+    show([{ id: 'a', label: 'Alpha' }, { id: 'x', type: 'separator' }, { id: 'b', label: 'Beta' }])
+    expect(getComputedStyle(host.querySelector('.lu-menu')!).borderRadius).toBe('10px')
+    expect(getComputedStyle(host.querySelector('.lu-menu-sep')!).margin).toBe('5px 10px')
+  })
+
+  it('writes an entry that cannot be chosen in the quiet ink, without fading it', () => {
+    show([{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Coller', disabled: true }])
+    const style = getComputedStyle(row('b'))
+    expect([style.color, style.opacity]).toEqual(['rgb(5, 5, 5)', '1'])
   })
 })
 
@@ -138,7 +152,7 @@ describe('the sheet of the drawn menu', () => {
     expect(code).not.toMatch(/translate|scale|#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
   })
 
-  it('keeps the red of a dangerous entry as its text on the veil, with a weight above the rule of ui.css that fills it', () => {
+  it('keeps the red of a dangerous entry as its text on the chosen ground, with a weight above the rule of ui.css that fills it', () => {
     // happy-dom does not weigh these two rules as a browser does, so their weights are counted here: classes, attributes and pseudo-classes of the selector.
     const weight = (selector: string): number => (selector.match(/[.:[](?!not\b)/g) ?? []).length
     const own = '.drawn-menu-box .lu-menu .lu-menu-row.danger:focus'
@@ -148,7 +162,7 @@ describe('the sheet of the drawn menu', () => {
     expect(weight(own)).toBeGreaterThan(weight(filled))
   })
 
-  it('leaves forced colours to the rules of forced-colors.css: the veil is not drawn there', () => {
-    expect(code).toMatch(/@media not \(forced-colors: active\)\s*\{[^@]*--survol/)
+  it('leaves forced colours to the rules of forced-colors.css: the chosen ground is not drawn there', () => {
+    expect(code).toMatch(/@media not \(forced-colors: active\)\s*\{[^@]*--accent-doux/)
   })
 })

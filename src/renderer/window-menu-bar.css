@@ -1,0 +1,49 @@
+/* The menu bar drawn in the window (Linux, refonte T16): a row of 28 px above the page card (MENU_BAR_HEIGHT), which the card starts under. A narrow
+   window scrolls the titles sideways (touchpad, arrow keys) and shows « » » at the end, which opens every menu: a mouse wheel does not scroll sideways. */
+
+.stage.has-menu-bar { margin-top: calc(var(--window-border, 10px) + 28px); }
+.shell .stage.with-toolbar.has-menu-bar { margin-top: calc(var(--window-border, 10px) + 60px); }
+
+.window-menu-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.window-menu-titles {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:root[data-scrollbars='always'] .window-menu-titles { scrollbar-width: thin; scrollbar-color: var(--text-on-space) transparent; }
+
+.stage.with-toolbar > .window-menu-bar { top: -60px; }
+
+.window-menu-bar button {
+  flex: none;
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-on-space);
+  font: 13px var(--police, system-ui, sans-serif);
+  cursor: default;
+}
+
+.window-menu-bar button:hover,
+.window-menu-bar button:focus-visible,
+.window-menu-bar button[aria-expanded='true'] {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}

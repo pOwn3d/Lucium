@@ -3,12 +3,12 @@
  * and `--focus` their new values. overlay.tsx imports this before styles.css: every selector carries the fb- prefix so no shared rule can win over it.
  */
 
-/* ---- Find in page: a 300 x 32 panel in the top right corner of its overlay view, which keeps a margin for the shadow ---- */
+/* ---- Find in page: a 300 x 32 bubble in the top right corner of its overlay view, which keeps a margin for the shadow ---- */
 .fb-host { position: fixed; inset: 0; background: transparent; user-select: none; }
 /* The view keeps 10 px around the bar: the small shadow fits in it, where the large one of a menu would be cut. */
 .fb {
   position: absolute; top: var(--fb-shadow, 10px); right: var(--fb-shadow, 10px); box-sizing: border-box;
-  display: flex; align-items: center; gap: 2px; padding: 0 2px; border-radius: var(--r-moyen);
+  display: flex; align-items: center; gap: 2px; padding: 0 2px; border-radius: var(--r-grand);
   background: var(--surface); color: var(--texte); box-shadow: var(--ombre-petite), 0 0 0 1px var(--ligne);
 }
 /* The field of § 4.2, 28 px: the contour is the strong line; the miss takes the danger, and the words say it too. */
@@ -35,7 +35,7 @@
 .fb-count { flex: none; margin: 0 2px; font-size: var(--t-aide); line-height: 17px; color: var(--texte-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* No match: the words are the danger's colour as well. */
 .fb-none { color: var(--danger); font-weight: var(--g-fort); }
-.fb-btn { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-petit); color: var(--texte-2); }
+.fb-btn { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-petit); color: var(--texte-2); }
 .fb-btn:hover:not(:disabled) { background: var(--survol); color: var(--texte); }
 .fb-btn:active:not(:disabled) { background: var(--presse); }
 .fb-btn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }

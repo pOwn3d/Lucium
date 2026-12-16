@@ -25,6 +25,17 @@ describe('the windows that draw their title bar on Windows', () => {
   })
 })
 
+// Linux (refonte T16): the windows that draw the menu bar hide the system's, after `windowFrame`, which asks for it to stay shown.
+describe('the windows that draw their menu bar on Linux', () => {
+  it('are the main window and the other, private and guest windows: the system bar is hidden there, or there would be two', () => {
+    for (const path of ['../index.ts', './windows-wiring.ts']) {
+      const text = source(path)
+      expect(text, path).toContain('...platform.browserWindowMenu(),')
+      expect(text.indexOf('...platform.browserWindowMenu(),'), path).toBeGreaterThan(text.indexOf('...platform.windowFrame('))
+    }
+  })
+})
+
 describe('the windows that keep the title bar of the system on Windows', () => {
   it('are the mini window and Réglages: they ask for the traffic lights only, never for the buttons over the page', () => {
     // The mini window centres its traffic lights in its header (shared/little-window.ts): a place, and nothing else.

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { t } from '@shared/i18n'
 import { PAGE_ANNOTATE_CHANNEL, PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, type PageAnnotateState } from '@shared/page-annotate'
-import { BAR_METRICS, BAR_SNAP_DISTANCE, barBounds, dropZones, type BarContent } from '@shared/annotate-bar'
+import { BAR_METRICS, BAR_SNAP_DISTANCE, barBounds, hintBounds, dropZones, type BarContent } from '@shared/annotate-bar'
 import { DEFAULT_BAR_POSITION, type BarPosition } from '@shared/annotate-bar-position'
 import type { Bounds, PageKey } from '../engine/types'
 import { drawn, hostOf, stroke, stubWindow, type StubWindow } from '../../shared/page-annotate-test-support'
@@ -1594,7 +1594,7 @@ describe('the position of the bar', () => {
   const barNow = (): Bounds => command().bounds.at(-1)!
   /** The grip tells main where the pointer is on the screen: sent, not asked (the preload uses `send`). */
   const drag = (phase: string, x: unknown, y: unknown, sender = commandId()): void => electron.listeners.get(PAGE_ANNOTATE_CHANNEL.drag)!(fromMain(sender), { phase, x, y })
-  const ghost = () => electron.windows[1]
+  const ghost = () => electron.windows.find((window) => window.url.startsWith('data:'))
   const menu = (anchor: unknown = null, sender = commandId()): unknown => electron.handlers.get(PAGE_ANNOTATE_CHANNEL.menu)!(fromMain(sender), anchor)
   const nudge = (direction: unknown, large: unknown = false, sender = commandId()): unknown => electron.handlers.get(PAGE_ANNOTATE_CHANNEL.nudge)!(fromMain(sender), direction, large)
   /** The entries of the menu the bar popped up: their label (or type, for the line), their check, and what a click does. */
@@ -2099,7 +2099,8 @@ describe('the position of the bar', () => {
     // A window high enough for the column to have the room it asks for, so that the room of the hint shows in the size of the window.
     const BIG = { x: 100, y: 50, width: 1400, height: 1300 }
     const BIG_AREA = { x: 0, y: 0, width: 1600, height: 1400 }
-    const hinted: BarContent = { laser: false, note: false, hint: true }
+    /** The window of the bubble, while there is one: the one that was loaded with `view=hint`. */
+    const tip = () => load.mock.calls.filter(([, query]) => (query as { view?: string }).view === 'hint').map(([contents]) => electron.windows.find((window) => window.webContents === contents)!).filter((window) => !window.destroyed).at(-1)
     const hint = (): string => PAGE_ANNOTATE_CHANNEL.hint
     const dismiss = (sender = commandId()): unknown => electron.handlers.get(hint())!(fromMain(sender))
     async function startFirst(position: BarPosition = DEFAULT_BAR_POSITION): Promise<void> {
@@ -2113,18 +2114,57 @@ describe('the position of the bar', () => {
 
     // Guard: the first time the bar opens (the hint was not seen), it is told to show the hint, and the window is made for it; once seen, never. Without it, the bubble
     // would not show, or would show at every start.
-    it('is shown the first time the bar opens, and the window is made for it', async () => {
+    it('is shown the first time the bar opens, in a window of its own beside the bar, which keeps its size', async () => {
       await startFirst()
       expect(lastState().hint).toBe(true)
-      expect(barNow()).toEqual(barBounds(DEFAULT_BAR_POSITION, hinted, BIG, BIG_AREA))
-      expect(barNow().height).toBe(BAR_METRICS.column.height + BAR_METRICS.column.hintHeight)
+      expect(barNow()).toEqual(barBounds(DEFAULT_BAR_POSITION, none, BIG, BIG_AREA))
+      expect(tip()!.bounds.at(-1)).toEqual(hintBounds(barNow(), 'column', BIG, BIG_AREA))
+      expect(tip()!.webContents.send.mock.calls.at(-1)![1]).toMatchObject({ hint: true, on: true })
     })
 
-    it('is shown above a row as well, which is made higher by it', async () => {
+    it('is under a row on the top edge', async () => {
       await startFirst({ kind: 'edge', edge: 'top' })
-      expect(lastState().hint).toBe(true)
-      expect(barNow()).toEqual(barBounds({ kind: 'edge', edge: 'top' }, hinted, BIG, BIG_AREA))
-      expect(barNow().height).toBe(BAR_METRICS.button + 14 + BAR_METRICS.row.hintHeight)
+      expect(barNow().height).toBe(BAR_METRICS.button + 14)
+      expect(tip()!.bounds.at(-1)).toEqual(hintBounds(barNow(), 'row', BIG, BIG_AREA))
+    })
+
+    // Guard: the bubble reads the state and is dismissed from its own window: without it, « Compris » would do nothing.
+    it('is told the state and dismissed by its own window, which closes', async () => {
+      await startFirst()
+      const bubble = tip()!
+      expect(electron.handlers.get(PAGE_ANNOTATE_CHANNEL.state)!(fromMain(bubble.webContents.id))).toMatchObject({ hint: true })
+      await dismiss(bubble.webContents.id)
+      expect(hintRemembered).toBe(1)
+      expect(bubble.destroyed).toBe(true)
+    })
+
+    // Guard: a bubble the system closed (⌘W, the application quitting) was not read: it is not remembered, and it is not opened again at once.
+    it('closed by the system, is gone for the session without being remembered', async () => {
+      await startFirst()
+      tip()!.close()
+      annotate.sync()
+      await flush()
+      expect(hintRemembered).toBe(0)
+      expect(tip()).toBeUndefined()
+      expect(lastState().hint).toBe(false)
+    })
+
+    it('leaves with the bar: when the grip drags it, and when the annotation ends', async () => {
+      await startFirst()
+      const home = barNow()
+      drag('start', home.x + 10, home.y + 10)
+      const first = tip()!
+      drag('move', home.x + 200, home.y + 200)
+      expect(first.destroyed).toBe(true)
+      annotate.stop()
+      electron.windows.length = 0
+      load.mockClear()
+      hintSeen = false
+      annotate.start()
+      await flush()
+      const second = tip()!
+      annotate.stop()
+      expect(second.destroyed).toBe(true)
     })
 
     it('is not shown once it was seen', async () => {
@@ -2151,8 +2191,8 @@ describe('the position of the bar', () => {
       expect(hintRemembered).toBe(0)
     })
 
-    // Guard: « OK » dismisses it: it is remembered (once), the page is told, and the window is made the size it has without it. It is not shown the next time the bar opens.
-    it('is dismissed by OK: remembered, the page told, the window made smaller, and not shown again', async () => {
+    // Guard: « OK » dismisses it: it is remembered (once), the page is told, and its bubble closes. It is not shown the next time the bar opens.
+    it('is dismissed by OK: remembered, the page told, the window unchanged, and not shown again', async () => {
       await startFirst()
       await dismiss()
       expect(hintRemembered).toBe(1)
@@ -2197,8 +2237,7 @@ describe('the position of the bar', () => {
       expect(annotate.isOn()).toBe(false)
     })
 
-    // Guard: taking the bar by its grip is what the hint is about: a drag that goes somewhere dismisses it, with the drop (the window keeps its size during the drag, so that
-    // the bar does not jump under the pointer), and the bar is then made the size it has without the hint. A click on the grip does not.
+    // Guard: taking the bar by its grip is what the hint is about: a drag that goes somewhere dismisses it, with the drop (the bar keeps its size). A click on the grip does not.
     it('is dismissed by a drag that moved the bar, at the drop, and not by a click on the grip', async () => {
       await startFirst({ kind: 'edge', edge: 'top' })
       const home = barNow()
@@ -2208,18 +2247,18 @@ describe('the position of the bar', () => {
       expect(lastState().hint).toBe(true)
       drag('start', home.x + 10, home.y + 10)
       drag('move', home.x + 60, home.y + 300)
-      // During the drag the hint is still there, and so is the size of the window.
+      // During the drag the hint is not yet forgotten, and the bar keeps its size.
       expect(lastState().hint).toBe(true)
       expect(barNow()).toMatchObject({ width: home.width, height: home.height })
       drag('end', home.x + 60, home.y + 300)
       expect(hintRemembered).toBe(1)
       expect(lastState().hint).toBe(false)
-      expect(barNow().height).toBe(home.height - BAR_METRICS.row.hintHeight)
+      expect(barNow().height).toBe(home.height)
       expect(saved).toHaveLength(1)
     })
 
-    // Guard: the outline of the landing place is the bar without the hint (the hint is gone with the drop), not the bar as tall as it is while the hint shows.
-    it('shows the outline of the landing place without the room of the hint', async () => {
+    // Guard: the outline of the landing place is the bar as it is, the hint having no room in it.
+    it('shows the outline of the landing place of the bar', async () => {
       await startFirst()
       const home = barNow()
       drag('start', home.x + 10, home.y + 10)

@@ -173,7 +173,7 @@ Gérer les espaces…
 ──
 Barre de cette fenêtre            ›   À gauche · À droite · Icônes seules
 ──
-Vider les onglets du jour         ⇧⌘K
+Tout archiver                     ⇧⌘K
 Plus                              ›
 ```
 **Plus ›**
@@ -199,8 +199,11 @@ Changements : « Renommer l'espace… » et « Définir le profil » rejoignent 
 Nouvel onglet                     ⌘T
 Nouveau dossier
 ──
+Actualiser les onglets de cet espace          [si les boutons d'actualisation sont activés]
+Actualiser tous les onglets de tous les espaces  [de même]
+──
 Ranger les onglets…
-Archiver les onglets du jour      ⇧⌘K
+Tout archiver                     ⇧⌘K
 ──
 Changer le délai d'archivage…     (ouvre Réglages › Onglets et fenêtres, à la bonne ligne)
 ```
@@ -360,7 +363,7 @@ Total : 18 entrées (l'actuel en a 51).
 Inchangé (menu standard du système), avec deux retraits : « Navigation au curseur » passe dans Affichage ; « Remplir › » garde sa place.
 
 ### Affichage
-Apparence › · ── · Masquer la barre latérale ⌘S · Barre latérale › (Icônes seules ⌃⌘S, À gauche, À droite, Pour les nouvelles fenêtres ›) · Masquer la barre d'outils ⇧⌘D · Mode compact · Replier les dossiers épinglés · ── · Actualiser la page ⌘R · Actualisation forcée ⇧⌘R · Actualiser tous les onglets · Actualiser automatiquement › · Plus d'actualisation › (Effacer les cookies et actualiser, Effacer le cache et actualiser, Arrêter le chargement) · ── · Vue scindée › (Ajouter ⌃⇧=, Fermer ce volet ⌃⇧-, Séparer la page, Agrandir, Défilement synchronisé) · ── · Taille réelle ⌘0 · Zoom avant ⌘+ · Zoom arrière ⌘- · Mode lecture · Aperçu mobile · Navigation au curseur F7 · ── · Développeur › · ── · Plein écran ⌃⌘F · Toujours au premier plan
+Apparence › · ── · Masquer la barre latérale ⌘S · Barre latérale › (Icônes seules ⌃⌘S, À gauche, À droite, Pour les nouvelles fenêtres ›) · Masquer la barre d'outils ⇧⌘D · Mode compact · Replier les dossiers épinglés · ── · Actualiser la page ⌘R · Actualisation forcée ⇧⌘R · Actualiser les onglets de cet espace · Actualiser tous les onglets de tous les espaces · Actualiser automatiquement › · Plus d'actualisation › (Effacer les cookies et actualiser, Effacer le cache et actualiser, Arrêter le chargement) · ── · Vue scindée › (Ajouter ⌃⇧=, Fermer ce volet ⌃⇧-, Séparer la page, Agrandir, Défilement synchronisé) · ── · Taille réelle ⌘0 · Zoom avant ⌘+ · Zoom arrière ⌘- · Mode lecture · Aperçu mobile · Navigation au curseur F7 · ── · Développeur › · ── · Plein écran ⌃⌘F · Toujours au premier plan
 
 « Activer le mode plein écran » apparaissait deux fois : une seule entrée reste.
 
@@ -368,7 +371,7 @@ Apparence › · ── · Masquer la barre latérale ⌘S · Barre latérale �
 Nouvel espace… · Personnaliser l'espace… · Modifier le thème… · Changer de profil › · ── · Espace suivant ⌥⌘→ · Espace précédent ⌥⌘← · (liste des espaces : icône 16 px de chaque espace, nom, pastille de couleur 8 px, ⌃1 à ⌃9 ; sans icône, la pastille seule avant le nom) · Gérer les espaces… · ── · Volets web › · Mettre l'espace de côté… · Rouvrir un espace mis de côté › · Exporter cet espace… · Importer un espace… · ── · Verrouiller maintenant
 
 ### Onglets
-Nouvel onglet… ⌘T · Rechercher un onglet… ⇧⌘A · Vue d'ensemble des onglets ⇧⌘O · ── · Épingler l'onglet ⌘D · Dupliquer l'onglet · Couper le son de l'onglet · Révéler l'onglet dans la barre latérale · ── · Nouveau dossier… · Nouveau dossier en direct… · Ranger les onglets… · ── · Onglet suivant ⌥⌘↓ · Onglet précédent ⌥⌘↑ · Déplacer l'onglet › (vers le haut ⌥⇧⌘↑, vers le bas ⌥⇧⌘↓, vers l'espace suivant, vers l'espace précédent, sortir de son parent) · Aller à un élément › (1 à 9 : ⌘1 à ⌘9) · ── · Vider les onglets du jour ⇧⌘K · Réinitialiser les onglets épinglés de cet espace…
+Nouvel onglet… ⌘T · Rechercher un onglet… ⇧⌘A · Vue d'ensemble des onglets ⇧⌘O · ── · Épingler l'onglet ⌘D · Dupliquer l'onglet · Couper le son de l'onglet · Révéler l'onglet dans la barre latérale · ── · Nouveau dossier… · Nouveau dossier en direct… · Ranger les onglets… · ── · Onglet suivant ⌥⌘↓ · Onglet précédent ⌥⌘↑ · Déplacer l'onglet › (vers le haut ⌥⇧⌘↑, vers le bas ⌥⇧⌘↓, vers l'espace suivant, vers l'espace précédent, sortir de son parent) · Aller à un élément › (1 à 9 : ⌘1 à ⌘9) · ── · Tout archiver ⇧⌘K · Réinitialiser les onglets épinglés de cet espace…
 
 Les neuf « Aller à l'élément n » passent dans un sous-menu.
 

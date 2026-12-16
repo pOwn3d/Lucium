@@ -32,12 +32,10 @@ function showCapturesFolder(browser: Browser): void {
     })
 }
 
-/** A reload run started from the menu of « Aujourd'hui »; a failure is logged and said, as for the buttons (ipc.ts). */
-function reload(browser: Browser, onlySpace: boolean): void {
-  void browser.reloadAllTabs(undefined, true, onlySpace).catch((error: unknown) => {
-    console.error(`[menu] cannot reload the tabs (${onlySpace ? 'this space' : 'every space'}):`, error)
-    browser.showToast(t(onlySpace ? 'ipc.les-ongl-space' : 'ipc.les-onglets-n-ont-pas-pu-etre-actualises'))
-  })
+/** A reload of the header that fails says so, in the log and on screen. */
+const reportReload = (browser: Browser) => (error: unknown): void => {
+  console.error('[menu] cannot reload the tabs:', error instanceof Error ? error.message : String(error))
+  browser.showToast(t('ipc.les-onglets-n-ont-pas-pu-etre-actualises'))
 }
 
 export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, browser: Browser, store: StateStore): Item[] {
@@ -50,12 +48,12 @@ export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, bro
         newTab,
         { label: t('menu.nouveau-dossier-2'), enabled: !privateWindow, click: () => browser.dispatch({ type: 'folder/create', name: t('menu.nouveau-dossier-2') }) },
         SEPARATOR,
+        // The same two runs as the buttons of the header, under the names of the menu Affichage, whether the setting draws the buttons or not: every tab of the scope, the sleeping ones too.
+        { label: t('menu.actualiser-les-onglets-de-cet-espace'), click: () => void browser.reloadAllTabs(undefined, true, true).catch(reportReload(browser)) },
+        { label: t('menu.actualiser-tous-les-onglets-de-tous-les-espaces'), click: () => void browser.reloadAllTabs(undefined, true).catch(reportReload(browser)) },
+        SEPARATOR,
         { label: t('sidebar.ranger-les-onglets'), click: () => browser.openOverlay({ panel: 'tidy', spaceId: state.activeSpaceId }) },
         { label: t('ctx.archiver-les-onglets-du-jour'), click: () => browser.dispatch({ type: 'today/clear' }) },
-        SEPARATOR,
-        // The same two runs as the buttons of the header, whether the setting draws them or not: every tab of the scope, the sleeping ones too.
-        { label: t('ctx.actualiser-les-onglets-de-cet-espace'), click: () => reload(browser, true) },
-        { label: t('ctx.actualiser-tous-les-onglets-de-tous-les-espaces'), click: () => reload(browser, false) },
         SEPARATOR,
         // The line of the delay, in the Settings of the profiles: the window scrolls to it and lights it.
         { label: t('ctx.changer-le-delai-d-archivage'), click: () => browser.openOverlay({ panel: 'settings', pane: 'profiles', anchor: 'autoarchive' }) }

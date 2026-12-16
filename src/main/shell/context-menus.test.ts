@@ -789,7 +789,8 @@ describe('the icons', () => {
   })
 
   it('draws the entries that erase, close or remove in red, as pictures that keep their colour, and the others as template images', () => {
-    const red = new Set(['Tout archiver', 'Supprimer l’espace…', 'Fermer les autres onglets du jour', 'Retirer des favoris', 'Supprimer le dossier…'])
+    // « Tout archiver » is not among them: what it takes out of Today is kept in the archive (design of the refonte, T13).
+    const red = new Set(['Supprimer l’espace…', 'Fermer les autres onglets du jour', 'Retirer des favoris', 'Supprimer le dossier…'])
     const seen = new Set<string>()
     let closeTabSeen = false
     for (const [, target] of targets) {

@@ -333,6 +333,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   }, [completed, offered, little])
   // The titles of the groups: those of the mini window's bar (open tabs, suggestions), or the genres of the bar of the main window.
   const groups = useMemo(() => (little ? (scope ? candidates.map(() => null) : littleGroupStarts(candidates)) : groupStarts(candidates)), [little, scope, candidates])
+  // The mini window keeps its « Suggestions » title before anything is typed, with one line that says why it is empty.
+  const noSuggestionYet = little && !scope && query.trim() === '' && !groups.some((group) => group === 'suggestions')
   // Where the page the mini window opens will go: the space the main window is on (the one ⌘O opens it in).
   const targetSpace = snapshot?.state.spaces.find((s) => s.id === snapshot.state.activeSpaceId) ?? snapshot?.state.spaces[0]
   // The list shows five rows: the arrows must bring the highlighted one into view.
@@ -872,7 +874,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         <span className="cb-count" role="status">
           {tp('cmd.count-resultats', candidates.length)}
         </span>
-        {candidates.length > 0 && (
+        {(candidates.length > 0 || noSuggestionYet) && (
           <ul className="results" ref={list} id="cb-results" role="listbox" aria-label={t('cmd.resultats')}>
             {/* No hover effect: the highlight follows the arrows and the click, never the pointer. */}
             {candidates.map((c, i) => {
@@ -912,7 +914,16 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     {/* The space of a tab that is not in the one on screen: its name in the tertiary text, no emoji (design handoff § 7). */}
                     {where && <span className="where">{where}</span>}
                     {/* The mini window keeps the word of what Enter does on every tab row; the main bar says it on the highlighted row only (the hint and the key below). */}
-                    {c.kind === 'tab' && little && <span className="chip">{candidateHint(c)}</span>}
+                    {c.kind === 'tab' && little && (
+                      <span className="chip">
+                        {candidateHint(c)}
+                        {i === selected && !elsewhere(c) && (
+                          <span className="keycap" aria-hidden="true">
+                            {KEY_RETURN}
+                          </span>
+                        )}
+                      </span>
+                    )}
                     {i === selected && !(little && c.kind === 'tab') && hintOf(c) && <span className="hint">{hintOf(c)}</span>}
                     {elsewhere(c) && (
                       // The row goes to the tab on mouse down: the button keeps the press for itself. One stop of Tab, on the highlighted row.
@@ -941,6 +952,16 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                 </Fragment>
               )
             })}
+  {noSuggestionYet && (
+              <>
+                <li className="group-title" role="presentation" aria-hidden="true">
+                  {t('littlearc.suggestions')}
+                </li>
+                <li className="cb-little-empty" role="presentation">
+                  {t('littlearc.tapez-pour-voir-des-suggestions')}
+                </li>
+              </>
+            )}
           </ul>
         )}
         {preview && current && (

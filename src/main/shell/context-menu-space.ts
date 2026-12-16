@@ -123,7 +123,7 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
     ]),
     // A right click on the sidebar itself, not on the icon of a space: the bar of this window.
     ...(target.sidebar === true ? [windowSidebarBlock(browser, state)] : []),
-    block(t('ctx.bloc-archiver-et-fermer'), [entry('broom', { label: t('cmd.vider-les-onglets-du-jour'), ...key('clearToday'), click: act({ type: 'today/clear', spaceId: space.id }) }, true)], true)
+    block(t('ctx.bloc-archiver-et-fermer'), [entry('broom', { label: t('cmd.vider-les-onglets-du-jour'), ...key('clearToday'), click: act({ type: 'today/clear', spaceId: space.id }) })], true)
   ]
   const more: Block[] = [
     block('', [

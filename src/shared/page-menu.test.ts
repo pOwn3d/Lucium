@@ -250,6 +250,10 @@ describe('placeMenu', () => {
     expect(placeMenu({ x: 900, y: 700 }, size, area)).toEqual({ x: 660, y: 400 })
   })
 
+  it('hangs from a button by its right edge when asked, away from the edge of the window too', () => {
+    expect(placeMenu({ x: 700, y: 60, align: 'end' }, size, area)).toEqual({ x: 460, y: 60 })
+  })
+
   it('is never cut: a menu taller than the window starts at its top', () => {
     expect(placeMenu({ x: 100, y: 500 }, { width: 240, height: 900 }, area)).toEqual({ x: 100, y: 4 })
   })

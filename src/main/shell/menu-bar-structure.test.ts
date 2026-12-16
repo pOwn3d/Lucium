@@ -14,6 +14,8 @@ vi.mock('electron', () => {
 })
 vi.mock('../platform', async (original) => (await import('../platform/platform.test-support')).playedPlatform(await original()))
 
+import { APP_MENU_TITLES } from '@shared/app-menu-bar'
+import { t } from '@shared/i18n'
 import { buildMenu } from './menu'
 
 interface Item {
@@ -72,6 +74,8 @@ const leafLabels = (items: Item[] | undefined): string[] => shown(items).flatMap
 describe('the menu bar of MENUS.md § 3', () => {
   it('has the twelve menus, in order: Page and Outils are new, Archive is Historique', () => {
     const labels = bar(stateWith()).map((item) => item.label)
+    // The titles the interface draws where the system's bar is not used (Linux) open the menu at the same place.
+    expect(labels).toEqual(APP_MENU_TITLES.map((title) => t(title)))
     expect(labels).toEqual(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Page', 'Historique', 'Outils', 'Extensions', 'Fenêtre', 'Aide'])
     expect(labels).not.toContain('Archive')
   })
@@ -152,5 +156,24 @@ describe('« Navigation au curseur » (MENUS.md § Affichage)', () => {
     expect(labels[labels.indexOf('Aperçu mobile') + 1]).toBe('Navigation au curseur')
     expect(caret(stateWith(), 'Affichage')).toMatchObject({ type: 'checkbox', checked: false, accelerator: 'F7' })
     expect(caret(stateWith({ caretBrowsing: true }), 'Affichage')?.checked).toBe(true)
+  })
+})
+
+describe('the two reload entries of Affichage', () => {
+  const clicked = (label: string): unknown[][] => {
+    const calls: unknown[][] = []
+    const spied = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }), reloadAllTabs: (...args: unknown[]) => (calls.push(args), Promise.resolve()) } as Record<string, unknown>, {
+      get: (target, prop: string) => (prop in target ? target[prop] : () => false)
+    })
+    const items = buildMenu(spied as never, { get: () => stateWith() } as never, actions as never) as unknown as Array<Item & { click?: () => void }>
+    const view = items.find((item) => item.label === 'Affichage')!.submenu as Array<Item & { click?: () => void }>
+    view.find((item) => item.label === label)!.click!()
+    return calls
+  }
+
+  // « cet espace » that reloads every space would wake the tabs of all of them: the arguments are what tells the two apart.
+  it('reloads the tabs of the space on screen from « de cet espace », and those of every space from the other', () => {
+    expect(clicked('Actualiser les onglets de cet espace')).toEqual([[undefined, undefined, true]])
+    expect(clicked('Actualiser tous les onglets de tous les espaces')).toEqual([[]])
   })
 })

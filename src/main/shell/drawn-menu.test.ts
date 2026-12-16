@@ -74,6 +74,29 @@ function setup() {
 
 afterEach(() => setLockService(null))
 
+// The menu bar of the window keeps its title marked while its menu is open: every way out of the menu says so, once.
+describe('whoever asked to know when the menu goes', () => {
+  it('is told by a choice, a dismissal, a change of tab and a menu that takes its place', () => {
+    const { menus, menu, message, loaded } = setup()
+    const win = new FakeWindow()
+    const open = () => {
+      const shown = { ...menu(), closed: vi.fn() }
+      menus.show(win as never, shown)
+      return shown
+    }
+    const chosen = open()
+    loaded()
+    message(Channel.drawnMenuChoose, { token: 1, id: 'e0' })
+    const dismissed = open()
+    message(Channel.drawnMenuClose, { token: 2 })
+    const left = open()
+    menus.closeIn(win as never)
+    const replaced = open()
+    open()
+    for (const shown of [chosen, dismissed, left, replaced]) expect(shown.closed).toHaveBeenCalledOnce()
+  })
+})
+
 describe('the view of the menu', () => {
   it('is laid last over the window, covering all of it, takes the keyboard, and may call the IPC while it exists', () => {
     const { menus, menu, views, trusted, loaded } = setup()

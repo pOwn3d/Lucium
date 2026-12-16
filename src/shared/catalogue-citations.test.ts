@@ -28,7 +28,7 @@ const QUOTES: Readonly<Partial<Record<MessageKey, readonly MessageKey[]>>> = {
   'settings.lucium-cherche-une-nouvelle-version-au': ['menu.rechercher-les-mises-a-jour', 'auto-update.installer'],
   'menu-actions.a-votre-demande-seulement-le-chrome-web-store': ['menu.rechercher-les-mises-a-jour', 'auto-update.installer'],
   'menu-actions.sans-action-de-votre-part-partent-du-reseau': ['features.rechercher-les-mises-a-jour-automatiquement'],
-  'features.ajoute-le-bouton-dans-l-en-tete-de-la-barre': ['menu.actualiser-tous-les-onglets'],
+  'features.ajoute-le-bouton-dans-l-en-tete-de-la-barre': ['menu.actualiser-tous-les-onglets-de-tous-les-espaces'],
   // the rows another row depends on
   'download-settings.l-adresse-souvent-avec-un-jeton-et-le': ['download-settings.demander-ou-enregistrer-chaque-fichier'],
   'guide.reprise-redemarrage-effet': ['download-settings.demander-ou-enregistrer-chaque-fichier'],

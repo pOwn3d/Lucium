@@ -347,8 +347,8 @@ const spaceParts = (s: SpaceSheets): readonly SpacePart[] => [
   { side: true, name: 'number of links of a folder under the pointer', ink: () => color(s.sidebar, '.sidebar .folder-count'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .folder-title:hover', 'background') },
   { side: true, name: 'note of a private window', ink: () => color(s.sidebar, '.sidebar .private-note'), min: AA_TEXT, wash: () => declared(s.sidebar, '.sidebar .private-note', 'background') },
   { name: 'text of the empty page', ink: () => color(s.styles, '.empty'), min: AA_TEXT },
-  { name: 'layout bar of a split view', ink: () => color(s.splitBar, '.split-bar'), min: AA_TEXT, wash: (scheme) => (scheme === 'light' ? declared(s.splitBar, '.shell.light .split-bar', 'background') : declared(s.splitBar, '.split-bar', 'background')) },
-  { name: 'button of the layout bar', ink: () => color(s.splitBar, '.sb-btn'), min: AA_TEXT, wash: (scheme) => (scheme === 'light' ? declared(s.splitBar, '.shell.light .split-bar', 'background') : declared(s.splitBar, '.split-bar', 'background')) },
+  { name: 'layout bar of a split view', ink: () => color(s.splitBar, '.split-bar'), min: AA_TEXT, wash: () => declared(s.splitBar, '.split-bar', 'background') },
+  { name: 'button of the layout bar', ink: () => color(s.splitBar, '.sb-btn'), min: AA_TEXT, wash: () => declared(s.splitBar, '.split-bar', 'background') },
   // The mini window is measured as it is with no preference of the system on (its variant for « Increase contrast » only makes the inks stronger).
   { name: 'address of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-host'), min: AA_TEXT, wash: (scheme) => declared(s.little, scheme === 'light' ? '.la.light' : '.la', '--la-field') },
   { name: 'glyphs of the mini window', ink: () => declared(outsideMedia(s.little), '.la.themed', '--la-glyph'), min: AA_CONTROL, wash: (scheme) => declared(s.little, scheme === 'light' ? '.la.light' : '.la', '--la-field') },
@@ -428,7 +428,7 @@ describe('what is written on the background of a space, whatever colour the spac
     expect(favourite.length).toBeGreaterThan(0)
     for (const line of favourite) expect(line).toMatch(/^(name of a favourite on its tile|note of a private window)/)
 
-    const bar = spaceFailures({ ...sheets, splitBar: swap(splitBarCss, 'border: 1px solid var(--fixed-ffffff-14); color: var(--text-on-tile-2);', 'border: 1px solid var(--fixed-ffffff-14); color: var(--muted);') })
+    const bar = spaceFailures({ ...sheets, splitBar: swap(splitBarCss, 'box-shadow: var(--ombre-petite); color: var(--texte-2);', 'box-shadow: var(--ombre-petite); color: var(--ligne);') })
     expect(bar.length).toBeGreaterThan(0)
     for (const line of bar) expect(line).toMatch(/^layout bar of a split view/)
 
@@ -649,8 +649,9 @@ describe('the texts of the annotation bar', () => {
           ['dots of the grip while it is dragged', '.page-annotate-dragging .page-annotate-grip', AA_CONTROL, [['their strip', on('.page-annotate-dragging .page-annotate-grip')]]],
           ['glyph of the Position button', '.page-annotate-position', AA_CONTROL, [['its strip', on('.page-annotate-position')]]],
           ['glyph of the Position button under the pointer', '.page-annotate-bar .page-annotate-position:hover', AA_CONTROL, [['its strip', on('.page-annotate-bar .page-annotate-position:hover')]]],
-          ['text of the hint', '.page-annotate-bubble', AA_TEXT, [['the hint', on('.page-annotate-bubble')]]],
-          ['« OK » of the hint', '.page-annotate-hint-ok', AA_TEXT, [['its button', on('.page-annotate-hint-ok')], ['its button under the pointer', on('.page-annotate-bar .page-annotate-hint-ok:hover:not(:disabled)')]]]
+          ['title of the hint', '.page-annotate-hint', AA_TEXT, [theBar]],
+          ['sentence of the hint', '.page-annotate-hint-text', AA_TEXT, [theBar]],
+          ['« Compris » of the hint', '.page-annotate-hint-ok', AA_TEXT, [['its button', on('.page-annotate-hint-ok')], ['its button under the pointer', on('.page-annotate-hint-ok:hover')]]]
         ]
         for (const [name, selector, min, grounds] of parts) {
           for (const [ground, colour] of grounds) {

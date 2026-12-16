@@ -30,10 +30,10 @@ export const MIN_WINDOW_WIDTH = 720
  */
 export const BAR_METRICS = {
   /**
-   * The column: the width of the window, and the height it asks for (a shorter window scrolls it). `head` is the height of the strip of the grip and the Position
-   * button at its top, and `hintHeight` the one of the first-use hint (« Astuce »), which takes room above the strip while it is shown.
+   * The column: the width of the window, and the height it asks for (a shorter window scrolls it). Its buttons are squares of `cell`; `head` is the height of
+   * the Options button and the grip under it at its top. The note of a page that takes no layer is a sentence: the column is `wideWidth` while it is shown.
    */
-  column: { width: 84, height: 1000, noteHeight: 84, head: 28, hintHeight: 156 },
+  column: { width: 48, wideWidth: 84, cell: 36, height: 1000, noteHeight: 84, head: 46 },
   /** The height of a button, in both layouts. */
   button: 42,
   row: {
@@ -62,11 +62,12 @@ export const BAR_METRICS = {
     /** The three looks of the laser, with the name of the one chosen under them. */
     styles: 78,
     /** The note under the buttons: two lines of 10 points, with the space above them. */
-    noteHeight: 28,
-    /** The first-use hint above the buttons: a line of its own (two when the row is narrow), and the space under it. */
-    hintHeight: 44
+    noteHeight: 28
   }
 } as const
+
+/** The window of the first-use hint (« Astuce »), a bubble beside the bar (refonte T11), and the space between the two. */
+export const HINT_BUBBLE = { width: 240, height: 132, gap: 12 } as const
 
 /** A point and a size, in points. */
 export interface BarPoint {
@@ -78,11 +79,10 @@ export interface BarSize {
   height: number
 }
 
-/** What changes the size of the bar while it runs: the laser has its looks to show, a refused page its note, and the first use its hint (absent: none). */
+/** What changes the size of the bar while it runs: the laser has its looks to show, a refused page its note. The first-use hint is a window of its own. */
 export interface BarContent {
   laser: boolean
   note: boolean
-  hint?: boolean
 }
 
 /**
@@ -176,16 +176,15 @@ export function barBudget(reference: ScreenRect, area: ScreenRect): BarSize {
 /**
  * The size of the bar in a layout. The column is `BAR_METRICS.column` wide and as high as it asks for, less when the window is shorter (it scrolls). The row
  * is as wide as its longest line: all on one line when `budget.width` allows, else in as many lines as the groups need, and no wider than the budget (unless
- * one group is: the row has no scrollbar, and the narrowest window is wider than any group, so nothing is ever cut). A note adds its lines under the buttons,
- * and the first-use hint a block above them.
+ * one group is: the row has no scrollbar, and the narrowest window is wider than any group, so nothing is ever cut). A note adds its lines under the buttons.
  */
 export function barSize(layout: BarLayout, content: BarContent, budget: BarSize): BarSize {
   const { column, button, row } = BAR_METRICS
-  if (layout === 'column') return { width: column.width, height: Math.max(0, Math.min(column.height + (content.note ? column.noteHeight : 0) + (content.hint ? column.hintHeight : 0), budget.height)) }
+  if (layout === 'column') return { width: content.note ? column.wideWidth : column.width, height: Math.max(0, Math.min(column.height + (content.note ? column.noteHeight : 0), budget.height)) }
   const frame = (row.padX + row.border) * 2
   const lines = wrapGroups(rowGroups(content), row.groupGap, Math.max(0, budget.width - frame))
   const widest = Math.max(...lines.map((line) => lineWidth(line, row.groupGap)))
-  const height = lines.length * button + (lines.length - 1) * row.lineGap + (row.padY + row.border) * 2 + (content.note ? row.noteHeight : 0) + (content.hint ? row.hintHeight : 0)
+  const height = lines.length * button + (lines.length - 1) * row.lineGap + (row.padY + row.border) * 2 + (content.note ? row.noteHeight : 0)
   return { width: Math.round(widest + frame), height }
 }
 
@@ -231,6 +230,21 @@ export function barBounds(position: BarPosition, content: BarContent, reference:
   const placed = { x, y, ...size }
   if (position.kind === 'floating') return keepInside(placed, reference, area)
   const kept = within(placed, area)
+  return { ...kept, x: Math.round(kept.x), y: Math.round(kept.y) }
+}
+
+/**
+ * Where the first-use hint stands next to the bar at `bar`: beside a column, under or over a row, always on the side of the middle of the window
+ * `reference` (where there is room), and inside the screen.
+ */
+export function hintBounds(bar: ScreenRect, layout: BarLayout, reference: ScreenRect, area: ScreenRect): ScreenRect {
+  const { width, height, gap } = HINT_BUBBLE
+  const column = layout === 'column'
+  const leftHalf = bar.x + bar.width / 2 <= reference.x + reference.width / 2
+  const topHalf = bar.y + bar.height / 2 <= reference.y + reference.height / 2
+  const x = !column ? bar.x : leftHalf ? bar.x + bar.width + gap : bar.x - gap - width
+  const y = column ? bar.y : topHalf ? bar.y + bar.height + gap : bar.y - gap - height
+  const kept = within({ x, y, width, height }, area)
   return { ...kept, x: Math.round(kept.x), y: Math.round(kept.y) }
 }
 
@@ -311,6 +325,7 @@ export function barMetricVars(): Record<string, string> {
   const { column, button, row } = BAR_METRICS
   return {
     '--pa-column-w': `${column.width}px`,
+    '--pa-cell': `${column.cell}px`,
     '--pa-button-h': `${button}px`,
     '--pa-key-w': `${row.key}px`,
     '--pa-grip-w': `${row.grip}px`,
@@ -327,8 +342,6 @@ export function barMetricVars(): Record<string, string> {
     '--pa-line-gap': `${row.lineGap}px`,
     '--pa-pad-x': `${row.padX}px`,
     '--pa-pad-y': `${row.padY}px`,
-    '--pa-note-h': `${row.noteHeight}px`,
-    '--pa-hint-col-h': `${column.hintHeight}px`,
-    '--pa-hint-row-h': `${row.hintHeight}px`
+    '--pa-note-h': `${row.noteHeight}px`
   }
 }

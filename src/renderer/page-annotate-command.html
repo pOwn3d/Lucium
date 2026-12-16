@@ -18,14 +18,14 @@
       The handle at the head (the grip, which drags the bar, and the Position button, which opens its menu) is how the bar is placed; the groups are flat
       children of the column (`display: contents`) and whole items of the row, which wraps by group. The row never scrolls: its window is the size of its groups.
     -->
+    <!-- The first-use hint (shown once, until « Compris », Escape, or the first use of the grip or of the menu): a bubble beside the bar, in a window of its own
+         that loads this page with `view=hint`, where the bar is not drawn. -->
+    <div id="page-annotate-hint" class="page-annotate-hint" role="group" aria-labelledby="page-annotate-hint-title" aria-describedby="page-annotate-hint-text" hidden>
+      <b id="page-annotate-hint-title" class="page-annotate-hint-title"></b>
+      <span id="page-annotate-hint-text" class="page-annotate-hint-text"></span>
+      <button id="page-annotate-hint-ok" type="button" class="page-annotate-hint-ok"></button>
+    </div>
     <nav class="page-annotate-bar" id="page-annotate-bar" data-layout="column">
-      <!-- The first-use hint (shown once, until « OK », Escape, or the first use of the grip or of the menu): a bubble above the grip, whose tail points at it. -->
-      <div id="page-annotate-hint" class="page-annotate-hint" role="group" aria-labelledby="page-annotate-hint-text" hidden>
-        <div class="page-annotate-bubble">
-          <span id="page-annotate-hint-text" class="page-annotate-hint-text"></span>
-          <button id="page-annotate-hint-ok" type="button" class="page-annotate-hint-ok"></button>
-        </div>
-      </div>
       <div class="page-annotate-head">
         <!-- The handle: the grip (a drag moves the bar, a right click opens the menu) and the Position button (a click opens the same menu). -->
         <div class="page-annotate-handle">
@@ -37,8 +37,8 @@
             </svg>
           </button>
           <button id="page-annotate-position" type="button" class="page-annotate-position" aria-haspopup="menu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 5h16v14H4z" /><path d="M9.5 5v14" /><path d="M4 5h5.5v14H4z" fill="currentColor" fill-opacity="0.28" stroke="none" />
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
             </svg>
           </button>
         </div>
@@ -67,13 +67,14 @@
     <style>
       /* The sizes of the bar: shared/annotate-bar.ts `barMetricVars` (a test compares them), which sizes the window for them. */
       :root {
-        --pa-column-w: 84px;
+        --pa-column-w: 48px;
+        --pa-cell: 36px;
         --pa-button-h: 42px;
         --pa-key-w: 72px;
         --pa-grip-w: 28px;
         --pa-position-w: 28px;
         --pa-handle-gap: 2px;
-        --pa-head-h: 28px;
+        --pa-head-h: 46px;
         --pa-tool-w: 40px;
         --pa-tool-gap: 2px;
         --pa-swatch: 20px;
@@ -85,8 +86,6 @@
         --pa-pad-x: 10px;
         --pa-pad-y: 6px;
         --pa-note-h: 28px;
-        --pa-hint-col-h: 156px;
-        --pa-hint-row-h: 44px;
       }
       /* The window of the bar is not transparent: what shows round the corners of the bar is the page, which takes the ground of the bar so that the
          window is one colour in light and in dark (a white page would show as four white corners round a dark bar). */
@@ -105,7 +104,9 @@
       .page-annotate-bar {
         box-sizing: border-box;
         font: 12px/1.2 -apple-system, system-ui, sans-serif;
-        width: var(--pa-column-w);
+        /* The window is 48 wide, 84 while a sentence is shown (a note): the bar fills it. */
+        width: 100%;
+        min-width: var(--pa-column-w);
         height: 100vh;
         padding: 10px 5px;
         display: flex;
@@ -388,69 +389,123 @@
         background: var(--accent-soft);
         color: var(--accent-text);
       }
-      /* The first-use hint: a slot above the handle, with the bubble in it, its tail pointing down at the handle. The slot has the model's heights (--pa-hint-col-h,
-         --pa-hint-row-h), the tail being in the space under the bubble. In the column the bubble is as wide as a button, with the text above « OK »; in the row
-         the slot is a line of its own, and the bubble is as wide as its text and « OK » side by side, at the left, above the grip. */
-      .page-annotate-hint {
+      /*
+       * The column (design of the refonte, T11): 48 wide, square buttons with their icon alone, the letter of a tool in its corner, the edits as icons (their
+       * words are their names and tooltips). The row below keeps its words.
+       */
+      .page-annotate-bar[data-layout='column'] {
+        padding: 6px 5px;
+        border-radius: 12px;
+      }
+      .page-annotate-bar[data-layout='column'] :is(.page-annotate-key, .page-annotate-tool, .page-annotate-text, .page-annotate-timer) {
+        position: relative;
         flex: none;
-        width: var(--pa-key-w);
-        height: calc(var(--pa-hint-col-h) - 8px);
-        margin-bottom: 8px;
+        width: var(--pa-cell);
+        height: var(--pa-cell);
+        margin: 0;
+        border-radius: 8px;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-edits button + button {
+        margin-top: var(--pa-tool-gap);
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-timer {
+        flex-direction: column;
+        gap: 0;
+        font-size: 9px;
+      }
+      /* The letter of a tool in the corner of its button; the words of the Cursor key stay in its tooltip. */
+      .page-annotate-bar[data-layout='column'] .page-annotate-tool .page-annotate-letter {
+        position: absolute;
+        right: 3px;
+        bottom: 2px;
+      }
+      .page-annotate-bar[data-layout='column'] :is(.page-annotate-key .page-annotate-letter, .page-annotate-label, .page-annotate-style-name) {
+        display: none;
+      }
+      .page-annotate-bar[data-layout='column'] :is(.page-annotate-key, .page-annotate-tool)[aria-pressed='true'] {
+        box-shadow: none;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-colors {
+        gap: 9px;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-swatch {
+        border-radius: 50%;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-swatch[aria-pressed='true'] {
+        border: 1px solid var(--line-strong);
+        box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-styles {
+        grid-template-columns: 22px;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-rule {
+        width: 24px;
+        margin: 4px 0;
+      }
+      /* The head: Options, then the grip under it. */
+      .page-annotate-bar[data-layout='column'] .page-annotate-handle {
+        flex-direction: column-reverse;
+        width: var(--pa-cell);
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-grip {
+        flex: 0 0 16px;
+        background: transparent;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-position {
+        flex: 0 0 var(--pa-position-w);
+        background: transparent;
+      }
+      /* The words of « Annuler » and the others are for the row; the column draws their icons. */
+      .page-annotate-text svg {
+        display: none;
+        width: 18px;
+        height: 18px;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-text svg {
+        display: block;
+      }
+      /* The first-use hint: the whole of its own window (shared/annotate-bar.ts HINT_BUBBLE), the title, the sentence, then « Compris » at the right. */
+      body[data-view='hint'] .page-annotate-bar {
+        display: none;
+      }
+      .page-annotate-hint {
+        box-sizing: border-box;
+        height: 100vh;
+        padding: 12px 14px;
         display: flex;
+        flex-direction: column;
+        gap: 2px;
+        color: var(--text);
+        font-size: 13px;
+        line-height: 1.45;
+        animation: page-annotate-hint-in 180ms ease-out;
       }
       .page-annotate-hint[hidden] {
         display: none;
       }
-      .page-annotate-bubble {
-        position: relative;
-        box-sizing: border-box;
-        width: 100%;
-        height: 100%;
-        padding: 6px 4px 5px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        gap: 4px;
-        border: 1px solid var(--accent);
-        border-radius: 10px;
-        background: var(--accent-soft);
-        color: var(--text);
-        font-size: 10.5px;
-        line-height: 1.25;
-        text-align: center;
-        animation: page-annotate-hint-in 180ms ease-out;
+      .page-annotate-hint-title {
+        font-weight: 600;
       }
       .page-annotate-hint-text {
         min-height: 0;
-        overflow: hidden;
-      }
-      /* The tail: a square turned on its corner, on the bottom edge, pointing at the handle under the bubble. */
-      .page-annotate-bubble::after {
-        content: '';
-        position: absolute;
-        bottom: -6px;
-        left: 50%;
-        width: 9px;
-        height: 9px;
-        margin-left: -4.5px;
-        box-sizing: border-box;
-        background: var(--accent-soft);
-        border-right: 1px solid var(--accent);
-        border-bottom: 1px solid var(--accent);
-        transform: rotate(45deg);
+        overflow: auto;
+        color: var(--text-2);
       }
       .page-annotate-hint-ok {
         flex: none;
-        height: 22px;
-        padding: 0 12px;
+        align-self: flex-end;
+        margin-top: auto;
+        height: 28px;
+        padding: 0 14px;
+        border: 0;
         border-radius: 6px;
         background: var(--accent);
         color: var(--on-accent);
-        font-size: 11px;
+        font: inherit;
         font-weight: 600;
+        cursor: pointer;
       }
-      .page-annotate-bar .page-annotate-hint-ok:hover:not(:disabled) {
+      .page-annotate-hint-ok:hover {
         background: var(--accent-strong);
       }
       @keyframes page-annotate-hint-in {
@@ -465,7 +520,7 @@
       }
       /* Reduced motion: the system's wish. The hint appears at once, and the buttons neither fade nor shrink when pressed. */
       @media (prefers-reduced-motion: reduce) {
-        .page-annotate-bubble {
+        .page-annotate-hint {
           animation: none;
         }
         :where(.page-annotate-bar) button {
@@ -512,25 +567,6 @@
       }
       .page-annotate-bar[data-layout='row'] .page-annotate-grip svg {
         transform: none;
-      }
-      .page-annotate-bar[data-layout='row'] .page-annotate-hint {
-        flex: 0 0 100%;
-        width: auto;
-        height: calc(var(--pa-hint-row-h) - var(--pa-line-gap));
-        margin-bottom: 0;
-      }
-      .page-annotate-bar[data-layout='row'] .page-annotate-bubble {
-        width: fit-content;
-        max-width: 100%;
-        padding: 0 8px 0 12px;
-        flex-direction: row;
-        justify-content: flex-start;
-        gap: 12px;
-        font-size: 12px;
-        text-align: left;
-      }
-      .page-annotate-bar[data-layout='row'] .page-annotate-bubble::after {
-        left: 14px;
       }
       .page-annotate-bar[data-layout='row'] .page-annotate-tool {
         width: var(--pa-tool-w);

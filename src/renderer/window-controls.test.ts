@@ -256,3 +256,13 @@ describe('the glass of a window by system', () => {
     expect(markup).not.toContain(' translucent')
   })
 })
+
+describe('the menu bar drawn in the window', () => {
+  it('is on Linux, with the page one row lower, and on no other system', () => {
+    vi.stubGlobal('navigator', overlayApi(false))
+    const linux = windowWith({}, { platform: 'linux' })
+    expect(count(linux, 'class="window-menu-bar"')).toBe(1)
+    expect(linux).toContain('has-menu-bar')
+    for (const platform of ['darwin', 'win32']) expect(windowWith({}, { platform }), platform).not.toContain('menu-bar')
+  })
+})

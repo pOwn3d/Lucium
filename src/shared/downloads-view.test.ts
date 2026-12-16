@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DownloadInfo } from './model'
-import { DISK_MIN_FREE_BYTES, canPauseDownload, canResumeDownload, downloadProgress, downloadStatus, fileExtension, finishedDownloads, formatBytes, interruptedBecause, missingFileNotice, offersResume, partialRemovalNotice, resumeAllowed, shownDownload, sortDownloads, unmarkedNotice, withDownload } from './downloads-view'
+import { DISK_MIN_FREE_BYTES, canPauseDownload, canResumeDownload, downloadProgress, downloadStatus, fileExtension, popoverStatus, remainingText, finishedDownloads, formatBytes, interruptedBecause, missingFileNotice, offersResume, partialRemovalNotice, resumeAllowed, shownDownload, sortDownloads, unmarkedNotice, withDownload } from './downloads-view'
 import { frenchSpaces } from './french-typography'
 import { setLanguage } from './i18n'
 
@@ -215,5 +215,26 @@ describe('withDownload', () => {
     const rows = [download({ id: 'a' })]
     expect(withDownload(rows, download({ id: 'gone', state: 'cancelled' }), new Set(['gone']), 10).map((d) => d.id)).toEqual(['a'])
     expect(withDownload([download({ id: 'gone' }), ...rows], download({ id: 'gone', state: 'cancelled' }), new Set(['gone']), 10).map((d) => d.id)).toEqual(['a'])
+  })
+})
+
+describe('the lines of the popover (design of the refonte, T19)', () => {
+  const running = { state: 'progressing' as const, receivedBytes: 1000, totalBytes: 13_000 }
+
+  it('says how long is left at the measured speed, in seconds, minutes or hours', () => {
+    setLanguage('fr')
+    expect(remainingText(running, 1000)).toBe(frenchSpaces('12 s restantes'))
+    expect(remainingText(running, 100)).toBe(frenchSpaces('2 min restantes'))
+    expect(remainingText(running, 1)).toBe(frenchSpaces('4 h restantes'))
+  })
+
+  it('says nothing when the time cannot be told', () => {
+    for (const [download, speed] of [[running, null], [running, 0], [{ ...running, paused: true }, 1000], [{ ...running, totalBytes: 0 }, 1000], [{ ...running, state: 'completed' as const }, 1000]] as const) expect(remainingText(download, speed)).toBe('')
+  })
+
+  it('says of a finished file that it is finished, after its size', () => {
+    setLanguage('fr')
+    expect(popoverStatus({ state: 'completed', receivedBytes: 2048, totalBytes: 2048 })).toBe(frenchSpaces('2 Ko · terminé'))
+    expect(popoverStatus(running)).toBe(downloadStatus(running))
   })
 })
