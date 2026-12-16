@@ -102,10 +102,13 @@ interface Group {
 /** The words a person can read on an emoji: its first keywords in the language of the interface. */
 const titleOf = (entry: EmojiEntry): string => (getLanguage() === 'fr' ? entry.fr : entry.en).slice(0, 3).join(' · ')
 
+/** Without the letters and the picture there is no tab for them: a space that wears one opens on the emoji, and keeps what it wears. */
+const tabOf = (kind: SpaceIconKind, emojiOnly: boolean): SpaceIconKind => (emojiOnly && (kind === 'letter' || kind === 'image') ? 'emoji' : kind)
+
 export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly = false, symbols = false, preview, onNone, className }: IconPickerProps) {
   // The keys of the types are drawn for the system the window runs on (told to the texts with the snapshot); not told, no key is drawn.
   const platform = getKeyPlatform()
-  const [mode, setMode] = useState<SpaceIconKind>(emojiOnly && !symbols ? 'emoji' : choice.kind)
+  const [mode, setMode] = useState<SpaceIconKind>(emojiOnly && !symbols ? 'emoji' : tabOf(choice.kind, emojiOnly))
   const [query, setQuery] = useState('')
   const accepts = emojiOnly ? isSpaceEmoji : isSpaceMark
   const [recent, setRecent] = useState<string[]>(() => loadRecents(accepts))
@@ -129,7 +132,7 @@ export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly =
       return
     }
     if (emojiOnly && !symbols) return
-    setMode((was) => (was === 'image' && picture.name === undefined && choice.kind !== 'image' ? was : choice.kind))
+    setMode((was) => (was === 'image' && picture.name === undefined && choice.kind !== 'image' ? was : tabOf(choice.kind, emojiOnly)))
   }, [choice.kind, picture.name, emojiOnly, symbols])
 
   const groups = useMemo<Group[]>(() => {

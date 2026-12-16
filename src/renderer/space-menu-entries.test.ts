@@ -40,6 +40,18 @@ const choose = async (label: string) => {
 }
 
 describe('the menu of a space', () => {
+  it('ends at the right edge of its button, inside the panel that cuts what overflows', async () => {
+    // A button with room for the menu on its right: only `end` sends the menu back to the left of it.
+    const rect = (left: number, width: number) => ({ left, right: left + width, top: 100, bottom: 128, width, height: 28, x: left, y: 100 }) as DOMRect
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('lu-menu') ? rect(0, 0) : rect(500, 40)
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200)
+    await click(mounted!.container.querySelector('.sm-more button, button.sm-more')!)
+    expect(mounted!.container.querySelector<HTMLElement>('.sm-more .lu-menu')!.style.left).toBe('340px')
+    vi.restoreAllMocks()
+  })
+
   it('opens the sheet on the name, the icon, the colours or the profiles, and duplicates', async () => {
     for (const key of ['menu-renommer', 'menu-changer-l-icone', 'menu-couleur-et-theme', 'menu-profil'] as const) await choose(t(`space-manage.${key}`))
     expect(holder.overlays).toEqual(['name', 'icon', 'color', 'profiles'].map((focus) => ({ panel: 'space', spaceId: id, focus })))

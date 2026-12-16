@@ -52,3 +52,16 @@ describe('the strip of a local site in the window', () => {
     expect(strips(local, {}, [local.activeSpaceId])).toBe(0)
   })
 })
+
+describe('the bar of the mobile preview in the window', () => {
+  const bars = (tabRuntime: Record<string, unknown>): number => {
+    const state = at('https://example.com/')
+    holder.snapshot = { state, runtime: { tabs: { [shown(state)]: tabRuntime }, canGoBack: false, canGoForward: false }, platform: 'darwin', lock: { appLocked: false, lockedSpaces: [], lockableSpaces: [] } }
+    return renderToStaticMarkup(createElement(App)).split('class="phone-bar"').length - 1
+  }
+
+  it('is above the page of a tab in preview, and only there', () => {
+    expect(bars({ phonePreview: { zoom: 1 } })).toBe(1)
+    expect(bars({})).toBe(0)
+  })
+})

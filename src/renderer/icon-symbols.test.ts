@@ -55,4 +55,30 @@ describe('the symbol of a space', () => {
     await click(button(box, t('icon-picker.aucune-icone')))
     expect(holder.actions.at(-1)).toMatchObject({ type: 'space/update', patch: { iconKind: 'letter', iconLetter: space.name.slice(0, 1).toUpperCase() } })
   })
+
+  // The popover has no tab for letters or a picture: it shows the emoji, offers nothing of the other two and leaves what the space wears.
+  it.each([
+    ['letters', { iconKind: 'letter', iconLetter: 'AC' }],
+    ['a picture', { iconKind: 'image', image: '0123456789abcdef01234567.png' }]
+  ] as const)('opens on the emoji for a space that wears %s, without changing it', (_name, worn) => {
+    const popover = () => createElement(SpaceIconPopover, { spaceId: space.id, anchor: { x: 10, y: 10, width: 20, height: 20 } })
+    const wearing = { state: { ...state, spaces: [{ ...space, ...worn }] } }
+    const check = () => {
+      const box = mounted!.container
+      expect(box.querySelector('.ip-seg button[aria-pressed="true"]')?.textContent).toBe(t('icon-picker.emoji'))
+      expect(box.querySelector('.ip-grid')).not.toBeNull()
+      expect(box.querySelector('.ip-drop, .ip-letter')).toBeNull()
+      expect(holder.actions).toEqual([])
+    }
+    holder.snapshot = wearing
+    mounted = mount(popover())
+    check()
+    // And when the space takes it while the popover is open.
+    mounted.unmount()
+    holder.snapshot = { state }
+    mounted = mount(popover())
+    holder.snapshot = wearing
+    mounted.rerender(popover())
+    check()
+  })
 })
