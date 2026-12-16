@@ -42,6 +42,7 @@ describe('a tab row', () => {
     ['its automatic reload', (r: ReturnType<typeof base>) => ({ ...r, tab: { ...r.tab, autoReload: { minutes: 10 } as never } })],
     ['being the tab on screen', (r: ReturnType<typeof base>) => ({ ...r, active: true })],
     ['being in a split view', (r: ReturnType<typeof base>) => ({ ...r, inSplit: true })],
+    ['hiding the tab on screen in its folded branch', (r: ReturnType<typeof base>) => ({ ...r, holdsActive: true })],
     ['being a stop of the Tab key', (r: ReturnType<typeof base>) => ({ ...r, tabbable: true })],
     ['its place in the tree', (r: ReturnType<typeof base>) => ({ ...r, tree: { depth: 1, below: 2, folded: true } })],
     ['leaving the tree', (r: ReturnType<typeof base>) => ({ ...r, tree: undefined })],
@@ -69,6 +70,7 @@ describe('the row of a split view', () => {
   it.each([
     ['a title', (r: ReturnType<typeof base>) => ({ ...r, tabs: [tab('a', { title: 'Autre' }), tab('b')] })],
     ['the tab on screen', (r: ReturnType<typeof base>) => ({ ...r, activeId: 'b' })],
+    ['hiding the tab on screen in its folded branch', (r: ReturnType<typeof base>) => ({ ...r, holdsActive: true })],
     ['a tab going to sleep', (r: ReturnType<typeof base>) => ({ ...r, runtime: runtime({ a: awake, b: { ...awake, awake: false } }) })],
     ['the members', (r: ReturnType<typeof base>) => ({ ...r, tabs: [tab('a')] })]
   ])('is drawn again when %s changes', (_what, change) => {

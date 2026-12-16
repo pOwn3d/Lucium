@@ -30,6 +30,8 @@
   body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   .sidebar .favorite.active,
   .sidebar .split-row.current,
+  .sidebar .folder-title.holds-active,
+  .sidebar .tab.holds-active,
   .profile-list button.current,
   .sm-panel .sm-chip.current,
   .tc-card.selected,

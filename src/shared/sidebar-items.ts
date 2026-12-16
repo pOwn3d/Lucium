@@ -3,22 +3,21 @@
 // The rule: item n is the nth row the sidebar shows for the current space, from the top. The sidebar draws the loose pinned tabs, then each folder (a folder
 // before the ones inside it) with its own pinned tabs, then Today (the folders put at its start come before its tabs, those put under them after). What it
 // does not draw has no number: a tab inside a collapsed folder, the page of a favourite
-// (the tile stands for it) and a tab under a folded branch of the tab tree. The tabs of one split view are a single row, at the place of its anchor (its first
+// (the tile stands for it) and a tab under a folded branch of the tab tree; the tab on screen is the exception to the first and the last (its row is drawn). The tabs of one split view are a single row, at the place of its anchor (its first
 // tab in a folder, else its first tab: split-place.ts), even when they sit in two lists.
 // There is no "last item" for ⌘9: with fewer than n rows, ⌘n does nothing.
 
 import type { SidebarState, TabItem } from './model'
-import { sidebarOrder, visibleTabOrder } from './sidebar'
+import { foldedRows, sidebarOrder, visibleTabOrder } from './sidebar'
 import { listOfTab, splitRows, type DrawnList, type SplitList } from './split-place'
-import { foldedAway } from './tab-tree'
 
 /** The lists the sidebar draws for a space, top to bottom: with the tabs of a collapsed folder (drawn, then hidden), without those of a folded branch. */
 function drawnLists(state: SidebarState, spaceId: string): DrawnList<TabItem>[] {
-  const folded = state.settings.tabTree ? foldedAway(state.tabs) : null
+  const folded = foldedRows(state, spaceId)
   const lists: Array<{ key: SplitList; tabs: TabItem[]; folder: boolean }> = []
   // `sidebarOrder` gives each list as one run of tabs.
   for (const tab of sidebarOrder(state, spaceId)) {
-    if (folded?.has(tab.id)) continue
+    if (folded.has(tab.id)) continue
     const key = listOfTab(state.folders, tab)
     const last = lists.at(-1)
     if (last?.key === key) last.tabs.push(tab)

@@ -42,12 +42,32 @@ export function sidebarOrder(state: Pick<SidebarState, 'tabs' | 'folders'>, spac
   ]
 }
 
+/**
+ * The tab on screen and the other panes of its split view. Their row is drawn even under a closed folder or a folded branch of the tab tree, alone: nothing
+ * else opens and nothing of the state changes.
+ */
+function onScreenTabs(state: SidebarState, spaceId: string): ReadonlySet<string> {
+  const active = state.activeTabBySpace[spaceId]
+  if (!active) return new Set()
+  return new Set(state.splits.find((split) => split.tabIds.includes(active))?.tabIds ?? [active])
+}
+
+/** The tabs of a space a folded branch of the tab tree keeps off the sidebar: everything under it, but the tab on screen. */
+export function foldedRows(state: SidebarState, spaceId: string): ReadonlySet<string> {
+  if (!state.settings.tabTree) return new Set()
+  const hidden = foldedAway(state.tabs)
+  const active = state.activeTabBySpace[spaceId]
+  if (active && hidden.has(active)) for (const id of onScreenTabs(state, spaceId)) hidden.delete(id)
+  return hidden
+}
+
 /** `sidebarOrder` without the tabs hidden in a collapsed folder (or a folded branch): the rows the user can actually click (⇧-click selects a range of them). */
 export function visibleTabOrder(state: SidebarState, spaceId: string): TabItem[] {
   const hidden = new Set(folderRows(state.folders, spaceId).filter((r) => r.hidden || r.folder.collapsed).map((r) => r.folder.id))
   // A folded branch of the tab tree hides its tabs too.
-  const folded = state.settings.tabTree ? foldedAway(state.tabs) : null
-  return sidebarOrder(state, spaceId).filter((t) => (!t.folderId || !hidden.has(t.folderId)) && !folded?.has(t.id))
+  const folded = foldedRows(state, spaceId)
+  const onScreen = onScreenTabs(state, spaceId)
+  return sidebarOrder(state, spaceId).filter((t) => (!t.folderId || !hidden.has(t.folderId) || onScreen.has(t.id)) && !folded.has(t.id))
 }
 
 /** The tab one step down (1) or up (-1) the sidebar from the selected one, wrapping around; null when there is nothing to move to. */

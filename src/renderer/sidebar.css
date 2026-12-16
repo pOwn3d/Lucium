@@ -293,6 +293,8 @@
 /* ---- folders: the number and a chevron at the end of a closed one, the chevron alone once open; what is inside is 26 px deeper (no tinted block around it); the body slides in about 0.2 s, without fading ---- */
 .sidebar .folder-title { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: var(--ligne-barre); margin: 1px 0; padding: 0 4px 0 8px; border-radius: var(--r-moyen); text-align: left; color: var(--sb-text); font-size: var(--t-texte); font-weight: var(--g-normal); line-height: 18px; }
 .sidebar .folder-title:hover { background: var(--survol); }
+/* The tab on screen has no row drawn (a closed folder, a folded branch): what hides it wears the grey of the row of that tab. After `:hover`, which it outweighs. */
+.sidebar .folder-title.holds-active, .sidebar .tab.holds-active { background: var(--row-active); }
 /* The ring of the keyboard is the token's, inside the row (the scroll area would cut one outside it), not the one of Chromium. */
 .sidebar .folder-title:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 /* An open folder is no block: its row and what it holds sit on the ground of the sidebar, as they did before the redesign (the chief found the grey panel ugly, card 1729). */
