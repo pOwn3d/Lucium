@@ -443,3 +443,23 @@ describe('the card of an extension that asks to drive the proxy', () => {
     expect(markup).not.toContain('piloter le proxy')
   })
 })
+
+describe('the width of the page', () => {
+  it('shares the width between one to three columns, never a track of a fixed width', () => {
+    expect(css).toContain('grid-template-columns: repeat(auto-fill, minmax(max(min(340px, 100%), (100% - 2 * var(--sp-3)) / 3), 1fr));')
+  })
+
+  it('gives the header and the list the same side margins', () => {
+    expect(css).toContain('.settings-window .xp { --xp-side: max(40px, (100% - 1824px) / 2);')
+    expect(css).toMatch(/\.xp-titlebar \{[^}]*padding: var\(--sp-5\) var\(--xp-side\)/)
+    expect(css).toMatch(/\.xp-main \{[^}]*padding: var\(--sp-2\) var\(--xp-side\)/)
+  })
+
+  it('keeps the state pill beside the name, however long: the name wraps, the pill does not', () => {
+    const markup = show([extension({ name: 'Surfshark VPN Extension : sécurité, confidentialité et proxy' })])
+    expect(markup).toMatch(/<div class="xp-name"><div class="xp-lead"><span class="xp-called"><span id="[^"]+">Surfshark[^<]*<\/span> <span class="xp-ver">1\.4\.2<\/span><\/span><span class="xp-chip ok">/)
+    expect(css).toMatch(/\.xp-lead \{[^}]*display: flex;(?![^}]*wrap)[^}]*\}/)
+    expect(css).toMatch(/\.xp-called \{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere/)
+    expect(css).toMatch(/\.xp-lead \.xp-chip \{[^}]*flex: none;[^}]*white-space: nowrap/)
+  })
+})
