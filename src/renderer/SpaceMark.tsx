@@ -52,7 +52,8 @@ function SpaceLetters({ space, className }: { space: Pick<Space, 'iconLetter' | 
 }
 
 /**
- * The icon a space wears: its picture, its coloured letters or its emoji. `enabled` is what the setting "Choisir une image pour un espace" used to be: since
+ * The icon a space wears: its picture, its coloured letters or its emoji. `className` lands on the picture or the letters themselves: never a class a
+ * stylesheet styles for something else (space-mark-classes.test.ts). `enabled` is what the setting "Choisir une image pour un espace" used to be: since
  * the unified picker the space's own choice decides, and the prop is kept only for the callers that still pass it.
  */
 export function SpaceMark({ space, className }: { space: Pick<Space, 'emoji' | 'image' | 'iconKind' | 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound'>; className: string }): ReactNode {

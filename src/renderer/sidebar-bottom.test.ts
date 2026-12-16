@@ -159,6 +159,17 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(markup).toContain('<span class="footer-private footer-tail">Fenêtre privée</span>')
   })
 
+  // A guest window is private underneath (shared/ipc.ts, `guest`): the private rules hold, the private look and words do not.
+  it('names a guest window at its foot and says nothing of private browsing in it', () => {
+    const initial = createInitialState(ctx)
+    const state = { ...initial, spaces: [{ ...initial.spaces[0]!, name: t('guest-window.invite') }] }
+    const markup = renderToStaticMarkup(createElement(Sidebar, { snapshot: snapshotOf(state, { private: true, guest: true }), space: state.spaces[0]! }))
+    expect(markup).toContain('<span class="footer-private footer-tail">Invité</span>')
+    expect(markup).not.toContain('private-note')
+    expect(markup).not.toContain('Fenêtre privée')
+    expect(markup).not.toContain('Navigation privée')
+  })
+
   it('moves nothing when the bar is at the right: the sheet has no rule that mirrors the foot', () => {
     expect(sidebarCss).not.toMatch(/\.sidebar\.(?:at-)?right[^{]*\.footer/)
   })
