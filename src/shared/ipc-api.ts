@@ -8,7 +8,7 @@ import type { OllamaModelList } from './ollama'
 import type { TranslateRequest, TranslateView } from './translate-local'
 import type { HistoryEntry } from './model'
 import type { DISCOVER_BACK } from './discover'
-import type { PageMatch } from './page-index'
+import type { PageMatch, PageSearchFilters } from './page-index'
 import type { HistoryRange } from './history-range'
 import type { Action } from './sidebar'
 import type { AddFilterListResult } from './custom-filter-lists'
@@ -70,7 +70,7 @@ export interface LuciumApi {
   loadExtension(): Promise<void>
   find(text: string, options?: FindOptions): void
   /** The history of the profile of the space on screen. `profileId` (the history panel): the profile the caller lists; no page when it is no longer the one on screen. */
-  searchHistory(query: string, limit?: number, profileId?: string): Promise<HistoryEntry[]>
+  searchHistory(query: string, limit?: number, profileId?: string, spaceId?: string): Promise<HistoryEntry[]>
   /**
    * Removes one page from the history: of `profileId` when given (the profile the page was listed from), otherwise of the space on screen.
    * `undoable`: the page is kept aside for a few seconds, the time for `putBackHistory` to put it back.
@@ -85,7 +85,9 @@ export interface LuciumApi {
   /** « Effacer l'historique » over a span named by a word (the last hour, today, 7 days, 4 weeks, all): the main process works the bounds out. Answers how many pages went. */
   forgetHistoryRange(range: HistoryRange, profileId: string): Promise<number>
   /** The pages whose text holds the words (the full-text index of the profile on screen; nothing while the setting is off or in a private window). */
-  searchPageContent(query: string, profileId?: string): Promise<PageMatch[]>
+  searchPageContent(query: string, profileId?: string, filters?: PageSearchFilters): Promise<PageMatch[]>
+  /** The pages the full-text index keeps and the room they take, all profiles together. */
+  pageIndexStats(): Promise<{ pages: number; bytes: number }>
   /** Erases the full-text index of every profile; answers whether nothing is left. */
   clearPageIndex(): Promise<boolean>
   showMenu(target: MenuTarget): void

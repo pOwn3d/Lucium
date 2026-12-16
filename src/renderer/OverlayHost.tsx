@@ -266,7 +266,7 @@ export function OverlayHost() {
       case 'workview':
         return <WorkViewSheet key={version} splitId={request.splitId} viewId={request.viewId} full={request.full} anchor={request.anchor} />
       case 'history':
-        return <HistoryPanel key={version} clearRange={request.clearRange === true} />
+        return <HistoryPanel key={version} clearRange={request.clearRange === true} find={request.find} />
       case 'spaces':
         return <SpacesPanel key={version} />
       case 'capture':

@@ -45,6 +45,7 @@ import { BrowserTools } from './browser-tools'
 import { dayOf, visitOrigin } from '@shared/unused-permissions'
 import { getPageIndex } from '../page-index'
 import { drawnMenus } from './drawn-menu'
+import { isSiteExcluded } from '@shared/sleep'
 import { PAGE_INDEX_SCRIPT, PAGE_INDEX_SETTLE_MS, indexableUrl } from '@shared/page-index'
 
 export abstract class BrowserPages extends BrowserTools {
@@ -457,7 +458,7 @@ export abstract class BrowserPages extends BrowserTools {
    */
   private indexingOn(spaceId: string): boolean {
     const state = this.store.get()
-    return state.settings.pageContentIndex && profileRecordsHistory(state.settings, profileOfSpace(state, spaceId))
+    return state.settings.pageContentIndex && !state.settings.pageIndexOffSpaces.includes(spaceId) && profileRecordsHistory(state.settings, profileOfSpace(state, spaceId))
   }
 
   /**
@@ -467,7 +468,9 @@ export abstract class BrowserPages extends BrowserTools {
    */
   private scheduleIndexing(id: string, tab: TabItem): void {
     const { url, spaceId } = tab
-    if (!indexableUrl(url)) return
+    // A site left out is not even read (the list is asked again after the wait, below: it may change meanwhile).
+    const leftOut = (): boolean => isSiteExcluded(url, this.store.get().settings.pageIndexExcludedHosts)
+    if (!indexableUrl(url) || leftOut()) return
     setTimeout(() => {
       const now = this.store.get()
       const current = now.tabs.find((candidate) => candidate.id === id)
@@ -478,10 +481,10 @@ export abstract class BrowserPages extends BrowserTools {
       void page.runPageIndex(PAGE_INDEX_SCRIPT).then(
         (answer) => {
           // Read again after the wait: the setting may have gone off, and the page may have changed under the script.
-          if (typeof answer !== 'string' || !this.indexingOn(spaceId)) return
+          if (typeof answer !== 'string' || !this.indexingOn(spaceId) || leftOut()) return
           const after = this.store.get().tabs.find((candidate) => candidate.id === id)
           if (after?.url !== url) return
-          book.of(profileId).add({ url, title: after.title, text: answer, at: Date.now() })
+          book.of(profileId).add({ url, title: after.title, text: answer, at: Date.now(), spaceId })
         },
         (error: unknown) => console.warn(`[page-index] the text of a page of ${hostOf(url)} could not be read:`, error)
       )

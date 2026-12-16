@@ -12,3 +12,5 @@
 .news-points span { color: var(--texte-2); }
 .news-empty { margin: 0; padding: var(--e-6) 0; color: var(--texte-2); font-size: var(--t-texte); text-align: center; }
 .news-lead { margin: var(--e-3) 0 0; color: var(--texte-3); font-size: var(--t-aide); line-height: 1.45; }
+.news-offer { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-3); }
+.news-offer > span { display: flex; flex: 1; flex-direction: column; }

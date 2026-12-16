@@ -95,6 +95,7 @@
   --warn: light-dark(#8a5000, #f0b24a);
   --danger: light-dark(#c93a2f, #ff6b5e);
   --info: light-dark(#2868d3, #6ea2ff); /* #2a6fdb was 4.4:1 on a window background */
+  --mark: light-dark(#ffe58f, #5c4700); /* the ground of the words found in a text: they are in bold too */
   /* text on a tint of the same colour at 16 %: >= 5.7:1 measured */
   --ok-ink: light-dark(#14633a, #8fe0ad);
   --warn-ink: light-dark(#7a4700, #f7cf86);

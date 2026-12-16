@@ -3,11 +3,11 @@
 // disk until a search or a page needs it, and nothing is written while the setting `pageContentIndex` is off (the caller never reaches this file then).
 // The text stays on this machine: no network, no log of it. See shared/page-index.ts for what is kept and the bounds.
 
-import { existsSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
-import { PAGE_INDEX_TOTAL_MAX, cleanIndex, searchIndex, withPage, withoutSite, type IndexedPage, type PageMatch } from '@shared/page-index'
+import { PAGE_INDEX_TOTAL_MAX, cleanIndex, excludedFromIndex, indexCharacters, searchIndex, withPage, withoutSite, type IndexExclusions, type IndexedPage, type PageMatch } from '@shared/page-index'
 import { isProfileId } from '@shared/profiles'
-import { DEFAULT_HISTORY_PROFILE, historyFileName } from './history'
+import { DEFAULT_HISTORY_PROFILE, historyFileName, profileOfHistoryFile } from './history'
 import { DATA_FILE_MAX_BYTES, readJsonBounded, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync } from './persist'
 
 /** The write waits this long after a change, so that a run of pages is one write. */
@@ -85,7 +85,10 @@ class ProfileIndex {
     this.pages = []
     if (existsSync(this.path)) {
       try {
-        this.pages = cleanIndex(readJsonBounded(this.path, Math.min(DATA_FILE_MAX_BYTES, PAGE_INDEX_TOTAL_MAX * 4)))
+        const raw = readJsonBounded(this.path, Math.min(DATA_FILE_MAX_BYTES, PAGE_INDEX_TOTAL_MAX * 4))
+        this.pages = cleanIndex(raw)
+        // What is no longer kept (a page sent in clear, from an earlier version) leaves the file too, not only the memory.
+        if (Array.isArray(raw) && raw.length !== this.pages.length) this.touch()
       } catch (error) {
         // An unreadable file is set aside, never written over unread; the index starts again from none.
         setAsideOrHold(this.path, error, 'page-index')
@@ -100,8 +103,34 @@ class ProfileIndex {
     this.touch()
   }
 
-  search(query: string, limit?: number): PageMatch[] {
-    return searchIndex(this.load(), query, limit)
+  search(query: string, limit?: number, accept?: (page: IndexedPage) => boolean): PageMatch[] {
+    return searchIndex(this.load(), query, limit, accept)
+  }
+
+  /** Forgets the pages of the sites and spaces left out; answers how many went. */
+  removeExcluded(rules: IndexExclusions): number {
+    const before = this.load()
+    const next = before.filter((page) => !excludedFromIndex(page.url, page.spaceId, rules))
+    if (next.length === before.length) return 0
+    this.pages = next
+    this.touch()
+    return before.length - next.length
+  }
+
+  /** Pages kept and the room they take: the file as it is on the disk, or the characters in memory while it is not written yet. */
+  stats(): { pages: number; bytes: number } {
+    const pages = this.load()
+    let bytes = 0
+    if (pages.length > 0) {
+      try {
+        bytes = statSync(this.path).size
+      } catch (error) {
+        // Not written yet (the timed write waits a few seconds): anything else is said, the size is then the one in memory.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.warn(`[page-index] the size of ${basename(this.path)} could not be read:`, error)
+        bytes = indexCharacters(pages)
+      }
+    }
+    return { pages: pages.length, bytes }
   }
 
   /** Forgets the page at this address; answers whether it was there. */
@@ -237,6 +266,37 @@ export class PageIndexBook {
     return all
   }
 
+  /** The ids of the profiles that have an index, in memory or on the disk. */
+  private ids(): string[] {
+    const ids = new Set(this.indexes.keys())
+    try {
+      for (const name of readdirSync(this.dir)) {
+        const id = name.startsWith('page-index') ? profileOfHistoryFile(name.replace(/^page-index/, 'history')) : null
+        if (id !== null) ids.add(id)
+      }
+    } catch (error) {
+      console.error(`[page-index] cannot list ${this.dir}:`, error)
+    }
+    return [...ids]
+  }
+
+  /** The pages kept and the room taken, all profiles together. */
+  stats(): { pages: number; bytes: number } {
+    let pages = 0
+    let bytes = 0
+    for (const id of this.ids()) {
+      const one = this.of(id).stats()
+      pages += one.pages
+      bytes += one.bytes
+    }
+    return { pages, bytes }
+  }
+
+  /** Forgets, in every profile, the pages of the sites and spaces left out. */
+  removeExcluded(rules: IndexExclusions): void {
+    for (const id of this.ids()) this.of(id).removeExcluded(rules)
+  }
+
   flush(): boolean {
     let all = true
     for (const index of this.indexes.values()) if (!index.flush()) all = false
@@ -244,19 +304,32 @@ export class PageIndexBook {
   }
 }
 
+interface IndexSettings {
+  pageContentIndex: boolean
+  pageIndexExcludedHosts: readonly string[]
+  pageIndexOffSpaces: readonly string[]
+}
+
 /**
  * Erases every index as soon as the setting goes off (and only then: not at launch, where a state that could not be read starts from the defaults and
- * must not take the index with it). Answers how to stop listening.
+ * must not take the index with it), and the pages of a site or a space as soon as it is left out. Answers how to stop listening.
  */
-export function eraseIndexWhenSwitchedOff(
-  store: { get(): { settings: { pageContentIndex: boolean } }; subscribe(listener: (state: { settings: { pageContentIndex: boolean } }) => void): () => void },
-  book: Pick<PageIndexBook, 'eraseAll'>
+export function followIndexSettings(
+  store: { get(): { settings: IndexSettings }; subscribe(listener: (state: { settings: IndexSettings }) => void): () => void },
+  book: Pick<PageIndexBook, 'eraseAll' | 'removeExcluded'>
 ): () => void {
-  let on = store.get().settings.pageContentIndex
+  let before = store.get().settings
   return store.subscribe((state) => {
-    const now = state.settings.pageContentIndex
-    if (on && !now) book.eraseAll()
-    on = now
+    const now = state.settings
+    if (before.pageContentIndex && !now.pageContentIndex) book.eraseAll()
+    else if (before.pageIndexExcludedHosts !== now.pageIndexExcludedHosts || before.pageIndexOffSpaces !== now.pageIndexOffSpaces) {
+      // Only what is newly left out costs a reading of the indexes: taking a site off the list removes nothing.
+      const added = (next: readonly string[], was: readonly string[]): boolean => next.some((one) => !was.includes(one))
+      if (added(now.pageIndexExcludedHosts, before.pageIndexExcludedHosts) || added(now.pageIndexOffSpaces, before.pageIndexOffSpaces)) {
+        book.removeExcluded({ hosts: now.pageIndexExcludedHosts, spaces: now.pageIndexOffSpaces })
+      }
+    }
+    before = now
   })
 }
 

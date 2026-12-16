@@ -11,6 +11,10 @@ import { hostOf } from '@shared/url'
 import { api, useSnapshot } from './api'
 import { PageContentResults } from './PageContentResults'
 import { radioGroupKeys } from './radio-keys'
+import { Segmented } from './ui/controls'
+import { Select } from './ui/Select'
+import { indexSummary } from './page-text-summary'
+import type { MessageKey } from '@shared/i18n'
 import { SpaceMark } from './SpaceMark'
 import { TabMark } from './TabPicture'
 import { pictureNote } from '@shared/space-customize'
@@ -105,20 +109,39 @@ export function HistoryView({ list, query, now = Date.now(), onOpen, onForget }:
  * open panel, the list is made again for that profile (the key), and what the old list still had to send (a page forgotten within its six
  * seconds) names the profile it was listed from: it never lands on the history of the new one.
  */
-export function HistoryPanel({ clearRange = false }: { clearRange?: boolean }) {
+export function HistoryPanel({ clearRange = false, find }: { clearRange?: boolean; find?: string }) {
   const snapshot = useSnapshot()
   const profileId = snapshot ? activeProfileId(snapshot.state) : null
-  return profileId === null ? null : <HistoryList key={profileId} profileId={profileId} clearRange={clearRange} />
+  return profileId === null ? null : <HistoryList key={profileId} profileId={profileId} clearRange={clearRange} find={find} />
 }
 
-function HistoryList({ profileId, clearRange }: { profileId: string; clearRange: boolean }) {
-  const [query, setQuery] = useState('')
+/** « N’importe quand » narrowed: the visits since a time, or all of them. */
+type Period = 'any' | 'today' | 'week' | 'month'
+const PERIODS: ReadonlyArray<{ value: Period; label: MessageKey; days: number | null }> = [
+  { value: 'any', label: 'page-text.n-importe-quand', days: null },
+  { value: 'today', label: 'history-days.aujourd-hui', days: 0 },
+  { value: 'week', label: 'page-text.sept-jours', days: 7 },
+  { value: 'month', label: 'page-text.trente-jours', days: 30 }
+]
+const periodStart = (period: Period): number | undefined => {
+  const days = PERIODS.find((one) => one.value === period)?.days
+  return days === null || days === undefined ? undefined : new Date().setHours(0, 0, 0, 0) - days * 86_400_000
+}
+
+function HistoryList({ profileId, clearRange, find }: { profileId: string; clearRange: boolean; find?: string }) {
+  const [query, setQuery] = useState(find ?? '')
+  // « Titres et adresses » or « Texte des pages »: the second is offered while the index is on.
+  const [mode, setMode] = useState<'titles' | 'text'>(find === undefined ? 'titles' : 'text')
+  const [spaceId, setSpaceId] = useState('')
+  const spaceRef = useRef('')
+  const [period, setPeriod] = useState<Period>('any')
+  const [stats, setStats] = useState<{ pages: number; bytes: number } | null>(null)
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null)
   const [chosen, setChosen] = useState<HistoryFilter | null>(null)
   const [rangeFailed, setRangeFailed] = useState(false)
   const refocus = useRef<number | null>(null)
   const act = api()
-  const [latest] = useState(() => latestHistorySearch((text) => api().searchHistory(text, HISTORY_ROWS, profileId)))
+  const [latest] = useState(() => latestHistorySearch((text) => (spaceRef.current ? api().searchHistory(text, HISTORY_ROWS, profileId, spaceRef.current) : api().searchHistory(text, HISTORY_ROWS, profileId))))
   const snapshot = useSnapshot()
   const undo = useUndoQueue()
   // The panel lists the history of the profile of the space shown; with several profiles it says whose.
@@ -128,7 +151,13 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
     // An answer that is no longer the last one, or a failed search, leaves the list as it is.
     const timer = setTimeout(() => void latest(query).then((found) => { if (found) setEntries(found) }), SEARCH_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [query, latest])
+  }, [query, latest, spaceId])
+
+  const searchesText = mode === 'text' && snapshot?.state.settings.pageContentIndex === true
+  useEffect(() => {
+    if (!searchesText) return
+    api().pageIndexStats().then(setStats, (error: unknown) => console.warn('[page-index] the size of the index could not be read:', error))
+  }, [searchesText])
 
   // A page that was forgotten gives the focus to the one that took its place.
   useEffect(() => {
@@ -186,6 +215,12 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
     }
   }
 
+  const spaces = snapshot ? snapshot.state.spaces.filter((space) => space.profileId === profileId) : []
+  const chooseSpace = (id: string) => {
+    spaceRef.current = id
+    setSpaceId(id)
+  }
+
   return (
     <ListPanel
       className="hist-panel"
@@ -200,17 +235,47 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
           setChosen(null)
         },
         label: t('manage-panels.rechercher-dans-l-historique'),
-        onSubmit: (behind) => rows[0] && open(rows[0].url, behind)
+        onSubmit: (behind) => !searchesText && rows[0] && open(rows[0].url, behind)
       }}
+      action={
+        snapshot?.state.settings.pageContentIndex && (
+          <Segmented<'titles' | 'text'>
+            label={t('page-text.chercher-dans')}
+            options={[
+              { value: 'titles', label: t('page-text.titres-et-adresses') },
+              { value: 'text', label: t('page-text.texte-des-pages') }
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+        )
+      }
       state={entries === null ? 'loading' : 'ready'}
-      // One filter at a time (SPEC § 9): a segmented selector, which the arrows move and choose. A search lists every page, so « Tout » is the one shown.
-      filtersRole="radiogroup"
-      filtersLabel={t('history-days.jour')}
-      filters={(['today', 'all'] as const).map((id) => (
-        <button key={id} type="button" role="radio" className="tk-chip" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} onClick={() => setChosen(id)}>
-          {t(id === 'today' ? 'history-days.aujourd-hui' : 'history-days.tout')}
-        </button>
-      ))}
+      // The space filter serves both searches; under « Titres et adresses » one day filter at a time (SPEC § 9), under « Texte des pages » a period.
+      filtersLabel={t('page-text.filtres')}
+      filters={
+        <>
+          {spaces.length > 1 && (
+            <Select<string>
+              label={t('page-text.espace')}
+              value={spaceId}
+              onChange={chooseSpace}
+              options={[{ value: '', label: t('page-text.tous-les-espaces') }, ...spaces.map((space) => ({ value: space.id, label: space.name }))]}
+            />
+          )}
+          {searchesText ? (
+            <Select<Period> label={t('page-text.periode')} value={period} onChange={setPeriod} options={PERIODS.map((one) => ({ value: one.value, label: t(one.label) }))} />
+          ) : (
+            <div className="hist-range" role="radiogroup" aria-label={t('history-days.jour')} onKeyDown={radioGroupKeys}>
+              {(['today', 'all'] as const).map((id) => (
+                <button key={id} type="button" role="radio" className="tk-chip" aria-checked={filter === id} tabIndex={filter === id ? 0 : -1} onClick={() => setChosen(id)}>
+                  {t(id === 'today' ? 'history-days.aujourd-hui' : 'history-days.tout')}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      }
       footStart={
         <MenuButton variant="text-danger" above openAtStart={clearRange} entries={HISTORY_RANGES.map((range) => ({ id: range, label: t(HISTORY_RANGE_TEXTS[range].label) }))} onChoose={forgetRange}>
           {t('history-days.effacer-une-periode')}
@@ -224,10 +289,27 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
         {owner && <p className="tk-status">{owner}</p>}
         {rangeFailed && <p className="tk-status" role="alert">{t('history-days.periode-echec')}</p>}
         {/* The list is cut at its limit (always far more than one page): said, so that an old day does not pass for complete. */}
-        {query === '' && entries !== null && entries.length >= HISTORY_ROWS && <p className="tk-status">{t('history-days.liste-coupee', { count: HISTORY_ROWS })}</p>}
-        <HistoryView list={list} query={query} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />
+        {!searchesText && query === '' && entries !== null && entries.length >= HISTORY_ROWS && <p className="tk-status">{t('history-days.liste-coupee', { count: HISTORY_ROWS })}</p>}
+        {!searchesText && <HistoryView list={list} query={query} onOpen={(entry) => open(entry.url)} onForget={forgetPage} />}
       </div>
-      <PageContentResults enabled={snapshot?.state.settings.pageContentIndex === true} query={query} profileId={profileId} onOpen={(url) => open(url)} />
+      {searchesText && (
+        <>
+          <PageContentResults
+            enabled
+            query={query}
+            profileId={profileId}
+            spaces={spaces}
+            filters={{ ...(spaceId ? { spaceId } : {}), ...(periodStart(period) === undefined ? {} : { since: periodStart(period) }) }}
+            onOpen={(url) => open(url)}
+          />
+          <div className="pt-foot">
+            <p className="tk-status">{stats ? t('page-text.pied', { index: indexSummary(stats) }) : ''}</p>
+            <button type="button" className="tk-btn quiet small" onClick={() => act.openOverlay({ panel: 'settings', pane: 'protection', anchor: 'pageindex' })}>
+              {t('page-text.reglages-de-l-index')}
+            </button>
+          </div>
+        </>
+      )}
       </>
     </ListPanel>
   )

@@ -28,7 +28,7 @@ export { foldedText, foldedQuery, matchScore, scoreFolded } from './command-bar-
 export { windowSidebarActions, windowSidebarChangeOf, jotCandidate, bookmarkCandidates } from './command-bar-sources'
 export { actionToDispatch, candidateDispatches } from './command-bar-actions'
 export { candidateHint, actionShortcut, actionKeys, keyParts } from './command-bar-shortcuts'
-export { type CandidateGroup, candidateGroup, groupCandidates, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, BAR_FILTERS, nextBarFilter, splitScope, inScope } from './command-bar-groups'
+export { type CandidateGroup, candidateGroup, groupCandidates, withPageText, groupStarts, groupTitle, type BarScope, SCOPE_PREFIX, BAR_FILTERS, nextBarFilter, splitScope, inScope } from './command-bar-groups'
 export { BAR_WIDTH, PREVIEW_WIDTH, BAR_AUTO_PERCENT, BAR_WIDTH_MIN, BAR_WIDTH_MAX, PREVIEW_MIN_BOX, barLayout, BAR_LIST_HEIGHT, cleanBarSize, cleanBarShape, barBox, cleanBarWidthPercent, barBoxFor } from './command-bar-box'
 export { BAR_PASTE_MAX, type PasteResult, pasteIntoBar, textToCopy } from './command-bar-clipboard'
 export { type PreviewKey, type CandidatePreview, type PreviewContext, pageFavicon, candidatePreview, hasPreview } from './command-bar-preview'

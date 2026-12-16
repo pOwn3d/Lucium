@@ -36,7 +36,7 @@ type Appearance = Settings['interfaceAppearance']
  * The step and its progress are in the header; the main button holds the focus at every step, and the title of the step is announced.
  * Step 1: the browsers found on this Mac as radio rows, the one to take data from (or none), its profile and what to bring along.
  * Step 2: the appearance (a segmented selector), and the colour of the space on screen, named under the chips.
- * Step 3: the two switches of the protection (the blocker, the cookie banners).
+ * Step 3, « Vie privée » (mockup Y06): the blocker, the cookie banners, and the search in the text of the pages visited (off until turned on).
  * The last button records the choices (settings, colour of the space) and runs the import chosen through the import service; « Plus tard »
  * records nothing. « Plus tard » is on the left of the foot, « Retour » and the main button on the right, each on one line.
  */
@@ -98,6 +98,7 @@ export function FirstLaunchSheet() {
   const appearance = choices.appearance ?? settings?.interfaceAppearance ?? 'auto'
   const blocker = choices.blocker ?? (settings ? adsBlockingOn(settings) : true)
   const banners = choices.cookieBanners ?? settings?.blockCookieBanners ?? true
+  const pageText = choices.pageText ?? settings?.pageContentIndex ?? false
   const space = snapshot?.state.spaces.find((sp) => sp.id === snapshot.state.activeSpaceId)
   const source = sources?.find((s) => s.id === choices.source)
   const change = (patch: Partial<FirstLaunchChoices>) => setChoices((current) => ({ ...current, ...patch }))
@@ -357,6 +358,13 @@ export function FirstLaunchSheet() {
                 <span className="lu-help">{t('first-launch.etape-3-bannieres-aide')}</span>
               </span>
               <Switch label={t('settings.bloquer-les-bannieres-de-cookies')} checked={banners} onChange={(value) => change({ cookieBanners: value })} />
+            </div>
+            <div className="fl-toggle">
+              <span className="fl-toggle-text">
+                <span>{t('page-text.retrouver-une-page')}</span>
+                <span className="lu-help">{t('page-text.retrouver-une-page-aide')}</span>
+              </span>
+              <Switch label={t('page-text.retrouver-une-page')} checked={pageText} onChange={(value) => change({ pageText: value })} />
             </div>
           </>
         )}

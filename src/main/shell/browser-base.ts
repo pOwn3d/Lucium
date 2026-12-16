@@ -155,7 +155,7 @@ export interface ProfileHistoryLog {
   record(url: string, title: string): void
   /** The page just recorded takes the title it ended up with (not a visit). */
   retitle(url: string, title: string): boolean
-  search(query: string, limit?: number): HistoryEntry[]
+  search(query: string, limit?: number, spaceId?: string): HistoryEntry[]
   /** The page at this address, if the history holds it. */
   get(url: string): HistoryEntry | undefined
   /** The pages last visited from `from` (included) to `to` (excluded), most recent first. */

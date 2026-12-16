@@ -64,7 +64,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
-export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups'] as const
+export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups', 'pageindex'] as const
 
 /**
  * The subpages of the Settings (shared/settings-subpages.ts): a list or an editor on a page of its own, opened by a row of its category that says its
@@ -185,7 +185,7 @@ type OverlayPanelRequest =
   | { panel: 'extensions'; target?: ExtensionsTarget }
   | { panel: 'archive' }
   /** `clearRange`: the panel opens with the menu of « Effacer une période… » already open (the right click on the history button). */
-  | { panel: 'history'; clearRange?: true }
+  | { panel: 'history'; clearRange?: true; /** Opens on « Texte des pages » with these words (« Tout l’historique » of the command bar). */ find?: string }
   | { panel: 'spaces' }
   | { panel: 'capture' }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { DATA_FILE_MAX_BYTES } from './persist'
-import { PageIndexBook, eraseIndexWhenSwitchedOff, pageIndexFileName } from './page-index'
+import { PageIndexBook, followIndexSettings, pageIndexFileName } from './page-index'
 
 const body = (s: string): string => `${s} ${'lorem ipsum dolor sit amet '.repeat(3)}`
 const dir = (): string => mkdtempSync(join(tmpdir(), 'lucium-page-index-'))
@@ -97,15 +97,15 @@ describe('PageIndexBook', () => {
   })
 })
 
-describe('eraseIndexWhenSwitchedOff', () => {
+describe('followIndexSettings', () => {
   function store(on: boolean) {
-    let state = { settings: { pageContentIndex: on } }
+    let state = { settings: { pageContentIndex: on, pageIndexExcludedHosts: [] as string[], pageIndexOffSpaces: [] as string[] } }
     const listeners = new Set<(s: typeof state) => void>()
     return {
       get: () => state,
       subscribe: (l: (s: typeof state) => void) => (listeners.add(l), () => listeners.delete(l)),
       set(next: boolean) {
-        state = { settings: { pageContentIndex: next } }
+        state = { settings: { ...state.settings, pageContentIndex: next } }
         for (const l of listeners) l(state)
       }
     }
@@ -113,7 +113,7 @@ describe('eraseIndexWhenSwitchedOff', () => {
   it('erases when the setting goes off, not when it goes on, nor at the start, nor for a change of another setting', () => {
     const eraseAll = vi.fn(() => true)
     const s = store(false)
-    eraseIndexWhenSwitchedOff(s, { eraseAll })
+    followIndexSettings(s, { eraseAll, removeExcluded: () => undefined })
     expect(eraseAll).not.toHaveBeenCalled()
     s.set(false)
     s.set(true)
@@ -126,3 +126,51 @@ describe('eraseIndexWhenSwitchedOff', () => {
     expect(eraseAll).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('followIndexSettings: sites and spaces left out', () => {
+  it('forgets them in the indexes when one is added, and reads nothing when one is taken off', () => {
+    let state = { settings: { pageContentIndex: true, pageIndexExcludedHosts: [] as string[], pageIndexOffSpaces: [] as string[] } }
+    let listener: (s: typeof state) => void = () => undefined
+    const removeExcluded = vi.fn()
+    followIndexSettings({ get: () => state, subscribe: (l) => ((listener = l), () => undefined) }, { eraseAll: () => true, removeExcluded })
+    const set = (hosts: string[], spaces: string[]): void => {
+      state = { settings: { ...state.settings, pageIndexExcludedHosts: hosts, pageIndexOffSpaces: spaces } }
+      listener(state)
+    }
+    set(['a.example'], [])
+    expect(removeExcluded).toHaveBeenLastCalledWith({ hosts: ['a.example'], spaces: [] })
+    set(['a.example'], ['s1'])
+    expect(removeExcluded).toHaveBeenLastCalledWith({ hosts: ['a.example'], spaces: ['s1'] })
+    set([], [])
+    expect(removeExcluded).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('sites and spaces left out, and the size', () => {
+  const body = 'a page with enough text to be kept in the index of pages'
+  it('takes them out of every profile, the ones only on the disk included, and counts what stays', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lucium-page-index-left-out-'))
+    const first = new PageIndexBook(dir)
+    first.of('default').add({ url: 'https://keep.example/', title: 'K', text: body, at: 1, spaceId: 'home' })
+    first.of('Work').add({ url: 'https://bank.example/', title: 'B', text: body, at: 2, spaceId: 'home' })
+    first.of('Work').add({ url: 'https://other.example/', title: 'O', text: body, at: 3, spaceId: 'off' })
+    first.flush()
+    const book = new PageIndexBook(dir)
+    expect(book.stats().pages).toBe(3)
+    expect(book.stats().bytes).toBeGreaterThan(body.length * 3)
+    book.removeExcluded({ hosts: ['bank.example'], spaces: ['off'] })
+    expect(book.stats().pages).toBe(1)
+    book.flush()
+    expect(new PageIndexBook(dir).of('Work').size()).toBe(0)
+  })
+
+  it('rewrites a file that held a page no longer kept (sent in clear, by an earlier version)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lucium-page-index-old-'))
+    writeFileSync(join(dir, 'page-index.json'), JSON.stringify([{ url: 'http://clear.example/', title: 'C', text: body, at: 1 }, { url: 'https://s.example/', title: 'S', text: body, at: 2 }]))
+    const book = new PageIndexBook(dir)
+    expect(book.of('default').size()).toBe(1)
+    book.flush()
+    expect(readFileSync(join(dir, 'page-index.json'), 'utf8')).not.toContain('clear.example')
+  })
+})
+

@@ -78,6 +78,9 @@ describe('what the choices of the guide record', () => {
   })
 
   it('records the second switch of the protection step: the cookie banners, alone or with the blocker', () => {
+    // The search in the text of the pages: nothing is written while it is left alone, and it is off until turned on.
+    expect(firstLaunchActions({ ...NO_CHOICES, pageText: true }, state())).toEqual([{ type: 'settings/update', patch: { pageContentIndex: true } }])
+    expect(NO_CHOICES.pageText).toBeNull()
     expect(firstLaunchActions({ ...NO_CHOICES, cookieBanners: false }, state())).toEqual([{ type: 'settings/update', patch: { blockCookieBanners: false } }])
     expect(firstLaunchActions({ ...NO_CHOICES, cookieBanners: true, blocker: true }, state())).toEqual([{ type: 'settings/update', patch: { blockAds: true, blockTrackers: true, blockCookieBanners: true } }])
   })
@@ -228,9 +231,10 @@ describe('the sheet', () => {
     await settle()
     button(t('first-launch.suivant'))()
     button(t('first-launch.suivant'))()
-    // The protection step has two switches (§ 11): the blocker, and the cookie banners.
+    // The « Vie privée » step has three switches (mockup Y06): the blocker, the cookie banners, the search in the text of the pages (off).
     const switches = draw().filter((element) => element.type === Switch)
-    expect(switches.map((one) => one.props['label'])).toEqual([t('first-launch.etape-3-blocker'), t('settings.bloquer-les-bannieres-de-cookies')])
+    expect(switches.map((one) => one.props['label'])).toEqual([t('first-launch.etape-3-blocker'), t('settings.bloquer-les-bannieres-de-cookies'), t('page-text.retrouver-une-page')])
+    expect(switches[2]!.props['checked']).toBe(false)
     ;(switches[0]!.props['onChange'] as (checked: boolean) => void)(false)
     ;(switches[1]!.props['onChange'] as (checked: boolean) => void)(false)
     await button(t('first-launch.c-est-pret'))()

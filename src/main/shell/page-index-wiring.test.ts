@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PAGE_INDEX_SCRIPT, PAGE_INDEX_SETTLE_MS } from '@shared/page-index'
 import { PageIndexBook, setPageIndex } from '../page-index'
+import { setLockService, type LockService } from '../lock-service'
 
 const electron = vi.hoisted(() => {
   const quiet = (prop: string | symbol): boolean => typeof prop === 'symbol' || prop === 'then' || prop === '__esModule'
@@ -45,7 +46,7 @@ afterEach(() => {
 describe('scheduleIndexing', () => {
   const tab = (patch: Record<string, unknown> = {}) => ({ id: 't1', url: URL_A, title: 'Tatin', spaceId: 's1', ...patch })
   function window(options: { on?: boolean; tab?: Record<string, unknown> | null; answer?: unknown; showsError?: boolean; canRun?: boolean } = {}) {
-    const state = { settings: { pageContentIndex: options.on ?? true, historyOff: false, profiles: {} as Record<string, { historyOff?: boolean }> }, tabs: options.tab === null ? [] : [tab(options.tab ?? {})], spaces: [{ id: 's1', profileId: 'default' }] }
+    const state = { settings: { pageContentIndex: options.on ?? true, pageIndexExcludedHosts: [] as string[], pageIndexOffSpaces: [] as string[], historyOff: false, profiles: {} as Record<string, { historyOff?: boolean }> }, tabs: options.tab === null ? [] : [tab(options.tab ?? {})], spaces: [{ id: 's1', profileId: 'default' }] }
     const runPageIndex = vi.fn(async () => ('answer' in options ? options.answer : BODY))
     const page = { runPageIndex: options.canRun === false ? undefined : runPageIndex, showsError: () => options.showsError === true }
     const self = shell({ store: { get: () => state }, pages: new Map([['t1', page]]), indexingOn: method('indexingOn') })
@@ -114,6 +115,33 @@ describe('scheduleIndexing', () => {
     })
   })
 
+  it('reads nothing of a site left out, nor in a space turned off, and writes nothing of a site left out while the script ran', async () => {
+    const site = window()
+    site.state.settings.pageIndexExcludedHosts = ['recettes.example']
+    method('scheduleIndexing').call(site.self, 't1', tab())
+    const space = window()
+    space.state.settings.pageIndexOffSpaces = ['s1']
+    method('scheduleIndexing').call(space.self, 't1', tab())
+    await settle()
+    expect(site.runPageIndex).not.toHaveBeenCalled()
+    expect(space.runPageIndex).not.toHaveBeenCalled()
+    const late = window()
+    ;(late.self.pages as Map<string, { runPageIndex: () => Promise<unknown> }>).get('t1')!.runPageIndex = async () => {
+      late.state.settings.pageIndexExcludedHosts = ['recettes.example']
+      return BODY
+    }
+    method('scheduleIndexing').call(late.self, 't1', tab())
+    await settle()
+    expect(book.of('default').size()).toBe(0)
+  })
+
+  it('keeps with a page the space it was read in', async () => {
+    const { self } = window()
+    method('scheduleIndexing').call(self, 't1', tab())
+    await settle()
+    expect(book.of('default').search('tatin pommes')[0]?.spaceId).toBe('s1')
+  })
+
   it('keeps nothing when the setting goes off while the script runs', async () => {
     const { self, state } = window()
     const page = (self.pages as Map<string, { runPageIndex: () => Promise<unknown> }>).get('t1')!
@@ -170,7 +198,7 @@ describe('scheduleIndexing', () => {
 
 describe('searchPageContent', () => {
   function window(options: { on?: boolean; privateWindow?: boolean; held?: string[] } = {}) {
-    const state = { settings: { pageContentIndex: options.on ?? true, profiles: [] }, spaces: [{ id: 's1', profileId: 'default' }], sessions: [], activeSpaceId: 's1' }
+    const state = { settings: { pageContentIndex: options.on ?? true, pageIndexExcludedHosts: [] as string[], pageIndexOffSpaces: [] as string[], profiles: [] }, spaces: [{ id: 's1', profileId: 'default' }], sessions: [], activeSpaceId: 's1' }
     const held = new Set(options.held ?? [URL_A])
     const get = vi.fn((url: string) => (held.has(url) ? { url } : undefined))
     return shell({ store: { get: () => state }, isPrivate: () => options.privateWindow === true, activeHistory: () => ({ get }) })
@@ -189,6 +217,33 @@ describe('searchPageContent', () => {
     expect(method('searchPageContent').call(window({ privateWindow: true }), 'tatin')).toEqual([])
     expect(method('searchPageContent').call(window(), 'tatin', 'other-profile')).toEqual([])
     expect(method('searchPageContent').call(window(), 'tatin', 'default')).toHaveLength(1)
+  })
+
+  it('gives nothing read in a locked space, of a site or a space left out, of another space than the one asked, nor visited before the time asked', () => {
+    book.of('default').erase()
+    book.of('default').add({ url: URL_A, title: 'Tatin', text: BODY, at: 1, spaceId: 's1' })
+    const state = { settings: { pageContentIndex: true, pageIndexExcludedHosts: [] as string[], pageIndexOffSpaces: [] as string[], profiles: [] }, spaces: [{ id: 's1', profileId: 'default' }], sessions: [], activeSpaceId: 's1' }
+    const self = shell({ store: { get: () => state }, isPrivate: () => false, activeHistory: () => ({ get: () => ({ url: URL_A, lastVisitAt: 100 }) }) })
+    const search = (filters?: object): unknown[] => method('searchPageContent').call(self, 'tatin', undefined, filters) as unknown[]
+    expect(search()).toEqual([expect.objectContaining({ url: URL_A, at: 100, spaceId: 's1' })])
+    expect(search({ spaceId: 's1', since: 100 })).toHaveLength(1)
+    expect(search({ spaceId: 's2' })).toEqual([])
+    expect(search({ since: 101 })).toEqual([])
+    state.settings.pageIndexExcludedHosts = ['recettes.example']
+    expect(search()).toEqual([])
+    state.settings.pageIndexExcludedHosts = []
+    state.settings.pageIndexOffSpaces = ['s1']
+    expect(search()).toEqual([])
+    state.settings.pageIndexOffSpaces = []
+    setLockService({ isAppLocked: () => false, lockedSpaces: () => ['s1'] } as unknown as LockService)
+    expect(search()).toEqual([])
+    setLockService(null)
+    expect(search()).toHaveLength(1)
+  })
+
+  it('says nothing of the size of the index in a private window', () => {
+    expect(method('pageIndexStats').call(shell({ isPrivate: () => true }))).toEqual({ pages: 0, bytes: 0 })
+    expect(method('pageIndexStats').call(shell({ isPrivate: () => false }))).toMatchObject({ pages: 2 })
   })
 
   it('gives nothing without an index', () => {
