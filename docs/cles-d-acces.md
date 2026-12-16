@@ -2,7 +2,7 @@
 
 État au 16 décembre 2026. Une clé d'accès remplace le mot de passe d'un compte par une clé gardée sur un appareil : ce Mac (Touch ID, trousseau iCloud), un téléphone (code QR) ou une clé de sécurité (USB, NFC). Les sites les créent et les utilisent par l'API WebAuthn (`navigator.credentials.create` et `get`).
 
-**En bref.** Dans la Lucium 1.1.21 (Electron 45.5.0), **Touch ID ne sert pas les clés d'accès** : `isUserVerifyingPlatformAuthenticatorAvailable()` répond `false` (mesure du 16 décembre 2026, section 5). La mesure du 11 novembre, en 45.2.1, ne vaut plus. Sous Electron 45.5, Touch ID exige un appel `app.configureWebAuthn`, le droit `keychain-access-groups` sur l'application et un profil d'approvisionnement Developer ID qui l'autorise. Le code est en place depuis le 16 décembre 2026 et le profil existe (section 4, point 1), mais **rien n'est encore prouvé sur une build**. Apple n'a aucune demande à approuver.
+**En bref.** Dans la Lucium 1.1.21 (Electron 45.5.0), **Touch ID ne sert pas les clés d'accès** : `isUserVerifyingPlatformAuthenticatorAvailable()` répond `false` (mesure du 16 décembre 2026, section 5). La mesure du 11 novembre, en 45.2.1, ne vaut plus. Sous Electron 45.5, Touch ID exige un appel `app.configureWebAuthn`, le droit `keychain-access-groups` sur l'application et un profil d'approvisionnement Developer ID qui l'autorise. Le code est en place depuis le 16 décembre 2026 et le profil existe (section 4, point 1). Le même jour, dans une build d'essai signée Developer ID, la création d'une clé d'accès avec Touch ID et la connexion avec elle ont réussi (section 5) ; le cas de deux comptes et la fenêtre privée n'ont pas été essayés à la main. Apple n'a aucune demande à approuver.
 
 ## 1. Ce qui est établi
 
@@ -49,9 +49,9 @@ Le code de la sonde est dans `src/main/passkey-probe.ts`, ses tests dans `src/ma
 
 ## 4. Ce qui se décide ensuite
 
-La mesure du 16 décembre montre que Touch ID ne sert pas les clés d'accès en 45.5.0. La correction est écrite (point 1) et attend une build d'essai ; les points 2 à 4 attendent cette build.
+La mesure du 16 décembre montre que Touch ID ne sert pas les clés d'accès en 45.5.0. La correction est écrite (point 1) et a été essayée en partie sur une build d'essai (section 5) ; les points 2 à 4 restent à faire.
 
-1. **Rendre Touch ID disponible** (écrit, pas encore essayé sur une build). La réponse `false` est exacte : le moteur n'a pas d'authentificateur tant que Touch ID n'est pas configuré.
+1. **Rendre Touch ID disponible** (écrit, essayé en partie sur une build d'essai, section 5). La réponse `false` est exacte : le moteur n'a pas d'authentificateur tant que Touch ID n'est pas configuré.
 
    **Le profil** (mainteneur, portail développeur Apple) : profil « Developer ID » de l'identifiant d'application `app.lucium.browser`, rangé hors du dépôt. Celui du coffre ne convient pas : il est d'un autre identifiant.
 
@@ -91,6 +91,10 @@ La mesure du 16 décembre montre que Touch ID ne sert pas les clés d'accès en 
 ## 5. Relevés
 
 Chaque relevé est daté, avec la version de Lucium, celle de macOS, le modèle du Mac, et ce qui s'est affiché à chaque bouton. On résume le rapport de la sonde dans un tableau, sans coller tout le JSON.
+
+### 16 décembre 2026 : build d'essai signée Developer ID
+
+La création d'une clé d'accès avec Touch ID et la connexion avec elle ont réussi. Le cas de deux comptes et la fenêtre privée n'ont pas été essayés à la main.
 
 ### 16 décembre 2026 : Lucium 1.1.21, Electron 45.5.0
 
@@ -136,7 +140,7 @@ Elles se gèrent dans Réglages Système › Mots de passe. **À revérifier** :
 
 ## 6. Ce que le produit dit en attendant
 
-- `README.fr.md` et `README.md`, « Limites connues » : Touch ID ne les sert pas en 1.1.21, la correction écrite pour la 1.1.22 n'est pas prouvée sur une version construite ; garder une autre méthode de connexion.
+- `README.fr.md` et `README.md`, « Limites connues » : Touch ID ne les sert pas en 1.1.21, avec la correction écrite pour la 1.1.22, création et connexion ont réussi sur une build d'essai, deux comptes et fenêtre privée non essayés à la main ; garder une autre méthode de connexion.
 - Le site, FAQ : à reprendre, il décrit encore la mesure du 11 novembre ; feuille de route : les clés d'accès dans le gestionnaire de mots de passe de Lucium, « À l'étude ».
 - `docs/roadmap.md` : les clés d'accès par Touch ID sont « prévues ».
 - Les notes de la version 1.0.0 (`CHANGELOG.fr.md`, `CHANGELOG.md`) datent d'avant la mesure : elles disent que le README conseille de ne pas compter sur les clés d'accès. Cette section est figée avec la build ; le README, lui, dit ce qui est mesuré.

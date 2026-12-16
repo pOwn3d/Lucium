@@ -24,7 +24,7 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 
 ## Prévu
 
-- **Clés d'accès (passkeys)** : Touch ID **ne les sert pas** en 1.1.21 (mesure du 16 décembre 2026). La correction est écrite pour la build signée de la 1.1.22 et le profil de l'application existe ; reste à la prouver sur une version construite ([`cles-d-acces.md`](cles-d-acces.md), section 4).
+- **Clés d'accès (passkeys)** : Touch ID **ne les sert pas** en 1.1.21 (mesure du 16 décembre 2026). La correction est écrite pour la build signée de la 1.1.22 : le 16 décembre, dans une build d'essai signée Developer ID, la création et la connexion avec Touch ID ont réussi ; le cas de deux comptes et la fenêtre privée n'ont pas été essayés à la main ([`cles-d-acces.md`](cles-d-acces.md), section 4).
 - **Essais à la main de Windows et de Linux** : aucune version de la bêta n'a été essayée à la main sur une machine réelle. Restent à faire, sur de vraies machines x64 et sur un bureau Linux ([`plateformes.md`](plateformes.md), §8.2 et §8.3).
 - **Finitions de l'interface** : quelques états restent à finir (dossier épinglé ouvert ou fermé, onglet épinglé actif ou survolé, menus de favori et de dossier, animations, lecteur multimédia, thème clair de la barre de commandes).
 - **Extensions** : couverture plus large des API `chrome.*` ([`extensions-compatibilite.md`](extensions-compatibilite.md) dit ce qui marche aujourd'hui).
