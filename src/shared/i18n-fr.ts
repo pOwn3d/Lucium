@@ -2327,6 +2327,7 @@ export const fr = {
   'find-replace.champs-modifiables': 'Champs de texte modifiables seulement',
   'find-replace.tout-nombre': 'Tout ({count})',
   'find-replace.pastille-casse': 'Aa · Respecter la casse',
+  'find-replace.pastille-mot': 'Mot entier',
   'find-replace.position': '{current} sur {total}',
   'folder-icon.aide': 'L’emoji prend la place du dessin du dossier dans la barre latérale.',
   'folder-icon.icone-du-dossier': 'Icône du dossier',

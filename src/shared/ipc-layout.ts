@@ -68,7 +68,7 @@ export const FIND_PANEL = { width: 300, height: 32, top: 17, right: 10, shadow: 
 export const FIND_PANEL_WIDE = { ...FIND_PANEL, width: 404 } as const
 
 /** Find and Replace: the find panel's width, two fields tall (built from the find panel's cotes). */
-export const FIND_REPLACE_PANEL = { width: 300, height: 102, top: 17, right: 10, shadow: 10 } as const
+export const FIND_REPLACE_PANEL = { width: 300, height: 120, top: 17, right: 10, shadow: 10 } as const
 
 /** Match colours (Chromium's own are brighter): olive for every match, orange for the current one. */
 export const FIND_HIGHLIGHT_CSS = '::search-text { background-color: #a5a623; color: #000 } ::search-text:current { background-color: #ff9633; color: #000 }'

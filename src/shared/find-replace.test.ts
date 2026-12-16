@@ -81,3 +81,17 @@ describe('parseReplaceRequest', () => {
     }
   })
 })
+
+describe('whole words only', () => {
+  it('leaves a match that touches a letter, a digit or an underscore, accented letters included', () => {
+    expect(replaceInText('canal canaux canal_2 le canal, écanal', 'canal', 'écluse', false, Infinity, true)).toEqual({ text: 'écluse canaux canal_2 le écluse, écanal', count: 2, total: 2 })
+    expect(replaceInText('a.b axb', 'a.b', 'ok', false, Infinity, true).text).toBe('ok axb')
+  })
+
+  it('reaches the page, and only when asked', () => {
+    expect(buildReplaceScript({ query: 'a', replacement: 'b', all: true, matchCase: false, wholeWord: true })).toContain('wholeWord = true')
+    expect(buildReplaceScript({ query: 'a', replacement: 'b', all: true, matchCase: false })).toContain('wholeWord = false')
+    expect(parseReplaceRequest({ query: 'a', replacement: 'b', wholeWord: true })?.wholeWord).toBe(true)
+    expect(parseReplaceRequest({ query: 'a', replacement: 'b', wholeWord: 'yes' })).not.toHaveProperty('wholeWord')
+  })
+})

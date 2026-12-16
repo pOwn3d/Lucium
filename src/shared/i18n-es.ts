@@ -2323,6 +2323,7 @@ export const es: Record<MessageKey, string> = {
   'find-replace.champs-modifiables': 'Solo campos de texto editables',
   'find-replace.tout-nombre': 'Todo ({count})',
   'find-replace.pastille-casse': 'Aa · Coincidir mayúsculas',
+  'find-replace.pastille-mot': 'Palabra completa',
   'find-replace.position': '{current} de {total}',
   'folder-icon.aide': 'El emoji ocupa el lugar del dibujo de la carpeta en la barra lateral.',
   'folder-icon.icone-du-dossier': 'Icono de la carpeta',
