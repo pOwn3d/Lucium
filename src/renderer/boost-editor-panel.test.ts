@@ -90,3 +90,21 @@ describe('the Tweak editor', () => {
     expect(css).toContain(`max-height: ${ZAP_PANEL.height}px; max-width: none;`)
   })
 })
+
+describe('the size and the faces of the Tweak editor (planche A04)', () => {
+  it('has a button on each side of the size: one step smaller, one step larger', () => {
+    const html = render()
+    expect(html).toMatch(/<button aria-label="Texte plus petit"[^>]*>−<\/button>/)
+    expect(html).toMatch(/<button aria-label="Texte plus grand"[^>]*>\+<\/button>/)
+    expect(html).toContain(frenchSpaces('100 %'))
+  })
+
+  it('names each tile by the family of its face, the face itself in the bubble, and shows twelve families first', () => {
+    const html = render()
+    const names = [...html.matchAll(/<span class="bx-font-name">([^<]*)<\/span>/g)].map((match) => match[1]!)
+    expect(names).toHaveLength(30)
+    expect(new Set(names.slice(0, 12)).size).toBe(12)
+    expect(names.slice(0, 6)).toEqual(['Système', 'Humaine', 'Géométrique', 'Arrondie', 'Garalde', 'Didone'])
+    expect(html).toContain('title="Baskerville" aria-label="Baskerville, Réale"')
+  })
+})

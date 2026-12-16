@@ -57,8 +57,12 @@ export const isNeutralTint = (t: BoostTint) => t.hue === NEUTRAL_TINT.hue && t.s
 
 // ---------- Fonts and case ----------
 
+export type FontKind = 'systeme' | 'grotesque' | 'humaine' | 'geometrique' | 'arrondie' | 'reale' | 'garalde' | 'didone' | 'mecane' | 'lisible' | 'machine' | 'manuscrite' | 'grasse'
+
 export interface BoostFont {
   id: string
+  /** The family of type it belongs to: what its tile says (planche A04). */
+  kind: FontKind
   /** Shown as the tooltip of the font's cell. */
   label: string
   /** A fixed CSS font stack: the page never receives anything the user typed. */
@@ -78,37 +82,41 @@ export interface BoostFont {
  * high-contrast display serif, the reference code font and the most legible face for low vision).
  */
 export const BOOST_FONTS: readonly BoostFont[] = [
-  { id: 'system', get label() { return t('boost.systeme') }, family: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif' },
-  { id: 'helvetica', label: 'Helvetica Neue', family: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
-  { id: 'avenir', label: 'Avenir Next', family: '"Avenir Next", Avenir, "Helvetica Neue", sans-serif' },
-  { id: 'futura', label: 'Futura', family: 'Futura, "Trebuchet MS", sans-serif' },
-  { id: 'gill', label: 'Gill Sans', family: '"Gill Sans", "Gill Sans MT", Calibri, sans-serif' },
-  { id: 'optima', label: 'Optima', family: 'Optima, Candara, "Segoe UI", sans-serif' },
-  { id: 'verdana', label: 'Verdana', family: 'Verdana, Geneva, sans-serif' },
-  { id: 'trebuchet', label: 'Trebuchet MS', family: '"Trebuchet MS", "Lucida Grande", sans-serif' },
-  { id: 'georgia', label: 'Georgia', family: 'Georgia, "Times New Roman", serif' },
-  { id: 'palatino', label: 'Palatino', family: 'Palatino, "Palatino Linotype", "Book Antiqua", serif' },
-  { id: 'baskerville', label: 'Baskerville', family: 'Baskerville, "Baskerville Old Face", Georgia, serif' },
-  { id: 'didot', label: 'Didot', family: 'Didot, "Bodoni MT", "Times New Roman", serif' },
-  { id: 'times', label: 'Times', family: '"Times New Roman", Times, serif' },
-  { id: 'menlo', label: 'Menlo', family: 'Menlo, Monaco, Consolas, monospace' },
-  { id: 'courier', label: 'Courier New', family: '"Courier New", Courier, monospace' },
-  { id: 'sfmono', label: 'SF Mono', family: 'ui-monospace, "SF Mono", SFMono-Regular, monospace' },
-  { id: 'rounded', get label() { return t('boost.arrondie') }, family: '"Arial Rounded MT Bold", "Varela Round", ui-rounded, sans-serif' },
-  { id: 'marker', label: 'Marker Felt', family: '"Marker Felt", "Comic Sans MS", cursive' },
-  { id: 'snell', label: 'Snell Roundhand', family: '"Snell Roundhand", "Apple Chancery", cursive' },
-  { id: 'impact', label: 'Impact', family: 'Impact, "Arial Black", sans-serif' },
-  { id: 'inter', label: 'Inter', family: '"Lucium Inter", Inter, system-ui, sans-serif', file: 'inter' },
-  { id: 'hanken', label: 'Hanken Grotesk', family: '"Lucium Hanken Grotesk", "Hanken Grotesk", system-ui, sans-serif', file: 'hanken-grotesk' },
-  { id: 'manrope', label: 'Manrope', family: '"Lucium Manrope", Manrope, system-ui, sans-serif', file: 'manrope' },
-  { id: 'figtree', label: 'Figtree', family: '"Lucium Figtree", Figtree, system-ui, sans-serif', file: 'figtree' },
-  { id: 'spacegrotesk', label: 'Space Grotesk', family: '"Lucium Space Grotesk", "Space Grotesk", system-ui, sans-serif', file: 'space-grotesk' },
-  { id: 'fraunces', label: 'Fraunces', family: '"Lucium Fraunces", Fraunces, Georgia, serif', file: 'fraunces' },
-  { id: 'literata', label: 'Literata', family: '"Lucium Literata", Literata, Georgia, serif', file: 'literata' },
-  { id: 'bodoni', label: 'Bodoni Moda', family: '"Lucium Bodoni Moda", "Bodoni Moda", Didot, "Bodoni MT", Georgia, serif', file: 'bodoni-moda' },
-  { id: 'jetbrains', label: 'JetBrains Mono', family: '"Lucium JetBrains Mono", "JetBrains Mono", ui-monospace, Menlo, monospace', file: 'jetbrains-mono' },
-  { id: 'atkinson', label: 'Atkinson Hyperlegible Next', family: '"Lucium Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next", system-ui, sans-serif', file: 'atkinson-hyperlegible-next' }
+  { id: 'system', kind: 'systeme', get label() { return t('boost.systeme') }, family: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif' },
+  { id: 'helvetica', kind: 'grotesque', label: 'Helvetica Neue', family: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
+  { id: 'avenir', kind: 'geometrique', label: 'Avenir Next', family: '"Avenir Next", Avenir, "Helvetica Neue", sans-serif' },
+  { id: 'futura', kind: 'geometrique', label: 'Futura', family: 'Futura, "Trebuchet MS", sans-serif' },
+  { id: 'gill', kind: 'humaine', label: 'Gill Sans', family: '"Gill Sans", "Gill Sans MT", Calibri, sans-serif' },
+  { id: 'optima', kind: 'humaine', label: 'Optima', family: 'Optima, Candara, "Segoe UI", sans-serif' },
+  { id: 'verdana', kind: 'lisible', label: 'Verdana', family: 'Verdana, Geneva, sans-serif' },
+  { id: 'trebuchet', kind: 'humaine', label: 'Trebuchet MS', family: '"Trebuchet MS", "Lucida Grande", sans-serif' },
+  { id: 'georgia', kind: 'reale', label: 'Georgia', family: 'Georgia, "Times New Roman", serif' },
+  { id: 'palatino', kind: 'garalde', label: 'Palatino', family: 'Palatino, "Palatino Linotype", "Book Antiqua", serif' },
+  { id: 'baskerville', kind: 'reale', label: 'Baskerville', family: 'Baskerville, "Baskerville Old Face", Georgia, serif' },
+  { id: 'didot', kind: 'didone', label: 'Didot', family: 'Didot, "Bodoni MT", "Times New Roman", serif' },
+  { id: 'times', kind: 'reale', label: 'Times', family: '"Times New Roman", Times, serif' },
+  { id: 'menlo', kind: 'machine', label: 'Menlo', family: 'Menlo, Monaco, Consolas, monospace' },
+  { id: 'courier', kind: 'mecane', label: 'Courier New', family: '"Courier New", Courier, monospace' },
+  { id: 'sfmono', kind: 'machine', label: 'SF Mono', family: 'ui-monospace, "SF Mono", SFMono-Regular, monospace' },
+  { id: 'rounded', kind: 'arrondie', get label() { return t('boost.arrondie') }, family: '"Arial Rounded MT Bold", "Varela Round", ui-rounded, sans-serif' },
+  { id: 'marker', kind: 'manuscrite', label: 'Marker Felt', family: '"Marker Felt", "Comic Sans MS", cursive' },
+  { id: 'snell', kind: 'manuscrite', label: 'Snell Roundhand', family: '"Snell Roundhand", "Apple Chancery", cursive' },
+  { id: 'impact', kind: 'grasse', label: 'Impact', family: 'Impact, "Arial Black", sans-serif' },
+  { id: 'inter', kind: 'grotesque', label: 'Inter', family: '"Lucium Inter", Inter, system-ui, sans-serif', file: 'inter' },
+  { id: 'hanken', kind: 'grotesque', label: 'Hanken Grotesk', family: '"Lucium Hanken Grotesk", "Hanken Grotesk", system-ui, sans-serif', file: 'hanken-grotesk' },
+  { id: 'manrope', kind: 'geometrique', label: 'Manrope', family: '"Lucium Manrope", Manrope, system-ui, sans-serif', file: 'manrope' },
+  { id: 'figtree', kind: 'geometrique', label: 'Figtree', family: '"Lucium Figtree", Figtree, system-ui, sans-serif', file: 'figtree' },
+  { id: 'spacegrotesk', kind: 'grotesque', label: 'Space Grotesk', family: '"Lucium Space Grotesk", "Space Grotesk", system-ui, sans-serif', file: 'space-grotesk' },
+  { id: 'fraunces', kind: 'garalde', label: 'Fraunces', family: '"Lucium Fraunces", Fraunces, Georgia, serif', file: 'fraunces' },
+  { id: 'literata', kind: 'garalde', label: 'Literata', family: '"Lucium Literata", Literata, Georgia, serif', file: 'literata' },
+  { id: 'bodoni', kind: 'didone', label: 'Bodoni Moda', family: '"Lucium Bodoni Moda", "Bodoni Moda", Didot, "Bodoni MT", Georgia, serif', file: 'bodoni-moda' },
+  { id: 'jetbrains', kind: 'machine', label: 'JetBrains Mono', family: '"Lucium JetBrains Mono", "JetBrains Mono", ui-monospace, Menlo, monospace', file: 'jetbrains-mono' },
+  { id: 'atkinson', kind: 'lisible', label: 'Atkinson Hyperlegible Next', family: '"Lucium Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next", system-ui, sans-serif', file: 'atkinson-hyperlegible-next' }
 ]
+
+/** The order of the tiles of the editor: one face of each kind of the planche A04 first (the twelve in sight), then the others. */
+const FIRST_TILES: readonly string[] = ['system', 'gill', 'futura', 'rounded', 'palatino', 'didot', 'courier', 'atkinson', 'helvetica', 'menlo', 'marker', 'impact']
+export const fontTiles = (): BoostFont[] => [...FIRST_TILES.map((id) => BOOST_FONTS.find((font) => font.id === id)!), ...BOOST_FONTS.filter((font) => !FIRST_TILES.includes(font.id))]
 
 export const fontById = (id: unknown): BoostFont | undefined => BOOST_FONTS.find((font) => font.id === id)
 

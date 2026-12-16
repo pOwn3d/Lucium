@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { MenuButton } from './ui/MenuButton'
 import { Icon } from './ui/Icon'
 import { SizedIcon } from './ui/SizedIcon'
-import { BOOST_FONTS, boostIsModified, boostRunsScript, draftToInput, isNeutralTint, nextBoostName, nextZoom, primaryPoint, primaryToTint, pushHistory, resetBoost, ringColors, secondaryPoint, secondaryToTint, shuffleTint, sliderOf, tintWithSlider, type BoostDraft, type ScriptPreviewReply, type PadPoint, type TintKey, stepZoom } from '@shared/boost'
+import { boostIsModified, boostRunsScript, draftToInput, fontTiles, isNeutralTint, nextBoostName, nextZoom, primaryPoint, primaryToTint, pushHistory, resetBoost, ringColors, secondaryPoint, secondaryToTint, shuffleTint, sliderOf, tintWithSlider, type BoostDraft, type ScriptPreviewReply, type PadPoint, type TintKey, stepZoom } from '@shared/boost'
 import type { BoostShareRequest } from '@shared/boost-share'
 import { hiddenCharacterLine, unreadableCode } from '@shared/boost-css'
 import { unreadableCodeMessage } from '@shared/userscript'
@@ -427,19 +427,19 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                 <div className="bx-rest">
                   <h2 className="bx-label">{t('menu.police')}</h2>
                   <div className="bx-fonts" role="group" aria-label={t('menu.police')} ref={fontsRef} data-more={moreFonts} onScroll={syncMoreFonts}>
-                    {BOOST_FONTS.map((font) => (
+                    {fontTiles().map((font) => (
                       <button
                         key={font.id}
                         className="bx-font"
                         title={font.label}
-                        aria-label={font.label}
+                        aria-label={t('boost-editor.police-et-famille', { font: font.label, family: t(`boost.famille-${font.kind}`) })}
                         aria-pressed={draft.fontFamily === font.id}
                         onClick={() => edit({ fontFamily: draft.fontFamily === font.id ? undefined : font.id })}
                       >
                         <span className="bx-font-sample" style={{ fontFamily: font.family }}>
                           Aa
                         </span>
-                        <span className="bx-font-name">{shortFontName(font.label)}</span>
+                        <span className="bx-font-name">{t(`boost.famille-${font.kind}`)}</span>
                       </button>
                     ))}
                   </div>
@@ -646,8 +646,6 @@ const TEXT_CASE_CHOICES = [
   { id: 'upper', sample: 'AA', label: () => t('boost-editor.casse-majuscules') }
 ] as const
 
-/** The name under a font tile: a long one keeps its first word (the whole name stays in the tooltip and the accessible name). */
-const shortFontName = (label: string): string => (label.length > 9 ? label.split(' ')[0]! : label)
 
 // ---------- Colour pad ----------
 
