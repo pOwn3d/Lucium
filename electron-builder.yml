@@ -19,6 +19,9 @@ directories:
 # Puts back the *.lproj folders (the languages of the application) that a copy of Electron may have left out, and puts the licence of Electron and the
 # notices of Chromium in the application: see the script.
 afterPack: scripts/after-pack.cjs
+# Never a `files` list under `mac`, `win` or `linux`: in the installed electron-builder, the plain strings of a platform make a file set of their own,
+# apart from this one, and a set that holds only exclusions is completed with **/* : the whole repository goes into app.asar (the 1.1.21 trial build).
+# What only one system needs is written here, with ${arch}. src/main/package-contents.test.ts holds it, and `pnpm verify:app` reads app.asar.
 files:
   - out/**
   # The engine tests (src/main/smoke*.ts) are loaded by import() from main/index.ts only when --smoke is passed, which the packaged app refuses
@@ -28,6 +31,11 @@ files:
   # React is inside the bundles of the interface (out/renderer) and the main process never loads it (renderer-modules-packaging.test.ts): its
   # packages would only add 8 MB to app.asar. They stay in `dependencies`, so that THIRD-PARTY-NOTICES.txt keeps their licence, which ships with the bundles.
   - '!node_modules/{react,react-dom,scheduler}/**'
+  # koffi's binary is one package per system and processor, and a build for the other processor needs both installed (the Intel Mac application,
+  # the ARM64 Windows installer): each Mac and Windows package takes its own and leaves the other out, never touching node_modules
+  # (scripts/after-pack.cjs stops a build where this did not hold).
+  - '!**/node_modules/@koromix/koffi-darwin-!(${arch}){,/**/*}'
+  - '!**/node_modules/@koromix/koffi-win32-!(${arch}){,/**/*}'
   - package.json
 asar: true
 # Fuses of the packaged Electron binary. Left at their defaults, `RunAsNode` and the Node CLI/inspector switches let any local
@@ -113,10 +121,6 @@ asarUnpack:
   - out/preload/internal-extensions.js
 mac:
   category: public.app-category.productivity
-  # koffi's binary is one package per processor, and an Intel build needs both installed (arm64 for the tools, x64 for the application): each package
-  # takes its own and leaves the other out, never touching node_modules (scripts/after-pack.cjs stops a build where this did not hold).
-  files:
-    - '!**/node_modules/@koromix/koffi-darwin-!(${arch}){,/**/*}'
   # The Lucium icon (the default version of the fan logo, Clair), written by `pnpm icons:logo` from the drawing of scripts/logo/fan-logo.ts.
   icon: build/icon.icns
   # `dir` is what `pnpm package` builds: the Apple silicon app, so building on arm64 must produce an arm64 app, not an x64 bundle. The Intel build exists too, through `zip` and `dmg` below.
@@ -215,10 +219,6 @@ mac:
 win:
   # build/icon.ico: the layers 16, 24, 32, 48, 64, 128 and 256 of the same icon as build/icon.icns (taken from its pieces with iconutil, joined with ImageMagick: docs/plateformes.md).
   icon: build/icon.ico
-  # koffi's binary is one package per processor, as under `mac`: an arm64 build cross-made on an x64 machine needs both installed, and each installer
-  # takes its own and leaves the other out (scripts/after-pack.cjs stops a build where this did not hold).
-  files:
-    - '!**/node_modules/@koromix/koffi-win32-!(${arch}){,/**/*}'
   target:
     - target: nsis
       arch: [x64, arm64]

@@ -14,7 +14,10 @@ const notices = require('../../scripts/notices/shipped-notices.cjs') as { PROJEC
 const builder = createRequire(require.resolve('app-builder-lib/package.json', { paths: [dirname(require.resolve('electron-builder/package.json'))] }))
 type Matcher = { createFilter(): (file: string, stat: unknown) => boolean }
 const { getNodeModuleFileMatcher } = builder('./out/fileMatcher') as { getNodeModuleFileMatcher(appDir: string, destination: string, expand: (pattern: string) => string, platform: unknown, packager: unknown): Matcher }
-const config = (builder('js-yaml') as { load(text: string): { files: unknown[]; mac: unknown; win: unknown } }).load(readFileSync(fileURLToPath(new URL('../../electron-builder.yml', import.meta.url)), 'utf8'))
+type Config = { files: unknown; mac?: unknown; win?: unknown }
+const { doMergeConfigs } = builder('./out/util/config/config') as { doMergeConfigs(configs: unknown[]): Config }
+// Merged as electron-builder merges it before a build: `files` then has the shape the build reads.
+const config = doMergeConfigs([(builder('js-yaml') as { load(text: string): unknown }).load(readFileSync(fileURLToPath(new URL('../../electron-builder.yml', import.meta.url)), 'utf8'))])
 
 const put = (...path: string[]): string => {
   const file = join(...path)
@@ -27,7 +30,7 @@ const put = (...path: string[]): string => {
 function copied(arch: string, platform: 'darwin' | 'win32' = 'darwin'): string[] {
   const app = tempDir('lucium-koffi-app-')
   const out = tempDir('lucium-koffi-out-')
-  const matcher = getNodeModuleFileMatcher(app, out, (pattern) => pattern.replaceAll('${arch}', arch), platform === 'darwin' ? config.mac : config.win, { config, debugLogger: { isEnabled: false } })
+  const matcher = getNodeModuleFileMatcher(app, out, (pattern) => pattern.replaceAll('${arch}', arch), (platform === 'darwin' ? config.mac : config.win) ?? {}, { config, debugLogger: { isEnabled: false } })
   const filter = matcher.createFilter()
   return ['arm64', 'x64'].filter((processor) => {
     const relative = `node_modules/@koromix/koffi-${platform}-${processor}/${platform}_${processor}/koffi.node`
@@ -98,7 +101,7 @@ describe('koffi in a Windows package', () => {
   it('is refused when the ARM64 binary is missing from an ARM64 package, or the other one came along', () => {
     expect(koffiPackageProblems(packaged('arm64').resources, 'arm64', 'win32')).toEqual([])
     expect(koffiPackageProblems(packaged('x64').resources, 'x64', 'win32')).toEqual([])
-    expect(koffiPackageProblems(packaged('x64').resources, 'arm64', 'win32')).toEqual([expect.stringContaining('koffi-win32-arm64 is not in the package'), expect.stringContaining('koffi-win32-x64 is in the arm64 package (win.files')])
+    expect(koffiPackageProblems(packaged('x64').resources, 'arm64', 'win32')).toEqual([expect.stringContaining('koffi-win32-arm64 is not in the package'), expect.stringContaining('koffi-win32-x64 is in the arm64 package (files of electron-builder.yml')])
     expect(koffiPackageProblems(packaged().resources, 'arm64', 'win32')).toEqual([expect.stringContaining('--cpu=arm64,x64')])
     expect(koffiPackageProblems(packaged('arm64', 'x64').resources, 'x64', 'win32')).toEqual([expect.stringContaining('koffi-win32-arm64 is in the x64 package')])
   })

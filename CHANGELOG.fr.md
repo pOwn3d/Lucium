@@ -271,6 +271,7 @@ Windows et Linux n’ont ni Touch ID ni le trousseau de macOS (le coffre, coordo
 - **Notifications sous Windows** : Lucium dit désormais à Windows quelle application il est, avec l’identifiant de ses raccourcis installés, pour que ses notifications lui soient rattachées.
 - **Réglages, « Pour commencer » et Téléchargements** : les deux pages disent de nouveau pour quel profil sont leurs réglages.
 - **Lecteur média après la fermeture d’un autre** : le lecteur qui glisse sous le pointeur se déplie au premier mouvement, et son bouton de volume redevient accessible.
+- **Contenu des paquets Mac et Windows** : ils ne portent de nouveau que l’application. Une build d’essai de cette version, jamais publiée, emballait aussi les sources, les documents et les tests du projet.
 
 ### Sécurité
 
