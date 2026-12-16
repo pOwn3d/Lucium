@@ -114,6 +114,17 @@ describe('the column of a docked sidebar', () => {
     expect(holder.calls).toEqual([['dispatch', { type: 'today/clear' }]])
   })
 
+  it('reloads the tabs of this space, or of every space, on a click of its two buttons', () => {
+    const on = run(fixture().state, { type: 'settings/update', patch: { showReloadAllButton: true } })
+    const all = elements(snapshotOf(on, { docked: true }))
+    const click = (label: string) => (all.find((element) => element.type === 'button' && element.props['aria-label'] === frenchSpaces(label))!.props['onClick'] as () => void)()
+    click('Actualiser les onglets de cet espace seulement')
+    expect(holder.calls).toEqual([['reloadSpaceTabs', undefined]])
+    holder.calls.length = 0
+    click('Actualiser les onglets de tous les espaces')
+    expect(holder.calls).toEqual([['reloadAllTabs', true]])
+  })
+
   it('shows the favourites before the Today tabs, when the space has no pinned tab: they are the column rather than nothing', () => {
     const { state } = bareFixture()
     const markup = markupOf(snapshotOf(state, { docked: true }))

@@ -952,6 +952,7 @@ export const en: Record<MessageKey, string> = {
   'cmd.contraste-de-la-page-sombre-pour-ce-site': 'Page Contrast: Dark for This Site',
   'cmd.mode-lisible-synonymes': 'readable mode',
   'cmd.modifier-l-espace-nom-icone-couleur-profil': 'Customize Space',
+  'cmd.personnaliser-l-espace-synonymes': 'color colour profile',
   'cmd.modifier-le-theme-de-l-espace': 'Space Theme',
   'cmd.modifier-les-raccourcis-clavier': 'Edit Keyboard Shortcuts',
   'cmd.move-pinned': 'Move to Pinned in {space}',

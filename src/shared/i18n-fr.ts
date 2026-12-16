@@ -956,6 +956,7 @@ export const fr = {
   'cmd.contraste-de-la-page-sombre-pour-ce-site': 'Contraste de la page : sombre pour ce site',
   'cmd.mode-lisible-synonymes': 'mode lisible',
   'cmd.modifier-l-espace-nom-icone-couleur-profil': 'Personnaliser l’espace',
+  'cmd.personnaliser-l-espace-synonymes': 'couleur profil',
   'cmd.modifier-le-theme-de-l-espace': 'Thème de l’espace',
   'cmd.modifier-les-raccourcis-clavier': 'Modifier les raccourcis clavier',
   'cmd.move-pinned': 'Déplacer vers Épinglés dans {space}',

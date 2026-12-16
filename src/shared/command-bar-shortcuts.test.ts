@@ -88,3 +88,17 @@ describe('the texts of the command bar', () => {
     expect(formatAccelerator('CmdOrCtrl+Shift+2', 'darwin')).toBe('⇧⌘2')
   })
 })
+
+describe('the lines of the space and of Today', () => {
+  it('shows the key of « Tout archiver », in the list the bar opens with and when it is typed', () => {
+    for (const query of ['', 'tout archiver']) expect(detailOf(withTab(), query, 'clear-today'), query).toBe('⇧⌘K')
+    expect(detailOf(bound(withTab(), { clearToday: 'CmdOrCtrl+Alt+K' }), 'tout archiver', 'clear-today')).toBe('⌥⌘K')
+  })
+
+  it('finds « Personnaliser l’espace » by the colour and the profile it holds, not in a private window', () => {
+    const found = (query: string, privateWindow = false) => rankCandidates(query, withTab(), [], [], [], { private: privateWindow }).some((c) => c.kind === 'action' && c.action === 'edit-space')
+    for (const query of ['couleur', 'profil', 'coul']) expect(found(query), query).toBe(true)
+    expect(found('couleur', true)).toBe(false)
+    expect(found('zzz')).toBe(false)
+  })
+})

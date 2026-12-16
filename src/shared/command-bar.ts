@@ -310,7 +310,9 @@ export function rankCandidates(
       .slice(0, MAX_HISTORY)
       .map(({ h }): Candidate => ({ kind: 'history', id: `history:${h.url}`, label: h.title || h.url, detail: t('cmd.historique-host', { host: hostOf(h.url) }), url: h.url }))
   )
-  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) > 0))
+  // "Personnaliser l'espace" no longer names what it holds: the colour and the profile of the space still find it.
+  const spaceContents = nameScore(t('cmd.personnaliser-l-espace-synonymes'), q) > 0
+  result.push(...actionCandidates(state, options.platform, options.private === true).filter((c) => matchScore(c.label, q) > 0 || (spaceContents && c.kind === 'action' && c.action === 'edit-space')))
   result.push(...searchOnlyActions(state, options.platform).filter((c) => nameScore(c.label, q) > 0))
   result.push(...discoverActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
   result.push(...fileLibraryActions(options.private === true).filter((c) => nameScore(c.label, q) > 0))
