@@ -337,9 +337,15 @@ export class HistoryStore {
   }
 
   /** Best matches first; with an empty query, the most recent visits. Only what the lock lets be read (see `HistoryVeil`). */
-  search(query: string, limit = 20): HistoryEntry[] {
+  search(query: string, limit = 20, spaceId?: string): HistoryEntry[] {
     const needle = foldedQuery(query)
-    const { items, size } = this.readable()
+    let { items, size } = this.readable()
+    // « Tous les espaces » narrowed to one: the pages that space visited (an entry from an older file has no space and is left out).
+    if (spaceId !== undefined) {
+      const within = [...items].filter((entry) => entry.spaces?.includes(spaceId))
+      items = within
+      size = within.length
+    }
     if (!needle) return firstOf(items, size, limit, byRecency).map(bare)
     const candidates: Array<{ h: StoredEntry; score: number }> = []
     for (const h of items) {

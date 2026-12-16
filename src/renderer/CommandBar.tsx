@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Marked, PageTextMeta } from './PageContentResults'
+import type { PageMatch } from '@shared/page-index'
 import { gotoTabCommand } from '@shared/little-picker'
-import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
+import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, withPageText, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import type { OmniboxAnswer } from '@shared/omnibox'
 import type { CommandBarMode } from '@shared/ipc'
@@ -88,6 +90,9 @@ const goesSomewhere = (c: Candidate) => c.kind === 'tab' || c.kind === 'space' |
  * The command bar. In a mini window (`little`: that window's id) it is the whole window, in its first state: results are
  * pages and searches only, a choice is sent to the window (which grows to hold the page) and Escape closes the window.
  */
+/** The wait after the last letter before the text of the pages is searched: it reads far more than the history does. */
+const PAGE_TEXT_DELAY_MS = 200
+
 export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMode; initial: string; little?: { id: string }; page?: { left: number; right: number } }) {
   const scheme = useCardScheme()
   const snapshot = useSnapshot()
@@ -102,6 +107,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   const [selected, setSelected] = useState(0)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [suggestions, setSuggestions] = useState<string[]>([])
+  // The pages found by their text for the words typed (`words` says which, so that lines of an earlier text are never shown under another).
+  const [pageText, setPageText] = useState<{ words: string; matches: PageMatch[] } | null>(null)
   const input = useRef<HTMLInputElement>(null)
   // After a deletion the bar stops completing, as a browser's address field does, until the next letter typed.
   const [typing, setTyping] = useState(true)
@@ -189,6 +196,8 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
       .then(
         () => {
           setForgotten({ url, profileId })
+          // The lines found by their text lose the page too (« Annuler » brings it back to the history, not its text).
+          setPageText((found) => found && { ...found, matches: found.matches.filter((match) => match.url !== url) })
           return readHistory(text)
         },
         (error: unknown) => {
@@ -305,6 +314,29 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     }
   }, [askedExtension])
 
+  // The text of the pages: asked from three letters, in the whole bar or in « Historique », never from a private window or for a private line.
+  const words = lookFor.trim()
+  const textProfile = snapshot ? activeProfileId(snapshot.state) : ''
+  const searchesText = snapshot !== null && snapshot.state.settings.pageContentIndex && wantHistory && snapshot.private !== true && !privateOn && !little && !scope && (barScope === null || barScope === 'history') && words.length >= 3
+  useEffect(() => {
+    if (!searchesText) return
+    let stale = false
+    // Wider than what is shown: a page the list already has by its title is left out of these lines.
+    const timer = setTimeout(() => {
+      api()
+        .searchPageContent(words, textProfile, { limit: 12 })
+        .then(
+          (matches) => { if (!stale) setPageText({ words, matches }) },
+          // The name of the error only: its message may carry what was typed.
+          (error: unknown) => console.warn('[command bar] the text of the pages could not be searched:', error instanceof Error ? error.name : typeof error)
+        )
+    }, PAGE_TEXT_DELAY_MS)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [searchesText, words, textProfile])
+
   const ranked = useMemo(() => {
     if (!snapshot) return []
     if (little && !scope) return littleCandidates(query, snapshot.state, history, suggestions)
@@ -329,8 +361,10 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   // The lines of one genre together, under its title, the genre of the best line first (so the line Enter opens is still the first). The mini window groups in its own way.
   const candidates = useMemo(() => {
     const all = completed ? [completed, ...offered] : offered
-    return little ? all : groupCandidates(all)
-  }, [completed, offered, little])
+    if (little) return all
+    const grouped = groupCandidates(all)
+    return searchesText && pageText?.words === words ? withPageText(grouped, pageText.matches, words) : grouped
+  }, [completed, offered, little, searchesText, pageText, words])
   // The titles of the groups: those of the mini window's bar (open tabs, suggestions), or the genres of the bar of the main window.
   const groups = useMemo(() => (little ? (scope ? candidates.map(() => null) : littleGroupStarts(candidates)) : groupStarts(candidates)), [little, scope, candidates])
   // The mini window keeps its « Suggestions » title before anything is typed, with one line that says why it is empty.
@@ -616,6 +650,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         if (c.action === 'edit-theme') return act.openOverlay({ panel: 'theme', spaceId: snapshot.state.activeSpaceId })
         if (c.action === 'edit-space') return act.openOverlay({ panel: 'space', spaceId: snapshot.state.activeSpaceId })
         if (c.action === 'new-space') return act.openOverlay({ panel: 'spacecreate' })
+        if (c.action === 'history-text') return act.openOverlay({ panel: 'history', find: c.text ?? '' })
         const action = actionToDispatch(c.action, snapshot.state)
         if (action) void act.dispatch(action)
         break
@@ -887,6 +922,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                   {group && (
                     <li className="group-title" role="presentation" aria-hidden="true">
                       {little ? (group === 'tabs' ? t('littlearc.onglets-ouverts') : t('littlearc.suggestions')) : groupTitle(group as Parameters<typeof groupTitle>[0], lookFor)}
+                      {group === 'pagetext' && <span className="ts-n">{t('page-text.sur-ce-mac')}</span>}
                     </li>
                   )}
                   <li
@@ -900,7 +936,15 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     }}
                   >
                     <span className="kind">{lead(c)}</span>
-                    <span className="label">{c.label}</span>
+                    {c.kind === 'history' && c.found ? (
+                      <span className="pt-block">
+                        <span className="pt-title">{c.label}</span>
+                        <span className="pt-snippet"><Marked text={c.found.snippet} marks={c.found.marks} /></span>
+                        <PageTextMeta match={c.found} spaces={snapshot.state.spaces} />
+                      </span>
+                    ) : (
+                      <span className="label">{c.label}</span>
+                    )}
                     {c.detail && <span className="detail">{little ? `— ${c.detail}` : c.detail}</span>}
                     {/* The shortcut of a command, in keys at the right of its line (SPEC § 19.8), never in the text. */}
                     {/* On the highlighted line ↵ takes their place (mockup N10). */}

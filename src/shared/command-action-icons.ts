@@ -69,6 +69,7 @@ export const ACTION_ICON_NAMES: Readonly<Record<CommandAction, string>> = {
   notes: 'document',
   'new-note': 'plus',
   'jot-note': 'message',
+  'history-text': 'history',
   'toggle-dock': 'sidebar-icons',
   'sidebar-left': 'sidebar',
   'sidebar-right': 'sidebar-right',

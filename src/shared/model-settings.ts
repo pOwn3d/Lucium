@@ -561,6 +561,10 @@ export interface Settings {
   mouseGestureActions: Record<string, import('./gestures').GestureChoice>
   /** Full-text search in the pages visited: the text of each page read is kept in a local index, per profile (see page-index.ts). Off by default; off, the index is erased. */
   pageContentIndex: boolean
+  /** Sites whose pages the full-text index never keeps (hosts; their subdomains with them). Empty at first. */
+  pageIndexExcludedHosts: string[]
+  /** Spaces (ids) whose pages the full-text index never keeps. */
+  pageIndexOffSpaces: string[]
   /** Page › Surveiller cette page: the pages are fetched again now and then, and a system notice tells of a change (see page-watch.ts). */
   pageWatch: boolean
   /** The pages being watched, at most `PAGE_WATCH_MAX`. Never written from a private window. */

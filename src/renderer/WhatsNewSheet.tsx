@@ -5,13 +5,16 @@
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { NewsKind, NewsSection, WhatsNewSheet as Sheet } from '@shared/whats-new'
-import { api } from './api'
+import { api, useSnapshot } from './api'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import { formatLocale, t, type MessageKey } from '@shared/i18n'
-import { Button } from './ui/controls'
+import { Button, Switch } from './ui/controls'
 import { Select } from './ui/Select'
 import { Sheet as SheetFrame } from './ui/surfaces'
 import './whats-new.css'
+
+/** The version that brings the search in the text of the pages: who updates to it does not see the welcome, and is offered the same switch here (Y06). */
+export const PAGE_TEXT_NEWS_VERSION = '1.1.22'
 
 const KIND_LABELS: Readonly<Record<NewsKind, MessageKey>> = {
   added: 'whats-new.rubrique-ajouts',
@@ -34,7 +37,7 @@ const day = (date: string): string => new Intl.DateTimeFormat(formatLocale('en-G
 const ALL = -1
 
 /** The sheet as it is drawn from what it is given. */
-export function WhatsNewView({ sheet, onClose, onNever, onDiscover }: { sheet: Sheet; onClose: () => void; onNever: () => void; onDiscover?: () => void }) {
+export function WhatsNewView({ sheet, onClose, onNever, onDiscover, pageText }: { sheet: Sheet; onClose: () => void; onNever: () => void; onDiscover?: () => void; pageText?: { on: boolean; set: (on: boolean) => void } }) {
   const [selected, setSelected] = useState(ALL)
   const shown = selected === ALL ? sheet.sections : sheet.sections.filter((_, index) => index === selected)
   const changes = useRef<HTMLDivElement>(null)
@@ -80,6 +83,15 @@ export function WhatsNewView({ sheet, onClose, onNever, onDiscover }: { sheet: S
       {/* The key starts each choice afresh. */}
       <div className="news-body" ref={changes} key={selected} aria-describedby="news-lead">
         {selected === ALL && sheet.intro && <p className="news-intro">{sheet.intro}</p>}
+        {selected === ALL && pageText && sheet.fromUpdate && sheet.version === PAGE_TEXT_NEWS_VERSION && (
+          <div className="news-offer">
+            <span>
+              <b>{t('page-text.retrouver-une-page')}</b>
+              <span>{t('page-text.retrouver-une-page-aide')}</span>
+            </span>
+            <Switch label={t('page-text.retrouver-une-page')} checked={pageText.on} onChange={pageText.set} />
+          </div>
+        )}
         {shown.length === 0 && <p className="news-empty">{t('whats-new.aucune-note-pour-cette-version')}</p>}
         {shown.map((section, at) => (
           // Two sections of a changelog can carry the same heading: the position keeps them apart.
@@ -106,5 +118,7 @@ export function WhatsNewView({ sheet, onClose, onNever, onDiscover }: { sheet: S
 
 export function WhatsNewSheet({ sheet }: { sheet: Sheet }) {
   const act = api()
-  return <WhatsNewView sheet={sheet} onClose={() => act.closeOverlay()} onNever={() => act.whatsNewDismiss()} onDiscover={() => act.openOverlay(DISCOVER_REQUEST)} />
+  const on = useSnapshot()?.state.settings.pageContentIndex === true
+  const set = (value: boolean) => void act.dispatch({ type: 'settings/update', patch: { pageContentIndex: value } })
+  return <WhatsNewView pageText={{ on, set }} sheet={sheet} onClose={() => act.closeOverlay()} onNever={() => act.whatsNewDismiss()} onDiscover={() => act.openOverlay(DISCOVER_REQUEST)} />
 }

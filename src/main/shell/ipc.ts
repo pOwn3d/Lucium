@@ -1,4 +1,5 @@
 import { isSiteAddress } from '@shared/site-search'
+import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
 import { writeFileSync } from 'node:fs'
 import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, type WebContents } from 'electron'
@@ -132,7 +133,7 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
       return r.target === undefined || cleanExtensionsTarget(r.target) !== null
     // The history panel may open with the menu of « Effacer une période… » open: `clearRange` is true or absent.
     case 'history':
-      return r.clearRange === undefined || r.clearRange === true
+      return (r.clearRange === undefined || r.clearRange === true) && (r.find === undefined || (typeof r.find === 'string' && r.find.length <= HISTORY_QUERY_MAX))
     case 'find':
     case 'findreplace':
     case 'import':
@@ -275,15 +276,16 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   }
 
   // `profileId` (optional): the profile the history panel listed, so that what it asks never lands on the profile of another space (see Browser.forgetHistory).
-  ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown) =>
+  ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown, spaceId?: unknown) =>
     guard(e.sender, Channel.searchHistory) && typeof query === 'string' && !tooLong(Channel.searchHistory, query, HISTORY_QUERY_MAX)
-      ? browser.searchHistory(query, typeof limit === 'number' && Number.isInteger(limit) ? Math.min(Math.max(limit, 1), HISTORY_LIMIT_MAX) : undefined, typeof profileId === 'string' ? profileId : undefined)
+      ? browser.searchHistory(query, typeof limit === 'number' && Number.isInteger(limit) ? Math.min(Math.max(limit, 1), HISTORY_LIMIT_MAX) : undefined, typeof profileId === 'string' ? profileId : undefined, typeof spaceId === 'string' && spaceId.length <= 100 ? spaceId : undefined)
       : []
   )
   // The words of the full-text search (the text is bounded and folded by the index); nothing from a window that is not the interface.
-  ipcMain.handle(Channel.searchPageContent, (e, query: unknown, profileId?: unknown) =>
-    guard(e.sender, Channel.searchPageContent) && typeof query === 'string' && query.length <= HISTORY_QUERY_MAX ? browser.searchPageContent(query, typeof profileId === 'string' ? profileId : undefined) : []
+  ipcMain.handle(Channel.searchPageContent, (e, query: unknown, profileId?: unknown, filters?: unknown) =>
+    guard(e.sender, Channel.searchPageContent) && typeof query === 'string' && query.length <= HISTORY_QUERY_MAX ? browser.searchPageContent(query, typeof profileId === 'string' ? profileId : undefined, cleanSearchFilters(filters)) : []
   )
+  ipcMain.handle(Channel.pageIndexStats, (e) => (guard(e.sender, Channel.pageIndexStats) ? browser.pageIndexStats() : { pages: 0, bytes: 0 }))
   ipcMain.handle(Channel.clearPageIndex, (e) => (guard(e.sender, Channel.clearPageIndex) ? browser.clearPageIndex() : false))
   ipcMain.handle(Channel.forgetHistory, (e, url: unknown, profileId?: unknown, undoable?: unknown) => {
     if (guard(e.sender, Channel.forgetHistory) && typeof url === 'string' && !tooLong(Channel.forgetHistory, url, HISTORY_URL_MAX)) browser.forgetHistory(url, typeof profileId === 'string' ? profileId : undefined, undoable === true)

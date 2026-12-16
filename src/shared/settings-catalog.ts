@@ -108,7 +108,7 @@ export const SETTINGS_KEYS = {
     'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions',
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions',
-    'historyOff', 'historyKeepDays', 'pageContentIndex', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
+    'historyOff', 'historyKeepDays', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'siteDataConfirm', 'siteDataNotify', 'siteDataAnimation', 'siteDataClearOnCloseEnabled', 'siteDataClearOnClose', 'siteDataClearOnQuit', 'siteDataClearOnQuitAll', 'clearAllKeepHosts',
     'autoplayPolicy', 'siteAutoplay', 'siteMuted', 'allowScreenShare', 'webHardware', 'forgetUnusedPermissionsDays',
     'lockEnabled', 'lockApp', 'lockTouchId', 'lockPrivateIdle', 'lockedSpaces', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts', 'passwordContactFill',
     'disabledFilterLists', 'filterUpdateDays', 'customFilterListsEnabled', 'customFilterLists', 'dohCustom', 'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy'
@@ -295,6 +295,8 @@ export const KEPT_ON_RESET = {
   safeBrowsingExceptions: 'a list of sites',
   httpsOnlyExceptions: 'a list of sites',
   mouseGestureExcludedHosts: 'a list of sites',
+  pageIndexExcludedHosts: 'a list of sites',
+  pageIndexOffSpaces: 'a list of spaces',
   vimKeysExcludedHosts: 'a list of sites',
   translateNeverSites: 'a list of sites',
   passwordNeverSaveHosts: 'a list of sites',
@@ -454,7 +456,8 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   guide: 'home',
   panelsize: 'appearance',
   autoarchive: 'profiles',
-  backups: 'files'
+  backups: 'files',
+  pageindex: 'protection'
 }
 
 /** The anchors that moved with the sidebar, and the category that held them before: `#general/about`, `#navigation/shortcuts` lead to their new page. */
@@ -492,7 +495,8 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   guide: 'guide.configuration-rapide',
   panelsize: 'panel-size.titre',
   autoarchive: 'settings-profiles.archiver-les-onglets-apres',
-  backups: 'backup-settings.copies-automatiques'
+  backups: 'backup-settings.copies-automatiques',
+  pageindex: 'page-text.recherche-dans-les-pages'
 }
 
 export const settingsAnchorLabel = (anchor: SettingsAnchor): string => t(ANCHOR_LABEL_KEYS[anchor])

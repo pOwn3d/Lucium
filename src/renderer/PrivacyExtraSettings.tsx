@@ -8,7 +8,7 @@ import type { Settings } from '@shared/model'
 import { SYSTEM_PROXY } from '@shared/proxy'
 import { useId, useState, type ReactNode } from 'react'
 import { api } from './api'
-import { FeatureSwitch } from './FeaturesSettings'
+import { PageIndexSettings } from './PageIndexSettings'
 import { fieldError } from './field-error'
 import { Check, Choice, Group, Row } from './settings-parts'
 import { Select } from './ui/Select'
@@ -65,6 +65,7 @@ export function DohAddress({ value, onValid }: { value: string; onValid: (templa
 export function HistorySettings({ snapshot, update, leading, trailing }: { snapshot: UiSnapshot; update: (patch: Partial<Settings>) => void; leading?: ReactNode; trailing?: ReactNode }) {
   const { settings } = snapshot.state
   return (
+    <>
     <Group title={t('privacy-extra-settings.historique-cookies-et-onglets-prives')}>
       {leading}
       <Check
@@ -86,10 +87,10 @@ export function HistorySettings({ snapshot, update, leading, trailing }: { snaps
         />
       </Row>
       <ClearRangeRow profileId={activeProfileId(snapshot.state)} />
-      <FeatureSwitch id="page-content-index" snapshot={snapshot} update={update} />
-      {settings.pageContentIndex && <ClearPageIndexRow />}
       {trailing}
     </Group>
+    <PageIndexSettings snapshot={snapshot} update={update} />
+    </>
   )
 }
 
@@ -127,31 +128,6 @@ function ClearRangeRow({ profileId }: { profileId: string }) {
       <span role="status" className="tk-status">
         {outcome === 'failed' ? t('history-days.periode-echec') : outcome ? tp('history-days.periode-oubliee-comptee', outcome.gone) : ''}
       </span>
-    </Row>
-  )
-}
-
-/** « Effacer l’index du contenu des pages »: every index of every profile at once; the setting stays on, and the index fills again as pages are read. */
-function ClearPageIndexRow() {
-  const [done, setDone] = useState<'' | 'ok' | 'failed'>('')
-  const clear = () => {
-    setDone('')
-    api()
-      .clearPageIndex()
-      .then(
-        (erased) => setDone(erased ? 'ok' : 'failed'),
-        (error: unknown) => {
-          console.warn('[page-index] the index could not be erased:', error)
-          setDone('failed')
-        }
-      )
-  }
-  return (
-    <Row label={t('privacy-extra-settings.effacer-l-index-du-contenu-des-pages')} hint={t('privacy-extra-settings.efface-le-texte-garde-de-toutes-les-pages')}>
-      <button type="button" className="btn" onClick={clear}>
-        {t('privacy-extra-settings.effacer-l-index-du-contenu-des-pages')}
-      </button>
-      <span role="status" className="tk-status">{done === 'ok' ? t('privacy-extra-settings.index-efface') : done === 'failed' ? t('privacy-extra-settings.index-non-efface') : ''}</span>
     </Row>
   )
 }

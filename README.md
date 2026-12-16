@@ -133,6 +133,7 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 - A **private window** (⇧⌘N): nothing is written to disk, and no extension runs in it. Private tabs inside a normal window, and optional tab containers.
 - **HTTPS first**, Global Privacy Control and the removal of tracking parameters from the addresses opened and copied, on for a new profile (the protection level “Enhanced”; a profile made before keeps its own choices). Off by default: encrypted DNS with a server you choose, an HTTP or SOCKS proxy, and a reduction of the digital fingerprint.
 - **Clear the data of one site** (⇧⌘X): cookies, cache, storage and history of that site only, on demand or each time its last tab closes. The site's protected video (DRM) licenses go too when cookies and the four kinds of storage are selected (the default): the engine can only erase them with all the storage of the site.
+- **Find a page again by what it said** (off by default): the text of the pages you visit is kept on your computer, with the history, and searched from the command bar and the History panel. Never private windows nor pages without HTTPS; sites and spaces can be left out. No connection.
 - A **password manager** kept on your Mac (off by default): an encrypted vault, filled on request, with Touch ID as an option. A **lock** for the application or for a space (off by default).
 - An **encrypted export** of your data, to move a profile to another Mac without any service.
 

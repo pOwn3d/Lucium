@@ -34,6 +34,7 @@ export const Channel = {
   forgetHistoryRange: 'lucium:forget-history-range',
   searchPageContent: 'lucium:search-page-content',
   clearPageIndex: 'lucium:clear-page-index',
+  pageIndexStats: 'lucium:page-index-stats',
   putBackHistory: 'lucium:put-back-history',
   showMenu: 'lucium:show-menu',
   showAppMenu: 'lucium:show-app-menu',

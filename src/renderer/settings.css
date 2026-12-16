@@ -613,3 +613,4 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 
 /* The colour of a tab container (Fonctions en option › Vos conteneurs), as the badge of its tabs wears it. */
 .container-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong); vertical-align: middle; }
+.pref-row .button.primary.page-index-erase { background: var(--danger); }

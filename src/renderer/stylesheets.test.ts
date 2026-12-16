@@ -37,6 +37,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'file-library.css': {},
   'file-name.css': {},
   'manage-panels.css': {},
+  'page-text.css': {},
   'site-data.css': {},
   'qr.css': {},
   // The size suggestion at the bottom centre of the page area (§ 19.5).

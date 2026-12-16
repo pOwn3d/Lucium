@@ -327,6 +327,8 @@ export function defaultSettings(): Settings {
     caretBrowsing: false,
     mouseGestureActions: {},
     pageContentIndex: false,
+    pageIndexExcludedHosts: [],
+    pageIndexOffSpaces: [],
     pageWatch: false,
     pageWatches: [],
     readAloud: false,

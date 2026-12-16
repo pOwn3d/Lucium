@@ -5,6 +5,7 @@
 
 import { foldAccentsAndQuotes } from './fold'
 import { hostBelongsToSite } from './site-data'
+import { isSiteExcluded } from './sleep'
 
 /** Characters of text kept per page: the start of a page says what it is about; the rest is the cost. */
 export const PAGE_INDEX_TEXT_MAX = 20_000
@@ -32,6 +33,35 @@ export interface IndexedPage {
   text: string
   /** When the page was read (ms). */
   at: number
+  /** The space the page was read in: what a locked space keeps to itself, and what « couper pour cet espace » forgets. Absent from an older file. */
+  spaceId?: string
+}
+
+/** What the person keeps out of the index (Settings): sites (their subdomains with them) and spaces. */
+export interface IndexExclusions {
+  hosts: readonly string[]
+  spaces: readonly string[]
+}
+
+export const excludedFromIndex = (url: string, spaceId: string | undefined, rules: IndexExclusions): boolean =>
+  (spaceId !== undefined && rules.spaces.includes(spaceId)) || isSiteExcluded(url, rules.hosts)
+
+/** What narrows a search: one space, the visits since a time (ms), how many lines. */
+export interface PageSearchFilters {
+  spaceId?: string
+  since?: number
+  limit?: number
+}
+
+/** Filters received from the interface, rebuilt field by field: anything that is not one of them, or not of its type, is left out. */
+export function cleanSearchFilters(raw: unknown): PageSearchFilters {
+  if (typeof raw !== 'object' || raw === null) return {}
+  const { spaceId, since, limit } = raw as Record<string, unknown>
+  return {
+    ...(typeof spaceId === 'string' && spaceId.length > 0 && spaceId.length <= 100 ? { spaceId } : {}),
+    ...(typeof since === 'number' && Number.isFinite(since) && since >= 0 ? { since } : {}),
+    ...(typeof limit === 'number' && Number.isInteger(limit) ? { limit: Math.min(Math.max(limit, 1), PAGE_INDEX_RESULTS_MAX) } : {})
+  }
 }
 
 export interface PageMatch {
@@ -39,12 +69,15 @@ export interface PageMatch {
   title: string
   /** A piece of the page's text around the words found. */
   snippet: string
+  /** Where the words are in `snippet` ([start, end[), in order and never overlapping: what the interface draws in bold. */
+  marks: Array<[number, number]>
   at: number
+  spaceId?: string
 }
 
 /**
- * Only the pages of the web are indexed: no address with a login in it, none of the application's own pages, and no address that is a local
- * file. (A private tab, a container and a page with a password field are left out by the caller, which knows them.)
+ * Only the pages of the web served over HTTPS are indexed: no page sent in clear, no address with a login in it, none of the application's own
+ * pages, and no address that is a local file. (A private tab, a container and a page with a password field are left out by the caller, which knows them.)
  */
 export function indexableUrl(url: string): boolean {
   if (url.length === 0 || url.length > PAGE_INDEX_URL_MAX) return false
@@ -54,7 +87,7 @@ export function indexableUrl(url: string): boolean {
   } catch {
     return false
   }
-  return (parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.username === '' && parsed.password === ''
+  return parsed.protocol === 'https:' && parsed.username === '' && parsed.password === ''
 }
 
 /**
@@ -77,9 +110,9 @@ export function cleanIndexText(raw: unknown): string {
  */
 export const PAGE_INDEX_SCRIPT = `(() => {
   try {
-    if (!document.body || document.querySelector('input[type="password"], input[autocomplete*="cc-"]')) return null;
+    if (!document.body || document.designMode === 'on' || document.querySelector('input[type="password"], input[autocomplete*="cc-"]')) return null;
     const copy = document.body.cloneNode(true);
-    copy.querySelectorAll('script, style, noscript, template, input, textarea, select, option, [contenteditable], iframe, svg, canvas').forEach((node) => node.remove());
+    copy.querySelectorAll('script, style, noscript, template, input, textarea, select, option, datalist, [contenteditable], [role="textbox"], [role="searchbox"], [role="combobox"], iframe, svg, canvas').forEach((node) => node.remove());
     return String(copy.textContent || '').slice(0, ${PAGE_INDEX_TEXT_MAX * 2});
   } catch (error) {
     return null;
@@ -89,7 +122,10 @@ export const PAGE_INDEX_SCRIPT = `(() => {
 /** The world the script runs in: apart from the page's own scripts (any number the application does not use for another world). */
 export const PAGE_INDEX_WORLD = 4_200_067
 
-const characters = (pages: readonly IndexedPage[]): number => pages.reduce((sum, page) => sum + page.text.length + page.url.length + page.title.length, 0)
+export const indexCharacters = (pages: readonly IndexedPage[]): number => pages.reduce((sum, page) => sum + page.text.length + page.url.length + page.title.length, 0)
+
+/** A space id as kept: a short word, or nothing. */
+const spaceOf = (spaceId: unknown): { spaceId?: string } => (typeof spaceId === 'string' && spaceId.length > 0 && spaceId.length <= 100 ? { spaceId } : {})
 
 /**
  * The index after a page is read: the page replaces the one at the same address and comes first, and the oldest go until the bounds hold.
@@ -98,14 +134,14 @@ const characters = (pages: readonly IndexedPage[]): number => pages.reduce((sum,
 export function withPage(pages: readonly IndexedPage[], page: IndexedPage): IndexedPage[] {
   const text = cleanIndexText(page.text)
   if (!indexableUrl(page.url) || text.length < PAGE_INDEX_TEXT_MIN) return [...pages]
-  const next: IndexedPage[] = [{ url: page.url, title: page.title.slice(0, PAGE_INDEX_TITLE_MAX), text, at: page.at }, ...pages.filter((other) => other.url !== page.url)]
+  const next: IndexedPage[] = [{ url: page.url, title: page.title.slice(0, PAGE_INDEX_TITLE_MAX), text, at: page.at, ...spaceOf(page.spaceId) }, ...pages.filter((other) => other.url !== page.url)]
   return bounded(next)
 }
 
 /** The oldest pages dropped until the count and the total size are within their bounds (the list is newest first). */
 export function bounded(pages: IndexedPage[]): IndexedPage[] {
   const kept = pages.slice(0, PAGE_INDEX_PAGES_MAX)
-  let total = characters(kept)
+  let total = indexCharacters(kept)
   while (kept.length > 1 && total > PAGE_INDEX_TOTAL_MAX) {
     const dropped = kept.pop()
     if (dropped) total -= dropped.text.length + dropped.url.length + dropped.title.length
@@ -130,18 +166,21 @@ export function cleanIndex(raw: unknown): IndexedPage[] {
   const out: IndexedPage[] = []
   for (const item of raw) {
     if (typeof item !== 'object' || item === null) continue
-    const { url, title, text, at } = item as Record<string, unknown>
+    const { url, title, text, at, spaceId } = item as Record<string, unknown>
     if (typeof url !== 'string' || !indexableUrl(url) || typeof at !== 'number' || !Number.isFinite(at)) continue
     const clean = cleanIndexText(text)
     if (clean.length < PAGE_INDEX_TEXT_MIN || out.some((other) => other.url === url)) continue
-    out.push({ url, title: typeof title === 'string' ? title.slice(0, PAGE_INDEX_TITLE_MAX) : '', text: clean, at })
+    out.push({ url, title: typeof title === 'string' ? title.slice(0, PAGE_INDEX_TITLE_MAX) : '', text: clean, at, ...spaceOf(spaceId) })
   }
   return bounded(out)
 }
 
-/** The words of a search, folded, each once, at most `PAGE_INDEX_WORDS_MAX`. */
+/** A plural looks for its singular too (« lentilles » finds « lentille ») : words are found inside words, so cutting the ending only widens. */
+const singular = (word: string): string => (word.length > 3 && /[sx]$/.test(word) ? word.slice(0, -1) : word)
+
+/** The words of a search, folded, without their plural ending, each once, at most `PAGE_INDEX_WORDS_MAX`. */
 export function searchWords(query: string): string[] {
-  return [...new Set(foldAccentsAndQuotes(query).split(/\s+/).filter((word) => word.length > 0))].slice(0, PAGE_INDEX_WORDS_MAX)
+  return [...new Set(foldAccentsAndQuotes(query).split(/\s+/).filter((word) => word.length > 0).map(singular))].slice(0, PAGE_INDEX_WORDS_MAX)
 }
 
 /** One character folded as the words of a search are, or itself when folding would change its length. */
@@ -201,29 +240,58 @@ function foldedPage(page: IndexedPage): { title: string; text: string } {
   return known
 }
 
-function snippetAround(text: string, folded: string, word: string): string {
+/** The piece of the text around the first word found, and where the words are in it (a plural ending is part of its word). */
+function snippetAround(text: string, folded: string, word: string, words: readonly string[]): { snippet: string; marks: Array<[number, number]> } {
   const at = Math.max(folded.indexOf(word), 0)
   const start = Math.max(0, at - Math.floor(PAGE_INDEX_SNIPPET / 3))
-  const piece = text.slice(start, start + PAGE_INDEX_SNIPPET).trim()
-  return `${start > 0 ? '… ' : ''}${piece}${start + PAGE_INDEX_SNIPPET < text.length ? ' …' : ''}`
+  const raw = text.slice(start, start + PAGE_INDEX_SNIPPET)
+  const piece = raw.trim()
+  const lead = start > 0 ? '… ' : ''
+  // Positions in the folded text are positions in the text (`foldSameLength`), so they are moved by what was cut before the piece.
+  const offset = start + (raw.length - raw.trimStart().length)
+  const window = folded.slice(offset, offset + piece.length)
+  const found: Array<[number, number]> = []
+  for (const each of words) {
+    for (let from = window.indexOf(each); from >= 0; from = window.indexOf(each, from + each.length)) {
+      let end = from + each.length
+      if (/^[sx](?![\p{L}\p{N}])/u.test(window.slice(end, end + 2))) end++
+      found.push([lead.length + from, lead.length + end])
+    }
+  }
+  found.sort((a, b) => a[0] - b[0])
+  const marks: Array<[number, number]> = []
+  for (const [from, to] of found) {
+    const last = marks[marks.length - 1]
+    if (last && from <= last[1]) last[1] = Math.max(last[1], to)
+    else marks.push([from, to])
+  }
+  return { snippet: `${lead}${piece}${start + PAGE_INDEX_SNIPPET < text.length ? ' …' : ''}`, marks }
 }
 
 /**
- * The pages whose text (or title) holds every word of the query, accents and case ignored; a page that holds the query as one phrase comes
- * first, then the most recent. No word: nothing (an empty search lists no page).
+ * The pages whose text (or title) holds every word of the query, accents, case, plurals and the order of the words ignored; a page that holds the
+ * words as one phrase comes first, then the most recent. No word: nothing (an empty search lists no page). `accept` leaves a page out before the
+ * limit applies, so a filter never empties a list that had other pages to show.
  */
-export function searchIndex(pages: readonly IndexedPage[], query: string, limit: number = PAGE_INDEX_RESULTS_MAX): PageMatch[] {
+export function searchIndex(pages: readonly IndexedPage[], query: string, limit: number = PAGE_INDEX_RESULTS_MAX, accept: (page: IndexedPage) => boolean = () => true): PageMatch[] {
   const words = searchWords(query)
   if (words.length === 0) return []
-  const phrase = words.join(' ')
-  const found: Array<PageMatch & { rank: number }> = []
+  const phrase = foldAccentsAndQuotes(query).split(/\s+/).filter((word) => word.length > 0).join(' ')
+  const found: Array<{ page: IndexedPage; inText: string; rank: number }> = []
   for (const page of pages) {
     const { title, text } = foldedPage(page)
     const haystack = `${title} ${text}`
-    if (!words.every((word) => haystack.includes(word))) continue
+    if (!words.every((word) => haystack.includes(word)) || !accept(page)) continue
     const inText = words.find((word) => text.includes(word)) ?? words[0]!
-    found.push({ url: page.url, title: page.title, snippet: snippetAround(page.text, text, inText), at: page.at, rank: words.length > 1 && text.includes(phrase) ? 1 : 0 })
+    found.push({ page, inText, rank: words.length > 1 && (text.includes(phrase) || text.includes(words.join(' '))) ? 1 : 0 })
   }
-  found.sort((a, b) => b.rank - a.rank || b.at - a.at)
-  return found.slice(0, Math.max(0, limit)).map(({ rank: _rank, ...match }) => match)
+  found.sort((a, b) => b.rank - a.rank || b.page.at - a.page.at)
+  // The snippets are cut for the lines given only: cutting one for every page that matches costs for nothing.
+  return found.slice(0, Math.max(0, limit)).map(({ page, inText }) => ({
+    url: page.url,
+    title: page.title,
+    ...snippetAround(page.text, foldedPage(page).text, inText, words),
+    at: page.at,
+    ...(page.spaceId !== undefined ? { spaceId: page.spaceId } : {})
+  }))
 }

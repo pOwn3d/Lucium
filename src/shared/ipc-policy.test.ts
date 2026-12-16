@@ -179,7 +179,7 @@ describe('what the interface sends is not typed until it is checked', () => {
 
   it('declares as unknown what the handlers of the interface receive and then check', () => {
     expect(source).toContain('ipcMain.handle(Channel.dispatch, (e, action: unknown) => {')
-    expect(source).toContain('ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown) =>')
+    expect(source).toContain('ipcMain.handle(Channel.searchHistory, (e, query: unknown, limit?: unknown, profileId?: unknown, spaceId?: unknown) =>')
     expect(source).toContain('ipcMain.handle(Channel.suggest, (e, query: unknown) => {')
     // No handler takes a value of the interface under a type it has not earned.
     expect(source.match(/ipcMain\.handle\(Channel\.\w+, (?:async )?\(e(?:, \w+\??: (?!unknown)[^,)]+)+/g) ?? []).toEqual([])

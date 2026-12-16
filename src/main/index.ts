@@ -13,7 +13,7 @@ import { showSystemNotice } from './shell/system-notice'
 import { systemScrollBars, systemScrollBarsSource } from './shell/system-scroll-bars'
 import { applySingleStream } from './engine/single-stream'
 import { HistoryBook } from './history'
-import { PageIndexBook, eraseIndexWhenSwitchedOff, setPageIndex } from './page-index'
+import { PageIndexBook, followIndexSettings, setPageIndex } from './page-index'
 import { Browser } from './shell/browser'
 import { containersNamedBeforeRestore, mayDeleteBackgroundMedia, readSessionCopies, sweepBackgroundMedia } from './shell/background-media-sweep'
 import { removeRetiredFiles } from './retired-files'
@@ -291,7 +291,7 @@ async function main(): Promise<void> {
   // (not at launch: a state that could not be read starts from the defaults, and must not take the index with it).
   const pageIndex = new PageIndexBook(app.getPath('userData'))
   setPageIndex(pageIndex)
-  eraseIndexWhenSwitchedOff(sharedStore, pageIndex)
+  followIndexSettings(sharedStore, pageIndex)
   const preload = join(__dirname, '../preload/index.js')
   const webPreferences = { preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
 

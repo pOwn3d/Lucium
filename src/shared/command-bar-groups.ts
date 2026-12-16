@@ -2,11 +2,12 @@
 
 import { t } from './i18n'
 import type { Candidate } from './command-bar-types'
+import type { PageMatch } from './page-index'
 
 // ---------- groups, widths, genre filters and the preview of the highlighted line ----------
 
 /** The genres the list of the bar is cut into, with a title before each. */
-export type CandidateGroup = 'calc' | 'address' | 'tabs' | 'workviews' | 'bookmarks' | 'readlater' | 'history' | 'archive' | 'commands' | 'web'
+export type CandidateGroup = 'calc' | 'address' | 'tabs' | 'workviews' | 'bookmarks' | 'readlater' | 'history' | 'pagetext' | 'archive' | 'commands' | 'web'
 
 /** The genre of a result. A typed address and a web search are two genres: Enter on an address opens it, it does not search for it. */
 export function candidateGroup(candidate: Candidate): CandidateGroup {
@@ -28,9 +29,11 @@ export function candidateGroup(candidate: Candidate): CandidateGroup {
     case 'readlater':
       return 'readlater'
     case 'history':
-      return 'history'
+      return candidate.found ? 'pagetext' : 'history'
     case 'archived':
       return 'archive'
+    case 'action':
+      return candidate.action === 'history-text' ? 'pagetext' : 'commands'
     default:
       return 'commands'
   }
@@ -55,6 +58,28 @@ export function groupCandidates<T extends Candidate>(candidates: readonly T[]): 
   }
   return order.flatMap((group) => buckets.get(group)!)
 }
+
+/** How many pages found by their text the bar lists, before « Tout l’historique ». */
+export const PAGE_TEXT_ROWS = 3
+
+/**
+ * The grouped lines with the pages found by their text (mockup Y03): after the open tabs, the bookmarks and the history, before the commands and the
+ * web search, and never ahead of the first line, which is what Enter opens. A page already listed is not listed twice. They end with
+ * « Tout l’historique », which opens the history panel on the same words.
+ */
+export function withPageText(candidates: readonly Candidate[], matches: readonly PageMatch[], words: string): Candidate[] {
+  const listed = new Set(candidates.map((c) => ('url' in c ? c.url : undefined)))
+  const rows = matches.filter((match) => !listed.has(match.url)).slice(0, PAGE_TEXT_ROWS)
+  if (rows.length === 0) return [...candidates]
+  const found: Candidate[] = [
+    ...rows.map((match): Candidate => ({ kind: 'history', id: `pagetext:${match.url}`, label: match.title || match.url, detail: '', url: match.url, found: { snippet: match.snippet, marks: match.marks, at: match.at, ...(match.spaceId === undefined ? {} : { spaceId: match.spaceId }) } })),
+    { kind: 'action', id: 'pagetext:all', label: t('page-text.tout-l-historique'), detail: '', action: 'history-text', text: words }
+  ]
+  const after = candidates.reduce((at, c, i) => (BEFORE_PAGE_TEXT.has(candidateGroup(c)) ? i + 1 : at), Math.min(1, candidates.length))
+  return [...candidates.slice(0, after), ...found, ...candidates.slice(after)]
+}
+
+const BEFORE_PAGE_TEXT: ReadonlySet<CandidateGroup> = new Set(['calc', 'address', 'tabs', 'workviews', 'bookmarks', 'readlater', 'history', 'archive'])
 
 /** The genre each line starts (for its title), or null for a line that follows one of its genre. */
 export function groupStarts(candidates: readonly Candidate[]): Array<CandidateGroup | null> {
@@ -85,6 +110,8 @@ export function groupTitle(group: CandidateGroup, query: string): string {
       return t('cmd.groupe-lire-plus-tard')
     case 'history':
       return t('cmd.groupe-historique')
+    case 'pagetext':
+      return t('page-text.dans-le-texte')
     case 'archive':
       return t('cmd.groupe-archive')
     case 'commands':

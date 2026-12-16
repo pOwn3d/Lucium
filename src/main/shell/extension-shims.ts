@@ -22,6 +22,7 @@ import type { Engine, ShimCall } from '../engine/types'
 import { currentPlatform } from '../platform'
 import type { StateStore } from '../store'
 import type { Browser, HistoryLog } from './browser'
+import { getPageIndex } from '../page-index'
 import { NativeHosts, type PortEvent } from './native-messaging'
 import { registeredManifests } from './native-messaging-registry'
 import { shownState } from './lock-state'
@@ -1030,6 +1031,7 @@ export class ExtensionShims {
       }
       if (types.includes('history')) {
         this.profileHistory(profileId).removeSite(site.host, false)
+        getPageIndex()?.of(profileId).removeSite(site.host, false)
         // The pages of the site in the Back lists of the archived tabs are history too (see Browser.forgetClosedPages).
         this.browser.forgetClosedPages(profileId, { host: site.host, subdomains: false })
       }

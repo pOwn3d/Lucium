@@ -1,0 +1,12 @@
+/* The lines of the search in the text of the pages (PageContentResults.tsx and the command bar): a snippet on two lines, the words found in bold on
+   a highlight, the space and the date under it. */
+.pt-snippet { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.pt-mark { padding: 0 1px; border-radius: 3px; background: var(--mark); color: var(--text); font-weight: var(--w-semibold); }
+.pt-meta { display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; }
+.pt-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+@media (forced-colors: active) { .pt-mark { background: Mark; color: MarkText; } }
+.pt-foot { display: flex; align-items: center; gap: var(--e-2); padding: var(--sp-2) var(--e-3); }
+.pt-foot p { flex: 1; margin: 0; }
+.pt-block { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 4px 0; }
+.pt-block > * { min-width: 0; font-size: var(--t-aide); color: var(--texte-2); }
+.pt-block > .pt-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-m); color: var(--texte); }

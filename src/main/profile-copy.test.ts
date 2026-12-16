@@ -65,6 +65,14 @@ describe('copyProfile', () => {
     expect(statSync(join(folder, 'Local Storage', 'deeper')).mode & 0o077).toBe(0)
   })
 
+  it('never copies the index of private windows, which earlier versions wrote', async () => {
+    const privates = ['page-index-private.json', 'page-index-private.json.corrupt-2026', 'page-index-private.json.tmp-async']
+    for (const name of [...privates, 'page-index.json']) writeFileSync(join(dataDir, name), '[]')
+    await run()
+    const copied = readdirSync(join(copiesDir, '20261206-100000-1.1.17'))
+    expect(copied.filter((name) => name.startsWith('page-index'))).toEqual(['page-index.json'])
+  })
+
   it('writes no content of the profile in the log', async () => {
     await run()
     expect(lines.join('\n')).not.toContain('cookie-bytes')

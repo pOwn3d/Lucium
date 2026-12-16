@@ -96,6 +96,7 @@ export function actionToDispatch(action: CommandAction, state: SidebarState): Ac
     case 'open-as-app':
     case 'notes':
     case 'new-note':
+    case 'history-text':
     case 'jot-note':
       return null // opens a panel or a window, or asks the main process, handled by the caller
     case 'new-space': {

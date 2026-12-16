@@ -1,3 +1,7 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { PageIndexBook, setPageIndex } from '../page-index'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DATA_API_METHODS } from '@shared/extension-data'
 import { shimAllowed } from '@shared/chrome-compat'
@@ -286,3 +290,15 @@ describe('the permission, one level down', () => {
     }
   })
 })
+
+describe('chrome.browsingData and the full-text index', () => {
+  it('erasing the history of a site takes its text out of the index of that profile too', async () => {
+    const book = new PageIndexBook(mkdtempSync(join(tmpdir(), 'lucium-shims-index-')))
+    setPageIndex(book)
+    book.of('default').add({ url: 'https://github.com/anthropics', title: 'A', text: 'a page with enough text to be kept in the index of pages', at: 1 })
+    await rig().call('browsingData', 'remove', [{ origins: ['https://github.com'] }, { history: true }])
+    expect(book.of('default').size()).toBe(0)
+    setPageIndex(null)
+  })
+})
+

@@ -32,6 +32,14 @@ export function shownFilter(todayCount: number, chosen: HistoryFilter | null, se
 }
 
 /** The time of a visit, and with `withDay` its date before it (the list of every page). */
+/** « aujourd’hui, 09:14 », « hier », « 28 novembre »: the date of a line of the search in the text of the pages. */
+export function visitLabel(time: number, now: number = Date.now()): string {
+  const midnight = new Date(now).setHours(0, 0, 0, 0)
+  if (time >= midnight) return t('page-text.aujourd-hui', { time: visitTime(time, false) })
+  if (time >= new Date(midnight - 1).setHours(0, 0, 0, 0)) return t('page-text.hier')
+  return new Date(time).toLocaleDateString(locale(), { day: 'numeric', month: 'long' })
+}
+
 export function visitTime(time: number, withDay: boolean): string {
   const clock = new Date(time).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })
   return withDay ? `${new Date(time).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })} ${clock}` : clock

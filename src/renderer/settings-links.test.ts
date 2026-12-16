@@ -44,6 +44,7 @@ const LINKS: Readonly<Record<string, Link>> = {
   'navigation/links': { from: 'la mini-fenêtre ; le guide « Vous venez d’Arc »', page: 'navigation', title: 'little-arc-settings.mini-fenetre', fold: true },
   'protection/permissions': { from: 'Infos et réglages du site (Autorisations) ; chrome://settings/content', page: 'protection', title: 'settings.sub-permissions' },
   'protection/sitedata': { from: 'la feuille « Effacer les données du site » (Réglages de l’effacement)', page: 'protection', title: 'site-data-settings.titre', fold: true },
+  'protection/pageindex': { from: 'le panneau Historique, « Texte des pages » (« Réglages de l’index… »)', page: 'protection', title: 'page-text.recherche-dans-les-pages', fold: true },
   'protection/securitycheck': { from: '« Découvrir Lucium » : la carte « Vérification de sécurité » (« Régler »)', page: 'protection', title: 'security-check.title' },
   'profiles/autoarchive': { from: 'le clic droit de l’en-tête « Aujourd’hui » (Changer le délai d’archivage…)', labels: ['ctx.changer-le-delai-d-archivage'], page: 'profiles', title: 'settings-profiles.archiver-les-onglets-apres' },
   'files/backups': { from: 'la feuille Sessions (« Réglages des copies… »)', page: 'files', title: 'backup-settings.copies-automatiques' },
