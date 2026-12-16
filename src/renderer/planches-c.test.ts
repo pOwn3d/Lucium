@@ -23,7 +23,11 @@ const key = (target: Element, name: string): KeyboardEvent => {
 }
 const report = (patch: Partial<ImportReport>): ImportReport => ({ ok: true, message: 'ok', bookmarks: 0, folders: 0, history: 0, skipped: 0, ...patch })
 
-beforeEach(() => setLanguage('fr'))
+beforeEach(() => {
+  setLanguage('fr')
+  // The « ⋯ » has a bubble, which the keyboard's focus shows at once through the bridge.
+  installBridge({})
+})
 afterEach(() => {
   mounted?.unmount()
   mounted = null
