@@ -1,45 +1,31 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { BrowserWindow, nativeImage } from 'electron'
-import { PORTRAIT_CANVAS, portraitHtml, portraitLayout } from '@shared/portrait'
+import { portraitLayout, portraitScript } from '@shared/portrait'
 
-const PAINT_TIMEOUT_MS = 8000
+const DRAW_TIMEOUT_MS = 8000
+const PNG_URL = 'data:image/png;base64,'
 
 /**
  * Sets a capture on the portrait canvas (see shared/portrait.ts) and answers the PNG of the result, or null for an empty capture.
- * The canvas is a page painted off screen: the picture goes through a file because a page this large would not fit in a data: URL.
+ * The canvas is drawn by a blank page in a window that is never shown: its size is the canvas's, whatever the size of the screen.
  */
 export async function renderPortrait(png: Buffer, color: string | null): Promise<Buffer | null> {
   const layout = portraitLayout(nativeImage.createFromBuffer(png).getSize())
   if (!layout) return null
-  const dir = mkdtempSync(join(tmpdir(), 'lucium-portrait-'))
-  const window = new BrowserWindow({
-    show: false,
-    width: PORTRAIT_CANVAS.width,
-    height: PORTRAIT_CANVAS.height,
-    useContentSize: true,
-    frame: false,
-    webPreferences: { offscreen: true, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
-  })
+  const window = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } })
+  let timer: NodeJS.Timeout | undefined
   try {
-    writeFileSync(join(dir, 'capture.png'), png)
-    writeFileSync(join(dir, 'index.html'), portraitHtml('capture.png', layout, color))
-    await window.loadFile(join(dir, 'index.html'))
-    await window.webContents.executeJavaScript('Promise.all([...document.images].map((image) => image.decode())).then(() => true)')
-    return await new Promise<Buffer>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('the portrait never painted')), PAINT_TIMEOUT_MS)
-      window.webContents.on('paint', (_event, _dirty, image) => {
-        const size = image.getSize()
-        // The first frames can be empty or smaller than the canvas, before the page has been laid out.
-        if (image.isEmpty() || size.width < PORTRAIT_CANVAS.width || size.height < PORTRAIT_CANVAS.height) return
-        clearTimeout(timer)
-        resolve(image.toPNG())
-      })
-      window.webContents.invalidate()
+    const late = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error('the portrait was never drawn')), DRAW_TIMEOUT_MS)
     })
+    const draw = async (): Promise<unknown> => {
+      await window.loadURL('about:blank')
+      return window.webContents.executeJavaScript(portraitScript(`${PNG_URL}${png.toString('base64')}`, layout, color))
+    }
+    const drawn = await Promise.race([draw(), late])
+    if (typeof drawn !== 'string' || !drawn.startsWith(PNG_URL)) throw new Error('the portrait is not a PNG')
+    return Buffer.from(drawn.slice(PNG_URL.length), 'base64')
   } finally {
+    clearTimeout(timer)
     window.destroy()
-    rmSync(dir, { recursive: true, force: true })
   }
 }
