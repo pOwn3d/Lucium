@@ -86,6 +86,8 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
     act.showMenu(tile.kind === 'favorite' ? { kind: 'favorite', id: tile.id, anchor: rectOf(event.currentTarget) } : { kind: 'tab', id: tile.id, anchor: rectOf(event.currentTarget) })
   }
   const tile = (item: DockTile) => <Tile key={`${item.kind}:${item.id}`} tile={item} keys={keysOf(item.shortcut)} side={side} onOpen={() => open(item)} onMenu={menuOf(item)} onMoveKey={item.kind === 'favorite' ? (event) => moveFavorite(event, item.id) : undefined} />
+  // The name and the bubble of the ring of the memory are one sentence: what it measures, then what a press does.
+  const gaugeName = t('resources.jauge-gestionnaire', { value: bubbleText(gaugeTip(snapshot.memoryGauge)) })
   return (
     <nav
       className={`sidebar docked-sidebar ${right ? 'at-right' : 'at-left'}`}
@@ -184,7 +186,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
         </button>
         {/* The ring of the memory: the column has no room for the panel of the heaviest tabs, a click opens the task manager. */}
         {!snapshot.private && state.settings.resourceGauge && (
-          <button type="button" className={`dock-tool rg-gauge ${snapshot.memoryGauge?.warn ? 'warn' : ''}`} aria-label={t('resources.jauge-gestionnaire', { value: bubbleText(gaugeTip(snapshot.memoryGauge)) })} {...tipProps(bubbleText(gaugeTip(snapshot.memoryGauge)), undefined, undefined, side)} style={{ '--p': snapshot.memoryGauge?.percent ?? 0 } as CSSProperties} onClick={() => void ask({ kind: 'task-manager' })}>
+          <button type="button" className={`dock-tool rg-gauge ${snapshot.memoryGauge?.warn ? 'warn' : ''}`} aria-label={gaugeName} {...tipProps(gaugeName, undefined, undefined, side)} style={{ '--p': snapshot.memoryGauge?.percent ?? 0 } as CSSProperties} onClick={() => void ask({ kind: 'task-manager' })}>
             <span className="rg-ring" aria-hidden="true" />
           </button>
         )}

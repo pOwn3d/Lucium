@@ -73,8 +73,8 @@ describe('the lines of the list', () => {
     expect(rule(interactionsCss, '.sidebar .pin-drop')).toContain('height: var(--ligne-barre)')
     expect(rule(interactionsCss, '.sidebar .folder-bottom-drop')).toContain('height: var(--ligne-barre)')
     expect(rule(interactionsCss, '.sidebar .drag-ghost.favorite')).toContain('height: 36px')
-    // The line of a drop fills the 2 px between two rows.
-    expect(rule(interactionsCss, '.sidebar .tab.drop-before::before, .sidebar .split-row.drop-before::before, .sidebar .folder-title.drop-before::before')).toBe('top: -2px;')
+    // The 2 px line of a drop fills the 2 px between two rows; its box is 6 px for the dot (mock-up W09), centred on the gap.
+    expect(rule(interactionsCss, '.sidebar .tab.drop-before::before, .sidebar .split-row.drop-before::before, .sidebar .folder-title.drop-before::before')).toBe('top: -4px;')
   })
 
   it('have buttons of 24 px at their right, whose cross is last (spec § 5.3)', () => {

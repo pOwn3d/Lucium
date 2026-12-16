@@ -278,8 +278,8 @@
 /* "Reduce motion" (the system's, or data-motion="reduce"): what appears (menu, popover, message, sheet, dialog) fades in without moving. Last in the sheet, because the
    `animation` shorthand of each surface above would reset a name set before it. */
 @keyframes lu-fade { from { opacity: 0; } }
+/* 100 ms of fade with the system's setting (mock-up W11); Lucium's own switch stops every animation (tokens.css). */
 @media (prefers-reduced-motion: reduce) {
-  /* 100 ms of fade with the system's setting (mock-up W11); Lucium's own switch stops every animation (tokens.css). */
   .lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message { animation-name: lu-fade; animation-duration: 100ms; }
 }
 :root[data-motion='reduce'] :is(.lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message) { animation-name: lu-fade; }
