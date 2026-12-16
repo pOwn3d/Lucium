@@ -72,13 +72,18 @@ body:is(.overlay, .little) .palette .cb-strip-close {
 }
 body:is(.overlay, .little) .palette .cb-strip-close:hover { background: var(--tile-hover); color: var(--text); }
 
+/* The title of a split view's bar (mockup N12): the same sheet as the command bar, 40 px, and a cross with no ground. */
+body:is(.overlay, .little) .palette.cb-split .cb-strip:not(.cb-strip-private) { min-height: 40px; padding: 0 var(--e-3) 0 var(--e-4); color: var(--texte-2); }
+body:is(.overlay, .little) .palette.cb-split .cb-strip:not(.cb-strip-private) .cb-strip-close { width: 26px; height: 26px; background: transparent; }
+body:is(.overlay, .little) .palette.cb-split .cb-strip:not(.cb-strip-private) .cb-strip-close:hover { background: var(--survol); }
+
 /* ---- the field ---- */
-/* The field is 52 px tall, its text 16 px, its magnifier 18 px (design handoff § 7). */
+/* The field is 52 px tall, its text 17 px, its magnifier 18 px (design handoff § 7). */
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-head { position: static; display: flex; align-items: center; gap: var(--e-3); height: 52px; padding: 0 var(--e-3) 0 var(--e-4); border: 0; }
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-search { flex: none; width: 18px; height: 18px; color: var(--texte-3); }
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-search svg { width: 18px; height: 18px; }
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-input {
-  flex: 1; min-width: 0; height: auto; min-height: var(--target); padding: 0; font-size: 16px; font-weight: var(--g-normal); line-height: 1.3; letter-spacing: 0;
+  flex: 1; min-width: 0; height: auto; min-height: var(--target); padding: 0; font-size: 17px; font-weight: var(--g-normal); line-height: 1.3; letter-spacing: 0;
   color: var(--texte); caret-color: var(--accent);
 }
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-input::placeholder { color: var(--texte-3); opacity: 1; }
@@ -93,13 +98,13 @@ body:is(.overlay, .little) .scope-pill { height: var(--target); border-radius: v
 /* ---- the row under the field: the genres (chips) on the left, "Copier" and "Coller" on the right ---- */
 body:is(.overlay, .little) .palette .cb-chips { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 0 var(--e-3) var(--e-2) var(--e-4); }
 body:is(.overlay, .little) .palette .cb-genres { display: flex; flex: 0 1 auto; flex-wrap: wrap; min-width: 0; gap: var(--e-1); }
-/* The filters are plain text buttons of 26 px, with no rail and no outline: the chosen one is the accent's soft ground and its ink (design handoff § 7). */
+/* The filters are pills of 26 px; the chosen one is raised, as a segment elsewhere: the accent stays for the focus and the chosen line (mockup N10). */
 body:is(.overlay, .little) .palette .cb-genres button {
-  display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--e-2); border: 0; border-radius: var(--r-petit);
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px; border: 0; border-radius: 13px;
   background: transparent; color: var(--texte-2); font-size: var(--t-texte); font-weight: var(--g-normal);
 }
 body:is(.overlay, .little) .palette .cb-genres button:hover { background: var(--survol); color: var(--texte); }
-body:is(.overlay, .little) .palette .cb-genres button[aria-pressed='true'] { background: var(--accent-doux); color: var(--accent); font-weight: var(--g-fort); }
+body:is(.overlay, .little) .palette .cb-genres button[aria-pressed='true'] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne), var(--ombre-petite); color: var(--texte); font-weight: var(--g-fort); }
 body:is(.overlay, .little) .palette .ts-filters button {
   display: inline-flex; align-items: center; gap: 5px; min-height: var(--target); padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
   background: transparent; color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
@@ -114,23 +119,17 @@ body:is(.overlay, .little) .palette .cb-clip-note:not(.problem) { position: abso
 
 /* ---- « Privé »: the button in the row of the genres, the strip and the edge of the card while the mode is on, the refusal of a line ---- */
 body:is(.overlay, .little) .palette .cb-private {
-  display: inline-flex; align-items: center; flex: none; gap: 4px; margin-left: auto; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s);
-  background: var(--tile); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
+  display: inline-flex; align-items: center; flex: none; gap: 5px; margin-left: auto; min-height: 26px; padding: 0 10px; border: 0; border-radius: 13px;
+  background: transparent; box-shadow: inset 0 0 0 1px var(--ligne); color: var(--texte-2); font-size: var(--t-aide); font-weight: var(--g-fort);
 }
-body:is(.overlay, .little) .palette .cb-private:hover { background: var(--tile-hover); color: var(--text); }
+body:is(.overlay, .little) .palette .cb-private:hover { background: var(--survol); color: var(--texte); }
 /* On, the button is the inverse of the window (SPEC § 19.8): the accent is for the main action, the link, the chosen line and the focus. */
 body:is(.overlay, .little) .palette .cb-private[aria-pressed='true'] { background: var(--inverse); color: var(--texte-inverse); }
 /* Over a private tab the button only states a fact: no hover, no pointer. */
 body:is(.overlay, .little) .palette .cb-private[aria-disabled='true'] { cursor: default; }
-/* The row has one button more: it is tightened so that the genres keep one line on the wide card. Only where the button is. */
-body:is(.overlay, .little) .palette .cb-chips.has-private { column-gap: 6px; container-type: inline-size; }
-body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres { gap: 4px; }
-body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres button { gap: 4px; padding: 0 6px; }
-/* Narrow card: the glasses alone. Only the label is hidden, never a `span` in general: the glasses are drawn inside spans too, and a clipped one left an empty square. The word stays the accessible name and the tooltip says what it does. */
-@container (max-width: 600px) {
-  body:is(.overlay, .little) .palette .cb-private { justify-content: center; min-width: var(--target); gap: 0; }
-  body:is(.overlay, .little) .palette .cb-private .cb-private-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
+/* The row has one button more: it is tightened so that the genres keep one line on the wide card. « Privé » keeps its word at every width. */
+body:is(.overlay, .little) .palette .cb-chips.has-private { column-gap: 6px; }
+body:is(.overlay, .little) .palette .cb-chips.has-private .cb-genres { gap: 2px; }
 body:is(.overlay, .little) .palette.cb-priv { border-color: var(--accent); }
 body:is(.overlay, .little) .palette .cb-strip.cb-strip-private { text-transform: none; letter-spacing: 0; font-size: var(--t-s); color: var(--accent-text); }
 body:is(.overlay, .little) .palette .cb-refused { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--warn-ink); }
@@ -145,15 +144,15 @@ body:is(.overlay, .little) .palette:not(.cb-little) .results {
   border-top: 1px solid var(--line); overflow-y: auto; list-style: none;
 }
 body:is(.overlay, .little) .palette:not(.cb-little) .results li {
-  display: flex; align-items: center; gap: 10px; flex: none; height: auto; min-height: 36px; margin: 0; padding: 0 10px; border-radius: var(--r-petit);
+  display: flex; align-items: center; gap: 12px; flex: none; height: auto; min-height: 36px; margin: 0; padding: 0 10px; border-radius: var(--r-moyen);
   font-size: var(--t-texte); font-weight: var(--g-normal); color: var(--texte); cursor: default;
 }
-/* The highlight is a tint of the accent with a bar, never white on the accent: the text keeps its contrast. Only this line shows its action on the right. */
-body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { background: var(--accent-doux); color: var(--texte); box-shadow: inset 3px 0 0 var(--accent); }
-/* The title of a group: 12 px semi-bold, in the usual case (design handoff § 2: no spaced capitals). */
+/* The highlight is a soft tint of the accent alone (mockup N10), never white on the accent: the text keeps its contrast. Only this line shows its action, on the right. */
+body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { background: var(--accent-doux); color: var(--texte); }
+/* The title of a group: 11 px semi-bold in small capitals, told apart from the rows without a bold that competes with them (mockup N10). */
 body:is(.overlay, .little) .palette:not(.cb-little) .results li.group-title {
   display: block; min-height: 0; padding: 10px 10px 4px; border-radius: 0; background: none; box-shadow: none; pointer-events: none;
-  font-size: var(--t-aide); font-weight: var(--g-fort); text-transform: none; letter-spacing: 0; color: var(--texte-3);
+  font-size: var(--t-etiquette); font-weight: var(--g-fort); text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-2);
 }
 body:is(.overlay, .little) .palette:not(.cb-little) .results li.group-title .ts-n { margin-left: 6px; text-transform: none; letter-spacing: 0; font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .kind { display: flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 20px; color: var(--text-3); }
@@ -176,11 +175,13 @@ body:is(.overlay, .little) .palette:not(.cb-little) .results .hint {
 }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .detail + .chip, body:is(.overlay, .little) .palette:not(.cb-little) .results .detail + .hint,
 body:is(.overlay, .little) .palette:not(.cb-little) .results .where + .chip, body:is(.overlay, .little) .palette:not(.cb-little) .results .ts-states + .chip { margin-left: 0; }
-body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected :is(.chip, .hint) { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
+/* What ↵ does, in bare words before its key (mockup N12). */
+body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected :is(.chip, .hint) { padding: 0; background: none; color: var(--text); font-weight: var(--w-regular); }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .keycap {
-  display: grid; place-items: center; flex: none; width: auto; min-width: 22px; height: 22px; margin-left: 0; border: 1px solid var(--line-strong); border-radius: 5px;
+  display: grid; place-items: center; flex: none; width: auto; min-width: 22px; height: 22px; margin-left: auto; border: 1px solid var(--line-strong); border-radius: 5px;
   background: var(--surface-2); color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold);
 }
+body:is(.overlay, .little) .palette:not(.cb-little) .results :is(.hint, .chip) + .keycap { margin-left: 0; }
 body:is(.overlay, .little) .palette:not(.cb-little) .results .keycap svg { width: 14px; height: 14px; }
 /* « Ouvrir ici » on the row of a tab of another space: a button, told from the chips beside it by its border. */
 body:is(.overlay, .little) .palette:not(.cb-little) .results .cb-open-here {
@@ -222,16 +223,20 @@ body:is(.overlay, .little) .palette .cb-p-keys button:hover { background: var(--
 /* ---- the foot: the keys, and the way to all of them ---- */
 /* The foot is 36 px high and says three reminders at most (design handoff § 7). */
 body:is(.overlay, .little) .palette .cb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 36px; padding: 0 var(--e-4); border-top: 1px solid var(--ligne); font-size: var(--t-aide); color: var(--texte-3); }
-/* Nothing of the tabs, bookmarks or history answers: the sentence under the line that searches the web. */
-body:is(.overlay, .little) .palette .cb-nomatch { margin: 0; padding: var(--e-2) var(--e-4) var(--e-3); border-top: 1px solid var(--ligne); font-size: var(--t-texte); color: var(--texte-3); }
 body:is(.overlay, .little) .palette .cb-foot kbd { margin-right: 2px; }
 body:is(.overlay, .little) .palette .cb-foot-spacer { flex: 1; }
 body:is(.overlay, .little) .palette .cb-foot-link { min-height: var(--target); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-s); background: none; color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-semibold); }
 body:is(.overlay, .little) .palette .cb-foot-link:hover { background: var(--tile); color: var(--text); }
 
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-help { padding: var(--sp-2) var(--sp-4); border-bottom: 0; border-top: 1px solid var(--line); font-size: var(--t-s); }
-body:is(.overlay, .little) .palette:not(.cb-little) .palette-note { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-s); }
-body:is(.overlay, .little) .palette:not(.cb-little) .palette-note button { min-height: var(--target); }
+/* The note of the suggestions: one line with its mark, « Réglages » as a link and « Compris » as words (mockup N11). */
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-note { display: flex; align-items: center; gap: var(--e-2); min-height: 36px; margin: 0; padding: 0 var(--e-3) 0 var(--e-4); border-top: 1px solid var(--ligne); font-size: var(--t-aide); color: var(--texte-2); }
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-note > span:not(.lu-sized) { flex: 1; min-width: 0; }
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-note button { flex: none; min-height: var(--target); margin: 0; padding: 0 6px; border: 0; border-radius: var(--r-petit); background: none; font: inherit; font-weight: var(--g-fort); text-decoration: none; cursor: pointer; }
+/* `.link-button` takes its colour from --muted (styles.css), which forced colours already override. */
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-note button.link-button { --muted: var(--accent); }
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-note button.toast-action { color: var(--texte); }
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-note button:hover { background: var(--survol); }
 
 /* ---- the "Onglets" mode ---- */
 body:is(.overlay, .little) .palette .ts-mode { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
@@ -273,11 +278,11 @@ body:is(.overlay, .little) .palette .ts-empty b { color: var(--text); }
 
 @media (prefers-contrast: more) {
   body:is(.overlay, .little) .palette:not(.cb-little) { border-color: var(--line-strong); }
-  body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px var(--line-strong); }
+  body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { box-shadow: inset 0 0 0 1px var(--accent); }
 }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] body:is(.overlay, .little) .palette:not(.cb-little) { border-color: var(--line-strong); }
-:root[data-contrast='more'] body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px var(--line-strong); }
+:root[data-contrast='more'] body:is(.overlay, .little) .palette:not(.cb-little) .results li.selected { box-shadow: inset 0 0 0 1px var(--accent); }
 
 /* ---- the bar of a Mini-fenêtre: its own look, in its own window ---- */
 /*

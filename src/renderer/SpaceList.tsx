@@ -20,7 +20,7 @@ const LIST_WIDTH = 236
 /**
  * The list of the spaces (SPEC § 5.5), hung from the name of the space in the foot of the sidebar, from its counter or from its tile in the icons-only bar:
  * the icon of each space (emoji, letters or picture) and its name, then a dot of its colour (a space with no icon keeps the dot alone, before its name), its shortcut, a check on the one on screen; then « Nouvel espace… »,
- * a rule, and the actions of the space on screen (SPEC § 20.2: « Personnaliser l’espace… » (the name is edited there), « Nouveau dossier », « Vider les onglets du jour »,
+ * a rule, and the actions of the space on screen (SPEC § 20.2: « Personnaliser l’espace… » (the name is edited there), « Nouveau dossier », « Tout archiver »,
  * « Gérer les espaces… »). It is the one door to the space, as the header above the tabs is hidden by default. It opens
  * above its button, towards the page. The arrows, Home and End move between the rows, Return takes one, Escape closes it (the host closes it on a click outside).
  */

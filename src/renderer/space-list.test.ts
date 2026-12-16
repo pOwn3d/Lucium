@@ -79,13 +79,13 @@ describe('the list of the spaces', () => {
     expect(markup.indexOf(t('sidebar.bottom.list-new'))).toBeLessThan(separator)
     expect([...markup.matchAll(/data-entry="([^"]*)"/g)].map((m) => m[1])).toEqual(['new', 'customize', 'folder', 'clear', 'manage'])
     const labels = [...markup.slice(separator).matchAll(/<span class="sm-label">([^<]*)<\/span>/g)].map((m) => m[1])
-    expect(labels).toEqual(['Personnaliser l’espace…', 'Nouveau dossier', 'Vider les onglets du jour', 'Gérer les espaces…'])
+    expect(labels).toEqual(['Personnaliser l’espace…', 'Nouveau dossier', 'Tout archiver', 'Gérer les espaces…'])
     expect(markup).not.toContain('Renommer')
     expect(markup).not.toContain('data-entry="header"')
     expect(t('sidebar.bottom.list-new')).toBe('Nouvel espace…')
   })
 
-  it('greys out « Vider les onglets du jour » when Today is empty, and keeps the other three free', () => {
+  it('greys out « Tout archiver » when Today is empty, and keeps the other three free', () => {
     const rows = Object.fromEntries([...list().matchAll(/data-entry="(\w+)" aria-disabled="(\w+)"/g)].map((m) => [m[1], m[2]]))
     expect(rows).toEqual({ customize: 'false', folder: 'false', clear: 'true', manage: 'false' })
   })

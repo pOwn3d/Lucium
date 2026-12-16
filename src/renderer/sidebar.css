@@ -68,14 +68,13 @@
 .sidebar .toolbar { display: flex; gap: 2px; padding: 0 9px 0 calc(9px + var(--lights-room, 68px)); height: 36px; align-items: flex-start; flex: none; }
 .sidebar .toolbar > * { margin-top: 7px; }
 .sidebar .nav-buttons { display: flex; gap: 1px; margin-left: auto; }
-.sidebar .sidebar-toggle, .sidebar .sidebar-reload-all { width: 32px; height: 32px; margin-top: 7px; color: var(--sb-glyph); }
-.sidebar .sidebar-toggle:hover:not(:disabled), .sidebar .sidebar-reload-all:hover:not(:disabled) { color: var(--sb-text); }
-/* The button of a run under way: pressed, its icon turns (one turn in 1.6 s), and a bar of 2 px under the icon fills as the tabs are done. With less
-   motion the icon stands still: the pressed look and the bar say it all the same. */
+.sidebar .sidebar-toggle { width: 32px; height: 32px; margin-top: 7px; color: var(--sb-glyph); }
+.sidebar .sidebar-toggle:hover:not(:disabled) { color: var(--sb-text); }
+/* The two reloads, in the header of Today: the running one turns and fills a bar under its icon (still, with less motion). */
 .sidebar .sidebar-reload-all { position: relative; }
 .sidebar .sidebar-reload-all.busy { background: var(--presse); color: var(--sb-text); }
 .sidebar .sidebar-reload-all.busy svg { animation: sidebar-spin 1.6s linear infinite; }
-.sidebar .sidebar-reload-all.busy::after { content: ''; position: absolute; left: 7px; right: 7px; bottom: 4px; height: 2px; border-radius: 1px; pointer-events: none; background: linear-gradient(to right, var(--accent) calc(var(--reload-progress, 0) * 100%), color-mix(in srgb, var(--sb-glyph) 30%, transparent) 0); }
+.sidebar .sidebar-reload-all.busy::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 2px; height: 2px; border-radius: 1px; pointer-events: none; background: linear-gradient(to right, var(--accent) calc(var(--reload-progress, 0) * 100%), color-mix(in srgb, var(--sb-glyph) 30%, transparent) 0); }
 @media (prefers-reduced-motion: reduce) {
   .sidebar .sidebar-reload-all.busy svg { animation: none; }
 }
@@ -127,28 +126,24 @@
 .sidebar .space-header-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 .sidebar .space-header-chevron { flex: none; margin-left: 4px; color: var(--sb-glyph); }
 
-/* « Aujourd’hui », its count and « Tout archiver », in a header of 28 px: the count and the way to empty Today are always in view (spec § 5.1 and § 5.4).
-   The title of a group is 12 px semi-bold in the ordinary case (spec § 2: no more spaced capitals); the count is 12 px regular, folders included. */
-.sidebar .today-head { display: flex; align-items: center; gap: var(--e-2); height: 28px; margin: var(--e-1) 0 0; padding: 0 4px 0 8px; color: var(--sb-dim); font-size: var(--t-aide); font-weight: var(--g-fort); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* « Aujourd’hui », the number of its tabs and its commands, on one line of 28 px: « Ranger les onglets… », the two reloads, « Tout archiver » and the archive, icons of
+   26 px whose names are their bubbles. In a narrow sidebar the title gives way, never a command. */
+.sidebar .today-head { display: flex; align-items: center; gap: 6px; height: 28px; margin: var(--e-1) 0 0; padding: 0 0 0 8px; color: var(--sb-dim); font-size: var(--t-aide); font-weight: var(--g-fort); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sidebar .today-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--sb-text); }
 .sidebar .today-count { flex: none; font-weight: var(--g-normal); }
-.sidebar .today-title { flex: none; }
-/* Icon-only header: the bare number is drawn, the sentence (« 2 onglets ») is for a screen reader. */
+/* The bare number is drawn, the sentence (« 2 onglets ») is for a screen reader. */
 .sidebar .today-count-words { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.sidebar .today-all { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: var(--e-1); margin-left: auto; min-height: var(--cible); padding: 0 var(--e-2); border-radius: var(--r-petit); color: var(--sb-dim); font: var(--g-fort) var(--t-aide) / 1 var(--police); letter-spacing: 0; text-transform: none; }
-.sidebar .today-all:hover { background: var(--survol); color: var(--sb-text); }
-.sidebar .today-all:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
-/* When its words do not fit in the header (measured, spec § 20.3) the link is an icon button: its words stay for a screen reader and are its bubble (Sidebar.tsx puts `narrow` on the sidebar). */
-.sidebar.narrow .today-all { justify-content: center; width: var(--cible); padding: 0; }
-.sidebar.narrow .today-all-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-/* "Ranger les onglets…": a small icon button before "Tout archiver" (it takes the push to the right, "Tout archiver" then follows it). */
-.sidebar .today-tidy { display: inline-flex; align-items: center; justify-content: center; flex: none; margin-left: auto; width: var(--cible); min-height: var(--cible); border-radius: var(--r-petit); color: var(--sb-dim); }
-.sidebar .today-tidy:hover { background: var(--survol); color: var(--sb-text); }
-.sidebar .today-tidy:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
-.sidebar .today-tidy + .today-all { margin-left: 0; }
-.sidebar .today-empty { display: flex; flex-direction: column; gap: 2px; align-items: center; margin: var(--e-3) var(--e-2) 0; padding: var(--e-3) var(--e-2); text-align: center; color: var(--sb-dim); font-size: var(--t-aide); }
-.sidebar .today-empty b { color: var(--sb-text); font-weight: var(--g-fort); font-size: var(--t-texte); }
+.sidebar .today-actions { display: flex; flex: none; margin-left: auto; margin-right: -2px; }
+.sidebar .today-actions button { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 6px; color: var(--sb-dim); }
+.sidebar .today-actions button:hover:not(:disabled) { background: var(--survol); color: var(--sb-text); }
+.sidebar .today-actions button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
+.sidebar .today-actions button:disabled { opacity: 0.45; }
+/* « Ranger les onglets… » shows with the pointer on the header, or the keyboard on it. It keeps its room, first of a group aligned right: nothing moves. */
+.sidebar .today-actions .today-tidy { opacity: 0; }
+.sidebar .today-head:hover .today-tidy, .sidebar .today-actions .today-tidy:focus-visible { opacity: 1; }
+/* Two facts, at the left, under the « Nouvel onglet » row. */
+.sidebar .today-empty { display: flex; flex-direction: column; margin: var(--e-2) 8px 0; color: var(--sb-dim); font-size: var(--t-aide); line-height: 1.45; }
 
-.sidebar .pinned-rows > .tab, .sidebar .pinned-rows > .split-row { margin-left: 16px; }
 /* The line between what is pinned and Today (spec § 5.1): drawn only when something is pinned. */
 .sidebar .section-divider { flex: none; height: 0; margin: 10px 4px 6px; border-top: 1px solid var(--sb-line); }
 
@@ -165,7 +160,7 @@
    Its inks are those of that ground (the roles of the space are measured on the background of the space, not on this one). */
 .sidebar .tab.active:not(.private-tab) {
   --sb-text: var(--texte); --text-on-space: var(--texte); --sb-dim: var(--texte-2); --sb-glyph: var(--texte-2);
-  background: var(--surface-relief); box-shadow: inset 0 0 0 1px var(--sb-dim), var(--ombre-petite); font-weight: var(--g-fort);
+  background: var(--surface-relief); box-shadow: inset 0 0 0 1px var(--ligne), var(--ombre-petite); font-weight: var(--g-fort);
 }
 /* A tab that is asleep (spec § 5.2): its icon is at 55 % and wears a moon (`.tab-moon`), its title keeps the colour of any title: the moon and its bubble
    say it sleeps, a faded title read as a disabled row. The title is the ink measured for the awake ones (sleep-contrast.test.ts), at rest and under the pointer. */
@@ -217,9 +212,9 @@
 /* The row of a private tab of a normal window is hatched. */
 .sidebar .tab.private-tab:not(.active):not(.selected) { background-image: repeating-linear-gradient(135deg, var(--ligne) 0 6px, transparent 6px 12px); }
 
-/* The reminder of the private window, in three short lines, and the button that closes its tabs. */
-.sidebar .private-note { display: grid; gap: 4px; margin: 0 5px 8px; padding: 8px 10px; border-radius: var(--r-moyen); border: 1px solid var(--ligne); background: var(--sb-tile); color: var(--sb-dim); font-size: var(--t-etiquette); line-height: 1.35; }
-.sidebar .private-note .keep { color: var(--sb-text); }
+/* The card of the private window: what it is, then three facts; and the button that closes its tabs. */
+.sidebar .private-note { display: grid; margin: 6px 0 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ligne); background: var(--sb-tile); color: var(--sb-dim); font-size: var(--t-aide); line-height: 1.5; }
+.sidebar .private-note b { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; color: var(--sb-text); font-size: var(--t-texte); font-weight: var(--g-fort); }
 .sidebar .private-closeall { width: calc(100% - 10px); min-height: 32px; margin: 8px 5px 4px; border: 1px solid var(--ligne); border-radius: 9px; background: var(--sb-tile); color: var(--sb-text); font-size: var(--t-aide); font-variant-numeric: tabular-nums; }
 .sidebar .private-closeall:hover { background: var(--survol); }
 .sidebar .private-closeall:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 1px; }
@@ -291,14 +286,16 @@
 .sidebar .new-tab:hover { background: var(--survol); color: var(--sb-text); }
 .sidebar .new-tab-key { margin-left: auto; font: var(--g-normal) var(--t-aide) / 1 var(--police); letter-spacing: 0.04em; color: var(--sb-dim); }
 
-/* ---- folders: the state is the icon (no chevron); what is inside is 16 px deeper, as before the redesign (no tinted block around it); the body slides in about 0.2 s, without fading ---- */
+/* ---- folders: the number and a chevron at the end of a closed one, the chevron alone once open; what is inside is 26 px deeper (no tinted block around it); the body slides in about 0.2 s, without fading ---- */
 .sidebar .folder-title { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; height: var(--ligne-barre); margin: 1px 0; padding: 0 4px 0 8px; border-radius: var(--r-moyen); text-align: left; color: var(--sb-text); font-size: var(--t-texte); font-weight: var(--g-normal); line-height: 18px; }
 .sidebar .folder-title:hover { background: var(--survol); }
 /* The ring of the keyboard is the token's, inside the row (the scroll area would cut one outside it), not the one of Chromium. */
 .sidebar .folder-title:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 /* An open folder is no block: its row and what it holds sit on the ground of the sidebar, as they did before the redesign (the chief found the grey panel ugly, card 1729). */
 /* The number of links, at the end of the row, open or closed. Its words for a screen reader are in the row (`.folder-count-words`), out of sight. */
-.sidebar .folder-count { flex: none; margin-left: auto; font-size: var(--t-etiquette); font-variant-numeric: tabular-nums; color: var(--sb-dim); }
+.sidebar .folder-count { flex: none; margin-left: auto; font-size: var(--t-aide); font-variant-numeric: tabular-nums; color: var(--sb-dim); }
+.sidebar .folder-chevron { flex: none; display: inline-flex; color: var(--sb-dim); transform: rotate(-90deg); transition: transform var(--duree); }
+.sidebar .folder-title.open .folder-chevron { margin-left: auto; transform: none; }
 .sidebar .folder-count-words { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .sidebar .folder-icon { position: relative; flex: none; width: var(--icone); height: var(--icone); display: grid; place-items: center; overflow: visible; }
 /* A live folder whose last look failed (§ 13): the `!` badge of an error on its icon (§ 5.2) and the word « Erreur » at the end of the row, 12/600 in the colour of
@@ -311,8 +308,8 @@
 .sidebar .folder-glyph.open { transform: translateY(1px); }
 .sidebar .folder-asleep { flex: none; display: inline-flex; color: var(--sb-dim); opacity: 0.8; }
 .sidebar .folder-name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar .folder-input { flex: 1; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--ligne-forte); background: var(--survol); color: var(--sb-text); font: inherit; outline: 0; user-select: text; }
-.sidebar .folder-body { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); margin-left: 16px; transition: grid-template-rows 0.2s cubic-bezier(0.3, 0.3, 0.5, 1); }
+.sidebar .folder-input { flex: 1; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 5px; border-radius: 6px; border: 1px solid transparent; background: var(--surface-relief); color: var(--texte); font: inherit; outline: var(--focus-largeur) solid var(--focus); outline-offset: 0; user-select: text; }
+.sidebar .folder-body { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); margin-left: 26px; transition: grid-template-rows 0.2s cubic-bezier(0.3, 0.3, 0.5, 1); }
 .sidebar .folder-body.expanded { grid-template-rows: 1fr; }
 /* minmax(0, 1fr) above: an `auto` grid column takes the min-content width of a nowrap title, widens the list and shifts it sideways when a folder opens. */
 .sidebar .folder-body-inner { min-height: 0; min-width: 0; overflow: hidden; }
@@ -354,14 +351,17 @@
 /* ---- the foot (SPEC § 5.5): the line of the list edge only when the list runs under it; two rows of 32 px, 4 px apart, 76 px in all (122 px under the media player's
    40 + 6: § 18.4 counts on that total). The spec's padding of 6 px and its 76 px do not add up with two rows of 32 and a gap of 4 (that is 80): the total is kept, the
    padding takes what is left (3 px above the line, 4 px below). ---- */
-.sidebar .footer { flex: none; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; height: 76px; padding: 3px 8px 4px; border-top: 1px solid transparent; }
+.sidebar .footer { flex: none; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; height: 86px; padding: 6px 8px; border-top: 1px solid transparent; }
+/* A private window has no row of spaces: the tools alone. */
+.sidebar .footer:not(:has(.footer-space)) { height: 48px; justify-content: center; }
 .sidebar .footer.edge { border-top-color: var(--sb-line); }
 /* Row 1: the name of the space (it opens the list of the spaces) and its dots, or its counter. */
 .sidebar .footer-space { display: flex; align-items: center; gap: 4px; height: 32px; min-width: 0; }
-/* Row 2: the tools of 26 px, then « Nouvel espace » at the right (`.footer-tail` takes the free room before it, and before the button of the media player). */
-.sidebar .footer-tools { display: flex; align-items: center; gap: 2px; height: 32px; min-width: 0; }
+/* Row 2: the tools of 30 px (24 at the least, when a proxy or a player adds one), then « Nouvel espace » at the right (`.footer-tail` takes the free room before it, and before the button of the media player). */
+.sidebar .footer-tools { display: flex; align-items: center; gap: 2px; height: 30px; min-width: 0; }
+.sidebar .footer-private { flex: none; padding: 0 8px; color: var(--sb-dim); font-size: var(--t-aide); white-space: nowrap; }
 .sidebar .footer-tools .footer-tail { margin-left: auto; }
-.sidebar .footer-side { position: relative; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; flex: none; color: var(--sb-glyph); }
+.sidebar .footer-side { position: relative; width: 30px; min-width: 24px; height: 30px; border-radius: 7px; display: grid; place-items: center; flex: 0 1 30px; color: var(--sb-glyph); }
 .sidebar .footer-side:hover:not(:disabled) { color: var(--sb-text); background: var(--survol); }
 /* « Nouvel espace »: while its popover is open the square stays pressed. */
 .sidebar .footer-plus.open { background: var(--survol); color: var(--sb-text); }
@@ -369,19 +369,19 @@
 .sidebar .footer-count { position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--sb-text); color: var(--surface); font-size: var(--t-etiquette); font-weight: var(--g-fort); line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 /* The name of the space: flexible, 32 px, corners 8, the colour of the space at 24 %, a tile of 24 px in the full colour with the icon of the space on it, the name 13 px
    semi-bold, the chevron. (`--espace-plein` and `--sur-espace-plein` come from the colour class of the space once the window carries it; the accent of the theme until then.) */
-.sidebar .space-button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 4px; border-radius: 8px; background: color-mix(in srgb, var(--espace-plein, var(--accent)) 24%, transparent); color: var(--sb-text); font-size: 13px; font-weight: 600; line-height: 18px; text-align: left; }
-.sidebar button.space-button:hover { background: color-mix(in srgb, var(--espace-plein, var(--accent)) 34%, transparent); }
+.sidebar .space-button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 5px; border-radius: 8px; color: var(--sb-text); font-size: 13px; font-weight: 600; line-height: 18px; text-align: left; }
+.sidebar button.space-button:hover { background: var(--survol); }
 .sidebar .space-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 /* The name is written in full in a sidebar of 280 px; it is cut with « … » past 220 px (the button's tooltip says it whole). The chevron stays at the right edge. */
 .sidebar .space-button-name { flex: 0 1 auto; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar .space-button > .lu-icon { flex: none; margin-left: auto; color: var(--sb-glyph); }
-.sidebar .space-tile { position: relative; flex: none; display: grid; place-items: center; width: var(--space-tile, 24px); height: var(--space-tile, 24px); border-radius: 6px; background: var(--espace-plein, var(--accent)); color: var(--sur-espace-plein, var(--sur-accent)); font-size: 14px; font-weight: 400; line-height: 1; overflow: hidden; }
+.sidebar .space-button > .lu-icon { flex: none; margin-left: -2px; color: var(--sb-glyph); }
+.sidebar .space-tile { position: relative; flex: none; display: grid; place-items: center; width: var(--space-tile, 22px); height: var(--space-tile, 22px); border-radius: 6px; background: var(--espace-plein, var(--accent)); color: var(--sur-espace-plein, var(--sur-accent)); font-size: 14px; font-weight: 400; line-height: 1; overflow: hidden; }
 /* The dots: a 14 x 28 target around a dot of 8 px, in the colour of its space; the one on screen is a capsule of 18 x 8 in the full colour. At most six: beyond, the counter. */
 .sidebar .spaces { display: flex; flex: none; align-items: center; }
-.sidebar .space-dot { position: relative; flex: none; width: 14px; height: 28px; border-radius: 6px; display: grid; place-items: center; }
-.sidebar .space-dot.current { width: 18px; }
+.sidebar .space-dot { position: relative; flex: none; width: 16px; height: 28px; border-radius: 6px; display: grid; place-items: center; }
+.sidebar .space-dot.current { width: 20px; }
 .sidebar .space-dot:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
-.sidebar .space-dot-mark { display: block; width: 8px; height: 8px; border-radius: 4px; background: var(--accent); transition: width var(--duree) ease-out; }
+.sidebar .space-dot-mark { display: block; width: 10px; height: 10px; border-radius: 5px; background: var(--accent); transition: width var(--duree) ease-out; }
 .sidebar .space-dot.current .space-dot-mark { width: 18px; background: var(--espace-plein, var(--accent)); }
 /* Beyond six spaces: « 1 / 10 », which opens the same list. */
 .sidebar .space-counter { flex: none; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--sb-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -392,7 +392,7 @@
 .sidebar.compact { --space-tile: 22px; }
 .sidebar .sidebar-background,
 .sidebar .space-background { position: absolute; inset: 0; display: block; border-radius: inherit; background: color-mix(in srgb, var(--sb-text) 8%, transparent); overflow: hidden; z-index: 0; }
-.sidebar .sidebar-background { border-radius: 0; inset: 0 0 76px 0; }
+.sidebar .sidebar-background { border-radius: 0; inset: 0 0 86px 0; }
 .sidebar .sidebar-background.color,
 .sidebar .space-background.color { background: var(--space-backdrop, color-mix(in srgb, var(--sb-text) 8%, transparent)); }
 .sidebar .sidebar-background img, .sidebar .sidebar-background video,
@@ -442,13 +442,15 @@
 /* With the preview the card has a width of its own: it must not change when the picture arrives, or its place (pulled back inside the sidebar) would be wrong. */
 .sidebar .hover-card.actionable { pointer-events: auto; }
 .sidebar .hover-card-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.sidebar .hover-card-actions button { min-height: 24px; padding: 0 8px; border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; font-size: 11px; }
+.sidebar .hover-card-actions button { min-height: 26px; padding: 0 8px; border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; font-size: var(--t-aide); }
+.sidebar .hover-card-head { display: flex; align-items: flex-start; gap: 6px; }
+.sidebar .hover-card-head .hover-card-title { min-width: 0; }
+.sidebar .hover-card-pinned { flex: none; padding: 0 5px; border-radius: 4px; background: var(--survol); color: var(--texte-2); font-size: var(--t-etiquette); line-height: 16px; }
 .sidebar .hover-card-actions button:hover { background: var(--survol); }
 .sidebar .hover-card-actions button:disabled { color: var(--texte-3); }
 .sidebar .hover-card.preview { width: min(260px, calc(var(--sidebar-width, 280px) - 12px)); }
 .sidebar .hover-card-thumb { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 6px; margin: 2px 0 8px; background: var(--sb-tile); }
 .sidebar .hover-card-title { font-size: 13px; font-weight: var(--g-fort); line-height: 16px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
-.sidebar .hover-card-hint { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-3); }
 .sidebar .hover-card-url { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-3); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
 .sidebar .hover-card-url strong { font-weight: var(--g-fort); color: var(--texte-2); }
 .sidebar .hover-card-status { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-2); }
@@ -457,13 +459,6 @@
 /* What the page is doing, in words (a failed load in the colour of an error, with the words as well as the colour), and the legend of the marks of the rows. */
 .sidebar .hover-card-note { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-2); }
 .sidebar .hover-card-note.error { color: var(--danger); font-weight: var(--g-fort); }
-.sidebar .hover-card-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--ligne); font-size: var(--t-etiquette); line-height: 14px; color: var(--texte-3); }
-.sidebar .hover-card-legend > span { display: inline-flex; align-items: center; gap: var(--e-1); }
-.sidebar .hover-card-legend .lg-ring { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid currentColor; border-top-color: transparent; }
-.sidebar .hover-card-legend .lg-zz { font: var(--g-fort) 9px / 1 var(--police); }
-.sidebar .hover-card-legend .lg-frozen { display: inline-flex; color: var(--info); }
-.sidebar .hover-card-legend .lg-frozen svg { width: 11px; height: 11px; }
-.sidebar .hover-card-legend .lg-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
 @keyframes hover-card-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 
 /* ---- the floating copy (the sidebar is hidden and the pointer is at the left edge): a panel inset 5 px, with a 1 px edge and a soft shadow ---- */

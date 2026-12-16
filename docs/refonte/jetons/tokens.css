@@ -17,7 +17,7 @@
   --accent: light-dark(#3D2BD0, #A193F8); /* Action principale, lien, ligne choisie */
   --sur-accent: light-dark(#FFFFFF, #16141F); /* Texte et icône sur l'accent */
   --accent-doux: light-dark(#ECE9FB, #2F2B50); /* Fond de la ligne choisie, étiquette « Modifié » */
-  --focus: light-dark(#3B2FC9, #9DB2FF); /* Contour clavier, 2 px */
+  --focus: light-dark(#3D2BD0, #A193F8); /* Contour clavier, 2 px */
   --danger: light-dark(#B3261E, #FF8F87); /* Destruction, échec */
   --sur-danger: light-dark(#FFFFFF, #2A0E0B); /* Texte du bouton danger */
   --danger-doux: light-dark(#FBE4E2, #4A2A2E); /* Bannière de destruction */

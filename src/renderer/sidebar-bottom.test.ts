@@ -58,13 +58,13 @@ const rule = (css: string, selector: string): string =>
   [...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;{}]*;/g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors!.trim() === selector)?.[2]?.trim() ?? ''
 
 describe('the foot of the sidebar (§ 5.5)', () => {
-  it('is two rows: the space and its dots above, the tools and « Nouvel espace » below, 76 px in all', () => {
+  it('is two rows: the space and its dots above, the tools and « Nouvel espace » below, 86 px in all', () => {
     const body = rule(sidebarCss, '.sidebar .footer')
     expect(body).toContain('flex-direction: column')
-    expect(body).toContain('height: 76px')
+    expect(body).toContain('height: 86px')
     expect(body).toContain('gap: 4px')
     expect(rule(sidebarCss, '.sidebar .footer-space')).toContain('height: 32px')
-    expect(rule(sidebarCss, '.sidebar .footer-tools')).toContain('height: 32px')
+    expect(rule(sidebarCss, '.sidebar .footer-tools')).toContain('height: 30px')
     const markup = footer(createInitialState(ctx))
     expect(markup.indexOf('footer-space')).toBeGreaterThan(0)
     expect(markup.indexOf('footer-tools')).toBeGreaterThan(markup.indexOf('footer-space'))
@@ -78,11 +78,12 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     const button = rule(sidebarCss, '.sidebar .space-button')
     expect(button).toContain('height: 32px')
     expect(button).toContain('border-radius: 8px')
-    expect(button).toContain('var(--espace-plein, var(--accent)) 24%')
+    // No ground of its own: the tile alone wears the colour of the space.
+    expect(button).not.toContain('background')
     expect(button).toContain('font-size: 13px')
     expect(button).toContain('font-weight: 600')
     const tile = rule(sidebarCss, '.sidebar .space-tile')
-    expect(tile).toContain('width: var(--space-tile, 24px)')
+    expect(tile).toContain('width: var(--space-tile, 22px)')
     expect(tile).toContain('background: var(--espace-plein, var(--accent))')
     expect(tile).toContain('color: var(--sur-espace-plein, var(--sur-accent))')
   })
@@ -93,8 +94,8 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(name).toContain('text-overflow: ellipsis')
     expect(name).toContain('white-space: nowrap')
     expect(name).toContain('overflow: hidden')
-    // The chevron keeps the right edge although the name no longer stretches.
-    expect(rule(sidebarCss, '.sidebar .space-button > .lu-icon')).toContain('margin-left: auto')
+    // The chevron follows the name, the dots take the right edge.
+    expect(rule(sidebarCss, '.sidebar .space-button > .lu-icon')).toContain('margin-left: -2px')
   })
 
   it('hides the header of the space above the tabs by default, and draws it only for a space that chose to show it (§ 20.2)', () => {
@@ -107,14 +108,14 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(sidebar({ ...base, spaces: base.spaces.map((sp) => ({ ...sp, hideHeader: true })) })).not.toContain('class="space-header')
   })
 
-  it('has a dot per space up to six, 14 x 28 around a dot of 8 px, the one on screen a capsule of 18 x 8', () => {
+  it('has a dot per space up to six, 16 x 28 around a dot of 10 px, the one on screen a capsule of 18 x 10', () => {
     const six = footer(withSpaces(6))
     expect(six.match(/class="space-dot /g)).toHaveLength(6)
     expect(six).not.toContain('space-counter')
     expect(six.match(/class="space-dot current/g)).toHaveLength(1)
     expect(six).toMatch(/aria-label="Aller à l’espace [^"]+"/)
-    expect(rule(sidebarCss, '.sidebar .space-dot')).toMatch(/width: 14px; height: 28px/)
-    expect(rule(sidebarCss, '.sidebar .space-dot-mark')).toMatch(/width: 8px; height: 8px/)
+    expect(rule(sidebarCss, '.sidebar .space-dot')).toMatch(/width: 16px; height: 28px/)
+    expect(rule(sidebarCss, '.sidebar .space-dot-mark')).toMatch(/width: 10px; height: 10px/)
     expect(rule(sidebarCss, '.sidebar .space-dot.current .space-dot-mark')).toContain('width: 18px')
     expect(rule(sidebarCss, '.sidebar .space-dot.current .space-dot-mark')).toContain('var(--espace-plein, var(--accent))')
   })
@@ -145,7 +146,7 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     // The dotted square is the icon of the family `space-new`; the + of a tab stays the row « Nouvel onglet ».
     expect(markup).toContain('stroke-dasharray')
     expect(rule(sidebarCss, '.sidebar .footer-tools .footer-tail')).toBe('margin-left: auto;')
-    expect(rule(sidebarCss, '.sidebar .footer-side')).toContain('width: 26px; height: 26px')
+    expect(rule(sidebarCss, '.sidebar .footer-side')).toContain('width: 30px; min-width: 24px; height: 30px')
   })
 
   it('keeps no history, library, reading list or list of spaces in a private window, which has one space and keeps nothing', () => {
@@ -153,7 +154,9 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(markup).toContain('footer-archive')
     expect(markup).toContain('footer-downloads')
     expect(markup).not.toMatch(/footer-history|footer-library|footer-readlater|space-dot|space-counter/)
-    expect(markup).toContain('class="space-button private"')
+    // No row of spaces either: the mention of the window stands among the tools.
+    expect(markup).not.toContain('footer-space')
+    expect(markup).toContain('<span class="footer-private footer-tail">Fenêtre privée</span>')
   })
 
   it('moves nothing when the bar is at the right: the sheet has no rule that mirrors the foot', () => {
@@ -208,9 +211,14 @@ describe('the bar in icons only (§ 5.7)', () => {
     const order = [markup.indexOf('dock-space'), ...(['archive', 'history', 'library', 'downloads', 'new-space'] as const).map((name) => markup.indexOf(`aria-label="${t(`sidebar.bottom.${name}`)}"`))]
     expect(order.every((at) => at > 0), JSON.stringify(order)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(markup.indexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[5]!)
-    expect(markup.indexOf(t('docked.deplier-la-barre'))).toBeGreaterThan(markup.indexOf(t('sidebar.nouvel-onglet')))
-    expect(rule(dockedCss, '.sidebar .dock-tool')).toContain('width: 26px; height: 26px')
+    // The « + » of the list comes before the foot: the one of the tools is the last.
+    expect(markup.lastIndexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[5]!)
+    expect(markup.indexOf(t('docked.deplier-la-barre'))).toBeGreaterThan(markup.lastIndexOf(t('sidebar.nouvel-onglet')))
+    expect(markup.indexOf(`aria-label="${t('menu.lire-plus-tard')}"`)).toBeGreaterThan(order[2]!)
+    expect(markup.indexOf(`aria-label="${t('menu.lire-plus-tard')}"`)).toBeLessThan(order[3]!)
+    expect(markup.indexOf('rg-gauge')).toBeGreaterThan(order[4]!)
+    expect(markup.indexOf('rg-gauge')).toBeLessThan(order[5]!)
+    expect(rule(dockedCss, '.sidebar .dock-tool')).toContain('width: 30px; height: 30px')
   })
 
   it('has no history or library in a private window', () => {

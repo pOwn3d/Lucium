@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { gotoTabCommand } from '@shared/little-picker'
-import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, noLocalMatch, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
+import { actionToDispatch, bookmarkCandidates, BAR_WIDTH, barBoxFor, barLayout, candidateDispatches, candidateHint, candidatePreview, keyParts, completedRow, footReminders, groupCandidates, groupStarts, groupTitle, BAR_FILTERS, hasPreview, inScope, littleCandidates, littleGroupStarts, newTabOf, nextBarFilter, omniboxFor, omniboxRowFor, rowSpaceName, typedStaysPrivate, inlineCompletion, rankCandidates, resultAtEdge, scopeSiteFor, splitScope, suggestionQuery, usageKey, windowSidebarChangeOf, type BarScope, type Candidate, type FootReminder } from '@shared/command-bar'
 import { DISCOVER_REQUEST } from '@shared/discover'
 import type { OmniboxAnswer } from '@shared/omnibox'
 import type { CommandBarMode } from '@shared/ipc'
@@ -15,6 +15,7 @@ import { privateEntryButtons } from '@shared/private-window'
 import { listedInPrivateMode, opensAsAddress, rowAddress, opensPrivately, privatePageOf, privatePress, privatePreview, refusedInPrivate } from '@shared/command-bar-private'
 import { useCardScheme } from './card-scheme'
 import { PrivateModeButton, PrivateModeStrip } from './CommandBarPrivate'
+import { useSeenOnClose } from './useSeenOnClose'
 import { hostOf, isNonWebAddress } from '@shared/url'
 import { api, useSnapshot } from './api'
 import { BarNotice, barNoticeText } from './BarClipboard'
@@ -344,6 +345,11 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     const field = input.current
     if (tail && field && document.activeElement === field) field.setSelectionRange(query.length, query.length + tail.length)
   }, [query, tail])
+  // The note of the suggestions, under the list. Said once (mockup N11): closing a bar that asked for suggestions under it marks it read, as « Compris » does.
+  const suggestionsNote = !!snapshot && query.trim() !== '' && !scope && !staysPrivate && snapshot.state.settings.searchSuggestions && !snapshot.state.settings.suggestionsNoticeSeen
+  const markNoteSeen = (): void => void api().dispatch({ type: 'settings/update', patch: { suggestionsNoticeSeen: true } })
+  useSeenOnClose(suggestionsNote && suggestionQuery(query, { staysPrivate, genre: barScope, siteSearch: scope !== null, omnibox: toExtension }) !== null, markNoteSeen)
+
   if (!snapshot) return null
   const enterScope = (keyword: string): boolean => {
     const site = scopeSiteFor(keyword, snapshot.state)
@@ -873,9 +879,10 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                   >
                     <span className="kind">{lead(c)}</span>
                     <span className="label">{c.label}</span>
-                    {c.detail && <span className="detail">— {c.detail}</span>}
+                    {c.detail && <span className="detail">{little ? `— ${c.detail}` : c.detail}</span>}
                     {/* The shortcut of a command, in keys at the right of its line (SPEC § 19.8), never in the text. */}
-                    {c.kind === 'action' && c.keys && (
+                    {/* On the highlighted line ↵ takes their place (mockup N10). */}
+                    {c.kind === 'action' && c.keys && (little || i !== selected) && (
                       <span className="row-keys" aria-hidden="true">
                         {keyParts(c.keys).map((key, k) => (
                           <kbd key={k}>{key}</kbd>
@@ -907,7 +914,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     {/* The row with the button has no room for the key drawn after it: the title keeps it, and the foot says the keys. */}
                     {i === selected && !elsewhere(c) && (
                       <span className="keycap" aria-hidden="true">
-                        {goesSomewhere(c) && !privateRow(c) ? KEY_ARROW : KEY_RETURN}
+                        {little && goesSomewhere(c) && !privateRow(c) ? KEY_ARROW : KEY_RETURN}
                       </span>
                     )}
                   </li>
@@ -922,8 +929,6 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           </aside>
         )}
       </div>
-      {/* Nothing of the tabs, the bookmarks or the history answers: the line that searches the web stays first, and this sentence follows it. */}
-      {!little && barScope === null && !scope && noLocalMatch(lookFor, candidates) && <p className="cb-nomatch">{t('cmd.aucun-resultat-local')}</p>}
       {/* The same sentence as the live region above, for the eyes only. */}
       {privateSaid === 'refused' && (
         <div className="cb-refused" aria-hidden="true">
@@ -947,13 +952,14 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         </div>
       )}
       {/* The bar of a mini window asks the search engine for suggestions too (above), so it says so as well, once. Not where nothing is asked. */}
-      {query.trim() && !scope && !staysPrivate && snapshot.state.settings.searchSuggestions && !snapshot.state.settings.suggestionsNoticeSeen && (
+      {suggestionsNote && (
         <div className="palette-note">
+          <SizedIcon name="info" size={14} />
           <span>{t('cmd.nous-interrogeons-votre-moteur-de-recherche')}</span>
           <button className="link-button" onClick={() => api().openOverlay({ panel: 'settings', pane: 'profiles' })}>
             {t('cmd.reglages')}
           </button>
-          <button className="toast-action" onClick={() => void api().dispatch({ type: 'settings/update', patch: { suggestionsNoticeSeen: true } })}>
+          <button className="toast-action" onClick={markNoteSeen}>
             {t('cmd.compris')}
           </button>
         </div>

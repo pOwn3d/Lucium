@@ -1,3 +1,3 @@
 ### Changed
 
-- **Reload buttons**: reloading every space now has its own icon, two stacked layers, so it no longer looks like reloading the current space.
+- **Reload buttons**: “reload all” is drawn as two turning arrows, and the reload of this space as an arrow around a square, so the two are no longer confused.

@@ -53,7 +53,24 @@ describe('« Changer le délai d’archivage… » (the header « Aujourd’hui 
     expect(opened).toEqual([{ panel: 'settings', pane: 'profiles', anchor: 'autoarchive' }])
   })
   it('also keeps the actions of the header: new tab, new folder, tidy, archive the tabs of the day', () => {
-    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Ranger les onglets…', 'Archiver les onglets du jour', '—', 'Changer le délai d’archivage…'])
+    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Ranger les onglets…', 'Tout archiver', '—', 'Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces', '—', 'Changer le délai d’archivage…'])
+  })
+
+  it('reloads this space, or every space, waking the sleeping tabs as the buttons of the header do', () => {
+    const reloadAllTabs = vi.fn(async () => undefined)
+    const { click } = menu('today', { reloadAllTabs })
+    click('Actualiser les onglets de cet espace')
+    click('Actualiser tous les onglets de tous les espaces')
+    expect(reloadAllTabs.mock.calls).toEqual([[undefined, true, true], [undefined, true, false]])
+  })
+
+  it('says it when a run cannot start', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { click, toasts } = menu('today', { reloadAllTabs: async () => Promise.reject(new Error('boom')) })
+    click('Actualiser les onglets de cet espace')
+    await vi.waitFor(() => expect(toasts).toHaveLength(1))
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
   })
 })
 
@@ -171,7 +188,7 @@ describe('the other parts', () => {
   it('are bound to the interface by the right click of each one, and the foot by one handler', () => {
     const sidebar = read('../../renderer/Sidebar.tsx')
     // The Menu key and Shift+F10 open the same menus (onKeyDown), so each part is bound twice: the right click and the key.
-    expect(sidebar).toMatch(/className="today-head"\s+ref=\{headRef\}\s+onContextMenu=\{\(event\) => showPartMenu\(event, 'today'\)\}\s+onKeyDown=\{\(event\) => opensMenu\(event\) && showPartMenu\(event, 'today'\)\}/)
+    expect(sidebar).toMatch(/className="today-head"\s+onContextMenu=\{\(event\) => showPartMenu\(event, 'today'\)\}\s+onKeyDown=\{\(event\) => opensMenu\(event\) && showPartMenu\(event, 'today'\)\}/)
     expect(sidebar).toContain(`onContextMenu={(event) => showPartMenu(event, 'newtab')}`)
     expect(sidebar).toContain(`onKeyDown={(event) => opensMenu(event) && showPartMenu(event, 'newtab')}`)
     expect(sidebar).toContain(`<div className="footer-tools" onContextMenu={(event) => showFootMenu(event)} onKeyDown={(event) => opensMenu(event) && showFootMenu(event)}>`)

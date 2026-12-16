@@ -423,7 +423,7 @@ export async function smokeKeyExt(ctx: SmokeContext, check: Check): Promise<void
       await openBar('kxp bonjour tout le monde')
       // The suggestion arrives once the worker answered.
       await waitFor(async () => (list = await rows()).length > 1 && list[1]?.label === 'bonjour tout le monde suggéré')
-      check('omnibox: on, "kxp bonjour tout le monde" leads with the default suggestion of the extension', list[0]?.label === 'Probe bonjour tout le monde' && list[0]?.detail === '— Mot-clé d’extension' && list[0]?.hint === 'Envoyer à l’extension', JSON.stringify(list.slice(0, 2)))
+      check('omnibox: on, "kxp bonjour tout le monde" leads with the default suggestion of the extension', list[0]?.label === 'Probe bonjour tout le monde' && list[0]?.detail === 'Mot-clé d’extension' && list[0]?.hint === 'Envoyer à l’extension', JSON.stringify(list.slice(0, 2)))
       check('omnibox: ...followed by what it suggests, as plain text', list[1]?.label === 'bonjour tout le monde suggéré', JSON.stringify(list.slice(0, 3)))
       check('omnibox: ...and the web search of the same words is not offered', !list.some((r) => r.search), JSON.stringify(list.slice(0, 3)))
       const tabsBefore = state().tabs.length

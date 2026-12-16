@@ -270,7 +270,7 @@ describe('the sheet', () => {
     }
   })
 
-  // The questions that set up the rest are no box of the last step any more (§ 11): they are a link of the empty window that follows (EmptyWindow.tsx).
+  // The questions that set up the rest are no box of the last step any more (§ 11): the menu and the Settings offer them.
   it('ends on its last step without a box for the questions, and opens nothing after it', async () => {
     draw()
     await settle()

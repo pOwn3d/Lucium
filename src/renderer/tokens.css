@@ -108,7 +108,7 @@
   /* ---- roles: a stylesheet speaks of these ---- */
   --surface-raised: var(--surface); /* card, panel */
   --text-muted: var(--text-3); /* help, meta: >= 4.5:1 on --surface and --surface-2 */
-  --focus: light-dark(#3b2fc9, #9db2ff); /* handoff value: the ring of the keyboard, 3:1 on --surface and --fenetre; it no longer follows the hue */
+  --focus: light-dark(#3d2bd0, #a193f8); /* the ring of the keyboard is the accent of the handoff, 3:1 on --surface and --fenetre; it does not follow the hue */
   --link: var(--accent-text);
 
   /* ---- names the stylesheets used before the tokens (the shells still set their own, inline): same roles ---- */

@@ -9,6 +9,7 @@ import { app, BrowserWindow, Menu, session, webContents as allWebContents, type 
 import type { UiSnapshot } from '@shared/ipc'
 import { PRIVATE_BACKGROUND, privateSpaceName } from '@shared/private-window'
 import { activeTab } from '@shared/sidebar'
+import { t } from '@shared/i18n'
 import type { SmokeContext } from './smoke'
 import { menuItems } from './shell/context-menus'
 import { getWindowManager } from './shell/windows'
@@ -274,7 +275,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   )
   check('it follows a setting changed in the main window', opened.store.get().settings.peekWithShift === store.get().settings.peekWithShift)
   check('the private window has one space and no tabs, the main window is untouched', opened.store.get().spaces.length === 1 && opened.store.get().tabs.length === 0 && store.get().tabs.length === mainTabsBefore)
-  await waitFor(() => exec<boolean>(priv, '!!window.lucium && !!document.querySelector(".footer .space-button-name")').catch(() => false))
+  await waitFor(() => exec<boolean>(priv, '!!window.lucium && !!document.querySelector(".footer .footer-private")').catch(() => false))
   const privSnapshot = await snapshotOf(priv)
   const mainSnapshot = await snapshotOf(mainWin)
   check('IPC answers each window with its own state: the private UI gets the private snapshot', privSnapshot.private === true && privSnapshot.state.spaces.length === 1 && privSnapshot.state.spaces[0]!.name === privateSpaceName(), privSnapshot.state.spaces.map((s) => s.name).join(','))
@@ -283,7 +284,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
   const look = await exec<{ header: string; dark: boolean; background: string; switcher: string; actionList: boolean; privateClass: boolean }>(
     priv,
     `({
-      header: document.querySelector('.footer .space-button-name')?.textContent ?? '',
+      header: document.querySelector('.footer .footer-private')?.textContent ?? '',
       dark: !!document.querySelector('.shell.dark'),
       background: getComputedStyle(document.querySelector('.shell')).backgroundColor,
       switcher: document.querySelector('.footer .spaces') ? getComputedStyle(document.querySelector('.footer .spaces')).display : 'none',
@@ -292,7 +293,7 @@ export async function smokeWindows(ctx: SmokeContext, check: Check): Promise<voi
     })`
   )
   const [r, g, b] = [14, 15, 21]
-  check('the sidebar says "Onglets privés", is dark (#0e0f15) and has no space switcher', look.header === privateSpaceName() && look.dark && look.background.includes(`rgb(${r}, ${g}, ${b})`) && look.switcher === 'none' && look.privateClass, JSON.stringify(look))
+  check('the foot says "Fenêtre privée", the window is dark (#0e0f15) and has no space switcher', look.header === t('sidebar.fenetre-privee') && look.dark && look.background.includes(`rgb(${r}, ${g}, ${b})`) && look.switcher === 'none' && look.privateClass, JSON.stringify(look))
   check(`the background is ${PRIVATE_BACKGROUND}`, look.background.includes('rgb(14, 15, 21)'), look.background)
   const mainLook = await exec<{ actionList: boolean; privateClass: boolean }>(mainWin, `({ actionList: !!customElements.get('browser-action-list'), privateClass: document.documentElement.classList.contains('private') })`)
   check('the extension toolbar element exists in the main window, not in the private one', mainLook.actionList && !look.actionList && !mainLook.privateClass, JSON.stringify({ main: mainLook, private: look }))

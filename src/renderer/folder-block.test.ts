@@ -36,13 +36,14 @@ const markup = (folder: Folder, count?: number, failure?: string): string =>
 const base: Folder = { id: 'f1', spaceId: 's1', name: 'Anciens sites', collapsed: true }
 
 describe('the number of links of a folder', () => {
-  it('is written at the end of the row, open or closed, as a bare digit for the eye and a sentence for a screen reader', () => {
+  it('is written at the end of a closed row as a bare digit, and said as a sentence to a screen reader whether the folder is open or closed', () => {
     for (const collapsed of [true, false]) {
       const html = markup({ ...base, collapsed }, 12)
-      expect(html, String(collapsed)).toContain('<span class="folder-count" aria-hidden="true">12</span>')
+      expect(html.includes('<span class="folder-count" aria-hidden="true">12</span>'), String(collapsed)).toBe(collapsed)
       expect(html, String(collapsed)).toContain('<span class="folder-count-words">12 liens</span>')
-      // After the name, so that the row reads « Anciens sites, 12 liens ».
+      // After the name, so that the row reads « Anciens sites, 12 liens »; then the chevron.
       expect(html.indexOf('folder-name'), String(collapsed)).toBeLessThan(html.indexOf('folder-count'))
+      expect(html.indexOf('folder-count-words'), String(collapsed)).toBeLessThan(html.indexOf('folder-chevron'))
     }
   })
 

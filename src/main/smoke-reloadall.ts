@@ -171,14 +171,14 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     await landed(base3)
     check('reload-all: the interface can start it too (the command bar action)', done3 && hitsOf('b2') - (base3.get('b2') ?? 0) === 1 && hitsOf('typing') === before.get('typing'), JSON.stringify({ done3, b2: hitsOf('b2') - (base3.get('b2') ?? 0) }))
 
-    // ---- the button next to the sidebar button: a setting, off by default, and a real click ----
-    // Two buttons now, after the sidebar button: every space (the one this check clicks) and this space only (sidebar.css `.sidebar-reload-space`).
-    const buttonSelector = '.sidebar .toolbar button[aria-label="Actualiser les onglets de tous les espaces"]'
+    // ---- the buttons of the header of Today: a setting, off by default, and a real click ----
+    // Two buttons: this space only (`.sidebar-reload-space`), then every space (the one this check clicks).
+    const buttonSelector = '.sidebar .today-head button[aria-label="Actualiser les onglets de tous les espaces"]'
     const hasButton = () => win.webContents.executeJavaScript(`!!document.querySelector('${buttonSelector}')`) as Promise<boolean>
     check('reload-all: the sidebar header shows no such button until the setting asks for it (Arc has none)', store.get().settings.showReloadAllButton === false && !(await hasButton()))
     browser.dispatch({ type: 'settings/update', patch: { showReloadAllButton: true } })
     const shown = await waitFor(hasButton)
-    check('reload-all: with the setting on, the buttons are in the header of the sidebar right after the sidebar button (every space, then this space), and not in the toolbar of the pages', shown && (await win.webContents.executeJavaScript(`(() => { const row = [...document.querySelectorAll('.sidebar .toolbar button.icon')].map((e) => e.getAttribute('aria-label')); const bar = [...document.querySelectorAll('.page-toolbar .tb-button')].map((e) => e.getAttribute('aria-label')); return row.indexOf('Masquer la barre latérale') === 0 && row[1] === 'Actualiser les onglets de tous les espaces' && row[2] === 'Actualiser les onglets de cet espace seulement' && !bar.some((label) => label?.startsWith('Actualiser les onglets')) })()`)))
+    check('reload-all: with the setting on, the buttons are in the header of Today (this space, then every space), and not in the toolbar of the pages', shown && (await win.webContents.executeJavaScript(`(() => { const row = [...document.querySelectorAll('.sidebar .today-actions button')].map((e) => e.getAttribute('aria-label')); const bar = [...document.querySelectorAll('.page-toolbar .tb-button')].map((e) => e.getAttribute('aria-label')); return row[0] === 'Actualiser les onglets de cet espace seulement' && row[1] === 'Actualiser les onglets de tous les espaces' && !bar.some((label) => label?.startsWith('Actualiser les onglets')) })()`)))
     const buttonRect = (await win.webContents.executeJavaScript(`(() => { const r = document.querySelector('${buttonSelector}').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)) as { x: number; y: number; width: number; height: number }
     const base5 = new Map(hits)
     const toast5 = mark()
@@ -188,7 +188,7 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     const done5 = await runDone(toast5)
     // The witness: the reloads of the run reaching the server; the page typed in was left alone by the same run.
     await landed(base5)
-    check('reload-all: a real click on the sidebar button reloads the pages of every space, not the one with text typed in', done5 && hitsOf('b1') - (base5.get('b1') ?? 0) === 1 && hitsOf('a1') - (base5.get('a1') ?? 0) === 1 && hitsOf('typing') === before.get('typing'), JSON.stringify({ b1: hitsOf('b1') - (base5.get('b1') ?? 0), a1: hitsOf('a1') - (base5.get('a1') ?? 0) }))
+    check('reload-all: a real click on the button of every space reloads the pages of every space, not the one with text typed in', done5 && hitsOf('b1') - (base5.get('b1') ?? 0) === 1 && hitsOf('a1') - (base5.get('a1') ?? 0) === 1 && hitsOf('typing') === before.get('typing'), JSON.stringify({ b1: hitsOf('b1') - (base5.get('b1') ?? 0), a1: hitsOf('a1') - (base5.get('a1') ?? 0) }))
 
     // ---- the tabs that sleep: offered in the notice, woken by the offer, or by the run when the setting says so ----
     const offerBefore = toastId()

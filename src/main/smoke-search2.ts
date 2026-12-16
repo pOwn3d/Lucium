@@ -161,7 +161,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     await clipboard.writeText(sentinel)
     await openBar('12*(3+4)')
     let list = await rows()
-    check('calc: "12*(3+4)" gives "= 84" at the top of the list, with the expression beside it and "Copier le résultat" as the hint', list[0]?.label === '= 84' && list[0]?.detail === '— 12*(3+4)' && list[0]?.hint === 'Copier le résultat' && list[0]?.selected === true, JSON.stringify(list.slice(0, 2)))
+    check('calc: "12*(3+4)" gives "= 84" at the top of the list, with the expression beside it and "Copier le résultat" as the hint', list[0]?.label === '= 84' && list[0]?.detail === '12*(3+4)' && list[0]?.hint === 'Copier le résultat' && list[0]?.selected === true, JSON.stringify(list.slice(0, 2)))
     check('calc: the web search for the same text follows it', list[1]?.search === true && list[1]?.label === '12*(3+4)', JSON.stringify(list.slice(0, 3)))
     await key('Return')
     check('calc: Enter copies the answer to the clipboard and closes the bar', (await waitFor(async () => (await readClip()) === '84')) && (await waitFor(() => browser.currentPanel() === null)), (await readClip()))
@@ -212,7 +212,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     // Typed, "!smk " becomes the pill of the site as soon as the space is typed (as "yt " does), and the rest is searched in that site.
     await openBar('!smk hello')
     list = await rows()
-    check('bangs: typing "!smk " makes the pill of the site, and the row is the search of "hello" in it', (await pill()) === 'Smoke' && list[0]?.label === 'hello' && list[0]?.detail === '— Smoke' && list[0]?.search === true, `${await pill()} ${JSON.stringify(list.slice(0, 2))}`)
+    check('bangs: typing "!smk " makes the pill of the site, and the row is the search of "hello" in it', (await pill()) === 'Smoke' && list[0]?.label === 'hello' && list[0]?.detail === 'Smoke' && list[0]?.search === true, `${await pill()} ${JSON.stringify(list.slice(0, 2))}`)
     const tabsBefore = state().tabs.length
     await key('Return')
     // The tab is in the state as soon as it is opened; the server is asked a moment later, and a slow machine (a GitHub runner) is asked later still: wait for the request too.
@@ -221,7 +221,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     // The whole text at once (a paste, or a bar opened with a text): no pill, and the search of the site takes the place of the web search.
     await openBar('!smk hello', true)
     list = await rows()
-    check('bangs: "!smk hello" as a whole leads with the search of that site, in the place of the web search', (await pill()) === '' && list[0]?.label === frenchSpaces('Smoke : « hello »') && list[0]?.detail === '— Recherche sur le site' && !list.some((r) => r.search), JSON.stringify(list.slice(0, 3)))
+    check('bangs: "!smk hello" as a whole leads with the search of that site, in the place of the web search', (await pill()) === '' && list[0]?.label === frenchSpaces('Smoke : « hello »') && list[0]?.detail === 'Recherche sur le site' && !list.some((r) => r.search), JSON.stringify(list.slice(0, 3)))
     browser.closeOverlay()
 
     await openBar('à la !smk')
@@ -245,7 +245,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
 
     await openBar('!smk')
     list = await rows()
-    check('bangs: the keyword alone offers to open the site, and to complete with Tab', list[0]?.label === 'Smoke' && list[0]?.detail === '— Ouvrir le site' && list.some((r) => r.label === 'Rechercher sur Smoke' && r.detail === '— Tab ⇥'), JSON.stringify(list.slice(0, 3)))
+    check('bangs: the keyword alone offers to open the site, and to complete with Tab', list[0]?.label === 'Smoke' && list[0]?.detail === 'Ouvrir le site' && list.some((r) => r.label === 'Rechercher sur Smoke' && r.detail === 'Tab ⇥'), JSON.stringify(list.slice(0, 3)))
     await key('Return')
     check('bangs: Enter opens the site itself', await waitFor(() => state().tabs.at(-1)?.url === `${base}/`), state().tabs.at(-1)?.url)
     mine.push(state().tabs.at(-1)!.id)
@@ -260,7 +260,7 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
 
     await openBar('!')
     list = await rows()
-    check('bangs: "!" alone lists keywords to complete with Tab', list.filter((r) => r.detail === '— Tab ⇥').length >= 3, JSON.stringify(list.map((r) => `${r.label} ${r.detail}`)))
+    check('bangs: "!" alone lists keywords to complete with Tab', list.filter((r) => r.detail === 'Tab ⇥').length >= 3, JSON.stringify(list.map((r) => `${r.label} ${r.detail}`)))
     browser.closeOverlay()
 
     await openBar('!nope hello')
@@ -270,10 +270,10 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
 
     await openBar('smk hello')
     list = await rows()
-    check('bangs: the older form "smk hello" works as before: typed, it is the pill of the site', (await pill()) === 'Smoke' && list[0]?.label === 'hello' && list[0]?.detail === '— Smoke', `${await pill()} ${JSON.stringify(list.slice(0, 2))}`)
+    check('bangs: the older form "smk hello" works as before: typed, it is the pill of the site', (await pill()) === 'Smoke' && list[0]?.label === 'hello' && list[0]?.detail === 'Smoke', `${await pill()} ${JSON.stringify(list.slice(0, 2))}`)
     await openBar('smk hello', true)
     list = await rows()
-    check('bangs: …and as a whole text it is the search of the site', list[0]?.label === frenchSpaces('Smoke : « hello »') && list[0]?.detail === '— Recherche sur le site', JSON.stringify(list.slice(0, 2)))
+    check('bangs: …and as a whole text it is the search of the site', list[0]?.label === frenchSpaces('Smoke : « hello »') && list[0]?.detail === 'Recherche sur le site', JSON.stringify(list.slice(0, 2)))
     browser.closeOverlay()
 
     patch({ searchBangs: false })
@@ -426,9 +426,9 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     // A row is told by its label and by what its detail says it is (a closed tab also lands in the archive: the label alone would not tell).
     const SOURCES: ReadonlyArray<readonly [keyof SidebarState['settings'], string, (r: Row) => boolean]> = [
       ['suggestTabs', 'zzsrc open', (r) => r.label === 'zzsrc open' && !r.detail.includes('·')],
-      ['suggestHistory', 'zzsrc history', (r) => r.label === 'zzsrc history' && r.detail.startsWith('— Historique')],
-      ['suggestArchive', 'zzsrc archived', (r) => r.label === 'zzsrc archived' && r.detail.startsWith('— Archivé')],
-      ['suggestReadLater', 'zzsrc later', (r) => r.label === 'zzsrc later' && r.detail.startsWith('— Lire plus tard')]
+      ['suggestHistory', 'zzsrc history', (r) => r.label === 'zzsrc history' && r.detail.startsWith('Historique')],
+      ['suggestArchive', 'zzsrc archived', (r) => r.label === 'zzsrc archived' && r.detail.startsWith('Archivé')],
+      ['suggestReadLater', 'zzsrc later', (r) => r.label === 'zzsrc later' && r.detail.startsWith('Lire plus tard')]
     ]
     // the pages of the history are asked of the main process, which this counts
     const realHistory = browser.searchHistory.bind(browser)
