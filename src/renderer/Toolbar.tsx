@@ -22,8 +22,8 @@ import { COPIED_MS, useTransient } from './transient'
 /** The sidebar button: the frame of the window with its sidebar (family of the handoff, § 3). */
 export const SidebarIcon = () => <UiIcon name="sidebar" size={20} />
 
-/** « Plier la barre »: the sidebar, the same drawing as its button (mirrored with the window). */
-export const FoldSidebarIcon = () => <UiIcon name="sidebar" size={20} />
+/** « Plier la barre »: the reverse of « Déplier », a chevron away from the page (drawn for a column at the left; mirrored at the right). */
+export const FoldSidebarIcon = () => <UiIcon name="chevron-left" size={20} />
 
 /** « Déplier la barre », at the foot of the docked column: a chevron towards the page (drawn for a column at the left; mirrored at the right). */
 export const UnfoldSidebarIcon = () => <UiIcon name="chevron-right" size={20} />
