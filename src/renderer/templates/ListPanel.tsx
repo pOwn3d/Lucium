@@ -231,7 +231,7 @@ export function ListGroup({ title, children }: { title?: string; children: React
 export interface ListRowProps {
   /** What stands at the left: a favicon, a file glyph, a letter. It is decorative. */
   icon?: ReactNode
-  title: string
+  title: ReactNode
   /** The line under the title: address · date. */
   subtitle?: ReactNode
   /** What stands at the right, always visible: a size, an hour, a status. */

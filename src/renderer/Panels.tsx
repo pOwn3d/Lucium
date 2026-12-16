@@ -29,6 +29,7 @@ import './ui/ui.css'
 import './find-peek.css'
 import './find-bar.css'
 import './prompt-panel.css'
+import { FileName } from './FileName'
 import { COPIED_MS, useTransient } from './transient'
 import { useSystemDark } from './system-dark'
 import { HostText } from './HostText'
@@ -271,7 +272,7 @@ export function DownloadsPanel() {
               <FileTile download={d} {...drag} />
               <div className="dlpop-main" {...drag}>
                 <div className="dlpop-name" title={d.filename}>
-                  {d.filename}
+                  <FileName name={d.filename} />
                 </div>
                 <div className="dlpop-status">{left ? `${line} · ${left}` : line}</div>
                 {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: d.filename })} />}

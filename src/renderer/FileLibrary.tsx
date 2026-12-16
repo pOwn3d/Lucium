@@ -10,6 +10,7 @@ import { platformOf, revealLabel } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { ListEmpty, ListGroup, ListPanel, ListRow, activeSpaceHue } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
+import { FileName } from './FileName'
 import './file-library.css'
 
 const KIND_LABELS: Record<LibraryKind, () => string> = {
@@ -115,7 +116,7 @@ export function FileLibrary() {
               <ListRow
                 key={entry.id}
                 icon={fileExtension(entry.name) || '•'}
-                title={entry.name}
+                title={<FileName name={entry.name} />}
                 subtitle={subtitle}
                 meta={size}
                 hint={[entry.name, subtitle, size].filter(Boolean).join(' · ')}

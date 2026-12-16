@@ -2,7 +2,7 @@
 // draws it in a window of its own (see main/shell/tooltip.ts), because a capsule that drops below the toolbar must overlap the page.
 
 import type { FocusEvent, MouseEvent } from 'react'
-import { TOOLTIP } from '@shared/ipc'
+import { TOOLTIP, type TooltipRequest } from '@shared/ipc'
 import { MEDIA_PLAYER } from '@shared/media-player'
 import { api } from './api'
 
