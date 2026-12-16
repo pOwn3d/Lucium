@@ -256,3 +256,21 @@ describe('a theme that comes in from outside (§ 15.2)', () => {
     expect(weak.baseColors[0]).toBe('#f2e46b')
   })
 })
+
+describe('the default colour of a space on the dark bar', () => {
+  const color = defaultTheme().baseColors[0]!
+
+  it('is drawn with the dark variant of « Lavande », which reads on the bar and under its ink', () => {
+    const tokens = spaceTokens(color, 'dark')
+    expect([tokens['espace-glyphe'], tokens['espace-plein']]).toEqual(['#B48BC9', '#B48BC9'])
+    expect(contrastRatio(tokens['espace-plein'], tokens.espace)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(tokens['sur-espace-plein'], tokens['espace-plein'])).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('keeps its own colour on the light bar and in the saved theme', () => {
+    expect(spaceTokens(color, 'light')['espace-plein']).toBe(color.toUpperCase())
+    const theme = defaultTheme()
+    spaceColorVars(theme, 'dark')
+    expect(theme.baseColors[0]).toBe(color)
+  })
+})

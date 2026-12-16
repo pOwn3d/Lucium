@@ -10,7 +10,8 @@ import { t } from './i18n'
 import type { Settings } from './model'
 import { cleanTheme, withColorAt, type SpaceTheme } from './theme'
 import { encodeThemeCode, parseThemeCode, THEME_CODE_MAX_LENGTH } from './theme-code'
-import { spaceReadability } from './theme-roles'
+import { AA_TEXT } from './contrast'
+import { spaceReadability, type SpaceReading } from './theme-roles'
 
 // ---------- the look and the ready styles ----------
 
@@ -68,6 +69,20 @@ export function stillApplied(state: AppearanceSource, applied: AppearanceState):
     const space = state.spaces.find((candidate) => candidate.id === id)
     return !space || encodeThemeCode(space.theme) === encodeThemeCode(theme)
   })
+}
+
+/**
+ * What « Annuler » writes back: of the change, only what still holds the value it wrote. A colour or a theme chosen since is the person's, and stays.
+ */
+export function undoOf(state: AppearanceSource, before: AppearanceState, after: AppearanceState): { look: Partial<Look>; themes: AppearanceState['themes'] } {
+  const now = lookOf(state.settings)
+  const look = Object.fromEntries((Object.keys(before.look) as Array<keyof Look>).filter((key) => now[key] === after.look[key]).map((key) => [key, before.look[key]])) as Partial<Look>
+  const themes = before.themes.filter(({ id }) => {
+    const space = state.spaces.find((candidate) => candidate.id === id)
+    const written = after.themes.find((entry) => entry.id === id)
+    return !!space && !!written && encodeThemeCode(space.theme) === encodeThemeCode(written.theme)
+  })
+  return { look, themes }
 }
 
 /**
@@ -187,8 +202,8 @@ export interface SpaceChange {
   name: string
   before: SpaceTheme
   after: SpaceTheme
-  /** Whether the colour of the new theme reads in the scheme the import leads to, and the colour that does. */
-  readable: { ok: boolean; ratio: number; fixed: string }
+  /** Whether the colour of the new theme reads. A theme already in place is not the import's business: it is said to read. */
+  readable: SpaceReading
 }
 
 export interface ImportPlan {
@@ -200,11 +215,8 @@ export interface ImportPlan {
   locked: string[]
 }
 
-/** The scheme the interface is in once a look is applied. */
-const darkUnder = (look: Look, systemDark: boolean): boolean => (look.interfaceAppearance === 'auto' ? systemDark : look.interfaceAppearance === 'dark')
-
 /** A space of the file goes to the space of the same name, the k-th of a name to the k-th of that name. */
-export function importPlan(state: Pick<AppearanceSource, 'settings'> & { spaces: ReadonlyArray<{ id: string; name: string; theme: SpaceTheme }> }, file: AppearanceFile, systemDark: boolean, lockedSpaces: readonly string[] = []): ImportPlan {
+export function importPlan(state: Pick<AppearanceSource, 'settings'> & { spaces: ReadonlyArray<{ id: string; name: string; theme: SpaceTheme }> }, file: AppearanceFile, lockedSpaces: readonly string[] = []): ImportPlan {
   const taken = new Set<string>()
   const spaces: SpaceChange[] = []
   const missing: string[] = []
@@ -220,14 +232,14 @@ export function importPlan(state: Pick<AppearanceSource, 'settings'> & { spaces:
       locked.push(space.name)
       continue
     }
-    spaces.push({ id: space.id, name: space.name, before: space.theme, after: entry.theme, readable: spaceReadability(entry.theme, darkUnder(file.look, systemDark)) })
+    spaces.push({ id: space.id, name: space.name, before: space.theme, after: entry.theme, readable: encodeThemeCode(space.theme) === encodeThemeCode(entry.theme) ? { ok: true, ratio: AA_TEXT, failing: [], fixed: null } : spaceReadability(entry.theme) })
   }
   return { look: { before: lookOf(state.settings), after: file.look }, spaces, missing, locked }
 }
 
 /** The theme with the colour that reads, when « Corriger à l'import » is chosen and it did not. */
 export function correctedTheme(change: SpaceChange): SpaceTheme {
-  if (change.readable.ok) return change.after
+  if (change.readable.fixed === null) return change.after
   const patch = withColorAt(change.after, 0, change.readable.fixed)
   return patch ? cleanTheme({ ...change.after, ...patch }, change.after) : change.after
 }

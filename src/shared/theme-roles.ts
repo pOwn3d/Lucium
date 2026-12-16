@@ -12,7 +12,7 @@
 
 import { clamp } from './clamp'
 import { compositeOver, contrastRatio, parseColor, AA_CONTROL, AA_TEXT, type Rgba } from './contrast'
-import { backgroundColors, hexToHsl, hslToHex, isHex, mix, resolveAppearance, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme } from './theme'
+import { backgroundColors, hexToHsl, hslToHex, isHex, mix, defaultTheme, resolveAppearance, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme } from './theme'
 import { readyThemeOf } from './theme-presets'
 
 export type Scheme = ResolvedAppearance
@@ -262,6 +262,10 @@ function adjustSpace(color: string, against: string, target: number, darker: boo
   return current
 }
 
+const DEFAULT_DARK_MARK = '#B48BC9'
+/** The colour Lucium gives a space (`defaultTheme`). */
+const isDefaultSpaceColor = (color: string): boolean => color.toLowerCase() === defaultTheme().baseColors[0]!.toLowerCase()
+
 /**
  * The four tokens of a colour of space in a scheme (§ 1.2; `space_tokens` of outils/tokens.py):
  *   - `espace`: the colour at 22 % over `#F7F6FB` (light) or at 16 % over `#1A1A24` (dark), the tint of the sidebar;
@@ -270,6 +274,8 @@ function adjustSpace(color: string, against: string, target: number, darker: boo
  */
 export function spaceTokens(color: string, scheme: Scheme): SpaceTokens {
   const tint = upper(mix(SPACE_BASE[scheme], color, SPACE_TINT[scheme]))
+  // The default colour is too dark to be drawn on the dark bar (2:1): its marks take the dark variant of « Lavande ». Drawn only, never saved.
+  if (scheme === 'dark' && isDefaultSpaceColor(color)) return { 'espace': tint, 'espace-glyphe': DEFAULT_DARK_MARK, 'espace-plein': DEFAULT_DARK_MARK, 'sur-espace-plein': ON_SPACE_PLEIN[1]! }
   const glyph = adjustSpace(color, tint, AA_CONTROL, scheme === 'light')
   const startLightness = hexToHsl(color).l
   let best: { drift: number; solid: string; on: string } | null = null
@@ -345,15 +351,35 @@ export function spaceTextContrast(color: string, scheme: Scheme): { ok: boolean;
  * and checked on its roles (`themeRoles`, § 15.1), and the person chose it by name.
  */
 export function themeNeedsAdjusting(theme: SpaceTheme, systemDark: boolean): boolean {
-  return !spaceReadability(theme, systemDark).ok
+  const color = spaceColorOf(theme)
+  return color !== null && readyThemeOf(theme) === null && !spaceTextContrast(color, resolveAppearance(theme, systemDark)).ok
+}
+
+export interface SpaceReading {
+  ok: boolean
+  /** The lowest ratio among the schemes that fail; of the schemes measured when none does. */
+  ratio: number
+  /** The schemes the colour does not read in. */
+  failing: Scheme[]
+  /** The colour that reads instead. Null when none is offered: nothing fails, or the theme is « auto » (no colour reads in both schemes). */
+  fixed: string | null
 }
 
 /**
  * The one measure of « peu lisible » (the theme editor, « Personnaliser l'espace », « Mon Lucium » and the import of an appearance): the colour of the
- * space as text on its tint, in the scheme it is shown in. A ready theme ships repaired and reads; a theme with no usable colour has nothing to measure.
+ * space as text on its tint, in the scheme of the theme, and in both for an « auto » theme, so that the answer does not change with the system. A ready
+ * theme ships repaired, and the colour of the default theme is the one Lucium gives (the sidebar repairs it as it draws): neither is reported.
  */
-export function spaceReadability(theme: SpaceTheme, systemDark: boolean): { ok: boolean; ratio: number; fixed: string } {
+export function spaceReadability(theme: SpaceTheme): SpaceReading {
   const color = spaceColorOf(theme)
-  if (color === null || readyThemeOf(theme) !== null) return { ok: true, ratio: AA_TEXT, fixed: color ?? '' }
-  return spaceTextContrast(color, resolveAppearance(theme, systemDark))
+  if (color === null || readyThemeOf(theme) !== null || isDefaultSpaceColor(color)) return { ok: true, ratio: AA_TEXT, failing: [], fixed: null }
+  const schemes: Scheme[] = theme.appearance === 'auto' ? ['light', 'dark'] : [theme.appearance]
+  const measures = schemes.map((scheme) => ({ scheme, ...spaceTextContrast(color, scheme) }))
+  const bad = measures.filter((measure) => !measure.ok)
+  return {
+    ok: bad.length === 0,
+    ratio: Math.min(...(bad.length > 0 ? bad : measures).map((measure) => measure.ratio)),
+    failing: bad.map((measure) => measure.scheme),
+    fixed: theme.appearance !== 'auto' && bad[0] ? bad[0].fixed : null
+  }
 }

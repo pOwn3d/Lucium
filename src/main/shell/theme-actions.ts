@@ -22,6 +22,8 @@ export interface ThemeEnvironment {
   systemDark?(): boolean
   /** The spaces locked at this moment: their theme does not change. Without it none is. */
   lockedSpaces?(): readonly string[]
+  /** Draws a theme on a space without saving it; null ends the look (shared/theme-preview.ts). */
+  preview(spaceId: string, theme: SpaceTheme | null): void
 }
 
 const fail = (message: string): ThemeReply => ({ ok: false, message })
@@ -120,5 +122,8 @@ export function runThemeRequest(env: ThemeEnvironment, request: Exclude<ThemeReq
       return pasteTheme(env, request.spaceId, request.text)
     case 'apply-all':
       return applyThemeToAll(env, request.spaceId, request.theme)
+    case 'preview':
+      env.preview(request.spaceId, request.theme ?? null)
+      return Promise.resolve({ ok: true, message: '' })
   }
 }

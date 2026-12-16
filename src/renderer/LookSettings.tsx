@@ -4,7 +4,7 @@
 
 import { useContext, useState, type CSSProperties } from 'react'
 import { ACCENT_COLORS, accentName } from '@shared/accent'
-import { appearanceOf, chainApplied, correctedTheme, importPlan, lookOf, READY_STYLES, sameLook, stillApplied, type AppearanceState, type ImportPlan, type Look, type SpaceChange } from '@shared/appearance'
+import { appearanceOf, chainApplied, correctedTheme, importPlan, lookOf, READY_STYLES, sameLook, stillApplied, undoOf, type AppearanceState, type ImportPlan, type Look, type SpaceChange } from '@shared/appearance'
 import { t, tp } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -15,14 +15,13 @@ import { api } from './api'
 import { NoticeContext } from './settings-context'
 import { Dialog, Group, Place, Row } from './settings-parts'
 import { SpaceMark } from './SpaceMark'
-import { useSystemDark } from './system-dark'
 import './look-settings.css'
 
 /** The last change made here, and the way back from it. */
 let applied: { before: AppearanceState; after: AppearanceState } | null = null
 
-const write = (to: AppearanceState): void => {
-  void api().dispatch({ type: 'settings/update', patch: to.look })
+const write = (to: { look: Partial<Look>; themes: AppearanceState['themes'] }): void => {
+  if (Object.keys(to.look).length > 0) void api().dispatch({ type: 'settings/update', patch: to.look })
   if (to.themes.length > 0) void api().dispatch({ type: 'space/apply-themes', entries: to.themes })
 }
 
@@ -36,9 +35,18 @@ function useApply() {
     notify?.({
       text: message,
       undo: () => {
-        applied = previous
-        write(before)
         notify(null)
+        // The state of the moment of « Annuler », not of the change: what was chosen since stays.
+        void api()
+          .getSnapshot()
+          .then((now) => {
+            applied = previous
+            write(undoOf(now.state, before, after))
+          })
+          .catch((error: unknown) => {
+            console.error('[appearance] undo failed:', error)
+            notify({ text: t('theme-editor.l-action-n-a-pas-abouti') })
+          })
       }
     })
   }
@@ -122,19 +130,19 @@ export function ReadyStyles({ snapshot, update }: { snapshot: UiSnapshot; update
 // ---------- the colours of the spaces ----------
 
 export function SpaceColors({ snapshot }: { snapshot: UiSnapshot }) {
-  const systemDark = useSystemDark()
   const locked = snapshot.lock?.lockedSpaces ?? []
   return (
     <Place at="page">
       <Group title={t('space-colors.title')} footnote={t('space-colors.note')}>
         {snapshot.state.spaces.map((space) => {
-          const reads = spaceReadability(space.theme, systemDark).ok
+          const reading = spaceReadability(space.theme)
+          const reads = reading.ok
           return (
             <div key={space.id} className="pref-row space-color-row">
               <SpaceMark space={space} className="space-color-mark" />
               <div className="pref-label">{space.name}</div>
               <span className={`space-color-state ${reads ? 'ok' : 'low'}`}>
-                <span aria-hidden="true">{reads ? '✓' : '⚠'}</span> {t(reads ? 'space-colors.readable' : 'space-colors.unreadable')}
+                <span aria-hidden="true">{reads ? '✓' : '⚠'}</span> {t(reads ? 'space-colors.readable' : space.theme.appearance !== 'auto' ? 'space-colors.unreadable' : reading.failing.length > 1 ? 'space-colors.unreadable-both' : reading.failing[0] === 'dark' ? 'space-colors.unreadable-dark' : 'space-colors.unreadable-light')}
               </span>
               <i className="space-color-dot" style={{ '--swatch': space.theme.baseColors[0] } as CSSProperties} title={themeColorName(space.theme)} />
               <button type="button" className="button" disabled={locked.includes(space.id)} aria-label={t('space-colors.edit-label', { name: space.name })} onClick={() => api().openOverlay({ panel: 'space', spaceId: space.id, focus: 'color' })}>
@@ -205,11 +213,11 @@ const colorChange = (change: SpaceChange, after: string): [string, string] => {
 /** What the file would change, before anything is written. */
 export function ImportLook({ snapshot, picked, onAnother, onClose }: { snapshot: UiSnapshot; picked: Picked; onAnother: () => void; onClose: () => void }) {
   const apply = useApply()
-  const systemDark = useSystemDark()
   const [fix, setFix] = useState(true)
   const { state } = snapshot
-  const plan: ImportPlan = importPlan(state, picked.file, systemDark, snapshot.lock?.lockedSpaces ?? [])
-  const unreadable = plan.spaces.filter((change) => !change.readable.ok).length
+  const plan: ImportPlan = importPlan(state, picked.file, snapshot.lock?.lockedSpaces ?? [])
+  const low = plan.spaces.filter((change) => !change.readable.ok)
+  const unreadable = low.length
   const themes = plan.spaces.map((change) => ({ change, theme: fix ? correctedTheme(change) : change.after })).filter(({ change, theme }) => encodeThemeCode(change.before) !== encodeThemeCode(theme))
   const { before, after } = plan.look
   const lines: Array<[label: string, from: string, to: string]> = [
@@ -253,7 +261,14 @@ export function ImportLook({ snapshot, picked, onAnother, onClose }: { snapshot:
       <p className={`space-color-state ${unreadable === 0 ? 'ok' : 'low'}`}>
         <span aria-hidden="true">{unreadable === 0 ? '✓' : '⚠'}</span> {unreadable === 0 ? t('import-look.readable') : tp('import-look.unreadable', unreadable)}
       </p>
-      {unreadable > 0 && (
+      {low
+        .filter((change) => change.after.appearance === 'auto')
+        .map((change) => (
+          <p key={change.id} className="dialog-note">
+            {t(change.readable.failing.length > 1 ? 'import-look.low-both' : change.readable.failing[0] === 'dark' ? 'import-look.low-dark' : 'import-look.low-light', { name: change.name })}
+          </p>
+        ))}
+      {low.some((change) => change.readable.fixed !== null) && (
         <label className="import-look-fix">
           <input type="checkbox" checked={fix} onChange={(event) => setFix(event.target.checked)} /> {t('import-look.fix')}
         </label>

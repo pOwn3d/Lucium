@@ -29,7 +29,6 @@ import './space-customize.css'
 import { useTransient } from './transient'
 import { SizedIcon } from './ui/SizedIcon'
 import { ContrastNote } from './ContrastNote'
-import { useSystemDark } from './system-dark'
 
 const NEW_PROFILE = '__new__'
 /** How long the sheet says that the changes were undone. */
@@ -67,7 +66,6 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   const [measuring, setMeasuring] = useState(false)
   const [veilNote, setVeilNote] = useState('')
   // The background as it is now, for a measure that answers after the space changed.
-  const systemDark = useSystemDark()
   const latestBackground = useRef(space?.background)
   latestBackground.current = space?.background
   const act = api()
@@ -260,7 +258,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
               />
             ))}
           </div>
-          <ContrastNote theme={space.theme} systemDark={systemDark} onColor={(hex) => update({ theme: withColorAt(space.theme, 0, hex) ?? {} })} />
+          <ContrastNote theme={space.theme} onColor={(hex) => update({ theme: withColorAt(space.theme, 0, hex) ?? {} })} />
           <label className="sc-lightness">
             {t('theme-panel.luminosite', { value: Math.round(lead.l * 100) })}
             <input

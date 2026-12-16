@@ -1,5 +1,5 @@
 // The accent colour of the interface (« Mon Lucium »): six choices with a value for each scheme, and how the choice reaches a document. The values
-// are written once more in tokens.css (`:root[data-accent=…]`); accent.test.ts keeps the two equal and measures the contrasts.
+// are written once more in renderer/accent.css (`:root[data-accent=…]`); accent.test.ts keeps the two equal and measures the contrasts.
 //
 // « Indigo » is the default and sets nothing: the interface keeps the accents it had (the fixed indigo of the new screens, and the hue of the space
 // on the older ones). Any other choice takes the place of both.
@@ -34,7 +34,7 @@ export const accentName = (id: AccentId): string => NAMES[id]()
 export const isAccentId = (value: unknown): value is AccentId => (ACCENT_IDS as readonly unknown[]).includes(value)
 export const cleanAccent = (value: unknown): AccentId => (isAccentId(value) ? value : DEFAULT_ACCENT)
 
-/** The attribute of the root that tokens.css reads. */
+/** The attribute of the root that renderer/accent.css reads. */
 export const ACCENT_ATTRIBUTE = 'data-accent'
 
 /** The part of an element this needs (a test gives it a recorder). */

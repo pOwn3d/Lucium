@@ -26,7 +26,6 @@ import { SpaceMediaPanel } from './SpaceMediaPanel'
 import { Select } from './ui/Select'
 import './templates/primitives.css'
 import './theme-editor.css'
-import { useSystemDark } from './system-dark'
 
 const OVERLAY_LABELS: Record<Overlay, string> = {
   get none() { return t('appearance-settings.aucune') },
@@ -78,21 +77,21 @@ function useThemeDraft(spaceId: string, saved: SpaceTheme) {
     if (!frame.current) frame.current = requestAnimationFrame(flush)
   }
 
-  // The theme to go back to while another one is only being looked at (pointer or focus on a ready theme).
-  const looked = useRef<SpaceTheme | null>(null)
+  // Another theme only looked at (pointer or focus on a ready theme): the main process draws it and writes nothing, so a panel closed, a space
+  // locked or a window shut has nothing to give back.
+  const looking = useRef(false)
+  const look = (next?: SpaceTheme) =>
+    void api()
+      .themeCode({ kind: 'preview', spaceId, ...(next ? { theme: next } : {}) })
+      .catch((error: unknown) => console.warn('[theme] preview failed:', error))
   const preview = (next: SpaceTheme) => {
-    looked.current ??= working.current
-    change(next)
+    looking.current = true
+    look(next)
   }
   const endPreview = () => {
-    const back = looked.current
-    if (!back) return
-    looked.current = null
-    change(back)
-  }
-  /** What is looked at is chosen: there is nothing to go back to. */
-  const keep = () => {
-    looked.current = null
+    if (!looking.current) return
+    looking.current = false
+    look()
   }
 
   /** Sends what is waiting now (the panel is about to close: a frame that has not come yet would be lost). */
@@ -118,7 +117,7 @@ function useThemeDraft(spaceId: string, saved: SpaceTheme) {
   }, [saved, draft])
 
   const theme = draft ?? saved
-  return { theme, chosen: looked.current ?? theme, change, preview, endPreview, keep, flushNow }
+  return { theme, change, preview, endPreview, flushNow }
 }
 
 function Segmented<T extends string>({ value, options, labels, onChange, label }: { value: T; options: readonly T[]; labels: Record<T, string>; onChange: (value: T) => void; label: string }) {
@@ -219,7 +218,8 @@ const swatchStyle = (choice: ThemeChoice): CSSProperties => ({ background: choic
 export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: string; from?: 'space'; allOpen?: boolean }) {
   const snapshot = useSnapshot()
   const space = snapshot?.state.spaces.find((s) => s.id === spaceId)
-  const saved = space?.theme
+  // While a theme is only looked at, the snapshot shows it on the space: the panel goes on editing the theme that is saved.
+  const saved = snapshot?.themePreview?.spaceId === spaceId ? snapshot.themePreview.saved : space?.theme
   // What the theme and media background were when the panel opened: "Réinitialiser" and Escape go back to them.
   const original = useRef<SpaceTheme | null>(null)
   // Taken once: a space that had no background when the panel opened goes back to none, whatever was added since.
@@ -230,13 +230,12 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
   const [allShown, setAllShown] = useState(allOpen)
   const [rover, setRover] = useState<string | null>(null)
   const [pasted, setPasted] = useState('')
-  const systemDark = useSystemDark()
   const [codeNotice, setCodeNotice] = useState<{ text: string; ok: boolean } | null>(null)
   const [copied, setCopied] = useState<'color' | 'code' | null>(null)
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const card = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const { theme, chosen, change, preview, endPreview, keep, flushNow } = useThemeDraft(spaceId, saved ?? cleanTheme(null))
+  const { theme, change, preview, endPreview, flushNow } = useThemeDraft(spaceId, saved ?? cleanTheme(null))
 
   const close = () => {
     endPreview()
@@ -248,7 +247,7 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
   }
   // Escape goes back to the theme and background the panel opened with (and says so in the foot): the sidebar behind showed every step, so nothing is asked.
   const cancel = () => {
-    keep()
+    endPreview()
     if (original.current) change(original.current)
     restoreBackground()
     close()
@@ -269,7 +268,7 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
 
   const groups = themeGroups(snapshot.state.spaces, space.id)
   const choices = flatChoices(groups)
-  const current = currentChoice(groups, chosen)
+  const current = currentChoice(groups, theme)
   const pills = pillChoices(groups, current)
   // The window is one flat colour (§ 18.3): only the first colour of a theme is edited.
   const index = 0
@@ -335,8 +334,10 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
   }
 
   const choose = (choice: ThemeChoice) => {
-    keep()
+    // Written first, then the look ends: the other way round shows the old theme for an instant.
     change(choice.theme)
+    flushNow()
+    endPreview()
     setRover(choice.id)
   }
   // The row holds one tab stop, on a button that is drawn: the pills when the list is closed, any choice when it is open.
@@ -450,7 +451,7 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
           <button key={named.id} type="button" className="tp-swatch" style={{ '--c': named.hex } as CSSProperties} title={named.name()} aria-label={named.name()} aria-pressed={primary === named.hex} onClick={() => moveColor(0, named.hex)} />
         ))}
       </div>
-      <ContrastNote theme={chosen} systemDark={systemDark} onColor={(hex) => moveColor(0, hex)} />
+      <ContrastNote theme={theme} onColor={(hex) => moveColor(0, hex)} />
 
       <div className="tp-sliders">
         <label>

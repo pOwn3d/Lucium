@@ -514,14 +514,18 @@ async function exportAppearanceToFile(env: ShareEnvironment): Promise<ShareReply
   if (path === null) return cancelled()
   // The state is read after the sheet: what is written is the appearance of that moment.
   const state = env.state()
+  // A locked space gives neither its name nor its theme (as « Exporter le thème » refuses it). Asked after the sheet: the lock may come while it is open.
+  const locked = env.lockedSpaces?.() ?? []
+  const shared = state.spaces.filter((space) => !locked.includes(space.id))
+  const left = state.spaces.length - shared.length
   try {
-    await env.writeFile(path, appearanceFileText(lookOf(state.settings), state.spaces))
+    await env.writeFile(path, appearanceFileText(lookOf(state.settings), shared))
     noteExport(path)
   } catch (error) {
     console.error(`[share] cannot write ${path}:`, error)
     return problem(env, t('appearance-file.export-failed'), notWritten(error))
   }
-  return { ok: true, message: t('appearance-file.exported') }
+  return { ok: true, message: left > 0 ? tp('appearance-file.exported-without', left) : t('appearance-file.exported') }
 }
 
 async function pickAppearanceFile(env: ShareEnvironment): Promise<ShareReply & ThemeReply> {

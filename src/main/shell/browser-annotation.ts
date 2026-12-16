@@ -140,6 +140,8 @@ export abstract class BrowserAnnotation extends BrowserDownloads {
 
   /** The lock changed: the pages of what is locked are dropped (the tabs reload when they are unlocked and shown), and what the window shows follows. */
   protected onLockChange(): void {
+    // A theme looked at is not kept across a lock; the `sync` below publishes without it.
+    this.themePreview = null
     // The delay of this window follows the lock and the setting (it lets go of its timer, and a window whose lock was removed opens).
     this.privateLock?.follow()
     // A capture of the sound of a tab the lock now hides ends, and the sound comes back (the page itself goes below).

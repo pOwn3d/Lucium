@@ -8,3 +8,4 @@
 ### Changements
 
 - **Panneau Thème** : une rangée de thèmes prêts, « Tous les thèmes » pour la liste complète, la couleur avant l’arrière-plan média, et la vraie barre latérale sert d’aperçu au survol.
+- **Espace à la couleur par défaut, en sombre** : sa pastille et sa tuile prennent un violet plus clair, visible sur la barre.

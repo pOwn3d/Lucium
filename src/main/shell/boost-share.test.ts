@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BOOST_BUNDLE_MAX, BOOST_BUNDLE_MAX_BYTES, COMMUNITY_FILE_MAX_BYTES, SHARE_FILE_MAX_BYTES, THEME_FILE_MAX_BYTES, boostFileText, boostLink, parseBoostFiles, themeFileText, type ImportPreview, type SharedBoost } from '@shared/boost-share'
 import type { Boost, SidebarState } from '@shared/model'
 import { NEUTRAL_TINT } from '@shared/model'
+import { tp } from '@shared/i18n'
 import { APPEARANCE_FILE_MAX_BYTES, appearanceFileText, lookOf, parseAppearanceFile } from '@shared/appearance'
 import { createInitialState, reduce, type Action, type Ctx } from '@shared/sidebar'
 import { READY_THEMES } from '@shared/theme-presets'
@@ -1158,6 +1159,17 @@ describe('the appearance as a file', () => {
     const back = parseAppearanceFile(w.log.writes[0]!.text)
     expect(back.ok && back.file.spaces.map((space) => space.name)).toEqual(w.state.spaces.map((space) => space.name))
     expect(w.log.chosenToSave[0]!.extension).toBe('lucium-apparence')
+  })
+
+  it('leaves a locked space out of the file, name and theme, and says so', async () => {
+    const w = environment({ saveChoice: PATH })
+    const [first] = w.state.spaces
+    const env = { ...w.env, lockedSpaces: () => [first!.id] }
+    const reply = await runThemeFileRequest(env, { kind: 'export-appearance' })
+    expect(w.log.writes[0]!.text).not.toContain(first!.name)
+    const back = parseAppearanceFile(w.log.writes[0]!.text)
+    expect(back.ok && back.file.spaces).toHaveLength(w.state.spaces.length - 1)
+    expect(reply.message).toBe(tp('appearance-file.exported-without', 1))
   })
 
   it('says it when the file cannot be written', async () => {

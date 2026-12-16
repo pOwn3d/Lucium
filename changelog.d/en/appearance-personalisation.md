@@ -8,3 +8,4 @@
 ### Changed
 
 - **Theme panel**: a row of ready themes, “All themes” for the full list, the color before the background media, and the real sidebar previews a theme under the pointer.
+- **Space in the default color, in dark**: its dot and tile take a lighter purple that shows on the sidebar.

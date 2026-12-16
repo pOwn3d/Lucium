@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { APPEARANCE_FILE_MAX_BYTES, APPEARANCE_NAME_MAX, APPEARANCE_SPACES_MAX, appearanceFileText, appearanceOf, appearanceRefusalMessage, chainApplied, cleanSavedLook, correctedTheme, importPlan, parseAppearanceFile, stillApplied, type Look } from './appearance'
+import { undoOf, APPEARANCE_FILE_MAX_BYTES, APPEARANCE_NAME_MAX, APPEARANCE_SPACES_MAX, appearanceFileText, appearanceOf, appearanceRefusalMessage, chainApplied, cleanSavedLook, correctedTheme, importPlan, parseAppearanceFile, stillApplied, type Look } from './appearance'
 import { defaultSettings } from './model'
-import { cleanTheme, themeFromHue } from './theme'
+import { cleanTheme, defaultTheme, themeFromHue, type SpaceTheme } from './theme'
 import { encodeThemeCode } from './theme-code'
 import { spaceReadability } from './theme-roles'
 
@@ -63,7 +63,7 @@ describe('what an import would change', () => {
   const incoming = { look: LOOK, spaces: [{ name: 'Travail', theme: PALE }, { name: 'Travail', theme: PLAIN }, { name: 'Absent', theme: PLAIN }] }
 
   it('matches spaces by name, the k-th of a name to the k-th, and says which names are not here', () => {
-    const plan = importPlan(state, incoming, false)
+    const plan = importPlan(state, incoming)
     expect(plan.spaces.map((change) => [change.id, change.after])).toEqual([['a', PALE], ['b', PLAIN]])
     expect(plan.missing).toEqual(['Absent'])
     expect(plan.locked).toEqual([])
@@ -71,18 +71,64 @@ describe('what an import would change', () => {
   })
 
   it('leaves a locked space out, and says so', () => {
-    const plan = importPlan(state, incoming, false, ['a'])
+    const plan = importPlan(state, incoming, ['a'])
     expect(plan.spaces.map((change) => change.id)).toEqual(['b'])
     expect(plan.locked).toEqual(['Travail'])
   })
 
   it('offers the colour that reads for a theme that does not, and leaves a theme that reads alone', () => {
     // The pale theme of the file is light whatever the system: it does not read as it is.
-    const [pale, plain] = importPlan(state, incoming, false).spaces
+    const [pale, plain] = importPlan(state, incoming).spaces
     expect(pale!.readable.ok).toBe(false)
     expect(correctedTheme(pale!)).not.toEqual(PALE)
-    expect(spaceReadability(correctedTheme(pale!), false).ok).toBe(true)
+    expect(spaceReadability(correctedTheme(pale!)).ok).toBe(true)
     expect(correctedTheme({ ...plain!, readable: { ...plain!.readable, ok: true } })).toBe(plain!.after)
+  })
+})
+
+describe('the colour of an import that does not read', () => {
+  const settings = defaultSettings()
+  const planFor = (here: SpaceTheme, incoming: SpaceTheme) => importPlan({ settings, spaces: [{ id: 'a', name: 'Travail', theme: here }] }, { look: LOOK, spaces: [{ name: 'Travail', theme: incoming }] }).spaces[0]!
+
+  it('is never reported nor changed for the theme already in place', () => {
+    const same = planFor(PALE, PALE)
+    expect(same.readable.ok).toBe(true)
+    expect(correctedTheme(same)).toEqual(PALE)
+  })
+
+  it('is never reported nor changed for the default theme, in either appearance', () => {
+    for (const appearance of ['auto', 'light', 'dark'] as const) {
+      const theme = { ...defaultTheme(), appearance }
+      expect(spaceReadability(theme).ok, appearance).toBe(true)
+      expect(correctedTheme(planFor(PALE, theme)), appearance).toEqual(theme)
+    }
+  })
+
+  it('is measured in both appearances for an « auto » theme, named, and left as it is: a correction would break the other one', () => {
+    for (const [color, failing] of [['#f3c84a', 'light'], ['#2a3b8f', 'dark']] as const) {
+      const theme = cleanTheme({ baseColors: [color], appearance: 'auto' })
+      const change = planFor(PLAIN, theme)
+      expect(change.readable, color).toMatchObject({ ok: false, failing: [failing], fixed: null })
+      expect(correctedTheme(change), color).toEqual(theme)
+    }
+  })
+})
+
+describe('« Annuler »', () => {
+  const settings = defaultSettings()
+  const state = { settings, spaces: [{ id: 'a', theme: PLAIN }] }
+  const before = appearanceOf(state, ['a'])
+  const after = { look: LOOK, themes: [{ id: 'a', theme: PALE }] }
+  const applied = { settings: { ...settings, ...LOOK }, spaces: [{ id: 'a', theme: PALE }] }
+
+  it('writes everything back while nothing else changed', () => {
+    expect(undoOf(applied, before, after)).toEqual(before)
+  })
+
+  it('leaves what was changed by hand since, and a space gone', () => {
+    const changed = { settings: { ...applied.settings, accentColor: 'amber' as const }, spaces: [{ id: 'a', theme: PLAIN }] }
+    expect(undoOf(changed, before, after)).toEqual({ look: { interfaceAppearance: 'auto', sidebarRight: false }, themes: [] })
+    expect(undoOf({ ...applied, spaces: [] }, before, after).themes).toEqual([])
   })
 })
 

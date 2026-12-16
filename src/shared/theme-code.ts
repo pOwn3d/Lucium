@@ -188,6 +188,8 @@ export type ThemeRequest =
   | { kind: 'copy'; text: string }
   | { kind: 'paste'; spaceId: string; text?: string }
   | { kind: 'apply-all'; spaceId: string; theme?: SpaceTheme }
+  /** A theme looked at in the theme panel: drawn on the space, never saved. Without a theme, the look ends. */
+  | { kind: 'preview'; spaceId: string; theme?: SpaceTheme }
   | ThemeFileRequest
 
 /**
@@ -223,11 +225,11 @@ export function parseThemeRequest(raw: unknown): ThemeRequest | null {
   if (r.kind === 'export-file' || r.kind === 'import-file') return spaceId && text === undefined && r.theme === undefined ? { kind: r.kind, spaceId } : null
   if (r.kind === 'copy') return text === undefined ? null : { kind: 'copy', text }
   if (r.kind === 'paste') return spaceId ? { kind: 'paste', spaceId, ...(text === undefined ? {} : { text }) } : null
-  if (r.kind === 'apply-all') {
+  if (r.kind === 'apply-all' || r.kind === 'preview') {
     if (!spaceId) return null
-    if (r.theme === undefined) return { kind: 'apply-all', spaceId }
+    if (r.theme === undefined) return { kind: r.kind, spaceId }
     if (typeof r.theme !== 'object' || r.theme === null || Array.isArray(r.theme)) return null
-    return { kind: 'apply-all', spaceId, theme: cleanTheme(r.theme as Partial<SpaceTheme>) }
+    return { kind: r.kind, spaceId, theme: cleanTheme(r.theme as Partial<SpaceTheme>) }
   }
   return null
 }
