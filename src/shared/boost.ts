@@ -409,7 +409,8 @@ export function zapScript(stop: string): string {
   const ours = (e) => e.composedPath().includes(host)
   const swallow = (e) => { if (ours(e)) return; e.preventDefault(); e.stopPropagation() }
   const move = (e) => {
-    if (ours(e) || !(e.target instanceof Element)) { box.style.display = 'none'; return }
+    // The ground of the page is not erased by a click: outlined, it tinted the whole page as if it could be.
+    if (ours(e) || !(e.target instanceof Element) || e.target === document.documentElement || e.target === document.body) { box.style.display = 'none'; return }
     const r = e.target.getBoundingClientRect()
     Object.assign(box.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' })
   }

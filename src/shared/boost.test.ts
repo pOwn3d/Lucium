@@ -394,17 +394,27 @@ describe('Eraser mode (blue frame, hint, Terminé)', () => {
   function zapPage() {
     const listeners = new Map<string, unknown[]>()
     const part = () => ({ style: {} as Record<string, string>, addEventListener: () => undefined })
-    const host = { style: {} as Record<string, string>, removed: false, attachShadow: () => ({ innerHTML: '', querySelector: part }), remove: () => void (host.removed = true) }
+    const parts = new Map<string, ReturnType<typeof part>>()
+    const query = (selector: string) => parts.get(selector) ?? parts.set(selector, part()).get(selector)!
+    const host = { style: {} as Record<string, string>, removed: false, attachShadow: () => ({ innerHTML: '', querySelector: query }), remove: () => void (host.removed = true) }
+    class Element {
+      getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600 })
+    }
+    const root = Object.assign(new Element(), { appendChild: () => undefined })
+    const body = new Element()
     const window: Record<string, unknown> = {}
     const scope = {
       window,
-      document: { createElement: () => host, documentElement: { appendChild: () => undefined } },
+      document: { createElement: () => host, documentElement: root, body },
       addEventListener: (type: string, fn: unknown) => void listeners.set(type, [...(listeners.get(type) ?? []), fn]),
       removeEventListener: (type: string, fn: unknown) => void listeners.set(type, (listeners.get(type) ?? []).filter((kept) => kept !== fn)),
-      Element: class {}
+      Element
     }
     const run = new Function('scope', 'script', 'with (scope) { return eval(script) }') as (scope: unknown, script: string) => unknown
-    return { window, host, listening: () => [...listeners.values()].flat().length, run: (script: string) => run(scope, script) }
+    const hover = (target: unknown) => {
+      for (const move of listeners.get('mousemove') ?? []) (move as (e: unknown) => void)({ target, composedPath: () => [target] })
+    }
+    return { window, host, root, body, element: () => new Element(), hover, box: () => query('.box'), listening: () => [...listeners.values()].flat().length, run: (script: string) => run(scope, script) }
   }
 
   it('draws the name of the function that ends the Eraser: an underscore and the bytes it is given, never a fixed word', () => {
@@ -425,6 +435,17 @@ describe('Eraser mode (blue frame, hint, Terminé)', () => {
     expect(page.listening()).toBe(0)
     // Ending what is over is nothing to do.
     expect(() => page.run(zapStopScript(STOP))).not.toThrow()
+  })
+
+  it('outlines the element under the pointer, and nothing over the ground of the page, which no click erases', () => {
+    const page = zapPage()
+    void page.run(zapScript(STOP))
+    for (const ground of [page.body, page.root]) {
+      page.hover(page.element())
+      expect(page.box().style.display).toBe('block')
+      page.hover(ground)
+      expect(page.box().style.display).toBe('none')
+    }
   })
 
   it('refuses a name it did not draw, so that no text of a caller is written into the script of a page', () => {
