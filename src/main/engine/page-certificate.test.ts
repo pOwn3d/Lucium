@@ -4,7 +4,12 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import type { LoadFailure } from '@shared/dead-tabs'
+import { recordCertificates } from './certificate-recorder'
 import { pageCertificate, type PageCertificateSource, type SeenCertificate } from './page-certificate'
+
+vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
+
+const { ElectronPageNavigation } = await import('./electron-page-navigation')
 
 const LEAF = 'MIICXDCCAUSgAwIBAgICEAAwDQYJKoZIhvcNAQELBQAwMTEUMBIGA1UECgwLTHVjaXVtIFRlc3QxGTAXBgNVBAMMEEx1Y2l1bSBUZXN0IFJvb3QwHhcNMjYwMTA1MDgwMDAwWhcNMjcwMTA1MDgwMDAwWjAsMRUwEwYDVQQDDAxleGVtcGxlLnRlc3QxEzARBgNVBAoMCkV4ZW1wbGUgU0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASVvlkcAz7gWwAnn9Z15Wbrhkgc/f0F2cUPqCFPpnUavymxI7bqbC0i8Fx4sZ/tQHnjvq0E5RhAeZzIUFNnFv6so04wTDA/BgNVHREEODA2ggxleGVtcGxlLnRlc3SCEHd3dy5leGVtcGxlLnRlc3SHBMAAAgeBDmFAZXhlbXBsZS50ZXN0MAkGA1UdEwQCMAAwDQYJKoZIhvcNAQELBQADggEBAABzOQDg7b3FWzEYd5MxHsxyoql6SEWmlUIwTzXF92Tt73pVuof1HRSblfCCFRxfUC+FYlLVnCSAlKc9S+Mpo13LGXuX22BcfWdJuPULwz636VGFbQjxM6m8pQ2+dpoi/BvhAjy5iWgVmGi/Z2+8w3Hl/kCQbjPUYoJN7+mnRls/lVwhWQSup/s4bZvqRQcgONmLfv6YyZ/jbGJ0A1aN+R9Nu6RBw+Hn5Z9BbZjaIE6CcCv2JtDoSO1JuCKKpUW1hDIWwTBTAuVNNM3MONY/vgSKwka8znBqGKw50FEilros+UZEADskGO953WdR8EHoBWyeU/Ts1NFAN+3n0nEBZMs='
 const pem = `-----BEGIN CERTIFICATE-----\n${LEAF.match(/.{1,64}/g)!.join('\n')}\n-----END CERTIFICATE-----\n`
@@ -12,7 +17,7 @@ const SEEN: SeenCertificate = { error: 'ERR_CERT_AUTHORITY_INVALID', certificate
 
 function source(url: string, over: Partial<PageCertificateSource> = {}): PageCertificateSource & { chain: ReturnType<typeof vi.fn> } {
   const chain = vi.fn(async () => [LEAF] as readonly unknown[] | null)
-  return { url: () => url, failure: () => null, untrusted: () => false, seen: () => null, ...over, chain: (over.chain as typeof chain | undefined) ?? chain } as PageCertificateSource & { chain: ReturnType<typeof vi.fn> }
+  return { url: () => url, failure: () => null, untrusted: () => false, seen: () => null, recorded: () => null, ...over, chain: (over.chain as typeof chain | undefined) ?? chain } as PageCertificateSource & { chain: ReturnType<typeof vi.fn> }
 }
 
 describe('the certificate of the page on screen', () => {
@@ -37,6 +42,22 @@ describe('the certificate of the page on screen', () => {
     expect(report.state).toBe('valid')
     expect(report.state === 'valid' && report.host).toBe('exemple.test')
     expect(report.state === 'valid' && report.info.commonName).toBe('exemple.test')
+  })
+
+  it('reads the certificate the verifier gave for the host, without asking the protocol, which holds none for a page loaded with nothing switched on', async () => {
+    const recorded = vi.fn((host: string) => (host === 'exemple.test' ? { data: pem } : null))
+    const page = source('https://exemple.test:8443/', { recorded, chain: async () => [] })
+    const asked = vi.spyOn(page, 'chain')
+    expect(await pageCertificate(page)).toMatchObject({ state: 'valid', host: 'exemple.test', info: { commonName: 'exemple.test', sha256: expect.stringMatching(/^72:91:A1/) } })
+    expect(recorded).toHaveBeenCalledWith('exemple.test')
+    expect(asked).not.toHaveBeenCalled()
+  })
+
+  it('asks the protocol when what the verifier gave cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const page = source('https://exemple.test/', { recorded: () => ({ data: 'pas un certificat' }) })
+    expect((await pageCertificate(page)).state).toBe('valid')
+    expect(page.chain).toHaveBeenCalledWith('https://exemple.test')
   })
 
   it('says it could not be read when the protocol holds none, or fails', async () => {
@@ -70,5 +91,23 @@ describe('the certificate of the page on screen', () => {
     const page = source('https://exemple.test/', { failure: () => ({ kind: 'network', name: 'ERR_CONNECTION_REFUSED' }) })
     expect(await pageCertificate(page)).toEqual({ state: 'none', reason: 'unavailable' })
     expect(page.chain).not.toHaveBeenCalled()
+  })
+})
+
+describe('the certificate of a real page of the engine', () => {
+  it('is the one its own session verified for the host, with no protocol session joined', async () => {
+    let verify!: (request: unknown, callback: (result: number) => void) => void
+    const session = { setCertificateVerifyProc: (proc: typeof verify) => void (verify = proc) }
+    recordCertificates(session as never)
+    verify({ hostname: 'exemple.test', errorCode: 0, validatedCertificate: { data: pem } }, () => undefined)
+    const attach = vi.fn()
+    const webContents = { session, getURL: () => 'https://exemple.test/', debugger: { isAttached: () => false, attach } }
+    const page = Object.create(ElectronPageNavigation.prototype, {
+      gone: { value: false },
+      webContents: { value: webContents },
+      errors: { value: { loadFailure: () => null, certificateUntrusted: () => false, seenCertificate: () => null } }
+    }) as InstanceType<typeof ElectronPageNavigation>
+    expect(await page.certificate()).toMatchObject({ state: 'valid', host: 'exemple.test', info: { commonName: 'exemple.test' } })
+    expect(attach).not.toHaveBeenCalled()
   })
 })

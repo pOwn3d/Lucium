@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app, session, webContents as allWebContents, type Session, type WebContents } from 'electron'
 import { activeProfileId } from '@shared/profiles'
+import { recordCertificates } from './engine/certificate-recorder'
 import { profilePartition } from './engine/profile-partition'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
@@ -133,7 +134,9 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
   const trust = (each: Session): void => each.setCertificateVerifyProc((request, callback) => callback(request.hostname === '127.0.0.1' || request.hostname.endsWith('.proxy.test') ? 0 : -3))
   trust(ses)
   // The sessions of the private tabs and of the containers are made during the checks: they trust the made-up certificate from their first moment.
-  app.on('session-created', trust)
+  // Right after they are made, not inside the event: the engine sets its recorder on them once `fromPartition` has returned, and the last one set stays.
+  const trustOnceMade = (each: Session): void => queueMicrotask(() => trust(each))
+  app.on('session-created', trustOnceMade)
   const kept = async (): Promise<boolean> => (await ses.cookies.get({ name: 'smoke-ext-proxy' })).length === 1
   try {
     await ses.cookies.set({ url: SITE, name: 'smoke-ext-proxy', value: '1', secure: true, expirationDate: Date.now() / 1000 + 3600 })
@@ -285,8 +288,8 @@ export async function smokeExtProxy(ctx: SmokeContext, check: CheckFn): Promise<
     const held = store.get().settings.profiles[profileId]?.proxyPilot
     if (held) browser.dispatch({ type: 'extension/set-proxy-control', profileId, extensionId: held.id, allowed: false })
     for (const tab of store.get().tabs) if (!startTabs.has(tab.id)) browser.dispatch({ type: 'tab/close', id: tab.id })
-    app.off('session-created', trust)
-    ses.setCertificateVerifyProc(null)
+    app.off('session-created', trustOnceMade)
+    recordCertificates(ses)
     refusing.close()
     proxy.close()
     origin.close()
