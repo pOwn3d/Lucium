@@ -1,6 +1,6 @@
 # Les Réglages de Lucium
 
-⌘, ouvre la fenêtre des Réglages sur « Pour commencer ». À gauche, la barre latérale : la recherche, « Pour commencer », les huit catégories (Apparence, Onglets et fenêtres, Navigation, Vie privée et sécurité, Téléchargements et fichiers, Extensions et outils, Clavier et souris, Profils), puis « Fonctions en option » et « À propos et mises à jour ». À droite, la page choisie. Tout ce que vous changez s'applique tout de suite : il n'y a pas de bouton « Enregistrer ».
+⌘, ouvre la fenêtre des Réglages sur « Pour commencer ». À gauche, la barre latérale : la recherche, « Pour commencer », les huit catégories (Mon Lucium, Onglets et fenêtres, Navigation, Vie privée et sécurité, Téléchargements et fichiers, Extensions et outils, Clavier et souris, Profils), puis « Fonctions en option » et « À propos et mises à jour ». À droite, la page choisie. Tout ce que vous changez s'applique tout de suite : il n'y a pas de bouton « Enregistrer ».
 
 ## Pour commencer
 
