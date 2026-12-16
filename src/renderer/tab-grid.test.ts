@@ -27,13 +27,13 @@ let host: HTMLElement
 
 const tab = (id: string, spaceId: string, title: string, extra: Partial<TabItem> = {}): TabItem => ({ id, spaceId, title, url: `https://${id}.example.org/page`, lastActiveAt: 1, createdAt: 1, pinned: false, ...extra }) as TabItem
 
-function show(pictures: Record<string, string> = {}): void {
+function show(pictures: Record<string, string> = {}, first: { pinned?: true } = {}): void {
   const base = createInitialState({ now: 0, newId: () => 'x' })
   const home = base.spaces[0]!
   const state: SidebarState = {
     ...base,
     spaces: [home, { ...home, id: 'work', name: 'Travail', emoji: '💼' }],
-    tabs: [tab('docs', home.id, 'Documentation'), tab('mail', home.id, 'Courrier'), tab('plan', 'work', 'Planning')],
+    tabs: [{ ...tab('docs', home.id, 'Documentation'), ...first }, tab('mail', home.id, 'Courrier'), tab('plan', 'work', 'Planning')],
     activeTabBySpace: { ...base.activeTabBySpace, [home.id]: 'docs' },
     settings: { ...defaultSettings(), tabGrid: true }
   }
@@ -131,9 +131,9 @@ describe('what a card does', () => {
   it('closes its tab with its button and keeps the panel open, naming the tab that went', () => {
     show()
     click(cards()[1]!.querySelector('.tg-close'))
-    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'mail' }]])
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'mail' }]])
     expect(calls('closeOverlay')).toEqual([])
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » fermé'))
+    expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » archivé'))
     expect(cards()[1]!.querySelector('.tg-close')?.getAttribute('aria-label')).toBe(frenchSpaces('Fermer l’onglet « Courrier »'))
   })
 
@@ -141,7 +141,13 @@ describe('what a card does', () => {
     show()
     key(cards()[0]!.querySelector('.tg-go')!, 'Delete')
     key(cards()[1]!.querySelector('.tg-go')!, 'Backspace')
-    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'docs' }], [{ type: 'tab/close', id: 'mail' }]])
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'docs' }], [{ type: 'tab/archive', id: 'mail' }]])
+  })
+
+  it('closes a pinned tab back to its address, without archiving it', () => {
+    show({}, { pinned: true })
+    click(cards()[0]!.querySelector('.tg-close'))
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'docs' }]])
   })
 
   it('opens the menu of the tab on a right click, which is where a tab is moved to another Space', () => {
