@@ -1,7 +1,7 @@
 import { MENU_BAR_HEIGHT } from './ipc-layout'
 import { describe, expect, it } from 'vitest'
 import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS, PANE_BAR_HEIGHT } from './ipc'
-import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, pageInsets, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
+import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, pageInsets, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt , shownPanelWidth, PANEL_DRAWN_MIN } from './frame-layout'
 
 /** The formulas the shell used before the layout was shared (browser.ts, `stageRect` and `layout`): the left layout must keep giving exactly these. */
 function arcStage(width: number, height: number, sidebarInset: number, panelWidth: number | null, top: number) {
@@ -282,5 +282,17 @@ describe('the row of the menu bar drawn in the window (Linux)', () => {
       const base = { showToolbar, toolbarLine: false, sidebarRight: false }
       expect(stageTop({ ...base, menuBar: true }) - stageTop(base), String(showToolbar)).toBe(MENU_BAR_HEIGHT)
     }
+  })
+})
+
+describe('the width a docked panel is drawn at', () => {
+  it('is the chosen one where the window holds it', () => {
+    expect(shownPanelWidth({ wanted: 720, windowWidth: 1440, sideWidth: 280, margin: 10 })).toBe(720)
+  })
+
+  it('is narrowed in a small window, never under the floor, so that it does not run over the sidebar', () => {
+    expect(shownPanelWidth({ wanted: 360, windowWidth: 720, sideWidth: 280, margin: 10 })).toBe(300)
+    expect(shownPanelWidth({ wanted: 720, windowWidth: 600, sideWidth: 420, margin: 10 })).toBe(PANEL_DRAWN_MIN)
+    expect(shownPanelWidth({ wanted: 360, windowWidth: 0, sideWidth: 280, margin: 10 })).toBe(360)
   })
 })

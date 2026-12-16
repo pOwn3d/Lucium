@@ -1,12 +1,12 @@
 import { CallAway } from './CallAway'
 import { EmptyWindow } from './EmptyWindow'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
 import type { RuntimeState, SplitGrid, SplitView, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
 import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerValues, gridDividers, gridKeyShare, gridRoom, isGridCount, paneContent, resizeRatios, resizeShare, splitBarRect, splitDividers, splitLayout, splitPaneStage, type GridAxis } from '@shared/split'
 import { PANE_BAR_HEIGHT, type UiSnapshot } from '@shared/ipc'
-import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, toolbarLeading } from '@shared/frame-layout'
+import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, shownPanelWidth, toolbarLeading } from '@shared/frame-layout'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import { drawnLook, isTranslucent, pageMargin, windowLookVars, type SystemLook } from '@shared/window-look'
 import { zoomMark } from '@shared/site-zoom'
@@ -289,12 +289,21 @@ export function App() {
   return <Shell snapshot={snapshot} systemDark={systemDark} systemLook={systemLook} />
 }
 
+const onResize = (changed: () => void): (() => void) => {
+  if (typeof window.addEventListener !== 'function') return () => {}
+  window.addEventListener('resize', changed)
+  return () => window.removeEventListener('resize', changed)
+}
+/** The width of the window, followed: a panel docked in a narrow window is drawn narrower (shared/frame-layout.ts `shownPanelWidth`). */
+const useWindowWidth = (): number => useSyncExternalStore(onResize, () => window.innerWidth, () => 0)
+
 function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; systemDark: boolean; systemLook: SystemLook }) {
   const { state, runtime, sidePanel } = snapshot
   const act = api()
   // Windows: the buttons of the system lie over the window's top right and the window has no menu bar (window-controls.ts); false on every other system, and on the
   // floating copy of the sidebar, which is a surface of its own.
   const controls = useControlsOverlay(true)
+  const windowWidth = useWindowWidth()
   const lights = PLATFORM_FACTS[platformOf(snapshot.platform)].trafficLights
   // Linux: the window draws its menu bar above the page, which starts one row lower (shared/frame-layout.ts `stageTop`).
   const menuBar = PLATFORM_FACTS[platformOf(snapshot.platform)].drawnMenuBar
@@ -335,7 +344,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
 
   // The panel docked beside the page: an extension's side panel, or one of the sites of the space (a web panel). One at a time.
   const dock = sidePanel ? { name: sidePanel.name } : snapshot.webPanel ? { name: snapshot.webPanel.title } : null
-  const panelWidth = state.settings.sidePanelWidth
+  const panelWidth = shownPanelWidth({ wanted: state.settings.sidePanelWidth, windowWidth, sideWidth: docked ? DOCK_WIDTH : sidebarVisible ? state.settings.sidebarWidth : margin, margin })
   // The card gives up the window border (`margin`) on the side away from the sidebar, or the panel with a margin on each side of it; on the sidebar's side
   // it gives up nothing while the sidebar is shown (the sidebar is its neighbour) and the border while it is hidden.
   const outer = dock ? panelWidth + margin * 2 : margin

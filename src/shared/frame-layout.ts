@@ -170,6 +170,19 @@ export function toolbarLeading(o: { sidebarRight: boolean; docked: boolean; oute
 /** How much of the window the sidebar's side takes while it is shown: the column of a docked sidebar, else the sidebar's width. */
 export const shownSidebarWidth = (o: { docked: boolean; sidebarWidth: number }): number => (o.docked ? DOCK_WIDTH : o.sidebarWidth)
 
+/** What the page keeps beside a docked panel in a narrow window, and the least a panel is drawn at (CSS pixels). */
+export const PANEL_PAGE_MIN = 120
+export const PANEL_DRAWN_MIN = 160
+
+/**
+ * The width the panel docked beside the page is drawn at: the chosen one, narrowed in a window too small to hold it with the sidebar's side and a strip
+ * of page, so that it never runs over the sidebar. The choice itself is kept. A window of no known width changes nothing.
+ */
+export function shownPanelWidth(o: { wanted: number; windowWidth: number; sideWidth: number; margin: number }): number {
+  if (!(o.windowWidth > 0)) return o.wanted
+  return Math.min(o.wanted, Math.max(PANEL_DRAWN_MIN, Math.round(o.windowWidth - o.sideWidth - o.margin * 2 - PANEL_PAGE_MIN)))
+}
+
 /**
  * Distance from the right edge of the window to the right edge of the page card, and so of its toolbar: the window border, the panel docked at that side
  * (`outer`, with its margins), or the sidebar shown at the right (the column of a docked one). The buttons of the system lie over the last stretch of the

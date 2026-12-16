@@ -171,6 +171,10 @@
 .lu-sheet-form .lu-help { font-size: var(--t-aide); color: var(--texte-3); }
 .lu-dialog { display: flex; flex-direction: column; gap: var(--e-3); width: 420px; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); padding: var(--e-5); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
 .lu-scrim > .lu-dialog { margin-top: max(0px, calc(17vh - var(--page-t, 0px) - var(--e-5))); }
+/* In a short window the dialog is never taller than what is under it: its text scrolls and its buttons stay at its foot. */
+.lu-scrim > .lu-dialog { max-height: calc(100vh - max(var(--page-t, 0px) + var(--e-5), 17vh) - var(--e-5)); overflow-y: auto; }
+.lu-scrim > .lu-dialog > * { flex-shrink: 0; }
+.lu-scrim > .lu-dialog > footer { position: sticky; bottom: calc(-1 * var(--e-5)); margin-bottom: calc(-1 * var(--e-5)); padding-bottom: var(--e-5); background: var(--surface); }
 .lu-dialog h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
 .lu-dialog-text { color: var(--texte-2); }
 /* "{site} asks:" sits close to the text it introduces: the gap of the dialog is taken back. */

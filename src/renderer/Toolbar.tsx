@@ -169,7 +169,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         <button className="tb-button" aria-label={t('toolbar.precedent')} {...tip(t('toolbar.precedent'), 'back')} disabled={!canGoBack} onClick={go('back')} {...history('back')}>
           <UiIcon name="back" />
         </button>
-        <button className="tb-button" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.suivant'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
+        <button className="tb-button tb-forward" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.suivant'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
           <UiIcon name="forward" />
         </button>
         {/* « Actualiser » becomes « Arrêter » (the `close` icon) while the page loads; the main process answers `stop` as the menu View › Arrêter le chargement does. */}
@@ -178,7 +178,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
             <UiIcon name="close" />
           </button>
         ) : (
-          <button className="tb-button" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser'), 'reload')} onClick={go('reload')}>
+          <button className="tb-button tb-reload" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser'), 'reload')} onClick={go('reload')}>
             <UiIcon name="reload" />
           </button>
         )}

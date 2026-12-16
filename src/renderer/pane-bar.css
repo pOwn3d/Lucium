@@ -27,6 +27,7 @@
 .pb-address {
   display: flex; align-items: center; gap: 6px; flex: 0 1 40%; max-width: 320px; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 4px;
   border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); -webkit-app-region: no-drag;
+  overflow: hidden;
 }
 .pb-address:hover { background: var(--survol); }
 .pb-address:hover .pb-domain { color: var(--texte); }
@@ -46,6 +47,13 @@
 .pb-button:disabled { opacity: 0.45; }
 .pb-domain:focus-visible, .pb-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -1px; }
 
+/* A pane too narrow for its bar (four panes in a small window): the icon and the address give their room first, then the buttons shrink together, so that
+   none of them runs over the next pane. They all stay on screen and in the order of Tab. */
+.pb-icon { flex: 0 100 auto; min-width: 0; overflow: hidden; }
+.pb-address { flex-shrink: 100; }
+.pane-bar .pb-actions { flex: 0 1 auto; min-width: 0; }
+.pane-bar .pb-button { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 800px) { .pane-bar { gap: 3px; padding-left: 4px; } }
 @media (prefers-reduced-motion: reduce) { .pb-actions { transition: none; } }
 :root[data-motion='reduce'] .pb-actions { transition: none; }
 /* More contrast: the line under the bar is the strong one. */
