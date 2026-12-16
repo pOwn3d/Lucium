@@ -13,8 +13,11 @@ import { focusCard, middleOf } from './SidebarRows'
 /** A control as the focus event hands it: whether the focus is a visible one, and where it is. */
 const control = (visible: boolean) => ({ matches: (selector: string) => selector === ':focus-visible' && visible, getBoundingClientRect: () => ({ left: 100, width: 40, bottom: 60, right: 140, top: 30, height: 30 }) })
 
+// The module remembers when a capsule last went (TOOLTIP.warmMs): each test starts long after the one before it.
+let clock = Date.now()
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.setSystemTime((clock += 60_000))
   shown.requests.length = 0
 })
 afterEach(() => {
@@ -23,11 +26,10 @@ afterEach(() => {
 })
 
 describe('the capsule of a control', () => {
-  it('shows after the wait when the keyboard brings the focus, under the middle of the control', () => {
+  it('shows at once when the keyboard brings the focus, centred under the control', () => {
     const props = tipProps('Infos et réglages du site', ['⇧', '⌘', 'I'])
     props.onFocus({ currentTarget: control(true) } as never)
-    vi.advanceTimersByTime(TOOLTIP.delayMs)
-    expect(shown.requests).toEqual([{ text: 'Infos et réglages du site', keys: ['⇧', '⌘', 'I'], x: 120, y: 60 }])
+    expect(shown.requests).toEqual([{ text: 'Infos et réglages du site', keys: ['⇧', '⌘', 'I'], x: 120, y: 60, side: 'under', top: 30 }])
   })
 
   it('does not show for a focus a click gave, and the blur takes it away', () => {
@@ -39,6 +41,41 @@ describe('the capsule of a control', () => {
     vi.advanceTimersByTime(TOOLTIP.delayMs)
     props.onBlur()
     expect(shown.requests).toEqual([expect.objectContaining({ text: 'Retour' }), null])
+  })
+})
+
+describe('the wait of the capsule', () => {
+  const move = (x: number) => ({ clientX: x, clientY: 10 }) as never
+
+  it('is half a second, and nothing for the next one within 1.5 s of a capsule that went', () => {
+    const first = tipProps('Un')
+    first.onMouseEnter(move(1))
+    vi.advanceTimersByTime(TOOLTIP.delayMs - 1)
+    expect(shown.requests).toEqual([])
+    vi.advanceTimersByTime(1)
+    expect(TOOLTIP.delayMs).toBe(500)
+    first.onMouseLeave()
+    vi.advanceTimersByTime(TOOLTIP.warmMs - 1)
+    const second = tipProps('Deux')
+    second.onMouseEnter(move(2))
+    expect(shown.requests.at(-1)).toEqual({ text: 'Deux', x: 2, y: 10 })
+    second.onMouseLeave()
+    vi.advanceTimersByTime(TOOLTIP.warmMs)
+    tipProps('Trois').onMouseEnter(move(3))
+    expect(shown.requests.at(-1)).toBeNull()
+  })
+
+  it('a press puts it away, and neither a move inside the control nor the next control gets it back without the wait', () => {
+    const props = tipProps('Retour')
+    props.onMouseEnter(move(10))
+    vi.advanceTimersByTime(TOOLTIP.delayMs)
+    props.onMouseDown()
+    props.onMouseMove(move(12))
+    vi.advanceTimersByTime(TOOLTIP.delayMs * 3)
+    expect(shown.requests).toEqual([{ text: 'Retour', x: 10, y: 10 }, null])
+    props.onMouseLeave()
+    tipProps('Suivant').onMouseEnter(move(14))
+    expect(shown.requests).toHaveLength(2)
   })
 })
 

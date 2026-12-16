@@ -414,8 +414,8 @@
 /* The buttons of the footer have a bubble at once (CSS: the native `title` waited), above them, with the shortcut. The row of spaces keeps its native titles (it scrolls). */
 .sidebar .footer [data-tip] { position: relative; }
 .sidebar .footer [data-tip]::after {
-  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: var(--e-1) var(--e-2); border-radius: 6px;
-  background: var(--surface); color: var(--texte); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; box-shadow: var(--ombre-petite);
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: var(--e-1) var(--e-2); border: 1px solid var(--avis-contour); border-radius: var(--r-petit);
+  background: var(--avis); color: var(--avis-texte); font-size: var(--t-aide); font-weight: var(--g-normal); white-space: nowrap; box-shadow: var(--ombre-petite);
   opacity: 0; pointer-events: none; z-index: 8; transition: opacity var(--duree);
 }
 .sidebar .footer [data-tip]:hover::after, .sidebar .footer [data-tip]:focus-visible::after { opacity: 1; }

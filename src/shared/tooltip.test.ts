@@ -16,9 +16,13 @@ describe('parseTooltip', () => {
     expect(parseTooltip({ text: 'ok', x: '0', y: 0 })).toBeNull()
   })
 
-  it('opens to the left when asked (a tile of a column docked at the right of the window), and refuses any other side', () => {
+  it('opens beside or under its control when asked, and refuses any other side or a top that is not a number', () => {
     expect(parseTooltip({ text: 'Mail', x: 1180, y: 60, side: 'left' })).toEqual({ text: 'Mail', x: 1180, y: 60, side: 'left' })
-    expect(parseTooltip({ text: 'Mail', x: 1180, y: 60, side: 'right' })).toBeNull()
+    expect(parseTooltip({ text: 'Mail', x: 40, y: 60, side: 'right' })).toEqual({ text: 'Mail', x: 40, y: 60, side: 'right' })
+    expect(parseTooltip({ text: 'Mail', x: 40, y: 60, side: 'under', top: 30 })).toEqual({ text: 'Mail', x: 40, y: 60, side: 'under', top: 30 })
+    expect(parseTooltip({ text: 'Mail', x: 40, y: 60, side: 'under', top: '30' })).toBeNull()
+    expect(parseTooltip({ text: 'Mail', x: 40, y: 60, side: 'under', top: Number.NaN })).toBeNull()
+    expect(parseTooltip({ text: 'Mail', x: 40, y: 60, side: 'above' })).toBeNull()
     expect(parseTooltip({ text: 'Mail', x: 1180, y: 60, side: 1 })).toBeNull()
     expect(parseTooltip({ text: 'Mail', x: 1180, y: 60 })).toEqual({ text: 'Mail', x: 1180, y: 60 })
   })

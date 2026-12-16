@@ -1,6 +1,7 @@
 // The window of the tooltip capsule is a process of its own: it goes after a minute without a tooltip, and comes back with the next one.
 // Run over a fake of Electron's window.
 
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const made = vi.hoisted(() => [] as Array<{ visible: boolean; destroyed: boolean; destroy: () => void }>)
@@ -109,10 +110,20 @@ describe('the window of the tooltip', () => {
   })
 })
 
-describe('the keys of a shortcut in the tooltip', () => {
-  // 11 px bold is small text: the ink of the keys was at 3.78:1 on their ground.
+// The page loads no stylesheet: it writes the colours of the notices out, and they are those of tokens.css.
+describe('the colours of the tooltip', () => {
+  const tokens = readFileSync(new URL('../../renderer/tokens.css', import.meta.url), 'utf8')
+  const token = (name: string): string => new RegExp(`--${name}: ([^;]+);`).exec(tokens)![1]!.toLowerCase()
+
+  it('are those of the notices, in both schemes', () => {
+    expect(TOOLTIP_PAGE).toContain(`background: ${token('avis')}`)
+    expect(TOOLTIP_PAGE).toContain(`color: ${token('avis-texte')}`)
+    expect(TOOLTIP_PAGE).toContain(`#keys { display: flex; color: ${token('avis-discret')}`)
+  })
+
+  // 12 px is small text: the label and the keys need 4.5:1 on the ground of each scheme.
   it('are readable on their ground', () => {
-    const key = /\.key \{[^}]*background: (#[0-9a-f]{6});[^}]*[; ]color: (#[0-9a-f]{6});/.exec(TOOLTIP_PAGE)!
-    expect(contrastRatio(key[2]!, key[1]!)).toBeGreaterThanOrEqual(AA_TEXT)
+    const grounds = /light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)/.exec(token('avis'))!.slice(1)
+    for (const ground of grounds) for (const ink of [token('avis-texte'), token('avis-discret')]) expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(AA_TEXT)
   })
 })

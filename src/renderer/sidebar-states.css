@@ -39,8 +39,8 @@
 .sidebar .tab-sound[data-label] { position: relative; margin: 0; }
 .sidebar .tab-sound[data-label]:hover, .sidebar .tab-sound[data-label]:focus-visible { background: var(--tile-active); color: var(--text-on-space); }
 .sidebar .tab-sound[data-label]::after {
-  content: attr(data-label); position: absolute; right: 0; bottom: calc(100% + var(--sp-1)); padding: 3px var(--sp-2); border-radius: 6px; background: var(--surface); color: var(--text);
-  font-size: var(--t-xs); font-weight: var(--w-semibold); white-space: nowrap; box-shadow: var(--shadow-s); opacity: 0; pointer-events: none; z-index: 6;
+  content: attr(data-label); position: absolute; right: 0; bottom: calc(100% + var(--sp-1)); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--avis-contour); border-radius: var(--r-petit); background: var(--avis); color: var(--avis-texte);
+  font-size: var(--t-s); font-weight: var(--w-regular); white-space: nowrap; box-shadow: var(--shadow-s); opacity: 0; pointer-events: none; z-index: 6;
 }
 .sidebar .tab-sound[data-label]:hover::after, .sidebar .tab-sound[data-label]:focus-visible::after { opacity: 1; }
 /* At rest the sound button is the state (spec § 5.3): the speaker with its waves in the full text of the space while the tab plays; once muted, the crossed speaker

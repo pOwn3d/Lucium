@@ -3,25 +3,27 @@ import { TOOLTIP, type TooltipRequest } from '@shared/ipc'
 import { MEDIA_BUBBLE } from '@shared/media-player'
 
 /**
- * The tooltip capsule: navy #090d4e, fully rounded, 29 px tall, 1 px border,
- * the label in bold 12 px lavender and the shortcut as 18 px keycaps. It lives in a window of its own because it drops below the
- * toolbar onto the page, which is a native view above everything the UI can draw.
+ * The tooltip (mock-up W01): one style, the surface of the notices (dark in the light scheme, raised with a rim in the dark one), 12 px label, the shortcut
+ * written in the quiet ink after it. It lives in a window of its own because it drops below the toolbar onto the page, which is a native view above
+ * everything the UI can draw.
  * Its policy lets its own style and its one script run and nothing be loaded, like the other pages the main process writes itself.
- * Exported for the tests: the one of its policy, and the one that measures its colours (the keys are small text, 11 px, so they need 4.5:1).
+ * The colours are those of `--avis*` in tokens.css, written out: this page loads no stylesheet (a test keeps them in step).
+ * Exported for the tests: the one of its policy, and the one that measures its colours.
  */
-export const TOOLTIP_PAGE = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><style>
-html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; font: 700 12px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-#tip { position: absolute; left: ${TOOLTIP.shadow}px; top: ${TOOLTIP.shadow}px; height: ${TOOLTIP.height}px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 10px; white-space: nowrap;
-  border-radius: ${TOOLTIP.height / 2}px; background: #090d4e; border: 1px solid rgb(255 255 255 / 0.18); color: #cbcff2; box-shadow: 0 3px 8px rgb(0 0 0 / 0.2); }
-#keys { display: flex; gap: 3px; }
-/* The bubble of the media player: 9 px of margin, a #1e224c edge, the label in semi-bold #d9dbfc. */
-#tip.media { gap: 0; padding: 0 ${MEDIA_BUBBLE.padding}px; border-color: #1e224c; color: #d9dbfc; font-weight: 600; }
-.key { width: 18px; height: 18px; box-sizing: border-box; display: grid; place-items: center; border-radius: 4px; background: #d2d4ff; border-bottom: 2px solid #8288eb; color: #2438cc; font-size: 11px; }
+export const TOOLTIP_PAGE = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><meta name="color-scheme" content="light dark"><style>
+:root { color-scheme: light dark; }
+html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; font: 400 12px/16px -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+#tip { position: absolute; left: ${TOOLTIP.shadow}px; top: ${TOOLTIP.shadow}px; height: ${TOOLTIP.height}px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px; white-space: nowrap;
+  border-radius: 6px; background: light-dark(#1f1e27, #3a3a46); border: 1px solid light-dark(transparent, rgb(255 255 255 / 0.12)); color: #f2f2f6; box-shadow: 0 2px 8px rgb(0 0 0 / 0.24); }
+#keys { display: flex; color: #b5b3c3; }
+#keys:empty { display: none; }
+/* Away from macOS the modifiers are words: they are joined as they are written there. */
+#keys.words .key + .key::before { content: '+'; }
 </style><div id="tip"><span id="text"></span><span id="keys"></span></div><script>
-window.setTip = (text, keys, variant) => {
-  document.getElementById('tip').className = variant || ''
+window.setTip = (text, keys) => {
   document.getElementById('text').textContent = text
   const holder = document.getElementById('keys')
+  holder.className = keys.some((k) => k.length > 1) ? 'words' : ''
   holder.replaceChildren(...keys.map((k) => { const el = document.createElement('span'); el.className = 'key'; el.textContent = k; return el }))
   return Math.ceil(document.getElementById('tip').getBoundingClientRect().width)
 }
@@ -29,10 +31,35 @@ window.setTip = (text, keys, variant) => {
 
 /**
  * How long the capsule's window is kept after it was last hidden. Its page is a process of its own (a few tens of MB): a window kept for ever kept
- * it for the life of the window it belongs to. A tooltip waits a second of hovering before it shows (`TOOLTIP.delayMs`), which leaves the time
+ * it for the life of the window it belongs to. A tooltip waits half a second of hovering before it shows (`TOOLTIP.delayMs`), which leaves the time
  * to make the window again.
  */
 export const TOOLTIP_IDLE_CLOSE_MS = 60_000
+
+type Box = { x: number; y: number; width: number; height: number }
+
+/** The top left corner of the window of the capsule, on the screen: `width` is the capsule's, `content` the window of the interface, `area` the screen. */
+export function placeTooltip(request: TooltipRequest, width: number, content: Box, area: Box): { x: number; y: number } {
+  const total = width + TOOLTIP.shadow * 2
+  const right = area.x + area.width
+  const point = { x: content.x + Math.round(request.x), y: content.y + Math.round(request.y) }
+  if (request.side === 'left' || request.side === 'right') {
+    const x = request.side === 'right' ? point.x + TOOLTIP.offsetY : point.x - TOOLTIP.offsetY - width
+    return { x: Math.max(area.x, x - TOOLTIP.shadow), y: point.y - Math.round(TOOLTIP.height / 2) - TOOLTIP.shadow }
+  }
+  if (request.side === 'under') {
+    const x = Math.min(Math.max(area.x, point.x - Math.round(width / 2) - TOOLTIP.shadow), right - total)
+    let y = point.y + TOOLTIP.offsetY
+    // Under a control at the foot of the window it would fall off the window: it opens above the control instead.
+    if (request.top !== undefined && y + TOOLTIP.height > content.y + content.height) y = content.y + Math.round(request.top) - TOOLTIP.offsetY - TOOLTIP.height
+    return { x, y: y - TOOLTIP.shadow }
+  }
+  // Right and below the pointer; against the right edge of the screen it opens to the left of the pointer instead.
+  const offsetX = request.variant === 'media' ? MEDIA_BUBBLE.offsetX : TOOLTIP.offsetX
+  let x = point.x + offsetX - TOOLTIP.shadow
+  if (x + total > right) x = point.x - offsetX - width - TOOLTIP.shadow
+  return { x: Math.max(area.x, x), y: point.y + TOOLTIP.offsetY - TOOLTIP.shadow }
+}
 
 export class TooltipWindow {
   private window: BrowserWindow | null = null
@@ -86,18 +113,13 @@ export class TooltipWindow {
     const window = this.ensure()
     await this.loaded
     if (turn !== this.turn || window.isDestroyed()) return
-    const width = (await window.webContents.executeJavaScript(`window.setTip(${JSON.stringify(request.text)}, ${JSON.stringify(request.keys ?? [])}, ${JSON.stringify(request.variant ?? '')})`)) as number
+    const width = (await window.webContents.executeJavaScript(`window.setTip(${JSON.stringify(request.text)}, ${JSON.stringify(request.keys ?? [])})`)) as number
     if (turn !== this.turn || window.isDestroyed() || !Number.isFinite(width)) return
     const content = this.parent.getContentBounds()
     const total = width + TOOLTIP.shadow * 2
     const area = screen.getDisplayMatching(content).workArea
-    // Right and below the pointer; against the right edge of the screen it opens to the left of the pointer instead, and so it does when it is
-    // asked to (`side: 'left'`: a tile of a column docked at the right edge of the window, whose bubble falls on the page).
-    const offsetX = request.variant === 'media' ? MEDIA_BUBBLE.offsetX : TOOLTIP.offsetX
-    let x = content.x + Math.round(request.x) + offsetX - TOOLTIP.shadow
-    if (request.side === 'left' || x + total > area.x + area.width) x = content.x + Math.round(request.x) - offsetX - width - TOOLTIP.shadow
-    const y = content.y + Math.round(request.y) + TOOLTIP.offsetY - TOOLTIP.shadow
-    window.setBounds({ x: Math.max(area.x, x), y, width: total, height: TOOLTIP.height + TOOLTIP.shadow * 2 })
+    const spot = placeTooltip(request, width, content, area)
+    window.setBounds({ x: spot.x, y: spot.y, width: total, height: TOOLTIP.height + TOOLTIP.shadow * 2 })
     window.showInactive()
   }
 
