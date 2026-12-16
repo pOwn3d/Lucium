@@ -157,6 +157,8 @@ export function parseShareHost(text: unknown): { ok: true; host: string } | Shar
   if (aimsAtSeveralSites(text)) return refuse('host-not-single', { field: 'host' })
   const host = text.trim().toLowerCase().replace(/^www\./, '')
   if (!/^[a-z0-9.-]{1,253}$/.test(host)) return refuse('host-invalid', { field: 'host', detail: host.slice(0, 80) })
+  // One "www." comes off at each reading (here, then when the Tweak is stored): a second one would install it on another host than the one shown.
+  if (host.startsWith('www.')) return refuse('host-invalid', { field: 'host', detail: host })
   const labels = host.split('.')
   if (labels.some((label) => label === '' || label.length > 63 || label.startsWith('-') || label.endsWith('-'))) return refuse('host-invalid', { field: 'host', detail: host })
   if (host === 'localhost') return { ok: true, host }

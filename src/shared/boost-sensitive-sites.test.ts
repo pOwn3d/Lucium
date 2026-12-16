@@ -79,6 +79,35 @@ describe('isSensitiveHost', () => {
   })
 })
 
+describe('a parent of a sensitive site', () => {
+  it('is sensitive when it is a site of its own: a Tweak for it also styles the listed host', () => {
+    for (const host of ['google.com', 'live.com', 'www.google.com', 'WWW.Live.com.']) expect(isSensitiveHost(host), host).toBe(true)
+    expect(isSensitiveHost('b.example', ['a.b.example'])).toBe(true)
+  })
+
+  it('leaves the listed hosts sensitive, and neighbours alone', () => {
+    for (const host of ['mail.google.com', 'outlook.live.com']) expect(isSensitiveHost(host), host).toBe(true)
+    for (const host of ['maps.google.com', 'oogle.com', 'maboutique-paypal.com', 'paypal.com.evil.fr']) expect(isSensitiveHost(host), host).toBe(false)
+  })
+
+  it('does not apply to a public suffix, which no Tweak may target', () => {
+    for (const host of ['com', 'fr', 'gouv.fr', 'co.uk']) expect(isSensitiveHost(host, ['mail.example.com', 'impots.gouv.fr', 'bank.co.uk']), host).toBe(false)
+  })
+})
+
+describe('www. in front of a host', () => {
+  it('counts on neither side: an entry written with it is found without it, and the reverse', () => {
+    for (const host of ['gov.uk', 'www.gov.uk', 'nhs.uk', 'www.nhs.uk', 'online.nhs.uk']) expect(isSensitiveHost(host), host).toBe(true)
+    expect(isSensitiveHost('www.paypal.com', ['paypal.com'])).toBe(true)
+  })
+
+  it('counts neither when it is repeated', () => {
+    for (const host of ['www.www.google.com', 'WWW.www.www.live.com', 'www.www.gov.uk']) expect(isSensitiveHost(host), host).toBe(true)
+    expect(isSensitiveHost('x.example', ['www.www.x.example'])).toBe(true)
+    expect(isSensitiveHost('www.www.example.org')).toBe(false)
+  })
+})
+
 describe('normalizeHost', () => {
   it('returns an empty name (so never a match) when the address cannot be parsed', () => {
     expect(normalizeHost('[paypal.com')).toBe('')
