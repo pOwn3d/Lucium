@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage } from './i18n'
-import {
+import { HINT_BUBBLE, hintBounds,
   BAR_DRAG_THRESHOLD,
   BAR_INSET,
   BAR_METRICS,
@@ -219,8 +219,8 @@ describe('the edge a drag lands on', () => {
 
 describe('the size of the bar', () => {
   // Guard: the column is 48 wide (design of the refonte, T11), up to 1000 high, and shorter when the window is.
-  it('is wider while the column shows a sentence, the hint or a note', () => {
-    for (const content of [{ laser: false, note: true }, { laser: false, note: false, hint: true }]) expect(barSize('column', content, { width: 800, height: 5000 }).width).toBe(84)
+  it('is wider while the column shows a sentence, a note', () => {
+    expect(barSize('column', { laser: false, note: true }, { width: 800, height: 5000 }).width).toBe(84)
   })
 
   it('is 48 wide and up to 1000 high as a column, less in a shorter window', () => {
@@ -287,19 +287,9 @@ describe('the size of the bar', () => {
     expect(barSize('row', { laser: false, note: true }, { width: 696, height: 800 }).height).toBe(plain.height + BAR_METRICS.row.noteHeight)
   })
 
-  // Guard: the first-use hint takes a block above the buttons, in both layouts; the width of the row does not change with it (the bubble is as wide as its text, at most the row).
-  it('makes room for the hint above the column, within the window, and above the row', () => {
-    const hinted: BarContent = { ...none, hint: true }
-    expect(barSize('column', hinted, { width: 800, height: 5000 })).toEqual({ width: 84, height: 1000 + BAR_METRICS.column.hintHeight })
-    expect(barSize('column', hinted, { width: 800, height: 700 }).height).toBe(700)
-    const plain = barSize('row', none, { width: 696, height: 800 })
-    expect(barSize('row', hinted, { width: 696, height: 800 })).toEqual({ width: plain.width, height: plain.height + BAR_METRICS.row.hintHeight })
-    // A hint that is absent, or false, makes none.
-    expect(barSize('row', { ...none, hint: false }, { width: 696, height: 800 })).toEqual(plain)
-  })
 
   describe('the groups of the row', () => {
-    const contents: BarContent[] = [none, laser, { laser: false, note: true }, { laser: true, note: true }, { laser: true, note: true, hint: true }]
+    const contents: BarContent[] = [none, laser, { laser: false, note: true }, { laser: true, note: true }]
 
     // Guard: the model counts the groups the page has: the head (grip, Position button, Cursor key), the tools, the looks of the laser only with the laser, the colours,
     // the timer and the four edits, Quit. A group the model forgot would be cut out of the row, which has no scrollbar.
@@ -309,7 +299,7 @@ describe('the size of the bar', () => {
     })
 
     // Guard: the row contains every group, whatever room it has and whatever it shows: no group is lost or doubled by the wrapping, no line is wider than the window,
-    // and the window is as high as its lines, the note and the hint need. The row never has a scrollbar (renderer/page-annotate-command.html), so what does not fit here is
+    // and the window is as high as its lines, the note needs. The row never has a scrollbar (renderer/page-annotate-command.html), so what does not fit here is
     // cut off there, and that was « Quitter ».
     it('are all in the row at every room from the narrowest window up, none cut by the width or the height of its window', () => {
       const { row, button } = BAR_METRICS
@@ -322,7 +312,7 @@ describe('the size of the bar', () => {
           const label = `${JSON.stringify(content)} in a window of ${width}`
           expect(lines.flat(), label).toEqual(rowGroups(content))
           for (const line of lines) expect(lineWidth(line, row.groupGap) + frame, label).toBeLessThanOrEqual(size.width)
-          const needed = lines.length * button + (lines.length - 1) * row.lineGap + (row.padY + row.border) * 2 + (content.note ? row.noteHeight : 0) + (content.hint ? row.hintHeight : 0)
+          const needed = lines.length * button + (lines.length - 1) * row.lineGap + (row.padY + row.border) * 2 + (content.note ? row.noteHeight : 0)
           expect(size.height, label).toBeGreaterThanOrEqual(needed)
           expect(size.width, label).toBeLessThanOrEqual(Math.max(budget.width, Math.max(...rowGroups(content)) + frame))
         }
@@ -539,5 +529,33 @@ describe('the menu of the positions', () => {
       const current: BarPosition = { kind: 'floating', x: 33, y: 44, layout: 'column' }
       expect(positionForChoice('floating', current, bounds, WINDOW)).toBe(current)
     })
+  })
+})
+
+describe('where the bubble of the first-use hint stands', () => {
+  const window = { x: 100, y: 100, width: 1000, height: 600 }
+  const screen = { x: 0, y: 0, width: 1440, height: 900 }
+  const { width, height, gap } = HINT_BUBBLE
+
+  // Guard: beside a column, on the side of the middle of the window: at the right of a bar on the left edge, at the left of one on the right edge.
+  it('is beside a column, towards the middle of the window', () => {
+    const left = { x: 112, y: 112, width: 48, height: 576 }
+    expect(hintBounds(left, 'column', window, screen)).toEqual({ x: left.x + left.width + gap, y: left.y, width, height })
+    const right = { ...left, x: 1040 }
+    expect(hintBounds(right, 'column', window, screen)).toEqual({ x: right.x - gap - width, y: right.y, width, height })
+  })
+
+  it('is under a row at the top, and over a row at the bottom', () => {
+    const top = { x: 300, y: 112, width: 600, height: 56 }
+    expect(hintBounds(top, 'row', window, screen)).toEqual({ x: top.x, y: top.y + top.height + gap, width, height })
+    const bottom = { ...top, y: 632 }
+    expect(hintBounds(bottom, 'row', window, screen)).toEqual({ x: bottom.x, y: bottom.y - gap - height, width, height })
+  })
+
+  it('stays inside the screen', () => {
+    const corner = { x: 1380, y: 860, width: 48, height: 40 }
+    const at = hintBounds(corner, 'column', { x: 1200, y: 700, width: 240, height: 200 }, screen)
+    expect(at.x + at.width).toBeLessThanOrEqual(screen.width)
+    expect(at.y + at.height).toBeLessThanOrEqual(screen.height)
   })
 })

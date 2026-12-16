@@ -5,7 +5,7 @@
 // smoke run only (main/index.ts). ⌥⌘M is the File menu's shortcut; it is held system-wide only when the user asks for it (`annotateGlobalShortcut`).
 // The command window stands where the user put it (an edge of the window, or floating): its grip drags it (the page of the bar only tells where the
 // pointer is, this module moves the window), and the place is kept in the settings (`annotateBar`). While it is dragged, the drop zones show along the edges of the
-// window. The first time the bar opens, a hint above the grip says so (`annotateBarHintSeen`). The geometry is pure, in shared/annotate-bar.ts.
+// window. The first time the bar opens, a hint beside the bar says so (`annotateBarHintSeen`). The geometry is pure, in shared/annotate-bar.ts.
 
 import { BrowserWindow, globalShortcut, ipcMain, Menu, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions, type WebContents } from 'electron'
 import type { Bounds, Page, PageKey } from '../engine/types'
@@ -19,6 +19,8 @@ import type { PlatformId } from '@shared/platform'
 import {
   BAR_METRICS,
   barBounds,
+  hintBounds,
+  HINT_BUBBLE,
   barMenuEntries,
   dragBounds,
   dragStarted,
@@ -101,7 +103,7 @@ export interface PageAnnotateDeps {
   /** Remembers where the bar was put (it goes to the settings, which clean it and keep it across restarts). */
   setPosition(position: BarPosition): void
   /**
-   * Whether the first-use hint above the grip was seen (Settings.annotateBarHintSeen), read when the annotation starts. Absent: the hint is never shown (a caller that
+   * Whether the first-use hint was seen (Settings.annotateBarHintSeen), read when the annotation starts. Absent: the hint is never shown (a caller that
    * keeps no such memory would show it at every start).
    */
   hintSeen?(): boolean
@@ -237,7 +239,10 @@ export class PageAnnotate {
   /** A drag of the grip that is going on, and what it shows over the window: the drop zones, the one the pointer is in, and the outline of where the bar lands. */
   private drag: BarDragState | null = null
   private ghost: BarGhost | null = null
-  /** The first-use hint is shown above the grip: set when the annotation starts and the hint was not seen yet, until it is dismissed or the annotation ends. */
+  /** The window of the first-use hint, beside the bar, while the hint is shown. */
+  private tip: BrowserWindow | null = null
+  private tipBounds = ''
+  /** The first-use hint is shown beside the bar: set when the annotation starts and the hint was not seen yet, until it is dismissed or the annotation ends. */
   private hint = false
   /** The automatic clearing the layers were last told (its delay and whether it fades): a change of the settings that is not this one tells them nothing. */
   private autoClearTold = ''
@@ -257,7 +262,7 @@ export class PageAnnotate {
       if (this.sharedTab !== null && tabId === this.sharedTab) this.forgetShare('the page that shared it has a new document')
     })
     this.syncToggleShortcut()
-    ipcMain.handle(PAGE_ANNOTATE_CHANNEL.state, (event: IpcMainInvokeEvent): PageAnnotateState | null => (this.fromCommand(event) ? this.snapshot() : null))
+    ipcMain.handle(PAGE_ANNOTATE_CHANNEL.state, (event: IpcMainInvokeEvent): PageAnnotateState | null => (this.fromCommand(event) || this.fromTip(event) ? this.snapshot() : null))
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.brush, (event: IpcMainInvokeEvent, brush: unknown): void => {
       if (this.fromCommand(event) && isPageBrush(brush)) this.setBrush(brush)
     })
@@ -285,7 +290,7 @@ export class PageAnnotate {
     })
     // « OK » or Escape on the first-use hint.
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.hint, (event: IpcMainInvokeEvent): void => {
-      if (this.fromCommand(event)) this.dismissHint()
+      if (this.fromCommand(event) || this.fromTip(event)) this.dismissHint()
     })
     // The timer button: off, or one of the delays of the list, and nothing else.
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.autoClear, (event: IpcMainInvokeEvent, value: unknown): void => {
@@ -394,7 +399,7 @@ export class PageAnnotate {
     this.window = source
     this.autoClearTold = this.autoClearKey()
     this.lettersTold = this.letterKeys()
-    // The first time the bar opens (the hint was not dismissed yet), a bubble above the grip says where to take it.
+    // The first time the bar opens (the hint was not dismissed yet), a bubble beside the bar says where to take it.
     this.hint = this.deps.hintSeen ? !this.deps.hintSeen() : false
     this.stopWatching = this.deps.watch(() => this.sync())
     this.stopDocuments = addDocumentListener((tabId, page) => this.documentChanged(tabId, page))
@@ -436,6 +441,7 @@ export class PageAnnotate {
     this.window = null
     this.abortDrag()
     this.bounds = null
+    this.closeTip()
     for (const page of this.layered.values()) this.tell(page, pageLayerCall('remove'))
     this.layered.clear()
     this.stopClocks()
@@ -517,14 +523,14 @@ export class PageAnnotate {
     }
   }
 
-  /** What changes the size of the bar: the looks of the laser while it is the tool, the note of a page that takes no layer, and the first-use hint. */
+  /** What changes the size of the bar: the looks of the laser while it is the tool, and the note of a page that takes no layer. */
   private content(): BarContent {
-    return { laser: this.brush.tool === 'laser', note: this.currentNote() !== null, hint: this.hint }
+    return { laser: this.brush.tool === 'laser', note: this.currentNote() !== null }
   }
 
   /**
-   * The hint is gone and remembered as seen: without telling the bar, which the caller does (it places the window for what it shows, so it is the one `publish`
-   * that follows). False when there was none.
+   * The hint is gone and remembered as seen: without telling the bar, which the caller does (the one `publish` that follows closes its bubble). False when
+   * there was none.
    */
   private forgetHint(): boolean {
     if (!this.hint) return false
@@ -533,7 +539,7 @@ export class PageAnnotate {
     return true
   }
 
-  /** « OK », Escape: the hint closes, the bar is made the size it has without it. */
+  /** « Compris », Escape: the hint closes, and its bubble with it. */
   private dismissHint(): void {
     if (this.forgetHint()) this.publish()
   }
@@ -687,6 +693,7 @@ export class PageAnnotate {
     if (!drag.started) {
       if (!dragStarted(drag.from, pointer)) return
       drag.started = true
+      this.closeTip()
       this.ghost = new BarGhost()
       this.ghost.open(drag.reference, dropZones(drag.reference), this.hue())
       // The overlay is shown in front of the bar's window, which is brought back above it.
@@ -698,8 +705,7 @@ export class PageAnnotate {
     const target = snapEdge(pointer, drag.reference)
     if (target === drag.target) return
     drag.target = target
-    // The outline is where the bar lands, so without the hint: it is dismissed with the drop (`endDrag`).
-    this.ghost?.target(target, target === null ? null : barBounds({ kind: 'edge', edge: target }, { ...this.content(), hint: false }, drag.reference, drag.area))
+    this.ghost?.target(target, target === null ? null : barBounds({ kind: 'edge', edge: target }, this.content(), drag.reference, drag.area))
   }
 
   /** Forgets the drag and its outline, and puts nothing anywhere. */
@@ -720,7 +726,7 @@ export class PageAnnotate {
     if (!drag) return
     // A click on the grip (the pointer never went far) moved nothing. A drag taken away put the window under the pointer: it goes back to its position.
     if (!drag.started) return
-    // The bar was taken where it was meant to be taken: the hint, if it was shown, has done its work (and the window is made for what it shows from now on).
+    // The bar was taken where it was meant to be taken: the hint, if it was shown, has done its work (its bubble closed at the start of the drag).
     const hinted = this.forgetHint()
     if (drop === null) {
       if (hinted) this.publish()
@@ -741,7 +747,6 @@ export class PageAnnotate {
   private showPositionMenu(anchor: BarMenuAnchor): void {
     const command = this.command
     if (!command || command.isDestroyed() || this.drag?.started) return
-    // The hint stays while the menu is open: closing it would change the size of the window, and the place the menu opens at, under the pointer.
     const template: MenuItemConstructorOptions[] = barMenuEntries(this.deps.position()).map((entry): MenuItemConstructorOptions => {
       if (entry.kind === 'separator') return { type: 'separator' }
       if (entry.kind === 'title') return { label: entry.label, enabled: false }
@@ -941,6 +946,64 @@ export class PageAnnotate {
     return this.deps.platform ?? currentPlatform().id
   }
 
+  private fromTip(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): boolean {
+    return isFromSurface(event, this.tip) && !shutByLock('the annotation bar')
+  }
+
+  /**
+   * The bubble of the first-use hint: shown beside the bar while the hint is, gone with it, while the bar is hidden and while the grip drags it. It is a
+   * window of its own because the window of the bar is opaque and only as wide as the bar.
+   */
+  private syncTip(): void {
+    const at = this.hint && this.command && this.bounds && !this.barHidden && !this.drag?.started ? this.deps.placement(this.window) : null
+    if (!at || !this.bounds) return this.closeTip()
+    const bounds = hintBounds(this.bounds, this.layout(), at.window, at.area)
+    const key = JSON.stringify(bounds)
+    if (!this.tip) this.openTip()
+    const tip = this.tip
+    if (!tip || tip.isDestroyed()) return
+    if (key !== this.tipBounds) {
+      tip.setBounds(bounds)
+      this.tipBounds = key
+    }
+    tip.webContents.send(PAGE_ANNOTATE_CHANNEL.state, this.snapshot())
+  }
+
+  private openTip(): void {
+    const tip = new BrowserWindow({
+      width: HINT_BUBBLE.width,
+      height: HINT_BUBBLE.height,
+      frame: false,
+      resizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      minimizable: false,
+      skipTaskbar: true,
+      show: false,
+      title: t('page-annotate.titre-commande'),
+      acceptFirstMouse: true,
+      webPreferences: { preload: this.deps.preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
+    })
+    tip.setAlwaysOnTop(true, 'floating')
+    this.tip = tip
+    this.tipBounds = ''
+    // Never takes the keyboard from the page: « Compris » takes the first click all the same.
+    tip.once('ready-to-show', () => tip.showInactive())
+    // Closed by the system (⌘W in it, or the application quitting): gone for this session, without being remembered as seen, and not opened again.
+    tip.on('closed', () => {
+      if (this.tip !== tip) return
+      this.tip = null
+      this.hint = false
+    })
+    this.deps.load(tip.webContents, { lang: this.deps.language(), platform: this.platform(), view: 'hint' })
+  }
+
+  private closeTip(): void {
+    const tip = this.tip
+    this.tip = null
+    if (tip && !tip.isDestroyed()) tip.close()
+  }
+
   private fromCommand(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): boolean {
     return isFromSurface(event, this.command) && !shutByLock('the annotation bar')
   }
@@ -970,6 +1033,7 @@ export class PageAnnotate {
     // What the bar shows sets its size and where it stands (the looks of the laser, the note, the layout): the window is placed before the page is told.
     this.place()
     command.webContents.send(PAGE_ANNOTATE_CHANNEL.state, this.snapshot())
+    this.syncTip()
   }
 }
 

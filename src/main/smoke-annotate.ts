@@ -89,7 +89,7 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
     return wc && page ? { wc, page } : null
   }
   /** The window of the bar of a session, while one runs. */
-  const barWindow = (): BrowserWindow | undefined => BrowserWindow.getAllWindows().find((one) => !one.isDestroyed() && one.webContents.getURL().includes('page-annotate-command'))
+  const barWindow = (): BrowserWindow | undefined => BrowserWindow.getAllWindows().find((one) => !one.isDestroyed() && one.webContents.getURL().includes('page-annotate-command') && !one.webContents.getURL().includes('view=hint'))
   const inPage = <T>(wc: WebContents, script: string) => wc.executeJavaScript(script) as Promise<T>
   /** What the layer's own world answers: the state of the layer, which only main may read. */
   const inLayer = <T>(wc: WebContents, code: string) => wc.executeJavaScriptInIsolatedWorld(PAGE_ANNOTATE_WORLD, [{ code }]) as Promise<T>

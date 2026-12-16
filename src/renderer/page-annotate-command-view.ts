@@ -232,3 +232,9 @@ export const EDIT_ICON = {
   clearAll: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   stop: 'M6 6l12 12M18 6L6 18'
 } as const
+
+/** Which of the two windows this document is: the bar, or the bubble of its first-use hint (`?view=hint`, shell/page-annotate.ts). */
+export const annotateView = (search: string): 'bar' | 'hint' => (new URLSearchParams(search).get('view') === 'hint' ? 'hint' : 'bar')
+
+/** The bubble is drawn by its own window only, while the annotation runs and the hint was not dismissed. */
+export const hintShown = (view: 'bar' | 'hint', state: { on: boolean; hint: boolean }): boolean => view === 'hint' && state.on && state.hint

@@ -11,7 +11,7 @@ import { DEFAULT_PAGE_BRUSH, LASER_STYLES, type BarDrag } from '@shared/page-ann
 import { BAR_LAYOUTS, barMetricVars } from '@shared/annotate-bar'
 import html from './page-annotate-command.html?raw'
 import script from './page-annotate-command.ts?raw'
-import { EDIT_ICON, nameEdit, autoClearButton, clearTitles, toolButtonText, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys } from './page-annotate-command-view'
+import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, clearTitles, toolButtonText, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys } from './page-annotate-command-view'
 import { frenchSpaces } from '@shared/french-typography'
 
 beforeEach(() => setLanguage('fr'))
@@ -43,12 +43,6 @@ describe('the keys the bar names', () => {
     expect(script).toContain("${t('page-annotate.curseur')} ${cursorKeys()}")
   })
 
-  // The tip of the first use was cut after « … où vous » with the wider fonts of Linux: its slot holds 8 lines of the text.
-  it('leave the first-use tip room for 8 lines in the column', () => {
-    const slot = Number(barMetricVars()['--pa-hint-col-h']!.replace('px', ''))
-    const around = 8 + 2 + 11 + 4 + 22 // margin, border, padding, gap, « OK »
-    expect(slot - around).toBeGreaterThanOrEqual(8 * 10.5 * 1.25)
-  })
 })
 
 describe('the laser looks in the bar', () => {
@@ -426,19 +420,31 @@ describe('the Position button', () => {
 
 describe('the hint of the first use', () => {
   // Guard: the hint is in the page, hidden until the state asks for it, as a group named by its text, with a button « OK ».
-  it('is a hidden group above the handle, named by its text, with an OK button', () => {
-    expect(html).toContain('<div id="page-annotate-hint" class="page-annotate-hint" role="group" aria-labelledby="page-annotate-hint-text" hidden>')
-    expect(html).toContain('<span id="page-annotate-hint-text" class="page-annotate-hint-text"></span>')
+  it('is a hidden group outside the bar, titled, with a « Compris » button', () => {
+    expect(html).toContain('<div id="page-annotate-hint" class="page-annotate-hint" role="group" aria-labelledby="page-annotate-hint-title" aria-describedby="page-annotate-hint-text" hidden>')
     expect(html).toContain('<button id="page-annotate-hint-ok" type="button" class="page-annotate-hint-ok"></button>')
-    expect(html.indexOf('id="page-annotate-hint"')).toBeLessThan(html.indexOf('class="page-annotate-handle"'))
+    expect(html.indexOf('id="page-annotate-hint"')).toBeLessThan(html.indexOf('<nav class="page-annotate-bar"'))
     expect(ruleOf('.page-annotate-hint[hidden]')).toContain('display: none;')
   })
 
+  // Guard: the bubble has a window of its own: that window draws the bubble and not the bar, the bar's window the bar and never the bubble.
+  it('is drawn by its own window, where the bar is not', () => {
+    expect(annotateView('?lang=fr&view=hint')).toBe('hint')
+    expect(annotateView('?lang=fr')).toBe('bar')
+    expect(hintShown('hint', { on: true, hint: true })).toBe(true)
+    expect(hintShown('bar', { on: true, hint: true })).toBe(false)
+    expect(hintShown('hint', { on: true, hint: false })).toBe(false)
+    expect(hintShown('hint', { on: false, hint: true })).toBe(false)
+    expect(ruleOf("body[data-view='hint'] .page-annotate-bar")).toContain('display: none;')
+  })
+
   it('says to drag the grip, in both languages, with a « Compris »', () => {
-    expect(t('page-annotate.astuce')).toBe(frenchSpaces('Astuce : glissez la poignée pour placer la barre où vous voulez'))
+    expect(t('page-annotate.astuce-titre')).toBe('Astuce')
+    expect(t('page-annotate.astuce')).toBe('Glissez la poignée pour placer la barre où vous voulez.')
     expect(t('page-annotate.astuce-ok')).toBe('Compris')
     setLanguage('en')
-    expect(t('page-annotate.astuce')).toBe('Tip: drag the grip to put the bar wherever you like')
+    expect(t('page-annotate.astuce-titre')).toBe('Tip')
+    expect(t('page-annotate.astuce')).toBe('Drag the grip to put the bar wherever you like.')
     expect(t('page-annotate.astuce-ok')).toBe('Got it')
   })
 
@@ -452,19 +458,11 @@ describe('the hint of the first use', () => {
 
   // Guard: reduced motion is respected: the bubble has an animation, and the system's wish removes it, as it removes the transitions and the shrink of the buttons.
   it('appears with a short fade, and at once when the system asks for less motion', () => {
-    expect(ruleOf('.page-annotate-bubble')).toMatch(/animation: page-annotate-hint-in \d+ms/)
+    expect(ruleOf('.page-annotate-hint')).toMatch(/animation: page-annotate-hint-in \d+ms/)
     const reduced = /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n      \}\n/.exec(html)?.[0] ?? ''
-    expect(reduced).toMatch(/\.page-annotate-bubble \{\s*animation: none;/)
+    expect(reduced).toMatch(/\.page-annotate-hint \{\s*animation: none;/)
     expect(reduced).toMatch(/:where\(\.page-annotate-bar\) button \{\s*transition: none;/)
     expect(reduced).toMatch(/button:active:not\(:disabled\) \{\s*transform: none;/)
-  })
-
-  // Guard: the hint has the room the window is made for: its height is the model's, in the column and in the row.
-  it('is as high as the model says, in the column and in the row', () => {
-    expect(ruleOf('.page-annotate-hint')).toContain('height: calc(var(--pa-hint-col-h) - 8px);')
-    expect(ruleOf(".page-annotate-bar[data-layout='row'] .page-annotate-hint")).toContain('height: calc(var(--pa-hint-row-h) - var(--pa-line-gap));')
-    expect(barMetricVars()['--pa-hint-col-h']).toBe('156px')
-    expect(barMetricVars()['--pa-hint-row-h']).toBe('44px')
   })
 })
 

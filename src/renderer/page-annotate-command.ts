@@ -13,11 +13,13 @@ import { DEFAULT_BAR_HUE, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, PAGE_TOOLS, b
 import { DRAW_COLORS, type DrawColor } from '@shared/window-share-draw'
 import { nextAutoClear, type AutoClear } from '@shared/annotate-auto-clear'
 import { lockDocumentDrops } from './surface'
-import { EDIT_ICON, nameEdit, autoClearButton, clearTitles, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, strokedIcon, TIMER_ICON, toolButtonText } from './page-annotate-command-view'
+import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, clearTitles, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, strokedIcon, TIMER_ICON, toolButtonText } from './page-annotate-command-view'
 
 lockDocumentDrops()
 languageFromAddress(document.documentElement, location.search)
 document.title = t('page-annotate.titre-commande')
+const view = annotateView(location.search)
+document.body.dataset['view'] = view
 
 const api = (window as unknown as { luciumPageAnnotate: PageAnnotateApi }).luciumPageAnnotate
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T
@@ -229,7 +231,7 @@ function buildPositionButton(): void {
   positionButton.addEventListener('click', () => void api.openBarMenu(menuAnchorUnder(positionButton.getBoundingClientRect())))
 }
 
-/** The first-use hint: « OK » dismisses it, and so does Escape (the page takes the key, and the annotation does not end with it). Main keeps that it was seen. */
+/** The first-use hint: « Compris » dismisses it, and so does Escape (the page takes the key, and the annotation does not end with it). Main keeps that it was seen. */
 function dismissHint(): void {
   if (!state.hint) return
   state = { ...state, hint: false }
@@ -238,6 +240,7 @@ function dismissHint(): void {
 }
 
 function buildHint(): void {
+  $('page-annotate-hint-title').textContent = t('page-annotate.astuce-titre')
   hintText.textContent = t('page-annotate.astuce')
   hintOk.textContent = t('page-annotate.astuce-ok')
   hintOk.addEventListener('click', dismissHint)
@@ -293,7 +296,7 @@ function render(): void {
   clearAll.disabled = !state.on
   note.textContent = state.note ? NOTE[state.note]() : ''
   stop.disabled = !state.on
-  hint.hidden = !(state.on && state.hint)
+  hint.hidden = !hintShown(view, state)
 }
 
 bar.setAttribute('aria-label', t('page-annotate.barre'))
