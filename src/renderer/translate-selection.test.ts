@@ -1,0 +1,53 @@
+// @vitest-environment happy-dom
+// The bubble of « Traduire la sélection »: the pair of languages (board B08), and a copy or a page translation that fails is said.
+
+import { createElement } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLanguage, t } from '@shared/i18n'
+import { click, installBridge, mount, settle, type Mounted } from './dom.test-support'
+import { TranslateSelection } from './TranslateSelection'
+
+let mounted: Mounted | null = null
+const closeOverlay = vi.fn()
+
+function bubble(bridge: Record<string, unknown>): HTMLElement {
+  installBridge({ closeOverlay, ...bridge })
+  mounted = mount(createElement(TranslateSelection, { anchor: { x: 0, y: 0, width: 1, height: 1 }, text: 'Le phare', from: 'en', to: 'fr' }))
+  return mounted.container as HTMLElement
+}
+const button = (container: HTMLElement, label: string): HTMLButtonElement => [...container.ownerDocument.querySelectorAll<HTMLButtonElement>('.tp-actions button')].find((b) => b.textContent === label)!
+const problem = (container: HTMLElement): string => [...container.ownerDocument.querySelectorAll('.tp-problem')].map((node) => node.textContent).join('')
+
+beforeEach(() => {
+  setLanguage('fr')
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+})
+afterEach(() => {
+  mounted?.unmount()
+  mounted = null
+  closeOverlay.mockClear()
+  vi.restoreAllMocks()
+})
+
+describe('the bubble of the selection', () => {
+  it('names the two languages', () => {
+    const container = bubble({})
+    expect([...container.ownerDocument.querySelectorAll('.tp-lang')].map((node) => node.textContent)).toEqual(['anglais', 'français'])
+  })
+
+  it('says a copy that failed, and does not show it as done', async () => {
+    const container = bubble({ writeClipboardText: () => Promise.reject(new Error('no clipboard')) })
+    await click(button(container, t('cmd.copier')))
+    await settle(() => undefined)
+    expect(button(container, t('cmd.copier'))).toBeDefined()
+    expect(problem(container)).toBe(t('translate.unavailable'))
+  })
+
+  it('says a page that could not be translated, and stays open', async () => {
+    const container = bubble({ translate: () => Promise.reject(new Error('no engine')) })
+    await click(button(container, t('translate.selection-page')))
+    await settle(() => undefined)
+    expect(problem(container)).toBe(t('translate.unavailable'))
+    expect(closeOverlay).not.toHaveBeenCalled()
+  })
+})

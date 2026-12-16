@@ -590,6 +590,8 @@ export interface TabTranslation {
   state: 'working' | 'translated'
   from: string
   to: string
+  /** Share of the page's texts already in the page, once a first batch is (`working` only). */
+  percent?: number
 }
 
 export interface RuntimeState {

@@ -6482,6 +6482,7 @@ export const fr = {
   'translate.button-name': 'Traduction de la page',
   'translate.quick-title': 'Traduction',
   'translate.quick-private': 'Sur cet ordinateur, rien n’est envoyé.',
+  'translate.quick-progress': 'Traduction… {percent} % · sur cet ordinateur, rien n’est envoyé.',
   'translate.quick-page-in': 'Page en {language}',
   'translate.quick-working': 'Traduction {from} vers {to}…',
   'translate.quick-translated': 'Traduit {from} vers {to}',

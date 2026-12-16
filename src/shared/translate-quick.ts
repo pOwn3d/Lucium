@@ -83,6 +83,7 @@ export function foreignLanguageOf(pageLanguage: string, target: string): string 
 export interface TranslateOffer {
   /** `offered`: a page in another language, not translated; `working`: being translated; `translated`: its translation is on screen. */
   state: 'offered' | 'working' | 'translated'
+  percent?: number
   /** The language of the page: what it is translated from. */
   from: string
   /** What it is, or would be, translated into. */
@@ -95,7 +96,10 @@ export interface TranslateOffer {
  */
 export function translateOffer(on: boolean, url: string | undefined, entry: Pick<TabRuntime, 'pageLanguage' | 'translation'> | undefined, target: string): TranslateOffer | null {
   if (!on || !translatablePage(url) || entry === undefined) return null
-  if (entry.translation) return { state: entry.translation.state, from: entry.translation.from, to: entry.translation.to }
+  if (entry.translation) {
+    const { state, from, to, percent } = entry.translation
+    return { state, from, to, ...(state === 'working' && percent !== undefined ? { percent } : {}) }
+  }
   const language = entry.pageLanguage ?? ''
   if (language === '' || language === target) return null
   return { state: 'offered', from: language, to: target }

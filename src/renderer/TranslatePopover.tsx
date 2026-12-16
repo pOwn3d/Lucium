@@ -108,8 +108,8 @@ export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {
           </div>
         )}
         {/* The engine runs on this computer: said under the button, with a bar while it works. */}
-        {model.offer?.state === 'working' && <progress className="tp-progress" aria-label={t('translate.selection-working')} />}
-        {model.offer && <p className="tp-private">{t('translate.quick-private')}</p>}
+        {model.offer?.state === 'working' && <progress className="tp-progress" aria-label={t('translate.selection-working')} {...(model.offer.percent === undefined ? {} : { value: model.offer.percent, max: 100 })} />}
+        {model.offer && <p className="tp-private">{model.offer.percent === undefined ? t('translate.quick-private') : t('translate.quick-progress', { percent: model.offer.percent })}</p>}
         <p className="tp-problem" role="status">
           {problem}
         </p>

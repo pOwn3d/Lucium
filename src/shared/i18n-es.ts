@@ -6472,6 +6472,7 @@ export const es: Record<MessageKey, string> = {
   'translate.button-name': 'Traducción de la página',
   'translate.quick-title': 'Traducción',
   'translate.quick-private': 'En este ordenador, no se envía nada.',
+  'translate.quick-progress': 'Traduciendo… {percent} % · en este equipo, no se envía nada.',
   'translate.quick-page-in': 'Página en {language}',
   'translate.quick-working': 'Traduciendo de {from} a {to}…',
   'translate.quick-translated': 'Traducido de {from} a {to}',

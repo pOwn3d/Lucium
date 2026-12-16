@@ -3,6 +3,7 @@
 
 import { useId, useRef, useState } from 'react'
 import { t } from '@shared/i18n'
+import { languageName } from '@shared/translate-quick'
 import type { PlusAnchor } from '@shared/plus-menu'
 import { api } from './api'
 import { AnchoredBubble } from './templates/AnchoredBubble'
@@ -10,7 +11,7 @@ import { useFocusScope } from './templates/useFocusScope'
 import './templates/primitives.css'
 import './translate.css'
 
-export function TranslateSelection({ anchor, text, error }: { anchor: PlusAnchor; text?: string; error?: string }) {
+export function TranslateSelection({ anchor, text, error, from, to }: { anchor: PlusAnchor; text?: string; error?: string; from?: string; to?: string }) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useFocusScope(root, { trap: true })
@@ -40,6 +41,13 @@ export function TranslateSelection({ anchor, text, error }: { anchor: PlusAnchor
         <header className="tp-head">
           <h2 id={titleId}>{t('translate.selection-title')}</h2>
         </header>
+        {from !== undefined && to !== undefined && (
+          <div className="tp-pair">
+            <span className="tp-lang">{languageName(from)}</span>
+            <span aria-hidden="true">→</span>
+            <span className="tp-lang">{languageName(to)}</span>
+          </div>
+        )}
         {text !== undefined ? <p className="tp-selection">{text}</p> : <p className="tp-problem" role="status">{error ?? t('translate.selection-working')}</p>}
         {text !== undefined && (
           <div className="tp-actions">
