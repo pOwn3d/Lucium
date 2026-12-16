@@ -1,5 +1,5 @@
 // « Icône… » of a folder's menu (shared/ipc.ts, panel `foldericon`): the picker of the spaces with its emoji tab alone. The emoji is kept at « Enregistrer »
-// (`folder/icon`), « Retirer l'icône » gives the folder drawing back, Escape and « Annuler » leave the folder as it was. The state checks the emoji again.
+// (`folder/icon`), « Icône de dossier par défaut » gives the folder drawing back, Escape and « Annuler » leave the folder as it was. The state checks the emoji again.
 
 import { useState } from 'react'
 import { t } from '@shared/i18n'
@@ -42,7 +42,7 @@ export function FolderIconSheet({ folderId }: { folderId: string }) {
               act.closeOverlay()
             }}
           >
-            {t('folder-icon.retirer-l-icone')}
+            {t('folder-icon.icone-par-defaut')}
           </button>
         ) : undefined
       }

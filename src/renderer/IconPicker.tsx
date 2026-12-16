@@ -66,6 +66,8 @@ export interface IconPickerProps {
   emojiOnly?: boolean
   /** The drawing on the right (a SidebarThumb wearing the icon); without it the picker is one column. */
   preview?: ReactNode
+  /** « Aucune icône » (planche A10): the space goes back to the initial of its name. Absent: no button. */
+  onNone?: () => void
   /** A class of the picker itself, for the panel that holds it. */
   className?: string
 }
@@ -96,7 +98,7 @@ interface Group {
 /** The words a person can read on an emoji: its first keywords in the language of the interface. */
 const titleOf = (entry: EmojiEntry): string => (getLanguage() === 'fr' ? entry.fr : entry.en).slice(0, 3).join(' · ')
 
-export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly = false, preview, className }: IconPickerProps) {
+export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly = false, preview, onNone, className }: IconPickerProps) {
   // The keys of the types are drawn for the system the window runs on (told to the texts with the snapshot); not told, no key is drawn.
   const platform = getKeyPlatform()
   const [mode, setMode] = useState<SpaceIconKind>(emojiOnly ? 'emoji' : choice.kind)
@@ -394,6 +396,12 @@ export function IconPicker({ choice, onChange, picture = NO_PICTURE, emojiOnly =
               </p>
             )}
           </div>
+        )}
+
+        {onNone && (
+          <button type="button" className="tk-btn quiet ip-none" onClick={onNone}>
+            {t('icon-picker.aucune-icone')}
+          </button>
         )}
 
         {!emojiOnly && platform && (

@@ -105,15 +105,15 @@ describe('the icon sheet of a folder', () => {
 
   it('has nothing to take away on a folder without an icon', async () => {
     const container = await sheet()
-    expect([...container.querySelectorAll('button')].some((one) => one.textContent === t('folder-icon.retirer-l-icone'))).toBe(false)
+    expect([...container.querySelectorAll('button')].some((one) => one.textContent === t('folder-icon.icone-par-defaut'))).toBe(false)
   })
 
-  it('opens on the emoji of the folder and takes it away with « Retirer l’icône »', async () => {
+  it('opens on the emoji of the folder and takes it away with « Icône de dossier par défaut »', async () => {
     const container = await sheet('🚀')
     expect(cell(container, '🚀').getAttribute('aria-pressed')).toBe('true')
     // Nothing was changed yet: the folder can only be saved once another emoji is picked.
     expect(button(container, t('templates.enregistrer')).getAttribute('aria-disabled') === 'true').toBe(true)
-    await click(button(container, t('folder-icon.retirer-l-icone')))
+    await click(button(container, t('folder-icon.icone-par-defaut')))
     expect(dispatch).toHaveBeenCalledWith({ type: 'folder/icon', id: 'dossier', icon: null })
     expect(closeOverlay).toHaveBeenCalled()
   })
