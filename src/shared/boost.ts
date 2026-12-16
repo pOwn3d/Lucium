@@ -358,7 +358,7 @@ export function draftToInput(id: string, host: string, draft: Omit<BoostDraft, '
  */
 export const ZAP_FRAME = { color: '#2f39ff', width: 3 } as const
 /** Where the editor panel sits in its layer while the Eraser is on: the layer is the panel plus a margin that keeps its shadow. */
-export const ZAP_PANEL = { shadow: 24, right: 44, width: 480, height: 460 } as const
+export const ZAP_PANEL = { shadow: 24, right: 44, width: 480, height: 520 } as const
 export const zapHint = (): string => t('boost.cliquez-sur-des-elements-de-la-page-pour-les-gommer')
 export const zapDone = (): string => t('boost.termine')
 /** A sentence as the text of a single-quoted string of the script (a translation may carry an apostrophe or a backslash). */
