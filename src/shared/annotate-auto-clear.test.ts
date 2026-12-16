@@ -2,7 +2,7 @@
 // and what the state keeps through the reducer. The clock itself is the layer's: page-annotate-layer.test.ts drives it with a simulated clock.
 
 import { describe, expect, it } from 'vitest'
-import { AUTO_CLEAR_SECONDS, DEFAULT_AUTO_CLEAR_SECONDS, autoClearOf, autoClearPatch, cleanAutoClearSeconds, isAutoClear, nextAutoClear } from './annotate-auto-clear'
+import { AUTO_CLEAR_SECONDS, DEFAULT_AUTO_CLEAR_SECONDS, autoClearOf, autoClearPatch, cleanAutoClearSeconds, isAutoClear } from './annotate-auto-clear'
 import { defaultSettings } from './model'
 import { createInitialState, normalize, reduce, type Ctx } from './sidebar'
 
@@ -39,19 +39,10 @@ describe('the setting of the automatic clearing', () => {
     expect(autoClearOf({ annotateAutoClear: 'yes', annotateAutoClearSeconds: 20 })).toBe(0)
   })
 
-  // Guard: the timer button sends 0 or one of the delays, and main takes nothing else (an IPC message is checked again in main).
+  // Guard: the menu of the timer sends 0 or one of the delays, and main takes nothing else (an IPC message is checked again in main).
   it('takes from the bar off or one of the delays, exactly', () => {
     for (const value of [0, ...AUTO_CLEAR_SECONDS]) expect(isAutoClear(value), String(value)).toBe(true)
     for (const bad of [1, 4, 3.5, 60, -3, '5', null, undefined, Number.NaN, {}]) expect(isAutoClear(bad), String(bad)).toBe(false)
-  })
-
-  it('cycles on the button: off, 3, 5, 10, 20, 30 s, and off again', () => {
-    const seen: number[] = []
-    let value = 0
-    for (let i = 0; i < 6; i++) seen.push((value = nextAutoClear(value)))
-    expect(seen).toEqual([3, 5, 10, 20, 30, 0])
-    // A value the cycle does not know goes back to off.
-    expect(nextAutoClear(7)).toBe(0)
   })
 
   // Guard: off keeps the delay, so that switching on again in the Settings finds the one chosen; a delay switches the clearing on.

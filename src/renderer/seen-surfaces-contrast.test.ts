@@ -625,7 +625,7 @@ describe('the texts of the annotation bar', () => {
   const sheet = /<style>([\s\S]*?)<\/style>/.exec(page)![1]!
   const SCHEMES: readonly Scheme[] = ['light', 'dark']
   const HOVER = '.page-annotate-bar button:hover:not(:disabled)'
-  const CHOSEN = ".page-annotate-tool[aria-pressed='true']"
+  const CHOSEN = ".page-annotate-bar .page-annotate-group > button[aria-pressed='true']"
 
   /** The texts and the marks of the bar under their minimum, each on the grounds it can sit on, for a sheet of the bar and a sheet of tokens. */
   function barFailures(css: string, tokens = tokensCss): string[] {
@@ -641,18 +641,18 @@ describe('the texts of the annotation bar', () => {
         const pointed: [string, Rgba] = ['a button under the pointer', on(HOVER)]
         const chosen: Array<[string, Rgba]> = [['the chosen tool', on(CHOSEN)], ['the chosen tool under the pointer', on(`${CHOSEN}:hover:not(:disabled)`)]]
         const parts: Array<[name: string, selector: string, min: number, grounds: Array<[string, Rgba]>]> = [
-          // The letter of a shortcut is inside a tool button: every ground. The note of the state and the name of a style are written on the bar itself.
-          ['letter of a shortcut', '.page-annotate-letter', AA_TEXT, [theBar, pointed, ...chosen]],
+          // The delay of the timer is inside its button; the note of the state and the name of a style are written on the bar itself.
+          ['delay of the timer', '.page-annotate-timer', AA_TEXT, [theBar, pointed]],
           ['note of the state', '.page-annotate-bar p', AA_TEXT, [theBar]],
           ['name of a style', '.page-annotate-style-name', AA_TEXT, [theBar]],
           ['text of the bar', '.page-annotate-bar', AA_TEXT, [theBar, pointed]],
-          ['action that erases', '.page-annotate-danger', AA_TEXT, [theBar, pointed]],
+          ['action that erases', '.page-annotate-popover .page-annotate-danger', AA_TEXT, [theBar]],
+          ['key of an item of a popover', '.page-annotate-keycap', AA_TEXT, [['its capsule', on('.page-annotate-keycap')]]],
           ['glyph of the chosen tool', CHOSEN, AA_CONTROL, chosen],
-          ['name of the chosen mode', ".page-annotate-key[aria-pressed='true']", AA_TEXT, [['the chosen mode', on(".page-annotate-key[aria-pressed='true']")]]],
-          ['dots of the grip', '.page-annotate-grip', AA_CONTROL, [['their strip', on('.page-annotate-grip')]]],
+          ['dots of the grip', '.page-annotate-grip', AA_CONTROL, [theBar]],
           ['dots of the grip under the pointer', '.page-annotate-bar .page-annotate-grip:hover', AA_CONTROL, [['their strip', on('.page-annotate-bar .page-annotate-grip:hover')]]],
           ['dots of the grip while it is dragged', '.page-annotate-dragging .page-annotate-grip', AA_CONTROL, [['their strip', on('.page-annotate-dragging .page-annotate-grip')]]],
-          ['glyph of the Position button', '.page-annotate-position', AA_CONTROL, [['its strip', on('.page-annotate-position')]]],
+          ['glyph of the Position button', '.page-annotate-position', AA_CONTROL, [theBar]],
           ['glyph of the Position button under the pointer', '.page-annotate-bar .page-annotate-position:hover', AA_CONTROL, [['its strip', on('.page-annotate-bar .page-annotate-position:hover')]]],
           ['title of the hint', '.page-annotate-hint', AA_TEXT, [theBar]],
           ['sentence of the hint', '.page-annotate-hint-text', AA_TEXT, [theBar]],
@@ -706,17 +706,16 @@ describe('the texts of the annotation bar', () => {
     expect(barFailures(sheet)).toEqual([])
   })
 
-  it('measure what they say: the white panel the bar was fails in dark, and a paler role for the small texts fails on the chosen tool', () => {
+  it('measure what they say: the white panel the bar was fails in dark, and a paler role for the small texts fails on a key capsule', () => {
     // The bar as it was: a white ground under texts that now follow the appearance.
     const white = barFailures(sheet.replace(/(\.page-annotate-bar \{[^}]*background: )var\(--surface\)/, '$1white'))
     expect(white).not.toEqual([])
     expect(white.every((line) => line.includes(', dark'))).toBe(true)
     expect(white).toContain('text of the bar on the bar, dark: 1.12:1')
-    // The letter of a shortcut in the role of the help texts.
-    const letter = sheet.replace(/(\.page-annotate-letter \{[^}]*color: )var\(--text-2\)/, '$1var(--text-3)')
-    expect(letter).not.toBe(sheet)
-    expect(barFailures(letter).filter((line) => line.startsWith('letter of a shortcut')).length).toBeGreaterThan(0)
-    expect(barFailures(letter).every((line) => line.startsWith('letter of a shortcut'))).toBe(true)
+    // The key of an item in the pale role of the rules, on its capsule.
+    const keycap = sheet.replace(/(\.page-annotate-keycap \{[^}]*color: )var\(--text-2\)/, '$1var(--line)')
+    expect(keycap).not.toBe(sheet)
+    expect(barFailures(keycap).filter((line) => line.startsWith('key of an item')).length).toBeGreaterThan(0)
   })
 })
 

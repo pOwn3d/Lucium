@@ -4,6 +4,7 @@
 // On by default, like the window share: the development variable LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only (main/index.ts,
 // main/runtime.ts `dropDevelopmentEnv`).
 
+import type { BarEdge } from './annotate-bar-position'
 import type { AutoClear } from './annotate-auto-clear'
 import type { BarLayout, NudgeDirection } from './annotate-bar'
 import type { PlatformId } from './platform'
@@ -36,7 +37,29 @@ export const PAGE_MODES = ['draw', 'pass'] as const
 export type PageMode = (typeof PAGE_MODES)[number]
 
 /** The brush of the page layer: the same colours and thicknesses as the window share, and the tools above. */
-export type PageBrush = Omit<Brush, 'tool'> & { tool: PageTool }
+export type PageBrush = Omit<Brush, 'tool' | 'color'> & { tool: PageTool; color: PageColor }
+/** The colours of the page annotation, in the order of their keys 1 to 6: those of the drawing of a shared window, and black. */
+export const PAGE_COLORS = [...DRAW_COLORS, '#1b1a24'] as const
+export type PageColor = (typeof PAGE_COLORS)[number]
+/** The shapes of the bar, which share one button and its menu. */
+export const PAGE_SHAPES = ['rectangle', 'diamond', 'ellipse', 'arrow', 'line'] as const satisfies readonly PageTool[]
+export const isPageShape = (tool: PageTool): tool is (typeof PAGE_SHAPES)[number] => (PAGE_SHAPES as readonly PageTool[]).includes(tool)
+/** What opens beside the bar, in a small window of its own: the shapes, the colour and thickness, the two ways to clear, the delay of the automatic clearing, the position of the bar. */
+export const BAR_POPOVERS = ['shapes', 'colors', 'clear', 'timer', 'position'] as const
+export type BarPopover = (typeof BAR_POPOVERS)[number]
+/** A popover asked for by a button of the bar, at the middle of that button (in the window of the bar). */
+export interface BarPopoverRequest {
+  popover: BarPopover
+  x: number
+  y: number
+}
+/** A tooltip of the bar: its words, its keys (one capsule each) and where the pointer is in the window of the bar. */
+export interface BarTip {
+  text: string
+  keys: string[]
+  x: number
+  y: number
+}
 export const DEFAULT_PAGE_BRUSH: PageBrush = { tool: 'pen', color: '#e53935', width: 5 }
 
 /** The commands the command window sends to main, and the edits of the page it may ask for. */
@@ -63,6 +86,8 @@ export interface PageAnnotateState {
   hue: number
   /** The automatic clearing (shared/annotate-auto-clear.ts): 0 while it is off, else its delay in seconds. The bar's timer button shows it and changes it. */
   autoClear: AutoClear
+  /** The edge the bar stands on, or null while it floats. */
+  edge: BarEdge | null
   /**
    * The keys of one letter (the tools, E and X) act: the setting `annotateLetterKeys`, on by default. Off, the bar does not name them and the page keeps
    * them (the keys with ⌘ or ⌥, and Escape, stay).
@@ -113,8 +138,14 @@ export const PAGE_ANNOTATE_CHANNEL = {
   nudge: 'page-annotate:nudge',
   /** Command window to main: the first-use hint was dismissed (« OK » or Escape). */
   hint: 'page-annotate:hint',
-  /** Command window to main: the automatic clearing, 0 (off) or a delay of the list (checked), from the timer button. */
-  autoClear: 'page-annotate:auto-clear'
+  /** Bar or popover to main: open a popover beside the bar (checked), or close the one that is open (null). */
+  popover: 'page-annotate:popover',
+  /** Command window to main: show or hide (null) the tooltip of a button (checked). */
+  tip: 'page-annotate:tip',
+  /** Popover to main: the automatic clearing, 0 (off) or a delay of the list (checked), from the menu of the timer. */
+  autoClear: 'page-annotate:auto-clear',
+  /** Popover to main: the edge of the window the bar goes to (checked), from the menu of the Position button. */
+  edge: 'page-annotate:edge'
 } as const
 
 /** The phases of a drag of the grip: it goes down, moves, comes up (`end`: dropped where it is), or is taken away (`cancel`: the bar goes back). */
@@ -148,6 +179,9 @@ export interface PageAnnotateApi {
   dismissHint(): Promise<void>
   /** The timer button: the automatic clearing off (0) or after this many seconds; main writes it in the settings. */
   setAutoClear(value: AutoClear): Promise<void>
+  setBarEdge(edge: BarEdge): Promise<void>
+  openPopover(request: BarPopoverRequest | null): Promise<void>
+  showTip(tip: BarTip | null): void
 }
 
 /** The tools that draw nothing in the history: the laser (a trail that fades) and the pointer (a circle that follows the pointer). */
@@ -174,7 +208,7 @@ export interface PageKeyInput {
 }
 
 /** What a key press asks for: a tool, an edit of the drawing, or the end of the annotation. */
-export type PageKeyAction = { kind: 'tool'; tool: PageTool } | { kind: 'edit'; command: PageEdit } | { kind: 'stop' }
+export type PageKeyAction = { kind: 'tool'; tool: PageTool } | { kind: 'color'; color: PageColor } | { kind: 'edit'; command: PageEdit } | { kind: 'stop' }
 
 /**
  * The shortcuts of the page annotation: ⌘Z (undo), ⇧⌘Z (redo), ⌥⌘⌫ (clear this page), ⇧⌥⌘⌫ (clear all pages), Échap (end) act in both modes; a
@@ -196,7 +230,11 @@ export function pageKeyAction(input: PageKeyInput, mode: PageMode, letters = tru
     return null
   }
   if (input.key === 'Escape' && !input.shift) return { kind: 'stop' }
-  if (input.shift || mode !== 'draw' || !letters) return null
+  if (mode !== 'draw' || !letters) return null
+  // 1 to 6: the colours. Shift is allowed, as the digits of a French keyboard are typed with it.
+  const color = /^[1-9]$/.test(input.key) ? PAGE_COLORS[Number(input.key) - 1] : undefined
+  if (color) return { kind: 'color', color }
+  if (input.shift) return null
   if (key === PAGE_CLEAR_KEY) return { kind: 'edit', command: 'clear' }
   if (key === PAGE_CLEAR_ALL_KEY) return { kind: 'edit', command: 'clear-all' }
   const tool = Object.prototype.hasOwnProperty.call(PAGE_TOOL_KEYS, key) ? PAGE_TOOL_KEYS[key] : undefined
@@ -277,10 +315,24 @@ export function isPageEdit(raw: unknown): raw is PageEdit {
 }
 
 /** Whether a value is a brush the layer may take: its tool, colour and thickness must each be in their list. */
+export function isBarPopoverRequest(raw: unknown): raw is BarPopoverRequest {
+  if (typeof raw !== 'object' || raw === null) return false
+  const { popover, x, y } = raw as Record<string, unknown>
+  return (BAR_POPOVERS as readonly unknown[]).includes(popover) && isCoordinate(x) && isCoordinate(y) && x >= 0 && y >= 0
+}
+
+const isShortText = (raw: unknown, max: number): boolean => typeof raw === 'string' && raw.length > 0 && raw.length <= max
+
+export function isBarTip(raw: unknown): raw is BarTip {
+  if (typeof raw !== 'object' || raw === null) return false
+  const { text, keys, x, y } = raw as Record<string, unknown>
+  return isShortText(text, 200) && Array.isArray(keys) && keys.length <= 4 && keys.every((key) => isShortText(key, 24)) && isCoordinate(x) && isCoordinate(y)
+}
+
 export function isPageBrush(raw: unknown): raw is PageBrush {
   if (typeof raw !== 'object' || raw === null) return false
   const { tool, color, width } = raw as Record<string, unknown>
-  return isPageTool(tool) && (DRAW_COLORS as readonly unknown[]).includes(color) && (DRAW_WIDTHS as readonly unknown[]).includes(width)
+  return isPageTool(tool) && (PAGE_COLORS as readonly unknown[]).includes(color) && (DRAW_WIDTHS as readonly unknown[]).includes(width)
 }
 
 /**

@@ -6,8 +6,7 @@
 import { t, type MessageKey } from './i18n'
 import { clamp } from './clamp'
 import { BAR_EDGES, cleanBarPosition, layoutOf, type BarEdge, type BarLayout, type BarPosition } from './annotate-bar-position'
-import { PAGE_TOOLS, type ScreenRect } from './page-annotate'
-import { DRAW_COLORS } from './window-share-draw'
+import type { BarPopover, ScreenRect } from './page-annotate'
 
 export { BAR_EDGES, BAR_LAYOUTS, DEFAULT_BAR_POSITION, cleanBarPosition, layoutOf } from './annotate-bar-position'
 export type { BarEdge, BarLayout, BarPosition } from './annotate-bar-position'
@@ -26,16 +25,16 @@ export const MIN_WINDOW_WIDTH = 720
 
 /**
  * The sizes of the bar, in points. The window is made this size and the page lays itself out with the same numbers (`barMetricVars`): one source, so that
- * the window is never smaller than what it holds. The column is the one it has always been (84 wide, 72 × 42 buttons); the row has narrower tools.
+ * the window is never smaller than what it holds. Both layouts use the same square buttons.
  */
 export const BAR_METRICS = {
   /**
    * The column: the width of the window, and the height it asks for (a shorter window scrolls it). Its buttons are squares of `cell`; `head` is the height of
    * the Options button and the grip under it at its top. The note of a page that takes no layer is a sentence: the column is `wideWidth` while it is shown.
    */
-  column: { width: 48, wideWidth: 84, cell: 36, height: 1000, noteHeight: 84, head: 46 },
+  column: { width: 48, wideWidth: 84, cell: 36, height: 690, noteHeight: 84, head: 46 },
   /** The height of a button, in both layouts. */
-  button: 42,
+  button: 36,
   row: {
     /** Padding and border of the bar (the rows are centred inside). */
     padX: 10,
@@ -44,27 +43,31 @@ export const BAR_METRICS = {
     /** The space between two groups on a line, and between two lines. */
     groupGap: 10,
     lineGap: 4,
-    /**
-     * The grip and the Position button (both as high as a button), the Cursor key (which keeps its width: its label is a word and a shortcut), a tool (and the
-     * timer of the automatic clearing, as wide as one), a text button (Annuler, Rétablir, Page, Tout, Quitter). The text buttons were 58 wide: the timer took
-     * the 40 points they gave up, so that the row keeps its width (the longest label, « Rétablir », stays whole in 50).
-     */
+    /** The grip and the Position button, and the space between them (in both layouts). */
     grip: 28,
     position: 28,
-    /** The space between the grip and the Position button, in both layouts. */
     handleGap: 2,
-    key: 72,
-    tool: 40,
+    /** A button with its icon, and the space between two of a group. */
+    tool: 36,
     toolGap: 2,
-    swatch: 20,
-    swatchGap: 6,
-    text: 50,
+    /** A button with a chevron (shapes, colour), and one with words (« Effacer », « Terminé »). */
+    menu: 46,
+    text: 80,
     /** The three looks of the laser, with the name of the one chosen under them. */
     styles: 78,
     /** The note under the buttons: two lines of 10 points, with the space above them. */
     noteHeight: 28
   }
 } as const
+
+/** The window of each popover of the bar, and the space between it and the bar. */
+export const POPOVER_SIZES: Record<BarPopover, BarSize> = {
+  shapes: { width: 200, height: 186 },
+  colors: { width: 232, height: 170 },
+  clear: { width: 300, height: 124 },
+  timer: { width: 300, height: 320 },
+  position: { width: 220, height: 220 }
+}
 
 /** The window of the first-use hint (« Astuce »), a bubble beside the bar (refonte T11), and the space between the two. */
 export const HINT_BUBBLE = { width: 240, height: 132, gap: 12 } as const
@@ -130,14 +133,14 @@ export function dragStarted(from: BarPoint, to: BarPoint): boolean {
 }
 
 /**
- * The groups of the row, in order, with their widths: the head (grip, Position button and Cursor key), the tools, the looks of the laser (only with the laser), the
- * colours, the edits (the timer of the automatic clearing, then Annuler, Rétablir, Page, Tout), Quit.
+ * The groups of the row, in order, with their widths: the head (grip and Position button), pointing (Cursor, Pointer), drawing (pen, highlighter, shapes,
+ * eraser, laser), the looks of the laser (only with the laser), the colour and the timer of the automatic clearing, undo and redo, « Effacer », « Terminé ».
  */
 export function rowGroups(content: Pick<BarContent, 'laser'>): number[] {
-  const { grip, position, handleGap, key, tool, toolGap, swatch, swatchGap, text, styles } = BAR_METRICS.row
-  const tools = PAGE_TOOLS.length * tool + (PAGE_TOOLS.length - 1) * toolGap
-  const colors = DRAW_COLORS.length * swatch + (DRAW_COLORS.length - 1) * swatchGap
-  return [grip + handleGap + position + key, tools, ...(content.laser ? [styles] : []), colors, tool + 4 * text, text]
+  const { grip, position, handleGap, tool, toolGap, menu, text, styles } = BAR_METRICS.row
+  const pair = 2 * tool + toolGap
+  const drawing = 4 * tool + menu + 4 * toolGap
+  return [grip + handleGap + position, pair, drawing, ...(content.laser ? [styles] : []), menu + toolGap + tool, pair, text, text]
 }
 
 /**
@@ -234,18 +237,37 @@ export function barBounds(position: BarPosition, content: BarContent, reference:
 }
 
 /**
- * Where the first-use hint stands next to the bar at `bar`: beside a column, under or over a row, always on the side of the middle of the window
- * `reference` (where there is room), and inside the screen.
+ * Where a window of `size` stands next to the bar at `bar`: beside a column, under or over a row, on the side of the middle of the window `reference`, on
+ * the other side when the screen has no room there (over the bar it would take its clicks), and inside the screen. `along` is where it starts along the
+ * bar (from the bar's own start).
  */
-export function hintBounds(bar: ScreenRect, layout: BarLayout, reference: ScreenRect, area: ScreenRect): ScreenRect {
-  const { width, height, gap } = HINT_BUBBLE
+function besideBar(bar: ScreenRect, layout: BarLayout, size: BarSize, along: number, reference: ScreenRect, area: ScreenRect): ScreenRect {
+  const { width, height } = size
+  const { gap } = HINT_BUBBLE
   const column = layout === 'column'
   const leftHalf = bar.x + bar.width / 2 <= reference.x + reference.width / 2
   const topHalf = bar.y + bar.height / 2 <= reference.y + reference.height / 2
-  const x = !column ? bar.x : leftHalf ? bar.x + bar.width + gap : bar.x - gap - width
-  const y = column ? bar.y : topHalf ? bar.y + bar.height + gap : bar.y - gap - height
+  const after = { x: bar.x + bar.width + gap, y: bar.y + bar.height + gap }
+  const before = { x: bar.x - gap - width, y: bar.y - gap - height }
+  const fitsAfter = column ? after.x + width <= area.x + area.width : after.y + height <= area.y + area.height
+  const fitsBefore = column ? before.x >= area.x : before.y >= area.y
+  const side = (column ? leftHalf : topHalf) ? (fitsAfter || !fitsBefore ? after : before) : fitsBefore || !fitsAfter ? before : after
+  const x = column ? side.x : bar.x + along
+  const y = column ? bar.y + along : side.y
   const kept = within({ x, y, width, height }, area)
   return { ...kept, x: Math.round(kept.x), y: Math.round(kept.y) }
+}
+
+/** Where the first-use hint stands: beside the start of the bar. */
+export function hintBounds(bar: ScreenRect, layout: BarLayout, reference: ScreenRect, area: ScreenRect): ScreenRect {
+  return besideBar(bar, layout, HINT_BUBBLE, 0, reference, area)
+}
+
+/** Where a popover stands: beside the button that asked for it, centred on it (`anchor`, in the window of the bar). */
+export function popoverBounds(popover: BarPopover, anchor: BarPoint, bar: ScreenRect, layout: BarLayout, reference: ScreenRect, area: ScreenRect): ScreenRect {
+  const size = POPOVER_SIZES[popover]
+  const along = layout === 'column' ? anchor.y - size.height / 2 : anchor.x - size.width / 2
+  return besideBar(bar, layout, size, along, reference, area)
 }
 
 /**
@@ -327,15 +349,13 @@ export function barMetricVars(): Record<string, string> {
     '--pa-column-w': `${column.width}px`,
     '--pa-cell': `${column.cell}px`,
     '--pa-button-h': `${button}px`,
-    '--pa-key-w': `${row.key}px`,
     '--pa-grip-w': `${row.grip}px`,
     '--pa-position-w': `${row.position}px`,
     '--pa-handle-gap': `${row.handleGap}px`,
     '--pa-head-h': `${column.head}px`,
     '--pa-tool-w': `${row.tool}px`,
     '--pa-tool-gap': `${row.toolGap}px`,
-    '--pa-swatch': `${row.swatch}px`,
-    '--pa-swatch-gap': `${row.swatchGap}px`,
+    '--pa-menu-w': `${row.menu}px`,
     '--pa-text-w': `${row.text}px`,
     '--pa-styles-w': `${row.styles}px`,
     '--pa-group-gap': `${row.groupGap}px`,

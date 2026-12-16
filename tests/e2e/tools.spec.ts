@@ -407,7 +407,7 @@ test('warn-close-window: closing a window of several tabs waits for the question
   await expectStays(windows, 2, 'the second window waits for the answer to its question', 1500)
 })
 
-test('annotate-timer: the timer of the annotation bar cycles the automatic clearing through its delays, says each one, and writes the setting', async () => {
+test('annotate-timer: the menu of the timer of the annotation bar sets each delay of the automatic clearing, says each one, and writes the setting', async () => {
   await openTab(running, url('/a'), 'Page A')
   // The bar on the top edge: the row, where the room is the tightest (the column keeps its height).
   await setSettings(running.page, { annotateBar: { kind: 'edge', edge: 'top' } })
@@ -416,22 +416,27 @@ test('annotate-timer: the timer of the annotation bar cycles the automatic clear
   const timer = bar.locator('#page-annotate-timer')
   await expect(timer).toBeEnabled()
   // The hint of the first use is closed: the pictures below show the bar as it is used.
-  await bar.locator('#page-annotate-hint-ok').click()
-  await expect(bar.locator('#page-annotate-hint')).toBeHidden()
+  const hint = await waitForWindow(running.app, (address) => address.includes('page-annotate-command') && address.includes('view=hint'))
+  await hint.locator('#page-annotate-hint-ok').click()
   // Off by default: the icon alone, not in the accent, and a name that says it is off.
   await expect(timer).toHaveAttribute('data-on', 'false')
   await expect(timer).toHaveAccessibleName(/^(Effacement automatique\s*:\s*désactivé|Automatic clearing: off)$/)
   await expect(timer).toHaveText('')
   const settings = async () => (await snapshotOf(running.page)).state.settings
-  for (const seconds of [3, 5, 10, 20, 30]) {
+  // A click opens the menu of the delays, in a window of its own; a choice there closes it.
+  const pick = async (value: number) => {
     await timer.click()
+    const menu = await waitForWindow(running.app, (address) => address.includes('page-annotate-command') && address.includes('view=timer'))
+    await menu.locator('button.page-annotate-item').nth([0, 3, 5, 10, 20, 30].indexOf(value)).click()
+  }
+  for (const seconds of [3, 5, 10, 20, 30]) {
+    await pick(seconds)
     await expect(timer).toHaveAttribute('data-on', 'true')
     await expect(timer).toHaveText(new RegExp(`^${seconds}\\s*s$`))
     await expect(timer).toHaveAccessibleName(new RegExp(`(après ${seconds} secondes sans activité|after ${seconds} seconds without activity)$`))
-    await expect.poll(async () => { const now = await settings(); return [now['annotateAutoClear'], now['annotateAutoClearSeconds']] }, { message: `the setting after the click to ${seconds} s` }).toEqual([true, seconds])
+    await expect.poll(async () => { const now = await settings(); return [now['annotateAutoClear'], now['annotateAutoClearSeconds']] }, { message: `the setting after the choice of ${seconds} s` }).toEqual([true, seconds])
   }
-  await timer.click()
-  await expect(timer).toHaveAttribute('data-on', 'false')
+  await pick(0)
   // Off keeps the delay: switched on again in the Settings, the clearing has the one it had.
   await expect.poll(async () => { const now = await settings(); return [now['annotateAutoClear'], now['annotateAutoClearSeconds']] }).toEqual([false, 30])
   // A change made in the Settings reaches the bar.

@@ -42,8 +42,8 @@ const AREA = { x: 0, y: 0, width: 1440, height: 900 }
 const WINDOW = { x: 300, y: 40, width: 900, height: 700 }
 const none: BarContent = { laser: false, note: false }
 const laser: BarContent = { laser: true, note: false }
-/** The head of the row: the grip, the space, the Position button, and the Cursor key (28 + 2 + 28 + 72). */
-const HEAD = BAR_METRICS.row.grip + BAR_METRICS.row.handleGap + BAR_METRICS.row.position + BAR_METRICS.row.key
+/** The head of the row: the grip, the space and the Position button (28 + 2 + 28). */
+const HEAD = BAR_METRICS.row.grip + BAR_METRICS.row.handleGap + BAR_METRICS.row.position
 
 describe('the position', () => {
   // Guard: the bar is on the left edge by default (where it always was); a state file that says nothing gives that.
@@ -223,35 +223,32 @@ describe('the size of the bar', () => {
     expect(barSize('column', { laser: false, note: true }, { width: 800, height: 5000 }).width).toBe(84)
   })
 
-  it('is 48 wide and up to 1000 high as a column, less in a shorter window', () => {
-    expect(BAR_METRICS.column).toMatchObject({ width: 48, wideWidth: 84, height: 1000 })
-    expect(barSize('column', none, { width: 800, height: 5000 })).toEqual({ width: 48, height: 1000 })
+  it('is 48 wide and up to 690 high as a column, less in a shorter window', () => {
+    expect(BAR_METRICS.column).toMatchObject({ width: 48, wideWidth: 84, height: 690 })
+    expect(barSize('column', none, { width: 800, height: 5000 })).toEqual({ width: 48, height: 690 })
     expect(barSize('column', none, { width: 800, height: 476 })).toEqual({ width: 48, height: 476 })
     expect(barSize('column', none, { width: 800, height: 0 })).toEqual({ width: 48, height: 0 })
   })
 
   it('makes room for the note under the column', () => {
-    expect(barSize('column', { laser: false, note: true }, { width: 800, height: 5000 }).height).toBe(1000 + BAR_METRICS.column.noteHeight)
+    expect(barSize('column', { laser: false, note: true }, { width: 800, height: 5000 }).height).toBe(690 + BAR_METRICS.column.noteHeight)
     expect(barSize('column', { laser: false, note: true }, { width: 800, height: 700 }).height).toBe(700)
   })
 
-  // Guard: the row holds every group — the grip, the Position button and the Cursor key, the ten tools, the five colours, the timer and the four edits, and Quit —
-  // on one line when the room allows: (28 + 2 + 28 + 72) + (10 × 40 + 9 × 2) + (5 × 20 + 4 × 6) + (40 + 4 × 50) + 50, with 10 between the groups, and the padding
-  // and the border of the bar. The timer took the room the text buttons gave up: the row is as wide as it was without it (1024, 1112 with the laser).
+  // Guard: the row holds every group on one line when the room allows: the handle (58), Cursor and Pointer (74), the five buttons of drawing (198), the colour
+  // and the timer (84), undo and redo (74), « Effacer » and « Terminé » (80 each), 10 between the groups, and the padding and the border of the bar. The bar
+  // of the boards is about 700 wide, the one before it about 1 010.
   it('puts every group on one line when the window is wide enough', () => {
-    expect(HEAD).toBe(130)
-    expect(barSize('row', none, { width: 1400, height: 800 })).toEqual({ width: HEAD + 418 + 124 + 240 + 50 + 4 * 10 + 22, height: 42 + 14 })
-    expect(barSize('row', laser, { width: 1400, height: 800 })).toEqual({ width: HEAD + 418 + 78 + 124 + 240 + 50 + 5 * 10 + 22, height: 42 + 14 })
-    expect(barSize('row', none, { width: 1400, height: 800 }).width).toBe(1024)
-    expect(barSize('row', laser, { width: 1400, height: 800 }).width).toBe(1112)
+    expect(HEAD).toBe(58)
+    expect(barSize('row', none, { width: 1400, height: 800 })).toEqual({ width: 58 + 74 + 198 + 84 + 74 + 80 + 80 + 6 * 10 + 22, height: 36 + 14 })
+    expect(barSize('row', none, { width: 1400, height: 800 }).width).toBe(730)
+    expect(barSize('row', laser, { width: 1400, height: 800 }).width).toBe(730 + 78 + 10)
   })
 
   // Guard: in a narrower window the groups go to a second line, whole, rather than being cut: the line is broken before the group that no longer fits.
   it('puts the groups that do not fit on a second line', () => {
-    // Room for 674: the head and the tools (558) fit, the colours (692 with them) do not: they go down with the edits and Quit (434).
-    expect(barSize('row', none, { width: 696, height: 800 })).toEqual({ width: HEAD + 10 + 418 + 22, height: 2 * 42 + 4 + 14 })
-    // With the looks of the laser: the head, the tools and the looks (646); the colours, the edits and Quit (434) wrap.
-    expect(barSize('row', laser, { width: 696, height: 800 })).toEqual({ width: HEAD + 10 + 418 + 10 + 78 + 22, height: 2 * 42 + 4 + 14 })
+    // Room for 674: the handle to « Effacer » fits (618), « Terminé » does not.
+    expect(barSize('row', none, { width: 696, height: 800 })).toEqual({ width: 618 + 22, height: 2 * 36 + 4 + 14 })
   })
 
   // Guard: the narrowest window of Lucium is 720 wide: whatever the bar shows, its row is no wider than that window less the insets, and is two lines at most.
@@ -261,7 +258,7 @@ describe('the size of the bar', () => {
     for (const content of [none, laser, { laser: false, note: true }, { laser: true, note: true }]) {
       const size = barSize('row', content, budget)
       expect(size.width, JSON.stringify(content)).toBeLessThanOrEqual(budget.width)
-      expect(size.height, JSON.stringify(content)).toBeLessThanOrEqual(2 * 42 + 4 + 14 + BAR_METRICS.row.noteHeight)
+      expect(size.height, JSON.stringify(content)).toBeLessThanOrEqual(2 * 36 + 4 + 14 + BAR_METRICS.row.noteHeight)
     }
   })
 
@@ -277,9 +274,9 @@ describe('the size of the bar', () => {
   })
 
   it('stands alone on its line when a group is wider than the room', () => {
-    // 418 for the tools alone, 22 for the frame: a room of 300 cannot hold them, and they are not cut in two (no window is that narrow: 720 is the least).
-    const size = barSize('row', none, { width: 300, height: 800 })
-    expect(size.width).toBe(418 + 22)
+    // 198 for the drawing tools alone, 22 for the frame: a room of 100 cannot hold them, and they are not cut in two (no window is that narrow: 720 is the least).
+    const size = barSize('row', none, { width: 100, height: 800 })
+    expect(size.width).toBe(198 + 22)
   })
 
   it('makes room for the note under the row', () => {
@@ -291,11 +288,10 @@ describe('the size of the bar', () => {
   describe('the groups of the row', () => {
     const contents: BarContent[] = [none, laser, { laser: false, note: true }, { laser: true, note: true }]
 
-    // Guard: the model counts the groups the page has: the head (grip, Position button, Cursor key), the tools, the looks of the laser only with the laser, the colours,
-    // the timer and the four edits, Quit. A group the model forgot would be cut out of the row, which has no scrollbar.
-    it('are the head, the tools, the looks of the laser (with the laser), the colours, the edits and Quit, with their widths', () => {
-      expect(rowGroups(none)).toEqual([HEAD, 418, 124, 40 + 4 * 50, 50])
-      expect(rowGroups(laser)).toEqual([HEAD, 418, 78, 124, 40 + 4 * 50, 50])
+    // Guard: the model counts the groups the page has. A group the model forgot would be cut out of the row, which has no scrollbar.
+    it('are the handle, pointing, drawing, the looks of the laser (with the laser), colour and timer, history, « Effacer » and « Terminé », with their widths', () => {
+      expect(rowGroups(none)).toEqual([HEAD, 74, 198, 84, 74, 80, 80])
+      expect(rowGroups(laser)).toEqual([HEAD, 74, 198, 78, 84, 74, 80, 80])
     })
 
     // Guard: the row contains every group, whatever room it has and whatever it shows: no group is lost or doubled by the wrapping, no line is wider than the window,
@@ -368,21 +364,21 @@ describe('where the bar goes', () => {
 
   // Guard: along the top and bottom edges the bar is centred on the width of the window, and 12 in from the edge.
   it('goes on the top edge, centred on the width of the window', () => {
-    // 876 of room: the head, the tools and the colours on a line (692), the edits and Quit under: 714 × 102.
-    expect(barBounds({ kind: 'edge', edge: 'top' }, none, WINDOW, AREA)).toEqual({ x: 300 + (900 - 714) / 2, y: 40 + 12, width: 714, height: 102 })
+    // 876 of room: every group on one line, 730 × 50.
+    expect(barBounds({ kind: 'edge', edge: 'top' }, none, WINDOW, AREA)).toEqual({ x: 300 + (900 - 730) / 2, y: 40 + 12, width: 730, height: 50 })
   })
 
   it('goes on the bottom edge, centred on the width of the window', () => {
-    expect(barBounds({ kind: 'edge', edge: 'bottom' }, none, WINDOW, AREA)).toEqual({ x: 393, y: 40 + 700 - 102 - 12, width: 714, height: 102 })
+    expect(barBounds({ kind: 'edge', edge: 'bottom' }, none, WINDOW, AREA)).toEqual({ x: 385, y: 40 + 700 - 50 - 12, width: 730, height: 50 })
   })
 
   it('goes where it was left, from the corner of the window, when it floats', () => {
-    expect(barBounds({ kind: 'floating', x: 100, y: 200, layout: 'row' }, none, WINDOW, AREA)).toEqual({ x: 400, y: 240, width: 714, height: 102 })
+    expect(barBounds({ kind: 'floating', x: 100, y: 200, layout: 'row' }, none, WINDOW, AREA)).toEqual({ x: 400, y: 240, width: 730, height: 50 })
   })
 
   // Guard: a floating bar is held in the window when the window is smaller than it was, so it is never lost off the side of it.
   it('holds a floating bar inside the window', () => {
-    expect(barBounds({ kind: 'floating', x: 5000, y: 5000, layout: 'row' }, none, WINDOW, AREA)).toEqual({ x: 300 + 900 - 714, y: 40 + 700 - 102, width: 714, height: 102 })
+    expect(barBounds({ kind: 'floating', x: 5000, y: 5000, layout: 'row' }, none, WINDOW, AREA)).toEqual({ x: 300 + 900 - 730, y: 40 + 700 - 50, width: 730, height: 50 })
     expect(barBounds({ kind: 'floating', x: 0, y: 0, layout: 'row' }, none, WINDOW, AREA)).toMatchObject({ x: 300, y: 40 })
   })
 
@@ -397,16 +393,16 @@ describe('where the bar goes', () => {
 
   it('is as tall as its tools, less when the window or the screen is shorter', () => {
     expect(barBounds({ kind: 'edge', edge: 'left' }, none, { x: 0, y: 0, width: 900, height: 300 }, AREA).height).toBe(276)
-    expect(barBounds({ kind: 'edge', edge: 'left' }, none, { x: 0, y: 0, width: 900, height: 2000 }, AREA).height).toBe(876)
-    expect(barBounds({ kind: 'edge', edge: 'left' }, none, { x: 0, y: 0, width: 900, height: 2000 }, { ...AREA, height: 2000 }).height).toBe(1000)
+    expect(barBounds({ kind: 'edge', edge: 'left' }, none, { x: 0, y: 0, width: 900, height: 2000 }, AREA).height).toBe(690)
+    expect(barBounds({ kind: 'edge', edge: 'left' }, none, { x: 0, y: 0, width: 900, height: 2000 }, { ...AREA, height: 2000 }).height).toBe(690)
   })
 
   // Guard: a pane narrower than the bar (a split view): the bar is centred on it, and only the screen holds it back.
   it('is centred on a pane that is narrower than the row, held by the screen only', () => {
     const pane = { x: 50, y: 40, width: 400, height: 600 }
     const bar = barBounds({ kind: 'edge', edge: 'top' }, none, pane, AREA)
-    // The row of the smallest window (720 less the insets): the head and the tools on a line, the rest under.
-    expect(bar.width).toBe(HEAD + 10 + 418 + 22)
+    // The row of the smallest window (720 less the insets): « Terminé » goes under.
+    expect(bar.width).toBe(618 + 22)
     expect(bar.x).toBe(0)
   })
 
@@ -471,9 +467,9 @@ describe('the keys of the grip', () => {
   // Guard: the result is where the bar really is: held in the window, so that a key pressed against the edge does not pile up a distance the bar does not have.
   it('holds the bar in the window, and keeps the place it really has', () => {
     expect(nudgedPosition({ kind: 'floating', x: 0, y: 0, layout: 'row' }, 'left', false, none, WINDOW, AREA)).toEqual({ kind: 'floating', x: 0, y: 0, layout: 'row' })
-    // The window is 900 wide and the row 714: the farthest right it can be is 186.
-    expect(nudgedPosition({ kind: 'floating', x: 180, y: 0, layout: 'row' }, 'right', false, none, WINDOW, AREA)).toEqual({ kind: 'floating', x: 186, y: 0, layout: 'row' })
-    expect(nudgedPosition({ kind: 'floating', x: 186, y: 0, layout: 'row' }, 'right', true, none, WINDOW, AREA)).toEqual({ kind: 'floating', x: 186, y: 0, layout: 'row' })
+    // The window is 900 wide and the row 730: the farthest right it can be is 170.
+    expect(nudgedPosition({ kind: 'floating', x: 165, y: 0, layout: 'row' }, 'right', false, none, WINDOW, AREA)).toEqual({ kind: 'floating', x: 170, y: 0, layout: 'row' })
+    expect(nudgedPosition({ kind: 'floating', x: 170, y: 0, layout: 'row' }, 'right', true, none, WINDOW, AREA)).toEqual({ kind: 'floating', x: 170, y: 0, layout: 'row' })
   })
 
   // Guard: the keys do not move a bar on an edge: the position comes back as it was.
@@ -550,6 +546,18 @@ describe('where the bubble of the first-use hint stands', () => {
     expect(hintBounds(top, 'row', window, screen)).toEqual({ x: top.x, y: top.y + top.height + gap, width, height })
     const bottom = { ...top, y: 632 }
     expect(hintBounds(bottom, 'row', window, screen)).toEqual({ x: bottom.x, y: bottom.y - gap - height, width, height })
+  })
+
+  // Guard: a window that reaches past the screen leaves no room on its middle side: the bubble goes to the other side, never over the bar (it would take its clicks).
+  it('goes to the other side of the bar when the screen has no room, and never covers it', () => {
+    const column = { x: 1380, y: 100, width: 48, height: 576 }
+    expect(hintBounds(column, 'column', { x: 1300, y: 50, width: 900, height: 700 }, screen)).toEqual({ x: column.x - gap - width, y: column.y, width, height })
+    const onLeft = { x: 12, y: 100, width: 48, height: 576 }
+    expect(hintBounds(onLeft, 'column', { x: -800, y: 50, width: 900, height: 700 }, screen)).toEqual({ x: onLeft.x + onLeft.width + gap, y: onLeft.y, width, height })
+    const row = { x: 300, y: 830, width: 600, height: 56 }
+    expect(hintBounds(row, 'row', { x: 200, y: 750, width: 900, height: 700 }, screen)).toEqual({ x: row.x, y: row.y - gap - height, width, height })
+    const onTop = { x: 300, y: 8, width: 600, height: 56 }
+    expect(hintBounds(onTop, 'row', { x: 200, y: -600, width: 900, height: 700 }, screen)).toEqual({ x: onTop.x, y: onTop.y + onTop.height + gap, width, height })
   })
 
   it('stays inside the screen', () => {

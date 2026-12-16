@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_BAR_HUE, barHue, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, LASER_STYLES, PAGE_EPHEMERAL_TOOLS, PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, annotateToolbarFlag, canAnnotateHere, isLaserStyle, isBarDrag, isBarMenuAnchor, BAR_DRAG_PHASES, sameWindow, windowNumber, PAGE_TOOLS, PAGE_TOOL_KEYS, injectableUrl, isPageBrush, isPageEdit, isPageMode, pageKeyAction, sharesOwnWindow } from './page-annotate'
+import { DEFAULT_BAR_HUE, barHue, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, LASER_STYLES, PAGE_EPHEMERAL_TOOLS, PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, annotateToolbarFlag, canAnnotateHere, isLaserStyle, isBarDrag, isBarMenuAnchor, BAR_DRAG_PHASES, sameWindow, windowNumber, PAGE_TOOLS, PAGE_TOOL_KEYS, injectableUrl, isPageBrush, isPageEdit, isPageMode, pageKeyAction, sharesOwnWindow, PAGE_COLORS } from './page-annotate'
 
 /** A key press of the page, as the rule reads it. */
 const key = (k: string, modifiers: Record<string, boolean> = {}) => ({ type: 'keyDown' as const, key: k, meta: false, control: false, alt: false, shift: false, ...modifiers })
@@ -266,5 +266,27 @@ describe('the keys that clear, away from macOS', () => {
   it('stay ⌥⌘⌫ on macOS, where ⌃⌥⌫ is left to the page', () => {
     expect(pageKeyAction(press({ meta: true }), 'draw')).toEqual({ kind: 'edit', command: 'clear' })
     expect(pageKeyAction(press({ control: true }), 'draw')).toBeNull()
+  })
+})
+
+describe('the colours by their keys', () => {
+  const press = (key: string, shift = false) => ({ type: 'keyDown' as const, key, meta: false, control: false, alt: false, shift })
+
+  it('gives the six colours to the keys 1 to 6, black last, with Shift too (the digits of a French keyboard)', () => {
+    expect(PAGE_COLORS).toHaveLength(6)
+    PAGE_COLORS.forEach((color, index) => {
+      expect(pageKeyAction(press(String(index + 1)), 'draw')).toEqual({ kind: 'color', color })
+      expect(pageKeyAction(press(String(index + 1), true), 'draw')).toEqual({ kind: 'color', color })
+    })
+    expect(pageKeyAction(press('7'), 'draw')).toBeNull()
+  })
+
+  it('leaves the digits to the page in pass mode and while the keys of one key are off', () => {
+    expect(pageKeyAction(press('1'), 'pass')).toBeNull()
+    expect(pageKeyAction(press('1'), 'draw', false)).toBeNull()
+  })
+
+  it('takes black as a colour of the brush', () => {
+    expect(isPageBrush({ tool: 'pen', color: '#1b1a24', width: 5 })).toBe(true)
   })
 })
