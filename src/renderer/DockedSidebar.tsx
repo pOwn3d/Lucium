@@ -11,6 +11,7 @@ import { dockColumn, type DockTile } from '@shared/docked-sidebar'
 import { acceleratorKeys, effectiveAccelerator } from '@shared/keybindings'
 import { platformOf } from '@shared/platform'
 import { opensMenu } from '@shared/menu-key'
+import { useFavoriteMoveKeys } from './favorite-move'
 import { TOOLTIP_TEXT_MAX } from '@shared/tooltip'
 import { t, tp } from '@shared/i18n'
 import { api } from './api'
@@ -34,7 +35,7 @@ export function tileLabel(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot
 /** The bubble takes a short label only (shared/tooltip.ts): a long name is cut, the button keeps it whole. */
 const bubbleText = (label: string): string => (label.length > TOOLTIP_TEXT_MAX ? `${label.slice(0, TOOLTIP_TEXT_MAX - 1)}…` : label)
 
-function Tile({ tile, keys, side, onOpen, onMenu }: { tile: DockTile; keys: string[]; side: 'left' | undefined; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void }) {
+function Tile({ tile, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile; keys: string[]; side: 'left' | undefined; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void; onMoveKey?: (event: KeyboardEvent<HTMLButtonElement>) => boolean }) {
   const label = tileLabel(tile)
   return (
     <button
@@ -46,6 +47,7 @@ function Tile({ tile, keys, side, onOpen, onMenu }: { tile: DockTile; keys: stri
       onClick={onOpen}
       onContextMenu={onMenu}
       onKeyDown={(event) => {
+        if (onMoveKey?.(event)) return
         if (opensMenu(event)) onMenu(event)
       }}
     >
@@ -68,6 +70,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
   const column = dockColumn(state, space.id, runtime, platform)
   const keysOf = (accelerator: string | undefined): string[] => acceleratorKeys(accelerator, platform)
   const side = right ? 'left' : undefined
+  const moveFavorite = useFavoriteMoveKeys(column.favorites.map((f) => f.id))
   const open = (tile: DockTile) => void act.dispatch(tile.kind === 'favorite' ? { type: 'favorite/open', id: tile.id, spaceId: space.id } : { type: 'tab/select', id: tile.id })
   // A right click on a tile is the menu of that favourite or tab, as on the full sidebar; its sheets (Renommer…) hang from the tile.
   const menuOf = (tile: DockTile) => (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => {
@@ -75,7 +78,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
     event.stopPropagation()
     act.showMenu(tile.kind === 'favorite' ? { kind: 'favorite', id: tile.id, anchor: rectOf(event.currentTarget) } : { kind: 'tab', id: tile.id, anchor: rectOf(event.currentTarget) })
   }
-  const tile = (item: DockTile) => <Tile key={`${item.kind}:${item.id}`} tile={item} keys={keysOf(item.shortcut)} side={side} onOpen={() => open(item)} onMenu={menuOf(item)} />
+  const tile = (item: DockTile) => <Tile key={`${item.kind}:${item.id}`} tile={item} keys={keysOf(item.shortcut)} side={side} onOpen={() => open(item)} onMenu={menuOf(item)} onMoveKey={item.kind === 'favorite' ? (event) => moveFavorite(event, item.id) : undefined} />
   return (
     <nav
       className={`sidebar docked-sidebar ${right ? 'at-right' : 'at-left'}`}

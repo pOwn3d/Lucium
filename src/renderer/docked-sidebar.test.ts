@@ -181,6 +181,17 @@ describe('the column of a docked sidebar', () => {
     expect(holder.calls).toEqual([['dispatch', { type: 'favorite/open', id: favorite, spaceId: state.activeSpaceId }]])
   })
 
+  it('moves a favourite with ⌥↓ on its tile, in the column and in the full sidebar', () => {
+    const { state } = bareFixture()
+    const mail = state.favorites.find((f) => f.title === 'Mail')!.id
+    for (const [docked, label] of [[true, 'aria-label'], [false, 'data-favorite']] as const) {
+      holder.calls.length = 0
+      const tile = elements(snapshotOf(state, docked ? { docked } : undefined)).find((element) => element.type === 'button' && element.props[label] === (docked ? 'Mail' : mail))!
+      ;(tile.props['onKeyDown'] as (e: unknown) => void)({ key: 'ArrowDown', altKey: true, currentTarget: {}, preventDefault: noop })
+      expect(holder.calls, label).toEqual([['dispatch', { type: 'favorite/move', id: mail, direction: 1 }]])
+    }
+  })
+
   it('shows a site on a click, asks the main process for the full sidebar back, and opens « Barre de cette fenêtre » on a right click', () => {
     const { state, id } = fixture()
     const all = elements(snapshotOf(state, { docked: true }))
