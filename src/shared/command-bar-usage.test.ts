@@ -222,3 +222,15 @@ describe('a page forgotten in the history of a profile', () => {
     expect(run(ctx, state, { type: 'commandbar/put-back', profileId: 'work', url: PAGE_A, count: 4 }).commandBarUsage).toEqual({ work: { [A]: 4 } })
   })
 })
+
+describe('a ranking whose profile only an extension switch still named', () => {
+  it('leaves with the entry of the profile, as a restart would drop it', () => {
+    const ctx = makeCtx()
+    const { state } = twoProfiles(ctx)
+    const extension = { profileId: 'gone', extensionId: 'a'.repeat(32) }
+    const off = run(ctx, state, { type: 'extension/set-enabled', ...extension, enabled: false })
+    const ranked: SidebarState = { ...off, commandBarUsage: { default: { [A]: 1 }, gone: { [B]: 1 } } }
+    const on = run(ctx, ranked, { type: 'extension/set-enabled', ...extension, enabled: true })
+    expect(on.commandBarUsage).toEqual({ default: { [A]: 1 } })
+  })
+})
