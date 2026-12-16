@@ -123,24 +123,26 @@
 /* The scrim sits above everything the page positions (rows of Settings, sticky heads, drop-down lists at 20, the toast at 30): without a z-index of its own, a
    positioned element drawn after the sheet in the document paints over it and the page shows through. */
 /* --page-l and --page-r are what the page card leaves of the window at each side: 0 by default, set inline on the root by the overlay layer. A sheet is centred on the page area, not on the window. */
-:root { --page-l: 0px; --page-r: 0px; }
-.lu-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); background: var(--voile); }
+:root { --page-l: 0px; --page-r: 0px; --page-t: 0px; }
+/* A sheet hangs 20 px under the toolbar (--page-t is where the page area starts); a dialog stands in the upper third of the page. */
+.lu-scrim { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding: calc(var(--page-t, 0px) + var(--e-5)) var(--page-r, 0px) 0 var(--page-l, 0px); background: var(--voile); }
 /* The invite (templates/Invite.tsx: the phrase of an encrypted export) is centred on the same area. Here, not in invite.css, which takes tokens only. */
-.iv-scrim { padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); }
+.iv-scrim { place-items: start center; padding: calc(var(--page-t, 0px) + var(--e-5)) var(--page-r, 0px) 0 var(--page-l, 0px); }
+.iv-scrim > .iv:not(.iv-bubble) { margin-top: max(0px, calc(17vh - var(--page-t, 0px) - var(--e-5))); }
 /* In the overlay layer the host's backdrop already dims the window and closes the panel on a click beside it: the sheet sits straight in it, its own scrim gives way. */
 .backdrop > .lu-scrim { display: contents; }
 /* In the overlay layer, the backdrop (styles.css) already dims and centres: a sheet that brings its own scrim takes that role: the backdrop wears the veil of the sheets (--voile), so the page is dimmed once and by the same veil for every sheet (SPEC § 19.6).
    The backdrop of the old panels is aligned to the top (`flex-start`, with a margin of 12vh); a sheet or a dialog is centred, as its own scrim centred it. */
-.backdrop:has(> .lu-scrim) { align-items: center; background: var(--voile); padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); }
-.lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); max-height: 80vh; border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
-/* 300 for « Traduire la page », 420 for the phrase of the lock, 440 for the first launch (§ 11 to § 13). */
+.backdrop:has(> .lu-scrim), .backdrop:has(> .lp) { align-items: flex-start; background: var(--voile); padding: calc(var(--page-t, 0px) + var(--e-5)) var(--page-r, 0px) 0 var(--page-l, 0px); }
+.lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); max-height: calc(100vh - var(--page-t, 0px) - 2 * var(--e-5)); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
+/* The sheets: 640 px for a list, 880 for the large ones, 520 for a form. 300 for « Traduire la page », 420 for a short input, 440 for the first launch (§ 11 to § 13). */
 .lu-sheet[data-width='300'] { width: 300px; }
-.lu-sheet[data-width='400'] { width: 400px; }
 .lu-sheet[data-width='420'] { width: 420px; }
 .lu-sheet[data-width='440'] { width: 440px; }
 .lu-sheet[data-width='460'] { width: 460px; }
-.lu-sheet[data-width='560'] { width: 560px; }
-.lu-sheet[data-width='720'] { width: 720px; }
+.lu-sheet[data-width='520'] { width: 520px; }
+.lu-sheet[data-width='640'] { width: 640px; }
+.lu-sheet[data-width='880'] { width: 880px; }
 @keyframes lu-sheet-in { from { opacity: 0; transform: scale(0.98); } }
 /* The header, the foot and the foot of a dialogue or a popover may wrap: at a large size of the interface (150 %) the window is few CSS pixels wide, and a long
    title or three buttons must go to a second line rather than be cut (handoff § 16). The minimum heights keep the usual look. */
@@ -153,6 +155,10 @@
 .lu-sheet-head h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); color: var(--texte); }
 .lu-sheet-tools { display: flex; align-items: center; gap: var(--e-2); margin-left: auto; }
 .lu-sheet-filters { margin: 10px var(--e-4); }
+/* The filters of a sheet are pills, as in the command bar: no grey rail. */
+.lu-sheet-filters .lu-segmented { flex-wrap: wrap; gap: var(--e-1); padding: 0; background: transparent; }
+.lu-sheet-filters .lu-segmented button { border-radius: 999px; }
+.lu-sheet-filters .lu-segmented button[aria-checked='true'] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--ligne); }
 .lu-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--e-1) 0; }
 .lu-sheet-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); min-height: 52px; padding: var(--e-2) var(--e-4); border-top: 1px solid var(--ligne); }
 .lu-foot-start { margin-right: auto; }
@@ -160,7 +166,8 @@
 .lu-sheet-form { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-1) var(--e-4) var(--e-2); }
 .lu-sheet-form p { margin: 0; font-size: var(--t-texte); line-height: 1.45; color: var(--texte-2); }
 .lu-sheet-form .lu-help { font-size: var(--t-aide); color: var(--texte-3); }
-.lu-dialog { display: flex; flex-direction: column; gap: var(--e-3); width: 400px; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); padding: var(--e-5); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
+.lu-dialog { display: flex; flex-direction: column; gap: var(--e-3); width: 420px; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); padding: var(--e-5); border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
+.lu-scrim > .lu-dialog { margin-top: max(0px, calc(17vh - var(--page-t, 0px) - var(--e-5))); }
 .lu-dialog h2 { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
 .lu-dialog-text { color: var(--texte-2); }
 /* "{site} asks:" sits close to the text it introduces: the gap of the dialog is taken back. */

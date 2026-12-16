@@ -48,10 +48,11 @@ describe('sheets and dialogs centred on the page area', () => {
   it('reads them in the layer and sets them for the style of the shared surfaces', () => {
     expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)")
     expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-r', `${request?.page?.right ?? 0}px`)")
+    expect(read('../../renderer/OverlayHost.tsx')).toContain("root.setProperty('--page-t', `${request?.page?.top ?? 0}px`)")
     const css = read('../../renderer/ui/ui.css')
     expect(read('../../renderer/styles.css')).toMatch(/\.backdrop \{[^}]*padding: 12vh var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
-    expect(css).toMatch(/\.lu-scrim \{[^}]*padding: 0 var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
-    expect(css).toMatch(/\.backdrop:has\(> \.lu-scrim\) \{[^}]*padding: 0 var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
+    expect(css).toMatch(/\.lu-scrim \{[^}]*padding: calc\(var\(--page-t, 0px\) \+ var\(--e-5\)\) var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
+    expect(css).toMatch(/\.backdrop:has\(> \.lu-scrim\), \.backdrop:has\(> \.lp\) \{[^}]*padding: calc\(var\(--page-t, 0px\) \+ var\(--e-5\)\) var\(--page-r, 0px\) 0 var\(--page-l, 0px\)/)
     expect(css).toMatch(/\.lu-sheet \{[^}]*max-width: calc\(100vw - var\(--page-l, 0px\) - var\(--page-r, 0px\) - var\(--e-6\)\)/)
     expect(css).toMatch(/\.lu-dialog \{[^}]*max-width: calc\(100vw - var\(--page-l, 0px\) - var\(--page-r, 0px\) - var\(--e-6\)\)/)
   })

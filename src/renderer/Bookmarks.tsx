@@ -220,7 +220,7 @@ export function Bookmarks() {
     <ListPanel
       className="bookmarks"
       icon="bookmark"
-      width={720}
+      width={880}
       title={t('settings.signets')}
       count={filtering ? `${shown.length} / ${list.length}` : list.length}
       hue={activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId)}

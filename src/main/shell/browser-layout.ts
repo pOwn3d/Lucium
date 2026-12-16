@@ -321,7 +321,7 @@ export abstract class BrowserLayout extends BrowserPages {
   }
 
   /** What the page card leaves of the window at each side, in CSS pixels of the interface (the command bar is centred between them). */
-  protected pageInsetsCss(): { left: number; right: number } {
+  protected pageInsetsCss(): { left: number; right: number; top: number } {
     return pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))
   }
 

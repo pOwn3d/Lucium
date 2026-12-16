@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import { MenuButton } from './ui/MenuButton'
 import { historyOwnerLine } from '@shared/history-scope'
 import { HISTORY_RANGES, HISTORY_RANGE_TEXTS, isHistoryRange } from '@shared/history-range'
-import { RANGE_UNDO, historyList, visitTime, type HistoryFilter, type HistoryList as HistoryRows } from '@shared/history-days'
+import { RANGE_UNDO, historyDays, historyList, visitTime, type HistoryFilter, type HistoryList as HistoryRows } from '@shared/history-days'
 import type { HistoryEntry } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
 import type { PlusAnchor } from '@shared/plus-menu'
@@ -52,36 +52,50 @@ export function latestHistorySearch(search: (query: string) => Promise<HistoryEn
 interface HistoryViewProps {
   list: HistoryRows
   query: string
+  /** What « Aujourd’hui » and « Hier » are reckoned from. */
+  now?: number
   onOpen: (entry: HistoryEntry) => void
   onForget: (entry: HistoryEntry, index: number) => void
 }
 
 /** The pages of the filter shown, as the panel draws them from what the search found. */
-export function HistoryView({ list, query, onOpen, onForget }: HistoryViewProps) {
-  const { alive, filter, rows } = list
+export function HistoryView({ list, query, now = Date.now(), onOpen, onForget }: HistoryViewProps) {
+  const { alive, rows } = list
   if (alive.length === 0) {
     return query ? <ListEmpty icon={<UiIcon name="search" size={20} />} title={t('manage-panels.aucun-resultat')} /> : <ListEmpty icon={<UiIcon name="history" size={20} />} title={t('empty.history.title')} hint={t('empty.history.text')} />
   }
+  const row = (entry: HistoryEntry, index: number) => (
+    <ListRow
+      key={entry.url}
+      icon={(hostOf(entry.url)[0] ?? '·').toUpperCase()}
+      title={entry.title || entry.url}
+      subtitle={hostOf(entry.url)}
+      hint={entry.url}
+      // Under a heading of its day the hour is enough; a search is ordered by match, so each line says its date.
+      meta={visitTime(entry.lastVisitAt, query !== '')}
+      onOpen={() => onOpen(entry)}
+      actions={
+        <button type="button" className="tk-btn quiet small" aria-label={actionName(t('manage-panels.oublier'), entry.title || entry.url)} onClick={() => onForget(entry, index)}>
+          {t('manage-panels.oublier')}
+        </button>
+      }
+    />
+  )
+  if (query !== '') {
+    return (
+      <div className="hist-pages">
+        <ListGroup>{rows.map(row)}</ListGroup>
+      </div>
+    )
+  }
+  let index = 0
   return (
     <div className="hist-pages">
-      <ListGroup>
-        {rows.map((entry, index) => (
-          <ListRow
-            key={entry.url}
-            icon={(hostOf(entry.url)[0] ?? '·').toUpperCase()}
-            title={entry.title || entry.url}
-            subtitle={hostOf(entry.url)}
-            hint={entry.url}
-            meta={visitTime(entry.lastVisitAt, filter === 'all')}
-            onOpen={() => onOpen(entry)}
-            actions={
-              <button type="button" className="tk-btn quiet small" aria-label={actionName(t('manage-panels.oublier'), entry.title || entry.url)} onClick={() => onForget(entry, index)}>
-                {t('manage-panels.oublier')}
-              </button>
-            }
-          />
-        ))}
-      </ListGroup>
+      {historyDays(rows, now).map((day) => (
+        <ListGroup key={day.key} title={day.label}>
+          {day.rows.map((entry) => row(entry, index++))}
+        </ListGroup>
+      ))}
     </div>
   )
 }
@@ -159,7 +173,8 @@ function HistoryList({ profileId, clearRange }: { profileId: string; clearRange:
     const target = event.target as HTMLElement
     const item = target.closest('li.lp-row')
     if (!item || !target.classList.contains('lp-main')) return
-    const index = Array.from(item.parentElement?.children ?? []).indexOf(item)
+    // Across the groups of the days: the place of the row among all the rows of the list.
+    const index = Array.from(event.currentTarget.querySelectorAll('.hist-pages li.lp-row')).indexOf(item)
     const entry = rows[index]
     if (!entry) return
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {

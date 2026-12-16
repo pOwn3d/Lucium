@@ -82,8 +82,8 @@ interface Cell {
   source: string
   /** The icon of the header. */
   icon: string
-  /** 560 (the default of a list) or 720. */
-  width: 560 | 720
+  /** 640 (the default of a list) or 880. */
+  width: 640 | 880
   /** The props that must be set (the header's counter, its info button, its search, its filters, its main action). */
   has?: string[]
   /** The props that must not be set (§ 9 puts « — » in the cell). */
@@ -95,18 +95,18 @@ interface Cell {
 }
 
 const TABLE: Record<string, Cell> = {
-  Historique: { anchor: 'icon="history"', source: managePanelsSource, icon: 'history', width: 560, has: ['count', 'search', 'filters'], lacks: ['primary'], footStart: ['history-days.effacer-une-periode'] },
-  Archive: { anchor: "title={t('menu.archive')}", source: archiveSource, icon: 'archive', width: 560, has: ['count', 'search', 'filters'], lacks: ['primary'], footStart: ['panels.vider-l-archive', 'text-danger'] },
-  'Lire plus tard': { anchor: "title={t('menu.lire-plus-tard')}", source: readLaterSource, icon: 'book', width: 560, has: ['count', 'tools'], lacks: ['filters'], footStart: ['read-later.tout-effacer', 'text-danger'] },
-  Signets: { anchor: 'icon="bookmark"', source: bookmarksSource, icon: 'bookmark', width: 720, has: ['count', 'search', 'action', 'filters'], footStart: ['import', 'export'] },
-  Notes: { anchor: 'icon="document"', source: notesSource, icon: 'document', width: 560, has: ['count', 'search', 'primary'], lacks: ['footStart'] },
-  Sessions: { anchor: 'icon="window"', source: sessionsSource, icon: 'window', width: 560, has: ['count', 'action'], lacks: ['filters'], footStart: ['sessions.copies-automatiques-pied'] },
-  Bibliothèque: { anchor: 'icon="library"', source: libraryFileSource, icon: 'library', width: 560, has: ['count', 'action', 'search', 'filters'], footStart: ['captures-folder'] },
-  Cookies: { anchor: 'icon="cookie"', source: cookiesSource, icon: 'cookie', width: 560, has: ['count', 'tools'], lacks: ['filters'], footStart: ['cookie-manager.nettoyer-2', 'text-danger'] },
-  Espaces: { anchor: 'icon="space"', source: managePanelsSource, icon: 'space', width: 560, has: ['count'], lacks: ['filters', 'search'], footStart: ['space-manage.nouvel-espace'] },
-  Raccourcis: { anchor: 'icon="keyboard"', source: shortcutSource, icon: 'keyboard', width: 720, has: ['tools'], lacks: ['filters', 'count'], footStart: ['shortcut-help.modifier'] },
-  Nouveautés: { anchor: 'icon="update"', source: whatsNewSource, icon: 'update', width: 720, has: ['filters'], footStart: ['discover.lien-nouveautes'] },
-  'Signaler un problème': { anchor: 'icon="bug"', source: problemSource, icon: 'bug', width: 560, lacks: ['filters', 'count'], footStart: ['problem-report.copier', 'problem-report.enregistrer'], footEnd: ['templates.fermer', 'problem-report.ouvrir-la-page-communaute'] }
+  Historique: { anchor: 'icon="history"', source: managePanelsSource, icon: 'history', width: 640, has: ['count', 'search', 'filters'], lacks: ['primary'], footStart: ['history-days.effacer-une-periode'] },
+  Archive: { anchor: "title={t('menu.archive')}", source: archiveSource, icon: 'archive', width: 640, has: ['count', 'search', 'filters'], lacks: ['primary'], footStart: ['panels.vider-l-archive', 'text-danger'] },
+  'Lire plus tard': { anchor: "title={t('menu.lire-plus-tard')}", source: readLaterSource, icon: 'book', width: 640, has: ['count', 'tools'], lacks: ['filters'], footStart: ['read-later.tout-effacer', 'text-danger'] },
+  Signets: { anchor: 'icon="bookmark"', source: bookmarksSource, icon: 'bookmark', width: 880, has: ['count', 'search', 'action', 'filters'], footStart: ['import', 'export'] },
+  Notes: { anchor: 'icon="document"', source: notesSource, icon: 'document', width: 640, has: ['count', 'search', 'primary'], lacks: ['footStart'] },
+  Sessions: { anchor: 'icon="window"', source: sessionsSource, icon: 'window', width: 640, has: ['count', 'search'], lacks: ['filters', 'action'], footStart: ['sessions.reglages-des-copies'] },
+  Bibliothèque: { anchor: 'icon="library"', source: libraryFileSource, icon: 'library', width: 640, has: ['count', 'action', 'search', 'filters'], footStart: ['captures-folder'] },
+  Cookies: { anchor: 'icon="cookie"', source: cookiesSource, icon: 'cookie', width: 640, has: ['count', 'tools'], lacks: ['filters'], footStart: ['cookie-manager.nettoyer-2', 'text-danger'] },
+  Espaces: { anchor: 'icon="space"', source: managePanelsSource, icon: 'space', width: 640, has: ['count'], lacks: ['filters', 'search'], footStart: ['space-manage.nouvel-espace'] },
+  Raccourcis: { anchor: 'icon="keyboard"', source: shortcutSource, icon: 'keyboard', width: 880, has: ['tools'], lacks: ['filters', 'count'], footStart: ['shortcut-help.modifier'] },
+  Nouveautés: { anchor: 'icon="update"', source: whatsNewSource, icon: 'update', width: 880, has: ['filters'], footStart: ['discover.lien-nouveautes'] },
+  'Signaler un problème': { anchor: 'icon="bug"', source: problemSource, icon: 'bug', width: 880, lacks: ['filters', 'count'], footStart: ['problem-report.copier', 'problem-report.enregistrer'], footEnd: ['templates.fermer', 'problem-report.ouvrir-la-page-communaute'] }
 }
 
 describe('the frames of the panels of SPEC § 9', () => {
@@ -114,8 +114,8 @@ describe('the frames of the panels of SPEC § 9', () => {
     it(`${name}: ${cell.width} wide, icon « ${cell.icon} », and the header, filters and foot of the table`, () => {
       const props = frameProps(cell.source, cell.anchor)
       expect(props.get('icon'), 'icon').toBe(cell.icon)
-      // A list is 560 wide when it says nothing (the default of ListPanel); a sheet says it.
-      expect(Number(props.get('width') ?? 560), 'width').toBe(cell.width)
+      // A list is 640 wide when it says nothing (the default of ListPanel); a sheet says it.
+      expect(Number(props.get('width') ?? 640), 'width').toBe(cell.width)
       for (const prop of cell.has ?? []) expect(props.has(prop), `${prop} is set`).toBe(true)
       for (const prop of cell.lacks ?? []) expect(props.has(prop), `${prop} is not set`).toBe(false)
       // A foot given by a variable (`footStart={footStart}`) is read in the whole file.

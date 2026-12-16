@@ -99,7 +99,7 @@ export function ReadLater() {
   // A copy whose entry is gone (removed from another window) or whose setting went off is no longer shown.
   if (reading && offline && list.some((item) => item.id === reading.id)) {
     return (
-      <Sheet width={720} icon="book" title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} footStart={<Button variant="text" autoFocus dataAction="back" onClick={() => setReading(null)}>{t('read-later.retour-a-la-liste')}</Button>} actions={<Button variant="secondary" onClick={() => act.closeOverlay()}>{t('templates.fermer')}</Button>} onCancel={() => act.closeOverlay()}>
+      <Sheet width={880} icon="book" title={t('read-later.copie-hors-ligne-de-title', { title: reading.title })} footStart={<Button variant="text" autoFocus dataAction="back" onClick={() => setReading(null)}>{t('read-later.retour-a-la-liste')}</Button>} actions={<Button variant="secondary" onClick={() => act.closeOverlay()}>{t('templates.fermer')}</Button>} onCancel={() => act.closeOverlay()}>
         <div className="readlater readlater-reading">
           <p className="readlater-reading-note">{t('read-later.texte-seul-sans-images-ni-liens')}</p>
           {/* No script, no navigation, no network: an empty sandbox, and the document's own policy. */}
@@ -308,7 +308,7 @@ export function ReadLater() {
 
   return (
     <Sheet
-      width={560}
+      width={640}
       icon="book"
       title={t('menu.lire-plus-tard')}
       count={filtering ? `${shown.length} / ${list.length}` : String(list.length)}

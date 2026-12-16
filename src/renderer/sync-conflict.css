@@ -2,7 +2,7 @@
  * « Conflit réglé »: the small editor (templates/Sheet) that tells what the merge settled when two devices changed the same thing (docs/synchronisation.md
  * §13.4). A card for each conflict: its name, one row for each device (what it did and when), what is in force, and « Comparer ». Tokens only.
  */
-.lu-sheet.sh.sync-conflict, .lu-popover.sh.sync-conflict { width: 500px; }
+.lu-sheet.sh.sync-conflict, .lu-popover.sh.sync-conflict { width: 520px; }
 .sync-conflict .sc-list { list-style: none; display: grid; gap: var(--sp-2); margin: 0; padding: 0; }
 .sync-conflict .sc-card { display: grid; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
 .sync-conflict .sc-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-2); margin: 0; font-size: var(--t-m); font-weight: var(--w-semibold); }

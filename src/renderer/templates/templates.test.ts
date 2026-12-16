@@ -129,20 +129,20 @@ describe('ListPanel', () => {
     expect(list({ hue: 140 })).not.toMatch(/tk-hue|--hue/)
   })
 
-  it('is 560 wide for a list and 720 for a tool with a preview, and draws a plain icon, not a pastille', () => {
-    expect(list()).toContain('data-width="560"')
-    expect(list({ width: 720 })).toContain('data-width="720"')
+  it('is 640 wide for a list and 880 for a tool with a preview, and draws a plain icon, not a pastille', () => {
+    expect(list()).toContain('data-width="640"')
+    expect(list({ width: 880 })).toContain('data-width="880"')
     expect(list({ icon: 'archive' })).toMatch(/<span class="lp-icon" aria-hidden="true"><span class="lu-icon" data-size="16">/)
     expect(list()).not.toContain('tk-glyph')
   })
 
-  it('is drawn on the tokens of the new interface: the sheet frame, a counter in plain text, group titles in normal case, rows of 40 px', () => {
+  it('is drawn on the tokens of the new interface: the sheet frame, a counter in plain text, group titles in small capitals, rows of 44 px', () => {
     const rule = (selector: string): string => listPanelCss.split('\n').find((line) => line.startsWith(`${selector} {`)) ?? ''
     expect(rule('.lp.lu')).toContain('border-radius: var(--r-feuille)')
     expect(rule('.lp-head h2 .lp-count')).toContain('color: var(--texte-3)')
-    expect(rule('.lp-group h3')).not.toMatch(/text-transform|letter-spacing/)
+    expect(rule('.lp-group h3')).toContain('text-transform: uppercase')
     expect(rule('.lp-group h3')).toContain('font-weight: var(--g-fort)')
-    expect(rule('.lp-row')).toContain('min-height: var(--ligne-liste)')
+    expect(rule('.lp-row')).toContain('min-height: 44px')
     expect(rule('.lp-undo')).toContain('background: var(--inverse)')
   })
 

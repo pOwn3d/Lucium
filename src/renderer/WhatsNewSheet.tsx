@@ -46,7 +46,7 @@ export function WhatsNewView({ sheet, onClose, onNever, onDiscover }: { sheet: S
   const heading = options[selected]
   return (
     <SheetFrame
-      width={720}
+      width={880}
       name="whats-new"
       icon="update"
       title={t('whats-new.nouveautes-d-lucium-version', { version: sheet.version })}

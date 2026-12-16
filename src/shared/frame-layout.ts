@@ -93,11 +93,13 @@ export const PAGE_AREA_MIN_WIDTH = 560
  * What the page card leaves of the window at each side (CSS pixels), so that a card centred in the page area (the command bar) is centred on the page and
  * not on the window: the sidebar's column (or the docked panel) at one side, the margin at the other. Never negative, whole pixels.
  */
-export function pageInsets(window: { width: number }, stage: { x: number; width: number }): { left: number; right: number } {
+export function pageInsets(window: { width: number }, stage: { x: number; y: number; width: number }): { left: number; right: number; top: number } {
+  // Where the page area starts: a sheet hangs under the toolbar, whatever the width of the page.
+  const top = Math.max(0, Math.round(stage.y))
   // A page area narrower than a sheet gives it no room to be centred in: the window is the reference then (SPEC § 19.6).
-  if (stage.width < PAGE_AREA_MIN_WIDTH) return { left: 0, right: 0 }
+  if (stage.width < PAGE_AREA_MIN_WIDTH) return { left: 0, right: 0, top }
   const left = Math.max(0, Math.round(stage.x))
-  return { left, right: Math.max(0, Math.round(window.width - stage.x - stage.width)) }
+  return { left, right: Math.max(0, Math.round(window.width - stage.x - stage.width)), top }
 }
 
 /**

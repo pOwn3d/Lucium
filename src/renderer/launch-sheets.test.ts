@@ -72,11 +72,11 @@ describe('the news of an update', () => {
   })
   const view = (value: ReturnType<typeof sheet>) => renderToStaticMarkup(createElement(WhatsNewView, { sheet: value, onClose: noop, onNever: noop }))
 
-  it('is the sheet of 720 px of the handoff § 9, with one segment per heading, named by the interface, and lists every change of the first one under the summary', () => {
+  it('is the sheet of 880 px of the handoff § 9, with one segment per heading, named by the interface, and lists every change of the first one under the summary', () => {
     const markup = view(sheet())
     expect(markup).toContain('Nouveautés de Lucium 0.2.0')
     expect(markup).toContain('12 décembre 2026')
-    expect(markup).toContain('data-width="720"')
+    expect(markup).toContain('data-width="880"')
     expect(markup.match(/role="radio"/g)).toHaveLength(2)
     expect(markup).toMatch(/role="radio" aria-checked="true" tabindex="0">Ajouts</)
     expect(markup).toMatch(/role="radio" aria-checked="false" tabindex="-1">Sécurité</)

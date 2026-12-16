@@ -33,7 +33,7 @@ function SealSheet({ request }: { request: PassphraseRequest }) {
   }
   return (
     <Sheet
-      width={400}
+      width={420}
       name="export-space"
       icon="archive"
       title={request.title}

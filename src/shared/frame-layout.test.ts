@@ -260,17 +260,17 @@ describe('the room for the traffic lights on a system that has none', () => {
 describe('pageInsets', () => {
   it('measures what the card leaves at each side, for a sidebar open at the left, closed, and at the right', () => {
     const open = frameLayout({ width: 1200, height: 800, sideInset: 260, sidebarRight: false, panelWidth: null, top: 50 })
-    expect(pageInsets({ width: 1200 }, open.stage)).toEqual({ left: 260, right: PAGE_MARGIN })
+    expect(pageInsets({ width: 1200 }, open.stage)).toEqual({ left: 260, right: PAGE_MARGIN, top: 50 })
     const closed = frameLayout({ width: 1200, height: 800, sideInset: PAGE_MARGIN, sidebarRight: false, panelWidth: null, top: 50 })
-    expect(pageInsets({ width: 1200 }, closed.stage)).toEqual({ left: PAGE_MARGIN, right: PAGE_MARGIN })
+    expect(pageInsets({ width: 1200 }, closed.stage)).toEqual({ left: PAGE_MARGIN, right: PAGE_MARGIN, top: 50 })
     const right = frameLayout({ width: 1200, height: 800, sideInset: 260, sidebarRight: true, panelWidth: null, top: 50 })
-    expect(pageInsets({ width: 1200 }, right.stage)).toEqual({ left: PAGE_MARGIN, right: 260 })
+    expect(pageInsets({ width: 1200 }, right.stage)).toEqual({ left: PAGE_MARGIN, right: 260, top: 50 })
   })
   it('centres on the window when the page area is narrower than 560 px, and still on the page at 560 (SPEC § 19.6)', () => {
-    expect(pageInsets({ width: 800 }, { x: 260, width: 559 })).toEqual({ left: 0, right: 0 })
-    expect(pageInsets({ width: 840 }, { x: 260, width: 560 })).toEqual({ left: 260, right: 20 })
+    expect(pageInsets({ width: 800 }, { x: 260, y: 50, width: 559 })).toEqual({ left: 0, right: 0, top: 50 })
+    expect(pageInsets({ width: 840 }, { x: 260, y: 50, width: 560 })).toEqual({ left: 260, right: 20, top: 50 })
   })
   it('never goes negative', () => {
-    expect(pageInsets({ width: 100 }, { x: -5, width: 200 })).toEqual({ left: 0, right: 0 })
+    expect(pageInsets({ width: 100 }, { x: -5, y: -3, width: 200 })).toEqual({ left: 0, right: 0, top: 0 })
   })
 })

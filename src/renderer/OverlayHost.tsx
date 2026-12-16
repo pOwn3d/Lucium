@@ -170,6 +170,7 @@ export function OverlayHost() {
     const root = document.documentElement.style
     root.setProperty('--page-l', `${request?.page?.left ?? 0}px`)
     root.setProperty('--page-r', `${request?.page?.right ?? 0}px`)
+    root.setProperty('--page-t', `${request?.page?.top ?? 0}px`)
   }, [request])
 
   // A panel with no field leaves the focus on nothing, and then Escape and Tab reach no one: the panel itself (a dialog or a menu) takes the focus.

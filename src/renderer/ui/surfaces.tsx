@@ -23,13 +23,13 @@ const leaveOnEscape = (leave: () => void) => (event: KeyboardEvent): void => {
 const SHEET_FOCUS = [
   '[data-autofocus]',
   '.lu-sheet-body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea, select):not(:disabled)',
-  '.lu-sheet-tools input',
+  '.lu-sheet-tools input:not(:disabled)',
   '.lu-sheet-foot > .lu-btn:last-of-type'
 ] as const
 
 export interface SheetProps {
-  /** 400 to type or confirm, 560 for a list, 720 for a tool with a preview; 300 (translation), 420 (phrase of the lock), 440 (first launch) and 460 (update, data of a newer version, permissions of an extension: § 14) are the ones the handoff names. */
-  width?: 300 | 400 | 420 | 440 | 460 | 560 | 720
+  /** 640 for a list (the default), 880 for a large sheet, 520 for a form, 420 to type or confirm; 300 (translation), 420 (phrase of the lock), 440 (first launch) and 460 (update, data of a newer version, permissions of an extension: § 14) are the ones the handoff names. */
+  width?: 300 | 420 | 440 | 460 | 520 | 640 | 880
   /** A stable name for the checks that drive the window (what the sheet says changes with the language). */
   name?: string
   /** A work is under way: the dialog says so, and the layer then does not close it on a stray Escape or click. */
@@ -59,7 +59,7 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-export function Sheet({ width = 560, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onEscape, onSubmit, glyph, className, style, children }: SheetProps) {
+export function Sheet({ width = 640, name, busy, icon, gravity, title, count, tools, filters, footStart, actions, onCancel, onEscape, onSubmit, glyph, className, style, children }: SheetProps) {
   const root = useRef<HTMLFormElement>(null)
   const titleId = useId()
   useFocusScope(root, { trap: true, initial: SHEET_FOCUS })

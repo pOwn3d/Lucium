@@ -443,6 +443,7 @@ export function NotesView(props: NotesViewProps) {
       {t('notes.voir-toutes-les-notes')}
     </button>
   )
+  const empty = notes !== null && left === 0
   const edited = draft?.id ? notes?.find((note) => note.id === draft.id) : undefined
   const own = edited?.link
   const startNew = (text = '') => props.onDraft({ id: null, text, link: defaultNoteLink(context) })
@@ -527,6 +528,8 @@ export function NotesView(props: NotesViewProps) {
           value: query,
           onChange: props.onQuery,
           label: t('notes.rechercher-dans-les-notes'),
+          // Nothing to look for yet: the field stays, and takes nothing.
+          disabled: empty,
           // Return opens the first note found; with none, it starts a note with what was typed.
           onSubmit: () => {
             const first = sections.page[0] ?? sections.space[0] ?? sections.others[0]
@@ -536,7 +539,8 @@ export function NotesView(props: NotesViewProps) {
         }}
         // The one main action of the panel (handoff § 9): in the foot, after « Fermer ».
         primary={
-          <Button variant="primary" disabled={notes === null} onClick={() => startNew()}>
+          // With no note the focus is here, so that Return writes the first one.
+          <Button autoFocus={empty} variant="primary" disabled={notes === null} onClick={() => startNew()}>
             {t('notes.nouvelle-note')}
           </Button>
         }
@@ -584,12 +588,6 @@ export function NotesView(props: NotesViewProps) {
             icon={<NoteGlyph />}
             title={t('notes.aucune-note')}
             hint={t('notes.une-note-reste-sur-ce-mac')}
-            action={
-              // Nothing to look for yet: the focus leaves the search for the way to write the first note (Return or Space opens the editor).
-              <button type="button" className="tk-btn" autoFocus onClick={() => startNew()}>
-                {t('notes.nouvelle-note')}
-              </button>
-            }
           />
         )}
         {notes !== null && left > 0 && scope !== 'all' && shownCount === 0 ? (

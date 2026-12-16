@@ -11,6 +11,8 @@ import type { Bookmark } from '@shared/model'
 import { SESSIONS_MAX } from '@shared/sessions'
 import { createInitialState } from '@shared/sidebar'
 import { Bookmarks } from './Bookmarks'
+import { ListPanel } from './templates/ListPanel'
+import { Button } from './ui/controls'
 import { Sessions } from './Sessions'
 import { button, click, mount, settle, type, type Mounted } from './dom.test-support'
 
@@ -46,6 +48,14 @@ async function open(component: typeof Sessions | typeof Bookmarks, state: object
 const leave = (): void => {
   mounted?.unmount()
   mounted = null
+}
+/** Types a name in the field of « Enregistrer », as React sees it. */
+function typeName(container: Element, value: string): void {
+  const field = container.querySelector<HTMLInputElement>('#sessions-name')!
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, value)
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  })
 }
 const rowIds = (container: Element, selector: string): Array<string | null> => [...container.querySelectorAll(selector)].map((row) => row.getAttribute('data-id'))
 const rowButton = (container: Element, id: string, name: string): HTMLButtonElement => container.querySelector<HTMLButtonElement>(`[data-id="${id}"] button[data-action="${name}"]`)!
@@ -162,12 +172,51 @@ describe('the Sessions panel, a panel of a list', () => {
     const tab = { id: 't1', spaceId: base.activeSpaceId, url: 'https://example.org/a', title: 'A', pinned: false }
     const container = await open(Sessions, { sessions: full, tabs: [tab] })
     const save = container.querySelector<HTMLButtonElement>('button[data-action="save"]')!
+    typeName(container, 'Veille')
     expect(save.disabled).toBe(true)
     await click(rowButton(container, 's0', 'delete'))
     expect(save.disabled).toBe(false)
     await click(save)
     expect(calls).toEqual(['session/delete', 'session/save'])
     expect(notice(container)).toBeNull()
+  })
+})
+
+describe('the Sessions panel on the redesign', () => {
+  const session = { id: 's1', name: 'Veille', createdAt: 1, tabs: [{ url: 'https://example.org/', title: 'Exemple' }] }
+  const tab = { id: 't1', spaceId: base.activeSpaceId, url: 'https://example.org/a', title: 'A', pinned: false }
+
+  it('keeps « Enregistrer » off until the session has a name', async () => {
+    const container = await open(Sessions, { tabs: [tab] })
+    const save = container.querySelector<HTMLButtonElement>('button[data-action="save"]')!
+    expect(save.disabled).toBe(true)
+    typeName(container, '   ')
+    expect(save.disabled).toBe(true)
+    typeName(container, 'Projet X')
+    expect(save.disabled).toBe(false)
+  })
+
+  it('has a search only once there is a session to find, and filters the list by name', async () => {
+    const none = await open(Sessions, { sessions: [] })
+    expect(none.querySelector('input[type="search"]')).toBeNull()
+    leave()
+    const container = await open(Sessions, { sessions: [session, { ...session, id: 's2', name: 'Vacances' }] })
+    const search = container.querySelector<HTMLInputElement>('input[type="search"]')!
+    expect(focused()).toBe(container.querySelector('#sessions-name'))
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'vac')
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(rowIds(container, '.sessions-row')).toEqual(['s2'])
+  })
+})
+
+describe('a panel of a list with nothing to search', () => {
+  it('leaves the focus on the button that fills the list', () => {
+    mounted = mount(
+      createElement(ListPanel, { title: 'Notes', icon: 'document', onDone: () => undefined, search: { value: '', onChange: () => undefined, label: 'Rechercher', disabled: true }, primary: createElement(Button, { variant: 'primary', autoFocus: true, children: 'Nouvelle note' }) })
+    )
+    expect(document.activeElement!.textContent).toBe('Nouvelle note')
   })
 })
 

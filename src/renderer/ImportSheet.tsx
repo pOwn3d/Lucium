@@ -152,7 +152,7 @@ export function ImportSheet() {
   )
 
   return (
-    <Sheet width={560} name="import" busy={writing} icon="download" title={t('import-sheet.importer-depuis-votre-ancien-navigateur')} actions={actions} onCancel={leave}>
+    <Sheet width={640} name="import" busy={writing} icon="download" title={t('import-sheet.importer-depuis-votre-ancien-navigateur')} actions={actions} onCancel={leave}>
       <div className="import">
       <p className="import-intro">{t('import-sheet.intro')}</p>
 

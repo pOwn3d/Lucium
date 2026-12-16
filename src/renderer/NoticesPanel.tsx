@@ -14,7 +14,7 @@ const time = (at: number): string => new Date(at).toLocaleTimeString([], { hour:
 export function NoticesView({ items, onClose }: { items: readonly NoticeEntry[]; onClose: () => void }) {
   return (
     <Sheet
-      width={560}
+      width={640}
       name="notices"
       icon="bell"
       title={t('notices.notifications-recentes')}

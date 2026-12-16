@@ -15,7 +15,7 @@
 // Return in the search opens the first result (`search.onSubmit`). The frame is the sheet of the redesign (handoff § 4.6 and § 9): its root carries `lu`,
 // which gives it the tokens of the new interface; the header is an icon, a title and a counter in plain text; the foot ends with "Fermer".
 
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { t } from '@shared/i18n'
 import { listPanelKey, nextRowIndex } from '@shared/panel-keys'
 import { useNoticeHold } from '../notice-hold'
@@ -33,6 +33,10 @@ export interface ListSearch {
   onChange: (value: string) => void
   /** The name of the field for assistive technology: the full sentence; the placeholder is « Rechercher » alone, the title of the panel says what is searched (SPEC § 20.5). */
   label: string
+  /** The list is empty: the field stays where it is, so that the sheet keeps its shape, and takes nothing. */
+  disabled?: boolean
+  /** The field does not take the focus on opening: the sheet has a field of its own that does. */
+  noFocus?: boolean
   /** Return in the field: open the first result. `modified` is ⌘Return (Ctrl on other systems), a different way of opening it. */
   onSubmit?: (modified: boolean) => void
 }
@@ -47,8 +51,8 @@ export interface ListPanelProps {
    * is carried by the sidebar (handoff § 0), so the panel no longer takes it.
    */
   hue?: number
-  /** 560 for a list (the default), 720 for a tool with a preview (the bookmarks). */
-  width?: 560 | 720
+  /** 640 for a list (the default), 880 for a tool with a preview (the bookmarks). */
+  width?: 640 | 880
   /** A class of the panel itself, for what is its own. */
   className?: string
   search?: ListSearch
@@ -106,9 +110,14 @@ const rowButtons = (root: HTMLElement): HTMLElement[] => Array.from(root.querySe
 
 const isField = (target: EventTarget): boolean => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
 
-export function ListPanel({ title, icon, count, width = 560, className, search, action, filters, filtersLabel, filtersRole, state = 'ready', statusText, onRetry, footStart, primary, footOption, doneLabel, onDone, undo, children }: ListPanelProps) {
+export function ListPanel({ title, icon, count, width = 640, className, search, action, filters, filtersLabel, filtersRole, state = 'ready', statusText, onRetry, footStart, primary, footOption, doneLabel, onDone, undo, children }: ListPanelProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  // An empty list takes its search away from the keyboard: the focus goes to the button that fills it, when the panel has one.
+  const searchOff = search?.disabled === true
+  useEffect(() => {
+    if (searchOff) root.current?.querySelector<HTMLElement>('.lp-foot [data-autofocus]')?.focus()
+  }, [searchOff])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const action = listPanelKey(event.nativeEvent, isField(event.target), undo != null)
@@ -156,7 +165,8 @@ export function ListPanel({ title, icon, count, width = 560, className, search, 
             <input
               className="tk-field"
               type="search"
-              autoFocus
+              autoFocus={!search.disabled && !search.noFocus}
+              disabled={search.disabled}
               spellCheck={false}
               aria-label={search.label}
               placeholder={t('templates.rechercher')}
