@@ -82,7 +82,8 @@ function rig(macSeed: Parameters<typeof stateOf>[0], phoneSeed: Parameters<typeo
 /** The iPhone connects and runs one session, as the client of the door. */
 async function phoneSession(r: Rig, macDeviceId: string): ReturnType<Device['run']> {
   const { socket } = await connectTls(r.port(), r.phoneTls)
-  const channel = new Channel(socket, { phase: 'session', role: 'ios' })
+  // Shorter than the time a test may take: a session that stalls ends with its `timeout` and its detail, instead of the whole test timing out without a word.
+  const channel = new Channel(socket, { phase: 'session', role: 'ios', idleMs: 3000 })
   const result = await r.phone.run(channel, macDeviceId)
   socket.destroy()
   return result
@@ -125,13 +126,13 @@ describe('the service with the exchange of the data', () => {
     r.phone.categories.add('todayTabs')
     await r.service.setEnabled(true)
     r.phone.edit((s) => s)
-    await phoneSession(r, macDeviceId(r))
+    expect(await phoneSession(r, macDeviceId(r))).toMatchObject({ ok: true })
     await sleep(30)
     expect(r.phone.state.tabs.filter((t) => !t.pinned).map((t) => t.id)).toEqual(['t-a', 't-b'])
     // The Mac shows t-a; the person closes it on the iPhone.
     r.mac.state = reduce(r.mac.state, { type: 'tab/select', id: 't-a' }, { now: old, newId: () => 'made' })
     r.phone.edit((s) => reduce(s, { type: 'tab/archive', id: 't-a' }, { now: r.phone.clock, newId: () => 'made' }))
-    await phoneSession(r, macDeviceId(r))
+    expect(await phoneSession(r, macDeviceId(r))).toMatchObject({ ok: true })
     await sleep(30)
     expect(r.mac.state.tabs.map((t) => t.id)).toEqual(['t-b'])
     expect(r.mac.state.archive[0]).toMatchObject({ id: 't-a', source: 'sync' })
