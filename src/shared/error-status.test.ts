@@ -51,7 +51,7 @@ describe('the page of an error status', () => {
     const { body, title } = page(404)
     expect(title).toBe('exemple.fr')
     expect(body).toContain('exemple.fr ne trouve pas cette page')
-    expect(body).toContain('<span>404</span><small>page introuvable</small>')
+    expect(body).toContain('<span><b>404</b> · Page introuvable</span>')
     expect(body).toContain('404 Not Found')
     expect(body).toContain(`href="${errorActionUrl('retry', 'n0nce')}"`)
     expect(parseErrorAction(errorActionUrl('retry', 'n0nce'))).toEqual({ action: 'retry', nonce: 'n0nce' })
@@ -70,10 +70,10 @@ describe('the page of an error status', () => {
     expect(statusLine(418)).toBe('418')
   })
 
-  it('is amber for what the address got wrong and red for the site', () => {
+  it('is amber for a status, of the address or of the site: red is kept for what protects (mockup T04c)', () => {
     expect(page(404).body).toContain('ep-pill warn')
     expect(page(403).body).toContain('ep-pill warn')
-    expect(page(503).body).toContain('ep-pill danger')
+    expect(page(503).body).toContain('ep-pill warn')
   })
 
   it('offers "Page précédente" only when there is a page to go back to, and "Accueil du site" only when the address is not the home already', () => {

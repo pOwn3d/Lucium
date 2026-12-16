@@ -33,10 +33,29 @@ index 67d3be4b5026069ec4ae73c1fc6e661f8a19098e..561f399372794b3fcf7d1f35f878a70c
        }
        if (callback) {
 diff --git a/dist/cjs/index.js b/dist/cjs/index.js
-index a91ca8fd07194abb081e9bb35fad0060fefddf91..d58d997bc2b0ab59272df99a62055a26f39e8f8b 100644
+index a91ca8fd07194abb081e9bb35fad0060fefddf91..239b2a0468592d577f3b3b94d7be3cebdb7cac9b 100644
 --- a/dist/cjs/index.js
 +++ b/dist/cjs/index.js
-@@ -620,7 +620,8 @@ var BrowserActionAPI = class {
+@@ -193,7 +193,8 @@ var _PopupView = class _PopupView extends import_node_events.EventEmitter {
+       resizable: false,
+       skipTaskbar: true,
+       backgroundColor: "#ffffff",
+-      roundedCorners: false,
++      // Lucium: the popup is a bubble like its other popovers (mockup T09): rounded corners and the shadow of the system, 8 px under the icon.
++      roundedCorners: true,
+       webPreferences: {
+         session: opts.session,
+         sandbox: true,
+@@ -294,7 +295,7 @@ var _PopupView = class _PopupView extends import_node_events.EventEmitter {
+     this.updatePosition();
+   }
+ };
+-_PopupView.POSITION_PADDING = 5;
++_PopupView.POSITION_PADDING = 8;
+ _PopupView.BOUNDS = {
+   minWidth: 25,
+   minHeight: 25,
+@@ -620,7 +621,8 @@ var BrowserActionAPI = class {
        this.ctx.emit("browser-action-popup-created", this.popup);
      } else {
        d2(`dispatching onClicked for ${extensionId}`);
@@ -46,7 +65,7 @@ index a91ca8fd07194abb081e9bb35fad0060fefddf91..d58d997bc2b0ab59272df99a62055a26
        this.ctx.router.sendEvent(extensionId, "browserAction.onClicked", tabDetails);
      }
    }
-@@ -933,7 +934,8 @@ var _TabsAPI = class _TabsAPI {
+@@ -933,7 +935,8 @@ var _TabsAPI = class _TabsAPI {
        mutedInfo: { muted: tab.audioMuted },
        pinned: false,
        selected: true,
@@ -56,7 +75,7 @@ index a91ca8fd07194abb081e9bb35fad0060fefddf91..d58d997bc2b0ab59272df99a62055a26
        title: tab.getTitle(),
        url: tab.getURL(),
        // TODO: tab.mainFrame.url (Electron 12)
-@@ -1048,7 +1050,10 @@ var _TabsAPI = class _TabsAPI {
+@@ -1048,7 +1051,10 @@ var _TabsAPI = class _TabsAPI {
      tabId = tab.id;
      const props = updateProperties;
      const url = props.url ? validateExtensionUrl(props.url, event.extension) : void 0;
@@ -68,7 +87,7 @@ index a91ca8fd07194abb081e9bb35fad0060fefddf91..d58d997bc2b0ab59272df99a62055a26
      if (typeof props.muted === "boolean") tab.setAudioMuted(props.muted);
      if (props.active) this.onActivated(tabId);
      this.onUpdated(tabId);
-@@ -2514,11 +2519,19 @@ var ExtensionRouter = class {
+@@ -2514,11 +2520,19 @@ var ExtensionRouter = class {
        }
        if (type === "service-worker") {
          const scope = `chrome-extension://${extensionId}/`;
@@ -91,7 +110,7 @@ index a91ca8fd07194abb081e9bb35fad0060fefddf91..d58d997bc2b0ab59272df99a62055a26
          });
        } else {
          if (listener.host.isDestroyed()) {
-@@ -2710,6 +2723,7 @@ var ElectronChromeExtensions = class _ElectronChromeExtensions extends import_no
+@@ -2710,6 +2724,7 @@ var ElectronChromeExtensions = class _ElectronChromeExtensions extends import_no
        session: session2,
        store
      };
@@ -100,10 +119,29 @@ index a91ca8fd07194abb081e9bb35fad0060fefddf91..d58d997bc2b0ab59272df99a62055a26
        browserAction: new BrowserActionAPI(this.ctx),
        contextMenus: new ContextMenusAPI(this.ctx),
 diff --git a/dist/esm/index.mjs b/dist/esm/index.mjs
-index 43929222572e4d6875cc192aca0750da79d8ff14..612d07745d43ec6d258e834043d7678859d76046 100644
+index 43929222572e4d6875cc192aca0750da79d8ff14..d8ab64db885bebdafa8541cd5b7fc8c510eb08ba 100644
 --- a/dist/esm/index.mjs
 +++ b/dist/esm/index.mjs
-@@ -583,7 +583,8 @@ var BrowserActionAPI = class {
+@@ -156,7 +156,8 @@ var _PopupView = class _PopupView extends EventEmitter {
+       resizable: false,
+       skipTaskbar: true,
+       backgroundColor: "#ffffff",
+-      roundedCorners: false,
++      // Lucium: the popup is a bubble like its other popovers (mockup T09): rounded corners and the shadow of the system, 8 px under the icon.
++      roundedCorners: true,
+       webPreferences: {
+         session: opts.session,
+         sandbox: true,
+@@ -257,7 +258,7 @@ var _PopupView = class _PopupView extends EventEmitter {
+     this.updatePosition();
+   }
+ };
+-_PopupView.POSITION_PADDING = 5;
++_PopupView.POSITION_PADDING = 8;
+ _PopupView.BOUNDS = {
+   minWidth: 25,
+   minHeight: 25,
+@@ -583,7 +584,8 @@ var BrowserActionAPI = class {
        this.ctx.emit("browser-action-popup-created", this.popup);
      } else {
        d2(`dispatching onClicked for ${extensionId}`);
@@ -113,7 +151,7 @@ index 43929222572e4d6875cc192aca0750da79d8ff14..612d07745d43ec6d258e834043d76788
        this.ctx.router.sendEvent(extensionId, "browserAction.onClicked", tabDetails);
      }
    }
-@@ -896,7 +897,8 @@ var _TabsAPI = class _TabsAPI {
+@@ -896,7 +898,8 @@ var _TabsAPI = class _TabsAPI {
        mutedInfo: { muted: tab.audioMuted },
        pinned: false,
        selected: true,
@@ -123,7 +161,7 @@ index 43929222572e4d6875cc192aca0750da79d8ff14..612d07745d43ec6d258e834043d76788
        title: tab.getTitle(),
        url: tab.getURL(),
        // TODO: tab.mainFrame.url (Electron 12)
-@@ -1011,7 +1013,10 @@ var _TabsAPI = class _TabsAPI {
+@@ -1011,7 +1014,10 @@ var _TabsAPI = class _TabsAPI {
      tabId = tab.id;
      const props = updateProperties;
      const url = props.url ? validateExtensionUrl(props.url, event.extension) : void 0;
@@ -135,7 +173,7 @@ index 43929222572e4d6875cc192aca0750da79d8ff14..612d07745d43ec6d258e834043d76788
      if (typeof props.muted === "boolean") tab.setAudioMuted(props.muted);
      if (props.active) this.onActivated(tabId);
      this.onUpdated(tabId);
-@@ -2477,11 +2482,19 @@ var ExtensionRouter = class {
+@@ -2477,11 +2483,19 @@ var ExtensionRouter = class {
        }
        if (type === "service-worker") {
          const scope = `chrome-extension://${extensionId}/`;
@@ -158,7 +196,7 @@ index 43929222572e4d6875cc192aca0750da79d8ff14..612d07745d43ec6d258e834043d76788
          });
        } else {
          if (listener.host.isDestroyed()) {
-@@ -2673,6 +2686,7 @@ var ElectronChromeExtensions = class _ElectronChromeExtensions extends EventEmit
+@@ -2673,6 +2687,7 @@ var ElectronChromeExtensions = class _ElectronChromeExtensions extends EventEmit
        session: session2,
        store
      };

@@ -1,17 +1,21 @@
 /*
- * The popover of the « Extensions » button (ExtensionsPopover.tsx): the shared popover of ui/surfaces.tsx (title, 12 px corners, the shadow of the panels' popovers,
- * 320 px), a row for each extension (its icon, its name, the pin at the right) and « Gérer les extensions… » in the foot, after a rule. Tokens only.
+ * The popover of the « Extensions » button (ExtensionsPopover.tsx, mockups T07 and T08): the shared popover of ui/surfaces.tsx (12 px corners, the shadow of the
+ * panels' popovers, 320 px), 8 px under the button: a 40 px title over a rule, a row for each extension and « Gérer les extensions… » in the foot. Tokens only.
  */
-.lu-popover.xm { width: 320px; /* 44 head + 8 rows of 36 + 32 foot: the 9th row and the next ones scroll. */ max-height: 364px; }
-.xm .lu-popover-body { gap: 0; padding: 0 var(--e-2); }
-/* The foot is a rule and one row, always there (with no extension too): 32 px with its rule. */
-.xm .lu-popover-foot { display: flex; flex: none; box-sizing: border-box; height: 32px; padding: 0 var(--e-2); }
+.lu-popover.xm { width: 320px; /* 40 head + 8 rows of 36 and the 4 px around them + 40 foot: the 9th row and the next ones scroll. */ max-height: 376px; }
+/* The shared popover stands 6 px under its button; this one 8 px (mockup T07). */
+.ab-bottom:has(> .lu-popover.xm) { margin-top: 0; }
+.xm .lu-popover-head { box-sizing: border-box; flex: none; min-height: 40px; border-bottom: 1px solid var(--ligne); }
+.xm .lu-popover-body { gap: 0; padding: var(--e-1) var(--e-2); }
+/* The foot is a rule and one row, always there (with no extension too): 40 px with its rule. */
+.xm .lu-popover-foot { display: flex; flex: none; box-sizing: border-box; height: 40px; padding: var(--e-1) var(--e-2); }
 .xm-foot { display: flex; flex: 1; }
 
 .xm-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
 .xm-row { display: flex; align-items: center; gap: var(--e-1); height: 36px; flex: none; border-radius: var(--r-moyen); }
 /* The soft veil of the lists, never the filled accent: the pointer and the focus take the same one. */
-.xm-row:hover, .xm-row:focus-within { background: var(--survol); }
+.xm-row:hover, .xm:not(.quiet) .xm-row:focus-within { background: var(--survol); }
+.xm.quiet :focus-visible { outline: none; }
 
 .xm-main {
   display: flex; flex: 1; align-items: center; gap: var(--e-3); min-width: 0; align-self: stretch; padding: 0 var(--e-2);
@@ -37,10 +41,11 @@
 .xm-pin[aria-pressed='true']:hover { background: var(--accent-doux); color: var(--accent); }
 .xm-pin[aria-pressed='true'] svg path { fill: currentColor; }
 
-/* Nothing installed: a title, one sentence, and the button that opens the store; the foot below stays. */
-.xm-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); padding: var(--e-2) var(--e-2) var(--e-3); }
+/* Nothing installed (mockup T08): a tile, a title, one sentence and the button that opens the store, centred; the foot below stays. */
+.xm-empty { display: flex; flex-direction: column; align-items: center; gap: var(--e-2); padding: var(--e-4) var(--e-2) var(--e-3); text-align: center; }
+.xm-tile { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: var(--e-1); border-radius: var(--r-moyen); background: var(--surface-2); color: var(--texte-2); }
 .xm-empty h3 { margin: 0; color: var(--texte); font-size: var(--t-texte); font-weight: var(--g-fort); }
-.xm-empty p { margin: 0; color: var(--texte-2); font-size: var(--t-aide); line-height: 1.45; }
+.xm-empty p { margin: 0 0 var(--e-1); color: var(--texte-2); line-height: 1.45; }
 
 .xm-manage {
   display: flex; flex: 1; align-items: center; gap: var(--e-3); min-height: 0; padding: 0 var(--e-2);

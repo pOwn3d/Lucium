@@ -92,9 +92,14 @@ function Picture({ row }: { row: Pick<ExtensionRow, 'info' | 'detail'> }) {
   )
 }
 
-/** A word on a pastille: the state is written, the colour only repeats it. */
-function Chip({ tone, children }: { tone?: 'ok' | 'danger' | 'warn'; children: ReactNode }) {
-  return <span className={`xp-chip ${tone ?? ''}`}>{children}</span>
+/** A word on a pastille: the state is written, the colour and the icon only repeat it. */
+function Chip({ tone, icon, children }: { tone?: 'ok' | 'danger' | 'warn'; icon?: string; children: ReactNode }) {
+  return (
+    <span className={`xp-chip ${tone ?? ''}`}>
+      {icon && <SizedIcon name={icon} size={12} />}
+      {children}
+    </span>
+  )
 }
 
 /** The name, the version and the state in words, on a card and at the top of "Détails". */
@@ -103,9 +108,9 @@ function NameLine({ row, nameId }: { row: ExtensionRow; nameId: string }) {
     <div className="xp-name">
       <span id={nameId}>{row.info.name}</span>
       <span className="xp-ver">{row.info.version}</span>
-      <Chip tone={row.state === 'enabled' ? 'ok' : row.state === 'failed' ? 'danger' : undefined}>{stateLabel(row.state)}</Chip>
+      <Chip tone={row.state === 'enabled' ? 'ok' : row.state === 'failed' ? 'danger' : undefined} {...(row.state === 'enabled' ? { icon: 'check' } : {})}>{stateLabel(row.state)}</Chip>
       {row.errors > 0 && <Chip tone="danger">{tp('extpage.count-erreurs', row.errors)}</Chip>}
-      {row.info.source === 'unpacked' && <Chip>{t('extpage.non-empaquetee')}</Chip>}
+      {row.info.source === 'unpacked' && <Chip icon="folder">{t('extpage.non-empaquetee')}</Chip>}
     </div>
   )
 }
@@ -334,7 +339,7 @@ export function ExtensionCard({ row, dev, busy, own, act, onDetails, onClearJour
         <button className="tk-btn" aria-describedby={nameId} onClick={onDetails}>
           {t('extpage.details')}
         </button>
-        <button className="tk-btn" aria-describedby={nameId} disabled={busy} title={removal.title} onClick={() => void act(removal.request)}>
+        <button className="tk-btn quiet xp-remove" aria-describedby={nameId} disabled={busy} title={removal.title} onClick={() => void act(removal.request)}>
           {t('extpage.supprimer')}
         </button>
         {hasJournal && (
@@ -860,12 +865,13 @@ export function ExtensionsPage() {
     <Frame title={t('extpage.extensions')} menu={menu} tools={tools}>
       {dev && (
         <div className="xp-devbar">
+          <span className="xp-label">{t('extpage.developpeur')}</span>
           <button className="tk-btn" disabled={busy} onClick={() => void act({ op: 'load-unpacked' })}>
             {t('extpage.charger-l-extension-non-empaquetee')}
           </button>
           {/* Packing usually asks for a folder; here the folders are the ones already loaded, so the button lists them. */}
           <details className="xp-pack">
-            <summary className="tk-btn">{t('extpage.empaqueter-l-extension')}</summary>
+            <summary className="tk-btn">{t('extpage.empaqueter-l-extension-points')}</summary>
             <div className="xp-pop">
               {folders.length === 0 && <p className="xp-note">{t('extpage.seule-une-extension-chargee-depuis-un-dossier-peut-etre-empaquetee')}</p>}
               {folders.map(({ info }) => (
@@ -906,6 +912,11 @@ export function ExtensionsPage() {
           <b>{infos.length === 0 ? t('extension-settings.aucune-extension-installee') : t('extpage.aucune-extension-ne-correspond')}</b>
           {infos.length > 0 && <p>{t('extpage.cherchez-par-nom-ou-effacez-la-recherche-avec-echap')}</p>}
         </div>
+      )}
+      {rows.length > 0 && (
+        <h2 className="xp-label">
+          {t('extpage.installees')} <span className="xp-count">{rows.length}</span>
+        </h2>
       )}
       <div className="xp-grid">
         {rows.map((row) => (

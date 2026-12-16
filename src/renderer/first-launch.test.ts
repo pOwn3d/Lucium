@@ -122,7 +122,7 @@ describe('the sheet', () => {
     if (Array.isArray(node)) return node.flatMap(elementsOf)
     if (!isValidElement(node)) return []
     const element = node as ReactElement<Record<string, unknown>>
-    return [element, ...[element.props['children'], element.props['footStart'], element.props['actions']].flatMap((part) => elementsOf(part as ReactNode))]
+    return [element, ...[element.props['children'], element.props['footStart'], element.props['actions'], element.props['tools']].flatMap((part) => elementsOf(part as ReactNode))]
   }
   const draw = () => {
     hooks.cursor = 0
@@ -170,27 +170,19 @@ describe('the sheet', () => {
     expect(markup).toContain(t('first-launch.commencer-vide'))
   })
 
-  // « Suivant » replaced what the sheet showed without a word: the focus stayed on the button, and a screen reader said nothing of the new step.
-  it('puts the focus on the title of a step reached with « Suivant » or « Retour », and leaves it alone when the sheet opens', async () => {
+  // « Suivant » replaced what the sheet showed without a word to a screen reader: one region that stays announces the title of the step now drawn.
+  it('announces the title of the step in one region that stays, and keeps the focus on the main button (mockups T01 to T03)', async () => {
     draw()
     await settle()
-    const heading = () => draw().find((element) => element.type === 'h3')!
-    const focused = (element: ReactElement<Record<string, unknown>>): number => {
-      const node = { focus: vi.fn() }
-      ;(element.props['ref'] as ((node: unknown) => void) | undefined)?.(node)
-      return node.focus.mock.calls.length
+    const region = () => draw().find((element) => element.props['className'] === 'fl-head')!
+    const main = () => draw().find((element) => element.type === Button && element.props['variant'] === 'primary')!
+    expect(region().props['aria-live']).toBe('polite')
+    for (const step of [1, 2, 3]) {
+      expect(textOf(region())).toContain(t(`first-launch.etape-${step}-titre` as 'first-launch.etape-1-titre'))
+      expect(main().props['autoFocus']).toBe(true)
+      expect(main().props['dataAction']).toBe('first-launch-main')
+      if (step < 3) button(t('first-launch.suivant'))()
     }
-    expect(textOf(heading())).toBe(t('first-launch.etape-1-titre'))
-    expect(heading().props['tabIndex']).toBe(-1)
-    expect(focused(heading())).toBe(0)
-    button(t('first-launch.suivant'))()
-    expect(textOf(heading())).toBe(t('first-launch.etape-2-titre'))
-    expect(focused(heading())).toBe(1)
-    button(t('import-sheet.retour'))()
-    expect(textOf(heading())).toBe(t('first-launch.etape-1-titre'))
-    expect(focused(heading())).toBe(1)
-    // The element that goes away hands null: nothing to focus, and no error.
-    expect(() => (heading().props['ref'] as (node: unknown) => void)(null)).not.toThrow()
   })
 
   // Guard: the last button records the choices and runs the import chosen. Without it (the sheet before), it only closed: nothing was imported.

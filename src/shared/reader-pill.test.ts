@@ -57,7 +57,8 @@ describe('the reader with a pill', () => {
     expect(html).toContain(`script-src 'nonce-${NONCE}'`)
     // A way out is on the pill, so the page does not need the hint under the title.
     expect(html).not.toContain('Échap pour quitter')
-    expect(html).toContain('Quitter <kbd>Échap</kbd>')
+    expect(html).toContain('title="Quitter (Échap)" aria-keyshortcuts="Escape">Quitter</button>')
+    expect(html).not.toContain('<kbd>')
     // The article comes before the script, so that nothing it holds can come first.
     expect(html.indexOf('<article>')).toBeLessThan(html.indexOf('<script nonce='))
   })
@@ -74,6 +75,25 @@ describe('the reader with a pill', () => {
     expect(html).not.toContain('<script')
     expect(html).not.toContain('rbar')
     expect(html).toContain('Échap pour quitter')
+  })
+})
+
+describe('the look of the bar (mockup T05)', () => {
+  const html = readerDocument(article, 'https://example.org/a', undefined, { nonce: NONCE, prefs: DEFAULT_READER_PREFS })
+
+  it('has its nineteen commands, each with its name', () => {
+    const buttons = html.match(/<button type="button" data-k="[^>]*>/g)!
+    expect(buttons).toHaveLength(19)
+    for (const button of buttons) expect(button).toMatch(/title="[^"]+"/)
+    expect(html).toMatch(/title="Focus de ligne[^"]+"/)
+    expect(html).toMatch(/title="Lecture assistée[^"]+"/)
+  })
+
+  it('takes its colours from the interface and follows the appearance of Lucium, not the theme of the reading', () => {
+    expect(READER_PILL_STYLE).toContain('.rp{--surface:var(--theme-surface, light-dark(#FFFFFF, #2A2A33));')
+    expect(READER_PILL_STYLE).toContain('.rp{color-scheme:light dark;')
+    expect(READER_PILL_STYLE).toContain('.rp button[aria-pressed=true]{background:var(--accent-doux);color:var(--accent)}')
+    expect(READER_PILL_STYLE).toContain('.rp button:focus-visible{outline:2px solid var(--accent)')
   })
 })
 

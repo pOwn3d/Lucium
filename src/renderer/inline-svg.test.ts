@@ -32,7 +32,6 @@ const KEPT: Record<string, { count: number; why: string }> = {
   'CommandBar.tsx': { count: 1, why: 'the return key: the family has no such file' },
   'stroke-glyph.tsx': { count: 1, why: 'strokes of 2 to 3 px given by the shared table of the site data overlay: to migrate with it' },
   'components/favicon-icon.tsx': { count: 2, why: 'the stand-in favicons (globe, puzzle) are sized by the favicon class' },
-  'templates/TemplatesDemo.tsx': { count: 1, why: 'an HTML string of a demo page, not JSX' },
 }
 
 function sources(dir: string): string[] {

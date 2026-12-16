@@ -22,7 +22,7 @@ describe('the page of a lookalike address', () => {
     expect(body).toContain('<a class="button" href="lucium-error:typo-similar?n=abc-1">Go to google.com&lt;i&gt;</a>')
     expect(body).toContain('<a class="quiet" href="lucium-error:typo-continue?n=abc-1">Continue to gogle.com</a>')
     // The way back is the lesser option.
-    expect(body).toMatch(/<details class="more"><summary>More options<\/summary><div><a class="link" href="lucium-error:back\?n=abc-1">/)
+    expect(body).toMatch(/<details class="more"><summary>.{0,400}<span>More options<\/span><\/summary><div><a class="link" href="lucium-error:back\?n=abc-1">/)
   })
 
   it('knows the main button as an action', () => {

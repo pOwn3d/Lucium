@@ -160,6 +160,16 @@ describe('the patch of electron-chrome-extensions', () => {
     }
   })
 
+  it('draws the popup of a button as a bubble, rounded and 8 px under the icon, in both builds (mockup T09)', () => {
+    const files = readFileSync(PATCH, 'utf8').split(/^diff --git /m)
+    for (const name of ['dist/cjs/index.js', 'dist/esm/index.mjs']) {
+      const file = files.find((part) => part.startsWith(`a/${name} `))
+      expect(file, name).toContain('-      roundedCorners: false,')
+      expect(file, name).toContain('+      roundedCorners: true,')
+      expect(file, name).toContain('+_PopupView.POSITION_PADDING = 8;')
+    }
+  })
+
   it('is the one the lockfile names, so that an install applies it (pnpm names a patch by the SHA-256 of its file)', () => {
     const hash = createHash('sha256').update(readFileSync(PATCH)).digest('hex')
     const lockfile = readFileSync(LOCKFILE, 'utf8')
