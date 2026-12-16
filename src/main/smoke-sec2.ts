@@ -16,6 +16,8 @@ import { execFileSync } from 'node:child_process'
 import { app, BrowserWindow, session, webContents as allWebContents, type WebContents } from 'electron'
 import { AUTH_ERRORS } from '@shared/chrome-compat'
 import { TAB_URL_MAX } from '@shared/state-clean'
+import { certificateFromElectron } from './engine/certificate-details'
+import { recordedVerification } from './engine/certificate-recorder'
 import { getLockService } from './lock-service'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
@@ -387,6 +389,11 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
     const showsError = async (wc: WebContents) => String(await wc.executeJavaScript('document.body ? document.body.innerText : ""')).includes('Connexion non sûre')
     await waitFor(() => showsError(bad.wc), 10_000)
     check('sec2 B9: the page of a refused certificate is shown', await showsError(bad.wc))
+    // The certificate sheet listens to the verifications (engine/certificate-recorder.ts): on a real engine it heard this one, read its certificate, and the
+    // refusal above is still Chromium's own.
+    const heard = recordedVerification(bad.wc.session, new URL(tlsBase).hostname)
+    const facts = heard ? certificateFromElectron(heard.certificate) : null
+    check('sec2 B9: the recorder heard the refused verification, and left the verdict to Chromium', heard !== null && heard.errorCode !== 0 && facts !== null, `errorCode ${String(heard?.errorCode)}, sha256 ${String(facts?.sha256)}`)
     const attachError = await call(driver.id, 'debugger.attach', { tabId: numberOf(bad.id) }, '1.3')
     check('sec2 B9: the debugger does not attach to it (it could read the key to go on anyway)', !attachError.ok && /Cannot attach to this target/.test(attachError.error ?? ''), JSON.stringify(attachError))
     const web2 = await openTab(`${base}/debug-error`, (t) => t === 'sec2 /debug-error')

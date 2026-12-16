@@ -49,7 +49,8 @@ function fakeSession(persistent: boolean) {
       }
     ])
   )
-  return { hooks, webRequest, protocol: { handle: () => undefined, unhandle: () => undefined }, isPersistent: () => persistent, getStoragePath: () => null }
+  // The engine also listens to the certificate verifications of the session (certificate-recorder.ts): nothing here makes one.
+  return { hooks, webRequest, setCertificateVerifyProc: () => undefined, protocol: { handle: () => undefined, unhandle: () => undefined }, isPersistent: () => persistent, getStoragePath: () => null }
 }
 
 /** An engine with no blocker, no privacy option and no extension, whose header hook adds `hints` (null: an engine with none to give). */

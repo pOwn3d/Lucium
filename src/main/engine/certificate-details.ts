@@ -1,6 +1,6 @@
 // The facts of a certificate (shared/certificate-info.ts), read from its bytes with Node's own X.509 reader: no dependency, no network, nothing written.
-// Two sources feed it: the chain Chromium keeps for the page on screen (DER, as the DevTools protocol hands it) and the certificate Electron gives the
-// `certificate-error` event (PEM, with its issuers). A certificate that cannot be read gives null, never a guess.
+// Two shapes feed it: the chain the DevTools protocol hands over (DER) and the certificate Electron gives (PEM, with its issuers), to the
+// `certificate-error` event and to the verify proc (certificate-recorder.ts). A certificate that cannot be read gives null, never a guess.
 
 import { X509Certificate } from 'node:crypto'
 import { CERTIFICATE_CHAIN_MAX, CERTIFICATE_NAMES_MAX, CERTIFICATE_TEXT_MAX, formatHex, type CertificateInfo, type CertificateLink } from '@shared/certificate-info'
@@ -164,7 +164,7 @@ export function certificateFromDerChain(derBase64: readonly unknown[]): Certific
   return certificateInfoOf(readAll(() => texts.map((text) => () => new X509Certificate(Buffer.from(text, 'base64')))))
 }
 
-/** The certificate Electron gives the `certificate-error` event, with the issuers it carries. */
+/** A certificate as Electron gives it, with the issuers it carries. */
 export function certificateFromElectron(certificate: ElectronCertificate): CertificateInfo | null {
   const pems: string[] = []
   for (let each: ElectronCertificate | undefined = certificate; each && pems.length < CERTIFICATE_CHAIN_MAX; each = each.issuerCert) {

@@ -1,6 +1,6 @@
 // « Certificat » of the site panel: what the page on screen came over, worked out from the page itself (its own address, its own load) and never from
 // an address the interface names. Electron-free: the page hands in what it knows (page-certificate wiring in electron-page.ts), so the rules are tested
-// with a stand-in. Nothing here reaches the network: the chain is the one Chromium already holds for the page.
+// with a stand-in. Nothing here reaches the network: the chain is the one Chromium already verified or holds for the page.
 
 import type { CertificateReport } from '@shared/certificate-info'
 import type { LoadFailure } from '@shared/dead-tabs'
@@ -22,6 +22,8 @@ export interface PageCertificateSource {
   untrusted(): boolean
   /** What the `certificate-error` event last gave for this host. */
   seen(host: string): SeenCertificate | null
+  /** The certificate Chromium accepted for this host, as it was verified (certificate-recorder.ts). */
+  recorded(host: string): ElectronCertificate | null
   /** The certificates (DER, base64) Chromium holds for this origin, the site's own first; null when it holds none or cannot say. */
   chain(origin: string): Promise<readonly unknown[] | null>
 }
@@ -45,6 +47,8 @@ export async function pageCertificate(source: PageCertificateSource): Promise<Ce
     return seen ? { state: 'invalid', host, error: seen.error, info: certificateFromElectron(seen.certificate) } : { state: 'none', reason: 'unavailable' }
   }
   if (failure !== null) return { state: 'none', reason: 'unavailable' }
-  const info = certificateFromDerChain((await source.chain(parsed.origin)) ?? [])
+  // What was verified first; the protocol is only asked when nothing was kept (it answers for a page that had its `Network` domain on).
+  const verified = source.recorded(host)
+  const info = (verified ? certificateFromElectron(verified) : null) ?? certificateFromDerChain((await source.chain(parsed.origin)) ?? [])
   return info ? { state: 'valid', host, info } : { state: 'none', reason: 'unavailable' }
 }

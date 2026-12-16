@@ -19,6 +19,7 @@ import { interfaceImageRequestHeaders, interfaceImageResponseHeaders } from '@sh
 import { profilePartition } from './profile-partition'
 import type { HardwareSession } from './web-hardware'
 import { PROFILE_READY_MAX_MS, profileReady } from './profile-ready'
+import { recordCertificates } from './certificate-recorder'
 import { installInternalPages } from './internal-pages'
 import { t } from '@shared/i18n'
 import { normalizeTabCall, EXTENSION_LOG, LOG_START, type Profile, scalePopupAnchor } from './electron-engine-base'
@@ -106,6 +107,7 @@ export abstract class ElectronEngineProfile extends ElectronEngineExtensions {
     const ses = session.fromPartition(profilePartition(profileId, 'a profile session'))
     // The Extensions page in a tab: this session serves it (engine/internal-pages.ts); a private context and a container refuse it.
     installInternalPages(ses, 'serve')
+    recordCertificates(ses)
     this.applyProxyTo(ses, profileId, `profile ${profileId}`)
     this.installPermissions(ses, undefined, profileId)
     this.hardware.attach(profileId, ses as unknown as HardwareSession)

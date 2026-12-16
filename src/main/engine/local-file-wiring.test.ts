@@ -52,6 +52,8 @@ function fakeSession(persistent: boolean, folder: string | null = persistent ? p
     hook,
     sending,
     received,
+    // The engine also listens to the certificate verifications of the session (certificate-recorder.ts): nothing here makes one.
+    setCertificateVerifyProc: () => undefined,
     webRequest: { onBeforeRequest: keep(hook), onBeforeSendHeaders: keep(sending), onHeadersReceived: keep(received) },
     protocol: { handle: () => undefined, unhandle: () => undefined },
     isPersistent: () => persistent,

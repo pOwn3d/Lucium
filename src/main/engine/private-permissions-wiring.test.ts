@@ -30,6 +30,8 @@ function fakeSession(persistent: boolean) {
   const held: { request: RequestHandler | null; check: CheckHandler | null } = { request: null, check: null }
   const schemes = new Map<string, (request: Request) => Response | Promise<Response>>()
   return {
+    // The engine listens to the certificate verifications of the session (certificate-recorder.ts): nothing here makes one.
+    setCertificateVerifyProc: () => undefined,
     held,
     schemes,
     setPermissionRequestHandler: (handler: RequestHandler) => void (held.request = handler),

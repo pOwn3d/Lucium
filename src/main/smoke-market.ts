@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow as ElectronWindow, Menu, nativeImage, net, webContents as allWebContents, type WebContents } from 'electron'
 import { isKillablePid } from '@shared/processes'
+import { recordCertificates } from './engine/certificate-recorder'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { noteCheck, OPEN_MORE_SETTINGS, sleep, waiterOf, opensslCommand } from './smoke-kit'
@@ -683,7 +684,8 @@ async function smokePrivacy(ctx: SmokeContext, check: Check): Promise<void> {
     setOptions(allOff)
     browser.dispatch({ type: 'settings/update', patch: adsBlockingPatch(false) })
     browser.setExtraBlockedHosts([])
-    ses.setCertificateVerifyProc(null)
+    // The session gets the recorder of the application back, not the bare default.
+    recordCertificates(ses)
     await ses.setProxy({ mode: 'system' })
     kit.closeAll()
     for (const socket of sockets) socket.destroy()
