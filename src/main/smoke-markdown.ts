@@ -186,7 +186,7 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     if (keyCode === 'Tab' || keyCode === 'Enter') focusTrace.push(`${modifiers.length ? 'shift+' : ''}${keyCode}->${await focusInfo(wc)}`)
   }
   // The bar is in a closed shadow root: its buttons are reached with the keyboard, which is the bar's from the moment the picker opens.
-  // Counting Tab presses from the first button: in the blocks mode the order is Page entière, Sélection vide, Copier, Enregistrer…, Annuler
+  // Counting Tab presses from the first button: in the blocks mode the order is Tout prendre, Tout exclure, Copier, Enregistrer…, Annuler
   // (a disabled button is skipped); with a selection it is Copier, Enregistrer…, Choisir des blocs, Annuler.
   const BLOCKS = { all: 0, none: 1, copy: 2, save: 3, cancel: 4 } as const
   const SELECTION = { copy: 0, save: 1, blocks: 2, cancel: 3 } as const
@@ -369,7 +369,7 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     const fromNothing = await start(web)
     await pressBarButton(web, BLOCKS.none)
     await clickOn(web, '#intro', [0.1, 0.5])
-    await key(web, 'Tab') // from "Sélection vide" to Copier, which was disabled until a block was kept
+    await key(web, 'Tab') // from "Tout exclure" to Copier, which was disabled until a block was kept
     await key(web, 'Enter')
     await fromNothing.finished
     check('markdown: from an empty selection, only the block clicked is exported', (await copied()).includes('Premier paragraphe') && !(await copied()).includes('Guide du Markdown') && !(await copied()).includes('PUBLICITE') && !(await copied()).includes('Accueil'), JSON.stringify((await copied())))

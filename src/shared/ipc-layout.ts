@@ -11,7 +11,7 @@
  */
 export const LITTLE_HEADER_HEIGHT = 32
 
-/** The banner under the header ("Fermée et archivée après 12 h sans activité", with the link to the setting); the page starts under both. */
+/** The banner under the header ("Archivée après 12 h sans activité", with the link to the setting); the page starts under both. */
 export const LITTLE_STRIP_HEIGHT = 28
 
 /** Height of the header of an application window (setting `webAppWindows`), drawn by the UI of the mini window's page (`app` mode) above the page. */
