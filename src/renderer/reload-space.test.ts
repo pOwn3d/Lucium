@@ -71,13 +71,13 @@ describe('from the sidebar', () => {
     return found
   }
 
-  /** The buttons of the reloads in the header of Today: the one of the space, then the one of every space. */
+  /** The buttons of the reloads at the top of the sidebar: the one of every space, then the one of this space. */
   function reloadButtons(shown: boolean, extra?: (spaceId: string) => Record<string, unknown>): ReactElement<Record<string, unknown>>[] {
     return drawn(shown, extra).filter((element) => element.type === 'button' && String(element.props['className']).includes('sidebar-reload-all'))
   }
 
   it('is asked by its own button, beside the one that reloads every space, and both wake the sleeping tabs too', () => {
-    const [space, all] = reloadButtons(true)
+    const [all, space] = reloadButtons(true)
     expect(all?.props['className']).toBe('icon sidebar-reload-all')
     expect(space?.props['className']).toBe('icon sidebar-reload-all sidebar-reload-space')
     ;(space!.props['onClick'] as () => void)()
@@ -85,6 +85,15 @@ describe('from the sidebar', () => {
     expect(holder.asked).toEqual(['reloadSpaceTabs', 'reloadAllTabs'])
     // The button of every space says it is the button (ipc.ts then wakes the sleeping tabs whatever the setting); the channel of the space button always does.
     expect(holder.args).toEqual([[], [true]])
+  })
+
+  it('is at the top of the sidebar, after the button that hides it, and no longer in the row of Today', () => {
+    const inside = (name: string): string[] => {
+      const row = drawn(true).find((element) => element.props['className'] === name)!
+      return expanded(row.props['children'] as ReactNode).filter((element) => element.type === 'button').map((element) => String(element.props['className']))
+    }
+    expect(inside('toolbar').slice(0, 3)).toEqual(['icon sidebar-toggle', 'icon sidebar-reload-all', 'icon sidebar-reload-all sidebar-reload-space'])
+    expect(inside('today-head').join(' ')).not.toContain('sidebar-reload-all')
   })
 
   it('has its own drawing, so the two scopes are told apart without hovering', () => {
@@ -95,7 +104,7 @@ describe('from the sidebar', () => {
   })
 
   it('turns while its run goes on, fills its bar and says how far it is and that a click offers to stop it; the other one stays as it is', () => {
-    const [space, all] = reloadButtons(true, () => ({ reloadRun: { done: 27, total: 135, phase: 'sleeping' } }))
+    const [all, space] = reloadButtons(true, () => ({ reloadRun: { done: 27, total: 135, phase: 'sleeping' } }))
     expect(all?.props['className']).toBe('icon sidebar-reload-all busy')
     expect(all?.props['aria-label']).toBe(frenchSpaces('Actualisation en cours : 27 sur 135. Un clic propose de l’arrêter.'))
     expect(all?.props['title']).toBe(all?.props['aria-label'])
@@ -108,7 +117,7 @@ describe('from the sidebar', () => {
   })
 
   it('turns as the button of the space when the run is the one of the space on screen, and says when the run is stopping', () => {
-    const [space, all] = reloadButtons(true, (spaceId) => ({ reloadRun: { done: 3, total: 4, phase: 'awake', spaceId, stopping: true } }))
+    const [all, space] = reloadButtons(true, (spaceId) => ({ reloadRun: { done: 3, total: 4, phase: 'awake', spaceId, stopping: true } }))
     expect(all?.props['className']).toBe('icon sidebar-reload-all')
     expect(space?.props['className']).toBe('icon sidebar-reload-all sidebar-reload-space busy')
     expect(space?.props['aria-label']).toBe('Arrêt de l’actualisation…')

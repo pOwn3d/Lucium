@@ -186,9 +186,9 @@ describe('the Today header', () => {
   it('has a small button "Ranger les onglets…" before "Tout archiver" when two tabs can be put in order', () => {
     const markup = header(sidebar(fixture()))
     expect(markup).toMatch(/<button class="today-tidy" title="Ranger les onglets…" aria-label="Ranger les onglets…">/)
-    // First of the tools, before the reloads, with its own drawing.
+    // First of the tools of the header, with its own drawing; the reloads are at the top of the sidebar, not here.
     const reloads = header(sidebar(run(fixture(), { type: 'settings/update', patch: { showReloadAllButton: true } })))
-    expect(reloads).toContain('sidebar-reload-space')
+    expect(reloads).not.toContain('sidebar-reload')
     expect(reloads.slice(reloads.indexOf('today-actions')).match(/<button class="([^"]*)"/)![1]).toBe('today-tidy')
     expect(markup).toContain('d="M2.25 3.75h5.5M2.25 8h7.5M2.25 12.25h9.5"')
     expect(markup).toContain('Tout archiver')

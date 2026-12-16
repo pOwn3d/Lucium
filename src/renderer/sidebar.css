@@ -70,8 +70,10 @@
 .sidebar .nav-buttons { display: flex; gap: 1px; margin-left: auto; }
 .sidebar .sidebar-toggle { width: 32px; height: 32px; margin-top: 7px; color: var(--sb-glyph); }
 .sidebar .sidebar-toggle:hover:not(:disabled) { color: var(--sb-text); }
-/* The two reloads, in the header of Today: the running one turns and fills a bar under its icon (still, with less motion). */
+/* The two reloads, at the top of the sidebar: the running one turns and fills a bar under its icon (still, with less motion). */
 .sidebar .sidebar-reload-all { position: relative; }
+.sidebar .toolbar .sidebar-reload-all { width: 32px; height: 32px; margin-top: 7px; color: var(--sb-glyph); }
+.sidebar .toolbar .sidebar-reload-all:hover:not(:disabled) { color: var(--text-on-space); }
 .sidebar .sidebar-reload-all.busy { background: var(--presse); color: var(--sb-text); }
 .sidebar .sidebar-reload-all.busy svg { animation: sidebar-spin 1.6s linear infinite; }
 .sidebar .sidebar-reload-all.busy::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 2px; height: 2px; border-radius: 1px; pointer-events: none; background: linear-gradient(to right, var(--accent) calc(var(--reload-progress, 0) * 100%), color-mix(in srgb, var(--sb-glyph) 30%, transparent) 0); }
