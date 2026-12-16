@@ -432,7 +432,7 @@ export function loadFamily(name: string): { tone: ErrorTone; icon: string; label
   if (name === 'ERR_INTERNET_DISCONNECTED') return family(t('errpage.pill-hors-ligne'), t('errpage.pas-de-connexion-a-internet'))
   if (NETWORK_DOWN.includes(name)) return family(t('errpage.pill-hors-ligne'), t('errpage.vous-etes-hors-ligne'))
   // The blocker's own page: the address the filter stopped (an extension's block is told the same way by Chromium).
-  if (name === 'ERR_BLOCKED_BY_CLIENT') return family(t('errpage.pill-bloque'), t('errpage.blocked-title'), 'warn', errorIcon('shield'))
+  if (name === 'ERR_BLOCKED_BY_CLIENT') return family(t('errpage.pill-bloqueur'), t('errpage.blocked-title'), 'warn', errorIcon('shield'))
   if (name === 'ERR_BLOCKED_BY_RESPONSE') return family(t('errpage.pill-bloque'), t('errpage.page-bloquee'), 'neutral', errorIcon('shield'))
   if (name === 'ERR_CONNECTION_REFUSED') return family(t('errpage.pill-connexion-refusee'), t('errpage.refused-title'))
   if (['ERR_CONNECTION_TIMED_OUT', 'ERR_TIMED_OUT', 'ERR_CONNECTION_RESET', 'ERR_CONNECTION_CLOSED', 'ERR_CONNECTION_ABORTED', 'ERR_CONNECTION_FAILED', 'ERR_ADDRESS_UNREACHABLE', 'ERR_EMPTY_RESPONSE'].includes(name)) {
