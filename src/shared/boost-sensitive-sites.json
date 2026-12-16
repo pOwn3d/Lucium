@@ -62,7 +62,15 @@
     "laposte.net",
     "signal.me",
     "proton.me",
-    "protonmail.com"
+    "protonmail.com",
+    "accounts.google.com",
+    "myaccount.google.com",
+    "login.live.com",
+    "account.live.com",
+    "login.microsoftonline.com",
+    "outlook.com",
+    "appleid.apple.com",
+    "account.apple.com"
   ],
   "health": [
     "doctolib.fr",

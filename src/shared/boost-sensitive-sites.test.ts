@@ -79,6 +79,32 @@ describe('isSensitiveHost', () => {
   })
 })
 
+describe('the sign-in pages of the big accounts', () => {
+  const PAGES = [
+    'accounts.google.com',
+    'myaccount.google.com',
+    'login.live.com',
+    'account.live.com',
+    'login.microsoftonline.com',
+    'outlook.com',
+    'appleid.apple.com',
+    'account.apple.com'
+  ]
+
+  it('knows the sign-in pages of the big accounts', () => {
+    for (const host of [...PAGES, 'login.microsoftonline.com.:443', 'eu.login.microsoftonline.com']) expect(isSensitiveHost(host), host).toBe(true)
+  })
+
+  it('flags their parent domains, since a Tweak for one also styles the sign-in page', () => {
+    for (const host of ['apple.com', 'microsoftonline.com']) expect(isSensitiveHost(host), host).toBe(true)
+  })
+
+  it('leaves look-alikes and sibling subdomains alone', () => {
+    for (const host of ['accounts-google.com', 'evilaccounts.google.com', 'login.microsoftonline.com.evil.fr', 'myoutlook.com', 'developer.apple.com', 'support.microsoft.com'])
+      expect(isSensitiveHost(host), host).toBe(false)
+  })
+})
+
 describe('a parent of a sensitive site', () => {
   it('is sensitive when it is a site of its own: a Tweak for it also styles the listed host', () => {
     for (const host of ['google.com', 'live.com', 'www.google.com', 'WWW.Live.com.']) expect(isSensitiveHost(host), host).toBe(true)
