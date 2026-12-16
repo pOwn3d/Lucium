@@ -1,4 +1,5 @@
 import { app, net } from 'electron'
+import { rememberUpdateLook } from './update-look'
 import {
   AUTO_UPDATE_FIRST_DELAY_MS,
   AUTO_UPDATE_PERIOD_MS,
@@ -83,6 +84,7 @@ export class AutoUpdater {
     const dropped = await this.dropWithdrawn(answer)
     const told = dropped ? { dropped } : {}
     const outcome = updateOutcome(this.deps.version, feed, answer, this.deps.target ?? currentFeedTarget())
+    rememberUpdateLook(outcome.kind)
     if (outcome.kind === 'available') {
       // The feed says the flaw is exploited and this version fixes it (shared/update-check.ts): the notice is not held back by the cap.
       const urgent = urgentSecurityFix(answer.ok ? answer.json : null, this.deps.version, outcome.offer.version)

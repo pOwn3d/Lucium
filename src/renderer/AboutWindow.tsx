@@ -3,12 +3,13 @@
 // Nothing is sent anywhere, no account: a link is a word the main process turns into a tab (or the folder of the licences).
 
 import { useEffect, useState } from 'react'
-import { ABOUT_COMPANY, ABOUT_NAME, ABOUT_ROWS, ABOUT_YEAR, aboutCheckNote, aboutEngineLabel, aboutFootnote, aboutReport, aboutTagline, aboutVersionLabel, type AboutEngine } from '@shared/about'
+import { ABOUT_COMPANY, ABOUT_NAME, ABOUT_ROWS, ABOUT_YEAR, aboutCheckNote, aboutEngineLabel, aboutFootnote, aboutReport, aboutTagline, aboutUpdateLabel, aboutVersionLine, type AboutEngine, type AboutUpdateState } from '@shared/about'
 import { t } from '@shared/i18n'
 import { api } from './api'
 // The logo, in its default version (the icon of the application): Vite gives the file of resources/app-icons its address.
 import ICON_PICTURE from '../../resources/app-icons/clair.png'
 import './about.css'
+import { SizedIcon } from './ui/SizedIcon'
 
 const NO_ENGINE: AboutEngine = { chromium: '', electron: '', platform: '' }
 const COPIED_MS = 2000
@@ -19,6 +20,22 @@ export function AboutWindow() {
   const [engine, setEngine] = useState<AboutEngine | null>(null)
   const [copy, setCopy] = useState<'idle' | 'done' | 'failed'>('idle')
   const [checking, setChecking] = useState(false)
+  const [update, setUpdate] = useState<AboutUpdateState>(null)
+  // Read at the opening and after each look (`checking` back to false): a look or a download may have changed it.
+  useEffect(() => {
+    if (checking) return
+    let live = true
+    api()
+      .aboutUpdateState()
+      .then((value) => live && setUpdate(value))
+      .catch((error: unknown) => {
+        console.warn('[about] the state of the updates could not be read:', error)
+        if (live) setUpdate(null)
+      })
+    return () => {
+      live = false
+    }
+  }, [checking])
 
   useEffect(() => {
     let live = true
@@ -74,7 +91,7 @@ export function AboutWindow() {
         </div>
         <h1>{ABOUT_NAME}</h1>
         <div className="about-ver">
-          <span>{version === null ? ' ' : aboutVersionLabel(version)}</span>
+          <span>{version === null ? ' ' : aboutVersionLine(version, engine)}</span>
           <button type="button" className="about-btn quiet" disabled={!ready} aria-label={t('about-window.copier-la-version-et-le-moteur')} onClick={copyReport}>
             {copy === 'done' ? t('about-window.copie') : t('about-window.copier')}
           </button>
@@ -85,6 +102,19 @@ export function AboutWindow() {
         </p>
         <p className="about-lic">{aboutTagline()}</p>
         <div className="about-actions">
+          {update && (
+            <div className="about-update">
+              <span className={`about-pill ${update.kind}`}>
+                {update.kind === 'current' && <SizedIcon name="check" size={11} />}
+                {aboutUpdateLabel(update)}
+              </span>
+              {update.kind === 'ready' && (
+                <button type="button" className="about-btn primary" onClick={() => api().aboutRestartUpdate()}>
+                  {t('about.redemarrer')}
+                </button>
+              )}
+            </div>
+          )}
           <button type="button" className="about-btn primary" aria-busy={checking} disabled={checking} onClick={check}>
             {checking ? t('about-window.recherche') : t('about-window.rechercher-les-mises-a-jour')}
           </button>

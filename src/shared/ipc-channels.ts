@@ -152,6 +152,8 @@ export const Channel = {
   openAbout: 'lucium:open-about',
   aboutEngine: 'lucium:about-engine',
   aboutCheckUpdates: 'lucium:about-check-updates',
+  aboutUpdateState: 'lucium:about-update-state',
+  aboutRestartUpdate: 'lucium:about-restart-update',
   engineStatus: 'lucium:engine-status',
   panelScreens: 'lucium:panel-screens',
   clearErrorLog: 'lucium:clear-error-log',

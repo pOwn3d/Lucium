@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { AboutUpdateState } from './about'
 import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
 import type { BlockedHost } from './blocked-hosts'
@@ -340,6 +341,10 @@ export interface LuciumApi {
   aboutEngine(): Promise<AboutEngine>
   /** "Rechercher les mises à jour" of the About window: the same look as the menu's, its answer a box of the system on that window; resolves when the box is closed. */
   aboutCheckUpdates(): Promise<void>
+  /** What this run already knows of the updates, for the pill of the About window: asks nothing of the network. */
+  aboutUpdateState(): Promise<AboutUpdateState>
+  /** « Redémarrer »: installs the update that waits and starts again; nothing without one. */
+  aboutRestartUpdate(): void
   /**
    * The screens that are connected, for the size of the windows and panels (Settings › Apparence): each with its size, its density and its name, whether it is the
    * one the asking window is on, and where the main window of the application stands on it. Read-only; an empty list when refused.

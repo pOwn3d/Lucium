@@ -13,6 +13,8 @@ import { checkForUpdates, openDocumentation } from './menu-actions'
 import { errorLog } from '../error-log'
 import { componentsOf } from '../engine/widevine'
 import { currentLinuxInstall } from '../platform/linux-install'
+import { updateInstaller } from './app-update'
+import { updateState } from './update-look'
 import { collectEngineHost } from './engine-status'
 import { graphicsState } from './rendering-watch'
 
@@ -36,7 +38,7 @@ export const appliedAboutPanel = (): AboutPanelOptions | null => applied
 export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, win: BrowserWindow, store: StateStore): void {
   ipcMain.handle(Channel.aboutVersion, (e) => (guard(e.sender, Channel.aboutVersion) ? aboutVersion(app.getVersion()) : ''))
   // The About window: the engine under the browser, and the look for a newer version, whose answer is a box of the system on that window.
-  ipcMain.handle(Channel.aboutEngine, (e) => aboutEngine(guard(e.sender, Channel.aboutEngine) ? process.versions : {}, process.platform, currentLinuxInstall().packaging))
+  ipcMain.handle(Channel.aboutEngine, (e) => aboutEngine(guard(e.sender, Channel.aboutEngine) ? process.versions : {}, process.platform, currentLinuxInstall().packaging, process.arch))
   ipcMain.handle(Channel.aboutCheckUpdates, async (e) => {
     if (!guard(e.sender, Channel.aboutCheckUpdates)) return
     const owner = BrowserWindow.fromWebContents(e.sender)
@@ -47,6 +49,13 @@ export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents
     } catch (error) {
       console.error('[about] the look for updates failed:', error)
     }
+  })
+
+  // The pill of the About window and its « Redémarrer » (board B14): neither takes anything from the interface.
+  ipcMain.handle(Channel.aboutUpdateState, (e) => (guard(e.sender, Channel.aboutUpdateState) ? updateState(updateInstaller()) : null))
+  ipcMain.on(Channel.aboutRestartUpdate, (e) => {
+    if (!guard(e.sender, Channel.aboutRestartUpdate)) return
+    updateInstaller()?.restart()
   })
 
   ipcMain.handle(Channel.clearErrorLog, (e) => {

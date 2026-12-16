@@ -11,7 +11,7 @@
 .about-link:hover .about-detail { color: var(--text-2); }
 .about-link:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 
-/* ---- The About window: a small window of 340 px, centred, in the theme ---- */
+/* ---- The About window: a small window of 400 px, centred, in the theme ---- */
 .about-window { box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; background: var(--s-bg, var(--surface-2)); color: var(--text); user-select: text; }
 .about-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 24px 12px; text-align: center; }
 /* The picture has 10 % of margin on each side (Apple's grid, where the shadow falls): at 80 px its tile is 64 px, and the box keeps the 64 px the layout counts on. */
@@ -23,6 +23,10 @@
 .about-status { min-height: 16px; margin: 0; font-size: var(--t-s); color: var(--danger-ink); }
 .about-lic { max-width: 280px; margin: 0 0 12px; font-size: var(--t-s); line-height: 1.45; color: var(--text-2); }
 .about-actions { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.about-update { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.about-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--t-s); }
+.about-pill.current { border-color: var(--ok); color: var(--ok); }
+.about-pill.ready { color: var(--text); }
 .about-note { margin: 0; font-size: var(--t-xs); line-height: 1.4; color: var(--text-3); }
 .about-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 4px; }
 .about-links .about-btn { border-color: transparent; background: transparent; color: var(--accent-text); padding: 0 8px; }

@@ -105,14 +105,32 @@ export interface AboutEngine {
   platform: string
   /** This copy has no update path (a Linux copy that is neither an AppImage nor a .deb: shared/platform.ts, `updatesByHand`): the window says where to download the latest version instead of naming a setting. Absent otherwise. */
   updatesByHand?: true
+  /** The processor of a Mac, which the version line names (board B14). Absent on the other systems. */
+  mac?: 'apple' | 'intel'
+}
+
+/** What the About window knows of the updates, without asking anything: one waits to be installed, the last look of this run found none, or nothing (null). */
+export type AboutUpdateState = { kind: 'ready'; version: string } | { kind: 'current' } | null
+
+export function aboutUpdateLabel(state: AboutUpdateState): string {
+  if (state === null) return ''
+  if (state.kind === 'current') return t('about.a-jour')
+  return state.version ? t('about.mise-a-jour-version-prete', { version: state.version }) : t('about.mise-a-jour-prete')
+}
+
+/** "Version 0.1.0", with the processor of the Mac after it. */
+export function aboutVersionLine(version: unknown, engine: AboutEngine | null): string {
+  const mac = engine?.mac === 'apple' ? t('about.mac-a-puce-apple') : engine?.mac === 'intel' ? t('about.mac-intel') : ''
+  return [aboutVersionLabel(version), mac].filter(Boolean).join(' · ')
 }
 
 const PLATFORM_NAMES: Readonly<Record<string, string>> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
 const majorOf = (version: unknown): string => (typeof version === 'string' ? (/^\d+/.exec(version)?.[0] ?? '') : '')
 
 /** What the main process knows (`process.versions`, `process.platform`) as the three words of the window; a version that is not one is left out. */
-export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, platform: string, packaging?: LinuxPackaging | null): AboutEngine {
-  return { chromium: majorOf(versions.chrome), electron: majorOf(versions.electron), platform: PLATFORM_NAMES[platform] ?? platform, ...(updatesByHand(platform, packaging) ? { updatesByHand: true as const } : {}) }
+export function aboutEngine(versions: { chrome?: unknown; electron?: unknown }, platform: string, packaging?: LinuxPackaging | null, arch?: string): AboutEngine {
+  const mac = platform !== 'darwin' ? undefined : arch === 'arm64' ? ('apple' as const) : arch === 'x64' ? ('intel' as const) : undefined
+  return { chromium: majorOf(versions.chrome), electron: majorOf(versions.electron), platform: PLATFORM_NAMES[platform] ?? platform, ...(updatesByHand(platform, packaging) ? { updatesByHand: true as const } : {}), ...(mac ? { mac } : {}) }
 }
 
 /**
