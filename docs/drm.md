@@ -219,7 +219,7 @@ Sans Developer ID, seuls `verify-pkg` et `codesign --verify --strict` sur l'auxi
 
 | Pièce | Fichier | Entitlements |
 |---|---|---|
-| `Lucium.app` (processus principal), `Lucium Helper.app` (processus utilitaires : réseau, audio, Node) et `Lucium Helper (Plugin).app` (le module Widevine) | `build/entitlements.drm.mac.plist` | exactement six clés : `allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`, `device.camera`, `device.audio-input`, `personal-information.location` |
+| `Lucium.app` (processus principal), `Lucium Helper.app` (processus utilitaires : réseau, audio, Node) et `Lucium Helper (Plugin).app` (le module Widevine) | `build/entitlements.drm.mac.plist` | exactement six clés : `allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`, `device.camera`, `device.audio-input`, `personal-information.location`. Avec le profil de l'application (clés d'accès, [`cles-d-acces.md`](cles-d-acces.md)), **l'exécutable principal seul** reçoit `build/entitlements.webauthn.mac.plist.in` : ces six, plus `com.apple.application-identifier`, `com.apple.developer.team-identifier` et `keychain-access-groups` |
 | `Lucium Helper (Renderer).app`, `Lucium Helper (GPU).app` | `build/entitlements.drm.helper.mac.plist` | `allow-jit` seulement : la validation des bibliothèques reste active, sans mémoire exécutable non signée |
 | Frameworks, bibliothèques, `koffi.node`, `vault-xpc.node`, `chrome_crashpad_handler`, `ShipIt` | aucun | aucun (un entitlement n'est pas lu dans une bibliothèque ; les exécutables n'en ont pas l'usage) |
 | `LuciumKeychain.xpc` | ses propres entitlements (`native/vault-keychain/`), signé par son `build.sh` | groupe d'accès du trousseau, autorisé par son profil |

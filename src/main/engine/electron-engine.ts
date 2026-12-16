@@ -207,6 +207,8 @@ export class ElectronEngine extends ElectronEngineDownloads implements Engine {
     this.installDownloads(ses, key, scope)
     // From the start, before any blocker or privacy option reaches the scope: what a local page may read of the disk (local-file-guard.ts).
     this.installRequestBlocker(ses, () => scope.blocker, scope.prefix, () => scope.privacy)
+    // Before its first page, with or without a blocker: no passkey of a private session is left to Touch ID (shared/passkeys.ts).
+    if (this.passkeys) this.installResponsePolicy(ses, () => scope.responsePolicy)
     this.scopes.set(key, scope)
     return new EphemeralScope(this, scope)
   }

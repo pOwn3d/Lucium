@@ -287,17 +287,37 @@ export function restrictedRightsProblems(signed: Record<string, PlistValue>, wan
   })
 }
 
+/** A certificate as `security find-identity` names it: the SHA-1 of its DER bytes. */
+export const certificateFingerprint = (der: Buffer): string => createHash('sha1').update(der).digest('hex').toUpperCase()
+
+/** The certificates of the identity of that whole name, in the listing of `security find-identity -v -p codesigning` (more than one after a renewal). */
+export function identityFingerprints(listing: string, identity: string): string[] {
+  return [...listing.matchAll(/^\s*\d+\)\s+([0-9A-F]{40})\s+"([^"]*)"\s*$/gm)].filter((found) => found[2] === identity).map((found) => found[1] as string)
+}
+
+/**
+ * Why the profile does not cover the certificate that signs (its DeveloperCertificates): after a renewed certificate, an earlier profile still names
+ * the right application and group, and macOS refuses to start what the new certificate signed with it. `signers` are fingerprints.
+ */
+export function certificateProblems(xml: string, signers: readonly string[]): string[] {
+  const list = /<key>DeveloperCertificates<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(xml)?.[1] ?? ''
+  const listed = [...list.matchAll(/<data>([^<]*)<\/data>/g)].map((found) => certificateFingerprint(Buffer.from(found[1] as string, 'base64')))
+  if (listed.length === 0) return ['it lists no certificate (DeveloperCertificates): macOS would refuse to start the application']
+  if (signers.length === 0) return ['the certificate that signs the application cannot be read, so the profile cannot be checked against it']
+  return signers.every((signer) => listed.includes(signer)) ? [] : ['it was not made for the certificate that signs the application (DeveloperCertificates): macOS would refuse to start it; make the profile again with that certificate']
+}
+
 /**
  * What the application's provisioning profile must authorize, from the entitlements template of passkeys (build/entitlements.webauthn.mac.plist.in):
  * the rights to sign the main executable with, the keychain access group the application is told, and why the profile cannot carry them (none: it can).
  */
-export function appProfileCheck(profile: Buffer, template: string, team: string, now: Date): { xml: string; wanted: Record<string, PlistValue>; accessGroup: string; problems: string[] } {
+export function appProfileCheck(profile: Buffer, template: string, team: string, now: Date, signers: readonly string[]): { xml: string; wanted: Record<string, PlistValue>; accessGroup: string; problems: string[] } {
   const xml = template.replaceAll('__TEAM_ID__', team)
   const wanted = plistValues(xml)
   const groups = Array.isArray(wanted['keychain-access-groups']) ? wanted['keychain-access-groups'] : []
   const applicationIdentifier = String(wanted['com.apple.application-identifier'] ?? '')
   const granted = profilePlist(profile)
-  const problems = granted === null ? ['it holds no property list'] : profileProblems(granted, { team, applicationIdentifier, accessGroups: groups, now, subject: 'the application' })
+  const problems = granted === null ? ['it holds no property list'] : [...profileProblems(granted, { team, applicationIdentifier, accessGroups: groups, now, subject: 'the application' }), ...certificateProblems(granted, signers)]
   return { xml, wanted, accessGroup: groups[0] ?? '', problems }
 }
 
@@ -712,7 +732,7 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
   const shownRights = entitlementsOfPiece(app, deps)
   const claimed = 'values' in shownRights && RESTRICTED_APP_KEYS.some((key) => key in shownRights.values)
   if (existsSync(appProfile) || claimed) {
-    const passkeys = appProfileCheck(existsSync(appProfile) ? readFileSync(appProfile) : Buffer.alloc(0), input.webauthnEntitlements, team, deps.now())
+    const passkeys = appProfileCheck(existsSync(appProfile) ? readFileSync(appProfile) : Buffer.alloc(0), input.webauthnEntitlements, team, deps.now(), signingFingerprints(app, deps))
     const problems = existsSync(appProfile) ? [...passkeys.problems] : ['the app claims the rights of passkeys with no embedded.provisionprofile: macOS would refuse to start it']
     problems.push(...('problem' in shownRights ? [shownRights.problem] : restrictedRightsProblems(shownRights.values, passkeys.wanted)))
     for (const helper of helpers) {
@@ -792,6 +812,18 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
     }
   }
   return { checks, problems: checks.filter((check) => !check.ok).length, launched }
+}
+
+/** The certificate the application is signed with, as codesign gives it back (the first of its chain); none when it cannot be read. */
+function signingFingerprints(app: string, deps: VerifyDeps): string[] {
+  const folder = deps.makeTempDir()
+  try {
+    const prefix = join(folder, 'certificate-')
+    const shown = deps.run('codesign', ['-d', `--extract-certificates=${prefix}`, app])
+    return shown.status === 0 && existsSync(`${prefix}0`) ? [certificateFingerprint(readFileSync(`${prefix}0`))] : []
+  } finally {
+    deps.removeDir(folder)
+  }
 }
 
 /** Every file under a folder, as paths relative to it with "/"; links are not followed. */

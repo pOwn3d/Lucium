@@ -447,7 +447,11 @@ export abstract class ElectronEngineBase {
     this.shareExclusions = read
   }
 
-  constructor(protected readonly getWindow: (windowId?: string) => BrowserWindow) {
+  constructor(
+    protected readonly getWindow: (windowId?: string) => BrowserWindow,
+    /** Whether this build serves passkeys with Touch ID (shell/passkeys.ts). */
+    protected readonly passkeys = false
+  ) {
     // Before any page exists: the preloads the package leaves outside app.asar are the ones it was sealed with, or nothing starts (unpacked-integrity.ts).
     refuseAlteredScripts({
       codePath: __dirname,

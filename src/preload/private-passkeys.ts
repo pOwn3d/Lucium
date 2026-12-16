@@ -1,7 +1,8 @@
 // Loaded into the main frame of the web pages of the sessions held in memory (private and guest windows), and only in a build that serves passkeys
 // with Touch ID (src/main/shell/passkeys.ts). Electron keeps one secret per session to read the keys Touch ID holds: the one of a private session
 // is gone when the application quits, so a passkey created there would leave an account with a key nobody can use. A security key or a phone keeps
-// its own, and stays offered. Frames inside the page are not reached (Electron loads a session preload into the main frame only).
+// its own, and stays offered. Frames inside the page are not reached (Electron loads a session preload into the main frame only), nor the Google
+// sign-in pages, where no script goes: both are refused by a header of their answer (src/shared/passkeys.ts).
 
 import { contextBridge } from 'electron'
 import { canReachMainWorld } from './main-world'

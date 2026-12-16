@@ -46,7 +46,7 @@
 // With --apple it is signed by the Developer ID with the hardened runtime and no entitlement; without it, ad hoc. Neither helper is signed again with the
 // entitlements of the application.
 //
-// Passkeys (Touch ID): with --apple --as-lucium and LUCIUM_APP_PROFILE, the profile is embedded in Contents/ and the main executable alone gets the
+// Passkeys (Touch ID): with --apple --as-lucium and the application's profile (LUCIUM_APP_PROFILE, else the file of APP_PROFILE_PLACE), it is embedded in Contents/ and the main executable alone gets the
 // rights of build/entitlements.webauthn.mac.plist.in.
 //
 // Where things are: LUCIUM_ECS_DIST (the unzipped castLabs Electron, with Electron.app in it) and LUCIUM_EVS_BIN (the folder of `evs-vmp`); both default to
@@ -68,7 +68,7 @@ process.removeAllListeners('warning')
 process.on('warning', (warning) => {
   if (/** @type {NodeJS.ErrnoException} */ (warning).code !== 'MODULE_TYPELESS_PACKAGE_JSON' && warning.name !== 'ExperimentalWarning') console.error(`${warning.name}: ${warning.message}`)
 })
-const { ENTITLEMENTS_WEBAUTHN, entitlementsFor, grantedEntitlements, signingOrder } = await import('../src/main/mac-sign-order.ts')
+const { APP_PROFILE_PLACE, ENTITLEMENTS_WEBAUTHN, appProfilePath, entitlementsFor, grantedEntitlements, signingOrder } = await import('../src/main/mac-sign-order.ts')
 const { ENGINE_EXCEPTION_FILE, drmEngineProblem, expectedEngine, readEngineException } = await import('../src/main/drm-engine-guard.ts')
 const { CASTLABS_FUSES, CASTLABS_SET, TRIAL_FUSES, castlabsReleaseFuses, fuseOptionsProblem, fuseTrial, trialWireProblem, wireName } = await import('../src/main/drm-fuse-trial.ts')
 // The licence texts a build must carry, the engine's and the project's (CommonJS, shared with scripts/after-pack.cjs).
@@ -76,7 +76,7 @@ const { engineNoticeProblems, shippedNoticeProblems } = createRequire(import.met
 // The identity is checked as the disk image checks it: its whole name, among the Developer ID Application identities of the keychain.
 const { chooseIdentity } = await import('../src/main/make-dmg.ts')
 // The provisioning profile of the application (passkeys), read as `pnpm verify:app` reads it.
-const { appProfileCheck, plistValues, restrictedRightsProblems } = await import('../src/main/verify-app.ts')
+const { appProfileCheck, identityFingerprints, plistValues, restrictedRightsProblems } = await import('../src/main/verify-app.ts')
 // What differs between the Apple silicon build and the Intel one (--arch, arm64 by default), as pure functions a test plays on any host.
 const { archFromArgs, builderArchArgs, buildFolderOf, ecsFolderName, hostProblem, koffiProblem, nativeBuildArgs, packagedFolder } = await import('../src/main/mac-build-plan.ts')
 const archChoice = archFromArgs(process.argv.slice(2))
@@ -167,20 +167,24 @@ if (wantApple) {
 }
 if (wantVmp && !existsSync(join(evsBin, 'evs-vmp'))) fail(`no evs-vmp in ${evsBin}: install castlabs-evs (docs/drm.md)`)
 
-// Passkeys with Touch ID (docs/cles-d-acces.md): with LUCIUM_APP_PROFILE, the Developer ID profile of app.lucium.browser, the main executable is signed
+// Passkeys with Touch ID (docs/cles-d-acces.md): with the Developer ID profile of app.lucium.browser, the main executable is signed
 // with the rights the profile authorizes and the application is told its keychain access group. Without it, the build is what it always was. A profile
 // that cannot carry them stops here: macOS would not start the application.
-const appProfile = process.env.LUCIUM_APP_PROFILE
+const appProfile = appProfilePath(process.env, homedir(), existsSync)
 /** @type {ReturnType<typeof appProfileCheck> | null} */
 let passkeys = null
 if (appProfile && wantApple && asLucium && !trial) {
   if (!existsSync(appProfile)) fail('LUCIUM_APP_PROFILE does not name a file')
+  const signers = identityFingerprints(spawnSync('security', ['find-identity', '-v', '-p', 'codesigning'], { encoding: 'utf8' }).stdout ?? '', identity ?? '')
   const team = process.env.LUCIUM_TEAM_ID || (/\(([A-Z0-9]{10})\)/.exec(identity ?? '')?.[1] ?? '')
   if (!/^[A-Z0-9]{10}$/.test(team)) fail('no team identifier: set LUCIUM_TEAM_ID or use an identity that ends with (TEAMID)')
-  passkeys = appProfileCheck(readFileSync(appProfile), readFileSync(join(root, ENTITLEMENTS_WEBAUTHN), 'utf8'), team, new Date())
-  if (passkeys.problems.length > 0) fail(`LUCIUM_APP_PROFILE cannot authorize passkeys: ${passkeys.problems.join('; ')}`)
+  passkeys = appProfileCheck(readFileSync(appProfile), readFileSync(join(root, ENTITLEMENTS_WEBAUTHN), 'utf8'), team, new Date(), signers)
+  if (passkeys.problems.length > 0) fail(`the profile ${appProfile} cannot authorize passkeys: ${passkeys.problems.join('; ')}`)
+} else if (wantApple && asLucium && !trial) {
+  // The build handed out, without its profile: said loudly, since nothing else of it shows that passkeys are missing.
+  console.warn(`package-drm: ⚠️  NO PASSKEYS WITH TOUCH ID in this signed Lucium: no provisioning profile. Put it at ~/${APP_PROFILE_PLACE} (or name it with LUCIUM_APP_PROFILE).`)
 } else {
-  console.log(appProfile ? 'package-drm: LUCIUM_APP_PROFILE ignored: passkeys need --apple and --as-lucium, on a build that is not a trial' : 'package-drm: no LUCIUM_APP_PROFILE: Touch ID will not serve passkeys')
+  console.log('package-drm: no passkeys with Touch ID: they need the application signed by the Developer ID under its own name (--apple --as-lucium, not a trial)')
 }
 
 console.log(`package-drm: ${productName} on the castLabs Electron ${electronVersion} (package.json pins ${pinnedElectron})`)

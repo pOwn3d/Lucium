@@ -18,6 +18,8 @@ export interface PasskeyDeps {
 }
 
 export interface Passkeys {
+  /** Whether this build serves passkeys with Touch ID: the engine then keeps them out of the sessions held in memory. */
+  served: boolean
   /** After `ready`, and again when the language of the interface may have changed (the sentence of the Touch ID prompt is part of the setting). */
   configure(): void
 }
@@ -30,10 +32,13 @@ interface Account {
 
 const LABEL_MAX = 60
 
-/** A name a site gave, as it may be written on a button: one line, no control or direction character, not too long. */
-function clean(text: string | undefined): string {
-  return (text ?? '').replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, LABEL_MAX)
+/** A name a site gave, as it may be written: one line, no control or direction character. */
+function oneLine(text: string | undefined): string {
+  return (text ?? '').replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim()
 }
+
+/** The same, short enough for a button. */
+const clean = (text: string | undefined): string => oneLine(text).slice(0, LABEL_MAX)
 
 export function accountLabel(account: Account, index: number): string {
   const names = [...new Set([clean(account.displayName), clean(account.name)].filter(Boolean))]
@@ -45,7 +50,7 @@ export const privatePasskeysPath = (): string => join(__dirname, '../preload/pri
 /** Call before the application is ready: every session made from then on (the default one, a profile's, a container's, a private window's) is followed. */
 export function installPasskeys(deps: PasskeyDeps): Passkeys {
   const group = deps.group.trim()
-  if (!group) return { configure: () => {} }
+  if (!group) return { served: false, configure: () => {} }
   // One list at a time: pages cannot stack boxes.
   let asking = false
 
@@ -58,7 +63,7 @@ export function installPasskeys(deps: PasskeyDeps): Passkeys {
     asking = true
     try {
       const buttons = [...accounts.map(accountLabel), t('passkeys.annuler')]
-      const { response } = await deps.showMessageBox(window, { type: 'question', message: t('passkeys.quel-compte', { site: clean(details.relyingPartyId) }), buttons, defaultId: 0, cancelId: accounts.length, noLink: true })
+      const { response } = await deps.showMessageBox(window, { type: 'question', message: t('passkeys.quel-compte', { site: oneLine(details.relyingPartyId) }), buttons, defaultId: 0, cancelId: accounts.length, noLink: true })
       return accounts[response]?.credentialId
     } finally {
       asking = false
@@ -79,6 +84,7 @@ export function installPasskeys(deps: PasskeyDeps): Passkeys {
 
   let reason: string | null = null
   return {
+    served: true,
     configure() {
       const promptReason = t('passkeys.motif-touch-id')
       if (promptReason === reason) return

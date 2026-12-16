@@ -115,13 +115,16 @@ const headerHashOf = (asar: Buffer): string => createHash('sha256').update(asar.
 
 const xml = (body: string): string => `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n${body}\n</dict>\n</plist>`
 const trueKeys = (keys: string[]): string => xml(keys.map((key) => `<key>${key}</key><true/>`).join('\n'))
-const profileOf = (change: { team?: string; application?: string; groups?: string[]; allDevices?: boolean; expires?: string | null } = {}): Buffer => {
+/** Stand-ins for the DER bytes of two Developer ID certificates. */
+const CERTIFICATE = Buffer.from('certificate of the build')
+const profileOf = (change: { certificates?: Buffer[]; team?: string; application?: string; groups?: string[]; allDevices?: boolean; expires?: string | null } = {}): Buffer => {
   const team = change.team ?? TEAM
   const body = [
     `<key>TeamIdentifier</key>\n<array>\n<string>${team}</string>\n</array>`,
     `<key>Entitlements</key>\n<dict>\n<key>com.apple.application-identifier</key>\n<string>${change.application ?? `${team}.${ID}.keychain`}</string>\n<key>keychain-access-groups</key>\n<array>\n${(change.groups ?? [`${team}.*`]).map((group) => `<string>${group}</string>`).join('\n')}\n</array>\n</dict>`,
     change.expires === null ? '' : `<key>ExpirationDate</key>\n<date>${change.expires ?? '2044-10-29T14:50:54Z'}</date>`,
-    `<key>ProvisionsAllDevices</key>\n<${change.allDevices === false ? 'false' : 'true'}/>`
+    `<key>ProvisionsAllDevices</key>\n<${change.allDevices === false ? 'false' : 'true'}/>`,
+    `<key>DeveloperCertificates</key>\n<array>\n${(change.certificates ?? [CERTIFICATE]).map((der) => `<data>\n\t${der.toString('base64')}\n\t</data>`).join('\n')}\n</array>`
   ].join('\n')
   // A profile is a signed envelope: bytes that are not text, the property list, then the signature.
   return Buffer.concat([Buffer.from([0x30, 0x82, 0x1f, 0x00, 0x06, 0x09]), Buffer.from(xml(body), 'latin1'), Buffer.from([0xa0, 0x82, 0x00, 0xff, 0x00])])
@@ -257,6 +260,11 @@ function fakeApp(change: Fake = {}) {
       if (program === 'spctl') return change.results?.spctl ?? done('', 0, `${app}: accepted\nsource=Notarized Developer ID\norigin=Developer ID Application: Example (${TEAM})\n`)
       if (program === 'xcrun') return change.results?.stapler ?? done(`Processing: ${app}\nThe validate action worked!\n`)
       if (program !== 'codesign') throw new Error(`a program the checks should not run: ${program}`)
+      const extract = args.find((arg) => arg.startsWith('--extract-certificates='))
+      if (extract) {
+        writeFileSync(`${extract.slice('--extract-certificates='.length)}0`, CERTIFICATE)
+        return done()
+      }
       if (args[0] === '--verify') return change.results?.verify ?? done('', 0, `${app}: valid on disk\n${app}: satisfies its Designated Requirement\n`)
       if (args.includes('-r-')) {
         return change.results?.requirement ?? done(change.requirement ?? `designated => identifier "${ID}" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = "${TEAM}"\n`, 0, `Executable=${app}/Contents/MacOS/Lucium\n`)
@@ -1105,6 +1113,7 @@ describe('verifyApp and passkeys', () => {
   it.each([
     ['the app claims the rights with no profile', { ...right, files: {} }, /macOS would refuse to start it/],
     ['the profile is of the keychain service', { ...right, files: { 'Contents/embedded.provisionprofile': profileOf() } }, /the application is ABCDE12345\.app\.lucium\.browser/],
+    ['the profile was made for another certificate', { ...right, files: { 'Contents/embedded.provisionprofile': profileOf({ application: `${TEAM}.${ID}`, certificates: [Buffer.from('an earlier certificate')] }) } }, /not made for the certificate that signs/],
     ['the app was signed without them', { ...right, signed: {} }, /keychain-access-groups is null/],
     ['a helper got them', { ...right, signed: { ...right.signed, 'Contents/Frameworks/Lucium Helper.app': { entitlements: rights } } }, /Lucium Helper\.app: keychain-access-groups is/],
     ['the application was not told the group', { ...right, asarContent: FEED_KEYS.join(' ') }, /app\.asar does not name the keychain access group/]

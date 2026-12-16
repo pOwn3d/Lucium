@@ -345,7 +345,7 @@ async function main(): Promise<void> {
     const target = windows.get(id ?? 'main')
     if (!target) throw new Error(`Unknown window: ${id}`)
     return target
-  })
+  }, passkeys.served)
   // « Redémarrer sans extensions » (`--no-extensions`): the engine makes every profile of this run with no extension, and the Web Store stays idle. Told before the
   // first profile is made; nothing is written, so the next normal launch loads everything again.
   const withoutExtensions = noExtensionsFromArgv(process.argv, process.platform === 'win32')

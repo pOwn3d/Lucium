@@ -41,6 +41,7 @@ import type { CookieEntry, CookieRemoval } from '@shared/cookies'
 import { readPageText, type ReadOutcome } from './page-reader'
 import { rewriteNavigation, type PrivacyOptions } from '@shared/privacy'
 import { withTrimmedReferer } from '@shared/referer-trim'
+import { refusesPasskeyCreation, withoutPasskeyCreation } from '@shared/passkeys'
 import { takesNavigationHints, withNavigationHints, type ClientHintHeaders } from '@shared/client-hints'
 import { SIGN_IN_PRELOAD_EXCLUDES, isSignInRequest, signInRequestHeaders } from '@shared/google-sign-in'
 import { engineClientHints, type HintSource } from './engine-client-hints'
@@ -864,7 +865,9 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     // The JSON viewer reads the type of the main documents of http as well as https while it is on (the APIs of a developer often answer over http).
     const viewing = this.jsonViewer.enabled
     // The handshake of a WebSocket carries the cookies and may set some: it is looked at as soon as the cookies are cut.
-    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : policyOf() || viewing ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
+    // In a build that serves Touch ID, a session held in memory also answers its frames: no passkey is created there (shared/passkeys.ts).
+    const noPasskey = this.passkeys && !ses.isPersistent()
+    const filter = forExtensions || cookieCut ? { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] } : local ? { urls: ['http://*/*', 'https://*/*'] } : noPasskey ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const, 'subFrame' as const] } : policyOf() || viewing ? { urls: ['http://*/*', 'https://*/*'], types: ['mainFrame' as const] } : { urls: ['https://*/*'], types: ['mainFrame' as const] }
     ses.webRequest.onHeadersReceived(filter, (details, callback) => {
       if (local && this.keptFromLocalPage(details)) return callback({ cancel: true })
       const sent = (details.responseHeaders ?? {}) as ResponseHeaders
@@ -885,6 +888,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
             console.error('[engine] the response policy failed, so the document keeps the headers it came with:', error instanceof Error ? error.message : error)
           }
         }
+        if (noPasskey && refusesPasskeyCreation(details.url, details.resourceType)) headers = withoutPasskeyCreation(headers)
         // A third-party answer is kept without its cookies.
         if (cookieCut && details.resourceType !== 'mainFrame' && this.thirdPartyCookiesCut(details, privacyOf?.() ?? null)) headers = withoutSetCookie(headers)
         callback(fromExtensions.statusLine !== undefined ? { responseHeaders: headers, statusLine: fromExtensions.statusLine } : headers !== sent ? { responseHeaders: headers } : {})

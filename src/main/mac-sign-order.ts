@@ -101,3 +101,12 @@ export function entitlementsFor(app: string, piece: string, passkeys = false): s
 export function grantedEntitlements(xml: string): string[] {
   return [...xml.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<key>([^<]+)<\/key>\s*<true\/>/g)].map((match) => match[1]!)
 }
+
+/** Where the maintainer keeps the profile of the application, under their home folder, beside the other files of a release. */
+export const APP_PROFILE_PLACE = 'Library/Application Support/lucium-secrets/Lucium_App_Developer_ID.provisionprofile'
+
+/** The profile a build embeds: the one LUCIUM_APP_PROFILE names, else the file of that place when it is there. */
+export function appProfilePath(env: Readonly<Record<string, string | undefined>>, home: string, exists: (path: string) => boolean): string | undefined {
+  const usual = `${home}/${APP_PROFILE_PLACE}`
+  return env['LUCIUM_APP_PROFILE'] || (exists(usual) ? usual : undefined)
+}

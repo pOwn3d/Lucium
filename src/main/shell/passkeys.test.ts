@@ -12,13 +12,13 @@ type Listener = (event: { preventDefault(): void }, details: unknown, callback: 
 
 function fakeSession(persistent = true) {
   const listeners: Array<[string, Listener]> = []
-  const preloads: Array<{ id?: string; filePath: string }> = []
+  const preloads: Array<{ id?: string; filePath: string; excludeMatches?: string[] }> = []
   return {
     listeners,
     preloads,
     isPersistent: () => persistent,
     on: (name: string, listener: Listener) => void listeners.push([name, listener]),
-    registerPreloadScript: (script: { id?: string; filePath: string }) => void preloads.push(script)
+    registerPreloadScript: (script: { id?: string; filePath: string; excludeMatches?: string[] }) => void preloads.push(script)
   }
 }
 
@@ -86,6 +86,8 @@ describe('passkeys in a build signed for them', () => {
     for (const ses of [kept, inMemory]) expect(ses.listeners.map(([name]) => name)).toEqual(['select-webauthn-account'])
     expect(kept.preloads).toEqual([])
     expect(inMemory.preloads.map((script) => script.id)).toEqual(['lucium-private-passkeys'])
+    // No script of Lucium goes to the Google sign-in pages: the engine refuses them by a header (shared/passkeys.ts).
+    expect(inMemory.preloads[0]!.excludeMatches).toEqual(['https://accounts.google.com/*', 'https://accounts.youtube.com/*'])
   })
 
   it('answers a single account without asking', async () => {
@@ -145,6 +147,21 @@ describe('passkeys in a build signed for them', () => {
     const next = ask(ses, [ALICE, BOB])
     await next.answered()
     expect(next.answers).toEqual(['id-a'])
+  })
+})
+
+describe('what the engine and the box are told', () => {
+  it('says whether the build serves passkeys', () => {
+    expect(harness().passkeys.served).toBe(true)
+    expect(harness({ group: '' }).passkeys.served).toBe(false)
+  })
+
+  it('never cuts the domain of the site: its end says who asks', async () => {
+    const { open, showMessageBox } = harness()
+    const site = `${'login.'.repeat(20)}evil.example`
+    const ses = open()
+    ses.listeners[0]![1]({ preventDefault: () => {} }, { relyingPartyId: site, accounts: [ALICE, BOB], frame }, () => {})
+    await vi.waitFor(() => expect(showMessageBox).toHaveBeenCalledWith(window, expect.objectContaining({ message: expect.stringContaining(site) })))
   })
 })
 
