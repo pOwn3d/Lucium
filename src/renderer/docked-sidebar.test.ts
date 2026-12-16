@@ -281,6 +281,13 @@ describe('the column of a docked sidebar', () => {
     }
   })
 
+  it('names the ring of the memory with what a press does, since it opens the task manager and no panel (mock-up W14)', () => {
+    const { state } = fixture()
+    const gauged = run(state, { type: 'settings/update', patch: { resourceGauge: true } })
+    const ring = /<button[^>]*class="dock-tool rg-gauge[^>]*>/.exec(markupOf(snapshotOf(gauged, { docked: true })))![0]
+    expect(attr(ring, 'aria-label')).toBe('Ressources du navigateur, ouvrir le gestionnaire de tâches')
+  })
+
   it('opens no floating sidebar on a hover: no strip at its edge, and the pointer on a tile or a tool arms the bubble, never the edge', () => {
     vi.useFakeTimers()
     try {
