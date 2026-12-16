@@ -873,6 +873,32 @@ describe('trying dead tabs again', () => {
     expect(w.told()).toEqual({ deadTabs: [{ id: 'a', reason: 'refused' }] })
   })
 
+  it('starts nothing while a run goes on', async () => {
+    // The run waits for the page to say whether a field is being edited: it is under way.
+    const held = deferred<boolean | null>()
+    const w = windowWith({ awake: ['a'], edit: () => held.promise })
+    void w.reload()
+    await vi.advanceTimersByTimeAsync(0)
+    const run = w.run()
+    void retry(w, ['a'])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.run()).toBe(run)
+    held.resolve(false)
+    await vi.runAllTimersAsync()
+    expect(w.pages.get('a')!.reloads).toBe(1)
+  })
+
+  it('keeps the whole list on the sheet while it runs', async () => {
+    const w = windowWith({ awake: ['dead', 'other'], failures: { dead: NOT_FOUND }, loadMs: 5000 })
+    const listed = [{ id: 'dead', reason: 'not-found' }, { id: 'other', reason: 'refused' }]
+    w.self['deadFound'] = listed
+    void retry(w, ['dead'])
+    await vi.advanceTimersByTimeAsync(100)
+    expect(w.told().deadTabs).toEqual(listed)
+    await vi.runAllTimersAsync()
+    expect(w.told().deadTabs).toEqual(listed)
+  })
+
   it('starts nothing for a request that names no open tab', async () => {
     const w = windowWith({ awake: ['a'] })
     await retry(w, ['nobody'])

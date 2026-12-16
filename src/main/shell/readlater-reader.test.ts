@@ -55,7 +55,9 @@ function windowWithEntry(options: { outcome?: 'opened' | 'unavailable'; failed?:
     loadEnds.get(id)?.()
     await vi.advanceTimersByTimeAsync(0)
   }
-  return { open, loaded, toggleReader, toasts, loadEnds, self: fake.self }
+  /** The person goes back to the first tab while the page loads. */
+  const leave = () => store.dispatch({ type: 'tab/select', id: state.tabs[0]!.id })
+  return { open, loaded, leave, toggleReader, toasts, loadEnds, self: fake.self }
 }
 
 beforeEach(() => {
@@ -101,6 +103,17 @@ describe('a page of the reading list opened with « Lire »', () => {
     const w = windowWithEntry({ failed: true })
     w.open(true)
     await w.loaded()
+    expect(w.toggleReader).not.toHaveBeenCalled()
+  })
+
+  it('leaves alone a page the person left while it was loading', async () => {
+    const w = windowWithEntry()
+    w.open(true)
+    const loading = [...w.loadEnds.values()][0]!
+    w.leave()
+    await w.loaded()
+    loading()
+    await vi.runAllTimersAsync()
     expect(w.toggleReader).not.toHaveBeenCalled()
   })
 
