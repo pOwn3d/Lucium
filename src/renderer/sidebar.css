@@ -281,7 +281,7 @@
   background: var(--survol); color: var(--sb-text); font: inherit; outline: 0; user-select: text;
 }
 /* Renaming (planche A13): the ring goes round the whole row, inside its box, and the keys are written under it, over the rows that follow. */
-.sidebar .tab.editing, .sidebar .folder-title.editing { position: relative; outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
+.sidebar .tab.editing, .sidebar .folder-title.editing, .sidebar .space-header.editing { position: relative; outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
 .sidebar .rename-help { position: absolute; z-index: 5; top: calc(100% + 2px); left: 0; right: 0; padding: 6px 10px; border-radius: var(--r-moyen); background: var(--surface-relief); box-shadow: var(--shadow-s); color: var(--texte-2); font-size: var(--t-aide); line-height: 1.4; white-space: normal; pointer-events: none; }
 
 /* "Nouvel onglet": the same row, with a thin plus and a dimmer text, and the shortcut at its right (⌘T: the way to a new tab that the "+" no longer repeats). */

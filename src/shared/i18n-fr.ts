@@ -1935,6 +1935,7 @@ export const fr = {
   'extpage.laisser-name-piloter-le-proxy-du-profil-profile': 'Laisser {name} piloter le proxy du profil {profile}',
   'sidebar.aide-renommer-onglet': '↵ valider · Échap annuler · le titre du site revient si vous videz le champ',
   'sidebar.aide-renommer-dossier': '↵ valider · Échap annuler',
+  'sidebar.nom-de-l-espace': 'Nom de l’espace',
   'sidebar.proxy-name': 'Proxy : {name}',
   'sidebar.proxy-name-extension-arretee': 'Proxy : {name} (extension arrêtée)',
   'sidebar.arreter-le-proxy': 'Arrêter',

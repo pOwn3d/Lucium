@@ -31,7 +31,7 @@ import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
-import { block, entry, firstLevel, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
+import { renameOnRow, block, entry, firstLevel, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
 import { dispositionItem, saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
 import { hasShareMenu } from './share-menu'
@@ -283,7 +283,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
           ]
         : [])
     ]),
-    block(t('ctx.bloc-personnaliser'), [...soundEntry, ...captured, entry('rename', { label: t('ctx.renommer'), click: edit('name') })]),
+    block(t('ctx.bloc-personnaliser'), [...soundEntry, ...captured, entry('rename', { label: t('ctx.renommer'), click: () => renameOnRow(win, `.tab[data-id=${JSON.stringify(tab.id)}]`, edit('name')) })]),
     block(
       t('ctx.bloc-archiver-et-fermer'),
       [

@@ -49,6 +49,25 @@ export function firstLevel(item: Item): Item {
   return item
 }
 
+/**
+ * « Renommer… » of a row of the sidebar (planche A13): the name is typed on the row itself when the sidebar draws it wide enough to type in, and
+ * `otherwise` (a sheet) runs when it does not: sidebar hidden or folded to icons, header off, row out of the list. The double click is the gesture
+ * the row renames on already.
+ */
+export function renameOnRow(win: BrowserWindow, selector: string, otherwise: () => void): void {
+  const script = `(() => { const row = document.querySelector(${JSON.stringify(selector)}); const box = row?.getBoundingClientRect(); if (!box || box.width < 120 || box.right <= 0) return false; row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })); return true })()`
+  win.webContents.focus()
+  void win.webContents.executeJavaScript(script).then(
+    (done: unknown) => {
+      if (done !== true) otherwise()
+    },
+    (error: unknown) => {
+      console.error('[menu] cannot rename on the row:', error)
+      otherwise()
+    }
+  )
+}
+
 /** A block of a menu: its discreet title and its entries. A destructive block comes after all the others. */
 export const block = (title: string, items: Item[], destructive = false): Block => ({ title, destructive, items })
 

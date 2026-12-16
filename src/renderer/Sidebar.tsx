@@ -57,7 +57,7 @@ import { SpaceMark } from './SpaceMark'
 import { useControlsOverlay } from './window-controls'
 import { LiveItems } from './LiveRows'
 import { WorkViewTiles } from './WorkViewTiles'
-import { Favicon, FolderBlock, Section, SidebarUiContext, SplitRow, TabRow, markClass, useStableUi, type SidebarUi } from './SidebarRows'
+import { Favicon, FolderBlock, FolderField, Section, SidebarUiContext, SplitRow, TabRow, markClass, useStableUi, type SidebarUi } from './SidebarRows'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { reloadButtonBusy } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
@@ -360,6 +360,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // A folder made from nothing (the « + » menu, the menu of the space, the command bar) opens its name for typing (spec § 20.7).
   const knownFolders = useRef<Set<string> | null>(null)
   const [renameFolderId, setRenameFolderId] = useState<string | null>(null)
+  // The space whose name is being typed on its header (planche A13), asked for by « Renommer… » of its menu.
+  const [renameSpaceId, setRenameSpaceId] = useState<string | null>(null)
   useEffect(() => {
     const fresh = freshDefaultFolder(knownFolders.current, state.folders, t('menu.nouveau-dossier-2'))
     knownFolders.current = new Set(state.folders.map((folder) => folder.id))
@@ -787,11 +789,28 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           }}
         >
           <div ref={listContent} className="scroll-content">
-            {!snapshot.private && isSpaceHeaderShown(space) && (
+            {!snapshot.private && isSpaceHeaderShown(space) && (renameSpaceId === space.id ? (
+                <div className="space-header editing">
+                  <span className="space-header-emoji">
+                    <SpaceMark space={space} className="header" />
+                  </span>
+                  <FolderField
+                    name={space.name}
+                    label={t('sidebar.nom-de-l-espace')}
+                    onCommit={(name) => {
+                      setRenameSpaceId(null)
+                      if (name !== null && name.trim() && name !== space.name) void act.dispatch({ type: 'space/update', id: space.id, patch: { name } })
+                    }}
+                  />
+                </div>
+            ) : (
                 // The header is the button of the menu of the space (rename, customise, new folder, empty Today, hide the header, manage the spaces).
                 <button
                   className="space-header space-header-button"
+                  data-space-id={space.id}
                   aria-haspopup="menu"
+                  // A click opens the menu, so this one only comes from « Renommer… » of the menu of the space.
+                  onDoubleClick={() => setRenameSpaceId(space.id)}
                   onClick={(e) => {
                     // The icon opens its picker (planche A10); anywhere else on the row, the menu. From the keyboard the menu has « Changer l'icône… ».
                     const icon = (e.target as Element).closest?.('.space-header-emoji')
@@ -820,7 +839,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   <span className="space-header-name">{space.name}</span>
                   <ChevronDownGlyph />
                 </button>
-            )}
+            ))}
             {/* The private window says what it does not keep, in three facts (the last one reassures: the downloads stay). */}
             {snapshot.private && (
               <div className="private-note" role="note" aria-label={t('sidebar.ce-que-cette-fenetre-ne-garde-pas')}>

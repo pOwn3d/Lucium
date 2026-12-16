@@ -1931,6 +1931,7 @@ export const en: Record<MessageKey, string> = {
   'extpage.laisser-name-piloter-le-proxy-du-profil-profile': 'Let {name} control the proxy of the profile {profile}',
   'sidebar.aide-renommer-onglet': '↵ confirm · Esc cancel · emptying the field brings back the site’s title',
   'sidebar.aide-renommer-dossier': '↵ confirm · Esc cancel',
+  'sidebar.nom-de-l-espace': 'Space name',
   'sidebar.proxy-name': 'Proxy: {name}',
   'sidebar.proxy-name-extension-arretee': 'Proxy: {name} (extension stopped)',
   'sidebar.arreter-le-proxy': 'Stop',

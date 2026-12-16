@@ -641,8 +641,8 @@ function FolderBody({ open, children }: { open: boolean; children: ReactNode }) 
   )
 }
 
-/** The field that renames a folder in place: Enter or leaving it keeps the name, Escape drops it. */
-function FolderField({ name, onCommit }: { name: string; onCommit: (name: string | null) => void }) {
+/** The field that renames a folder or a space in place: Enter or leaving it keeps the name, Escape drops it. */
+export function FolderField({ name, label = t('sidebar.nom-du-dossier'), onCommit }: { name: string; label?: string; onCommit: (name: string | null) => void }) {
   const field = useRef<HTMLInputElement>(null)
   useSelectOnMount(field)
   const help = useId()
@@ -652,7 +652,7 @@ function FolderField({ name, onCommit }: { name: string; onCommit: (name: string
         ref={field}
         aria-describedby={help}
         className="folder-input"
-        aria-label={t('sidebar.nom-du-dossier')}
+        aria-label={label}
         defaultValue={name}
         onBlur={(e) => onCommit(e.target.value)}
         onKeyDown={(e) => {
