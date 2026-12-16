@@ -6,7 +6,7 @@ import { SIDEBAR_WIDTH_MAX, isListedTab, isSpaceHeaderShown, type Folder, type S
 import { NO_DROP, canDrop, draggedIds, planDrop, showsFolderBottomZone, type DragSource, type DropPlan, type Located } from '@shared/dnd'
 import { folderLinkCount, foldersToReveal, sideOfFolder } from '@shared/folders'
 import { NO_SELECTION, clickSelection, pruneSelection, selectedInOrder, tabStop, type Selection } from '@shared/selection'
-import { stepSpace, visibleTabOrder } from '@shared/sidebar'
+import { foldedRows, stepSpace, visibleTabOrder } from '@shared/sidebar'
 import { opensMenu } from '@shared/menu-key'
 import { useFavoriteMoveKeys } from './favorite-move'
 import { splitRows, type DrawnList } from '@shared/split-place'
@@ -16,7 +16,7 @@ import { canTidy } from '@shared/tab-grouping'
 import { favoritesOfSpace } from '@shared/favorite-scope'
 import { shownWorkViews } from '@shared/work-views'
 import { compactAddress, isCompact } from '@shared/compact'
-import { foldedAncestors, foldedAway, treeRows } from '@shared/tab-tree'
+import { TREE_DRAWN_DEPTH, foldedAncestors, foldedAway, treeRows } from '@shared/tab-tree'
 import { todayCount } from '@shared/today-count'
 import { freshDefaultFolder } from '@shared/new-folder'
 import { CONNECTION_MARKS, addressLabel, connectionState, hostOf } from '@shared/url'
@@ -312,8 +312,16 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // The tab tree (off: none of this is computed and the rows are the default ones): how the Today rows are drawn, and the ones a folded branch hides.
   const tree = state.settings.tabTree
   const treeInfo = tree ? treeRows(today) : null
-  const folded = tree ? foldedAway(today) : null
-  const shownToday = folded && folded.size > 0 ? today.filter((t) => !folded.has(t.id)) : today
+  const folded = foldedRows(state, space.id)
+  const shownToday = folded.size > 0 ? today.filter((t) => !folded.has(t.id)) : today
+  // The tab on screen under a folded branch has its row all the same, one level under the row that hides it, with no fold button: its own branch stays hidden.
+  if (treeInfo) {
+    const away = foldedAway(today)
+    for (const t of shownToday) {
+      const holder = away.has(t.id) ? foldedAncestors(today, t.id).at(-1) : undefined
+      if (holder) treeInfo.set(t.id, { depth: Math.min((treeInfo.get(holder)?.depth ?? 0) + 1, TREE_DRAWN_DEPTH), below: 0, folded: false })
+    }
+  }
   // A normal window with private tabs: they go last, under their own title (not with the tab tree, whose order is its own; not in a private window, which is all private).
   const groupPrivate = !tree && !snapshot.private && shownToday.some((t) => t.private === true) && shownToday.some((t) => t.private !== true)
   const todayNormal = groupPrivate ? shownToday.filter((t) => t.private !== true) : shownToday
@@ -584,7 +592,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     })
   /** A folder with its own tabs, then the folders inside it. `side`: a root folder at the start of Today or under its tabs. */
   const folderTree = (folder: Folder, first: boolean, side?: 'today-start' | 'bottom'): ReactNode => (
-    <FolderBlock key={folder.id} folder={folder} holdsActive={holdingFolders.has(folder.id)} feed={state.settings.liveFolders && folder.live !== undefined} first={first} side={side} count={folderLinkCount(folders, listed, folder.id)} failure={state.settings.liveFolders ? folder.live?.failure : undefined} updatedAt={state.settings.liveFolders ? folder.live?.checkedAt : undefined} unread={state.settings.liveFolders && folder.live ? unreadCount(folder.live) : 0} autoEdit={folder.id === renameFolderId} onAutoEdited={() => setRenameFolderId(null)}>
+    <FolderBlock key={folder.id} folder={folder} holdsActive={holdingFolders.has(folder.id)} held={folder.id === heldUnder ? rowsOf(pinned.filter((t) => t.id === activeRowId)) : undefined} feed={state.settings.liveFolders && folder.live !== undefined} first={first} side={side} count={folderLinkCount(folders, listed, folder.id)} failure={state.settings.liveFolders ? folder.live?.failure : undefined} updatedAt={state.settings.liveFolders ? folder.live?.checkedAt : undefined} unread={state.settings.liveFolders && folder.live ? unreadCount(folder.live) : 0} autoEdit={folder.id === renameFolderId} onAutoEdited={() => setRenameFolderId(null)}>
       {rowsOf(pinned.filter((t) => t.folderId === folder.id))}
       {folders.filter((f) => f.parentId === folder.id).map((child, i) => folderTree(child, i === 0))}
       {/* Live folders (setting `liveFolders`, off by default): nothing is drawn for them while it is off, so the sidebar is unchanged. */}
@@ -607,10 +615,12 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // The split views opened from a work view of this profile: their row wears the view's icon.
   const viewMarks = new Map(workViews.flatMap((view) => state.splits.filter((split) => split.viewId === view.id && split.spaceId === space.id).map((split) => [split.id, { emoji: view.emoji, name: view.name }] as const)))
   const splitPlan = splitRows([{ tabs: looseSplit(pinned), folder: false }, ...topFolders.flatMap(folderLists), ...startFolders.flatMap(folderLists), ...todayLists, ...bottomFolders.flatMap(folderLists)], state.splits)
-  // The tab on screen may have no row drawn: what hides it is marked instead, so that one can always tell where it is. The closed folders over its row (the row
-  // of a split view stands where its anchor is), or the outermost folded branch of the tab tree.
+  // What hides the row of the tab on screen is marked, so that one can always tell where it is: the closed folders over it (the row of a split view stands
+  // where its anchor is), or the outermost folded branch of the tab tree. The row itself is drawn under the outermost of them.
   const activeRowId = [...splitPlan.rows].find(([, split]) => split.tabs.some((t) => t.id === activeId))?.[0] ?? activeId
-  const holdingFolders = new Set(foldersToReveal(folders, listed.find((t) => t.id === activeRowId)?.folderId))
+  const closedOver = foldersToReveal(folders, listed.find((t) => t.id === activeRowId)?.folderId)
+  const holdingFolders = new Set(closedOver)
+  const heldUnder = closedOver.at(-1)
   const holdingRow = tree && activeId ? foldedAncestors(today, activeId).at(-1) : undefined
   // "Ranger les onglets…" has something to work on when two Today tabs can be put in order (the proposal itself says what it makes of them). Not in a private window: it has no folder.
   const tidyable = !snapshot.private && canTidy(state, space.id)

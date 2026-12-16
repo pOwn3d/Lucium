@@ -215,7 +215,7 @@ function RenameField({ tab, onDone }: { tab: TabItem; onDone: () => void }) {
 interface RowProps {
   tab: TabItem
   active: boolean
-  /** A folded branch under this row hides the tab on screen: the row wears its mark. */
+  /** A folded branch under this row holds the tab on screen: the row wears its mark. */
   holdsActive?: boolean
   inSplit: boolean
   runtime: RuntimeState
@@ -252,8 +252,8 @@ function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = act
   const [editing, setEditing] = useState(false)
   // The selected tab stays in view when it changes (next tab, reveal in sidebar, restored tab).
   useEffect(() => {
-    if (active || holdsActive) row.current?.scrollIntoView({ block: 'nearest' })
-  }, [active, holdsActive])
+    if (active) row.current?.scrollIntoView({ block: 'nearest' })
+  }, [active])
   const asleep = !info?.awake
   // Setting `tabStateBadges`: what the page is doing, as classes the CSS draws and a few marks. Off, `states` is empty and the row is the default one.
   const states = tabStates(ui.badges, info)
@@ -347,7 +347,7 @@ function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = act
           <RenameField tab={tab} onDone={() => setEditing(false)} />
         </>
       ) : (
-        <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined} aria-current={active || holdsActive ? 'true' : undefined} onKeyDown={onKey}>
+        <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined} aria-current={active ? 'true' : undefined} onKeyDown={onKey}>
           {icon}
           <span className="tab-title">{tabName(tab)}</span>
         </button>
@@ -704,7 +704,7 @@ function FolderMark({ folder, failed, feed }: { folder: Folder; /** A live folde
 }
 
 /** A folder: its row (icon, name, the number of its links while closed, a chevron), then its tabs and the folders inside it, 26 px deeper. */
-export function FolderBlock({ folder, holdsActive, feed, first, side, count, updatedAt, unread = 0, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A live folder while the function is on: it wears the sign of a feed. */ feed?: boolean; /** Closed over the tab on screen: its row wears the mark of that tab. */ holdsActive?: boolean; /** When a live folder was last looked at: written beside its name. */ updatedAt?: number; /** The new items of a live folder, in a pill after its name (planche C07). */ unread?: number; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
+export function FolderBlock({ folder, holdsActive, held, feed, first, side, count, updatedAt, unread = 0, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A live folder while the function is on: it wears the sign of a feed. */ feed?: boolean; /** Closed over the tab on screen: its row wears the mark of that tab. */ holdsActive?: boolean; /** The row of the tab on screen, drawn under this closed folder. */ held?: ReactNode; /** When a live folder was last looked at: written beside its name. */ updatedAt?: number; /** The new items of a live folder, in a pill after its name (planche C07). */ unread?: number; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
@@ -718,11 +718,6 @@ export function FolderBlock({ folder, holdsActive, feed, first, side, count, upd
     if (name !== null && name.trim() && name !== folder.name) void act.dispatch({ type: 'folder/rename', id: folder.id, name })
   }
   const mark = markClass(ui.mark, `folder:${folder.id}`)
-  // Brought into view as the row of the tab on screen would be.
-  const title = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (holdsActive) title.current?.scrollIntoView({ block: 'nearest' })
-  }, [holdsActive])
   return (
     <div className="folder">
       {editing ? (
@@ -732,9 +727,7 @@ export function FolderBlock({ folder, holdsActive, feed, first, side, count, upd
         </div>
       ) : (
         <button
-          ref={title}
           className={`folder-title ${folder.collapsed ? '' : 'open'} ${holdsActive ? 'holds-active' : ''} ${ui.dragging.has(`folder:${folder.id}`) ? 'dragging' : ''} ${mark}`}
-          aria-current={holdsActive ? 'true' : undefined}
           draggable
           data-drop="folder"
           data-id={folder.id}
@@ -804,7 +797,14 @@ export function FolderBlock({ folder, holdsActive, feed, first, side, count, upd
           </span>
         </button>
       )}
-      <FolderBody open={!folder.collapsed}>{children}</FolderBody>
+      {/* A closed folder that holds the tab on screen shows that row alone, outside `FolderBody`: it would draw it twice while the rest slides away. */}
+      {folder.collapsed && held !== undefined ? (
+        <div className="folder-body expanded settled">
+          <div className="folder-body-inner">{held}</div>
+        </div>
+      ) : (
+        <FolderBody open={!folder.collapsed}>{children}</FolderBody>
+      )}
     </div>
   )
 }

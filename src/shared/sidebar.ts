@@ -22,7 +22,7 @@ export { USAGE_KEY_PREFIX } from './sidebar-helpers'
 // The parts of the sidebar model that live in modules of their own, still importable from here.
 export type { Ctx, Action } from './sidebar-actions'
 export { createInitialState, restoredState, readRestoredState, NewerStateError, parseSavedState, withoutPrivateTabs, persistableState, normalize, PROFILE_NAME_MAX, pruneOrigins, pruneFavoriteTabs } from './sidebar-state'
-export { sessionSourceTabs, sidebarOrder, visibleTabOrder, stepTab, stepSpace, splitFor, splitIsFull, originOf, backClosesTab, backClosesLookup, activeTab, tabOpenedSince, pickNeighbor } from './sidebar-selectors'
+export { sessionSourceTabs, sidebarOrder, visibleTabOrder, foldedRows, stepTab, stepSpace, splitFor, splitIsFull, originOf, backClosesTab, backClosesLookup, activeTab, tabOpenedSince, pickNeighbor } from './sidebar-selectors'
 
 /**
  * Whether two values hold the same data. Parts that are the very same object are skipped, so the cost is that of what changed, and a field that is
