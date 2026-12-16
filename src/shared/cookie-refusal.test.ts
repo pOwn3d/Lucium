@@ -84,6 +84,18 @@ describe('the trial pages', () => {
   })
 })
 
+describe('the trial pages, opened one after the other', () => {
+  it.each(['refuse', 'no-refuse'])('%s asks again whatever the other page recorded', (name) => {
+    const html = readFileSync(join(__dirname, '..', '..', 'compat', 'cookie-banner-pages', `${name}.html`), 'utf8')
+    trialPage(name)
+    document.cookie = 'OptanonAlertBoxClosed=1; path=/'
+    new Function(html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>')))()
+    expect(document.getElementById('onetrust-banner-sdk')).not.toBeNull()
+    // Removed by an engine; the DOM of the tests keeps the name with an empty value.
+    expect(document.cookie).not.toContain('OptanonAlertBoxClosed=1')
+  })
+})
+
 describe('what is never clicked', () => {
   it.each(['Tout accepter', 'Accept all', 'Accept', 'OK', "J'accepte", 'Gérer les choix', 'Accept or reject in settings', '', 'Aceptar todo'])('a refusal button that says « %s »', (label) => {
     banner(reject(label))
@@ -194,6 +206,43 @@ describe('what is said of a click', () => {
     const h = harness(() => 'cookieyes-consent=%E0%A4%A,action:yes')
     h.run()
     expect(h.reports).toEqual(['answered'])
+  })
+})
+
+// Seen on real sites: Didomi writes its token before any answer, and taking it for one left every first visit unanswered.
+describe('the token of Didomi', () => {
+  const visitor = { user_id: 'u', created: '2026-12-16', updated: '2026-12-16', version: null }
+  const token = (more: object = {}): string => btoa(JSON.stringify({ ...visitor, ...more }))
+  const visit = (cookies: () => string, stored: Record<string, string> = {}): Harness => {
+    document.body.innerHTML = '<div id="didomi-popup"><span class="didomi-continue-without-agreeing" id="no">Continuer sans accepter →</span></div>'
+    const h = harness(cookies, stored)
+    h.run()
+    return h
+  }
+
+  it('of a first visit is no answer: the banner is refused', () => {
+    expect(visit(() => `didomi_token=${token()}`, { didomi_token: token() }).clicks).toEqual(['no'])
+  })
+
+  it.each([
+    ['purposes in the cookie', `didomi_token=${token({ purposes: { disabled: ['a'] } })}`, {}],
+    ['vendors in the cookie', `didomi_token=${token({ vendors_li: { enabled: ['a'] } })}`, {}],
+    ['purposes in the storage', '', { didomi_token: token({ purposes: { enabled: ['a'] } }) }],
+    ['a consent string', 'euconsent-v2=CQabc', {}]
+  ])('with %s is the answer of the user', (_what, cookies, stored) => {
+    const h = visit(() => cookies, stored as Record<string, string>)
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['answered'])
+  })
+
+  it('that cannot be read counts as an answer, and says why', () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    try {
+      expect(visit(() => 'didomi_token=***').reports).toEqual(['answered'])
+      expect(debug).toHaveBeenCalledWith(expect.stringContaining('cannot be read'), 'didomi_token', expect.any(String))
+    } finally {
+      debug.mockRestore()
+    }
   })
 })
 
@@ -335,6 +384,54 @@ describe('the traps of the review', () => {
     h.run()
     expect(clicked).toBe(false)
     expect(h.reports).toEqual(['hidden'])
+  })
+
+  // The shapes an engine gives nested CSS (`.wrap { #banner {} }`), which the DOM of the tests does not parse.
+  const hidden = { getPropertyValue: (name: string) => (name === 'display' ? 'none' : ''), getPropertyPriority: () => '' }
+  const shows = { getPropertyValue: () => '', getPropertyPriority: () => '' }
+  it.each([
+    ['a nested rule', { selectorText: '.wrap', style: shows, cssRules: [{ selectorText: '& #onetrust-banner-sdk', style: hidden, cssRules: [] }] }],
+    ['a nested rule written without `&`', { selectorText: '.wrap', style: shows, cssRules: [{ selectorText: '#onetrust-banner-sdk', style: hidden }] }],
+    ['declarations under a nested at-rule', { selectorText: '.wrap', style: shows, cssRules: [{ cssRules: [{ style: hidden }] }] }]
+  ])('leaves a banner hidden by %s', (_what, rule) => {
+    Object.defineProperty(document, 'styleSheets', { configurable: true, get: () => [{ cssRules: [rule] }] })
+    try {
+      const h = click(`<div class="wrap">${inBanner(reject('Tout refuser'))}</div>`)
+      expect(h.clicks).toEqual([])
+      expect(h.reports).toEqual(['hidden'])
+    } finally {
+      delete (document as unknown as { styleSheets?: unknown }).styleSheets
+    }
+  })
+
+  it('does not hide the banner for a nested rule of another element', () => {
+    const rule = { selectorText: '.elsewhere', style: hidden, cssRules: [{ selectorText: '& #onetrust-banner-sdk', style: hidden }] }
+    Object.defineProperty(document, 'styleSheets', { configurable: true, get: () => [{ cssRules: [rule] }] })
+    try {
+      expect(click(inBanner(reject('Tout refuser'))).clicks).toEqual(['onetrust-reject-all-handler'])
+    } finally {
+      delete (document as unknown as { styleSheets?: unknown }).styleSheets
+    }
+  })
+
+  it('says which selector of the page cannot be matched, and reads the next rule', () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    Object.defineProperty(document, 'styleSheets', { configurable: true, get: () => [{ cssRules: [{ selectorText: '#[', style: hidden }, { selectorText: '#onetrust-banner-sdk', style: hidden }] }] })
+    try {
+      expect(click(inBanner(reject('Tout refuser'))).clicks).toEqual([])
+      expect(debug).toHaveBeenCalledWith(expect.stringContaining('cannot be matched'), '#[', expect.any(String))
+    } finally {
+      delete (document as unknown as { styleSheets?: unknown }).styleSheets
+      debug.mockRestore()
+    }
+  })
+
+  it.each([
+    ['with an empty address, which reloads', '<a id="onetrust-reject-all-handler" href="">Tout refuser</a>'],
+    ['whose « # » a base address sends elsewhere', '<base href="https://elsewhere.test/"><a id="onetrust-reject-all-handler" href="#">Tout refuser</a>'],
+    ['inside a link of a drawing', `<svg><a xlink:href="/pay"><foreignObject>${reject('Tout refuser')}</foreignObject></a></svg>`]
+  ])('leaves a button %s', (_what, html) => {
+    expect(click(inBanner(html)).clicks).toEqual([])
   })
 
   it('reads the other sheets of a page when one cannot be read', () => {

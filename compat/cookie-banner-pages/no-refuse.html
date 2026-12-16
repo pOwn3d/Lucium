@@ -16,7 +16,8 @@
     document.cookie = 'OptanonAlertBoxClosed=1; path=/'
     banner.remove()
   }
-  if (document.cookie.includes('OptanonAlertBoxClosed')) banner.remove()
+  // Each load asks again: both pages share their host, and the answer given on one would leave the other without a banner.
+  document.cookie = 'OptanonAlertBoxClosed=; Max-Age=0; path=/'
   document.getElementById('onetrust-accept-btn-handler').addEventListener('click', () => answer('Accepté'))
   document.getElementById('onetrust-reject-all-handler')?.addEventListener('click', () => answer('Refusé'))
 </script>

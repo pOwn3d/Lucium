@@ -25,7 +25,15 @@ interface AnswerRecord {
   cookie?: string
   storage?: string
   includes?: string
+  /** The record is written in base64: `includes` is read in what it encodes. */
+  base64?: boolean
 }
+
+// Didomi writes its token on the first visit, with the identity of the visitor only: the choices enter it with the answer.
+const didomiToken: readonly AnswerRecord[] = ['"purposes', '"vendors'].flatMap((includes) => [
+  { cookie: 'didomi_token', includes, base64: true },
+  { storage: 'didomi_token', includes, base64: true }
+])
 
 interface CmpRule {
   id: string
@@ -41,7 +49,7 @@ interface CmpRule {
 export const CMP_RULES: readonly CmpRule[] = [
   { id: 'onetrust', banner: ['#onetrust-banner-sdk'], refuse: ['#onetrust-reject-all-handler', '#onetrust-banner-sdk .onetrust-close-btn-handler'], records: [{ cookie: 'OptanonAlertBoxClosed' }] },
   { id: 'cookiebot', banner: ['#CybotCookiebotDialog'], refuse: ['#CybotCookiebotDialogBodyButtonDecline', '#CybotCookiebotDialogBodyLevelButtonLevelOptinDeclineAll'], records: [{ cookie: 'CookieConsent' }] },
-  { id: 'didomi', banner: ['#didomi-popup', '#didomi-notice'], refuse: ['#didomi-notice-disagree-button', '.didomi-continue-without-agreeing'], records: [{ cookie: 'didomi_token' }, { storage: 'didomi_token' }] },
+  { id: 'didomi', banner: ['#didomi-popup', '#didomi-notice'], refuse: ['#didomi-notice-disagree-button', '.didomi-continue-without-agreeing'], records: [...didomiToken, { cookie: 'euconsent-v2' }] },
   { id: 'usercentrics', banner: ['[data-testid="uc-default-wall"]', '[data-testid="uc-default-banner"]', '[data-testid="uc-container"]'], refuse: ['[data-testid="uc-deny-all-button"]'], records: [{ storage: 'uc_user_interaction', includes: 'true' }], shadowHost: '#usercentrics-root' },
   { id: 'quantcast', banner: ['.qc-cmp2-container'], refuse: ['.qc-cmp2-summary-buttons button[mode="secondary"]'], records: [{ cookie: 'euconsent-v2' }] },
   { id: 'funding-choices', banner: ['.fc-consent-root'], refuse: ['.fc-consent-root .fc-cta-do-not-consent'], records: [{ cookie: 'FCCDCF' }] },
@@ -152,14 +160,28 @@ const cookiePairs = (cookies: string): Array<[string, string]> =>
     return [name, value]
   })
 
+function holds(record: AnswerRecord, value: string): boolean {
+  let text = value
+  if (record.base64) {
+    try {
+      text = atob(value)
+    } catch (error) {
+      // A record Lucium cannot read may hold the user's answer: it counts as one.
+      console.debug('[lucium] the record of a cookie answer cannot be read:', record.cookie ?? record.storage, error instanceof Error ? error.message : String(error))
+      return true
+    }
+  }
+  return text.includes(record.includes ?? '')
+}
+
 function answered(rule: CmpRule, page: BannerPage): boolean {
   const cookies = cookiePairs(page.cookies())
   return rule.records.some((record) => {
     if (record.storage !== undefined) {
       const value = page.stored(record.storage)
-      return value !== null && value.includes(record.includes ?? '')
+      return value !== null && holds(record, value)
     }
-    return cookies.some(([name, value]) => name.startsWith(record.cookie!) && value.includes(record.includes ?? ''))
+    return cookies.some(([name, value]) => name.startsWith(record.cookie!) && holds(record, value))
   })
 }
 
@@ -175,26 +197,38 @@ function closedByPage(element: Element): boolean {
   return false
 }
 
+/** What a rule styles: a nested one is written from the rule around it, which `&` stands for. */
+const nested = (selector: string, outer: string | undefined): string =>
+  outer === undefined ? selector : selector.includes('&') ? selector.replaceAll('&', `:is(${outer})`) : `:is(${outer}) ${selector}`
+
 /** Whether a rule of these sheets gives the element `display: none`. The blocker's own sheet is not among them: an injected one is not listed. */
-function ruleHides(element: Element, rules: ArrayLike<CSSRule>, view: Window | null): boolean {
+function ruleHides(element: Element, rules: ArrayLike<CSSRule>, view: Window | null, outer?: string): boolean {
   for (const rule of Array.from(rules)) {
     const { selectorText, style, media, styleSheet, cssRules } = rule as CSSStyleRule & CSSMediaRule & CSSImportRule
     if (media && view?.matchMedia && !view.matchMedia(media.mediaText || 'all').matches) continue
     if (styleSheet) {
       if (sheetHides(element, styleSheet, view)) return true
-    } else if (selectorText !== undefined) {
-      if (style.getPropertyValue('display') !== 'none') continue
-      // An inline `display` wins over a plain rule: that is how many platforms show a banner their sheet hides.
-      const inline = (element as HTMLElement).style?.display
-      if (inline && style.getPropertyPriority('display') !== 'important') continue
-      try {
-        if (element.matches(selectorText)) return true
-      } catch {
-        // A selector this engine cannot match against an element (a pseudo-element) styles no element.
-      }
-    } else if (cssRules && ruleHides(element, cssRules, view)) return true
+      continue
+    }
+    // Declarations nested under an at-rule have no selector of their own: they style what the rule around them styles.
+    const selector = selectorText === undefined ? outer : nested(selectorText, outer)
+    if (selector !== undefined && style?.getPropertyValue('display') === 'none' && !inlineWins(element, style) && matches(element, selector)) return true
+    if (cssRules && ruleHides(element, cssRules, view, selector)) return true
   }
   return false
+}
+
+/** An inline `display` wins over a plain rule: that is how many platforms show a banner their sheet hides. */
+const inlineWins = (element: Element, style: CSSStyleDeclaration): boolean => Boolean((element as HTMLElement).style?.display) && style.getPropertyPriority('display') !== 'important'
+
+function matches(element: Element, selector: string): boolean {
+  try {
+    return element.matches(selector)
+  } catch (error) {
+    // A selector this engine cannot match against an element (a pseudo-element) styles no element.
+    console.debug('[lucium] a selector of the page cannot be matched:', selector, error instanceof Error ? error.message : String(error))
+    return false
+  }
 }
 
 function sheetHides(element: Element, sheet: CSSStyleSheet, view: Window | null): boolean {
@@ -235,7 +269,10 @@ function openBanners(rule: CmpRule, document: Document): Element[] {
 const open = (rule: CmpRule, document: Document): boolean => openBanners(rule, document).length > 0
 
 /** An `href` that stays on the page. */
-const STAYS = /^(#|javascript:\s*(void\s*\(\s*0\s*\))?\s*;?)?$/i
+const STAYS = /^(#|javascript:\s*(void\s*\(\s*0\s*\))?\s*;?)$/i
+
+/** An empty `href` reloads the page, and « # » is read from the `<base>` of the document, which may be elsewhere. */
+const stays = (link: Element, href: string): boolean => STAYS.test(href) && !(href === '#' && link.ownerDocument.querySelector('base[href]'))
 
 /**
  * Whether a click could do more than answer the banner: follow a link (the button or anything around it), send or reset a form, or activate
@@ -243,11 +280,12 @@ const STAYS = /^(#|javascript:\s*(void\s*\(\s*0\s*\))?\s*;?)?$/i
  */
 function actsElsewhere(element: Element): boolean {
   for (let node: Element | null = element; node; node = above(node)) {
-    const tag = node.tagName
+    // The link of an SVG drawing is written in lower case.
+    const tag = node.tagName.toUpperCase()
     if (tag === 'LABEL') return true
     if (tag === 'A' || tag === 'AREA') {
-      const href = node.getAttribute('href')
-      if (href !== null && (node !== element || !STAYS.test(href.trim()))) return true
+      const href = node.getAttribute('href') ?? node.getAttribute('xlink:href')
+      if (href !== null && (node !== element || !stays(node, href.trim()))) return true
     }
     if ((tag === 'BUTTON' || tag === 'INPUT') && (node.getAttribute('type') ?? '').toLowerCase() !== 'button' && (node.hasAttribute('form') || node.closest('form'))) return true
   }
