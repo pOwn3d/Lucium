@@ -85,7 +85,8 @@ export abstract class BrowserActions extends BrowserNetwork {
     while (this.runtime.tabs[id]?.loading === true && Date.now() < deadline)
     const page = this.pages.get(id)
     if (!page || this.runtime.tabs[id]?.loading === true || page.loadFailure() || activeTab(this.store.get())?.id !== id) return
-    if ((await page.toggleReader()) === 'unavailable') this.showToast(readerUnavailableNotice())
+    // Opened, never toggled: a reader the person opened while the page loaded stays.
+    if ((await page.openReader()) === 'unavailable') this.showToast(readerUnavailableNotice())
   }
 
   /** Whether a request from the interface (an action, `{ id }`, `{ ids }`) names a tab, folder, archive entry or split view that a lock hides. */

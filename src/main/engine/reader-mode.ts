@@ -54,7 +54,7 @@ export class ReaderMode {
   private radius: number
   private factor = 1
   /** Entering the reader takes a moment (the extraction): a second request meanwhile is the same request. */
-  private opening = false
+  private opening: { document: number; outcome: Promise<'opened' | 'unavailable'> } | null = null
   /** Counts the documents the page showed: an article extracted from one is never laid over the next. */
   private documents = 0
 
@@ -92,11 +92,17 @@ export class ReaderMode {
     return this.open()
   }
 
-  async open(): Promise<ReaderOutcome> {
-    if (this.cover) return 'opened'
-    if (this.opening) return 'unavailable'
-    if (this.wc.isDestroyed() || !canRead(this.wc.getURL())) return 'unavailable'
-    this.opening = true
+  open(): Promise<'opened' | 'unavailable'> {
+    if (this.cover) return Promise.resolve('opened')
+    // A request for the document already being opened gets its answer; one for another document gets none while that runs.
+    if (this.opening) return this.opening.document === this.documents ? this.opening.outcome : Promise.resolve('unavailable')
+    if (this.wc.isDestroyed() || !canRead(this.wc.getURL())) return Promise.resolve('unavailable')
+    const outcome = this.lay().finally(() => (this.opening = null))
+    this.opening = { document: this.documents, outcome }
+    return outcome
+  }
+
+  private async lay(): Promise<'opened' | 'unavailable'> {
     const shown = this.documents
     try {
       const article = cleanArticle(await this.extract())
@@ -137,8 +143,6 @@ export class ReaderMode {
       console.error('[reader] cannot open the reader:', error)
       this.close()
       return 'unavailable'
-    } finally {
-      this.opening = false
     }
   }
 

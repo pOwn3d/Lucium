@@ -24,7 +24,7 @@ const ctx = { now: 1, newId: () => `id${++n}` }
 function windowWithEntry(options: { outcome?: 'opened' | 'unavailable'; failed?: boolean; broken?: boolean } = {}) {
   let state: SidebarState = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://article.example/', background: true }, ctx)
   state = reduce(state, { type: 'readlater/add', tabId: state.tabs[0]!.id, keepOpen: true }, ctx)
-  const toggleReader = vi.fn(async () => {
+  const openReader = vi.fn(async () => {
     if (options.broken) throw new Error('no reader')
     return options.outcome ?? 'opened'
   })
@@ -39,7 +39,7 @@ function windowWithEntry(options: { outcome?: 'opened' | 'unavailable'; failed?:
       const before = new Set(state.tabs.map((tab) => tab.id))
       state = reduce(state, action, ctx)
       for (const tab of state.tabs.filter((t) => !before.has(t.id))) {
-        pages.set(tab.id, { toggleReader, loadFailure: () => (options.failed ? { kind: 'status', status: 404 } : null) })
+        pages.set(tab.id, { openReader, loadFailure: () => (options.failed ? { kind: 'status', status: 404 } : null) })
         runtime.tabs[tab.id] = { loading: true }
       }
     }
@@ -57,7 +57,7 @@ function windowWithEntry(options: { outcome?: 'opened' | 'unavailable'; failed?:
   }
   /** The person goes back to the first tab while the page loads. */
   const leave = () => store.dispatch({ type: 'tab/select', id: state.tabs[0]!.id })
-  return { open, loaded, leave, toggleReader, toasts, loadEnds, self: fake.self }
+  return { open, loaded, leave, openReader, toasts, loadEnds, self: fake.self }
 }
 
 beforeEach(() => {
@@ -71,9 +71,9 @@ describe('a page of the reading list opened with « Lire »', () => {
     const w = windowWithEntry()
     w.open(true)
     await vi.advanceTimersByTimeAsync(0)
-    expect(w.toggleReader).not.toHaveBeenCalled()
+    expect(w.openReader).not.toHaveBeenCalled()
     await w.loaded()
-    expect(w.toggleReader).toHaveBeenCalledTimes(1)
+    expect(w.openReader).toHaveBeenCalledTimes(1)
     expect(w.toasts).toEqual([])
   })
 
@@ -103,7 +103,7 @@ describe('a page of the reading list opened with « Lire »', () => {
     const w = windowWithEntry({ failed: true })
     w.open(true)
     await w.loaded()
-    expect(w.toggleReader).not.toHaveBeenCalled()
+    expect(w.openReader).not.toHaveBeenCalled()
   })
 
   it('leaves alone a page the person left while it was loading', async () => {
@@ -114,7 +114,7 @@ describe('a page of the reading list opened with « Lire »', () => {
     await w.loaded()
     loading()
     await vi.runAllTimersAsync()
-    expect(w.toggleReader).not.toHaveBeenCalled()
+    expect(w.openReader).not.toHaveBeenCalled()
   })
 
   it('asks nothing without `reader`, nor for an entry that is gone', () => {

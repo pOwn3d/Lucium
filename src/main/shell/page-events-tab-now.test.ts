@@ -16,7 +16,7 @@ const FIRST = 'https://premier.example/page'
 const SECOND = 'https://second.example/autre'
 
 /** A page created while its tab was on `FIRST` in the first space; the tab has since gone to `SECOND` and been moved to another space. */
-function movedTab({ privateWindow = false, privateTab = false, littleOpener = null as ((url: string) => void) | null } = {}) {
+function movedTab({ privateWindow = false, privateTab = false, littleOpener = null as ((url: string) => void) | null, listed = '' } = {}) {
   let n = 0
   const ctx = { now: 1, newId: () => `id${++n}` }
   let state: SidebarState = reduce(createInitialState(ctx), { type: 'tab/open', url: FIRST }, ctx)
@@ -38,8 +38,10 @@ function movedTab({ privateWindow = false, privateTab = false, littleOpener = nu
     searchTemplateFor: () => 'https://recherche.example/?q=%s',
     tabNow: shell['tabNow'],
     inheritedContainer: shell['inheritedContainer'],
-    openTabFromPage: shell['openTabFromPage']
+    openTabFromPage: shell['openTabFromPage'],
+    keepReadProgress: shell['keepReadProgress']
   })
+  if (listed) state = { ...state, readLater: [{ id: 'r1', url: listed, title: 'Article', savedAt: 1 }] }
   const events = shell['pageEvents']!.call(fake.self, created) as PageEvents
   const elsewhere = { ...state.spaces[0]!, id: 'space-elsewhere', name: 'Ailleurs' }
   state = { ...state, spaces: [...state.spaces, elsewhere], tabs: state.tabs.map((tab) => (tab.id === created.id ? { ...tab, url: SECOND, title: 'Second site', spaceId: elsewhere.id } : tab)) }
@@ -47,6 +49,12 @@ function movedTab({ privateWindow = false, privateTab = false, littleOpener = nu
 }
 
 describe('what a page asks for after its tab moved on', () => {
+  it('how far its reader was scrolled is kept for the entry of the reading list it shows now', () => {
+    const w = movedTab({ listed: SECOND })
+    w.events.readProgress!(0.5)
+    expect(w.dispatched).toEqual([{ type: 'readlater/progress', url: SECOND, profileId: 'default', percent: 50 }])
+  })
+
   it('« Créer un raccourci pour ce site » is for the site the tab shows now', () => {
     const w = movedTab()
     w.events.createShortcut!()

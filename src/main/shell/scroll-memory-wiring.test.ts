@@ -10,7 +10,7 @@ const URL_A = 'https://a.example/long'
 
 function fake(options: { rememberScroll?: boolean; tabPrivate?: boolean; windowPrivate?: boolean; url?: string } = {}) {
   const commands: ToolCommand[] = []
-  const state = { spaces: [] as unknown[], readLater: [] as Array<{ url: string }>, settings: { ...defaultSettings(), rememberScroll: options.rememberScroll ?? true }, tabs: [{ id: 't1', url: options.url ?? URL_A, ...(options.tabPrivate ? { private: true } : {}) }] }
+  const state = { spaces: [] as unknown[], readLater: [] as Array<{ url: string }>, settings: { ...defaultSettings(), rememberScroll: options.rememberScroll ?? true }, splits: [] as unknown[], tabs: [{ id: 't1', url: options.url ?? URL_A, ...(options.tabPrivate ? { private: true } : {}) }] }
   const self = {
     store: { get: () => state },
     isPrivate: () => options.windowPrivate === true,
@@ -87,6 +87,26 @@ describe('the progress of a page of « Lire plus tard »', () => {
     const { self, sent } = inList()
     shell['keepReadProgress']!.call(self, 't1', 0.7)
     expect(sent).toEqual([{ type: 'readlater/progress', url: URL_A, profileId: 'default', percent: 70 }])
+  })
+
+  it('is not sent from the reader of a private tab or of a private window', () => {
+    for (const options of [{ tabPrivate: true }, { windowPrivate: true }]) {
+      const { self, sent } = inList(options)
+      shell['keepReadProgress']!.call(self, 't1', 0.5)
+      expect(sent).toEqual([])
+    }
+  })
+
+  it('goes on after an anchor of the article, to the entry of the list, and not to another route', () => {
+    for (const [tabUrl, listed] of [[`${URL_A}#part-2`, URL_A], [URL_A, `${URL_A}#intro`]] as const) {
+      const { self, sent } = inList({ url: tabUrl }, listed)
+      shell['keepReadProgress']!.call(self, 't1', 0.5)
+      expect(sent).toEqual([{ type: 'readlater/progress', url: listed, profileId: 'default', percent: 50 }])
+      expect(shell['toolsFor']!.call({ ...self, syncedSplits: new Set() }, 't1')).toMatchObject({ scrollMemory: true })
+    }
+    const route = inList({ url: `${URL_A}#/other` }, `${URL_A}#/one`)
+    shell['keepReadProgress']!.call(route.self, 't1', 0.5)
+    expect(route.sent).toEqual([])
   })
 
   it('is not sent for a private tab, a private window, or a page that is not in the list', () => {

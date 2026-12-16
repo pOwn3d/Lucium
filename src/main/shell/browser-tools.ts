@@ -7,6 +7,7 @@ import type { TabItem } from '@shared/model'
 import type { UiSnapshot } from '@shared/ipc'
 import { tabName } from '@shared/model'
 import { profileOfSpace } from '@shared/profiles'
+import { sameReadLaterPage } from '@shared/read-later'
 import { containerForUrl, containerOfTab } from '@shared/containers'
 import { openTabMode } from '@shared/link-open'
 import { activeTab, splitFor } from '@shared/sidebar'
@@ -153,7 +154,7 @@ export abstract class BrowserTools extends BrowserMedia {
     const state = this.store.get()
     const tab = state.tabs.find((t) => t.id === tabId)
     if (!tab) return NO_PAGE_TOOLS
-    const inReadLater = state.readLater.some((item) => item.url === tab.url)
+    const inReadLater = state.readLater.some((item) => sameReadLaterPage(item.url, tab.url))
     if (!anyToolWanted(state.settings) && !inReadLater) return NO_PAGE_TOOLS
     // Where a private tab or a private window scrolled is never kept: the tool is not even put in the page.
     return pageToolsFor(state.settings, tab.url, carriesScrollSync(state.settings.scrollSync, this.syncedSplits, splitFor(state, tabId)?.id), tab.private !== true && !this.isPrivate(), tab.private === true, inReadLater)
@@ -229,7 +230,11 @@ export abstract class BrowserTools extends BrowserMedia {
     const tab = state.tabs.find((t) => t.id === tabId)
     if (!tab || tab.private === true || this.isPrivate()) return
     const percent = Math.round(share * 100)
-    if (percent > 0 && state.readLater.some((item) => item.url === tab.url)) this.dispatch({ type: 'readlater/progress', url: tab.url, profileId: profileOfSpace(state, tab.spaceId), percent })
+    const profileId = profileOfSpace(state, tab.spaceId)
+    const mine = state.readLater.filter((item) => item.profileId === undefined || item.profileId === profileId)
+    // The entry at this very address first; else the one the reader reached an anchor of.
+    const entry = mine.find((item) => item.url === tab.url) ?? mine.find((item) => sameReadLaterPage(item.url, tab.url))
+    if (percent > 0 && entry) this.dispatch({ type: 'readlater/progress', url: entry.url, profileId, percent })
   }
 
   /** The page of a tab stopped scrolling: its position is kept for the next time the tab's page is made (shared/scroll-memory.ts). */

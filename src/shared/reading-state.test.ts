@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { interfaceMayDispatch } from './ipc-policy'
 import { LIVE_ITEMS_MAX, afterLook, cleanLiveItems, unreadCount, type LiveFolder } from './live-folders'
 import type { ReadLaterItem, SidebarState } from './model'
+import { NO_PAGE_TOOLS } from './page-tools'
 import { pageToolsFor } from './page-tools-for'
 import { DEFAULT_READER_PREFS, readerMessage, readerPillScript } from './reader-pill'
 import { parseToolMessage, toolMessageText } from './page-tools'
@@ -77,6 +78,8 @@ describe('the progress of reading', () => {
     expect(pageToolsFor(settings, URL_A, false, true, false, true).scrollMemory).toBe(true)
     expect(pageToolsFor(settings, URL_A, false, false, true, true).scrollMemory).toBe(false)
     expect(pageToolsFor(settings, URL_A, false).scrollMemory).toBe(false)
+    // With every tool off, a private tab or window carries nothing at all.
+    expect(pageToolsFor(settings, URL_A, false, false, true, true)).toBe(NO_PAGE_TOOLS)
   })
 
   it('reads the share of the page a report gives, and refuses one that is out of bounds', () => {
