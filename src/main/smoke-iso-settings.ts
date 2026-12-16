@@ -278,7 +278,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await clickOn(wc, '.settings-content .more-settings-toggle')
     check('another click closes it', await waitFor(async () => (await fold()).expanded === 'false', 3000), JSON.stringify(await fold()))
     check('no level to choose any more: the head of the page holds its name and its blurb only', (await count(wc, '.settings-level')) === 0)
-    check('“Rétablir les valeurs par défaut” closes the page, under its fold', (await evaluate<boolean>(wc, `document.querySelector('.settings-content')?.lastElementChild?.classList.contains('reset-bar') === true`)) && (await textOf(wc, '.reset-bar .button')) === 'Rétablir les valeurs par défaut')
+    // The button is there only when something of the page is not at its default: one setting is changed for the time of the check.
+    const httpsBefore = store.get().settings.httpsUpgrade
+    browser.dispatch({ type: 'settings/update', patch: { httpsUpgrade: !httpsBefore } })
+    const resetBar = () => evaluate<{ last: string; button: string }>(wc, `(() => ({ last: document.querySelector('.settings-content')?.lastElementChild?.className ?? '', button: document.querySelector('.reset-bar .button')?.textContent ?? '' }))()`)
+    check('“Rétablir les valeurs par défaut” closes the page, under its fold', await waitFor(async () => { const bar = await resetBar(); return bar.last === 'reset-bar' && bar.button === 'Rétablir les valeurs par défaut' }, 3000), JSON.stringify(await resetBar()))
+    browser.dispatch({ type: 'settings/update', patch: { httpsUpgrade: httpsBefore } })
 
     await pressKey(wc, 'W', [primaryModifier()])
     check('⌘W closes the window of Settings, not a tab behind it', await waitFor(() => settingsWindows().length === 0, 3000))

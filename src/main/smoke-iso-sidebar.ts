@@ -81,6 +81,8 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const previousSpace = store.get().activeSpaceId
   const previousSettings = { sidebarVisible: store.get().settings.sidebarVisible, sidebarWidth: store.get().settings.sidebarWidth, hoverCards: store.get().settings.hoverCards, developerHosts: store.get().settings.developerHosts }
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true, sidebarWidth: SIDEBAR_WIDTH, hoverCards: false } })
+  // The places measured here are those of a window with no panel docked at its right.
+  browser.closeSidePanel()
   browser.dispatch({ type: 'space/create', name: 'Barre ISO', emoji: '🧭', hue: 220 })
   const spaceId = store.get().activeSpaceId
   const colours = ['#e5484d', '#f5a524', '#30a46c', '#0091ff', '#8e4ec6', '#12a594', '#e93d82', '#889096']

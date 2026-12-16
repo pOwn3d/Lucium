@@ -16,7 +16,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { app, clipboard, dialog, nativeImage, ShareMenu, type NativeImage, type WebContents } from 'electron'
 import { AUTOMATION_COMMANDS, AUTOMATION_RATE } from '@shared/automation-url'
 import { ANNOTATE_TOOL_LABELS, captureFileName, captureTitle } from '@shared/annotate'
@@ -549,8 +549,10 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     patch({ externalLinksInLittleArc: true })
     const finder = (path: string) => app.emit('open-file', { preventDefault() {} } as never, path)
     finder(finderPage)
-    check('open-file: a page of the disk opens in a tab, by its file address (a space in its name kept)', await waitFor(() => state().tabs.some((t) => t.url === pathToFileURL(finderPage).href), 6000), JSON.stringify(state().tabs.slice(-2).map((t) => t.url)))
-    const finderTab = state().tabs.find((t) => t.url === pathToFileURL(finderPage).href)
+    // Compared as files, not as text: Chromium writes back the `~` of a short Windows name (RUNNER~1) that Node's address escapes.
+    const isFinderPage = (url: string): boolean => url.startsWith('file:') && url.includes('ma%20page.html') && fileURLToPath(url) === finderPage
+    check('open-file: a page of the disk opens in a tab, by its file address (a space in its name kept)', await waitFor(() => state().tabs.some((t) => isFinderPage(t.url)), 6000), JSON.stringify(state().tabs.slice(-2).map((t) => t.url)))
+    const finderTab = state().tabs.find((t) => isFinderPage(t.url))
     if (finderTab) mine.push(finderTab.id)
     check('open-file: and the page loads', await waitFor(() => state().tabs.find((t) => t.id === finderTab?.id)?.title === 'from the finder', 8000))
     const tabsFinder = tabCount()

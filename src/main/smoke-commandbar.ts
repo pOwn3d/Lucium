@@ -170,10 +170,8 @@ export async function smokeCommandBar(
   // The renderer is not trusted: an id that is no loaded extension never reaches the browser.
   const activated: string[] = []
   const realActivate = browser.activateExtension.bind(browser)
-  browser.activateExtension = (id: string) => {
-    activated.push(id)
-    return realActivate(id)
-  }
+  // Only what reaches the browser is watched: really activating it here left its popup open, and the next click on its button only closed it.
+  browser.activateExtension = async (id: string) => void activated.push(id)
   await ui.executeJavaScript(`window.lucium.activateExtension('f'.repeat(32))`)
   // The witness: the request is a message without an answer; a question asked after it on the same channel is answered only once the main
   // process has handled it.

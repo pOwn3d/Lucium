@@ -290,11 +290,15 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
 
   // ---- 9. open from the list: a new tab in the current space, the page stays in the list ----
   const countBefore = state().readLater.length
-  const tabsBefore = state().tabs.length
+  const idsBefore = new Set(state().tabs.map((t) => t.id))
+  const added = () => state().tabs.filter((t) => !idsBefore.has(t.id))
   browser.dispatch({ type: 'space/select', id: spaceId })
   check('a real click on the "Ouvrir" of the older page', await clickRow('Article à lire', 'open'))
-  const opened = state().tabs.at(-1)
-  check('it opens the page in a new tab of the space on screen, selected, and closes the panel', state().tabs.length === tabsBefore + 1 && opened?.spaceId === spaceId && opened.url === `${base}/article` && state().activeTabBySpace[spaceId] === opened.id && (await waitFor(() => browser.currentPanel() === null)), JSON.stringify(opened))
+  // An extension probe of the run may start its worker here: it opens empty tabs of its own and removes them at once (compat/api-probe). One that
+  // stays is counted.
+  await waitFor(() => added().length > 0 && added().every((t) => t.url !== 'about:blank'))
+  const opened = added()[0]
+  check('it opens the page in a new tab of the space on screen, selected, and closes the panel', added().length === 1 && opened?.spaceId === spaceId && opened.url === `${base}/article` && state().activeTabBySpace[spaceId] === opened.id && (await waitFor(() => browser.currentPanel() === null)), JSON.stringify(added()))
   check('…and the page is still in the list (the Toolkit’s list does not remove it either)', state().readLater.length === countBefore && state().readLater.some((r) => r.url === `${base}/article`))
   check('the page really loads in that tab', await waitFor(() => state().tabs.find((t) => t.id === opened?.id)?.title === 'Article à lire'))
 
