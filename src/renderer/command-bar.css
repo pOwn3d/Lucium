@@ -231,7 +231,7 @@ body:is(.overlay, .little) .palette .cb-foot-link:hover { background: var(--tile
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-help { padding: var(--sp-2) var(--sp-4); border-bottom: 0; border-top: 1px solid var(--line); font-size: var(--t-s); }
 /* The note of the suggestions: one line with its mark, « Réglages » as a link and « Compris » as words (mockup N11). */
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-note { display: flex; align-items: center; gap: var(--e-2); min-height: 36px; margin: 0; padding: 0 var(--e-3) 0 var(--e-4); border-top: 1px solid var(--ligne); font-size: var(--t-aide); color: var(--texte-2); }
-body:is(.overlay, .little) .palette:not(.cb-little) .palette-note > span:not(.lu-icon):not(.sb-glyph) { flex: 1; min-width: 0; }
+body:is(.overlay, .little) .palette:not(.cb-little) .palette-note > span:not(.lu-sized) { flex: 1; min-width: 0; }
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-note button { flex: none; min-height: var(--target); margin: 0; padding: 0 6px; border: 0; border-radius: var(--r-petit); background: none; font: inherit; font-weight: var(--g-fort); text-decoration: none; cursor: pointer; }
 /* `.link-button` takes its colour from --muted (styles.css), which forced colours already override. */
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-note button.link-button { --muted: var(--accent); }
