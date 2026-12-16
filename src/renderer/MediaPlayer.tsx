@@ -1,10 +1,10 @@
-// The media player at the foot of the sidebar: a navy bar that shows the controls of a tab that plays sound while
-// another tab is on screen. Folded it is one row (the site, previous, play or pause, next, volume); the pointer unfolds the title row
-// above it, and the speaker opens the volume slider below the title. Measures: media player series (see shared/media-player.ts).
+// The media player at the foot of the sidebar: the card of a tab that plays sound while another tab is on screen (planche A02). Always
+// there: the picture, the title, the site and the space, where the media is, and −10 s, play or pause, +10 s, the volume and the picture
+// in picture. The pointer unfolds previous, next, the speed and the cross; the speaker opens the volume slider. Measures: shared/media-player.ts.
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { tabName, type RuntimeState, type SidebarState, type TabItem, type TabRuntime } from '@shared/model'
-import { MEDIA_PLAYER, isPlaying, mediaLabels, nextPlaybackRate, playersFoldToButton, rateText, tabRate, tabVolume, thumbLeft, volumeAt, type MediaCommand, type MediaRequest } from '@shared/media-player'
+import { MEDIA_PLAYER, MEDIA_TEXT, isPlaying, mediaClock, mediaLabels, nextPlaybackRate, playersFoldToButton, positionNow, rateText, tabRate, tabVolume, thumbLeft, volumeAt, type MediaCommand, type MediaRequest } from '@shared/media-player'
 import type { PlusAnchor } from '@shared/plus-menu'
 import { spaceListPlacement } from '@shared/space-bar'
 import { hostOf } from '@shared/url'
@@ -160,8 +160,41 @@ function VolumeSlider({ volume, onChange }: { volume: number; onChange: (volume:
   )
 }
 
+/** « −10 » or « +10 » in a circling arrow: no icon of the set says it. */
+function SeekGlyph({ back }: { back: boolean }) {
+  return (
+    <svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={back ? 'M5.6 3.2A6.8 6.8 0 1 1 2.2 9M5.8.9 5.4 3.3l2.4.9' : 'M12.4 3.2A6.8 6.8 0 1 0 15.8 9M12.2.9l.4 2.4-2.4.9'} />
+      <text x="9" y="11.6" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="currentColor" stroke="none">10</text>
+    </svg>
+  )
+}
+
+/** Where the media is and how long it lasts, for a media that has a length. It moves by itself between two looks at the page. */
+function Progress({ info }: { info: TabRuntime }) {
+  const [now, setNow] = useState(() => Date.now())
+  const playing = isPlaying(info)
+  useEffect(() => {
+    setNow(Date.now())
+    if (!playing) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [playing, info.positionAt])
+  const duration = info.duration!
+  const position = positionNow(info, now)
+  return (
+    <div className="mp-progress" role="progressbar" aria-label={t('media-player.position')} aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(position)} aria-valuetext={`${mediaClock(position)} / ${mediaClock(duration)}`}>
+      <span className="mp-time">{mediaClock(position)}</span>
+      <span className="mp-line">
+        <span className="mp-done" style={{ width: `${(position / duration) * 100}%` }} />
+      </span>
+      <span className="mp-time">−{mediaClock(duration - Math.floor(position))}</span>
+    </div>
+  )
+}
+
 /** `open`: the rows under the bar stay unfolded (the popover of a small window has the room, and no pointer to unfold them). */
-export function MediaPlayer({ tab, info, open = false }: { tab: TabItem; info: TabRuntime | undefined; open?: boolean }) {
+export function MediaPlayer({ tab, info, space, open = false }: { tab: TabItem; info: TabRuntime | undefined; space?: string; open?: boolean }) {
   const act = api()
   // The title row opens while the pointer is on the bar; the slider row when the speaker is pressed, and it holds the bar open a while after the pointer left.
   // It opens too while the keyboard has the focus on one of its buttons: the first Tab stops of the bar are in the title row, and a button
@@ -175,6 +208,10 @@ export function MediaPlayer({ tab, info, open = false }: { tab: TabItem; info: T
   const muted = info?.muted === true
   const labels = mediaLabels({ playing, previous: info?.previous === true, next: info?.next === true, video: info?.video === true })
   const rate = tabRate(info)
+  const site = hostOf(tab.url) || tab.url
+  // A media can be moved through when it has a length and no protection: a live stream has none, a protected player keeps its own clock.
+  const seekable = info?.duration !== undefined && info.protected !== true
+  const seek = (command: 'rewind' | 'forward') => seekable && send({ command })
   const send = (order: { command: MediaCommand } | { command: 'volume'; volume: number } | { command: 'rate'; rate: number }) => act.media({ tabId: tab.id, ...order } as MediaRequest)
   const cancelGrace = () => {
     if (grace.current) clearTimeout(grace.current)
@@ -235,43 +272,34 @@ export function MediaPlayer({ tab, info, open = false }: { tab: TabItem; info: T
         <span className="mp-note n3"><NoteGlyph /></span>
       </div>
       <div className="mp-clip">
-        {/* The row of the bar (SPEC § 18.4, 40 px): the thumbnail, the title and the site (a click takes to the tab), previous, play or pause, next. */}
+        {/* The picture, the title, the site and the space: a click takes to the tab, in whatever space it is (planche A02). */}
         <div className="mp-controls">
           <button type="button" className="mp-site" aria-label={labels.back} {...tipProps(labels.back, undefined, 'media')} onClick={() => send({ command: 'back' })}>
             <span className="mp-thumb-box">
-              <Favicon tab={tab} />
+              {/* A frame of the video, made in the page; else the icon of the site. The artwork a site names is not fetched: that would be a connection of its own. */}
+              {info?.picture ? <img className="mp-picture" src={info.picture} alt="" /> : <Favicon tab={tab} />}
             </span>
             <span className="mp-text">
               {/* The title of the tab (renamed or not: what its row says), not the track name of the MediaSession: it is the same on every site and needs no question to the page. */}
               <span className="mp-title">{tabName(tab)}</span>
-              <span className="mp-origin">
-                {hostOf(tab.url) || tab.url} · {playing ? t('media-player.en-lecture') : t('media-player.en-pause')}
-              </span>
+              <span className="mp-origin">{space ? `${site} · ${space}` : site}</span>
             </span>
             <span className="mp-go" aria-hidden="true">
               <SizedIcon name="chevron-right" size={12} />
             </span>
           </button>
-          <div className="mp-transport">
-            <BarButton label={labels.previous} className="mp-previous" dim={info?.previous !== true} onClick={() => info?.previous === true && send({ command: 'previous' })}>
-              <PreviousGlyph />
-            </BarButton>
-            {/* Muted: the button is toned down but still works, so a tab that cannot be heard can still be paused. */}
-            <BarButton label={labels.toggle} className="mp-toggle" quiet={muted} onClick={() => send({ command: 'toggle' })}>
-              {playing ? <PauseGlyph /> : <PlayGlyph />}
-            </BarButton>
-            <BarButton label={labels.next} className="mp-next" dim={info?.next !== true} onClick={() => info?.next === true && send({ command: 'next' })}>
-              <NextGlyph />
-            </BarButton>
-          </div>
         </div>
-        {/* What the bar had and keeps (nothing is taken away): the speed, the picture in picture, the volume and the cross. They unfold under the row. */}
-        <div className="mp-header">
-          <BarButton label={t('media-player.vitesse-de-lecture', { rate: rateText(rate), next: rateText(nextPlaybackRate(rate)) })} className="mp-rate" onClick={() => send({ command: 'rate', rate: nextPlaybackRate(rate) })}>
-            <span>{rateText(rate)}</span>
+        {info?.duration !== undefined && <Progress info={info} />}
+        <div className="mp-commands">
+          <BarButton label={seekable ? MEDIA_TEXT.rewind : MEDIA_TEXT.noSeek} className="mp-rewind" dim={!seekable} onClick={() => seek('rewind')}>
+            <SeekGlyph back />
           </BarButton>
-          <BarButton label={labels.pip} className="mp-pip" dim={info?.video !== true} onClick={() => info?.video === true && send({ command: 'pip' })}>
-            <PipGlyph />
+          {/* Muted: the button is toned down but still works, so a tab that cannot be heard can still be paused. */}
+          <BarButton label={labels.toggle} className="mp-toggle" quiet={muted} onClick={() => send({ command: 'toggle' })}>
+            {playing ? <PauseGlyph /> : <PlayGlyph />}
+          </BarButton>
+          <BarButton label={seekable ? MEDIA_TEXT.forward : MEDIA_TEXT.noSeek} className="mp-forward" dim={!seekable} onClick={() => seek('forward')}>
+            <SeekGlyph back={false} />
           </BarButton>
           <BarButton
             label={labels.volume}
@@ -286,6 +314,21 @@ export function MediaPlayer({ tab, info, open = false }: { tab: TabItem; info: T
           >
             <SpeakerGlyph crossed={muted} />
           </BarButton>
+          <BarButton label={labels.pip} className="mp-pip" dim={info?.video !== true} onClick={() => info?.video === true && send({ command: 'pip' })}>
+            <PipGlyph />
+          </BarButton>
+        </div>
+        {/* What the card has besides (nothing is taken away): the previous and next track, the speed and the cross. They unfold under the commands. */}
+        <div className="mp-header">
+          <BarButton label={labels.previous} className="mp-previous" dim={info?.previous !== true} onClick={() => info?.previous === true && send({ command: 'previous' })}>
+            <PreviousGlyph />
+          </BarButton>
+          <BarButton label={labels.next} className="mp-next" dim={info?.next !== true} onClick={() => info?.next === true && send({ command: 'next' })}>
+            <NextGlyph />
+          </BarButton>
+          <BarButton label={t('media-player.vitesse-de-lecture', { rate: rateText(rate), next: rateText(nextPlaybackRate(rate)) })} className="mp-rate" onClick={() => send({ command: 'rate', rate: nextPlaybackRate(rate) })}>
+            <span>{rateText(rate)}</span>
+          </BarButton>
           <BarButton label={labels.close} className="mp-close" onClick={() => send({ command: 'close' })}>
             <CrossGlyph />
           </BarButton>
@@ -297,6 +340,8 @@ export function MediaPlayer({ tab, info, open = false }: { tab: TabItem; info: T
     </div>
   )
 }
+
+const spaceName = (state: SidebarState, tab: TabItem): string | undefined => state.spaces?.find((space) => space.id === tab.spaceId)?.name
 
 /** The tabs the shell opened a bar for, oldest first. */
 export function playerTabs(state: SidebarState, runtime: RuntimeState): TabItem[] {
@@ -316,7 +361,7 @@ export function MediaPlayers({ state, runtime, folded = false }: { state: Sideba
       {players
         .filter((tab) => all || !paused.includes(tab))
         .map((tab) => (
-          <MediaPlayer key={tab.id} tab={tab} info={runtime.tabs[tab.id]} />
+          <MediaPlayer key={tab.id} tab={tab} info={runtime.tabs[tab.id]} space={spaceName(state, tab)} />
         ))}
       {paused.length > 0 && (
         <button type="button" className="mp-others" aria-expanded={all} onClick={() => setAll(!all)}>
@@ -398,7 +443,7 @@ export function MediaPopover({ anchor }: { anchor: PlusAnchor }) {
     <div ref={card} className="media-popover" role="group" aria-label={t('media-player.lecteur-title-site', { title: tabName(first), site: hostOf(first.url) || first.url })} style={{ left: place.left, bottom: place.bottom, width: MEDIA_PLAYER.popoverWidth }}>
       <div className="media-players">
         {playerTabs(snapshot.state, snapshot.runtime).map((tab) => (
-          <MediaPlayer key={tab.id} tab={tab} info={snapshot.runtime.tabs[tab.id]} open />
+          <MediaPlayer key={tab.id} tab={tab} info={snapshot.runtime.tabs[tab.id]} space={spaceName(snapshot.state, tab)} open />
         ))}
       </div>
     </div>

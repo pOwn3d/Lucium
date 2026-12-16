@@ -547,6 +547,10 @@ export abstract class BrowserBase {
   protected mediaPlayers: readonly string[] = []
   /** The media questions due, by tab: the events of a track change come in bursts and one answer is enough. */
   protected readonly mediaDue = new Map<string, NodeJS.Timeout>()
+  /** Of the players (browser-media.ts): the next look at a media that plays, the end of a card paused too long, and the tabs whose card ended that way. */
+  protected readonly mediaRefresh = new Map<string, NodeJS.Timeout>()
+  protected readonly mediaExpiry = new Map<string, NodeJS.Timeout>()
+  protected readonly mediaExpired = new Set<string>()
   /** The floating windows the automatic Picture in Picture opened, and the sites where the user closed them (shared/auto-pip.ts). Held by the leader, for the whole group. */
   protected readonly autoPip = new AutoPipMemory()
   /** Lucium's floating video window (shell/floating-video.ts): one video floats at a time, for the whole group. Held by the leader; absent in a test. */

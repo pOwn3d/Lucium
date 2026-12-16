@@ -58,7 +58,7 @@ export interface PageMedia {
    * Plays or pauses the media of the page, or runs the previous / next track action its site registered. Resolves true when the page
    * had something to act on, false when nothing answered (no media, no handler).
    */
-  controlMedia(command: 'play' | 'pause' | 'previous' | 'next'): Promise<boolean>
+  controlMedia(command: 'play' | 'pause' | 'previous' | 'next' | 'rewind' | 'forward'): Promise<boolean>
   /** What the page's media is doing, all frames together. Null when the page cannot answer (gone, frozen, or no reply). */
   probeMedia(): Promise<MediaProbe | null>
 }

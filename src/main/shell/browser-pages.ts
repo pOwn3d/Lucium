@@ -370,6 +370,9 @@ export abstract class BrowserPages extends BrowserTools {
     // "Actualiser tous les onglets" stops waiting for a page that is gone from here (its place goes to the next sleeping tab).
     this.loadEnds.get(id)?.()
     clearTimeout(this.mediaDue.get(id))
+    clearTimeout(this.mediaRefresh.get(id))
+    clearTimeout(this.mediaExpiry.get(id))
+    this.mediaExpired.delete(id)
     this.mediaDue.delete(id)
     const { [id]: _gone, ...rest } = this.runtime.tabs
     const tab = this.store.get().tabs.find((t) => t.id === id)

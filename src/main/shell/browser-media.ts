@@ -2,7 +2,7 @@
 // sidebar, the volume of a tab.
 
 import { tabName } from '@shared/model'
-import { addPlayer, prunePlayers, type MediaProbe, type MediaRequest } from '@shared/media-player'
+import { MEDIA_PLAYER, addPlayer, prunePlayers, type MediaProbe, type MediaRequest } from '@shared/media-player'
 import { activeTab } from '@shared/sidebar'
 import { hostOf } from '@shared/url'
 import { takesSitePip } from '@shared/floating-video'
@@ -352,7 +352,7 @@ export abstract class BrowserMedia extends BrowserActions {
     const owner = this.ownerOf(tabId) ?? this
     const current = owner.runtime.tabs[tabId]
     if (current) {
-      const { media: _media, playing: _playing, video: _video, ...rest } = current
+      const { media: _media, playing: _playing, video: _video, position: _position, positionAt: _positionAt, duration: _duration, picture: _picture, protected: _protected, ...rest } = current
       owner.runtime = { ...owner.runtime, tabs: { ...owner.runtime.tabs, [tabId]: rest } }
     }
     this.mediaPlayers = addPlayer(this.mediaPlayers, tabId)
@@ -381,6 +381,7 @@ export abstract class BrowserMedia extends BrowserActions {
     const owner = this.ownerOf(tabId) ?? this
     clearTimeout(owner.mediaDue.get(tabId))
     owner.mediaDue.delete(tabId)
+    this.stopMediaClocks(tabId)
     if (owner.runtime.tabs[tabId]?.volume !== undefined) owner.setTabVolume(tabId, 1)
     if (owner.runtime.tabs[tabId]?.rate !== undefined) owner.setTabRate(tabId, 1)
   }
@@ -405,7 +406,12 @@ export abstract class BrowserMedia extends BrowserActions {
         break
       case 'previous':
       case 'next':
-        void page?.controlMedia(request.command).catch((error: unknown) => console.error('[media] cannot change the track:', error instanceof Error ? error.message : String(error)))
+      case 'rewind':
+      case 'forward':
+        void page?.controlMedia(request.command).then(
+          () => this.refreshMedia(tabId),
+          (error: unknown) => console.error('[media] cannot move in the media of the tab:', error instanceof Error ? error.message : String(error))
+        )
         break
       case 'pip':
         void this.floatTabVideo(tabId).then(
@@ -464,16 +470,57 @@ export abstract class BrowserMedia extends BrowserActions {
   }
 
   /** What the player shows of a tab's media. A tab whose page has no media left loses its player. */
-  private noteMedia(tabId: string, facts: Partial<Pick<MediaProbe, 'playing' | 'media' | 'video'>>): void {
+  private noteMedia(tabId: string, facts: Partial<MediaProbe>): void {
     const current = this.runtime.tabs[tabId]
     if (!current) return
-    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...current, ...facts } } }
-    for (const browser of this.group) browser.pruneMediaPlayers()
+    // A whole answer of the page (it says whether there is media) replaces the times and the picture of the one before.
+    const { position: _position, positionAt: _positionAt, duration: _duration, picture, protected: _protected, ...rest } = current
+    const kept = facts.media === undefined ? current : { ...rest, ...(facts.picture === undefined && picture !== undefined && facts.media ? { picture } : {}) }
+    this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...kept, ...facts, ...(facts.position === undefined ? {} : { positionAt: Date.now() }) } } }
+    for (const browser of this.group) {
+      browser.pruneMediaPlayers()
+      browser.watchPlayer(tabId)
+    }
     this.publish()
+  }
+
+  /** The clocks of a player: a media that plays is looked at again, a card paused for ten minutes goes (planche A02). */
+  protected watchPlayer(tabId: string): void {
+    if (!this.mediaPlayers.includes(tabId)) return
+    const playing = (this.ownerOf(tabId) ?? this).runtime.tabs[tabId]?.playing
+    clearTimeout(this.mediaRefresh.get(tabId))
+    this.mediaRefresh.delete(tabId)
+    if (playing === true) {
+      clearTimeout(this.mediaExpiry.get(tabId))
+      this.mediaExpiry.delete(tabId)
+      this.mediaRefresh.set(tabId, setTimeout(() => this.refreshMedia(tabId), MEDIA_PLAYER.refreshMs))
+    } else if (playing === false && !this.mediaExpiry.has(tabId)) {
+      this.mediaExpiry.set(
+        tabId,
+        setTimeout(() => {
+          this.mediaPlayers = this.mediaPlayers.filter((id) => id !== tabId)
+          this.releaseMedia(tabId)
+          this.mediaExpired.add(tabId)
+          this.publish()
+        }, MEDIA_PLAYER.pausedMs)
+      )
+    }
+  }
+
+  private stopMediaClocks(tabId: string): void {
+    clearTimeout(this.mediaRefresh.get(tabId))
+    this.mediaRefresh.delete(tabId)
+    clearTimeout(this.mediaExpiry.get(tabId))
+    this.mediaExpiry.delete(tabId)
   }
 
   /** The media of a tab started or stopped (an event of the page): when it has a player, it is asked what it does now. */
   protected mediaChanged(tabId: string): void {
+    // A card that went after a long pause comes back with the sound.
+    if (this.mediaExpired.has(tabId) && (this.ownerOf(tabId) ?? this).runtime.tabs[tabId]?.audible === true) {
+      this.mediaExpired.delete(tabId)
+      if (this.store.get().settings.mediaPlayer && !this.visibleIds().includes(tabId)) return this.openMediaPlayer(tabId)
+    }
     if (!this.mediaPlayers.includes(tabId) || this.mediaDue.has(tabId)) return
     this.mediaDue.set(
       tabId,

@@ -2,12 +2,14 @@
 /*
  * The media player at the foot of the sidebar, at the measures of the spec (docs/refonte/SPEC.md § 18.4; shared/media-player.ts has the numbers,
  * media-player.test.ts and sidebar-bottom.test.ts pin them; smoke-iso-media.ts checks what the player does and the relations of its layout):
- *  - a row of 40 px, visible while a media plays or is paused, between the list of tabs and the foot: the surface-2 of the theme, corners 8 px, margin 0 8px 6px
- *    (the foot is 76 px alone, 122 px with the row), with a 1 px ring of the strong line;
- *  - in the row: the thumbnail of the site, 24 px, corners 4 (its icon when it has none), the title (12 px, 600, cut) and the site (12 px, the third text colour),
- *    then the buttons of 24 px: previous, play or pause, next. A click on the title and the thumbnail takes to the tab;
- *  - unfolded by the pointer or the keyboard, a row of 32 px under it with what the bar kept: the speed, the picture in picture, the volume and the cross; with the
- *    volume open, a third row of 32 px with the slider (a 6 px track, a 20 x 16 thumb, 8 px from the edges);
+ *  - a card between the list of tabs and the foot while a media plays, or is paused for less than ten minutes (planche A02): the surface of the theme,
+ *    margin 0 8px 6px, with a 1 px ring of the strong line;
+ *  - a row of 40 px: the picture (24 px, corners 4: a frame of the video, else the icon of the site), the title (12 px, 600, cut), the site and the
+ *    space (12 px, the third text colour). A click takes to the tab;
+ *  - for a media with a length, a line of 20 px: where it is, the bar, what is left;
+ *  - a row of 32 px: −10 s, play or pause, +10 s, the volume and the picture in picture, buttons of 24 px;
+ *  - unfolded by the pointer or the keyboard, a row of 32 px under it: previous, next, the speed and the cross; with the volume open, a row of
+ *    32 px with the slider (a 6 px track, a 20 x 16 thumb, 8 px from the edges);
  *  - pictograms in the second text colour; a hovered button has the wash of a row, a square of 24 px, corners 6 px; the keyboard ring is the token's;
  *  - the bar pushes the list of tabs up (it is a row of the sidebar's column, not an overlay);
  *  - in a window too small for it (less than three lines left for the list) the row is gone and a button of 26 px stands in the foot (`.footer-player`): it opens
@@ -30,7 +32,12 @@
 
 /* ---- the row of the bar, and the two rows that unfold under it ---- */
 .media-player .mp-controls { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px; }
-.media-player .mp-header { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 8px; }
+.media-player .mp-progress { flex: none; display: flex; align-items: center; gap: 8px; height: 20px; padding: 0 10px; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-3); }
+.media-player .mp-line { flex: 1; height: 3px; border-radius: 2px; overflow: hidden; background: var(--line-strong); }
+.media-player .mp-done { display: block; height: 100%; background: var(--accent); }
+.media-player .mp-commands { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; height: 32px; padding: 0 8px; }
+.media-player .mp-header { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; height: 0; opacity: 0; overflow: hidden; padding: 0 8px; transition: height var(--mp-ms) var(--mp-ease), opacity var(--mp-ms) var(--mp-ease); }
+.media-player.open .mp-header, .media-player.volume .mp-header { height: 32px; opacity: 1; }
 .media-player .mp-volume-row { position: relative; flex: none; height: 0; opacity: 0; overflow: hidden; transition: height var(--mp-ms) var(--mp-ease), opacity var(--mp-ms) var(--mp-ease); }
 .media-player.volume .mp-volume-row { height: 32px; opacity: 1; }
 .media-player .mp-go { flex: none; display: grid; place-items: center; color: var(--text-3); }
@@ -47,7 +54,6 @@
 .media-player .mp-button.dim > * { opacity: 0.3; }
 /* The pause of a tab that is muted still pauses: toned down, yet 3:1 on the surface in light and in dark, as a control that works must be (0.6 gave 2.95:1 in light). */
 .media-player .mp-button.quiet > * { opacity: 0.7; }
-.media-player .mp-transport { display: flex; flex: none; gap: 2px; }
 .media-player .mp-rate { width: 40px; font-size: 11px; font-variant-numeric: tabular-nums; }
 
 /* ---- the thumbnail, the title and the site: one button, which goes back to the tab ---- */
@@ -56,6 +62,7 @@
 .media-player .mp-site:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 .media-player .mp-thumb-box { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; overflow: hidden; }
 .media-player .mp-thumb-box .favicon { width: 24px; height: 24px; border-radius: 4px; }
+.media-player .mp-picture { width: 100%; height: 100%; object-fit: cover; }
 .media-player .mp-thumb-box .favicon.fallback { font-size: 12px; background: var(--tile-active); color: var(--text); }
 .media-player .mp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .media-player .mp-title { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -90,6 +97,6 @@
 .media-popover .media-players { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .media-player .mp-volume-row { transition: none; }
+  .media-player .mp-header, .media-player .mp-volume-row { transition: none; }
   .media-player .mp-note { animation: none !important; opacity: 0; }
 }

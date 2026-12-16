@@ -566,6 +566,12 @@ export interface TabRuntime {
   /** The page has a media element at all, and a video that can float (false: the player has nothing left to drive). */
   media?: boolean
   video?: boolean
+  /** Of the media the player shows (media-player.ts): where it was at `positionAt` (ms since the epoch) and its length, a picture of its video, and whether it is protected. */
+  position?: number
+  positionAt?: number
+  duration?: number
+  picture?: string
+  protected?: boolean
   /** When the countdown of the automatic reload ends (ms since the epoch); only for a tab that has the setting and a live page. The row counts down by itself between two publications. */
   reloadAt?: number
   /** The page of the tab is in Lucium's floating video window (« Image dans l'image »): its row has a mark, the place of its page says so. Absent otherwise. */
