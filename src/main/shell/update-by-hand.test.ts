@@ -122,11 +122,21 @@ describe('Rechercher les mises à jour… on macOS, with no update address', () 
   })
 })
 
+// The feed is read against the system and the processor of the copy (shared/update-target.ts): both are set here, so that the result does not depend on the runner.
+// A file that names neither is the one of Apple silicon only; an Intel Mac reads a file that says it is for it.
+const realArch = Object.getOwnPropertyDescriptor(process, 'arch')!
+
 describe('what a look asked from the menu leaves for the About window', () => {
-  it('remembers that it found nothing newer', async () => {
+  afterEach(() => Object.defineProperty(process, 'arch', realArch))
+
+  it.each([
+    ['arm64', {}, {}],
+    ['x64', { platform: 'darwin', arch: 'x64', kind: 'zip' }, { sha256: 'a'.repeat(64), size: 1, pub_date: '2026-11-18T12:00:00Z' }]
+  ])('remembers that it found nothing newer, on a Mac %s', async (arch, identity, file) => {
     system('darwin')
+    Object.defineProperty(process, 'arch', { ...realArch, value: arch })
     forgetUpdateLooks()
-    const feed = JSON.stringify({ currentRelease: '1.1.4', releases: [{ version: '1.1.4', updateTo: { url: 'https://feed.example/Lucium.zip', notes: '' } }] })
+    const feed = JSON.stringify({ ...identity, currentRelease: '1.1.4', releases: [{ version: '1.1.4', updateTo: { url: 'https://feed.example/Lucium.zip', notes: '', ...file } }] })
     electron.fetch.mockResolvedValue({ ok: true, status: 200, url: 'https://feed.example/latest', arrayBuffer: async () => new TextEncoder().encode(feed).buffer })
     await checkForUpdates(target(), { ...settings, updateFeedUrl: 'https://feed.example/latest' })
     expect(updateState(null)).toEqual({ kind: 'current' })
