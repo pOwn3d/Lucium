@@ -230,6 +230,7 @@ const INVENTORY: Entry[] = [
   { kind: 'code run in a page', file: 'shell/dev-aids.ts', count: 1, why: 'a probe of the application\'s own window (the extension buttons), not of a web page' },
   { kind: 'code run in a page', file: 'shell/annotate-bar-ghost.ts', count: 1, why: "the annotation bar's drop zones (on by default; not built with LUCIUM_ANNOTATE=0): the overlay's own page, made when the user drags the grip of the bar and destroyed at the drop, lights a zone and puts the outline of the landing place (ghostCall: numbers and the name of one of four edges); never otherwise (page-annotate.test.ts)" },
   { kind: 'code run in a page', file: 'shell/browser-commands.ts', count: 1, why: "the application's own window: opens the popup of an extension from the toolbar (activateExtension)" },
+  { kind: 'code run in a page', file: 'shell/context-menu-kit.ts', count: 1, why: "the application's own window: « Renommer… » opens the name field of a row of the sidebar (renameOnRow), only on that menu command" },
   { kind: 'code run in a page', file: 'shell/context-menu-folder.ts', count: 1, why: "the application's own window: renames a folder from its menu" },
   { kind: 'code run in a page', file: 'shell/settings-window.ts', count: 1, why: "the application's own Settings window: goes to the right pane" },
   { kind: 'code run in a page', file: 'shell/menu-bar-edit.ts', count: 1, why: 'asks whether a field of the page is being edited, to enable or not an Edit command: on that menu command' },

@@ -6,11 +6,8 @@ import type { PlusAnchor } from '@shared/plus-menu'
 import { choiceOf, choicePatch, cleanIconLetter, type SpaceIconChoice } from '@shared/space-icon'
 import { api, useSnapshot } from './api'
 import { IconPicker } from './IconPicker'
+import { Popover } from './ui/surfaces'
 import './space-icon-popover.css'
-
-const WIDTH = 320
-const HEIGHT = 420
-const MARGIN = 8
 
 export function SpaceIconPopover({ spaceId, anchor }: { spaceId: string; anchor: PlusAnchor }) {
   const snapshot = useSnapshot()
@@ -19,12 +16,8 @@ export function SpaceIconPopover({ spaceId, anchor }: { spaceId: string; anchor:
   if (!space) return null
   const choice = choiceOf(space)
   const wear = (next: SpaceIconChoice) => void act.dispatch({ type: 'space/update', id: space.id, patch: choicePatch(next) })
-  const left = Math.max(MARGIN, Math.min(anchor.x, window.innerWidth - WIDTH - MARGIN))
-  const top = Math.max(MARGIN, Math.min(anchor.y + anchor.height + 6, window.innerHeight - HEIGHT - MARGIN))
-  const title = t('icon-picker.espace-name', { name: space.name })
   return (
-    <div className="space-icon-popover" role="dialog" aria-label={title} style={{ left, top, width: WIDTH, maxHeight: HEIGHT }}>
-      <p className="sip-title">{title}</p>
+    <Popover anchor={anchor} className="space-icon-popover" title={t('icon-picker.espace-name', { name: space.name })} onClose={() => void act.closeOverlay()}>
       {/* `emojiOnly` keeps the two tabs of the planche: the letters are what « Aucune icône » gives. */}
       <IconPicker
         symbols
@@ -33,6 +26,6 @@ export function SpaceIconPopover({ spaceId, anchor }: { spaceId: string; anchor:
         onChange={wear}
         onNone={() => wear({ ...choice, kind: 'letter', letter: cleanIconLetter(space.name.slice(0, 1)) ?? choice.letter })}
       />
-    </div>
+    </Popover>
   )
 }

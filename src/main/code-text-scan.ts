@@ -65,6 +65,7 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
   ['src/shared/space-emoji.ts', 'FLAG_REGIONS', 'the codes of the regions that have a flag'],
   ['src/shared/space-emoji.ts', 'SINGLE', 'the source of a regular expression'],
   ['src/shared/command-bar-match.ts', 'FILLER_WORDS', 'the small words (« les », « des ») the command bar ignores when it matches a name word by word: compared with what is typed, never shown'],
+  ['src/shared/phone-preview.ts', 'PHONE_DEVICES', 'names of phones (iPhone SE, Pixel 8): brand names, the same in every language'],
   ['src/shared/translate-local.ts', 'STOP_WORDS', 'the common words a language is recognised by, in that language'],
   ['src/shared/settings-search.ts', 'STOP_WORDS', 'the common words of French and English that the search of the Settings leaves out of a query: compared with what is typed, never shown'],
   ['src/shared/discover.ts', 'DISCOVER_ENTRIES', 'the words a card of « Découvrir Lucium » is found by, in French and in English on purpose (folded, no accent): compared with what is typed, never shown; the name, the line and the place of a card are keys of the catalogue, by their type'],

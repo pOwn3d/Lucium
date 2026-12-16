@@ -18,6 +18,8 @@ const NEVER_OFF_MAC = new Set([
   // The browser of macOS and the button of Full Disk Access: the import offers neither elsewhere.
   'import-sources.navigateur-de-macos', 'import-sources.nous-pouvons-importer-vos-signets-et-votre-2',
   'import-sheet.ouvrir-reglages-systeme', 'import.liste-de-proprietes-illisible',
+  // « À propos »: the processor of a Mac after the version, only on darwin (shared/about.ts, `aboutEngine`; about.test.ts).
+  'about.mac-a-puce-apple', 'about.mac-intel',
   // The Finder's own name: shared/platform.ts `revealLabel` picks another key elsewhere.
   'panels.afficher-dans-le-finder',
   // The same for the copy of the sheet « données d'une version plus récente »: renderer/NewerDataSheet.tsx `revealCopyKey` picks the Explorer or the folder elsewhere.

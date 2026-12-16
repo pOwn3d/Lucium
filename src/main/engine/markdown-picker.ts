@@ -376,7 +376,7 @@ ${library()}
       for (let at = element; at; at = at.parentElement) if (rules.has(at)) return rules.get(at)
       return keepByDefault
     }
-    // Board B06: the navigation, the side columns and the advertising are left out from the start; a click, or « Tout prendre », takes them back.
+    // Board B06: the navigation, the side columns and the advertising are left out from the start; a click, or the button that takes every block, brings them back.
     for (const element of document.querySelectorAll('nav, aside, [role="navigation"], [role="complementary"], ins.adsbygoogle')) rules.set(element, false)
     // The count of the bar: the blocks of the page that are not inside one another, plus those a choice was made on.
     const tallied = () => {
