@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
 import { Channel, SIDEBAR_PARTS, type MenuTarget } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
@@ -17,16 +17,19 @@ vi.mock('./file-library-ipc', () => ({ openCapturesFolder: async () => (captures
 const shown: unknown[] = []
 vi.mock('./context-menus', () => ({ showMenu: (target: unknown) => void shown.push(target), moveTabsToSpace: () => undefined }))
 const { partMenuItems } = await import('./context-menu-parts')
+const { askAndClearArchive, setClearArchiveStarter } = await import('./clear-archive')
+const { setClearEverythingStarter } = await import('./clear-everything')
 const { registerIpc } = await import('./ipc')
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
 const part = (id: Extract<MenuTarget, { kind: 'part' }>['id']): Extract<MenuTarget, { kind: 'part' }> => ({ kind: 'part', id })
 
-function menu(id: Extract<MenuTarget, { kind: 'part' }>['id'], own: Record<string, unknown> = {}) {
+function menu(id: Extract<MenuTarget, { kind: 'part' }>['id'], own: Record<string, unknown> = {}, archived = 0) {
   const opened: unknown[] = []
   const toasts: string[] = []
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const browser = fakeBrowser({ isPrivate: () => false, openOverlay: (request: unknown) => void opened.push(request), showToast: (text: string) => void toasts.push(text), ...own }).self
+  if (archived > 0) state.archive = Array.from({ length: archived }, (_, index) => ({ id: `a${index}` }) as never)
   const items = partMenuItems(part(id), browser as never, { get: () => state } as never)
   const click = (label: string) => items.find((item) => item.label === label)!.click!({} as never, undefined, {} as never)
   return { items, opened, toasts, click, labels: items.map((item) => (item.type === 'separator' ? '—' : item.label)), state }
@@ -53,9 +56,65 @@ describe('« Changer le délai d’archivage… » (the header « Aujourd’hui 
 describe('« Effacer une période… » (the history button)', () => {
   it('opens the history panel with the menu of the spans already open, after « Afficher l’historique »', () => {
     const { labels, click, opened } = menu('history')
-    expect(labels).toEqual(['Afficher l’historique', 'Effacer une période…'])
+    expect(labels).toEqual(['Afficher l’historique', 'Effacer une période…', 'Tout effacer…'])
     click('Effacer une période…')
     expect(opened).toEqual([{ panel: 'history', clearRange: true }])
+  })
+})
+
+describe('« Vider l’archive » (the archive button)', () => {
+  const entry = (own: Record<string, unknown> = {}, archived = 0) => menu('archive', own, archived).items.find((item) => item.label === 'Vider l’archive')!
+
+  it('is greyed out while the archive is empty, and in a private window (the confirmation empties the main window’s archive)', () => {
+    expect(entry().enabled).toBe(false)
+    expect(entry({}, 2).enabled).toBe(true)
+    expect(entry({ isPrivate: () => true }, 2).enabled).toBe(false)
+  })
+  it('starts the confirmation the menu Page installs, and empties nothing by itself', () => {
+    const started = vi.fn()
+    const dispatched = vi.fn()
+    setClearArchiveStarter(started)
+    menu('archive', { dispatch: dispatched }, 2).click('Vider l’archive')
+    expect(started).toHaveBeenCalledTimes(1)
+    expect(dispatched).not.toHaveBeenCalled()
+    setClearArchiveStarter(null)
+  })
+  it('says so in the journal when no menu is installed to ask', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    menu('archive', {}, 2).click('Vider l’archive')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('empty the archive'))
+    warn.mockRestore()
+  })
+  it('empties only on « Vider », the default and Escape being « Annuler »', () => {
+    for (const answer of [1, 0]) {
+      const clear = vi.fn()
+      const ask = vi.fn(() => answer)
+      askAndClearArchive({ count: 2, ask, clear })
+      expect(ask).toHaveBeenCalledWith({ type: 'warning', buttons: ['Vider', 'Annuler'], defaultId: 1, cancelId: 1, message: t('app.vider-l-archive'), detail: expect.stringContaining('2') })
+      expect(clear).toHaveBeenCalledTimes(answer === 0 ? 1 : 0)
+    }
+  })
+  it('is the one confirmation of the application: the menu bar installs it for the right click', () => {
+    const wiring = read('./app-menu-wiring.ts')
+    expect(wiring).toContain('setClearArchiveStarter(clearArchive)')
+    expect(wiring).toMatch(/^ {8}clearArchive,$/m)
+    expect(wiring).not.toContain('app.vider-l-archive')
+  })
+})
+
+describe('« Tout effacer… » (the history button)', () => {
+  const entry = (own: Record<string, unknown> = {}) => menu('history', own).items.find((item) => item.label === 'Tout effacer…')!
+
+  it('starts « Tout effacer » through the same flow as the menu Outils', () => {
+    const started = vi.fn()
+    setClearEverythingStarter(started)
+    menu('history').click('Tout effacer…')
+    expect(started.mock.calls).toEqual([['everything']])
+    setClearEverythingStarter(null)
+  })
+  it('is greyed out in a private window, which keeps nothing', () => {
+    expect(entry().enabled).toBe(true)
+    expect(entry({ isPrivate: () => true }).enabled).toBe(false)
   })
 })
 
@@ -89,7 +148,7 @@ describe('« Réglages des téléchargements… » (the downloads button)', () =
 describe('the other parts', () => {
   it('the row « Nouvel onglet », the archive and the new space have their entries', () => {
     expect(menu('newtab').labels).toContain('Nouvelle mini-fenêtre')
-    expect(menu('archive').labels).toEqual(['Afficher l’archive…'])
+    expect(menu('archive').labels).toEqual(['Afficher l’archive…', 'Vider l’archive'])
     expect(menu('newspace').labels).toEqual(['Nouvel espace…', 'Gérer les espaces…'])
   })
   it('are bound to the interface by the right click of each one, and the foot by one handler', () => {
