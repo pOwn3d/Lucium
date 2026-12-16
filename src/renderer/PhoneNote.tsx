@@ -10,6 +10,7 @@ export function PhoneNote({ zoom, uiScale, onLeave }: { zoom: number; uiScale: n
   return (
     <div className="phone-note" style={{ '--phone-width': `${phoneRoomWidth(zoom, uiFactor(uiScale))}px` } as CSSProperties}>
       <p>{t('app.apercu-mobile-taille', { ...PHONE_PREVIEW })}</p>
+      <p>{t('app.apercu-mobile-le-site-voit', { width: PHONE_PREVIEW.width })}</p>
       <button type="button" onClick={onLeave}>
         {t('app.quitter-l-apercu-mobile')}
       </button>
