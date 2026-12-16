@@ -1,7 +1,10 @@
+/// <reference types="vite/client" />
 import { useSyncExternalStore } from 'react'
+import './accent.css'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import { applyAccessibility, applyIconSize } from '@shared/accessibility'
 import { applyScrollBars } from '@shared/scroll-bars'
+import { applyAccent } from '@shared/accent'
 import { followLanguage } from './document-language'
 import { setKeyPlatform } from '@shared/i18n'
 import { platformOf } from '@shared/platform'
@@ -119,6 +122,8 @@ export function useSnapshot(): UiSnapshot | null {
     markPlatform(document.documentElement, platformOf(snapshot.platform))
     // The preferences the user forces (Réglages › Apparence › Accessibilité) are attributes of the root, on every surface that draws a snapshot.
     applyAccessibility(document.documentElement, snapshot.state.settings)
+    // The accent chosen in « Mon Lucium » (`data-accent`, read by tokens.css); nothing for the default.
+    applyAccent(document.documentElement, snapshot.state.settings.accentColor)
     // « Taille de l’interface » above 125 %: the icons go from 16 to 20 px (`data-icons`, read by ui-tokens.css).
     applyIconSize(document.documentElement, snapshot.state.settings.uiScale)
     // « Toujours afficher les barres de défilement » (macOS): the lists that hide their bar draw it (the stylesheets read `:root[data-scrollbars]`).

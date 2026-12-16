@@ -593,10 +593,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     browser.dispatch({ type: 'space/update', id: space.id, patch: { theme: { ...originalTheme, baseColors: ['#4f6bd6', '#d6a74f'], harmony: 'complementary', appearance: 'auto', overlay: 'grain', noise: 0.5, intensity: 0.5, angle: 135 } } })
     browser.openOverlay({ panel: 'theme', spaceId: space.id })
     await waitRect(ui, '.theme-pop')
-    // The panel is read once its list and its drawing of the sidebar are there.
-    await waitFor(async () => (await count(ui, '.tp-theme')) >= 20 && (await rectIn(ui, '.tp-thumb')) !== null)
+    // The panel is read once its row of themes is there; the whole list is behind « Tous les thèmes ».
+    await waitFor(async () => (await count(ui, '.tp-theme')) >= 7)
+    await evaluate(ui, `document.querySelector('.tp-all').click()`)
+    await waitFor(async () => (await count(ui, '.tp-theme')) >= 20)
     check('nothing overflows sideways: no horizontal scroll bar', await evaluate<boolean>(ui, `(() => { const p = document.querySelector('.theme-pop'); return p.scrollWidth <= p.clientWidth })()`))
-    check('the list holds the ready themes by name, no page and no arrow, and the drawing of the sidebar stands beside it', (await count(ui, '.tp-theme')) >= 20 && (await count(ui, '.preset-arrow')) === 0 && (await count(ui, '.ready-arrow')) === 0 && (await rectIn(ui, '.tp-thumb')) !== null)
+    check('the list holds the ready themes by name, no page and no arrow', (await count(ui, '.tp-theme')) >= 20 && (await count(ui, '.preset-arrow')) === 0 && (await count(ui, '.ready-arrow')) === 0)
     check('three buttons say the appearance: Auto, Clair, Sombre', (await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-head .ip-seg button')].map((b) => b.textContent)`)).join() === 'Auto,Clair,Sombre')
 
     // The three modes.

@@ -14,7 +14,7 @@ import { PROFILE_NAME_LIMIT, knownProfiles, planProfileCreation, profileLabel, p
 import { asideRefusal } from '@shared/sessions'
 import { appearanceLabel, changedSince, colorSummary, iconSummary, pictureNote, revertPatch, snapshotOf, swatchName, type CustomizeSnapshot } from '@shared/space-customize'
 import { choiceOf, choicePatch, spaceIconKind, type SpaceIconChoice } from '@shared/space-icon'
-import { themeHue, withColorAt, type Appearance } from '@shared/theme'
+import { LIGHTNESS_RANGE, hexToHsl, hslToHex, themeHue, withColorAt, type Appearance } from '@shared/theme'
 import { radioGroupKeys } from './radio-keys'
 import { NAMED_COLORS } from '@shared/theme-colors'
 import { platformOf } from '@shared/platform'
@@ -28,6 +28,8 @@ import { Select } from './ui/Select'
 import './space-customize.css'
 import { useTransient } from './transient'
 import { SizedIcon } from './ui/SizedIcon'
+import { ContrastNote } from './ContrastNote'
+import { useSystemDark } from './system-dark'
 
 const NEW_PROFILE = '__new__'
 /** How long the sheet says that the changes were undone. */
@@ -65,6 +67,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   const [measuring, setMeasuring] = useState(false)
   const [veilNote, setVeilNote] = useState('')
   // The background as it is now, for a measure that answers after the space changed.
+  const systemDark = useSystemDark()
   const latestBackground = useRef(space?.background)
   latestBackground.current = space?.background
   const act = api()
@@ -108,6 +111,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   const choice = choiceOf(space)
   const kind = spaceIconKind(space)
   const swatch = space.theme.baseColors[0]?.toLowerCase()
+  const lead = hexToHsl(swatch ?? '#808080')
 
   const commitName = () => {
     if (name !== null && name.trim() && name !== space.name) update({ name })
@@ -256,6 +260,17 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
               />
             ))}
           </div>
+          <ContrastNote theme={space.theme} systemDark={systemDark} onColor={(hex) => update({ theme: withColorAt(space.theme, 0, hex) ?? {} })} />
+          <label className="sc-lightness">
+            {t('theme-panel.luminosite', { value: Math.round(lead.l * 100) })}
+            <input
+              type="range"
+              min={LIGHTNESS_RANGE.min}
+              max={LIGHTNESS_RANGE.max}
+              value={Math.round(lead.l * 100)}
+              onChange={(event) => update({ theme: withColorAt(space.theme, 0, hslToHex({ ...lead, l: Number(event.target.value) / 100 })) ?? {} })}
+            />
+          </label>
           <div className="sc-colorrow">
             <div className="ip-seg" role="group" aria-label={t('menu.apparence')}>
               {APPEARANCES.map((appearance) => (

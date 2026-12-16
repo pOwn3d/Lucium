@@ -122,7 +122,7 @@ describe('the list of the spaces', () => {
 
   it('draws the dot and the check with tokens only: no colour written in the sheet', () => {
     const dot = /body\.overlay \.sl-dot \{([^}]*)\}/.exec(spaceMenuCss)?.[1] ?? ''
-    expect(dot).toContain('background: var(--accent)')
+    expect(dot).toContain('background: var(--space-accent)')
     expect(spaceMenuCss.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i)
   })
 })

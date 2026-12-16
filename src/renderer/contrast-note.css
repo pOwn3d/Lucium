@@ -1,0 +1,5 @@
+/* The contrast alert of a space colour (ContrastNote.tsx): a banner of the family (ui.css `.lu-banner`) with its words and one button. */
+.contrast-note { display: flex; align-items: center; gap: var(--e-2); margin: 0; color: var(--texte); font-size: var(--t-aide); line-height: 1.4; }
+.contrast-note > span:not(.lu-sized) { flex: 1; min-width: 0; }
+.contrast-note-button { flex: none; min-height: var(--cible); padding: 0 var(--e-2); border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte); font: inherit; font-weight: var(--g-fort); cursor: pointer; }
+.contrast-note-button:hover { background: var(--survol); }

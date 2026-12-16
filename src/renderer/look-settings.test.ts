@@ -1,0 +1,205 @@
+// @vitest-environment happy-dom
+// Mon Lucium: a ready style and an imported appearance write with the usual actions and can be taken back; the alert of a colour that does not read
+// corrects it and undoes it.
+
+import { createElement, type ReactElement } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AppearanceFile } from '@shared/appearance'
+import { t } from '@shared/i18n'
+import type { UiSnapshot } from '@shared/ipc'
+import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import { cleanTheme, type SpaceTheme } from '@shared/theme'
+import { READY_THEMES } from '@shared/theme-presets'
+import { spaceReadability } from '@shared/theme-roles'
+import { ContrastNote } from './ContrastNote'
+import { button, click, installBridge, mount, pointerOut, pointerOver, settle, type Mounted } from './dom.test-support'
+import { ImportLook, ReadyStyles, ShareLook, SpaceColors } from './LookSettings'
+import { NoticeContext } from './settings-context'
+import { SettingsView } from './SettingsWindow'
+import { ThemeEditor } from './ThemeEditor'
+
+const ctx = { now: 1, newId: () => 'id' }
+const PALE = cleanTheme({ baseColors: ['#f3c84a'], appearance: 'light' })
+
+let mounted: Mounted | null = null
+afterEach(() => {
+  mounted?.unmount()
+  mounted = null
+  location.hash = ''
+  vi.restoreAllMocks()
+})
+
+type Notice = { text: string; undo?: () => void } | null
+
+/** A block of the page with the notice of the window recorded, and the actions it sends. */
+function open(element: (snapshot: UiSnapshot) => ReactElement, own: object = {}) {
+  const state = createInitialState(ctx)
+  const snapshot = { state, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' } as unknown as UiSnapshot
+  const sent: Action[] = []
+  const notices: Notice[] = []
+  installBridge({ dispatch: async (action: Action) => void sent.push(action), ...own })
+  mounted = mount(createElement(NoticeContext.Provider, { value: (notice: Notice) => void notices.push(notice) }, element(snapshot)))
+  return { snapshot, sent, notices, container: mounted.container }
+}
+
+/** The snapshot after the actions sent so far. */
+const after = (snapshot: UiSnapshot, sent: readonly Action[]): UiSnapshot => ({ ...snapshot, state: sent.reduce((state, action) => reduce(state, action, ctx), snapshot.state) })
+
+describe('the ready styles', () => {
+  const update = () => undefined
+  const styleCard = (container: Element, name: string): HTMLButtonElement => [...container.querySelectorAll<HTMLButtonElement>('.style-card')].find((card) => card.querySelector('.style-name')?.textContent === name)!
+
+  it('writes the look of the style clicked, and « Annuler » of the notice writes back the one before', async () => {
+    const w = open((snapshot) => createElement(ReadyStyles, { snapshot, update }))
+    await click(styleCard(w.container, t('styles.night')))
+    expect(w.sent).toEqual([{ type: 'settings/update', patch: { interfaceAppearance: 'dark', accentColor: 'indigo', sidebarRight: false } }])
+    expect(w.notices[0]!.text).toBe(t('styles.applied', { name: t('styles.night') }))
+    await settle(() => w.notices[0]!.undo!())
+    expect(w.sent[1]).toEqual({ type: 'settings/update', patch: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false } })
+    expect(w.notices.at(-1)).toBeNull()
+  })
+
+  it('does nothing for the style already in place', async () => {
+    const w = open((snapshot) => createElement(ReadyStyles, { snapshot, update }))
+    expect(styleCard(w.container, t('styles.default')).getAttribute('aria-pressed')).toBe('true')
+    await click(styleCard(w.container, t('styles.default')))
+    expect([w.sent, w.notices]).toEqual([[], []])
+  })
+
+  it('keeps the look of the moment as a style of its own', async () => {
+    const patches: unknown[] = []
+    const w = open((snapshot) => createElement(ReadyStyles, { snapshot, update: (patch) => void patches.push(patch) }))
+    await click(styleCard(w.container, t('styles.keep')))
+    expect(patches).toEqual([{ savedLook: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false } }])
+  })
+})
+
+describe('the colours of the spaces', () => {
+  it('say which one does not read, and open the panel of that space', async () => {
+    const opened: unknown[] = []
+    const w = open(
+      (snapshot) => createElement(SpaceColors, { snapshot: { ...snapshot, state: { ...snapshot.state, spaces: snapshot.state.spaces.map((space) => ({ ...space, theme: PALE })) } } }),
+      { openOverlay: (request: unknown) => void opened.push(request) }
+    )
+    expect(w.container.querySelector('.space-color-state')?.textContent).toContain(t('space-colors.unreadable'))
+    await click(button(w.container, t('space-colors.edit')))
+    expect(opened).toEqual([{ panel: 'space', spaceId: w.snapshot.state.spaces[0]!.id, focus: 'color' }])
+  })
+})
+
+describe('importing an appearance', () => {
+  const fileFor = (name: string): AppearanceFile => ({ look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: true }, spaces: [{ name, theme: PALE }] })
+  const sheet = () => {
+    const closed = vi.fn()
+    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x.lucium-apparence', size: 900, file: fileFor(snapshot.state.spaces[0]!.name) }, onAnother: () => undefined, onClose: closed }))
+    return { ...w, closed }
+  }
+  const themeSent = (sent: readonly Action[]): SpaceTheme => (sent[1] as unknown as { entries: Array<{ theme: SpaceTheme }> }).entries[0]!.theme
+
+  it('writes nothing before « Appliquer », and then the look and the corrected colour', async () => {
+    const w = sheet()
+    expect(w.sent).toEqual([])
+    await click(button(w.container, t('import-look.apply')))
+    expect(w.sent[0]).toEqual({ type: 'settings/update', patch: fileFor('').look })
+    expect(spaceReadability(themeSent(w.sent), false).ok).toBe(true)
+    expect(w.closed).toHaveBeenCalled()
+  })
+
+  it('writes the colour of the file as it is once « Corriger à l’import » is off', async () => {
+    const w = sheet()
+    await click(w.container.querySelector('.import-look-fix input')!)
+    await click(button(w.container, t('import-look.apply')))
+    expect(themeSent(w.sent)).toEqual(PALE)
+  })
+
+  it('puts the look and the themes back with « Annuler »', async () => {
+    const w = sheet()
+    const before = w.snapshot.state.spaces[0]!.theme
+    await click(button(w.container, t('import-look.apply')))
+    const applied = after(w.snapshot, w.sent)
+    await settle(() => w.notices[0]!.undo!())
+    const back = after(applied, w.sent.slice(2)).state
+    expect(back.spaces[0]!.theme).toEqual(before)
+    expect(back.settings.accentColor).toBe('indigo')
+  })
+
+  it('says it when the request for a file fails', async () => {
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const failure = new Error('no')
+    const w = open((snapshot) => createElement(ShareLook, { snapshot }), { themeCode: () => Promise.reject(failure) })
+    await click(button(w.container, t('look-share.export')))
+    await settle()
+    expect(w.notices).toEqual([{ text: t('theme-editor.l-action-n-a-pas-abouti') }])
+    expect(warn).toHaveBeenCalledWith('[appearance] export-appearance failed:', failure)
+  })
+})
+
+describe('the alert of a colour that does not read', () => {
+  it('corrects the colour, says so, and puts it back with « Annuler »', async () => {
+    const colors: string[] = []
+    installBridge({})
+    const note = (theme: SpaceTheme) => createElement(ContrastNote, { theme, systemDark: false, onColor: (hex: string) => void colors.push(hex) })
+    mounted = mount(note(PALE))
+    await click(button(mounted.container, t('contrast-note.fix')))
+    mounted.rerender(note(cleanTheme({ ...PALE, baseColors: [colors[0]!] })))
+    expect(mounted.container.querySelector('.contrast-note.succes')).not.toBeNull()
+    await click(button(mounted.container, t('contrast-note.undo')))
+    expect(colors[1]).toBe(PALE.baseColors[0])
+  })
+
+  it('says nothing over a colour that reads', () => {
+    // The same pale yellow reads on the dark tint.
+    mounted = mount(createElement(ContrastNote, { theme: cleanTheme({ ...PALE, appearance: 'dark' }), systemDark: true, onColor: () => undefined }))
+    expect(mounted.container.textContent).toBe('')
+  })
+})
+
+describe('⌘Z in the Settings window', () => {
+  it('does what « Annuler » of the notice does', async () => {
+    const state = createInitialState(ctx)
+    const sent: Action[] = []
+    installBridge({ dispatch: async (action: Action) => void sent.push(action) })
+    location.hash = '#appearance'
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    mounted = mount(createElement(SettingsView, { snapshot: { state, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' } as unknown as UiSnapshot }))
+    const night = [...mounted.container.querySelectorAll<HTMLButtonElement>('.style-card')].find((card) => card.textContent?.includes(t('styles.night')))!
+    await click(night)
+    await settle(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true, bubbles: true, cancelable: true })))
+    expect(sent.filter((action) => action.type === 'settings/update').map((action) => (action as unknown as { patch: { interfaceAppearance: string } }).patch.interfaceAppearance)).toEqual(['dark', 'auto'])
+  }, 20_000)
+})
+
+describe('a ready theme under the pointer, in the theme panel', () => {
+  async function panel() {
+    const state = createInitialState(ctx)
+    const sent: Action[] = []
+    installBridge({ getSnapshot: async () => ({ state, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' }) as unknown as UiSnapshot, dispatch: async (action: Action) => void sent.push(action) })
+    mounted = mount(createElement(ThemeEditor, { spaceId: state.spaces[0]!.id }))
+    await settle()
+    const pills = mounted.container.querySelector('.tp-pills')!
+    const frame = () => settle(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+    const sentColors = () => sent.flatMap((action) => (action.type === 'space/update' && action.patch.theme ? [action.patch.theme.baseColors![0]!] : []))
+    return { original: state.spaces[0]!.theme.baseColors[0]!, pill: pills.querySelectorAll('.tp-theme')[1]!, pills, frame, sentColors }
+  }
+  // The row lists the dark themes first.
+  const SECOND = READY_THEMES.filter((entry) => entry.theme.appearance === 'dark')[1]!.theme.baseColors[0]!
+
+  it('is worn by the space, and taken off when the pointer leaves the row', async () => {
+    const w = await panel()
+    pointerOver(w.pill)
+    await w.frame()
+    expect(w.sentColors().at(-1)).toBe(SECOND)
+    pointerOut(w.pills)
+    await w.frame()
+    expect(w.sentColors().at(-1)).toBe(w.original)
+  })
+
+  it('stays once clicked', async () => {
+    const w = await panel()
+    pointerOver(w.pill)
+    await click(w.pill)
+    pointerOut(w.pills)
+    await w.frame()
+    expect(w.sentColors().at(-1)).toBe(SECOND)
+  })
+})

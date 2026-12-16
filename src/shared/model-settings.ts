@@ -1,6 +1,8 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { AccentId } from './accent'
+import type { Look } from './appearance'
 import type { PdfMargins } from './pdf-source'
 import type { AutoplayMode } from './autoplay'
 import type { ReadableDefault, ReadableMode } from './readable-mode'
@@ -71,6 +73,10 @@ export interface Settings {
    * moves `nativeTheme.themeSource` (shell/appearance.ts). A space whose theme is set to Light or Dark keeps its own in the sidebar.
    */
   interfaceAppearance: 'auto' | 'light' | 'dark'
+  /** The accent of the interface (buttons, focus, selection), one of six (shared/accent.ts). « indigo », the default, changes nothing. */
+  accentColor: AccentId
+  /** The look kept by « Garder mon apparence » (shared/appearance.ts): one, or none. */
+  savedLook: Look | null
   /**
    * The appearance asked of the websites: what a page reads of `prefers-color-scheme`, light or dark; automatic leaves the pages with the appearance of Lucium.
    * Only the pages: it never changes the interface (engine/color-scheme.ts). Before this setting had a name of its own it was both appearances at once.

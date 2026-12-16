@@ -21,6 +21,12 @@ export const PlatformContext = createContext<PlatformId | null>(null)
 export const ResetContext = createContext<((keys: readonly SettingKey[], label?: string) => void) | null>(null)
 
 /**
+ * How a block of a page posts the notice of the window (« Style « Nuit » appliqué · Annuler »), or takes it away (null). Absent in a pane drawn alone
+ * (a test): nothing is said then.
+ */
+export const NoticeContext = createContext<((notice: { text: string; undo?: () => void } | null) => void) | null>(null)
+
+/**
  * Which part of a page is being drawn. A page is drawn twice: once for its top (`page`: a group draws the rows placed there, shared/settings-placement.ts),
  * once inside its fold « Plus de réglages » (`more`: a group draws the rest, under its title); in both, a subpage is the row that opens it. What a page
  * draws whole in one of its two parts (`Place`, the catalogue of « Fonctions en option ») is `whole`: every row of it, a subpage by its row still. One

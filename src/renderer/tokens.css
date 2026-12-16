@@ -129,6 +129,7 @@
   --accent-strong: light-dark(hsl(var(--hue) 78% calc(var(--accent-l) - 6%)), hsl(var(--hue) 80% 75%)); /* hover: darker in light, lighter in dark */
   --accent-text: light-dark(hsl(var(--hue) 70% calc(var(--accent-l) - 14%)), hsl(var(--hue) 70% 78%)); /* the accent as text, link or icon */
   --accent-soft: light-dark(hsl(var(--hue) 70% 92%), #2f2b50); /* the dark one is --accent-doux of the handoff */
+  --space-accent: light-dark(hsl(var(--hue) 78% var(--accent-l)), hsl(var(--hue) 80% 70%)); /* the colour of a space as a mark (its dot): never the chosen accent */
   --space-a: light-dark(hsl(var(--hue) 72% 84%), hsl(var(--hue) 36% 18%)); /* the background of the space (one end of its gradient) */
   --space-b: light-dark(hsl(calc(var(--hue) + 40) 60% 88%), hsl(calc(var(--hue) + 40) 28% 14%));
   --surface-2: light-dark(hsl(var(--hue) 20% 97%), #262932); /* window background, rail */
@@ -284,6 +285,7 @@
 /* The accent as text in the windows of Settings, on the soft accent: the open category and the tag « Modifié ». In dark, the designer's value (4.5:1 on
    --accent-soft). */
 :root { --accent-text-settings: light-dark(hsl(var(--hue) 70% calc(var(--accent-l) - 14%)), #B3A8FA); }
+
 
 /* The parts that do not follow the system. */
 [data-theme='light'],

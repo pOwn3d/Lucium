@@ -381,7 +381,7 @@
 .sidebar .space-dot { position: relative; flex: none; width: 14px; height: 28px; border-radius: 6px; display: grid; place-items: center; }
 .sidebar .space-dot.current { width: 18px; }
 .sidebar .space-dot:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
-.sidebar .space-dot-mark { display: block; width: 8px; height: 8px; border-radius: 4px; background: var(--accent); transition: width var(--duree) ease-out; }
+.sidebar .space-dot-mark { display: block; width: 8px; height: 8px; border-radius: 4px; background: var(--space-accent); transition: width var(--duree) ease-out; }
 .sidebar .space-dot.current .space-dot-mark { width: 18px; background: var(--espace-plein, var(--accent)); }
 /* Beyond six spaces: « 1 / 10 », which opens the same list. */
 .sidebar .space-counter { flex: none; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--sb-dim); font-size: 12px; font-variant-numeric: tabular-nums; }

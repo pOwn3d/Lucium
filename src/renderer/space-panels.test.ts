@@ -245,10 +245,20 @@ describe('"Gérer les espaces"', () => {
 
 describe('the theme panel', () => {
   const f = fixture()
-  const panel = (from?: 'space') => render(f.state, createElement(ThemeEditor, { spaceId: f.work, from }))
+  const panel = (from?: 'space', allOpen = false) => render(f.state, createElement(ThemeEditor, { spaceId: f.work, from, allOpen }))
 
-  it('lists every ready theme once, by dark and light, with no page, no arrow and no empty place', () => {
+  it('shows a row of seven ready themes by name, and « Tous les thèmes » closed', () => {
     const markup = panel()
+    expect((markup.match(/class="tp-theme"/g) ?? []).length).toBe(7)
+    expect(markup).toContain('class="tp-pills"')
+    expect(markup).toContain('aria-expanded="false"')
+    expect(markup).not.toContain('class="tp-group"')
+    expect(markup).toContain('Tous les thèmes')
+    expect(markup).toContain('>Mes thèmes</button>')
+  })
+
+  it('lists every ready theme once, by dark and light, once « Tous les thèmes » is open', () => {
+    const markup = panel(undefined, true)
     expect(markup).toContain('<h3 class="tp-group">Sombres</h3>')
     expect(markup).toContain('<h3 class="tp-group">Clairs</h3>')
     for (const theme of READY_THEMES) expect(markup, theme.name).toContain(`<span>${theme.name}</span>`)
@@ -258,11 +268,16 @@ describe('the theme panel', () => {
     expect(markup).not.toContain('class="preset"')
   })
 
-  it('draws the sidebar that takes the theme under the pointer, beside the list', () => {
+  it('draws no sidebar of its own: the real one behind the panel takes the theme under the pointer', () => {
     const markup = panel()
-    expect(markup).toContain('class="sb-thumb tp-thumb"')
-    expect(markup).toContain('aria-label="Aperçu de la barre latérale"')
-    expect(markup).toContain(frenchSpaces('Survolez ou parcourez : l’aperçu prend le thème avant le clic.'))
+    expect(markup).not.toContain('sb-thumb')
+    expect(markup).toContain(frenchSpaces('Survolez un thème : la barre le prend avant le clic.'))
+  })
+
+  it('puts the colour before the background media', () => {
+    const markup = panel()
+    expect(markup.indexOf('class="tp-swatches"')).toBeGreaterThan(-1)
+    expect(markup.indexOf('class="tp-swatches"')).toBeLessThan(markup.indexOf('Arrière-plan média'))
   })
 
   it('lets the theme panel replace the theme with an image or a video background', () => {
@@ -303,8 +318,8 @@ describe('the theme panel', () => {
   })
 
   it('lists the themes of the other spaces under "Mes thèmes"', () => {
-    expect(panel()).toContain('<h3 class="tp-group">Mes thèmes</h3>')
-    expect(panel()).toContain('<span>Études</span>')
+    expect(panel(undefined, true)).toContain('<h3 class="tp-group">Mes thèmes</h3>')
+    expect(panel(undefined, true)).toContain('<span>Études</span>')
   })
 })
 

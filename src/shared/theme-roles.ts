@@ -345,7 +345,15 @@ export function spaceTextContrast(color: string, scheme: Scheme): { ok: boolean;
  * and checked on its roles (`themeRoles`, § 15.1), and the person chose it by name.
  */
 export function themeNeedsAdjusting(theme: SpaceTheme, systemDark: boolean): boolean {
+  return !spaceReadability(theme, systemDark).ok
+}
+
+/**
+ * The one measure of « peu lisible » (the theme editor, « Personnaliser l'espace », « Mon Lucium » and the import of an appearance): the colour of the
+ * space as text on its tint, in the scheme it is shown in. A ready theme ships repaired and reads; a theme with no usable colour has nothing to measure.
+ */
+export function spaceReadability(theme: SpaceTheme, systemDark: boolean): { ok: boolean; ratio: number; fixed: string } {
   const color = spaceColorOf(theme)
-  if (readyThemeOf(theme) !== null) return false
-  return color !== null && !spaceTextContrast(color, resolveAppearance(theme, systemDark)).ok
+  if (color === null || readyThemeOf(theme) !== null) return { ok: true, ratio: AA_TEXT, fixed: color ?? '' }
+  return spaceTextContrast(color, resolveAppearance(theme, systemDark))
 }

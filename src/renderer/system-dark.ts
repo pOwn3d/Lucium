@@ -8,7 +8,7 @@ const QUERY = '(prefers-color-scheme: dark)'
 
 /** Follows the system appearance: true while it is dark. */
 export function useSystemDark(): boolean {
-  const [dark, setDark] = useState(() => window.matchMedia(QUERY).matches)
+  const [dark, setDark] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(QUERY).matches)
   useEffect(() => {
     const media = window.matchMedia(QUERY)
     const onChange = () => setDark(media.matches)

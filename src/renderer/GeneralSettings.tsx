@@ -1,6 +1,7 @@
 // Rows of the application and of what the window shows of the page chrome: the default browser (« Pour commencer »), the updates (« À propos et mises à
 // jour »), and in « Mon Lucium » the group « Interface » (`InterfaceSettings`: light or dark, the size, what helps to read). A row that « Pour commencer » draws again is a component of its own here, drawn in both places.
 
+import { AccentRow } from './AccentRow'
 import { useEffect, useId, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
@@ -223,6 +224,7 @@ export function InterfaceSettings({ snapshot, update }: PaneProps) {
   return (
     <Group title={t('settings.section-interface')} footnote={t('settings.un-reglage-coche-s-ajoute-a-ce-que-demande-le')}>
       <InterfaceAppearanceRow snapshot={snapshot} update={update} />
+      <AccentRow snapshot={snapshot} update={update} />
       <UiScaleRow snapshot={snapshot} update={update} />
       <Row settingKey="minimumFontSize" label={t('settings.taille-minimale-du-texte-des-pages')} hint={t('settings.aucun-texte-de-page-n-est-dessine-plus-petit')} more={t('settings.les-onglets-deja-ouverts-gardent-la-taille-qu-ils')}>
         <Choice

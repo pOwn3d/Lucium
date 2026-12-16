@@ -3,6 +3,7 @@
 // and draws the few groups that had no component of their own. `SETTINGS_KEYS` (shared/settings-catalog.ts) says which setting each page draws;
 // src/renderer/settings-structure.test.ts renders them all and compares.
 
+import { ReadyStyles, ShareLook, SpaceColors } from './LookSettings'
 import { systemOffers } from '@shared/settings-platform'
 import { useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
@@ -124,7 +125,9 @@ function AppearanceCategory({ snapshot, update }: Omit<CategoryProps, 'goTo'>) {
     <>
       {/* The live preview is the first card of the page, drawn on this page only; it stays at the top while the page scrolls. */}
       <LivePreview settings={settings} space={space} />
+      <ReadyStyles snapshot={snapshot} update={update} />
       <InterfaceSettings snapshot={snapshot} update={update} />
+      <SpaceColors snapshot={snapshot} />
       <SpacesSettings snapshot={snapshot} update={update}>
         <FeatureSwitch id="compact-mode" snapshot={snapshot} update={update} />
         {/* The same setting as the line of « Fonctions en option », drawn again where the header of the sidebar is set. */}
@@ -142,6 +145,7 @@ function AppearanceCategory({ snapshot, update }: Omit<CategoryProps, 'goTo'>) {
         <FeatureSwitch id="resource-gauge" snapshot={snapshot} update={update} />
         <FeatureSwitch id="video-load-pause" snapshot={snapshot} update={update} />
       </SpacesSettings>
+      <ShareLook snapshot={snapshot} />
       {systemOffers('dock', snapshot.platform) && <IconSettings snapshot={snapshot} update={update} />}
       <AppearanceSettings snapshot={snapshot} update={update} />
       <Group title={t('settings.section-pages-web')} className="with-icons">

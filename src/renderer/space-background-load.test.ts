@@ -436,10 +436,12 @@ describe('the Fond panel of the customization of the space', () => {
   })
 
   it('shows the strength of the veil only once there is a veil colour, and its shape always', () => {
+    // The colour section has a slider of its own (the lightness): the strength of the veil is named.
+    const strength = t('space-media.veil-label', { percent: 70 })
     const without = panelOf(video)
-    expect(without).not.toContain('type="range"')
+    expect(without).not.toContain(strength)
     expect(at(without, t('space-media.forme-du-voile'))).toBeGreaterThan(-1)
-    expect(panelOf({ ...video, veilColor: '#0b0c12' })).toContain('type="range"')
+    expect(panelOf({ ...video, veilColor: '#0b0c12' })).toContain(strength)
   })
 
   it('takes the veil away with « Aucun », and the tone that went with it, and keeps the rest of the background', () => {

@@ -79,7 +79,7 @@ export const SETTINGS_KEYS = {
   // Accessibilité · Interface · Taille des fenêtres et des panneaux · Barre latérale · Fenêtre · Sites web
   appearance: [
     'uiScale', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
-    'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar',
+    'hoverCards', 'interfaceAppearance', 'accentColor', 'showZoomIndicator', 'fullUrlInToolbar',
     'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
     'appIcon',
@@ -228,6 +228,7 @@ export const FEATURE_ONLY_SWITCHES = {
  * was never there from one that disappeared; a key is added here only with its reason.
  */
 export const NO_CONTROL_KEYS = {
+  savedLook: 'a memory: the look kept by « Garder mon apparence » of « Mon Lucium », offered there as a style card',
   autoplayPerSite:
     'deprecated: the switch « Un réglage pour chaque site » of the autoplay was a setting of a setting, which the panel of the site made useless; the choices of the sites now always apply and the panel always offers them, so nothing reads the key, which stays so that an older state file loads and keeps it',
   showAdvancedSettings: 'deprecated: the level of the window (Essentiel / Tous les réglages) is gone, each page folds its other rows in one « Plus de réglages » that names them; nothing reads the key, which stays so that an older state file loads and keeps it',

@@ -28,7 +28,7 @@ describe('the rows at the top of their page', () => {
     const byPane = Object.fromEntries(SETTINGS_PAGES.map((pane) => [pane, (SETTINGS_KEYS[pane] as readonly SettingKey[]).filter((key) => PAGE_KEYS.has(key))]))
     expect(byPane).toEqual({
       home: ['language', 'interfaceTranslated'],
-      appearance: ['uiScale', 'interfaceAppearance', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode'],
+      appearance: ['uiScale', 'interfaceAppearance', 'accentColor', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode'],
       tabs: ['sleepAfterMinutes', 'autoArchiveHours', 'restoreWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'],
       navigation: ['searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground'],
       protection: ['blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'lockEnabled', 'passwordManager'],

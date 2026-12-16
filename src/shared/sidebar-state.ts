@@ -1,6 +1,8 @@
 // The state of the sidebar as it is created, read from a file, repaired and kept consistent: the defaults, the loading of a saved state, the
 // cleaning of the settings and of the Tweaks, and the pruning that keeps references from dangling. Pure; re-exported by `@shared/sidebar`.
 
+import { cleanAccent } from './accent'
+import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
 import { NEUTRAL_TINT, BOOST_JS_MAX, BOOST_ZAP_MAX, BOOST_ZOOM_MAX, BOOST_ZOOM_MIN, COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, cleanBarWidthPercent, SIDEBAR_WIDTH_LEGACY, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN, STATE_REVISION, STATE_VERSION, WEB_STORE_UPDATES, defaultSettings, type Boost, type BoostInput, type Settings, type SplitView, type SidebarState, type Space, type SiteSearch } from './model'
 import { PROTECTION_BASELINE_OF_EARLIER_PROFILES, PROTECTION_OF_EARLIER_PROFILES, type ProtectionDefaults } from './model-defaults'
@@ -477,6 +479,8 @@ export function clampSettings(input: Settings): Settings {
     littleArcArchiveHours: cleanDelay(settings.littleArcArchiveHours, defaults.littleArcArchiveHours),
     forgetUnusedPermissionsDays: cleanUnusedPermissionDays(settings.forgetUnusedPermissionsDays),
     interfaceAppearance: settings.interfaceAppearance === 'light' || settings.interfaceAppearance === 'dark' ? settings.interfaceAppearance : 'auto',
+    accentColor: cleanAccent(settings.accentColor),
+    savedLook: cleanSavedLook(settings.savedLook),
     websiteAppearance: settings.websiteAppearance === 'light' || settings.websiteAppearance === 'dark' ? settings.websiteAppearance : 'auto',
     // A word that is not one of the sizes or shapes of the command bar's card gives back the card it always had.
     commandBarSize: COMMAND_BAR_SIZES.find((size) => size === settings.commandBarSize) ?? defaults.commandBarSize,

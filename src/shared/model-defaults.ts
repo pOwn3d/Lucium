@@ -124,6 +124,8 @@ export function defaultSettings(): Settings {
     keyBindings: {},
     allowThemeToSites: false,
     interfaceAppearance: 'auto',
+    accentColor: 'indigo',
+    savedLook: null,
     websiteAppearance: 'auto',
     warnBeforeQuitting: true,
     autoUpdate: true,

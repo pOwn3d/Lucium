@@ -18,7 +18,7 @@ import { platformOf } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { CategoryContent, type CategoryProps } from './SettingsCategories'
 import { CategoryGlyph } from './settings-icons'
-import { FeatureFilterContext, PlatformContext, FoldPassContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, type FeatureFilter, type JumpTarget } from './settings-context'
+import { FeatureFilterContext, NoticeContext, PlatformContext, FoldPassContext, MirrorsContext, PaneContext, ResetContext, SearchingContext, SettingsStateContext, SubpageContext, type FeatureFilter, type JumpTarget } from './settings-context'
 import { useActionNotice } from './notice-hold'
 import { subpageAt, subpageById, subpageOfKey } from '@shared/settings-subpages'
 import { CHEVRON_LEFT, ProfileNote } from './settings-parts'
@@ -148,6 +148,8 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
   const [visit, setVisit] = useState(0)
   const [query, setQuery] = useState(initialQuery)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const noticeUndo = useRef<(() => void) | undefined>(undefined)
+  noticeUndo.current = notice?.undo
   const undoButton = useRef<HTMLButtonElement>(null)
   // The questions open in the pane (a category, or all of them), and what the answers applied last changed, until the window closes or others are applied.
   const [guide, setGuide] = useState<GuideScope | null>(() => initialGuide ?? (isGuideAddress(parseHash()) ? 'all' : null))
@@ -257,6 +259,12 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
         e.preventDefault()
         search.current?.focus()
         search.current?.select()
+        return
+      }
+      // ⌘Z (Ctrl+Z elsewhere) does what « Annuler » of the notice does, outside a field (which keeps its own undo).
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && !inField && noticeUndo.current) {
+        e.preventDefault()
+        noticeUndo.current()
         return
       }
       // ⌘[ (Ctrl+[ elsewhere) goes back from a subpage, as Escape does.
@@ -497,6 +505,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
     <SettingsStateContext.Provider value={settings}>
       <PlatformContext.Provider value={platformOf(snapshot.platform)}>
       <SubpageContext.Provider value={subpageNavigation}>
+      <NoticeContext.Provider value={setNotice}>
       <ResetContext.Provider value={resetOne}>
           <SearchingContext.Provider value={searchState}>
           <FeatureFilterContext.Provider value={featureFilterHeld}>
@@ -651,6 +660,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
           </FeatureFilterContext.Provider>
           </SearchingContext.Provider>
       </ResetContext.Provider>
+      </NoticeContext.Provider>
       </SubpageContext.Provider>
       </PlatformContext.Provider>
     </SettingsStateContext.Provider>

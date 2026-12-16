@@ -17,7 +17,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   // Pour commencer (the language and whether the interface follows it are one row; the page draws everything at its top)
   'language', 'interfaceTranslated',
   // Apparence: Thème · Taille · Barre latérale · Pages web
-  'interfaceAppearance', 'uiScale', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode',
+  'interfaceAppearance', 'accentColor', 'uiScale', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode',
   // Onglets et fenêtres: Au lancement · Onglets du jour · Mise en veille · Fermer et quitter. The windows of the last session and the delay of the sleep
   // are the rows of the presets « Quand vous ouvrez Lucium » and « Mettre en veille » (settings-presets.ts); their own switch and menu wait in the fold.
   'restoreWindows', 'autoArchiveHours', 'sleepAfterMinutes', 'warnBeforeClosingWindow', 'warnBeforeQuitting',

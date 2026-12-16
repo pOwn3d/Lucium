@@ -231,27 +231,25 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   await sleep(300)
   // A list of named themes (dark, light, the other spaces' own) beside the drawing of the sidebar, and no page of pastilles any more.
   const pop = await rect(ui, '.theme-pop')
-  check('the panel is 420 px wide', !!pop && Math.abs(pop.w - 420) <= 1.5, JSON.stringify(pop))
+  check('the panel is 440 px wide', !!pop && Math.abs(pop.w - 440) <= 1.5, JSON.stringify(pop))
+  check('it opens on a row of seven ready themes, by name', (await count(ui, '.tp-pills .tp-theme')) === 7)
+  await evaluate(ui, `document.querySelector('.tp-all').click()`)
+  await waitFor(async () => (await count(ui, '.tp-list')) === 1)
   const listed = await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-theme span')].map((el) => el.textContent ?? '')`)
   check('it lists every ready theme once, by its name, dark ones first, and opens on none of them being current for a theme of B’s own', READY_THEMES.every((t) => listed.filter((name) => name === t.name).length === 1) && listed[0] === 'Dracula', listed.join(', '))
   check('there is no page, no arrow, no row of pastilles and no empty place', (await count(ui, '.ready-theme')) === 0 && (await count(ui, '.ready-arrow')) === 0 && (await count(ui, '.preset')) === 0 && (await count(ui, '.preset-arrow')) === 0)
   check('the titles of the groups are there: Sombres, Clairs', (await evaluate<string[]>(ui, `[...document.querySelectorAll('.tp-group')].map((el) => el.textContent ?? '')`)).slice(0, 2).join() === 'Sombres,Clairs')
-  check('a drawing of the sidebar stands beside the list', (await rect(ui, '.tp-thumb')) !== null && (await rect(ui, '.tp-list')) !== null)
   check('nothing overflows sideways', await evaluate<boolean>(ui, `(() => { const p = document.querySelector('.theme-pop'); return p.scrollWidth <= p.clientWidth })()`))
   const fit = await evaluate<{ client: number; surface: number }>(ui, `(() => { const p = document.querySelector('.theme-pop'); return { client: p.clientHeight, surface: window.innerHeight } })()`)
   check('the panel fits its surface (what does not is scrolled inside it)', fit.client <= fit.surface, JSON.stringify(fit))
   check('there is one primary button, "Terminé"', (await count(ui, '.theme-pop .tk-btn.primary')) === 1 && (await textOf(ui, '.theme-pop .tk-btn.primary')) === 'Terminé')
 
-  // ---- the drawing takes the theme under the pointer, and gives it back; a click applies the theme ----
-  // The drawing paints the flat colour of the theme (§ 18.3): its colour, and an image for a stylesheet that would still lay a gradient.
-  const thumbBackground = () => evaluate<string>(ui, `(() => { const s = getComputedStyle(document.querySelector('.tp-thumb')); return s.backgroundColor + ' ' + s.backgroundImage })()`)
+  // ---- the sidebar behind takes the theme under the pointer, and gives it back; a click applies the theme ----
   const themeButton = (name: string) => `[...document.querySelectorAll('.tp-theme')].find((el) => el.textContent.startsWith(${JSON.stringify(name)}))`
-  const atRest = await thumbBackground()
-  await evaluate(ui, `${themeButton('Dracula')}.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`)
   await evaluate(ui, `${themeButton('Dracula')}.focus()`)
-  check('the drawing of the sidebar takes the theme of the one that has the focus, before any click', await waitFor(async () => (await thumbBackground()) !== atRest) && sameTheme(themeOf(b), bBeforeEditor), await thumbBackground())
+  check('B wears the theme of the one that has the focus, before any click', await waitFor(() => sameTheme(themeOf(b), DRACULA.theme)), code(themeOf(b)))
   await evaluate(ui, `document.activeElement.blur()`)
-  check('…and gives back the theme of the space when the focus leaves', await waitFor(async () => (await thumbBackground()) === atRest, 3000), await thumbBackground())
+  check('…and takes its own back when the focus leaves', await waitFor(() => sameTheme(themeOf(b), bBeforeEditor), 3000), code(themeOf(b)))
 
   // ---- a ready theme, applied live ----
   check('a click on Dracula gives B the Dracula theme', (await evaluate<boolean>(ui, `(() => { const el = ${themeButton('Dracula')}; el?.click(); return !!el })()`)) && (await waitFor(() => sameTheme(themeOf(b), DRACULA.theme))), JSON.stringify(themeOf(b)))

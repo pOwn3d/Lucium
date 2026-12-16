@@ -110,7 +110,7 @@ export const DEAD_TABS_LAUNCH_SETTLE_MS = 30_000
 export const LAUNCH_WAKE_BATCH = 6
 export const LAUNCH_WAKE_GAP_MS = 2_000
 /** The theme panel sits beside the sidebar so the sidebar shows the theme live while it is edited (420 px, a list of themes and the drawing of the sidebar). */
-export const THEME_WIDTH = 420
+export const THEME_WIDTH = 440
 // Room for the list, the colours, the sliders and the foot; the advanced controls (the pad alone is 340) scroll inside the panel.
 export const THEME_MAX_HEIGHT = 680
 /** The floating sidebar hides as soon as the pointer leaves it; this is only the margin that keeps it from flickering at its edge. */
