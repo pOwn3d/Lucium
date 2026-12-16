@@ -581,6 +581,15 @@ export abstract class BrowserPages extends BrowserTools {
     if (origin !== null) this.store.dispatch({ type: 'permission/visit', origin, day: dayOf(Date.now()) })
   }
 
+  /** The first banner refused for the user is said once, with the way to the setting; the shield of the address shows the next ones. */
+  private noteRefusedBanner(id: string): void {
+    const tab = this.store.get().tabs.find((item) => item.id === id)
+    // Not for a tab behind (nobody is looking), nor a private one (the site's name must not outlive it).
+    if (!tab || tab.private === true || !this.visible.has(id) || this.toast !== null || this.store.get().settings.cookieRefusalNoticeSeen) return
+    this.dispatch({ type: 'settings/update', patch: { cookieRefusalNoticeSeen: true } })
+    this.showToast(t('cookie-banner.refused-notice', { site: hostOf(tab.url) }), { label: t('cookie-banner.settings'), run: () => this.openOverlay({ panel: 'settings', pane: 'protection' }) }, 12_000)
+  }
+
   /** The sites this window has already reminded of their notes. */
   private readonly remindedNoteSites = new Set<string>()
 
@@ -643,12 +652,13 @@ export abstract class BrowserPages extends BrowserTools {
     }
     // A frozen page cannot start loading by itself: someone navigated it, which gives it a live document again.
     if (loading === true && this.frozen.delete(id)) this.setAwake(id, true)
-    const { failed: wasFailed, unread: _wasUnread, unreadMark: _wasMark, changedIcon: wasIcon, untrustedCertificate: wasUntrusted, pageLanguage: wasLanguage, translation: wasTranslation, ...current } =
+    const { failed: wasFailed, unread: _wasUnread, unreadMark: _wasMark, changedIcon: wasIcon, untrustedCertificate: wasUntrusted, pageLanguage: wasLanguage, translation: wasTranslation, cookieBanner: wasBanner, ...current } =
       this.runtime.tabs[id] ?? { loading: false, audible: false, muted: false, awake: true }
     // A new document: the language and the translation of the one before are over. The language a page tells is another one than the target (or '').
     const fresh = patch.newDocument === true
     const pageLanguage = patch.pageLanguage ?? (fresh ? '' : (wasLanguage ?? ''))
     const translation = fresh ? undefined : wasTranslation
+    const cookieBanner = patch.cookieBanner !== undefined ? { state: patch.cookieBanner, at: Date.now() } : fresh ? undefined : wasBanner
     // The icon's address is only compared (the image is never read, nothing is sent): a change while the tab is in the background gets its dot, if the switch is on.
     const iconMarked =
       faviconUrl !== undefined && this.store.get().settings.tabStateBadges
@@ -677,6 +687,7 @@ export abstract class BrowserPages extends BrowserTools {
           ...(iconMarked ? { changedIcon: true as const } : {}),
           ...(pageLanguage !== '' ? { pageLanguage } : {}),
           ...(translation ? { translation } : {}),
+          ...(cookieBanner ? { cookieBanner } : {}),
           loading: loading ?? current.loading,
           audible: audible ?? current.audible,
           ...(trackActions ? { previous: trackActions.previous, next: trackActions.next } : {}),
@@ -689,6 +700,7 @@ export abstract class BrowserPages extends BrowserTools {
     // tells another language than the target is translated by itself when « Toujours traduire » says so.
     if (fresh) this.forgetTranslation(id)
     if (patch.pageLanguage) this.translateIfAlways(id, patch.pageLanguage)
+    if (patch.cookieBanner === 'refused') this.noteRefusedBanner(id)
     // A page that finished loading starts its automatic reload's countdown again, and one that "Actualiser tous les onglets" woke may go back to sleep.
     const countdownBefore = loading === false ? this.autoReloader?.countdownOf(id)?.at : undefined
     if (loading === false) this.autoReloader?.loaded(id)

@@ -526,7 +526,7 @@ export abstract class BrowserBase {
   /** The stylesheet that hides ads and banners: what each page was last given (a new document starts clean) and the generation of its markup scans. */
   protected readonly blockerCss = new BlockerCss({
     settings: () => this.store.get().settings,
-    blocker: { cosmeticCss: (url, settings, dom) => blockingService().cosmeticCss(url, settings, dom) },
+    blocker: { cosmeticCss: (url, settings, dom, pageId) => blockingService().cosmeticCss(url, settings, dom, pageId) },
     delays: BLOCKER_SCAN_DELAYS_MS,
     skipped: (key, reason) => console.debug(`[blocker] cosmetic scan skipped for ${key}:`, reason)
   })

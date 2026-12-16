@@ -2,6 +2,7 @@
 // says of itself, the frames it reaches, the style sheets it carries and where its view stands in the window. Cut out of electron-page.ts
 // as it was: a file per responsibility, one object at run time. The layers, in order: base, navigation, content, media, lifecycle, ElectronPage.
 
+import type { BannerState } from '@shared/cookie-refusal'
 import { BrowserWindow, type WebContents, type WebContentsView, type WebFrameMain } from 'electron'
 import { DialogGuard } from '@shared/page-dialog'
 import { LoadingTimer } from './loading-timer'
@@ -159,6 +160,11 @@ export abstract class ElectronPageBase {
     if (this.capturing) return
     this.capturing = true
     this.events.captureChanged?.()
+  }
+
+  /** The page guard says what it did with the cookie banner of the document. */
+  noteCookieBanner(state: BannerState): void {
+    this.events.update({ cookieBanner: state })
   }
 
   /** The user picked what to share with this page (the display media handler says so): not the mere permission, which they may then give up on. */

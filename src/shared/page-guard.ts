@@ -3,14 +3,17 @@
 // (the page must not run a line before it is protected) and the main process answers from the settings of that moment.
 // Pure: the shape of the answer, and its reading on the other side.
 
+import { isBannerTask, type BannerTask } from './cookie-refusal'
 import { cleanFingerprintConfig, type FingerprintConfig } from './fingerprint-levels'
 import { cleanScriptletCalls, type ScriptletCall } from './scriptlets'
 
-export const PAGE_GUARD = { plan: 'lucium:page-guard:plan' } as const
+export const PAGE_GUARD = { plan: 'lucium:page-guard:plan', banner: 'lucium:page-guard:banner' } as const
 
 export interface GuardPlan {
   scriptlets: ScriptletCall[]
   fingerprint: FingerprintConfig | null
+  /** What is done with the cookie banner of the document; absent or null: nothing. */
+  banner?: BannerTask | null
 }
 
 export const NO_PLAN: GuardPlan = { scriptlets: [], fingerprint: null }
@@ -19,7 +22,8 @@ export const NO_PLAN: GuardPlan = { scriptlets: [], fingerprint: null }
 export function cleanGuardPlan(raw: unknown): GuardPlan {
   if (typeof raw !== 'object' || raw === null) return NO_PLAN
   const r = raw as Record<string, unknown>
-  return { scriptlets: cleanScriptletCalls(r['scriptlets']), fingerprint: cleanFingerprintConfig(r['fingerprint']) }
+  const banner = isBannerTask(r['banner']) ? { banner: r['banner'] } : {}
+  return { scriptlets: cleanScriptletCalls(r['scriptlets']), fingerprint: cleanFingerprintConfig(r['fingerprint']), ...banner }
 }
 
 const WEB_ADDRESS = /^https?:\/\//i
@@ -44,4 +48,4 @@ export function guardPageUrl(claimed: unknown, frameUrl: unknown, openerUrl?: un
 /** The blank document, with or without a fragment or a query. */
 const BLANK = /^about:blank(?:[?#]|$)/i
 
-export const isEmptyPlan = (plan: GuardPlan): boolean => plan.scriptlets.length === 0 && plan.fingerprint === null
+export const isEmptyPlan = (plan: GuardPlan): boolean => plan.scriptlets.length === 0 && plan.fingerprint === null && !plan.banner

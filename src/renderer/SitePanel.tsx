@@ -18,6 +18,7 @@ import { READABLE_LABELS, isReadableWebPage, siteReadableOf, type ReadableMode }
 import { blockingFacts, pageStorage, readSections, sectionSummary, sectionTitle, toggleSection, writeSections, type SectionSummary, type SiteFacts, type SiteSectionId } from '@shared/site-sections'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
+import { CookieBannerPanel } from './CookieBannerPanel'
 import { Icon } from './ui/Icon'
 import { SizedIcon } from './ui/SizedIcon'
 import { Shields } from './Shields'
@@ -268,6 +269,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
         {blocking.shown && (
           <SiteSection id="blocking" open={sections.blocking} summary={sectionSummary('blocking', facts)} onToggle={() => toggle('blocking')}>
             <Shields url={tab.url} tabId={tab.id} />
+            <CookieBannerPanel url={tab.url} tabId={tab.id} privateTab={tab.private === true} />
           </SiteSection>
         )}
 

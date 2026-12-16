@@ -1,6 +1,7 @@
 // The actions of the sidebar reducer (shared/sidebar.ts) and the context it runs in. Types only: every reader of an action imports them from
 // `@shared/sidebar`, which re-exports them.
 
+import type { CookieChoice } from './cookie-choice'
 import type { ArchiveSource, AsideSpace, ClosedHistory, Favorite, Boost, BoostInput, BlockMode, Folder, PermissionDecision, Settings, SplitArrangement, SplitGrid, SplitOrientation, SplitView, SidebarState, Space, TabItem, WorkView, WorkViewTarget } from './model'
 import type { JoinZone } from './split-grid'
 import type { SyncPatch } from './sidebar-sync'
@@ -180,6 +181,7 @@ export type Action =
   | { type: 'blocking/exempt-site'; site: string; exempt: boolean; tabId?: string }
   /** The blocking mode of a site (its host and subdomains): `standard` or `strict`, or `null` to follow the general mode again. Taken from the site panel's tab. */
   | { type: 'blocking/site-mode'; site: string; mode: BlockMode | null; tabId?: string }
+  | { type: 'cookies/site'; site: string; choice: CookieChoice | null; tabId?: string }
   /** Autoplay for a site (its host and subdomains): `allow`, `block`, or `null` to follow the general choice again. */
   | { type: 'autoplay/site'; site: string; mode: AutoplayMode | null; tabId?: string }
   /** The readable mode of a site (its host and subdomains): `original`, `dark` or `light`, or `null` to follow the default again. Taken from the tab it is made from, as the three above. */

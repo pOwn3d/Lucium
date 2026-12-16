@@ -1265,6 +1265,8 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   showToolbar: 'état d’affichage de la fenêtre (menu Affichage › Masquer la barre d’outils), pas une fonction',
   showAdvancedSettings: 'ancien niveau de la fenêtre Réglages (Essentiel / Tous les réglages), retiré, pas une fonction : plus rien ne le lit, la clé reste pour qu’un ancien fichier d’état se charge',
   suggestionsNoticeSeen: 'mémoire d’une note déjà lue, pas une fonction',
+  refuseCookieBanners: 'manière de traiter les bandeaux de cookies (refuser ou masquer), sous l’interrupteur des bannières, pas une fonction à part',
+  cookieRefusalNoticeSeen: 'mémoire d’un avis déjà montré, pas une fonction',
   firstLaunchDone: 'mémoire de la feuille de premier lancement déjà montrée, pas une fonction',
   discoverTip: 'interrupteur de l’astuce du jour de « Découvrir Lucium » (`discover-tips.ts`), pas une fonction : une carte en tête de la page, activée par défaut, que la carte éteint d’un clic (« Ne plus afficher ») et que la case de la page rallume ; rien ne tourne, rien n’est compté ni envoyé',
   annotateBarHintSeen: 'mémoire de l’astuce montrée une fois au-dessus de la poignée de la barre d’annotation, pas une fonction',

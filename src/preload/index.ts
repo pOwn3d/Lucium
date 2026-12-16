@@ -173,6 +173,7 @@ const api: LuciumApi = {
   thawTab: (tabId) => ipcRenderer.send(Channel.thawTab, tabId),
   blockedCount: (tabId) => ipcRenderer.invoke(Channel.blockedCount, tabId),
   blockedHosts: (tabId) => ipcRenderer.invoke(Channel.blockedHosts, tabId),
+  showCookieBanner: (tabId) => ipcRenderer.send(Channel.showCookieBanner, tabId),
   sessionBlockedCount: () => ipcRenderer.invoke(Channel.sessionBlockedCount),
   ollamaTest: (url) => ipcRenderer.invoke(Channel.ollamaTest, url),
   ollamaModels: (url) => ipcRenderer.invoke(Channel.ollamaModels, url),

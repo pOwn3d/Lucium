@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { CookieChoice } from './cookie-choice'
 import type { AccentId } from './accent'
 import type { Look } from './appearance'
 import type { PdfMargins } from './pdf-source'
@@ -201,6 +202,12 @@ export interface Settings {
   blockTrackers?: boolean
   /** Remove cookie-consent banners: block the consent platforms and hide the banners left in the page. */
   blockCookieBanners: boolean
+  /** With `blockCookieBanners`: click the refusal button of a known consent platform for the user; off, the banner is only hidden (shared/cookie-choice.ts). */
+  refuseCookieBanners: boolean
+  /** The choice for the banners of some sites (host and subdomains), which replaces the general one: set from the site panel, kept per site. */
+  cookieBannerSites: Record<string, CookieChoice>
+  /** The notice that says a banner was refused for the user was shown: it is shown once. */
+  cookieRefusalNoticeSeen: boolean
   /** Hide the elements the filter lists name (ad slots, banners), on top of cancelling their requests. */
   blockCosmetic: boolean
   /** Filter lists the user switched off (ids from filter-lists.ts); the others of a switched-on category are in use. */

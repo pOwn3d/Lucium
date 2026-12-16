@@ -1,3 +1,4 @@
+import './cookie-banner.css'
 import { memo, useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { rectOf } from './anchor'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
@@ -136,6 +137,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
 
   // A split view draws a bar of its own over each pane (PaneBar.tsx): this one is the bar of a single page.
   const tabInfo = current ? runtime.tabs[current.id] : undefined
+  // A banner dealt with on the page on screen marks the shield; one the site had already answered does not.
+  const bannerMark = tabInfo?.cookieBanner && tabInfo.cookieBanner.state !== 'answered' ? tabInfo.cookieBanner.state : null
   // Back on the first page of a tab opened from a link closes the tab: the button stays enabled.
   const canGoBack = runtime.canGoBack || runtime.backCloses === true
   const canGoForward = runtime.canGoForward
@@ -229,9 +232,15 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         <>
           {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
           {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-          <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+          <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
             <UiIcon name="shield" />
+            {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
           </button>
+          {bannerMark && (
+            <span id="tb-cookie-mark" className="tb-cookie-words">
+              {bannerMark === 'refused' ? t('cookie-banner.badge-refused') : t('cookie-banner.badge-hidden')}
+            </span>
+          )}
           {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
           <BarEnd moreActions={moreActions}>
             <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />

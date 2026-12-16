@@ -201,7 +201,7 @@ describe('« Réglages modifiés »', () => {
 
 describe('a profile made before « Renforcée »', () => {
   // Its file names no baseline, so it reads as Standard: the protection it has is the one it began with, and nothing in the window says it changed.
-  const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: 'standard' } as Partial<Settings>
+  const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, protectionBaseline: 'standard' } as Partial<Settings>
   const link = (window: HTMLElement) => window.querySelector<HTMLButtonElement>('.settings-changed-link')!
   const dotsOf = (window: HTMLElement) => [...window.querySelectorAll<HTMLElement>('.settings-cat .settings-cat-changed')].map((dot) => [dot.closest<HTMLElement>('.settings-cat')!.dataset['cat'], dot.textContent])
 

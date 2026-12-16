@@ -7,7 +7,7 @@ import type { Settings } from './model-settings'
 
 /** The actions the interface sends itself: the sidebar, the menus of the interface, the panels and the settings pages. */
 export const INTERFACE_ACTION_TYPES = [
-  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode',
+  'archive/add', 'archive/clear', 'archive/restore', 'archive/restore-last', 'archive/sweep', 'autoplay/site', 'blocking/exempt-site', 'blocking/site-mode', 'cookies/site',
   'bookmark/add', 'bookmark/edit', 'bookmark/open', 'bookmark/remove', 'bookmark/tag-delete', 'bookmark/tag-rename', 'boost/delete', 'boost/save',
   'commandbar/forget', 'commandbar/put-back', 'commandbar/used', 'compact/toggle', 'container/create', 'container/delete', 'container/permission',
   'container/rule', 'container/update', 'copyunblock/site', 'developer/site', 'extension/fold-proxy-mark', 'extension/set-enabled', 'favorite/add',
@@ -40,7 +40,7 @@ export const INTERFACE_SETTING_KEYS = [
   'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',
   'downloadStatusChip', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
   'warnBeforeQuitting', 'autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'chromeNativeHosts', 'littleArcShortcut', 'boostsEnabled', 'boostScriptImport',
-  'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'blockCosmetic',
+  'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'refuseCookieBanners', 'cookieBannerSites', 'cookieRefusalNoticeSeen', 'blockCosmetic',
   'disabledFilterLists', 'filterUpdateDays', 'blockExceptions', 'popupExceptions', 'blockMode', 'blockModeSites', 'blockScriptlets', 'reduceFingerprint',
   'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing',
   'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm', 'profileNames',

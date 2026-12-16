@@ -1,0 +1,228 @@
+// @vitest-environment happy-dom
+// The refusal of a cookie banner in a page: what is clicked, what is never clicked, and what is said of it. The first cases read the local
+// trial pages of compat/cookie-banner-pages, the same a person opens in the application.
+
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { CMP_RULES, forgetAnswers, isBannerState, isBannerTask, REFUSABLE_CMP_HOSTS, saysRefusal, watchBanner, type BannerPage, type BannerState } from './cookie-refusal'
+import { COOKIE_BANNER_HOSTS, hostIn } from './blocker'
+
+interface Harness {
+  page: BannerPage
+  reports: BannerState[]
+  clicks: string[]
+  forgotten: string[]
+  run(task?: 'refuse' | 'hide'): void
+}
+
+/** A page whose clock is a queue, run until nothing is waiting. */
+function harness(cookies: () => string = () => '', stored: Record<string, string> = {}): Harness {
+  const queue: Array<() => void> = []
+  const reports: BannerState[] = []
+  const clicks: string[] = []
+  const forgotten: string[] = []
+  const page: BannerPage = {
+    document,
+    cookies,
+    stored: (key) => stored[key] ?? null,
+    forgetCookie: (name) => void forgotten.push(`cookie:${name}`),
+    forgetStored: (key) => void forgotten.push(`storage:${key}`),
+    later: (run) => void queue.push(run)
+  }
+  document.addEventListener('click', (event) => clicks.push((event.target as HTMLElement).id || (event.target as HTMLElement).className))
+  return {
+    page,
+    reports,
+    clicks,
+    forgotten,
+    run: (task = 'refuse') => {
+      watchBanner(page, task, (state) => reports.push(state))
+      for (let turn = 0; queue.length > 0; turn++) {
+        expect(turn).toBeLessThan(100)
+        queue.shift()!()
+      }
+    }
+  }
+}
+
+const trialPage = (name: string): void => {
+  const html = readFileSync(join(__dirname, '..', '..', 'compat', 'cookie-banner-pages', `${name}.html`), 'utf8')
+  document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script>'))
+}
+
+const banner = (buttons: string, attributes = ''): void => {
+  document.body.innerHTML = `<div id="onetrust-banner-sdk" ${attributes}>${buttons}</div>`
+}
+
+const reject = (label: string, extra = ''): string => `<button id="onetrust-reject-all-handler" ${extra}>${label}</button>`
+
+/** The platform taking the click: it closes its banner. */
+const closeOnClick = (): void => document.getElementById('onetrust-reject-all-handler')?.addEventListener('click', () => document.getElementById('onetrust-banner-sdk')?.remove())
+
+beforeEach(() => {
+  // A new body each time, and no listener of the case before (`harness` listens on the document: the clicks of one case are its own array).
+  document.body.innerHTML = ''
+})
+
+describe('the trial pages', () => {
+  it('clicks the refusal button, never the one that accepts', () => {
+    trialPage('refuse')
+    closeOnClick()
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual(['onetrust-reject-all-handler'])
+    expect(h.reports).toEqual(['refused'])
+  })
+
+  it('clicks nothing when there is no refusal button, and says the banner is only hidden', () => {
+    trialPage('no-refuse')
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['hidden'])
+  })
+})
+
+describe('what is never clicked', () => {
+  it.each(['Tout accepter', 'Accept all', 'Accept', 'OK', "J'accepte", 'Gérer les choix', 'Accept or reject in settings', '', 'Aceptar todo'])('a refusal button that says « %s »', (label) => {
+    banner(reject(label))
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['hidden'])
+  })
+
+  it('a button that says a refusal but is no refusal button of a known platform', () => {
+    document.body.innerHTML = '<div id="our-banner"><button id="no">Tout refuser</button></div>'
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual([])
+  })
+
+  it('a link that leads away from the page', () => {
+    banner('<a id="onetrust-reject-all-handler" href="https://elsewhere.test/refuse">Tout refuser</a>')
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual([])
+  })
+
+  it('a disabled button', () => {
+    banner(reject('Tout refuser', 'disabled'))
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual([])
+  })
+
+  it.each(['style="display: none"', 'style="visibility: hidden"', 'hidden'])('a banner the page itself closed (%s): it is not even reported', (attribute) => {
+    banner(reject('Tout refuser'), attribute)
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual([])
+  })
+
+  it('a banner of a site that already holds an answer: the answer of the user is not replaced', () => {
+    banner(reject('Tout refuser'))
+    const h = harness(() => 'other=1; OptanonAlertBoxClosed=2026-01-01')
+    h.run()
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['answered'])
+  })
+
+  it('anything, when the banners are only hidden', () => {
+    banner(reject('Tout refuser'))
+    const h = harness()
+    h.run('hide')
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['hidden'])
+  })
+})
+
+describe('what is said of a click', () => {
+  it('hidden, not refused, when the platform keeps its banner and records nothing', () => {
+    banner(reject('Reject all'))
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual(['onetrust-reject-all-handler'])
+    expect(h.reports).toEqual(['hidden'])
+  })
+
+  it('refused when the platform records the answer, even with its banner still there', () => {
+    banner(reject('Reject all'))
+    let cookies = ''
+    document.getElementById('onetrust-reject-all-handler')!.addEventListener('click', () => (cookies = 'OptanonAlertBoxClosed=1'))
+    const h = harness(() => cookies)
+    h.run()
+    expect(h.reports).toEqual(['refused'])
+  })
+
+  it('waits for buttons the platform draws after its frame', () => {
+    banner('')
+    let looks = 0
+    const h = harness(() => {
+      if (++looks === 2) {
+        document.getElementById('onetrust-banner-sdk')!.innerHTML = reject('Tout refuser')
+        closeOnClick()
+      }
+      return ''
+    })
+    h.run()
+    expect(h.reports).toEqual(['refused'])
+  })
+
+  it('reaches into the open shadow root of a platform that draws there', () => {
+    const host = document.createElement('div')
+    host.id = 'usercentrics-root'
+    document.body.append(host)
+    const root = host.attachShadow({ mode: 'open' })
+    root.innerHTML = '<div data-testid="uc-default-banner"><button data-testid="uc-deny-all-button">Deny</button></div>'
+    let clicked = false
+    root.querySelector('button')!.addEventListener('click', () => {
+      clicked = true
+      root.innerHTML = ''
+    })
+    const h = harness()
+    h.run()
+    expect(clicked).toBe(true)
+    expect(h.reports).toEqual(['refused'])
+  })
+
+  it('reads a cookie whose value is not URL-encoded as it is', () => {
+    document.body.innerHTML = '<div class="cky-consent-container"><button class="cky-btn-reject">Reject All</button></div>'
+    const h = harness(() => 'cookieyes-consent=%E0%A4%A,action:yes')
+    h.run()
+    expect(h.reports).toEqual(['answered'])
+  })
+})
+
+describe('the words of a button', () => {
+  it.each(['Reject all', 'Refuse', 'Decline', 'Deny all', 'I disagree', 'Continue without accepting', 'Only necessary cookies', 'Essential cookies only', 'Tout refuser', 'Continuer sans accepter', 'Uniquement les cookies nécessaires', 'Non, merci', 'Rechazar todo', 'Continuar sin aceptar', 'Alle ablehnen', 'Rifiuta tutto', 'Alles weigeren'])('reads « %s » as a refusal', (label) => {
+    expect(saysRefusal(label)).toBe(true)
+  })
+
+  it.each(['Accept all', 'Accept', 'Tout accepter', 'Paramétrer', 'Manage preferences', 'Close', '×', 'En savoir plus', 'Reject? Accept all', `Refuse ${'x'.repeat(100)}`])('does not read « %s » as one', (label) => {
+    expect(saysRefusal(label)).toBe(false)
+  })
+})
+
+describe('the rules', () => {
+  it('forgets the recorded answers when the user asks to see the banner again', () => {
+    const h = harness()
+    forgetAnswers(h.page)
+    expect(h.forgotten).toContain('cookie:OptanonAlertBoxClosed')
+    expect(h.forgotten).toContain('storage:uc_user_interaction')
+  })
+
+  it('name each platform once, and let through hosts only', () => {
+    expect(new Set(CMP_RULES.map((rule) => rule.id)).size).toBe(CMP_RULES.length)
+    for (const host of REFUSABLE_CMP_HOSTS) expect(host).toMatch(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+    expect(REFUSABLE_CMP_HOSTS.filter((host) => hostIn(host, COOKIE_BANNER_HOSTS)).length).toBeGreaterThan(8)
+  })
+
+  it('knows its own words for a state and a task', () => {
+    expect([isBannerState('refused'), isBannerState('accepted'), isBannerState(1)]).toEqual([true, false, false])
+    expect([isBannerTask('forget'), isBannerTask('accept'), isBannerTask(null)]).toEqual([true, false, false])
+  })
+})

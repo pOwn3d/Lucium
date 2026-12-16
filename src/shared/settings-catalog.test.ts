@@ -344,7 +344,7 @@ describe('« Rétablir » and the notice about the size of the panels', () => {
 describe('the protection a profile began with', () => {
   const PROTECTION = ['blockCookieBanners', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks'] as const
   // A profile made before « Renforcée » (its file names no baseline: sidebar-state.ts), and one made since, each at the protection it began with.
-  const earlier = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, protectionBaseline: 'standard' } as Settings
+  const earlier = { ...defaultSettings(), ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, protectionBaseline: 'standard' } as Settings
   const since = defaultSettings()
 
   it('marks nothing on a profile at the protection it began with, whichever it began with: not the category, not the sum, not a reset', () => {

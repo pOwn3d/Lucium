@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Bandeau d'essai : refuse</title>
+<body>
+<h1>Page d'essai</h1>
+<p>Réponse reçue par la page : <strong id="answer">Pas de réponse</strong></p>
+<div id="onetrust-banner-sdk">
+  <p>Nous respectons votre vie privée.</p>
+  <button id="onetrust-accept-btn-handler" type="button">Tout accepter</button>
+  <button id="onetrust-reject-all-handler" type="button">Tout refuser</button>
+</div>
+<script>
+  const banner = document.getElementById('onetrust-banner-sdk')
+  const answer = (words) => {
+    document.getElementById('answer').textContent = words
+    document.cookie = 'OptanonAlertBoxClosed=1; path=/'
+    banner.remove()
+  }
+  if (document.cookie.includes('OptanonAlertBoxClosed')) banner.remove()
+  document.getElementById('onetrust-accept-btn-handler').addEventListener('click', () => answer('Accepté'))
+  document.getElementById('onetrust-reject-all-handler')?.addEventListener('click', () => answer('Refusé'))
+</script>

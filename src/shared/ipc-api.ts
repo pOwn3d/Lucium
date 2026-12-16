@@ -292,6 +292,8 @@ export interface LuciumApi {
   blockedCount(tabId: string): Promise<number>
   /** The hosts the blocker cancelled requests for on a tab since it last navigated, the most blocked first; none for a private tab (the detail of the site panel). */
   blockedHosts(tabId: string): Promise<BlockedHost[]>
+  /** « Afficher le bandeau »: reloads the tab with its cookie banner left alone and the site's recorded answer forgotten, so that the user answers. */
+  showCookieBanner(tabId: string): void
   /** How many requests the blocker cancelled on every page since the application started (or since the last reset). */
   sessionBlockedCount(): Promise<number>
   /** Tests the connection to Ollama at `url`, an address of this Mac (any other is refused); the request is made by the main process. */
