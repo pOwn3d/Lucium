@@ -86,75 +86,80 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
         </p>
       )}
 
-      <section aria-labelledby="ag-renamed">
-        <h3 id="ag-renamed" className="ag-heading">
-          {t('arc-guide.autre-nom')}
-        </h3>
-        <ul className="ag-rows">
-          {row(
-            'mini',
-            t('arc-guide.ancien-little-arc'),
-            t('little-arc-settings.mini-fenetre'),
-            accelerator ? t('arc-guide.mini-fenetre-raccourci', { shortcut: formatAccelerator(accelerator, platform), menu }) : t('arc-guide.mini-fenetre-sans-raccourci', { menu }),
-            [{ label: t('arc-guide.ouvrir-mini-fenetre'), place: 'miniWindow' }]
-          )}
-          {row(
-            'tweaks',
-            t('arc-guide.ancien-boosts'),
-            t('site-panel.retouches'),
-            <>
-              {t('arc-guide.retouches-texte')} {!settings.boostsEnabled && t('arc-guide.retouches-coupees')}
-            </>,
-            [{ label: settingsLabel('tools'), place: 'tweaks' }]
-          )}
-          {row('links', t('arc-guide.ancien-air-traffic-control'), t('settings.ou-s-ouvrent-les-liens'), t('arc-guide.liens-texte'), [{ label: settingsLabel('navigation'), place: 'linkRouting' }])}
-          {row(
-            'glance',
-            t('arc-guide.ancien-peek'),
-            t('arc-guide.coup-d-oeil'),
-            <>
-              {t('arc-guide.coup-d-oeil-texte')} {!settings.peekWithShift && t('arc-guide.coup-d-oeil-coupe')}
-            </>,
-            [{ label: settingsLabel('navigation'), place: 'glance' }]
-          )}
-        </ul>
-      </section>
+      {/* Two columns (mock-up W12): what changed its name at the left, what kept it and what Lucium does not have at the right. */}
+      <div className="ag-columns">
+        <section aria-labelledby="ag-renamed">
+          <h3 id="ag-renamed" className="ag-heading">
+            {t('arc-guide.autre-nom')}
+          </h3>
+          <ul className="ag-rows">
+            {row(
+              'mini',
+              t('arc-guide.ancien-little-arc'),
+              t('little-arc-settings.mini-fenetre'),
+              accelerator ? t('arc-guide.mini-fenetre-raccourci', { shortcut: formatAccelerator(accelerator, platform), menu }) : t('arc-guide.mini-fenetre-sans-raccourci', { menu }),
+              [{ label: t('arc-guide.ouvrir-mini-fenetre'), place: 'miniWindow' }]
+            )}
+            {row(
+              'tweaks',
+              t('arc-guide.ancien-boosts'),
+              t('site-panel.retouches'),
+              <>
+                {t('arc-guide.retouches-texte')} {!settings.boostsEnabled && t('arc-guide.retouches-coupees')}
+              </>,
+              [{ label: settingsLabel('tools'), place: 'tweaks' }]
+            )}
+            {row('links', t('arc-guide.ancien-air-traffic-control'), t('settings.ou-s-ouvrent-les-liens'), t('arc-guide.liens-texte'), [{ label: settingsLabel('navigation'), place: 'linkRouting' }])}
+            {row(
+              'glance',
+              t('arc-guide.ancien-peek'),
+              t('arc-guide.coup-d-oeil'),
+              <>
+                {t('arc-guide.coup-d-oeil-texte')} {!settings.peekWithShift && t('arc-guide.coup-d-oeil-coupe')}
+              </>,
+              [{ label: settingsLabel('navigation'), place: 'glance' }]
+            )}
+          </ul>
+        </section>
 
-      <section aria-labelledby="ag-same">
-        <h3 id="ag-same" className="ag-heading">
-          {t('arc-guide.meme-nom')}
-        </h3>
-        <ul className="ag-rows">
-          <li className="ag-row">
-            <h4 id="ag-spaces" className="ag-names">
-              <b>{t('arc-guide.espaces-onglets-dossiers')}</b>
-            </h4>
-            <p className="ag-text">{t('arc-guide.espaces-onglets-dossiers-texte')}</p>
-            <div className="ag-actions">
-              <button type="button" className="tk-btn" aria-describedby="ag-spaces" onClick={() => go('spaces')}>
-                {t('menu.espaces')}
-              </button>
-              <button type="button" className="tk-btn" aria-describedby="ag-spaces" onClick={() => go('archive')}>
-                {t('menu.archive')}
-              </button>
-            </div>
-          </li>
-        </ul>
-      </section>
+        <div className="ag-aside">
+          <section aria-labelledby="ag-same">
+            <h3 id="ag-same" className="ag-heading">
+              {t('arc-guide.meme-nom')}
+            </h3>
+            <ul className="ag-rows">
+              <li className="ag-row">
+                <h4 id="ag-spaces" className="ag-names">
+                  <b>{t('arc-guide.espaces-onglets-dossiers')}</b>
+                </h4>
+                <p className="ag-text">{t('arc-guide.espaces-onglets-dossiers-texte')}</p>
+                <div className="ag-actions">
+                  <button type="button" className="tk-btn" aria-describedby="ag-spaces" onClick={() => go('spaces')}>
+                    {t('menu.espaces')}
+                  </button>
+                  <button type="button" className="tk-btn" aria-describedby="ag-spaces" onClick={() => go('archive')}>
+                    {t('menu.archive')}
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </section>
 
-      <section aria-labelledby="ag-absent">
-        <h3 id="ag-absent" className="ag-heading">
-          {t('arc-guide.absent-de-lucium')}
-        </h3>
-        <ul className="ag-absent">
-          {excluded.map(([name, why]) => (
-            <li key={name}>
-              <b>{name}</b>
-              <span>{why}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <section aria-labelledby="ag-absent">
+            <h3 id="ag-absent" className="ag-heading">
+              {t('arc-guide.absent-de-lucium')}
+            </h3>
+            <ul className="ag-absent">
+              {excluded.map(([name, why]) => (
+                <li key={name}>
+                  <b>{name}</b>
+                  <span>{why}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
     </Sheet>
   )
 }
