@@ -2,6 +2,7 @@
 // to be shared without a warning. No network, no Electron: the list is the JSON next to this file.
 
 import sensitive from './boost-sensitive-sites.json'
+import { isPublicSuffix } from './party'
 
 /** A shared Tweak aimed at more sites than this (or at every site) deserves a warning before it is imported. */
 export const BROAD_TWEAK_SITE_LIMIT = 20
@@ -25,14 +26,23 @@ export function normalizeHost(input: string): string {
   return hostname.replace(/\.+$/, '').toLowerCase()
 }
 
+/** Every leading "www." off: a file or an entry may carry one, or several, and they all name the same site here. */
+const bare = (name: string): string => name.replace(/^(?:www\.)+/, '')
+
 /**
- * True when the host is a listed domain or one of its subdomains (`login.paypal.com`). Whole labels only: a name that merely contains
- * the domain (`maboutique-paypal.com`) or starts with it (`paypal.com.evil.fr`) is not a match.
+ * True when the host is a listed domain, one of its subdomains (`login.paypal.com`), or a parent of one (`google.com` for
+ * `mail.google.com`: a Tweak matches its host and every subdomain, so it would style the listed host too). "www." counts on neither side.
+ * A public suffix (`com`, `gouv.fr`) is no parent: it is no site, and no shared Tweak may target it. Whole labels only: a name that
+ * merely contains the domain (`maboutique-paypal.com`) or starts with it (`paypal.com.evil.fr`) is not a match.
  */
 export function isSensitiveHost(host: string, list: readonly string[] = LISTED): boolean {
-  const name = normalizeHost(host)
+  const name = bare(normalizeHost(host))
   if (name === '') return false
-  return list.some((entry) => name === entry || name.endsWith(`.${entry}`))
+  const mayBeParent = !isPublicSuffix(name)
+  return list.some((listed) => {
+    const entry = bare(listed)
+    return name === entry || name.endsWith(`.${entry}`) || (mayBeParent && entry.endsWith(`.${name}`))
+  })
 }
 
 /** True when a Tweak targets every site (`*`) or more than {@link BROAD_TWEAK_SITE_LIMIT} sites. */

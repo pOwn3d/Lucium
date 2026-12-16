@@ -111,6 +111,21 @@ describe('the preview of a community Tweak', () => {
     expect(preview.changes.join('\n')).toContain('1 ligne')
   })
 
+  it('warns for a parent of a sensitive site, and for a site listed with www.', () => {
+    for (const host of ['google.com', 'live.com', 'gov.uk', 'nhs.uk', 'www.gov.uk', 'www.nhs.uk'])
+      expect(communityPreview(community({ host }))!.caution, host).toBe('sensitive')
+  })
+
+  it('installs on the very host it showed: a repeated www. is refused, not peeled off one reading at a time', () => {
+    for (const host of ['www.www.google.com', 'www.www.www.google.com']) {
+      const state = start()
+      expect(parseBoostFile(fileOf({ name: 'x', host, css: 'a { color: red }', about: ABOUT }), 'community'), host).toMatchObject({ ok: false, reason: 'host-invalid' })
+      expect(importCommunity(state, community({ host })), host).toBe(state)
+    }
+    const shown = read({ host: 'www.google.com' })
+    expect(importCommunity(start(), shown).boosts[0]!.host).toBe(shown.host)
+  })
+
   it('holds the whole stylesheet, never an excerpt: the longest a community file may have is shown to the last character', () => {
     const rule = (n: number): string => `.a${n} { color: #123456 }\n`
     let css = ''
