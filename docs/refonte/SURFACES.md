@@ -43,12 +43,13 @@ Planches : artifact de la refonte (lecture seule). `AutresEcrans`, `Surfaces`, `
 | Panneau latéral d’extension, panneau web | SPEC § 14 | En-tête fait | **Planche manquante** (panneau web) |
 | Personnaliser l’espace, éditeur de thème, styles, import d’apparence | T20, T21, V01–V03 | Oui d’après le code | — |
 | Nouvel espace | P09 | Oui d’après le code | — |
-| Gérer les espaces, choix d’icône, icône de dossier, vues de travail | aucune | Recoloriés, ancienne disposition | **Jamais modernisés** |
-| Renommer | `Surfaces` (« Feuille de saisie · Renommer ») | En partie : l’onglet (menu) et le favori ouvrent une feuille au gabarit ; le dossier se renomme sur place, sans feuille | — |
-| Éditeur de Retouche (« Retoucher ») | aucune (import : ImportRetouche) | Recoloré, ancienne disposition | **Jamais modernisé** (« peut attendre », U01) |
-| Gestionnaire de tâches | aucune | Recoloré, ancienne disposition | **Jamais modernisé** (idem) |
-| Aperçu mobile | aucune | Recoloré | **Jamais modernisé** (idem) |
-| Vue d’ensemble des onglets, cycle des onglets | aucune | Recoloriées ; dégradé à la teinte de l’espace | **Jamais modernisées** |
+| Gérer les espaces, choix d’icône, icône de dossier | A09–A11 | Redessinés ; « Symboles » et couleur de dossier dessinés, non branchés (fonctions absentes) | — |
+| Vues de travail | A12 | Liste dessinée, non montée ; la feuille dit ce qu’une vue garde | Liste à brancher |
+| Renommer | A13, `Surfaces` | Onglet et dossier sur place (A13) ; le menu de l’onglet et le favori ouvrent une feuille ; pas de renommage d’espace sur place | — |
+| Éditeur de Retouche (« Retoucher ») | A04 | Vue Style redessinée ; vue Code inchangée | — |
+| Gestionnaire de tâches | A07 | Redessiné | — |
+| Aperçu mobile | A08 | Phrase ajoutée à la note ; barre et cadre non branchés (fonctions absentes) | Barre à brancher |
+| Vue d’ensemble des onglets, cycle des onglets | A05, A06 | Redessinées | — |
 | Traduction de la page (feuille) | `Robustesse` | Oui, sauf « Traduire », qui reste en secondaire quand « Ouvrir Réglages Système » est proposé | — |
 | Traduction : bulle et sélection | aucune | Recoloriée | **Planche manquante** |
 | Code QR, visionneuse JSON, actualisation automatique, anneau des ressources | aucune | Recoloriés | **Planche manquante** |
@@ -60,5 +61,5 @@ Planches : artifact de la refonte (lecture seule). `AutresEcrans`, `Surfaces`, `
 | Premier lancement, bienvenue, verrouillage, nouveautés, mise à jour | T01–T03, W07, P08 | Oui | — |
 | Pages d’erreur, mode lecture | T04, T05, W05, W06 | Oui d’après le code | — |
 | « Appel ailleurs » (l’onglet dont l’appel est sorti) | `AutresEcrans` | Oui (`CallAway.tsx`) | — |
-| Fenêtre d’appel | aucune | Couleurs d’avant (`call-window.css`) | **Jamais modernisée** |
+| Fenêtre d’appel | A03 | Bandeau redessiné ; ligne et commandes d’appel dessinées, non montées | Commandes à brancher |
 | Fenêtre « À propos », page des messages | aucune | Recoloriée / non touchée | **Planche manquante** |
