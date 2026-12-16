@@ -1,8 +1,8 @@
 # Clés d'accès (passkeys, WebAuthn)
 
-État au 11 novembre 2026. Une clé d'accès remplace le mot de passe d'un compte par une clé gardée sur un appareil : ce Mac (Touch ID, trousseau iCloud), un téléphone (code QR) ou une clé de sécurité (USB, NFC). Les sites les créent et les utilisent par l'API WebAuthn (`navigator.credentials.create` et `get`).
+État au 16 décembre 2026. Une clé d'accès remplace le mot de passe d'un compte par une clé gardée sur un appareil : ce Mac (Touch ID, trousseau iCloud), un téléphone (code QR) ou une clé de sécurité (USB, NFC). Les sites les créent et les utilisent par l'API WebAuthn (`navigator.credentials.create` et `get`).
 
-**En bref.** Lucium prend en charge les clés d'accès de plateforme (celles du Mac, validées par Touch ID ou par son mot de passe) sur le Mac où elles ont été essayées. Le 11 novembre 2026, dans la 1.0.0 installée et signée Developer ID, une page de test a créé des clés sur ce Mac puis s'en est servie : macOS affiche sa propre fenêtre à chaque demande, et la demande réussit quand on la valide (Touch ID ou mot de passe, selon la fenêtre). Lucium n'a aucun code pour cela : le moteur (Electron, donc Chromium) et macOS font le travail, sans le droit de signature qu'Apple réserve aux navigateurs. Reste à mesurer : de vrais comptes sur de vrais sites, l'endroit où la clé est gardée (trousseau iCloud ou ce Mac seul), une clé de sécurité, un téléphone par code QR, et d'autres Mac. Ce document dit ce qui est établi, ce qui a été mesuré, ce qui ne l'est pas encore, et ce qui se décide ensuite.
+**En bref.** Dans la Lucium 1.1.21 (Electron 45.5.0), **Touch ID ne sert pas les clés d'accès** : `isUserVerifyingPlatformAuthenticatorAvailable()` répond `false` (mesure du 16 décembre 2026, section 5). La mesure du 11 novembre, en 45.2.1, ne vaut plus. Sous Electron 45.5, Touch ID exige un appel `app.configureWebAuthn`, le droit `keychain-access-groups` sur l'application et un profil d'approvisionnement Developer ID qui l'autorise. Ce profil n'existe pas encore : rien n'est ajouté tant qu'il manque (section 4, point 1). Apple n'a aucune demande à approuver.
 
 ## 1. Ce qui est établi
 
@@ -49,19 +49,33 @@ Le code de la sonde est dans `src/main/passkey-probe.ts`, ses tests dans `src/ma
 
 ## 4. Ce qui se décide ensuite
 
-La mesure du 11 novembre montre que les clés de plateforme marchent sur le Mac essayé. Il n'y a rien à corriger dans Lucium aujourd'hui : ce qui reste, ce sont des mesures.
+La mesure du 16 décembre montre que Touch ID ne sert pas les clés d'accès en 45.5.0. La correction attend un fichier que seul le mainteneur peut créer (point 1) ; les points 2 à 4 attendent cette correction.
 
-1. **Rien à corriger dans ce que le moteur annonce.** La version précédente de ce document prévoyait de faire répondre `false` à `isUserVerifyingPlatformAuthenticatorAvailable()` si le moteur annonçait un authentificateur qu'il n'a pas. Il l'a : le bouton 1 réussit. Cette correction n'est plus à faire.
+1. **Rendre Touch ID disponible.** La réponse `false` est exacte : le moteur n'a pas d'authentificateur tant que Touch ID n'est pas configuré. Ce qu'il faut, dans l'ordre :
+
+   **Le profil (mainteneur seul, portail développeur Apple).** Un identifiant d'application explicite `app.lucium.browser` (équipe de la signature), puis un profil « Developer ID » pour cet identifiant et le certificat Developer ID Application qui signe Lucium. Aucune capacité à demander : tout profil autorise `keychain-access-groups` sous le préfixe de l'équipe. Le profil du coffre (`…app.lucium.browser.keychain`) ne convient pas : il est d'un autre identifiant. À ranger à côté de lui, hors du dépôt.
+
+   **La signature (ensuite, dans le code).** `com.apple.application-identifier`, `com.apple.developer.team-identifier` et `keychain-access-groups` (`<ÉQUIPE>.app.lucium.browser.webauthn`) pour **l'exécutable principal seul**, dans un fichier de droits à part : `entitlementsFor` donne aujourd'hui le même fichier à l'application et aux auxiliaires simple et « Plugin », qui n'ont pas de profil et ne démarreraient plus avec ces droits. Le profil est copié dans `Contents/embedded.provisionprofile` avant la signature Apple. Sans profil fourni, la signature reste celle d'aujourd'hui, comme pour le coffre (`native/vault-keychain/build.sh`). L'identifiant d'équipe n'est pas écrit dans le dépôt : il est injecté à la construction. À vérifier sur la build : `evs-vmp verify-pkg` (Netflix), `codesign --verify --deep --strict`, et le démarrage.
+
+   **L'application (ensuite).** `app.configureWebAuthn({ touchID: { keychainAccessGroup } })` au démarrage, et un écouteur `select-webauthn-account` sur **chaque** session : sans lui, la connexion par clé détectable est refusée en `NotAllowedError`, même avec un seul compte. Le choix entre plusieurs comptes demande une fenêtre, donc une maquette. Electron garde un secret par session : les clés d'un profil de navigation ne sont pas vues des autres. Celles créées en navigation privée seraient perdues à la fermeture : à traiter.
+
+   Ce que ces clés seront : liées à ce Mac (Secure Enclave), **non synchronisées** par le trousseau iCloud. `platformPasskeys` n'est pas activé : il demande un domaine associé à l'application pour chaque site, ce qu'un navigateur ne peut pas fournir sans le droit du point 5.
 2. **Essayer sur de vrais comptes**, dans la build installée : `webauthn.io` (inscription puis connexion), GitHub et Google (ajouter une clé d'accès au compte, se déconnecter, se reconnecter avec elle, y compris par la proposition qui s'affiche dans le champ de connexion), et un site bancaire de démonstration qui accepte les clés d'accès. Noter ce qui s'affiche et le résultat, et le consigner dans la section 5.
 3. **Mesurer la clé de sécurité et le code QR.** Refaire les boutons 2 et 4 de la sonde avec une clé de sécurité USB branchée. Puis les boutons 2 et 5 avec un téléphone, en choisissant dans la fenêtre d'Apple un autre appareil, si elle le propose.
 4. **Mesurer où vit la clé.** Après le bouton 1, chercher la clé du site `localhost` dans Réglages Système › Mots de passe sur ce Mac, puis sur un autre appareil du même compte iCloud. Le README le dira ensuite : une clé qui ne vit que sur ce Mac disparaît avec lui.
-5. **La demande du droit à Apple est suspendue.** Demander `com.apple.developer.web-browser.public-key-credential`, puis l'embarquer avec un profil d'approvisionnement, n'est plus justifié : rien de ce qui a été mesuré n'en dépend. À reconsidérer si un essai sur de vrais comptes échoue. Ce droit change les droits de signature : Netflix serait à revérifier ensuite, comme après tout changement de `build/entitlements*.plist` (`docs/drm.md`, section 8).
+5. **La demande du droit à Apple est suspendue.** `com.apple.developer.web-browser.public-key-credential` ouvrirait aux pages les clés du trousseau iCloud. Touch ID n'en a pas besoin. Ce droit change les droits de signature : Netflix serait à revérifier ensuite, comme après tout changement de `build/entitlements*.plist` (`docs/drm.md`, section 8).
 6. **Pas de notice dans l'application pour l'instant.** Une notice après une demande refusée supposerait d'observer `navigator.credentials` dans chaque page web, ce qui est un risque sur les pages de connexion. Au premier passage du 11 novembre, les refus venaient de la personne qui fermait la fenêtre d'Apple. Un texte ne se décidera que sur un échec mesuré.
 7. **Des clés d'accès dans le coffre de mots de passe de Lucium** : toujours « à l'étude » dans `docs/roadmap.md`. C'est un chantier à part (un authentificateur à écrire), sans date.
 
 ## 5. Relevés
 
 Chaque relevé est daté, avec la version de Lucium, celle de macOS, le modèle du Mac, et ce qui s'est affiché à chaque bouton. On résume le rapport de la sonde dans un tableau, sans coller tout le JSON.
+
+### 16 décembre 2026 : Lucium 1.1.21, Electron 45.5.0
+
+Relevé par le mainteneur dans la Lucium installée, capot fermé. `isUserVerifyingPlatformAuthenticatorAvailable()` : `false` ; `userVerifyingPlatformAuthenticator` : `false`. Aucun essai de bouton n'a été enregistré.
+
+La signature de cette application, relue le même jour : les six droits, ni `keychain-access-groups` ni profil embarqué. Lucium n'appelle pas `configureWebAuthn`, ce qui suffit à expliquer `false` (documentation d'Electron 45.5.0, `app.configureWebAuthn`). Le capot fermé n'a pas été écarté par une seconde mesure. Pourquoi la 45.2.1 répondait `true` sans cet appel n'est pas établi.
 
 ### 11 novembre 2026 : Lucium 1.0.0, MacBook Pro, macOS 27.2.1
 
@@ -91,7 +105,7 @@ Ce que le relevé établit, et ce qu'il n'établit pas :
 
 ## 6. Ce que le produit dit en attendant
 
-- `README.fr.md` et `README.md`, « Limites connues » : les clés d'accès de plateforme marchent sur le Mac essayé, après validation de la fenêtre d'Apple ; de vrais comptes, une clé de sécurité, un téléphone par code QR et d'autres Mac n'ont pas été essayés ; garder une autre méthode de connexion tant que ce n'est pas mesuré.
-- Le site, FAQ : la même chose, en quelques phrases ; feuille de route : les clés d'accès dans le gestionnaire de mots de passe de Lucium, « À l'étude ».
-- `docs/roadmap.md` : les clés d'accès sont parmi ce qui est disponible (Touch ID, essayé sur un Mac), avec ce qui reste à mesurer.
+- `README.fr.md` et `README.md`, « Limites connues » : Touch ID ne sert pas les clés d'accès dans la version actuelle ; garder une autre méthode de connexion.
+- Le site, FAQ : à reprendre, il décrit encore la mesure du 11 novembre ; feuille de route : les clés d'accès dans le gestionnaire de mots de passe de Lucium, « À l'étude ».
+- `docs/roadmap.md` : les clés d'accès par Touch ID sont « prévues ».
 - Les notes de la version 1.0.0 (`CHANGELOG.fr.md`, `CHANGELOG.md`) datent d'avant la mesure : elles disent que le README conseille de ne pas compter sur les clés d'accès. Cette section est figée avec la build ; le README, lui, dit ce qui est mesuré.
