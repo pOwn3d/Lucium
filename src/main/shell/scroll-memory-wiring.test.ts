@@ -15,6 +15,7 @@ function fake(options: { rememberScroll?: boolean; tabPrivate?: boolean; windowP
     store: { get: () => state },
     isPrivate: () => options.windowPrivate === true,
     scrollRestored: new Set<string>(),
+    keepReadProgress: (): void => undefined,
     pages: new Map([['t1', { toolCommand: (command: ToolCommand) => void commands.push(command) }]])
   }
   return { self, commands }
@@ -68,7 +69,8 @@ describe('the progress of a page of « Lire plus tard »', () => {
     const { self } = fake(options)
     const state = self.store.get()
     state.readLater.push({ url })
-    return { self: { ...self, dispatch: (action: unknown) => void sent.push(action) }, sent }
+    const stand = { ...self, dispatch: (action: unknown) => void sent.push(action) }
+    return { self: { ...stand, keepReadProgress: (id: string, share: number) => shell['keepReadProgress']!.call(stand, id, share) }, sent }
   }
 
   it('is sent to the reducer from what the page reports, the scroll memory on or off', () => {
@@ -78,6 +80,13 @@ describe('the progress of a page of « Lire plus tard »', () => {
       shell['keepScrollPosition']!.call(self, 't1', 1800, 0.404)
       expect(sent).toEqual([{ type: 'readlater/progress', url: URL_A, profileId: 'default', percent: 40 }])
     }
+  })
+
+  it('is sent from the reader too, which leaves the position of the page as it was', () => {
+    initScrollMemory(null)
+    const { self, sent } = inList()
+    shell['keepReadProgress']!.call(self, 't1', 0.7)
+    expect(sent).toEqual([{ type: 'readlater/progress', url: URL_A, profileId: 'default', percent: 70 }])
   })
 
   it('is not sent for a private tab, a private window, or a page that is not in the list', () => {

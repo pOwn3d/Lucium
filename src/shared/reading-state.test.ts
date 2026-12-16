@@ -5,6 +5,7 @@ import { interfaceMayDispatch } from './ipc-policy'
 import { LIVE_ITEMS_MAX, afterLook, cleanLiveItems, unreadCount, type LiveFolder } from './live-folders'
 import type { ReadLaterItem, SidebarState } from './model'
 import { pageToolsFor } from './page-tools-for'
+import { DEFAULT_READER_PREFS, readerMessage, readerPillScript } from './reader-pill'
 import { parseToolMessage, toolMessageText } from './page-tools'
 import { createInitialState, reduce, type Ctx } from './sidebar'
 import { cleanReadLater } from './state-clean'
@@ -115,5 +116,18 @@ describe('the new items of a live folder', () => {
     expect(next.folders[0]!.live!.items.map((i) => i.unread === true)).toEqual([false, true])
     expect(reduce(next, { type: 'livefolder/read', id: 'f', url: one.url }, ctx)).toBe(next)
     expect(reduce(next, { type: 'livefolder/read', id: 'gone', url: two.url }, ctx)).toBe(next)
+  })
+})
+
+describe('the progress in reader mode, which « Lire » opens', () => {
+  const nonce = 'n'.repeat(24)
+
+  it('is told by the reader, and nothing else in its title is believed', () => {
+    expect(readerMessage(`${nonce}:read:0.42`, nonce)).toEqual({ kind: 'read', share: 0.42 })
+    for (const body of ['read:2', 'read:-1', 'read:', 'read:x']) expect(readerMessage(`${nonce}:${body}`, nonce), body).toBeNull()
+  })
+
+  it('is sent by the script of the reader once the scrolling stops', () => {
+    expect(readerPillScript(nonce, DEFAULT_READER_PREFS, '{percent}')).toContain("send('read:' + done)")
   })
 })

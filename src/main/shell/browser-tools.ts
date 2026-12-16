@@ -223,13 +223,21 @@ export abstract class BrowserTools extends BrowserMedia {
     for (const id of syncTargets(split.tabIds, tabId, true)) this.pages.get(id)?.toolCommand({ tool: 'scrollSync', x: message.x, y: message.y })
   }
 
+  /** A page of « Lire plus tard » was scrolled, itself or its reader mode: how far it was read is kept, never from a private tab or window. */
+  protected keepReadProgress(tabId: string, share: number): void {
+    const state = this.store.get()
+    const tab = state.tabs.find((t) => t.id === tabId)
+    if (!tab || tab.private === true || this.isPrivate()) return
+    const percent = Math.round(share * 100)
+    if (percent > 0 && state.readLater.some((item) => item.url === tab.url)) this.dispatch({ type: 'readlater/progress', url: tab.url, profileId: profileOfSpace(state, tab.spaceId), percent })
+  }
+
   /** The page of a tab stopped scrolling: its position is kept for the next time the tab's page is made (shared/scroll-memory.ts). */
   private keepScrollPosition(tabId: string, y: number, share?: number): void {
     const state = this.store.get()
     const tab = state.tabs.find((t) => t.id === tabId)
     if (!tab || tab.private === true || this.isPrivate()) return
-    const percent = Math.round((share ?? 0) * 100)
-    if (percent > 0 && state.readLater.some((item) => item.url === tab.url)) this.dispatch({ type: 'readlater/progress', url: tab.url, profileId: profileOfSpace(state, tab.spaceId), percent })
+    if (share !== undefined) this.keepReadProgress(tabId, share)
     if (state.settings.rememberScroll) scrollMemory().remember(tabId, tab.url, y)
   }
 

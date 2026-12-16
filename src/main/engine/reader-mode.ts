@@ -43,6 +43,8 @@ export interface ReaderHost {
   readAloud?(): boolean
   /** The user clicked or typed in the reader: a press in the page, for its pane (`PageEvents.focused`). */
   focused?(): void
+  /** How far the article on screen was scrolled, 0 to 1. */
+  progress?(share: number): void
 }
 
 export class ReaderMode {
@@ -119,6 +121,7 @@ export class ReaderMode {
       ui.on('page-title-updated', (_event, title) => {
         const message = readerMessage(title, nonce)
         if (message?.kind === 'quit') this.close()
+        else if (message?.kind === 'read') this.host.progress?.(message.share)
         else if (message) remembered = message.prefs
       })
       this.cover = cover
