@@ -1,4 +1,4 @@
-// Page › « Vider l'archive » (LUC-708), through the real menus as main() installs them: greyed out in a private window and on an empty archive, and
+// Page › « Vider l'archive », through the real menus as main() installs them: greyed out in a private window and on an empty archive, and
 // the click counts and empties the archive of the window in front, not the main window's.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
