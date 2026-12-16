@@ -215,6 +215,8 @@ function RenameField({ tab, onDone }: { tab: TabItem; onDone: () => void }) {
 interface RowProps {
   tab: TabItem
   active: boolean
+  /** A folded branch under this row hides the tab on screen: the row wears its mark. */
+  holdsActive?: boolean
   inSplit: boolean
   runtime: RuntimeState
   /** The row is a stop of the Tab key: the selected one, or (when none is on screen) every one. The arrow keys move between rows. */
@@ -242,7 +244,7 @@ export function focusCard(event: { target: EventTarget | null }, open: () => voi
   if (event.target instanceof Element && event.target.matches(':focus-visible')) open()
 }
 
-function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: RowProps) {
+function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = active, tree }: RowProps) {
   const act = api()
   const ui = useSidebarUi()
   const info = runtime.tabs[tab.id]
@@ -250,8 +252,8 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   const [editing, setEditing] = useState(false)
   // The selected tab stays in view when it changes (next tab, reveal in sidebar, restored tab).
   useEffect(() => {
-    if (active) row.current?.scrollIntoView({ block: 'nearest' })
-  }, [active])
+    if (active || holdsActive) row.current?.scrollIntoView({ block: 'nearest' })
+  }, [active, holdsActive])
   const asleep = !info?.awake
   // Setting `tabStateBadges`: what the page is doing, as classes the CSS draws and a few marks. Off, `states` is empty and the row is the default one.
   const states = tabStates(ui.badges, info)
@@ -265,7 +267,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   const frozen = info?.frozen === true
   // With a speaker, a "back" or a thaw button on the row, the cross keeps its place (hidden) so nothing moves under the pointer when it arrives.
   const aux = !!(info?.audible || info?.muted) || info?.capturedBy !== undefined || away || frozen || info?.floating === true || info?.callOut !== undefined
-  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
+  const classes = ['tab', tree && tree.depth > 0 && 'tree-child', aux && 'has-aux', tab.private && 'private-tab tk-dark', tab.pinned && 'pinned', active && 'active', holdsActive && 'holds-active', ui.selected.has(tab.id) && 'selected', inSplit && 'in-split', dimmed && !active && 'asleep', ...tabStateClasses(states), ui.dragging.has(tab.id) && 'dragging', editing && 'editing', markClass(ui.mark, `tab:${tab.id}`)]
   // « Actualiser tous les onglets » marks the rows it covers: to come (a quiet ring), under way (the loading ring, from the start of its turn), and
   // « Actualisé » a moment after (a sleeping tab is asleep again by then: the mark is what says it was reloaded). Not on a page still loading or that failed.
   const reloadMark = runtime.reloadMarks?.[tab.id]
@@ -345,7 +347,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
           <RenameField tab={tab} onDone={() => setEditing(false)} />
         </>
       ) : (
-        <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined} aria-current={active ? 'true' : undefined} onKeyDown={onKey}>
+        <button type="button" className="tab-main" tabIndex={tabbable ? 0 : -1} aria-label={rowName} aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined} aria-current={active || holdsActive ? 'true' : undefined} onKeyDown={onKey}>
           {icon}
           <span className="tab-title">{tabName(tab)}</span>
         </button>
@@ -504,10 +506,10 @@ function undoSplit(act: ReturnType<typeof api>, tabs: readonly TabItem[]): void 
 }
 
 /** The tabs of a split view as one sidebar row, with a pill for each. */
-function SplitRowView({ tabs, anchor, activeId, runtime, view }: { tabs: TabItem[]; anchor: string; activeId: string | null | undefined; runtime: RuntimeState; view?: { emoji: string; name: string } | undefined }) {
+function SplitRowView({ tabs, anchor, activeId, holdsActive, runtime, view }: { tabs: TabItem[]; anchor: string; activeId: string | null | undefined; holdsActive?: boolean; runtime: RuntimeState; view?: { emoji: string; name: string } | undefined }) {
   const act = api()
   const ui = useSidebarUi()
-  const current = tabs.some((t) => t.id === activeId)
+  const current = holdsActive === true || tabs.some((t) => t.id === activeId)
   // The cross at the end of the row closes every tab of the view at once, each the way its own cross would (shared/tab-close.ts).
   const archives = tabs.every((tab) => !tab.pinned && !tab.private)
   const closeLabel = archives ? t('sidebar.archiver-les-onglets-de-la-vue-scindee', { count: tabs.length }) : t('sidebar.fermer-les-onglets-de-la-vue-scindee', { count: tabs.length })
@@ -702,7 +704,7 @@ function FolderMark({ folder, failed, feed }: { folder: Folder; /** A live folde
 }
 
 /** A folder: its row (icon, name, the number of its links while closed, a chevron), then its tabs and the folders inside it, 26 px deeper. */
-export function FolderBlock({ folder, feed, first, side, count, updatedAt, unread = 0, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A live folder while the function is on: it wears the sign of a feed. */ feed?: boolean; /** When a live folder was last looked at: written beside its name. */ updatedAt?: number; /** The new items of a live folder, in a pill after its name (planche C07). */ unread?: number; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
+export function FolderBlock({ folder, holdsActive, feed, first, side, count, updatedAt, unread = 0, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A live folder while the function is on: it wears the sign of a feed. */ feed?: boolean; /** Closed over the tab on screen: its row wears the mark of that tab. */ holdsActive?: boolean; /** When a live folder was last looked at: written beside its name. */ updatedAt?: number; /** The new items of a live folder, in a pill after its name (planche C07). */ unread?: number; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
@@ -716,6 +718,11 @@ export function FolderBlock({ folder, feed, first, side, count, updatedAt, unrea
     if (name !== null && name.trim() && name !== folder.name) void act.dispatch({ type: 'folder/rename', id: folder.id, name })
   }
   const mark = markClass(ui.mark, `folder:${folder.id}`)
+  // Brought into view as the row of the tab on screen would be.
+  const title = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (holdsActive) title.current?.scrollIntoView({ block: 'nearest' })
+  }, [holdsActive])
   return (
     <div className="folder">
       {editing ? (
@@ -725,7 +732,9 @@ export function FolderBlock({ folder, feed, first, side, count, updatedAt, unrea
         </div>
       ) : (
         <button
-          className={`folder-title ${folder.collapsed ? '' : 'open'} ${ui.dragging.has(`folder:${folder.id}`) ? 'dragging' : ''} ${mark}`}
+          ref={title}
+          className={`folder-title ${folder.collapsed ? '' : 'open'} ${holdsActive ? 'holds-active' : ''} ${ui.dragging.has(`folder:${folder.id}`) ? 'dragging' : ''} ${mark}`}
+          aria-current={holdsActive ? 'true' : undefined}
           draggable
           data-drop="folder"
           data-id={folder.id}

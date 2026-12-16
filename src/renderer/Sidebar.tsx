@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent as ReactKeyEvent, type MouseEvent, type ReactNode } from 'react'
 import { SIDEBAR_WIDTH_MAX, isListedTab, isSpaceHeaderShown, type Folder, type Space, type TabItem } from '@shared/model'
 import { NO_DROP, canDrop, draggedIds, planDrop, showsFolderBottomZone, type DragSource, type DropPlan, type Located } from '@shared/dnd'
-import { folderLinkCount, sideOfFolder } from '@shared/folders'
+import { folderLinkCount, foldersToReveal, sideOfFolder } from '@shared/folders'
 import { NO_SELECTION, clickSelection, pruneSelection, selectedInOrder, tabStop, type Selection } from '@shared/selection'
 import { stepSpace, visibleTabOrder } from '@shared/sidebar'
 import { opensMenu } from '@shared/menu-key'
@@ -16,7 +16,7 @@ import { canTidy } from '@shared/tab-grouping'
 import { favoritesOfSpace } from '@shared/favorite-scope'
 import { shownWorkViews } from '@shared/work-views'
 import { compactAddress, isCompact } from '@shared/compact'
-import { foldedAway, treeRows } from '@shared/tab-tree'
+import { foldedAncestors, foldedAway, treeRows } from '@shared/tab-tree'
 import { todayCount } from '@shared/today-count'
 import { freshDefaultFolder } from '@shared/new-folder'
 import { CONNECTION_MARKS, addressLabel, connectionState, hostOf } from '@shared/url'
@@ -572,7 +572,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // The Tab key stops on the selected row; when that one is not on screen (a closed folder, no tab) it stops on the first row, and the arrows reach the others.
   const stop = tabStop(order, activeId)
   // The rows are memoized by what they draw (row-equality.ts): the language of the interface is read by `t()`, so a change of it has to rebuild them (the key).
-  const row = (tab: TabItem) => <TabRow key={`${tab.id}:${getLanguage()}`} tab={tab} active={tab.id === activeId} inSplit={splitTabIds.has(tab.id)} runtime={runtime} tabbable={tab.id === stop} tree={treeInfo?.get(tab.id)} />
+  const row = (tab: TabItem) => <TabRow key={`${tab.id}:${getLanguage()}`} tab={tab} active={tab.id === activeId} holdsActive={tab.id === holdingRow} inSplit={splitTabIds.has(tab.id)} runtime={runtime} tabbable={tab.id === stop} tree={treeInfo?.get(tab.id)} />
   /** Rows for a list of tabs; the tabs of one split view become a single row at the place of its anchor (`splitPlan`), and its other tabs have none. */
   const rowsOf = (list: TabItem[]) =>
     list.flatMap((tab) => {
@@ -580,11 +580,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
       const split = splitPlan.rows.get(tab.id)
       if (!split) return [row(tab)]
       const view = viewMarks.get(split.id)
-      return [<SplitRow key={`${split.id}:${getLanguage()}`} tabs={split.tabs} anchor={tab.id} activeId={activeId} runtime={runtime} view={view} />]
+      return [<SplitRow key={`${split.id}:${getLanguage()}`} tabs={split.tabs} anchor={tab.id} activeId={activeId} holdsActive={split.tabs.some((t) => t.id === holdingRow)} runtime={runtime} view={view} />]
     })
   /** A folder with its own tabs, then the folders inside it. `side`: a root folder at the start of Today or under its tabs. */
   const folderTree = (folder: Folder, first: boolean, side?: 'today-start' | 'bottom'): ReactNode => (
-    <FolderBlock key={folder.id} folder={folder} feed={state.settings.liveFolders && folder.live !== undefined} first={first} side={side} count={folderLinkCount(folders, listed, folder.id)} failure={state.settings.liveFolders ? folder.live?.failure : undefined} updatedAt={state.settings.liveFolders ? folder.live?.checkedAt : undefined} unread={state.settings.liveFolders && folder.live ? unreadCount(folder.live) : 0} autoEdit={folder.id === renameFolderId} onAutoEdited={() => setRenameFolderId(null)}>
+    <FolderBlock key={folder.id} folder={folder} holdsActive={holdingFolders.has(folder.id)} feed={state.settings.liveFolders && folder.live !== undefined} first={first} side={side} count={folderLinkCount(folders, listed, folder.id)} failure={state.settings.liveFolders ? folder.live?.failure : undefined} updatedAt={state.settings.liveFolders ? folder.live?.checkedAt : undefined} unread={state.settings.liveFolders && folder.live ? unreadCount(folder.live) : 0} autoEdit={folder.id === renameFolderId} onAutoEdited={() => setRenameFolderId(null)}>
       {rowsOf(pinned.filter((t) => t.folderId === folder.id))}
       {folders.filter((f) => f.parentId === folder.id).map((child, i) => folderTree(child, i === 0))}
       {/* Live folders (setting `liveFolders`, off by default): nothing is drawn for them while it is off, so the sidebar is unchanged. */}
@@ -607,6 +607,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // The split views opened from a work view of this profile: their row wears the view's icon.
   const viewMarks = new Map(workViews.flatMap((view) => state.splits.filter((split) => split.viewId === view.id && split.spaceId === space.id).map((split) => [split.id, { emoji: view.emoji, name: view.name }] as const)))
   const splitPlan = splitRows([{ tabs: looseSplit(pinned), folder: false }, ...topFolders.flatMap(folderLists), ...startFolders.flatMap(folderLists), ...todayLists, ...bottomFolders.flatMap(folderLists)], state.splits)
+  // The tab on screen may have no row drawn: what hides it is marked instead, so that one can always tell where it is. The closed folders over its row (the row
+  // of a split view stands where its anchor is), or the outermost folded branch of the tab tree.
+  const activeRowId = [...splitPlan.rows].find(([, split]) => split.tabs.some((t) => t.id === activeId))?.[0] ?? activeId
+  const holdingFolders = new Set(foldersToReveal(folders, listed.find((t) => t.id === activeRowId)?.folderId))
+  const holdingRow = tree && activeId ? foldedAncestors(today, activeId).at(-1) : undefined
   // "Ranger les onglets…" has something to work on when two Today tabs can be put in order (the proposal itself says what it makes of them). Not in a private window: it has no folder.
   const tidyable = !snapshot.private && canTidy(state, space.id)
   const draggingTabs = drag?.kind === 'tabs'
