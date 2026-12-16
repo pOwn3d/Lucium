@@ -208,6 +208,8 @@ export interface PageEvents {
   screenShareBlocked?(notice: string, openSettings?: boolean): void
   /** A tool running in the page reported something (a gesture drawn, the page scrolled): already checked against the page's secret and the allowed shapes. */
   toolMessage?(message: ToolMessage): void
+  /** The reader mode of the page was scrolled: how far, 0 to 1. */
+  readProgress?(share: number): void
   /** The site's own Picture in Picture button put a video of the page in the system's window (not a request of Lucium's): the shell may take it into Lucium's floating window instead. */
   sitePictureInPicture?(): void
   /** The user clicked a notification the page showed. Absent (a page that is no tab): nothing comes to the front. */

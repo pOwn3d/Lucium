@@ -137,7 +137,7 @@ function rich(): SidebarState {
     anchorUrl: 'https://old.example/accueil',
     folderId: 'f-root'
   }
-  const later: Required<ReadLaterItem> = { id: 'rl-1', url: 'https://lire.example/article', title: 'À lire', faviconUrl: 'data:image/png;base64,iVBORw0KGgo=', savedAt: 6, folderId: 'rlf-1', profileId: 'default', read: true, updatedAt: 7 }
+  const later: Required<ReadLaterItem> = { id: 'rl-1', url: 'https://lire.example/article', title: 'À lire', faviconUrl: 'data:image/png;base64,iVBORw0KGgo=', savedAt: 6, folderId: 'rlf-1', profileId: 'default', read: true, updatedAt: 7, minutes: 6, progress: 100 }
   const split: SplitView = { id: 'sv-1', spaceId: home.id, tabIds: ['t-a', 't-b'], orientation: 'vertical', ratios: [0.4, 0.6], viewId: 'wv-1' }
   // Two work views: one of the home profile, always opened in its space, whose split view is open there; one of the work profile, opened in a window.
   const morning: Required<WorkView> = {
@@ -1050,7 +1050,9 @@ function problems(state: SidebarState): string[] {
     check(text(r.title) && r.title.trim() === r.title && r.title !== '' && r.title.length <= 300, `read-later title ${show(r.title)}`)
     check(r.faviconUrl === undefined || (typeof r.faviconUrl === 'string' && ((/^data:image\/[a-z+.-]+;base64,/.test(r.faviconUrl) && r.faviconUrl.length <= 16_384) || (/^https?:\/\//i.test(r.faviconUrl) && r.faviconUrl.length <= 2048))), 'read-later favicon')
     check(num()(r.savedAt), 'read-later date')
-    check(keysOf(r).every((k) => ['id', 'url', 'title', 'faviconUrl', 'savedAt', 'folderId', 'profileId', 'read', 'updatedAt'].includes(k)) && !Object.values(r).includes(undefined), `read-later keys ${keysOf(r).join()}`)
+    check(keysOf(r).every((k) => ['id', 'url', 'title', 'faviconUrl', 'savedAt', 'folderId', 'profileId', 'read', 'updatedAt', 'minutes', 'progress'].includes(k)) && !Object.values(r).includes(undefined), `read-later keys ${keysOf(r).join()}`)
+    check(r.minutes === undefined || (Number.isInteger(r.minutes) && r.minutes >= 1 && r.minutes <= 9999), 'read-later minutes')
+    check(r.progress === undefined || (Number.isInteger(r.progress) && r.progress >= 1 && r.progress <= 100), 'read-later progress')
     check(r.folderId === undefined || state.readLaterFolders.some((f) => f.id === r.folderId), `read-later page in a folder that does not exist: ${show(r.folderId)}`)
   }
   check(Array.isArray(state.readLaterFolders) && state.readLaterFolders.length <= 50 && unique(state.readLaterFolders.map((f) => f.id)), 'read-later folders: size or duplicate ids')

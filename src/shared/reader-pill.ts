@@ -53,14 +53,18 @@ export function parseReaderPrefs(raw: unknown): ReaderPrefs | null {
   return { font: p['font'], size, width: p['width'], theme: p['theme'], lineHeight: p['lineHeight'], letters: p['letters'], words: p['words'], focus }
 }
 
-export type ReaderMessage = { kind: 'prefs'; prefs: ReaderPrefs } | { kind: 'quit' }
+export type ReaderMessage = { kind: 'prefs'; prefs: ReaderPrefs } | { kind: 'quit' } | { kind: 'read'; /** How far the article is scrolled, 0 to 1. */ share: number }
 
-/** What a title of the page says to the shell: only `<nonce>:quit` or `<nonce>:<the choices as JSON>`; any other title (the article's own, a wrong nonce, broken JSON) is not a message. */
+/** What a title of the page says to the shell: only `<nonce>:quit`, `<nonce>:read:<share>` or `<nonce>:<the choices as JSON>`; any other title (the article's own, a wrong nonce, broken JSON) is not a message. */
 export function readerMessage(title: string, nonce: string): ReaderMessage | null {
   const prefix = `${nonce}:`
   if (!title.startsWith(prefix)) return null
   const body = title.slice(prefix.length)
   if (body === 'quit') return { kind: 'quit' }
+  if (body.startsWith('read:')) {
+    const share = body.length > 5 ? Number(body.slice(5)) : Number.NaN
+    return share >= 0 && share <= 1 ? { kind: 'read', share } : null
+  }
   try {
     const prefs = parseReaderPrefs(JSON.parse(body))
     return prefs ? { kind: 'prefs', prefs } : null
@@ -233,7 +237,18 @@ export function readerPillScript(nonce: string, prefs: ReaderPrefs, hintText: st
     bar.style.transform = 'scaleX(' + done + ')';
     hint.textContent = HINT.replace('{percent}', String(Math.round(done * 100)));
   };
-  addEventListener('scroll', progress, { passive: true });
+  let told = 0;
+  // For the reading list: once the scrolling stops. An article that does not scroll says nothing.
+  const tell = () => {
+    clearTimeout(told);
+    told = setTimeout(() => {
+      const room = root.scrollHeight - root.clientHeight;
+      if (room <= 0) return;
+      const done = Math.min(1, Math.max(0, root.scrollTop / room));
+      send('read:' + done);
+    }, 600);
+  };
+  addEventListener('scroll', () => { progress(); tell(); }, { passive: true });
   addEventListener('resize', () => { progress(); lightLines(); });
   apply();
   progress();

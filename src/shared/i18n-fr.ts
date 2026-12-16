@@ -8295,5 +8295,9 @@ export const fr = {
   'import-sheet.autre-import': 'Autre import',
   'import-sheet.voir-le-rapport': 'Voir le rapport détaillé',
   'import-sheet.masquer-le-rapport': 'Masquer le rapport détaillé',
-  'import-sheet.ouvrir-l-espace-importe': 'Ouvrir l’espace importé'
+  'import-sheet.ouvrir-l-espace-importe': 'Ouvrir l’espace importé',
+  'read-later.lu': 'Lu',
+  'live-rows.non-lu-title': 'Non lu : {title}',
+  'live-rows.nouveaux-articles.one': '{count} nouvel article',
+  'live-rows.nouveaux-articles.other': '{count} nouveaux articles'
 } as const

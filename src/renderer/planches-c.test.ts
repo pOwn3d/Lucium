@@ -117,14 +117,15 @@ describe('the articles of a live folder', () => {
   const folder = { id: 'f1', spaceId: 's1', name: 'Blog', collapsed: false, live: { source: { kind: 'feed', url: 'https://blog.example/feed.xml' }, items } } as unknown as Folder & { live: LiveFolder }
   const rows = (container: HTMLElement): string[] => [...container.querySelectorAll('.live-item')].map((row) => row.className)
 
-  it('are neither read nor unread while nothing keeps that: no row is dimmed', () => {
+  it('are read unless a look brought them: no dot, no weight', () => {
     installBridge({})
-    expect(rows(draw(createElement(LiveItems, { folder })))).toEqual(['tab live-item', 'tab live-item'])
+    expect(rows(draw(createElement(LiveItems, { folder })))).toEqual(['tab live-item read', 'tab live-item read'])
   })
 
-  it('stand apart, with a dot as well as the weight, once the unread ones are given', () => {
+  it('stand apart while new, with a dot as well as the weight', () => {
     installBridge({})
-    const container = draw(createElement(LiveItems, { folder, unread: new Set(['https://blog.example/2']) }))
+    const fresh = { ...folder, live: { ...folder.live, items: [items[0]!, { ...items[1]!, unread: true as const }] } }
+    const container = draw(createElement(LiveItems, { folder: fresh }))
     expect(rows(container)).toEqual(['tab live-item read', 'tab live-item unread'])
     expect(container.querySelectorAll('.live-dot')).toHaveLength(1)
   })

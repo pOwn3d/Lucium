@@ -153,6 +153,8 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 
 Lucium has no account and no telemetry. What follows lists the connections it makes by itself, beyond the pages you open. If you see one that is missing, report it: it is a bug.
 
+**What Lucium remembers about your reading**, on this Mac only, in its own files: for a page of Read Later, the time it takes to read (worked out from its text when you save it) and how far you read it; for a live folder, which articles you have not opened yet. Nothing of it comes from a private tab or a private window, and nothing of it is sent anywhere.
+
 ### Connections Lucium makes by itself
 
 Nothing here carries an account, and Lucium's own code adds no identifier and no usage data to any of these connections. Two lines carry some that a component Lucium relies on writes, and say so: the update check of the Chrome Web Store (a random number that lasts until you quit) and, in the DRM variant, the engine's component updater (the counting data of Chromium's update protocol). Each line says what is sent and to whom, when it happens, and what stops it, with its default.

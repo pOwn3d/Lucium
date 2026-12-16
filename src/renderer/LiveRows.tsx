@@ -18,15 +18,13 @@ import { t, tp } from '@shared/i18n'
  * `tabbable`: the sidebar has no tab row to stop the Tab key on (`tabStop` is null: every tab is in a closed folder, or the space has none). The arrows
  * can only start from a row that has the focus, so the first item of the folder is a stop of its own then; otherwise the items could not be reached.
  */
-export function LiveItems({ folder, tabbable = false, unread }: {
-  folder: Folder & { live: LiveFolder }
-  tabbable?: boolean
-  /** The addresses of the items not read yet (planche C07: a dot and bold). Lucium keeps no « read » of an item yet, so no caller gives them. */
-  unread?: ReadonlySet<string>
-}) {
+export function LiveItems({ folder, tabbable = false }: { folder: Folder & { live: LiveFolder }; tabbable?: boolean }) {
   const act = api()
   const { items, failure, checkedAt, source } = folder.live
-  const open = (url: string, background: boolean) => void act.dispatch({ type: 'tab/open', url, ...(background ? { background: true } : {}) })
+  const open = (url: string, background: boolean) => {
+    if (items.some((item) => item.url === url && item.unread)) void act.dispatch({ type: 'livefolder/read', id: folder.id, url })
+    void act.dispatch({ type: 'tab/open', url, ...(background ? { background: true } : {}) })
+  }
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
@@ -36,11 +34,11 @@ export function LiveItems({ folder, tabbable = false, unread }: {
   return (
     <>
       {items.map((item, index) => (
-        <div key={item.url} className={`tab live-item${unread ? (unread.has(item.url) ? ' unread' : ' read') : ''}`} data-live-item={folder.id} onClick={onClick(item.url)} onAuxClick={(e) => e.button === 1 && open(item.url, true)}>
-          <button type="button" className="tab-main" tabIndex={tabbable && index === 0 ? 0 : -1}title={`${item.title}\n${hostOf(item.url)}${item.at ? ` · ${liveItemDate(item.at)}` : ''}`} onKeyDown={onKey}>
+        <div key={item.url} className={`tab live-item ${item.unread ? 'unread' : 'read'}`} data-live-item={folder.id} onClick={onClick(item.url)} onAuxClick={(e) => e.button === 1 && open(item.url, true)}>
+          <button type="button" className="tab-main" tabIndex={tabbable && index === 0 ? 0 : -1} aria-label={item.unread ? t('live-rows.non-lu-title', { title: item.title }) : undefined} title={`${item.title}\n${hostOf(item.url)}${item.at ? ` · ${liveItemDate(item.at)}` : ''}`} onKeyDown={onKey}>
             {/* The place of the dot, kept when there is none so that the titles stand in one column. */}
             <span className="tab-icon live-glyph" aria-hidden="true">
-              {unread?.has(item.url) && <i className="live-dot" />}
+              {item.unread && <i className="live-dot" />}
             </span>
             <span className="tab-title">{item.title}</span>
           </button>

@@ -254,6 +254,12 @@ export type Action =
   | { type: 'readlater/put'; url: string; title: string; read: boolean; profileId: string }
   | { type: 'readlater/update'; id: string; title?: string; read?: boolean }
   | { type: 'readlater/clear' }
+  /** « Tout marquer comme lu »: every page of the list, which keeps them all. */
+  | { type: 'readlater/mark-all-read' }
+  /** The reading time of a saved page, measured by the main process. */
+  | { type: 'readlater/measure'; id: string; minutes: number }
+  /** How far a page of the list was read, as its page reported it (main process only; never from a private tab). */
+  | { type: 'readlater/progress'; url: string; profileId: string; percent: number }
   /**
    * "Me le rappeler" (setting `tabReminders`; with it off every one of these changes nothing): puts the page of a tab away until `dueAt` (a time
    * in the future) and closes the tab (a pinned tab stays). A page already waiting has its time moved; a full list, a page that is not a web
@@ -306,6 +312,8 @@ export type Action =
    * What a look found, from the scheduler of the main process only (never the interface). It counts only for the source that was looked at: a
    * folder whose source was changed meanwhile, or deleted, ignores the answer.
    */
+  /** An item of a live folder was opened: it is no longer new. */
+  | { type: 'livefolder/read'; id: string; url: string }
   | { type: 'livefolder/result'; id: string; source: LiveSource; items?: LiveItem[]; failure?: string }
   /** A folder inside `parentId` when given (it must exist in the space and leave room for one more level). */
   | { type: 'folder/create'; name: string; spaceId?: string; parentId?: string }

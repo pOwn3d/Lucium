@@ -11,7 +11,7 @@ import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import { OfflineCopies, setOfflineCopies } from '../offline-copies'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { handleOfflineCopyRequest } from './offline-copy-ipc'
-import { OFFLINE_READ_LIMIT_MS } from './offline-copy-taker'
+import { MEASURE_LIMIT_MS, OFFLINE_READ_LIMIT_MS } from './offline-copy-taker'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
 const { Browser } = await import('./browser')
@@ -201,12 +201,30 @@ describe('saving a page with its offline copy', () => {
     expect(copies.ids()).toEqual([w.state().readLater[0]!.id])
   })
 
-  it('takes no copy with the setting off, and saves at once', () => {
-    const w = window({ settings: { readLaterOfflineCopy: false } })
+  it('takes no copy with the setting off: the page is read for its reading time only, then closed', async () => {
+    const w = window({ settings: { readLaterOfflineCopy: false }, answer: { url: URL_OF_PAGE, article: { ...article, textLength: 7920 } } })
     w.save()
-    expect(w.read).not.toHaveBeenCalled()
-    expect(w.state().tabs).toHaveLength(0)
+    await vi.waitFor(() => expect(w.state().tabs).toHaveLength(0))
+    expect(w.state().readLater[0]!.minutes).toBe(6)
     expect(copies.ids()).toEqual([])
+  })
+
+  it('gives no reading time to a page with no article, or one that answers for another address', async () => {
+    for (const answer of [{ url: URL_OF_PAGE, article: null }, { url: 'https://example.org/other', article }]) {
+      const w = window({ settings: { readLaterOfflineCopy: false }, answer })
+      w.save()
+      await vi.waitFor(() => expect(w.state().tabs).toHaveLength(0))
+      expect(w.state().readLater[0]!.minutes).toBeUndefined()
+    }
+  })
+
+  it('does not hold the tab for long when it only wants the reading time', async () => {
+    vi.useFakeTimers()
+    const w = window({ settings: { readLaterOfflineCopy: false }, answer: 'never' })
+    w.save()
+    await vi.advanceTimersByTimeAsync(MEASURE_LIMIT_MS)
+    expect(w.state().tabs).toHaveLength(0)
+    expect(MEASURE_LIMIT_MS).toBeLessThan(OFFLINE_READ_LIMIT_MS)
   })
 
   it('never reads a private tab', () => {

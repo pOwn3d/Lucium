@@ -59,7 +59,7 @@ export type ToolMessage =
   /** The page scrolled: the position, as a share (0 to 1) of what can be scrolled on each axis. */
   | { tool: 'scroll'; x: number; y: number }
   /** The scrolling stopped: how far the page is scrolled, in whole pixels from its top (the scroll memory). */
-  | { tool: 'scrollpos'; y: number }
+  | { tool: 'scrollpos'; y: number; /** The same as a share (0 to 1) of what can be scrolled: how far a page of « Lire plus tard » was read. */ share?: number }
   /** The page's own voice stopped, at the end of the text or because it failed. */
   | { tool: 'speech'; state: 'end' | 'error' }
   /** A Vim-style key asked for something only the application can do (go back, change tab, open a link in a tab...). */
@@ -107,7 +107,8 @@ export function parseToolMessage(text: unknown, nonce: string): ToolMessage | 'i
     case 'scroll':
       return unit(message['x']) && unit(message['y']) ? { tool: 'scroll', x: message['x'], y: message['y'] } : 'invalid'
     case 'scrollpos':
-      return isScrollPx(message['y']) ? { tool: 'scrollpos', y: message['y'] } : 'invalid'
+      if (!isScrollPx(message['y']) || (message['share'] !== undefined && !unit(message['share']))) return 'invalid'
+      return { tool: 'scrollpos', y: message['y'], ...(unit(message['share']) ? { share: message['share'] } : {}) }
     case 'speech':
       return message['state'] === 'end' || message['state'] === 'error' ? { tool: 'speech', state: message['state'] } : 'invalid'
     case 'vim': {

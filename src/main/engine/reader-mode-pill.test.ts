@@ -91,6 +91,25 @@ describe('the pill of the reader', () => {
     second.reader.close()
   })
 
+  it('tells how far the article was scrolled, under its nonce alone', async () => {
+    const progress = vi.fn()
+    const reader = new ReaderMode(new FakePage() as never, { win: {} as never, radius: 8, navigate: () => undefined, progress })
+    await reader.open()
+    const cover = FakeCover.made.at(-1)!
+    cover.webContents.emit('page-title-updated', {}, 'autre:read:0.9')
+    cover.webContents.emit('page-title-updated', {}, `${cover.nonce()}:read:0.5`)
+    expect(progress.mock.calls).toEqual([[0.5]])
+  })
+
+  it('stays open, and answers the same, when it is asked again to open', async () => {
+    const reader = new ReaderMode(new FakePage() as never, { win: {} as never, radius: 8, navigate: () => undefined })
+    // Asked twice while the article is still being extracted, then once more over the open reader.
+    expect(await Promise.all([reader.toggle(), reader.open()])).toEqual(['opened', 'opened'])
+    expect(await reader.open()).toBe('opened')
+    expect(reader.isOpen()).toBe(true)
+    expect(FakeCover.made).toHaveLength(1)
+  })
+
   it('goes with the cover: leaving the reader disposes of the cover and forgets it', async () => {
     const { wc, reader, cover } = await opened()
     expect(reader.isOpen()).toBe(true)

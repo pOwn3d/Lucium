@@ -207,6 +207,9 @@ export abstract class ElectronPageNavigation extends ElectronPageBase {
   toggleReader(): Promise<ReaderOutcome> {
     return this.gone ? Promise.resolve('unavailable') : this.reader.toggle()
   }
+  openReader(): Promise<'opened' | 'unavailable'> {
+    return this.gone ? Promise.resolve('unavailable') : this.reader.open()
+  }
   markdownSelection(): Promise<string | null> {
     return this.gone ? Promise.resolve(null) : this.markdown.selection()
   }

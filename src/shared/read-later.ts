@@ -11,6 +11,15 @@ import { foldAccents } from './fold'
 export { isReadLaterUrl }
 
 /**
+ * Whether two addresses are one article: an anchor reached while reading changes nothing. A fragment that is a route (`#/…`, `#!…`)
+ * names another page and stays.
+ */
+export function sameReadLaterPage(a: string, b: string): boolean {
+  const page = (url: string): string => url.replace(/#(?![/!]).*$/, '')
+  return page(a) === page(b)
+}
+
+/**
  * What saving a tab does to the list. The Toolkit refuses what is not a web page and never duplicates an address: a page already in the
  * list stays where it is (same date, same place) and the tab is closed all the same. The limit is the one thing the Toolkit does not have:
  * a full list refuses the new page, so that nothing the user saved is dropped behind their back, and the tab then stays open.

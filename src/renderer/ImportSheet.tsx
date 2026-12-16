@@ -37,10 +37,7 @@ export function importOutcomes(report: ImportReport, pinned = false): Outcome[] 
   return lines
 }
 
-export function ImportSheet({ onOpenSpace }: {
-  /** « Ouvrir l’espace importé » (planche C08): the report does not say which space received the import yet, so no caller gives it. */
-  onOpenSpace?: () => void
-} = {}) {
+export function ImportSheet() {
   const act = api()
   const [sources, setSources] = useState<ImportSourceInfo[] | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
@@ -154,6 +151,9 @@ export function ImportSheet({ onOpenSpace }: {
   /** The preview waits for the user's answer: nothing has been written. */
   const confirming = isImportPreview(report)
 
+  // « Ouvrir l’espace importé » (planche C08): the space the import wrote into.
+  const importedSpace = done ? report?.spaceId : undefined
+
   const actions = (
     <>
       {report?.needsDiskAccess && <Button onClick={() => act.openDiskAccessSettings()}>{t('import-sheet.ouvrir-reglages-systeme')}</Button>}
@@ -183,8 +183,15 @@ export function ImportSheet({ onOpenSpace }: {
           {t('import-sheet.configuration-rapide')}
         </Button>
       )}
-      {onOpenSpace && done && (
-        <Button dataAction="open-space" onClick={onOpenSpace}>
+      {importedSpace && (
+        <Button
+          dataAction="open-space"
+          disabled={busy}
+          onClick={() => {
+            void act.dispatch({ type: 'space/select', id: importedSpace })
+            act.closeOverlay()
+          }}
+        >
           {t('import-sheet.ouvrir-l-espace-importe')}
         </Button>
       )}

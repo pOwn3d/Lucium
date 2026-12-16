@@ -468,6 +468,13 @@ export class ImportService {
     this.deps.dispatch({ type: 'import/merge', ...batch })
   }
 
+  /** The space an import wrote into: the first it made, else the one of the first tab it added. None when it brought history alone. */
+  private spaceOf(brought: Brought): string | undefined {
+    if (brought.spaces.length > 0) return brought.spaces[0]
+    const first = brought.tabs[0]
+    return first === undefined ? undefined : this.deps.state().tabs.find((tab) => tab.id === first)?.spaceId
+  }
+
   /** Adds pages to the history; answers how many were added or changed. */
   private bringHistory(brought: Brought, entries: HistoryEntry[]): number {
     const tracked = this.deps.mergeHistoryTracked?.(entries)
@@ -629,8 +636,9 @@ export class ImportService {
       if (entries.length > 0) done.history = this.bringHistory(brought, entries)
       Object.assign(done, extra)
       if (done.bookmarks === 0 && done.history === 0) return noReport(problems.join(' ') || t('import.rien-a-importer'), extra)
+      const spaceId = this.spaceOf(brought)
       const undoToken = this.remember(brought)
-      return { ...done, ok: true, ...(undoToken ? { undoToken } : {}), message: `${importSummary(def.name, done, shown)}${problems.length > 0 ? ` ${problems.join(' ')}` : ''}${denied ? ` ${t('import.protege-par-macos')}` : ''}` }
+      return { ...done, ...(spaceId ? { spaceId } : {}), ok: true, ...(undoToken ? { undoToken } : {}), message: `${importSummary(def.name, done, shown)}${problems.length > 0 ? ` ${problems.join(' ')}` : ''}${denied ? ` ${t('import.protege-par-macos')}` : ''}` }
     }
     return { report: preview, apply }
   }
@@ -779,10 +787,11 @@ export class ImportService {
         if (zen) Object.assign(zen, { bookmarks: 0, bookmarkFolders: 0, bookmarkSpace: undefined })
       }
       const summary = summarise(false)
+      const spaceId = this.spaceOf(brought)
       const undoToken = this.remember(brought)
       // Only an import that brought something: one that found everything there already has nothing to take back, nor to explain.
       if (undoToken && arc) this.arcImports.push({ token: undoToken, imported: { spaces: counts.spaces, tabs: counts.tabs, folders: counts.folders, favorites: counts.favorites, splits: counts.splits } })
-      return { ...noReport(''), ...extra(summary.details), ok: true, ...(undoToken ? { undoToken } : {}), message: `${summary.message}${note}`, ...figures() }
+      return { ...noReport(''), ...extra(summary.details), ...(spaceId ? { spaceId } : {}), ok: true, ...(undoToken ? { undoToken } : {}), message: `${summary.message}${note}`, ...figures() }
     }
     return { report, apply }
   }

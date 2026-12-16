@@ -18,8 +18,10 @@ export const anyToolWanted = (settings: ToolSettings): boolean => settings.autoS
  * `mayRemember` is false for a private tab or a private window: where it scrolled is never kept.
  * `privateTab` is true for a private tab of a normal window: the choices of the sites are not its own. A private window has a list of its own.
  */
-export function pageToolsFor(settings: ToolSettings, url: string, scrollSyncCarried: boolean, mayRemember = true, privateTab = false): PageTools {
-  if (!anyToolWanted(settings)) return NO_PAGE_TOOLS
+export function pageToolsFor(settings: ToolSettings, url: string, scrollSyncCarried: boolean, mayRemember = true, privateTab = false, inReadLater = false): PageTools {
+  // A page of « Lire plus tard » reports how far it is read, through the tool of the scroll memory (never in a private tab: `mayRemember`).
+  const follows = inReadLater && mayRemember
+  if (!anyToolWanted(settings) && !follows) return NO_PAGE_TOOLS
   const mouseGestures = gesturesOn(settings.mouseGestures, settings.mouseGestureExcludedHosts, url)
   const step = cleanGestureStep(settings.mouseGestureStep)
   return {
@@ -28,7 +30,7 @@ export function pageToolsFor(settings: ToolSettings, url: string, scrollSyncCarr
     mouseGestures,
     scrollSync: settings.scrollSync && scrollSyncCarried,
     vimKeys: vimKeysOn(settings.vimKeys, settings.vimKeysExcludedHosts, url),
-    scrollMemory: settings.rememberScroll && mayRemember && /^https?:/.test(url),
+    scrollMemory: (settings.rememberScroll || inReadLater) && mayRemember && /^https?:/.test(url),
     copyUnblock: !privateTab && isCopyUnblocked(settings.siteCopyUnblock, url)
   }
 }

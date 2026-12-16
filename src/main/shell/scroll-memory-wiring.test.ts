@@ -10,11 +10,12 @@ const URL_A = 'https://a.example/long'
 
 function fake(options: { rememberScroll?: boolean; tabPrivate?: boolean; windowPrivate?: boolean; url?: string } = {}) {
   const commands: ToolCommand[] = []
-  const state = { settings: { ...defaultSettings(), rememberScroll: options.rememberScroll ?? true }, tabs: [{ id: 't1', url: options.url ?? URL_A, ...(options.tabPrivate ? { private: true } : {}) }] }
+  const state = { spaces: [] as unknown[], readLater: [] as Array<{ url: string }>, settings: { ...defaultSettings(), rememberScroll: options.rememberScroll ?? true }, splits: [] as unknown[], tabs: [{ id: 't1', url: options.url ?? URL_A, ...(options.tabPrivate ? { private: true } : {}) }] }
   const self = {
     store: { get: () => state },
     isPrivate: () => options.windowPrivate === true,
     scrollRestored: new Set<string>(),
+    keepReadProgress: (): void => undefined,
     pages: new Map([['t1', { toolCommand: (command: ToolCommand) => void commands.push(command) }]])
   }
   return { self, commands }
@@ -59,5 +60,60 @@ describe('the scroll memory in the window', () => {
     const moved = fake({ url: 'https://a.example/other' })
     shell['restoreScrollOnce']!.call(moved.self, 't1')
     expect(moved.commands).toEqual([])
+  })
+})
+
+describe('the progress of a page of « Lire plus tard »', () => {
+  const inList = (options: Parameters<typeof fake>[0] = {}, url = URL_A) => {
+    const sent: unknown[] = []
+    const { self } = fake(options)
+    const state = self.store.get()
+    state.readLater.push({ url })
+    const stand = { ...self, dispatch: (action: unknown) => void sent.push(action) }
+    return { self: { ...stand, keepReadProgress: (id: string, share: number) => shell['keepReadProgress']!.call(stand, id, share) }, sent }
+  }
+
+  it('is sent to the reducer from what the page reports, the scroll memory on or off', () => {
+    for (const rememberScroll of [true, false]) {
+      initScrollMemory(null)
+      const { self, sent } = inList({ rememberScroll })
+      shell['keepScrollPosition']!.call(self, 't1', 1800, 0.404)
+      expect(sent).toEqual([{ type: 'readlater/progress', url: URL_A, profileId: 'default', percent: 40 }])
+    }
+  })
+
+  it('is sent from the reader too, which leaves the position of the page as it was', () => {
+    initScrollMemory(null)
+    const { self, sent } = inList()
+    shell['keepReadProgress']!.call(self, 't1', 0.7)
+    expect(sent).toEqual([{ type: 'readlater/progress', url: URL_A, profileId: 'default', percent: 70 }])
+  })
+
+  it('is not sent from the reader of a private tab or of a private window', () => {
+    for (const options of [{ tabPrivate: true }, { windowPrivate: true }]) {
+      const { self, sent } = inList(options)
+      shell['keepReadProgress']!.call(self, 't1', 0.5)
+      expect(sent).toEqual([])
+    }
+  })
+
+  it('goes on after an anchor of the article, to the entry of the list, and not to another route', () => {
+    for (const [tabUrl, listed] of [[`${URL_A}#part-2`, URL_A], [URL_A, `${URL_A}#intro`]] as const) {
+      const { self, sent } = inList({ url: tabUrl }, listed)
+      shell['keepReadProgress']!.call(self, 't1', 0.5)
+      expect(sent).toEqual([{ type: 'readlater/progress', url: listed, profileId: 'default', percent: 50 }])
+      expect(shell['toolsFor']!.call({ ...self, syncedSplits: new Set() }, 't1')).toMatchObject({ scrollMemory: true })
+    }
+    const route = inList({ url: `${URL_A}#/other` }, `${URL_A}#/one`)
+    shell['keepReadProgress']!.call(route.self, 't1', 0.5)
+    expect(route.sent).toEqual([])
+  })
+
+  it('is not sent for a private tab, a private window, or a page that is not in the list', () => {
+    for (const [options, url] of [[{ tabPrivate: true }, URL_A], [{ windowPrivate: true }, URL_A], [{}, 'https://b.example/']] as const) {
+      const { self, sent } = inList(options, url)
+      shell['keepScrollPosition']!.call(self, 't1', 1800, 0.5)
+      expect(sent).toEqual([])
+    }
   })
 })

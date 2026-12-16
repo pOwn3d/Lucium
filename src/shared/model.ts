@@ -233,7 +233,16 @@ export interface ReadLaterItem {
   /** What an extension said through chrome.readingList: the page was read, and when the entry last changed. */
   read?: true
   updatedAt?: number
+  /** The estimated time to read the page, in minutes, measured on this Mac from its text when it was saved. */
+  minutes?: number
+  /** The furthest point of the page reached, in percent (1 to 100). */
+  progress?: number
 }
+
+/** A reading time past this is no page. */
+export const READ_LATER_MINUTES_MAX = 9999
+/** From this share of the page on, it is read: few people scroll past the footer. */
+export const READ_LATER_DONE_PERCENT = 95
 
 /** A named folder of the read-later list. Pages are in at most one; the list shows the folders first, then the loose pages. */
 export interface ReadLaterFolder {

@@ -21,7 +21,8 @@ function ItemIcon({ item }: { item: ReadLaterItem }) {
 }
 
 const minutesLabel = (minutes: number | undefined): string | undefined => (minutes === undefined ? undefined : tp('read-later.min-de-lecture', minutes))
-const progressLabel = (progress: number | undefined): string | undefined => (progress === undefined ? undefined : t('read-later.lu-a', { percent: progress }))
+/** « Lu » or how far the page was read; nothing for a page not begun, which shows its date. */
+const progressLabel = (item: ReadLaterItem): string | undefined => (item.read ? t('read-later.lu') : item.progress === undefined ? undefined : t('read-later.lu-a', { percent: item.progress }))
 
 /** What a drag of a page carries: its id. A type of ours, so that the surface lets it through (see surface-guard.ts). */
 export const DRAG_READLATER_TYPE = 'application/x-lucium-readlater'
@@ -42,18 +43,7 @@ const CLEARED = '\u0000every-page'
  * list emptied, can be taken back for a few seconds as in the other lists: nothing else keeps a copy of this list. With the setting
  * "Classer « Lire plus tard » dans des dossiers" the pages can be put in named folders, by dragging them or with the menu of a row.
  */
-/**
- * What a row can say about the reading of its page. Lucium measures neither yet (planche C02): no caller gives them, the row only knows how to
- * say them.
- */
-export interface ReadingDetails {
-  /** The estimated time to read the page, in minutes. */
-  minutes?: number
-  /** How far the page was read, in percent. */
-  progress?: number
-}
-
-export function ReadLater({ readingOf, onMarkAllRead }: { readingOf?: (id: string) => ReadingDetails | undefined; onMarkAllRead?: () => void } = {}) {
+export function ReadLater() {
   const snapshot = useSnapshot()
   const [filter, setFilter] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
@@ -229,8 +219,8 @@ export function ReadLater({ readingOf, onMarkAllRead }: { readingOf?: (id: strin
       <ListRow
         icon={<ItemIcon item={item} />}
         title={item.title}
-        subtitle={[hostOf(item.url), minutesLabel(readingOf?.(item.id)?.minutes)].filter(Boolean).join(' · ')}
-        meta={progressLabel(readingOf?.(item.id)?.progress) ?? t('read-later.ajoute-age', { age: readLaterAge(item.savedAt, now) })}
+        subtitle={[hostOf(item.url), minutesLabel(item.minutes)].filter(Boolean).join(' · ')}
+        meta={progressLabel(item) ?? t('read-later.ajoute-age', { age: readLaterAge(item.savedAt, now) })}
         actionAlways
         selected={chosen === item.id}
         onSelect={() => setChosen(item.id)}
@@ -338,13 +328,14 @@ export function ReadLater({ readingOf, onMarkAllRead }: { readingOf?: (id: strin
     </Button>
   )
 
+  // « Tout marquer comme lu » comes after « Tout effacer… » (the second click of a double click must land on « Annuler »), and is not there while that is asked.
   const footStart =
-    onMarkAllRead && list.length > 0 ? (
+    !confirmClear && list.some((item) => !item.read) ? (
       <span className="readlater-foot-start">
-        <Button variant="text" dataAction="mark-all-read" onClick={onMarkAllRead}>
+        {clearing}
+        <Button variant="text" dataAction="mark-all-read" onClick={() => void act.dispatch({ type: 'readlater/mark-all-read' })}>
           {t('read-later.tout-marquer-comme-lu')}
         </Button>
-        {clearing}
       </span>
     ) : (
       clearing

@@ -215,7 +215,7 @@ describe('live folder actions', () => {
     const id = state.folders[0]!.id
     const items = [{ title: 'Un', url: 'https://a.example/1' }, { title: 'Piège', url: 'javascript:alert(1)' }]
     const worked = run(state, { type: 'livefolder/result', id, source, items }, makeCtx(5000))
-    expect(worked.folders[0]!.live).toEqual({ source, items: [{ title: 'Un', url: 'https://a.example/1' }], checkedAt: 5000 })
+    expect(worked.folders[0]!.live).toEqual({ source, items: [{ title: 'Un', url: 'https://a.example/1', unread: true }], checkedAt: 5000 })
     const failed = run(worked, { type: 'livefolder/result', id, source, failure: 'HTTP 500' }, makeCtx(6000))
     expect(failed.folders[0]!.live).toMatchObject({ items: [{ title: 'Un', url: 'https://a.example/1' }], checkedAt: 6000, failure: 'HTTP 500' })
     // The source was changed while the look was under way, the folder was deleted, or the answer names a source that is not the folder's: ignored.
@@ -240,7 +240,7 @@ describe('live folder actions', () => {
     expect(run(state, { type: 'livefolder/refresh', id })).toBe(state)
     state = run(state, { type: 'livefolder/result', id, source, items: [{ title: 'Un', url: 'https://a.example/1' }] }, ctx)
     const refreshed = run(state, { type: 'livefolder/refresh' })
-    expect(refreshed.folders[0]!.live).toEqual({ source, items: [{ title: 'Un', url: 'https://a.example/1' }] })
+    expect(refreshed.folders[0]!.live).toEqual({ source, items: [{ title: 'Un', url: 'https://a.example/1', unread: true }] })
     expect(run(state, { type: 'livefolder/refresh', id: 'inconnu' })).toBe(state)
     const other = { kind: 'github', repo: 'o/r', what: 'releases' } as const
     const edited = run(state, { type: 'livefolder/edit', id, source: other, name: 'Dépôt' })
