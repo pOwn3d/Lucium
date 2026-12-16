@@ -154,6 +154,21 @@ describe('a subpage', () => {
     expect(document.activeElement).toBe(entryOf(window, 'awake'))
   })
 
+  it('goes back with ⌘[ (Ctrl+[ elsewhere), from a field too, as the menu says « Précédent »', async () => {
+    for (const modifier of ['metaKey', 'ctrlKey'] as const) {
+      const window = await open('#tabs/awake')
+      const field = window.querySelector<HTMLInputElement>('main input.field')!
+      field.focus()
+      // « [ » alone is a character of the field.
+      await andArrive(() => void act(() => void field.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true, cancelable: true }))))
+      expect(location.hash, modifier).toBe('#tabs/awake')
+      await andArrive(() => void act(() => void field.dispatchEvent(new KeyboardEvent('keydown', { key: '[', [modifier]: true, bubbles: true, cancelable: true }))))
+      expect(location.hash, modifier).toBe('#tabs')
+      mounted!.unmount()
+      mounted = null
+    }
+  })
+
   it('does not draw its title twice: a group named as the subpage leaves its name to the head', async () => {
     const window = await open('#protection/filterlists')
     expect([...window.querySelectorAll('main .pref-title')].map((title) => title.textContent)).not.toContain('Listes de filtres')
@@ -270,10 +285,10 @@ describe('the scripts and the lock, whose subpage depends on their switch', () =
     expect(heading(on)?.textContent).toBe('Vie privée et sécurité')
   })
 
-  it('opens the security check from its row on the Protection page, says how many points are worth a look, and draws its lines read-only', async () => {
+  it('opens the security check from the card at the head of the Protection page, says how many points are worth a look, and draws its lines read-only', async () => {
     const window = await open('#protection', { httpsUpgrade: false, sendGpc: false })
     const entry = entryOf(window, 'securitycheck')!
-    expect(entry.querySelector('.subpage-state')?.textContent).toMatch(/\d+ points? à relire/)
+    expect(entry.closest('.security-card')?.querySelector('.check-status')?.textContent).toMatch(/\d+ points? à relire/)
     await andArrive(() => click(entry))
     expect(location.hash).toBe('#protection/securitycheck')
     expect(heading(window)?.textContent).toBe('Vérification de sécurité')

@@ -585,7 +585,8 @@ describe('the small texts written on a tint of the accent, on a tile or in a sun
 describe('the sidebar of the Settings', () => {
   const PAIRS = [
     { name: 'page shown', selector: ".settings-cat[aria-current='page']", ground: ".settings-cat[aria-current='page']" },
-    { name: '« Réglages modifiés » shown', selector: ".settings-changed-link[aria-current='page']", ground: ".settings-changed-link[aria-current='page']" }
+    { name: '« Réglages modifiés » shown', selector: ".settings-changed-link[aria-current='page']", ground: ".settings-changed-link[aria-current='page']" },
+    { name: 'tag « Modifié »', selector: '.settings-window .pref-changed .lu-tag.accent', ground: '.settings-window .pref-changed .lu-tag.accent' }
   ] as const
 
   it('reads at 4.5:1 at every hue, in both appearances', () => {
@@ -606,6 +607,10 @@ describe('the sidebar of the Settings', () => {
       }
     }
     expect(lines.slice(0, 8)).toEqual([])
+  })
+
+  it('writes them in the dark appearance with the value the designer set', () => {
+    expect(colorOf(tokensAt(tokensCss, 'dark', 250, false), 'var(--accent-text-settings)', 'dark')).toEqual(colorOf(tokensAt(tokensCss, 'dark', 250, false), '#B3A8FA', 'dark'))
   })
 })
 

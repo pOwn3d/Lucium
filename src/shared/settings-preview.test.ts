@@ -16,18 +16,14 @@ const LOOK: PreviewLook = {
   windowVibrancy: 'none',
   sidebarOpacity: 100,
   cardOutline: false,
-  commandBarSize: 'm',
-  commandBarShape: 'balanced',
-  commandBarWidthPercent: 0
+  showReloadAllButton: false
 }
-// « Auto »: 46 % of the window (SPEC § 19.8).
-const BAR_M = { width: 46, height: 55 }
 
 beforeEach(() => setLanguage('fr'))
 
 describe('the window of the preview', () => {
   it('is the usual window with the default settings: the bar on the left, the toolbar, rows of 4 px', () => {
-    expect(previewModel(LOOK)).toEqual({ side: 'left', sidebar: 'full', toolbar: true, rows: 4, scheme: 'auto', scale: 1, border: 10, opacity: 100, outline: false, bar: BAR_M })
+    expect(previewModel(LOOK)).toEqual({ side: 'left', sidebar: 'full', toolbar: true, rows: 4, scheme: 'auto', scale: 1, border: 10, opacity: 100, outline: false, reload: false })
   })
 
   it('puts the bar on the side the setting says', () => {
@@ -53,21 +49,9 @@ describe('the window of the preview', () => {
 })
 
 describe('the visual settings of the Appearance and Search pages reach the window', () => {
-  it('draws the card of the command bar taller or shorter with its size and its shape, and as wide as « Auto » says', () => {
-    const bar = (patch: Partial<PreviewLook>) => previewModel({ ...LOOK, ...patch }).bar
-    // The size zooms the text and the rows, not the width.
-    expect(bar({ commandBarSize: 's' }).height).toBeLessThan(BAR_M.height)
-    expect(bar({ commandBarSize: 'xl' }).width).toBe(BAR_M.width)
-    expect(bar({ commandBarSize: 'xl' }).height).toBeGreaterThan(BAR_M.height)
-    // A wide card is shorter, a tall one taller; the width is the one asked for.
-    expect(bar({ commandBarShape: 'wide' }).width).toBe(BAR_M.width)
-    expect(bar({ commandBarShape: 'wide' }).height).toBeLessThan(BAR_M.height)
-    expect(bar({ commandBarShape: 'tall' }).height).toBeGreaterThan(BAR_M.height)
-  })
-
-  it('takes the width of the command bar from its share of the window, which takes over from the size', () => {
-    expect(previewModel({ ...LOOK, commandBarWidthPercent: 70 }).bar.width).toBe(70)
-    expect(previewModel({ ...LOOK, commandBarSize: 'xl', commandBarWidthPercent: 30 }).bar.width).toBe(30)
+  it('draws the two reload buttons of the header of the sidebar with their setting', () => {
+    expect(previewModel({ ...LOOK, showReloadAllButton: true }).reload).toBe(true)
+    expect(previewModel(LOOK).reload).toBe(false)
   })
 
   it('follows the size of the interface, the border and the hairline of the window', () => {

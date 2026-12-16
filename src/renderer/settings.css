@@ -33,7 +33,11 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* The sidebar at the left, 200 px (SPEC § 8.1); the page takes the rest of the width (580 px in a window of 780) */
 .settings-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .settings-nav { display: flex; flex-direction: column; min-height: 0; padding: 10px; overflow-y: auto; overflow-x: hidden; border-right: 1px solid var(--line); background: var(--surface-2); }
-.settings-window .settings-nav input.field.settings-search { flex: none; height: 30px; margin: 0 0 10px; font-size: var(--t-m); }
+.settings-search-box { position: relative; flex: none; display: flex; align-items: center; margin: 0 0 10px; }
+.settings-search-box .lu-sized { position: absolute; left: 9px; color: var(--text-3); pointer-events: none; }
+.settings-search-box kbd { position: absolute; right: 9px; font: inherit; font-size: var(--t-xs); color: var(--text-3); pointer-events: none; }
+.settings-search-box:has(input:not(:placeholder-shown)) kbd { display: none; }
+.settings-window .settings-nav input.field.settings-search { flex: 1; min-width: 0; height: 30px; padding: 0 8px 0 28px; font-size: var(--t-m); }
 /* the pages, one under the other: a pictogram and a name that wraps rather than being cut when the text is larger */
 .settings-cats { flex: 1 0 auto; display: flex; flex-direction: column; gap: 1px; }
 .settings-cat { position: relative; display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text); text-align: left; font-size: var(--t-m); line-height: 16px; }
@@ -41,7 +45,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-cat-name { min-width: 0; overflow-wrap: anywhere; }
 .settings-cat:hover { background: var(--tile); }
 /* the page shown: a soft accent behind the accent as text (no solid block), the same in both schemes */
-.settings-cat[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text); font-weight: var(--w-semibold); }
+.settings-cat[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text-settings); font-weight: var(--w-semibold); }
 .settings-cat[aria-current='page'] svg { color: inherit; }
 .settings-cat:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 /* the rules between « Pour commencer », the categories and the two pages apart */
@@ -78,13 +82,13 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* the rows the fold opens start some air under its line; inside, the titles step down a size: the sections at the top of the page stay the landmarks */
 .more-settings-body { padding-top: calc(var(--sp-3) / 2); }
 .more-settings-body > .pref-section:first-child, .more-settings-body > :first-child .pref-section:first-child { margin-top: 0; }
-.more-settings-body .pref-section .pref-title { font-size: var(--t-l); }
+.more-settings-body .pref-section .pref-title { font-size: var(--t-m); }
 @media (prefers-reduced-motion: reduce) { .more-settings-toggle::after { transition: none; } }
 
 /* A subpage (a list, an editor): the row that opens it, in a group of its page (its name, its state at its right, a chevron), and, once open, its
    head (the way back to the page, its name, one line), then what it holds. It comes in with a short slide that the reduced motion leaves out. */
 .pref-row.subpage-entry { padding: 0; }
-.subpage-open { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 35px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--s-text); font: inherit; text-align: left; cursor: pointer; }
+.subpage-open { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--s-text); font: inherit; text-align: left; cursor: pointer; }
 .subpage-open:hover { background: var(--tile); }
 .subpage-open:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 .subpage-open .pref-label { padding: 9px 0; }
@@ -102,14 +106,16 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 
 /* what a row says of itself: it is not at its default (the tag « Modifié » after its name, SPEC § 8.2, written out: no dot to decode) */
 .pref-changed { display: inline-block; margin-left: 8px; vertical-align: 1px; }
+.settings-window .pref-changed .lu-tag.accent { background: var(--accent-soft); color: var(--accent-text-settings); }
 /* the fold « Plus de réglages » still says it by a dot after its title (its count is told to a screen reader) */
 .more-settings-toggle .pref-changed { width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
 /* « En savoir plus »: the « i » of 20 px at the right of the name of a row or of a group, and the popover it opens (300 px, SPEC § 8.3) */
-.pref-learn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: -2px 0 -2px 6px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-2); vertical-align: middle; cursor: pointer; }
+.pref-learn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin: -2px 0 -2px 6px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-3); vertical-align: middle; cursor: pointer; }
+.pref-learn .lu-icon svg { width: 13px; height: 13px; }
 .pref-learn:hover { background: var(--tile-hover); color: var(--text); }
 .pref-learn[aria-expanded='true'] { background: var(--tile-active); color: var(--text); }
 .pref-learn:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
-.pref-section > h3 .pref-learn { align-self: center; margin-top: 0; margin-bottom: 0; }
+.pref-section > h3 .pref-learn { margin-top: 0; margin-bottom: 0; }
 .settings-shell .lu-popover { width: 300px; }
 .pref-learn-body { color: var(--text-2); font-size: var(--t-m); line-height: 18px; }
 .pref-learn-body p { margin: 0; }
@@ -128,7 +134,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-changed-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font-size: var(--t-s); text-align: left; cursor: pointer; }
 .settings-changed-link:hover:not(:disabled) { background: var(--tile); color: var(--text); }
 .settings-changed-link:disabled { color: var(--text-3); cursor: default; }
-.settings-changed-link[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text); font-weight: var(--w-semibold); }
+.settings-changed-link[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text-settings); font-weight: var(--w-semibold); }
 .settings-changed-link[aria-current='page'] .settings-changed-count { color: inherit; }
 .settings-changed-link:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 /* « Réglages modifiés  3 »: the count is plain text (SPEC § 8.1), no pill */
@@ -168,7 +174,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-searching .results-cat > .pref-note, .settings-searching .results-cat > .pref-message { display: none; }
 .settings-searching .profiles-layout { display: block; margin-top: 0; }
 /* « Pour commencer »: the way from a section to its category, and the count of the optional features at its foot; neither is a result */
-.home-open { font-size: var(--t-xs); }
+.settings-window .link-button.home-open { flex: none; font-size: var(--t-s); font-weight: var(--w-semibold); }
 .home-open::after { content: '›'; margin-left: 4px; } /* a flex item: a leading space would collapse */
 .settings-searching .home-features, .settings-searching .home-open { display: none; }
 /* the editor of the shortcuts is a tool, not a row: in a search its place is taken by a row that opens its category */
@@ -188,18 +194,22 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 
 .pref-section { margin: 0 0 8px; }
 /* more air between two groups than inside one (the title of a group sits closer to its card than to the group before) */
-.pref-section:has(> h3) { margin-top: 34px; }
+.pref-section:has(> h3) { margin-top: 28px; }
 .pref-section:first-child:has(> h3) { margin-top: 16px; }
-/* the title of a group: 17 px semibold, a rule, and the « i » of its « En savoir plus » when it has one (no count: SPEC § 8.3) */
-.pref-section > h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; padding-bottom: 7px; border-bottom: 1px solid var(--line); font-size: var(--t-xl); line-height: 22px; font-weight: var(--w-semibold); color: var(--text); scroll-margin-top: 60px; }
+/* the head of a group: its title (15 px semibold, no rule: the card separates), the « i » of its « En savoir plus » when it has one, and at its right
+   the way to another category (« Pour commencer ») */
+.pref-section:has(> .pref-aside) { display: grid; grid-template-columns: 1fr auto; align-content: start; align-items: center; column-gap: 12px; }
+.pref-section:has(> .pref-aside) > :not(h3, .pref-aside) { grid-column: 1 / -1; }
+.pref-aside { margin: 0 0 8px; }
+.pref-section > h3 { display: flex; align-items: center; gap: 4px; min-width: 0; margin: 0 0 8px; font-size: var(--t-l); line-height: 20px; font-weight: var(--w-semibold); color: var(--text); scroll-margin-top: 60px; }
 /* The title a link lands on takes the focus (settings-anchor.ts `focusLanding`): no ring after a click, the ring for the keyboard. */
 .pref-section > h3:focus { outline: none; }
 .pref-section > h3:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }
-.pref-group { border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-line); }
-.pref-note { margin: 6px 10px 0; font-size: var(--t-s); line-height: 16px; color: var(--text-3); }
-@media (prefers-contrast: more) { .pref-section > h3, .more-settings { border-color: var(--line-strong); } }
+.pref-group { border-radius: var(--r-m); background: var(--s-card); border: 1px solid var(--s-line); }
+.pref-note { margin: 7px 12px 0; font-size: var(--t-s); line-height: 16px; color: var(--text-3); }
+@media (prefers-contrast: more) { .pref-group, .more-settings { border-color: var(--line-strong); } }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
-:root[data-contrast='more'] .pref-section > h3, :root[data-contrast='more'] .more-settings { border-color: var(--line-strong); }
+:root[data-contrast='more'] .pref-group, :root[data-contrast='more'] .more-settings { border-color: var(--line-strong); }
 .pref-intro { margin: 0 0 19px; font-size: 13px; line-height: 16px; color: var(--text-2); }
 .pref-intro a { color: var(--accent-text); text-decoration: none; cursor: pointer; }
 /* The filter of « Fonctions en option » (FeaturesPage.tsx), under the count of the features that are on. */
@@ -229,11 +239,10 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 @media (prefers-reduced-motion: reduce) { .feature-fold-head .lu-icon { transition: none; } }
 .pref-intro a:hover { text-decoration: underline; }
 
-/* A row is 35 px tall (41 with a button or a menu in it), the line under it inset by 8 px. */
-.pref-row { position: relative; display: flex; align-items: center; gap: 16px; padding: 0 9px; min-height: 35px; }
-.pref-row:has(.button, .lu-select, input.field) { min-height: 41px; }
+/* A row is 46 px tall, the line under it inset by 10 px. */
+.pref-row { position: relative; display: flex; align-items: center; gap: 16px; padding: 0 12px; min-height: 46px; }
 .pref-row + .pref-row { margin-top: 1px; }
-.pref-row + .pref-row::before { content: ''; position: absolute; left: 7px; right: 7px; top: -1px; height: 1px; background: var(--s-line); }
+.pref-row + .pref-row::before { content: ''; position: absolute; left: 10px; right: 10px; top: -1px; height: 1px; background: var(--s-line); }
 .pref-label { flex: 1; min-width: 0; padding: 9px 0; color: var(--s-text); }
 .pref-hint { margin-top: 1px; font-size: var(--t-s); line-height: 15px; color: var(--text-3); }
 .pref-label .pref-hint:last-child { margin-bottom: -2px; }
@@ -244,10 +253,10 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .pref-form .field.narrow { flex: 0 1 110px; }
 .pref-message { padding: 9px 10px; color: var(--text-3); font-size: 12px; }
 .pref-row.pref-error, .pref-error { color: var(--s-danger); }
-.pref-info { position: relative; display: inline-block; width: 14px; height: 14px; margin: 0 0 -3px 6px; border-radius: 50%; color: var(--text-2); }
-.pref-info svg { display: block; width: 14px; height: 14px; }
+.pref-info { position: relative; display: inline-block; width: 12px; height: 12px; margin: 0 0 -2px 6px; border-radius: 50%; color: var(--text-3); }
+.pref-info svg { display: block; width: 12px; height: 12px; }
 /* The family icon wraps its svg in two inline-flex spans: left inline they open a line box that moves the baseline, and the « i » 3 px up. Block keeps the old rectangle. */
-.pref-info .lu-sized, .pref-info .lu-icon { display: block; width: 14px; height: 14px; }
+.pref-info .lu-sized, .pref-info .lu-icon { display: block; width: 12px; height: 12px; }
 /* Reached with Tab, the « i » shows its sentence under itself: the bubble of its `title` only comes to a pointer. */
 .pref-info:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 .pref-info:focus-visible::after {
@@ -270,6 +279,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-window .button.primary:disabled { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text-3); }
 
 .settings-window .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* A button of a row of Settings is 28 px high (the designer's size for the refonte); the other windows keep 24. */
+.settings-window .settings-shell :is(.pref-row, .pref-buttons, .security-card) .button { height: 28px; line-height: 28px; }
 /* A drop-down (ui/Select.tsx, § 8.3) is as wide as the value it shows, and never narrower than 154px so that the short ones line up; the bound keeps
    the label of the row readable. */
 .settings-window .lu-select.pop .lu-select-btn { min-width: 154px; }
@@ -425,15 +436,23 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .menu-pop button:disabled { color: var(--text-3); opacity: 1; }
 
 /* ---- Icon: six application icons, one picked ---- */
-.icon-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 0; padding: 12px 10px 12px; }
-.icon-grid button { position: relative; display: flex; align-items: center; gap: 12px; height: 76px; padding: 0 8px 0 34px; text-align: left; }
+/* The eight icons of the application, on one line when the window is wide enough: the chosen one has a ring and its name in bold. */
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: 8px 0; padding: 10px 6px; }
+.icon-grid button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 4px 0; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
 .icon-grid button + button::before { display: none; }
-.icon-grid img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
-.icon-grid .icon-name { display: flex; flex-direction: column; min-width: 0; color: var(--s-text); }
-.icon-grid .icon-current { margin-top: 2px; white-space: nowrap; color: var(--s-muted); font-size: 10px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
-.icon-radio { position: absolute; left: 10px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--text-3); }
-.icon-grid button[aria-checked='true'] .icon-radio { background: radial-gradient(circle, var(--on-accent) 0 3px, var(--s-blue) 3.5px); box-shadow: none; }
-.icon-grid button:focus-visible .icon-radio { outline: 2px solid var(--focus); outline-offset: 2px; }
+.icon-grid img { flex: none; width: 44px; height: 44px; border-radius: 10px; }
+.icon-grid .icon-name { display: block; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.icon-grid button[aria-checked='true'] { color: var(--text); font-weight: var(--w-semibold); }
+.icon-grid button[aria-checked='true'] img { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icon-grid button:hover { background: var(--tile); }
+.icon-grid button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.settings-window .link-button.icon-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+/* « Vérification de sécurité », the card at the head of « Vie privée et sécurité ». */
+.security-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: var(--sp-3) 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
+.security-card-glyph { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-s); background: var(--tile); color: var(--text); }
+.security-card-text { flex: 1 1 180px; min-width: 0; }
+.security-card-title { margin: 0; font-size: var(--t-m); line-height: 16px; font-weight: var(--w-semibold); color: var(--text); }
+.security-card-hint { margin-top: 1px; font-size: var(--t-s); line-height: 15px; color: var(--text-2); }
 
 /* ---- Task manager (Help › Troubleshooting) ---- */
 .task-manager { display: flex; flex-direction: column; height: 100vh; user-select: text; background: var(--s-bg); }

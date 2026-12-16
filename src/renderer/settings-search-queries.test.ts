@@ -353,7 +353,7 @@ describe('the filter in the window', () => {
     expect(root.querySelector(`[${BEST_ATTRIBUTE}]`)).toBe(outcome.best!.el)
     const visible = outcome.units.filter((unit) => !unit.el.hidden)
     expect(visible).toHaveLength(outcome.shown)
-    expect(root.querySelector<HTMLElement>('[data-category-label="Apparence"]')!.hidden).toBe(true)
+    expect(root.querySelector<HTMLElement>('[data-category-label="Mon Lucium"]')!.hidden).toBe(true)
     // Another query moves the mark; nothing found leaves none.
     applySearch(root, 'proxy', queryWords('proxy'))
     expect(root.querySelector(`[${BEST_ATTRIBUTE}]`)?.getAttribute('data-setting')).toContain('proxyEnabled')
@@ -399,7 +399,7 @@ describe('the filter in the window', () => {
     expect(appearance.fields.label).toBe('Apparence de Lucium')
     expect(appearance.fields.options).toMatch(/Sombre/)
     expect(appearance.fields.hint).toMatch(/Clair, sombre/)
-    expect(appearance.place).toEqual({ category: 'Apparence', subpage: '', group: 'Affichage' })
+    expect(appearance.place).toEqual({ category: 'Mon Lucium', subpage: '', group: 'Interface' })
     // A row of a subpage says the subpage it is on.
     expect(units.find((unit) => unit.ownKeys.includes('proxyEnabled'))!.place).toEqual({ category: 'Vie privée et sécurité', subpage: 'DNS chiffré et proxy', group: 'Proxy' })
     expect(new Set(units.map((unit) => unit.el)).size).toBe(units.length)

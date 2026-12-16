@@ -367,7 +367,7 @@ One line per check, `ok` or `FAIL` with what was found; every check is made, wha
 
 | Check | What must be true |
 |---|---|
-| signature | `codesign --verify --deep --strict` accepts the bundle, every nested piece and every sealed resource. An installed copy that carries the icon chosen in Settings › About and updates › App icon fails it on the Finder attribute of its root, and the line says so: the build handed out carries none ([docs/drm.md](../drm.md), section 8) |
+| signature | `codesign --verify --deep --strict` accepts the bundle, every nested piece and every sealed resource. An installed copy that carries the icon chosen in Settings › My Lucium › App icon fails it on the Finder attribute of its root, and the line says so: the build handed out carries none ([docs/drm.md](../drm.md), section 8) |
 | signer | a Developer ID Application certificate, the hardened runtime, the team of the official builds, or the one named by `--team` or `LUCIUM_TEAM_ID` (with `--any-team`, the team is read from the signature and only compared between the pieces) |
 | designated requirement | it names the identifier `app.lucium.browser` and the team: what an update is checked against, and what macOS ties the granted permissions to |
 | identifier, version, address schemes, downgrades | `Info.plist` has the identifier of `electron-builder.yml`, the version of `package.json` (or `--version`), the schemes `http`, `https` and `lucium` and no other, and `ElectronSquirrelPreventDowngrades` |
@@ -390,7 +390,7 @@ The last two lines are the only ones that start the app. They are made only when
 | Condition | The file it reads | What makes it |
 |---|---|---|
 | The archive holds the app that was checked | `Lucium-X.Y.Z-arm64.zip` and `mac-arm64/Lucium.app` beside it | The same build: the executable in the archive is the built one, byte for byte, so its signature is. An app built again after the archive was made is refused |
-| The archive carries no custom icon | `Lucium-X.Y.Z-arm64.zip` (`zipinfo -1`) | No `Lucium.app/Icon\r` in it: the icon chosen in Settings › About and updates › App icon is put on a running copy, and an archive made by hand from such a copy would hand it to every copy it updates. The build archives the app before anything runs it |
+| The archive carries no custom icon | `Lucium-X.Y.Z-arm64.zip` (`zipinfo -1`) | No `Lucium.app/Icon\r` in it: the icon chosen in Settings › My Lucium › App icon is put on a running copy, and an archive made by hand from such a copy would hand it to every copy it updates. The build archives the app before anything runs it |
 | The build has a commit | `dist-drm/Lucium-X.Y.Z-arm64.build.json` (`--build-record`) | `scripts/build-drm-release.sh --notarize` writes it: the commit, the SHA-256 and the size of the archive. Refused: no record, the record of another archive, or a build made while a tracked file was modified or while a file Git does not track lay in a folder the build reads (`src/`, `resources/`, `native/`, `build/`: such a file can be in the archive, and the commit does not hold it) |
 | The tag names that commit | `git` | When a tag `vX.Y.Z` exists it must name the commit of the build. No tag is said and kept in the journal, not refused: the versions made before the public repository have none |
 | The changelogs carry the date | `CHANGELOG.md`, `CHANGELOG.fr.md` | The heading of the version is `## [X.Y.Z] - YYYY-MM-DD` in both (step 3). `Unreleased` is refused |

@@ -64,6 +64,9 @@ export const settingsPaneShortLabel = (pane: SettingsPane): string => t(category
 
 // ---------- where every setting is drawn ----------
 
+/** Rows of another category that « Mon Lucium » draws again, where one looks for them: marked as mirrors, their own place keeps the setting. */
+export const APPEARANCE_MIRROR_KEYS = ['showReloadAllButton'] as const satisfies readonly SettingKey[]
+
 /**
  * The keys whose row (a switch, a menu, a slider, a button, or the list they edit) is drawn in each category. Every key of `Settings` is here once, or in
  * `NO_CONTROL_KEYS`. The marker `data-setting` of the rows carries the same names: the test renders the categories and compares the two. The order
@@ -79,6 +82,7 @@ export const SETTINGS_KEYS = {
     'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar',
     'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
+    'appIcon',
     'websiteAppearance', 'readableMode', 'siteReadableMode', 'allowThemeToSites'
   ],
   // Mise en veille · Onglets du jour · Organisation · Vue scindée et vidéo · Fenêtres
@@ -146,7 +150,7 @@ export const SETTINGS_KEYS = {
     'urlAutomation'
   ],
   // Mises à jour · Icône du Dock · À propos · État de Lucium
-  about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'appIcon']
+  about: ['autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'whatsNewSheet', 'profileCopyBeforeUpdate']
 } as const satisfies Record<SettingsPage, readonly SettingKey[]>
 
 /**
@@ -435,7 +439,7 @@ export interface SettingsTarget {
  */
 export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   ...(Object.fromEntries(SUBPAGES.map((subpage) => [subpage.id, subpage.pane])) as Record<(typeof SUBPAGES)[number]['id'], SettingsPage>),
-  icon: 'about',
+  icon: 'appearance',
   about: 'about',
   status: 'about',
   engine: 'navigation',
@@ -452,8 +456,9 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
 }
 
 /** The anchors that moved with the sidebar, and the category that held them before: `#general/about`, `#navigation/shortcuts` lead to their new page. */
-const FORMER_ANCHOR_PANE: Readonly<Partial<Record<SettingsAnchor, SettingsPane>>> = {
-  icon: 'general',
+const FORMER_ANCHOR_PANE: Readonly<Partial<Record<SettingsAnchor, SettingsPane | readonly SettingsPane[]>>> = {
+  // The icons were under « À propos » until « Mon Lucium » took them, and under « Général » before that.
+  icon: ['general', 'about'],
   about: 'general',
   guide: 'general',
   shortcuts: 'navigation'
@@ -515,7 +520,7 @@ const LEGACY_PANES: Readonly<Record<string, SettingsTarget>> = {
   lock: { pane: 'protection', anchor: 'lock' },
   security: { pane: 'protection', anchor: 'lock' },
   extensions: { pane: 'tools', anchor: 'extensions' },
-  icon: { pane: 'about', anchor: 'icon' },
+  icon: { pane: 'appearance', anchor: 'icon' },
   advanced: { pane: 'home' }
 }
 /** The groups an old pane's address may name: each leads to the category that holds it now. */
@@ -537,7 +542,7 @@ const LEGACY_ADVANCED_ANCHORS: Readonly<Record<string, SettingsTarget>> = {
 export function resolveSettingsTarget(pane: unknown, anchor?: unknown): SettingsTarget | null {
   if (typeof pane !== 'string') return null
   // An anchor that moved with the sidebar leads to its new page from the category that held it (`#general/about`, `#navigation/shortcuts`).
-  if (isAnchor(anchor) && FORMER_ANCHOR_PANE[anchor] === pane) return { pane: ANCHOR_PANE[anchor], anchor }
+  if (isAnchor(anchor) && ([FORMER_ANCHOR_PANE[anchor]].flat() as unknown[]).includes(pane)) return { pane: ANCHOR_PANE[anchor], anchor }
   if (isPage(pane)) return isAnchor(anchor) && ANCHOR_PANE[anchor] === pane ? { pane, anchor } : { pane }
   if (pane === 'advanced' && typeof anchor === 'string' && Object.hasOwn(LEGACY_ADVANCED_ANCHORS, anchor)) return { ...LEGACY_ADVANCED_ANCHORS[anchor]! }
   if (Object.hasOwn(LEGACY_PANE_ANCHORS, pane) && isAnchor(anchor) && LEGACY_PANE_ANCHORS[pane]!.includes(anchor)) return { pane: ANCHOR_PANE[anchor], anchor }

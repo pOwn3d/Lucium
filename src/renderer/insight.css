@@ -15,7 +15,8 @@
 :root[data-contrast='more'] .settings-window .insight-chip { outline: 1px solid currentColor; outline-offset: -1px; }
 
 /* The status of a line of the security check (shared/security-check.ts). */
-.check-status { font-size: 12px; font-weight: 600; white-space: nowrap; }
-.check-status.good { color: var(--ok-ink); }
-.check-status.check { color: var(--warn-ink); }
-.check-status.info { color: var(--text-2); }
+.check-status { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 22px; padding: 0 9px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 11px; font-size: var(--t-s); font-weight: var(--w-semibold); white-space: nowrap; }
+.check-status .lu-icon, .check-status .lu-icon svg { display: block; width: 12px; height: 12px; }
+.check-status.good { color: var(--succes); background: var(--succes-doux); }
+.check-status.check { color: var(--attention); background: var(--attention-doux); }
+.check-status.info { color: var(--text-2); background: var(--tile); }

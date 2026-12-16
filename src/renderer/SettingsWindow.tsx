@@ -22,6 +22,7 @@ import { FeatureFilterContext, PlatformContext, FoldPassContext, MirrorsContext,
 import { useActionNotice } from './notice-hold'
 import { subpageAt, subpageById, subpageOfKey } from '@shared/settings-subpages'
 import { CHEVRON_LEFT, ProfileNote } from './settings-parts'
+import { SizedIcon } from './ui/SizedIcon'
 import { applySearch, clearHighlight } from './settings-filter'
 import { BestResultLine, bestResultOf, openBestResult, sameBestResult, SearchAnswer, type BestResult } from './SettingsSearchHead'
 import { GUIDED_SETUP_REQUEST, undoPatch, type GuidePlan, type GuideRecord } from '@shared/settings-guide'
@@ -258,7 +259,9 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
         search.current?.select()
         return
       }
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.dialog-backdrop')) return
+      // ⌘[ (Ctrl+[ elsewhere) goes back from a subpage, as Escape does.
+      const backKey = (e.metaKey || e.ctrlKey) && e.key === '['
+      if ((e.key !== 'Escape' && !backKey) || e.defaultPrevented || document.querySelector('.dialog-backdrop')) return
       // « Réglages modifiés » goes back to the page it was opened over, the focus to that page in the sidebar.
       if (document.querySelector('.settings-changed-link[aria-current="page"]')) {
         e.preventDefault()
@@ -268,7 +271,7 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
       }
       // A subpage goes back to its page, as its way back does; not while a field is being typed in (Escape is the field's there).
       const back = document.querySelector<HTMLButtonElement>('.subpage-back')
-      if (back && !typingIn(e.target)) {
+      if (back && (backKey || !typingIn(e.target))) {
         e.preventDefault()
         back.click()
       }
@@ -505,6 +508,8 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
               </header>
               <div className="settings-body">
                 <nav className="settings-nav" lang={getLanguage()} aria-label={t('settings.categories')}>
+                  <div className="settings-search-box">
+                  <SizedIcon name="search" size={14} />
                   <input
                     ref={search}
                     className="field settings-search"
@@ -518,6 +523,9 @@ export function SettingsView({ snapshot, initialQuery = '', initialGuide = null,
                     }}
                     onKeyDown={onSearchKeys}
                   />
+                  {/* The name of the field says the shortcut to a screen reader. */}
+                  <kbd aria-hidden="true">{t('settings.raccourci-recherche')}</kbd>
+                  </div>
                   <div ref={cats} className="settings-cats" onKeyDown={onCategoryKeys}>
                     {SETTINGS_CATEGORIES.map((c, index) => {
                       // A dot after the name of a page that holds a setting not at its default; a screen reader is told how many.

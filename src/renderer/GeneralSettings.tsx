@@ -1,6 +1,5 @@
 // Rows of the application and of what the window shows of the page chrome: the default browser (« Pour commencer »), the updates (« À propos et mises à
-// jour »), and in Apparence the accessibility (`AccessibilitySettings`) and the display (`DisplaySettings`: the previews of the tabs, light or dark, the
-// zoom mark). A row that « Pour commencer » draws again is a component of its own here, drawn in both places.
+// jour »), and in « Mon Lucium » the group « Interface » (`InterfaceSettings`: light or dark, the size, what helps to read). A row that « Pour commencer » draws again is a component of its own here, drawn in both places.
 
 import { useEffect, useId, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
@@ -146,7 +145,7 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
 /** The notches the slider of the interface size shows (SPEC § 8.3): the steps in between stay reachable, as they always were. */
 export const UI_SCALE_NOTCHES = [100, 110, 125, 150] as const
 
-/** The size of the interface: in Apparence › Accessibilité, and again on « Pour commencer » (`mirror`). A slider of 220 px with its value at its right. */
+/** The size of the interface: in Mon Lucium › Interface, and again on « Pour commencer » (`mirror`). A slider of 220 px with its value at its right. */
 export function UiScaleRow({ snapshot, update, mirror }: PaneProps & { mirror?: boolean }) {
   const { settings } = snapshot.state
   const notches = useId()
@@ -176,7 +175,7 @@ export function UiScaleRow({ snapshot, update, mirror }: PaneProps & { mirror?: 
 }
 ;(UiScaleRow as DrawsRows).rows = ['uiScale']
 
-/** Light, dark or the system's, for Lucium: in Apparence › Affichage, and again on « Pour commencer » (`mirror`). */
+/** Light, dark or the system's, for Lucium: in Mon Lucium › Interface, and again on « Pour commencer » (`mirror`). */
 export function InterfaceAppearanceRow({ snapshot, update, mirror }: PaneProps & { mirror?: boolean }) {
   const { settings } = snapshot.state
   return (
@@ -211,18 +210,19 @@ function useSystemAsks(query: string): boolean {
 }
 
 /**
- * Apparence › Accessibilité: what helps to see and to read, in one group at the head of the category. The size of the interface is the setting it always was,
- * moved here; the three others can force what the system may already ask for (the value of the system is named in the hint, since a forced switch does not show it).
- * A switch asks for more, never for less than the system: "off" is "follow the system".
+ * Mon Lucium › Interface: the look of Lucium (light or dark, the size) at the top; in « Plus de réglages », what helps to see and to read (the
+ * smallest text of the pages, and three switches that force what the system may already ask for, its value named in the hint since a forced switch does not
+ * show it: a switch asks for more, never for less than the system), then the previews of the tabs, the zoom mark and the whole address in the toolbar.
  */
-export function AccessibilitySettings({ snapshot, update }: PaneProps) {
+export function InterfaceSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   const motion = useSystemAsks('(prefers-reduced-motion: reduce)')
   const contrast = useSystemAsks('(prefers-contrast: more)')
   const transparency = useSystemAsks('(prefers-reduced-transparency: reduce)')
   const says = (asked: boolean): string => (asked ? t('settings.le-systeme-le-demande') : t('settings.le-systeme-ne-le-demande-pas'))
   return (
-    <Group title={t('settings.accessibilite')} footnote={t('settings.un-reglage-coche-s-ajoute-a-ce-que-demande-le')}>
+    <Group title={t('settings.section-interface')} footnote={t('settings.un-reglage-coche-s-ajoute-a-ce-que-demande-le')}>
+      <InterfaceAppearanceRow snapshot={snapshot} update={update} />
       <UiScaleRow snapshot={snapshot} update={update} />
       <Row settingKey="minimumFontSize" label={t('settings.taille-minimale-du-texte-des-pages')} hint={t('settings.aucun-texte-de-page-n-est-dessine-plus-petit')} more={t('settings.les-onglets-deja-ouverts-gardent-la-taille-qu-ils')}>
         <Choice
@@ -253,16 +253,6 @@ export function AccessibilitySettings({ snapshot, update }: PaneProps) {
         checked={settings.forceReduceTransparency}
         onChange={(forceReduceTransparency) => update({ forceReduceTransparency })}
       />
-    </Group>
-  )
-}
-
-/** Apparence › Interface: the previews of the tabs, light or dark, the zoom mark, the whole address in the toolbar, the button of the readable mode. */
-export function DisplaySettings({ snapshot, update }: PaneProps) {
-  const { settings } = snapshot.state
-  return (
-    <Group title={t('settings.affichage')}>
-      <InterfaceAppearanceRow snapshot={snapshot} update={update} />
       <Check
         settingKey="hoverCards"
         label={t('settings.afficher-les-apercus-au-survol-des-onglets')}

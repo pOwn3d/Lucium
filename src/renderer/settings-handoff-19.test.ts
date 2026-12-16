@@ -119,11 +119,11 @@ describe('« Aperçu en direct » is the head of the page (§ 19.12)', () => {
     return content.slice(0, content.indexOf('preview-card'))
   }
 
-  it.each(['#appearance', '#tabs'])('puts the card first on %s, before any group of settings', (hash) => {
+  it.each(['#appearance'])('puts the card first on %s, before any group of settings', (hash) => {
     expect(beforePreview(hash)).not.toContain('pref-section')
   })
 
-  it('draws no preview on « Pour commencer » (§ 8.3)', () => {
-    expect(page('#home')).not.toContain('preview-card')
+  it.each(['#home', '#tabs', '#navigation'])('draws no preview on %s', (hash) => {
+    expect(page(hash)).not.toContain('preview-card')
   })
 })

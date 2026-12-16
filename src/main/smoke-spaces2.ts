@@ -267,7 +267,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // =========================================================================================================
     // 2. The Settings window: two switches, off, each flipped by a real click
     // =========================================================================================================
-    // The group « Espaces et fenêtre » is in Réglages › Apparence (SpacesSettings.tsx); the web panels are a feature to add, a line of « Fonctions en
+    // The group « Barre latérale » is in Réglages › Mon Lucium (SpacesSettings.tsx); the web panels are a feature to add, a line of « Fonctions en
     // option » › Barre latérale et fenêtres (FeaturesPage.tsx). The picture of a space has no switch any more: it is chosen in « Personnaliser
     // l’espace » (Émoji / Lettre / Image), and the key `spaceImages` only stays so that an older state loads.
     browser.openOverlay({ panel: 'settings', pane: 'appearance' })
@@ -324,9 +324,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     await showPage('appearance')
     check('settings: there is no switch for the picture of a space any more (it is chosen in « Personnaliser l’espace »), and the old setting stays off', !(await evaluate<boolean>(sw, `!!${rowScript('Choisir une image pour un espace')}`)) && !(await evaluate<boolean>(sw, `!!document.querySelector('[data-setting~="spaceImages"]')`)) && settings().spaceImages === false)
     const titles = await evaluate<string[]>(sw, `[...document.querySelectorAll('.settings-content .pref-section > h3 > .pref-title')].map((h) => h.textContent)`)
-    const spaces = await switchesIn('Espaces et fenêtre')
-    const sideInGroup = await evaluate<boolean>(sw, `!!${side}?.closest('.pref-section')?.querySelector(':scope > h3 > .pref-title')?.textContent?.includes('Espaces et fenêtre')`)
-    check('settings: the group « Espaces et fenêtre » sits in Réglages › Apparence with the side of the sidebar, without the web panels, and « À propos » is not in this pane', titles.includes('Espaces et fenêtre') && sideInGroup && !spaces.some((name) => /volets web/i.test(name ?? '')) && !titles.includes('À propos'), JSON.stringify({ titles, spaces, sideInGroup }))
+    const spaces = await switchesIn('Barre latérale')
+    const sideInGroup = await evaluate<boolean>(sw, `!!${side}?.closest('.pref-section')?.querySelector(':scope > h3 > .pref-title')?.textContent?.includes('Barre latérale')`)
+    check('settings: the group « Barre latérale » sits in Réglages › Mon Lucium with the side of the sidebar, without the web panels, and « À propos » is not in this pane', titles.includes('Barre latérale') && sideInGroup && !spaces.some((name) => /volets web/i.test(name ?? '')) && !titles.includes('À propos'), JSON.stringify({ titles, spaces, sideInGroup }))
     settingsWindows()[0]?.close()
     await sleep(300)
 

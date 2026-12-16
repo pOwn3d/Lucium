@@ -7,9 +7,10 @@ import type { UiSnapshot } from '@shared/ipc'
 import type { Settings } from '@shared/model'
 import { APP_ICONS, type AppIconIssue } from '@shared/icons'
 import { api } from './api'
-import { Group } from './settings-parts'
+import { ARROW_RIGHT, Group, Row } from './settings-parts'
 import { t } from '@shared/i18n'
 import { radioGroupKeys } from './radio-keys'
+import { settingsPaneLabel } from '@shared/settings-catalog'
 
 interface PaneProps {
   snapshot: UiSnapshot
@@ -49,16 +50,30 @@ export function IconSettings({ snapshot, update }: PaneProps) {
         <div className="icon-grid" role="radiogroup" onKeyDown={radioGroupKeys} aria-label={t('settings.icone-de-l-application')}>
           {APP_ICONS.map((icon) => (
             <button key={icon.id} role="radio" aria-checked={icon.id === current} className={icon.id === current ? 'current' : ''} onClick={() => update({ appIcon: icon.id })}>
-              <span className="icon-radio" aria-hidden="true" />
-              <img src={ICON_PICTURES[icon.id]} alt="" width={52} height={52} draggable={false} />
+              <img src={ICON_PICTURES[icon.id]} alt="" width={44} height={44} draggable={false} />
               <span className="icon-name">
                 <span>{icon.label}</span>
-                {icon.id === current && <span className="icon-current">{t('settings.icone-actuelle')}</span>}
+                {icon.id === current && <span className="icon-current sr-only">{t('settings.icone-actuelle')}</span>}
               </span>
             </button>
           ))}
         </div>
       </Group>
     </>
+  )
+}
+
+/** « À propos »: the icon the Dock shows, and the way to where it is chosen (Mon Lucium). A mirror: a search finds the grid itself. */
+export function IconLink({ snapshot, goTo }: { snapshot: UiSnapshot; goTo: (target: string) => void }) {
+  const current = APP_ICONS.find((icon) => icon.id === snapshot.state.settings.appIcon) ?? APP_ICONS[0]!
+  return (
+    <Group title={t('settings.icone-de-l-application')}>
+      <Row mirror label={t('settings.icone-du-dock')} hint={t('settings.icone-du-dock-aide', { count: APP_ICONS.length, page: settingsPaneLabel('appearance') })}>
+        <button type="button" className="link-button icon-link" aria-label={t('settings.icone-du-dock-ouvrir', { name: current.label })} onClick={() => goTo('appearance/icon')}>
+          {current.label}
+          {ARROW_RIGHT}
+        </button>
+      </Row>
+    </Group>
   )
 }

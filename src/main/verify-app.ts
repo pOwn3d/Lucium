@@ -139,13 +139,13 @@ const firstLines = (text: string, count = 4): string => text.trim().split('\n').
 const failureOf = (result: CommandResult): string => firstLines(result.stderr) || firstLines(result.stdout) || `exit code ${result.status === null ? 'none (not started, or stopped)' : result.status}`
 
 /**
- * A custom icon at the root of a bundle: Settings › About and updates › App icon puts the chosen icon on the running copy (src/main/shell/bundle-icon.ts), and the
+ * A custom icon at the root of a bundle: Settings › My Lucium › App icon puts the chosen icon on the running copy (src/main/shell/bundle-icon.ts), and the
  * Finder attribute of the root then fails `codesign --strict` with these words, while macOS still opens the copy as notarized (docs/drm.md). The
  * build handed out carries none: scripts/make-dmg.mjs and scripts/publish-update.mjs refuse one that does.
  */
 const CUSTOM_ICON_FILE = 'Icon\r'
 const CUSTOM_ICON_FAILURE = /detritus not allowed|com\.apple\.FinderInfo/
-export const CUSTOM_ICON_NOTE = 'a custom icon is set on this copy (Settings › About and updates › App icon): this is not a defect of the build; the build handed out carries none'
+export const CUSTOM_ICON_NOTE = 'a custom icon is set on this copy (Settings › My Lucium › App icon): this is not a defect of the build; the build handed out carries none'
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // The signature, as codesign prints it

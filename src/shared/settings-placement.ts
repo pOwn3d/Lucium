@@ -17,7 +17,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   // Pour commencer (the language and whether the interface follows it are one row; the page draws everything at its top)
   'language', 'interfaceTranslated',
   // Apparence: Thème · Taille · Barre latérale · Pages web
-  'interfaceAppearance', 'uiScale', 'sidebarRight', 'compactMode', 'websiteAppearance', 'readableMode',
+  'interfaceAppearance', 'uiScale', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode',
   // Onglets et fenêtres: Au lancement · Onglets du jour · Mise en veille · Fermer et quitter. The windows of the last session and the delay of the sleep
   // are the rows of the presets « Quand vous ouvrez Lucium » and « Mettre en veille » (settings-presets.ts); their own switch and menu wait in the fold.
   'restoreWindows', 'autoArchiveHours', 'sleepAfterMinutes', 'warnBeforeClosingWindow', 'warnBeforeQuitting',
@@ -38,7 +38,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   // Fonctions en option: the page is the catalogue, every line of it at the top (one line a feature, its options under it), and has no fold
   ...SETTINGS_KEYS.features,
   // À propos et mises à jour. The copy of the profile stays with the updates: in the fold it drew a second group « Mises à jour » there.
-  'autoUpdate', 'windowsAutoUpdate', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'appIcon'
+  'autoUpdate', 'windowsAutoUpdate', 'whatsNewSheet', 'profileCopyBeforeUpdate'
 ])
 
 /**

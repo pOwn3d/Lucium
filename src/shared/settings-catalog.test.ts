@@ -55,7 +55,7 @@ describe('the categories', () => {
 
   it('name themselves by what one wants to do, as the proposal of the Settings does, and the sidebar shortens the long names', () => {
     expect(SETTINGS_PAGES.map((pane) => settingsPaneLabel(pane))).toEqual([
-      'Pour commencer', 'Apparence', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'
+      'Pour commencer', 'Mon Lucium', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'
     ])
     expect(settingsPaneShortLabel('tabs')).toBe('Onglets et fenêtres')
     expect(settingsPaneShortLabel('protection')).toBe('Vie privée')
@@ -88,8 +88,10 @@ describe('where an old address leads (resolveSettingsTarget)', () => {
     expect(resolveSettingsTarget('general')).toEqual({ pane: 'home' })
     expect(resolveSettingsTarget('general', 'guide')).toEqual({ pane: 'home', anchor: 'guide' })
     expect(resolveSettingsTarget('general', 'about')).toEqual({ pane: 'about', anchor: 'about' })
-    expect(resolveSettingsTarget('general', 'icon')).toEqual({ pane: 'about', anchor: 'icon' })
+    expect(resolveSettingsTarget('general', 'icon')).toEqual({ pane: 'appearance', anchor: 'icon' })
     expect(resolveSettingsTarget('general', 'permissions')).toEqual({ pane: 'home' })
+    // The icons were under « À propos » until « Mon Lucium » took them: an address saved then still leads to them.
+    expect(resolveSettingsTarget('about', 'icon')).toEqual({ pane: 'appearance', anchor: 'icon' })
   })
 
   it('leads each of the old categories (the 14, then the 8 that followed them) to the one that holds its rows now', () => {
@@ -104,7 +106,7 @@ describe('where an old address leads (resolveSettingsTarget)', () => {
     expect(resolveSettingsTarget('security')).toEqual({ pane: 'protection', anchor: 'lock' })
     expect(resolveSettingsTarget('shortcuts')).toEqual({ pane: 'keyboard', anchor: 'shortcuts' })
     expect(resolveSettingsTarget('tools')).toEqual({ pane: 'tools' })
-    expect(resolveSettingsTarget('icon')).toEqual({ pane: 'about', anchor: 'icon' })
+    expect(resolveSettingsTarget('icon')).toEqual({ pane: 'appearance', anchor: 'icon' })
     expect(resolveSettingsTarget('about')).toEqual({ pane: 'about' })
     expect(resolveSettingsTarget('keyboard')).toEqual({ pane: 'keyboard' })
     // An old category given an anchor of its own time: the anchor is the new category's, or is dropped.

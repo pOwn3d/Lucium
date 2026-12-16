@@ -5,6 +5,8 @@ import { createElement, type ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
+import { createInitialState } from '@shared/sidebar'
+import { defaultTheme, spaceGround } from '@shared/theme'
 import { FoldPassContext, type FoldPass } from './settings-context'
 import { LivePreview } from './LivePreview'
 import { mount, type Mounted } from './dom.test-support'
@@ -30,10 +32,10 @@ describe('« Aperçu en direct »', () => {
     expect(thumb(root).getAttribute('role')).toBe('img')
     expect(thumb(root).getAttribute('aria-label')).toBe(`Aperçu${NBSP}: barre à droite, thème sombre`)
     expect([thumb(root).dataset['side'], thumb(root).dataset['sidebar'], thumb(root).dataset['rows']]).toEqual(['right', 'full', '4'])
-    // The scheme of the interface is the one of the thumbnail; the rows, the favourites and the page are drawn.
+    // The scheme of the interface is the one of the thumbnail; the rows, the mark of the space and the page are drawn.
     expect(thumb(root).getAttribute('style')).toContain('color-scheme: dark')
-    expect(root.querySelectorAll('.pv-tab').length).toBe(5)
-    expect(root.querySelectorAll('.pv-favorite').length).toBe(4)
+    expect(root.querySelectorAll('.pv-tab').length).toBe(4)
+    expect(root.querySelector('.pv-mark')).not.toBeNull()
     expect(root.querySelector('.pv-tab.active')).not.toBeNull()
     expect(root.querySelector('.pv-toolbar')).not.toBeNull()
   })
@@ -42,16 +44,26 @@ describe('« Aperçu en direct »', () => {
     expect(thumb(draw(inPass('page'))).getAttribute('style')).not.toContain('color-scheme')
   })
 
-  it('hands the size of the command bar, the border, the opacity and the scale of the interface to the drawing', () => {
-    const style = (patch: Partial<ReturnType<typeof defaultSettings>>) => thumb(draw(inPass('page', patch))).style
-    expect([style({}).getPropertyValue('--pv-bar-width'), style({}).getPropertyValue('--pv-bar-height')]).toEqual(['46%', '55%'])
-    mounted!.unmount()
-    expect(style({ commandBarWidthPercent: 80 }).getPropertyValue('--pv-bar-width')).toBe('80%')
-    mounted!.unmount()
-    const look = style({ uiScale: 150, windowBorder: 4, windowVibrancy: 'sidebar', sidebarOpacity: 90, cardOutline: true })
+  it('hands the border, the opacity and the scale of the interface to the drawing', () => {
+    const look = thumb(draw(inPass('page', { uiScale: 150, windowBorder: 4, windowVibrancy: 'sidebar', sidebarOpacity: 90, cardOutline: true }))).style
     expect([look.getPropertyValue('--pv-scale'), look.getPropertyValue('--pv-border'), look.getPropertyValue('--pv-opacity')]).toEqual(['1.5', '4', '90'])
     expect(thumb(mounted!.container).dataset['outline']).toBe('true')
-    expect(mounted!.container.querySelector('.pv-bar .pv-bar-field')).not.toBeNull()
+  })
+
+  it('draws the reload buttons of the header of the sidebar with their setting', () => {
+    const buttons = (showReloadAllButton: boolean) => draw(inPass('page', { showReloadAllButton })).querySelectorAll('.pv-buttons > *').length
+    expect(buttons(false)).toBe(1)
+    mounted!.unmount()
+    expect(buttons(true)).toBe(3)
+  })
+
+  it('takes the colour of the space on screen, in both schemes, and keeps its own without a space', () => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    const space = { ...state.spaces[0]!, theme: defaultTheme() }
+    const styled = thumb(draw(createElement(FoldPassContext.Provider, { value: 'page' as const }, createElement(LivePreview, { settings: defaultSettings(), space })))).getAttribute('style')
+    expect(styled).toContain(`--pv-space: light-dark(${spaceGround(space.theme, 'light')}, ${spaceGround(space.theme, 'dark')})`)
+    mounted!.unmount()
+    expect(thumb(draw(inPass('page'))).getAttribute('style')).not.toContain('--pv-space')
   })
 
   it('draws no sidebar when it is hidden, and no toolbar when the toolbar is', () => {
@@ -69,7 +81,7 @@ describe('« Aperçu en direct »', () => {
   it('names itself with the title and the line of help of the card', () => {
     const root = draw(inPass('page'))
     expect(root.querySelector('.preview-title')?.textContent).toBe('Aperçu en direct')
-    expect(root.querySelector('.preview-help')?.textContent).toBe('La fenêtre change avec chaque réglage de cette page.')
+    expect(root.querySelector('.preview-help')?.textContent).toBe('Votre fenêtre, avec l’espace affiché. Elle suit les réglages de la fenêtre et reste en haut quand on fait défiler.')
   })
 
   it('is drawn at the top of a page only: not in « Plus de réglages », a search, a subpage or a part drawn whole', () => {

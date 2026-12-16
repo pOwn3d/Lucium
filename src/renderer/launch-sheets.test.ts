@@ -142,14 +142,15 @@ describe('"Quitter ce site ?"', () => {
   })
 })
 
-describe('Apparence › Accessibilité', () => {
-  it('is the first group of the category: the size of the interface, then the three preferences that can be forced', () => {
+describe('Mon Lucium › Interface', () => {
+  it('is the first group of the category: the look of Lucium, the size, then the three preferences that can be forced', () => {
     const state = createInitialState({ now: 1, newId: () => 'id' })
     const snapshot = { state, extensions: [], downloads: [] } as unknown as UiSnapshot
     const markup = renderToStaticMarkup(createElement(FoldPassContext.Provider, { value: 'all' as const }, createElement(CategoryContent, { pane: 'appearance', snapshot, update: noop, goTo: noop })))
-    const order = ['uiScale', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency', 'hoverCards'].map((key) => markup.indexOf(`data-setting="${key}"`))
+    const order = ['interfaceAppearance', 'uiScale', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency', 'hoverCards'].map((key) => markup.indexOf(`data-setting="${key}"`))
     expect(order.every((at) => at >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(markup.indexOf('Accessibilité')).toBeLessThan(order[0]!)
+    expect(markup.indexOf('<span class="pref-title">Interface</span>')).toBeGreaterThan(-1)
+    expect(markup.indexOf('<span class="pref-title">Interface</span>')).toBeLessThan(order[0]!)
   })
 })

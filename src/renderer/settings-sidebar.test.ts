@@ -127,8 +127,10 @@ describe('« Pour commencer »', () => {
 
   it('leads from each section to its category', async () => {
     const window = await open('#home')
-    const links = [...window.querySelectorAll<HTMLButtonElement>('main .home-open')].map((link) => link.textContent)
-    expect(links).toEqual(['Apparence', 'Vie privée et sécurité', 'Navigation', 'Onglets et fenêtres', 'Téléchargements et fichiers'].map((name) => t('settings.home-ouvrir', { name })))
+    const links = [...window.querySelectorAll<HTMLButtonElement>('main .home-open')]
+    // The short name of the category beside the title of the section, the whole sentence for a screen reader.
+    expect(links.map((link) => link.textContent)).toEqual(['Mon Lucium', 'Vie privée', 'Navigation', 'Onglets et fenêtres', 'Téléchargements et fichiers'])
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Mon Lucium', 'Vie privée', 'Navigation', 'Onglets et fenêtres', 'Téléchargements et fichiers'].map((name) => t('settings.home-ouvrir', { name })))
   })
 })
 
@@ -259,3 +261,18 @@ describe('the side of the sidebar', () => {
   })
 })
 
+
+// « À propos » no longer holds the icons: a row says which one the Dock shows and leads to « Mon Lucium », where they are chosen.
+describe('the icon of the Dock in « À propos »', () => {
+  it('leads to the icons of « Mon Lucium », and draws no grid of its own', async () => {
+    const window = await open('#about')
+    expect(window.querySelector('main [role="radiogroup"]')).toBeNull()
+    const link = window.querySelector<HTMLButtonElement>('main .icon-link')!
+    expect(link.getAttribute('aria-label')).toContain(link.textContent)
+    await click(link)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await settle(() => void globalThis.dispatchEvent(new HashChangeEvent('hashchange')))
+    expect(location.hash).toBe('#appearance/icon')
+    expect(window.querySelectorAll('main #icon [role="radio"]')).toHaveLength(8)
+  })
+})
