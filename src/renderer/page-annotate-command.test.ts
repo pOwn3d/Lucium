@@ -11,7 +11,7 @@ import { DEFAULT_PAGE_BRUSH, LASER_STYLES, type BarDrag } from '@shared/page-ann
 import { BAR_LAYOUTS, barMetricVars } from '@shared/annotate-bar'
 import html from './page-annotate-command.html?raw'
 import script from './page-annotate-command.ts?raw'
-import { autoClearButton, clearTitles, toolButtonText, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys } from './page-annotate-command-view'
+import { EDIT_ICON, nameEdit, autoClearButton, clearTitles, toolButtonText, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys } from './page-annotate-command-view'
 import { frenchSpaces } from '@shared/french-typography'
 
 beforeEach(() => setLanguage('fr'))
@@ -564,6 +564,29 @@ describe('the column of the bar', () => {
     expect(column(':is(.page-annotate-key .page-annotate-letter, .page-annotate-label, .page-annotate-style-name)')).toContain('display: none;')
     expect(column('.page-annotate-text svg')).toContain('display: block;')
     expect(ruleOf('.page-annotate-text svg')).toContain('display: none;')
-    for (const name of ['undo', 'redo', 'clear', 'clearAll', 'stop']) expect(script, name).toMatch(new RegExp(`nameEdit\\(${name}, '${name}', t\\('page-annotate\\.`))
+    for (const name of ['undo', 'redo', 'clear', 'clearAll', 'stop']) expect(script, name).toMatch(new RegExp(`nameEdit\\(document, ${name}, EDIT_ICON\\.${name}, t\\('page-annotate\\.`))
+  })
+})
+
+describe('the buttons of the edits', () => {
+  // The column shows the icons alone: without the name and the title a button says nothing, to a screen reader or under the pointer.
+  it('are named and titled by their words, and clearing the page does not wear the icon of clearing all', () => {
+    const attributes = new Map<string, string>()
+    const made: Array<{ d?: string; textContent?: string }> = []
+    const element = (): Record<string, unknown> => {
+      const self: Record<string, unknown> = { setAttribute: (name: string, value: string) => void (name === 'd' && (self['d'] = value)), append: () => undefined }
+      made.push(self)
+      return self
+    }
+    const maker = { createElement: element, createElementNS: element } as unknown as ElementMaker
+    const button = { title: '', setAttribute: (name: string, value: string) => void attributes.set(name, value), replaceChildren: () => undefined }
+    nameEdit(maker, button as unknown as HTMLButtonElement, EDIT_ICON.clear, 'Effacer la page')
+    expect(attributes.get('aria-label')).toBe('Effacer la page')
+    expect(button.title).toBe('Effacer la page')
+    expect(made.some((item) => item.textContent === 'Effacer la page')).toBe(true)
+    expect(made.some((item) => item.d === EDIT_ICON.clear)).toBe(true)
+    expect(EDIT_ICON.clear.startsWith(EDIT_ICON.clearAll)).toBe(false)
+    expect(EDIT_ICON.clearAll.startsWith('M4 7h16')).toBe(true)
+    expect(EDIT_ICON.clear.startsWith('M4 7h16')).toBe(false)
   })
 })

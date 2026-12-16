@@ -212,3 +212,23 @@ export function hiddenSpan(maker: ElementMaker, className: string, text = ''): H
   if (text !== '') span.textContent = text
   return span
 }
+
+/** A button of the edits: its icon, and its words, which name it in both layouts (the column shows the icon alone). */
+export function nameEdit(maker: ElementMaker, button: HTMLButtonElement, d: string, label: string): void {
+  const words = maker.createElement('span')
+  words.className = 'page-annotate-label'
+  words.textContent = label
+  button.setAttribute('aria-label', label)
+  button.title = label
+  button.replaceChildren(strokedIcon(maker, d), words)
+}
+
+/** The icons of the edits and of the end (24 px grid): the column draws them, the row writes their words. */
+export const EDIT_ICON = {
+  undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6',
+  redo: 'M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6',
+  // A page with a cross for this page, a bin for every page: the column has no words to tell them apart.
+  clear: 'M6 3h8l4 4v14H6zM14 3v4h4M9.500 11.500l5 5M14.500 11.500l-5 5',
+  clearAll: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  stop: 'M6 6l12 12M18 6L6 18'
+} as const

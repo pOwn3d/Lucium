@@ -154,3 +154,22 @@ describe('« Navigation au curseur » (MENUS.md § Affichage)', () => {
     expect(caret(stateWith({ caretBrowsing: true }), 'Affichage')?.checked).toBe(true)
   })
 })
+
+describe('the two reload entries of Affichage', () => {
+  const clicked = (label: string): unknown[][] => {
+    const calls: unknown[][] = []
+    const spied = new Proxy({ menuFacts: () => ({ canGoBack: false, canGoForward: false, loading: false, finding: false, scrollSynced: false, saverAsked: false }), reloadAllTabs: (...args: unknown[]) => (calls.push(args), Promise.resolve()) } as Record<string, unknown>, {
+      get: (target, prop: string) => (prop in target ? target[prop] : () => false)
+    })
+    const items = buildMenu(spied as never, { get: () => stateWith() } as never, actions as never) as unknown as Array<Item & { click?: () => void }>
+    const view = items.find((item) => item.label === 'Affichage')!.submenu as Array<Item & { click?: () => void }>
+    view.find((item) => item.label === label)!.click!()
+    return calls
+  }
+
+  // « cet espace » that reloads every space would wake the tabs of all of them: the arguments are what tells the two apart.
+  it('reloads the tabs of the space on screen from « de cet espace », and those of every space from the other', () => {
+    expect(clicked('Actualiser les onglets de cet espace')).toEqual([[undefined, undefined, true]])
+    expect(clicked('Actualiser tous les onglets de tous les espaces')).toEqual([[]])
+  })
+})

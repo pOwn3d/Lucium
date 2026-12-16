@@ -4454,7 +4454,7 @@ export const fr = {
   'settings.prevenir-a-chaque-mise-en-veille': 'Prévenir à chaque mise en veille',
   'settings.profile-chip-title': 'Réglé pour le profil de l’espace affiché ; les autres profils se règlent dans Profils.',
   'settings.quand-vous-actualisez-tous-les-onglets-ceux-en': 'S’applique aux deux actualisations du menu Affichage, à leur raccourci et à la barre de commandes : les onglets en veille sont aussi réveillés, actualisés puis remis en veille, sauf ceux que la veille épargne. Avec beaucoup d’onglets, cela prend plusieurs minutes, alors qu’un onglet en veille s’actualise de toute façon quand vous l’ouvrez ; c’est surtout utile pour repérer les sites qui ne répondent plus. Désactivé, seuls les onglets éveillés sont actualisés, en quelques secondes, et une notice propose les autres. Les boutons de la barre latérale actualisent toujours tous les onglets, en veille compris.',
-  'settings.actualiser-tous-les-onglets-recharge-aussi': '« Actualiser tous les onglets » actualise aussi ceux en veille, ce qui peut prendre plusieurs minutes.',
+  'settings.actualiser-tous-les-onglets-recharge-aussi': 'Les actualisations du menu Affichage et de la barre de commandes actualisent aussi les onglets en veille, ce qui peut prendre plusieurs minutes.',
   'settings.profile-note': 'Pour le profil « {name} »',
   'settings.profile-note-change': 'Gérer les profils',
   'settings.ranger-dans-un-menu-les-icones-d-extensions': 'Menu des icônes d’extensions en trop',

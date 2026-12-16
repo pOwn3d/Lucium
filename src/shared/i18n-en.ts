@@ -6443,7 +6443,7 @@ export const en: Record<MessageKey, string> = {
   'settings.affiche-toute-l-adresse-plutot-que-le-nom-du': 'Shows the whole address rather than the site name when the toolbar is visible.',
   'settings.archivage-et-organisation': 'Archiving and organization',
   'settings.quand-vous-actualisez-tous-les-onglets-ceux-en': 'Applies to the two reload entries of the View menu, their shortcut and the command bar: sleeping tabs are also woken, reloaded, then put back to sleep, except tabs exempt from sleep. With many tabs this takes several minutes, while a sleeping tab reloads anyway when you open it; it is mostly useful to find the sites that no longer respond. When off, only awake tabs are reloaded, in a few seconds, and a notice offers the others. The sidebar buttons always reload every tab, sleeping ones included.',
-  'settings.actualiser-tous-les-onglets-recharge-aussi': '“Reload All Tabs” also reloads sleeping tabs, which can take several minutes.',
+  'settings.actualiser-tous-les-onglets-recharge-aussi': 'The reload entries of the View menu and of the command bar also reload sleeping tabs, which can take several minutes.',
   'pwd.coffre-deverrouille-identifiants-ecartes.one': 'Vault unlocked. {count} login of the vault cannot be read by this version: it is left out, and the file as it was is kept beside the vault (passwords.vault.dropped-…).',
   'pwd.coffre-deverrouille-identifiants-ecartes.other': 'Vault unlocked. {count} logins of the vault cannot be read by this version: they are left out, and the file as it was is kept beside the vault (passwords.vault.dropped-…).',
   'ollama-settings.donnees-off': 'Off: no page is read. On: an Ollama model on this computer or your local network summarizes the page.',

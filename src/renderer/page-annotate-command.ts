@@ -13,7 +13,7 @@ import { DEFAULT_BAR_HUE, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, PAGE_TOOLS, b
 import { DRAW_COLORS, type DrawColor } from '@shared/window-share-draw'
 import { nextAutoClear, type AutoClear } from '@shared/annotate-auto-clear'
 import { lockDocumentDrops } from './surface'
-import { autoClearButton, clearTitles, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, strokedIcon, TIMER_ICON, toolButtonText } from './page-annotate-command-view'
+import { EDIT_ICON, nameEdit, autoClearButton, clearTitles, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, strokedIcon, TIMER_ICON, toolButtonText } from './page-annotate-command-view'
 
 lockDocumentDrops()
 languageFromAddress(document.documentElement, location.search)
@@ -107,25 +107,6 @@ function chooseLaser(style: LaserStyle): void {
 
 /** The arrow of the Cursor button: the page takes the pointer. */
 const CURSOR_ICON = 'M6 3.5 L6 18.5 L10 14.6 L12.8 20.5 L15.2 19.4 L12.4 13.6 L18 13.6 Z'
-
-/** The icons of the edits and of the end (24 px grid): the column draws them, the row writes their words. */
-const EDIT_ICON = {
-  undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6',
-  redo: 'M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6',
-  clear: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
-  clearAll: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11l4 5M14 11l-4 5',
-  stop: 'M6 6l12 12M18 6L6 18'
-} as const
-
-/** A button of the edits: its icon, and its words, which name it in both layouts. */
-function nameEdit(button: HTMLButtonElement, icon: keyof typeof EDIT_ICON, label: string): void {
-  const words = document.createElement('span')
-  words.className = 'page-annotate-label'
-  words.textContent = label
-  button.setAttribute('aria-label', label)
-  button.title = label
-  button.replaceChildren(strokedIcon(document, EDIT_ICON[icon]), words)
-}
 
 /** The timer button: the next delay of the automatic clearing (or off). Main writes it in the settings; the window shows it at once. */
 function chooseAutoClear(value: AutoClear): void {
@@ -316,11 +297,11 @@ function render(): void {
 }
 
 bar.setAttribute('aria-label', t('page-annotate.barre'))
-nameEdit(undo, 'undo', t('page-annotate.annuler'))
-nameEdit(redo, 'redo', t('page-annotate.retablir'))
-nameEdit(clear, 'clear', t('page-annotate.effacer-page'))
-nameEdit(clearAll, 'clearAll', t('page-annotate.effacer-tout'))
-nameEdit(stop, 'stop', t('page-annotate.quitter'))
+nameEdit(document, undo, EDIT_ICON.undo, t('page-annotate.annuler'))
+nameEdit(document, redo, EDIT_ICON.redo, t('page-annotate.retablir'))
+nameEdit(document, clear, EDIT_ICON.clear, t('page-annotate.effacer-page'))
+nameEdit(document, clearAll, EDIT_ICON.clearAll, t('page-annotate.effacer-tout'))
+nameEdit(document, stop, EDIT_ICON.stop, t('page-annotate.quitter'))
 stop.title = t('page-annotate.arreter')
 buildTools()
 buildGrip()
