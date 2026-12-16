@@ -62,11 +62,11 @@ describe('the time of a visit', () => {
   })
 })
 
-const at = (day: number, hour: number): HistoryEntry => ({ url: `https://exemple.fr/${day}/${hour}`, title: 'Page', lastVisitAt: new Date(2026, 11, day, hour).getTime() }) as HistoryEntry
+const visitOn = (day: number, hour: number): HistoryEntry => ({ url: `https://exemple.fr/${day}/${hour}`, title: 'Page', lastVisitAt: new Date(2026, 11, day, hour).getTime() }) as HistoryEntry
 
 describe('the history by day', () => {
   it('puts the visits of one day under one heading, named for today and yesterday', () => {
-    const days = historyDays([at(16, 11), at(16, 9), at(15, 23), at(3, 8)], new Date(2026, 11, 16, 12).getTime())
+    const days = historyDays([visitOn(16, 11), visitOn(16, 9), visitOn(15, 23), visitOn(3, 8)], new Date(2026, 11, 16, 12).getTime())
     expect(days.map((day) => [day.label, day.rows.length])).toEqual([
       ['Aujourd’hui', 2],
       ['Hier', 1],
