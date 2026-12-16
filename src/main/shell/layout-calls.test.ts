@@ -3,7 +3,7 @@
 // The methods of the shell run on a stand-in (browser-fake.test-support.ts).
 
 import { describe, expect, it, vi } from 'vitest'
-import { TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
+import { PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { Settings, SidebarState } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import { CONTROLS_SYMBOL } from '@shared/window-controls'
@@ -146,6 +146,12 @@ describe('the buttons of the system over the right end of a window (Windows)', (
     expect(given().map((o) => o.symbolColor)).toEqual([CONTROLS_SYMBOL.onLight, CONTROLS_SYMBOL.onDark, CONTROLS_SYMBOL.onDark, CONTROLS_SYMBOL.onDark])
   })
 
+  it('cover the bars of the panes in a split view: their row is lower than the toolbar', () => {
+    reset()
+    sync(windowOn({ split: true }))
+    expect(given().map((o) => o.height)).toEqual([10 + PANE_BAR_HEIGHT])
+  })
+
   it('are asked again on a system that did nothing with them (the platform says so), and not at all where there are none', () => {
     reset()
     platform.answers = false
@@ -157,6 +163,36 @@ describe('the buttons of the system over the right end of a window (Windows)', (
     platform.controls = false
     sync(windowOn())
     expect(given()).toHaveLength(0)
+  })
+})
+
+describe('the page card under the row above it', () => {
+  const base = createInitialState({ now: 1, newId: () => 'id' })
+  const spaceId = base.activeSpaceId
+
+  /** The top of the page card of a window with a page on screen, alone or in a split view. */
+  function stageY(split: boolean): number {
+    const tab = { id: 'a', spaceId, url: 'https://a.example/', title: 'a', pinned: false, createdAt: 1, lastActiveAt: 2 }
+    const state = {
+      ...base,
+      tabs: [tab, { ...tab, id: 'b' }],
+      activeTabBySpace: { ...base.activeTabBySpace, [spaceId]: 'a' },
+      splits: split ? [{ id: 'sp', tabIds: ['a', 'b'], orientation: 'horizontal', ratios: [0.5, 0.5] }] : []
+    } as unknown as SidebarState
+    const fake = fakeBrowser({
+      win: { getContentBounds: () => ({ x: 0, y: 0, width: 1360, height: 860 }) },
+      store: { get: () => state },
+      placement: () => ({ right: false, docked: false }),
+      k: () => 1,
+      dockWidth: () => null,
+      cardLeft: (_visible: boolean, left: number) => left,
+      toolbarLine: () => false
+    })
+    return (shell['frame']!.call(fake.self) as { stage: { y: number } }).stage.y
+  }
+
+  it('starts under the toolbar, and in a split view right under the bars of the panes, which are lower', () => {
+    expect([stageY(false), stageY(true)]).toEqual([10 + TOOLBAR_BAR_HEIGHT, 10 + PANE_BAR_HEIGHT])
   })
 })
 
