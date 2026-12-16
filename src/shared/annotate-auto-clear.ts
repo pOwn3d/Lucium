@@ -1,9 +1,9 @@
 // The automatic clearing of the page annotation (docs/design/annotation-partage-fenetre.md, « Effacement automatique »): after a few seconds without
 // activity on an annotated page, its marks fade out and are cleared as « Page » clears them, and ⌘Z brings them back. One setting, read and written by
-// the Settings (Outils et extensions) and by the timer button of the annotation bar. This file is pure: the delays offered, how a saved value is
-// cleaned, and the cycle of the button. The clock runs in the layer of each annotated page (shared/page-annotate-layer.ts), never in the page's world.
+// the Settings (Outils et extensions) and by the timer menu of the annotation bar. This file is pure: the delays offered, how a saved value is
+// cleaned, and the values the bar may send. The clock runs in the layer of each annotated page (shared/page-annotate-layer.ts), never in the page's world.
 
-/** The delays offered, in seconds: the menu of the Settings, and the cycle of the bar's button after « off ». */
+/** The delays offered, in seconds: the menu of the Settings, and the menu of the bar after « off ». */
 export const AUTO_CLEAR_SECONDS = [3, 5, 10, 20, 30] as const
 export type AutoClearSeconds = (typeof AUTO_CLEAR_SECONDS)[number]
 /** What the bar shows and sends: 0 while the clearing is off, else its delay in seconds. */
@@ -35,13 +35,6 @@ export function autoClearOf(settings: { annotateAutoClear: unknown; annotateAuto
 /** Whether a value is one the bar may send: 0 (off), or one of the delays exactly. */
 export function isAutoClear(raw: unknown): raw is AutoClear {
   return raw === 0 || (AUTO_CLEAR_SECONDS as readonly unknown[]).includes(raw)
-}
-
-/** The next value of the bar's button: off, 3, 5, 10, 20, 30 s, and off again. A value that is not in the cycle goes back to off. */
-export function nextAutoClear(current: number): AutoClear {
-  if (current === 0) return AUTO_CLEAR_SECONDS[0]
-  const at = (AUTO_CLEAR_SECONDS as readonly number[]).indexOf(current)
-  return at < 0 || at === AUTO_CLEAR_SECONDS.length - 1 ? 0 : AUTO_CLEAR_SECONDS[at + 1]!
 }
 
 /**

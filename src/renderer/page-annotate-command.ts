@@ -13,9 +13,9 @@ import type { BarPopover, LaserStyle, PageAnnotateApi, PageAnnotateState, PageBr
 import { DEFAULT_BAR_HUE, DEFAULT_LASER_STYLE, DEFAULT_PAGE_BRUSH, PAGE_COLORS, PAGE_SHAPES, isPageShape, barHue } from '@shared/page-annotate'
 import { DRAW_WIDTHS, type DrawWidth } from '@shared/window-share-draw'
 import { TOOLTIP } from '@shared/ipc'
-import { nextAutoClear, type AutoClear } from '@shared/annotate-auto-clear'
+import type { AutoClear } from '@shared/annotate-auto-clear'
 import { lockDocumentDrops } from './surface'
-import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, clearKeys, historyKeys, keyCapsules, letterKeysOf, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, popoverKey, strokedIcon, TIMER_ICON } from './page-annotate-command-view'
+import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, autoClearChoices, barEdgeChoices, clearKeys, historyKeys, keyCapsules, letterKeysOf, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, popoverKey, strokedIcon, TIMER_ICON } from './page-annotate-command-view'
 
 lockDocumentDrops()
 languageFromAddress(document.documentElement, location.search)
@@ -44,7 +44,7 @@ const note = $<HTMLParagraphElement>('page-annotate-note')
 const stop = $<HTMLButtonElement>('page-annotate-stop')
 
 /** The state the main process holds. The window only shows it and asks for changes. */
-let state: PageAnnotateState = { on: false, mode: 'draw', brush: DEFAULT_PAGE_BRUSH, note: null, laser: DEFAULT_LASER_STYLE, layout: 'column', hint: false, hue: DEFAULT_BAR_HUE, autoClear: 0, letterKeys: true }
+let state: PageAnnotateState = { on: false, mode: 'draw', brush: DEFAULT_PAGE_BRUSH, note: null, laser: DEFAULT_LASER_STYLE, layout: 'column', hint: false, hue: DEFAULT_BAR_HUE, autoClear: 0, edge: 'left', letterKeys: true }
 
 /** The icons of the tools (24 px grid, thin strokes), and the letter of each shortcut. */
 const TOOL_ICON: Record<PageTool, string> = {
@@ -121,10 +121,9 @@ function chooseLaser(style: LaserStyle): void {
 /** The arrow of the Cursor button: the page takes the pointer. */
 const CURSOR_ICON = 'M6 3.5 L6 18.5 L10 14.6 L12.8 20.5 L15.2 19.4 L12.4 13.6 L18 13.6 Z'
 
-/** The timer button: the next delay of the automatic clearing (or off). Main writes it in the settings; the window shows it at once. */
+/** A choice of the menu of the timer: a delay of the automatic clearing, or off. Main writes it in the settings; the window shows it at once. */
 function chooseAutoClear(value: AutoClear): void {
   state = { ...state, autoClear: value }
-  render()
   void api.setAutoClear(value)
 }
 
@@ -221,7 +220,7 @@ function buildTools(): void {
     laserBox.insertBefore(button, laserName)
   }
   modeButton.addEventListener('click', toggleMode)
-  timer.addEventListener('click', () => chooseAutoClear(nextAutoClear(state.autoClear)))
+  popoverButton(timer, 'timer')
   undo.addEventListener('click', () => edit('undo'))
   redo.addEventListener('click', () => edit('redo'))
   stop.addEventListener('click', () => void api.stop())
@@ -270,6 +269,19 @@ function confirmClearAll(): void {
   renderPopover('clear')
 }
 
+function menuTitle(box: HTMLElement, title: string): void {
+  const name = document.createElement('b')
+  name.textContent = title
+  box.append(name)
+}
+
+function menuNote(box: HTMLElement, text: string): void {
+  const note = document.createElement('p')
+  note.className = 'page-annotate-footnote'
+  note.textContent = text
+  box.append(note)
+}
+
 function renderPopover(kind: BarPopover): void {
   const box = $<HTMLDivElement>('page-annotate-popover')
   box.hidden = false
@@ -302,6 +314,34 @@ function renderPopover(kind: BarPopover): void {
       help.textContent = t('page-annotate.couleur-touches')
       box.append(help)
     }
+  } else if (kind === 'timer') {
+    menuTitle(box, t('page-annotate.minuterie-titre'))
+    for (const { value, label, tag, checked } of autoClearChoices(state.autoClear)) {
+      const item = menuItem(label, [], () => {
+        chooseAutoClear(value)
+        closePopover()
+      })
+      item.setAttribute('aria-pressed', String(checked))
+      if (tag) {
+        const mark = document.createElement('small')
+        mark.className = 'page-annotate-keycap'
+        mark.textContent = tag
+        item.append(mark)
+      }
+      box.append(item)
+    }
+    menuNote(box, t('page-annotate.minuterie-note'))
+  } else if (kind === 'position') {
+    menuTitle(box, t('page-annotate.position-titre'))
+    for (const { edge, label, checked } of barEdgeChoices(state.edge)) {
+      const item = menuItem(label, [], () => {
+        void api.setBarEdge(edge)
+        closePopover()
+      })
+      item.setAttribute('aria-pressed', String(checked))
+      box.append(item)
+    }
+    menuNote(box, t('page-annotate.position-menu-note'))
   } else if (confirming) {
     const question = document.createElement('p')
     question.textContent = t('page-annotate.confirmer-tout')
@@ -326,7 +366,9 @@ function renderPopover(kind: BarPopover): void {
     )
   }
   const buttons = box.querySelectorAll('button')
-  ;(buttons[focused] ?? buttons[0])?.focus()
+  // A menu with a value in use opens on it.
+  const current = kind === 'timer' || kind === 'position' ? box.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') : null
+  ;(buttons[focused] ?? current ?? buttons[0])?.focus()
 }
 
 /**
@@ -374,11 +416,11 @@ function buildGrip(): void {
   })
 }
 
-/** The Position button: a click opens the menu of the positions, under the button, as the right click on the grip does; it is a button, so the keyboard reaches it. */
+/** The Position button: a click opens the menu of the four edges beside it; it is a button, so the keyboard reaches it. */
 function buildPositionButton(): void {
   setTip(positionButton, t('page-annotate.position-titre'))
   positionButton.setAttribute('aria-label', t('page-annotate.position-titre'))
-  positionButton.addEventListener('click', () => void api.openBarMenu(menuAnchorUnder(positionButton.getBoundingClientRect())))
+  popoverButton(positionButton, 'position')
 }
 
 /** The first-use hint: « Compris » dismisses it, and so does Escape (the page takes the key, and the annotation does not end with it). Main keeps that it was seen. */

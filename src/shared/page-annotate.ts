@@ -4,6 +4,7 @@
 // On by default, like the window share: the development variable LUCIUM_ANNOTATE=0 turns it off, from the sources or in a smoke run only (main/index.ts,
 // main/runtime.ts `dropDevelopmentEnv`).
 
+import type { BarEdge } from './annotate-bar-position'
 import type { AutoClear } from './annotate-auto-clear'
 import type { BarLayout, NudgeDirection } from './annotate-bar'
 import type { PlatformId } from './platform'
@@ -43,8 +44,8 @@ export type PageColor = (typeof PAGE_COLORS)[number]
 /** The shapes of the bar, which share one button and its menu. */
 export const PAGE_SHAPES = ['rectangle', 'diamond', 'ellipse', 'arrow', 'line'] as const satisfies readonly PageTool[]
 export const isPageShape = (tool: PageTool): tool is (typeof PAGE_SHAPES)[number] => (PAGE_SHAPES as readonly PageTool[]).includes(tool)
-/** What opens beside the bar, in a small window of its own: the shapes, the colour and thickness, the two ways to clear. */
-export const BAR_POPOVERS = ['shapes', 'colors', 'clear'] as const
+/** What opens beside the bar, in a small window of its own: the shapes, the colour and thickness, the two ways to clear, the delay of the automatic clearing, the position of the bar. */
+export const BAR_POPOVERS = ['shapes', 'colors', 'clear', 'timer', 'position'] as const
 export type BarPopover = (typeof BAR_POPOVERS)[number]
 /** A popover asked for by a button of the bar, at the middle of that button (in the window of the bar). */
 export interface BarPopoverRequest {
@@ -85,6 +86,8 @@ export interface PageAnnotateState {
   hue: number
   /** The automatic clearing (shared/annotate-auto-clear.ts): 0 while it is off, else its delay in seconds. The bar's timer button shows it and changes it. */
   autoClear: AutoClear
+  /** The edge the bar stands on, or null while it floats. */
+  edge: BarEdge | null
   /**
    * The keys of one letter (the tools, E and X) act: the setting `annotateLetterKeys`, on by default. Off, the bar does not name them and the page keeps
    * them (the keys with ⌘ or ⌥, and Escape, stay).
@@ -139,8 +142,10 @@ export const PAGE_ANNOTATE_CHANNEL = {
   popover: 'page-annotate:popover',
   /** Command window to main: show or hide (null) the tooltip of a button (checked). */
   tip: 'page-annotate:tip',
-  /** Command window to main: the automatic clearing, 0 (off) or a delay of the list (checked), from the timer button. */
-  autoClear: 'page-annotate:auto-clear'
+  /** Popover to main: the automatic clearing, 0 (off) or a delay of the list (checked), from the menu of the timer. */
+  autoClear: 'page-annotate:auto-clear',
+  /** Popover to main: the edge of the window the bar goes to (checked), from the menu of the Position button. */
+  edge: 'page-annotate:edge'
 } as const
 
 /** The phases of a drag of the grip: it goes down, moves, comes up (`end`: dropped where it is), or is taken away (`cancel`: the bar goes back). */
@@ -174,6 +179,7 @@ export interface PageAnnotateApi {
   dismissHint(): Promise<void>
   /** The timer button: the automatic clearing off (0) or after this many seconds; main writes it in the settings. */
   setAutoClear(value: AutoClear): Promise<void>
+  setBarEdge(edge: BarEdge): Promise<void>
   openPopover(request: BarPopoverRequest | null): Promise<void>
   showTip(tip: BarTip | null): void
 }

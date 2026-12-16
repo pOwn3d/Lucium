@@ -3,7 +3,7 @@
 
 import { contextBridge, ipcRenderer } from 'electron'
 import { PAGE_ANNOTATE_CHANNEL, type BarDrag, type BarMenuAnchor, type BarPopoverRequest, type BarTip, type LaserStyle, type PageAnnotateApi, type PageAnnotateState, type PageBrush, type PageEdit, type PageMode } from '../shared/page-annotate'
-import type { NudgeDirection } from '../shared/annotate-bar'
+import type { BarEdge, NudgeDirection } from '../shared/annotate-bar'
 import type { AutoClear } from '../shared/annotate-auto-clear'
 
 const api: PageAnnotateApi = {
@@ -24,6 +24,7 @@ const api: PageAnnotateApi = {
   nudgeBar: (direction: NudgeDirection, large: boolean) => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.nudge, direction, large),
   dismissHint: () => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.hint),
   setAutoClear: (value: AutoClear) => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.autoClear, value),
+  setBarEdge: (edge: BarEdge) => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.edge, edge),
   openPopover: (request: BarPopoverRequest | null) => ipcRenderer.invoke(PAGE_ANNOTATE_CHANNEL.popover, request),
   showTip: (tip: BarTip | null) => ipcRenderer.send(PAGE_ANNOTATE_CHANNEL.tip, tip)
 }

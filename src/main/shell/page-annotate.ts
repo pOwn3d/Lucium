@@ -22,6 +22,7 @@ import {
   hintBounds,
   popoverBounds,
   HINT_BUBBLE,
+  BAR_EDGES,
   barMenuEntries,
   dragBounds,
   dragStarted,
@@ -315,9 +316,14 @@ export class PageAnnotate {
     ipcMain.on(PAGE_ANNOTATE_CHANNEL.tip, (event: IpcMainEvent, tip: unknown): void => {
       if (this.fromCommand(event) && (tip === null || isBarTip(tip))) this.showTooltip(tip)
     })
-    // The timer button: off, or one of the delays of the list, and nothing else.
+    // The menu of the timer: off, or one of the delays of the list, and nothing else.
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.autoClear, (event: IpcMainInvokeEvent, value: unknown): void => {
-      if (this.fromCommand(event) && isAutoClear(value)) this.setAutoClear(value)
+      if (this.fromPopover(event) && isAutoClear(value)) this.setAutoClear(value)
+    })
+    // The menu of the Position button: one of the four edges.
+    ipcMain.handle(PAGE_ANNOTATE_CHANNEL.edge, (event: IpcMainInvokeEvent, edge: unknown): void => {
+      const chosen = BAR_EDGES.find((known) => known === edge)
+      if (this.fromPopover(event) && chosen) this.chose(chosen)
     })
   }
 
@@ -661,7 +667,7 @@ export class PageAnnotate {
     if (typeof wait === 'number' && Number.isFinite(wait) && wait > 0) this.wind(page, Math.min(Math.max(wait, CLOCK_MIN_MS), CLOCK_MAX_MS))
   }
 
-  /** The timer button chose a value: the settings keep it, and the layers and the bar follow (here, should the settings say nothing back). */
+  /** The menu of the timer chose a value: the settings keep it, and the layers and the bar follow (here, should the settings say nothing back). */
   private setAutoClear(value: AutoClear): void {
     this.deps.setAutoClear?.(value)
     this.refreshAutoClear()
@@ -1106,12 +1112,17 @@ export class PageAnnotate {
   }
 
   private snapshot(): PageAnnotateState {
-    return { on: this.on, mode: this.mode, brush: this.brush, note: this.currentNote(), laser: this.laser, layout: this.layout(), hint: this.hint, hue: this.hue(), autoClear: this.autoClear(), letterKeys: this.letterKeys() }
+    return { on: this.on, mode: this.mode, brush: this.brush, note: this.currentNote(), laser: this.laser, layout: this.layout(), hint: this.hint, hue: this.hue(), autoClear: this.autoClear(), edge: this.edge(), letterKeys: this.letterKeys() }
   }
 
   /** The hue of the space on screen in the annotated window: the accent of the bar and of its drop zones. */
   private hue(): number {
     return barHue(this.deps.hue?.(this.window))
+  }
+
+  private edge(): BarEdge | null {
+    const position = this.deps.position()
+    return position.kind === 'edge' ? position.edge : null
   }
 
   /** How the bar is laid out where it stands (the page draws the layout, main sizes the window for it). */

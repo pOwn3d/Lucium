@@ -2,6 +2,8 @@
 // (no window here): what it shows is worked out in page-annotate-command-view.ts and tested as such. The page is read as a stylesheet: its rules are the
 // contract of the layout of the bar, as stylesheets.test.ts does for the sheets of the interface.
 
+import { BAR_EDGES } from '@shared/annotate-bar'
+import { DEFAULT_AUTO_CLEAR_SECONDS } from '@shared/annotate-auto-clear'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -11,7 +13,7 @@ import { DEFAULT_PAGE_BRUSH, LASER_STYLES, type BarDrag } from '@shared/page-ann
 import { barMetricVars } from '@shared/annotate-bar'
 import html from './page-annotate-command.html?raw'
 import script from './page-annotate-command.ts?raw'
-import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, clearKeys, keyCapsules, letterKeysOf, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys, popoverKey } from './page-annotate-command-view'
+import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, autoClearChoices, barEdgeChoices, clearKeys, keyCapsules, letterKeysOf, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys, popoverKey } from './page-annotate-command-view'
 import { frenchSpaces } from '@shared/french-typography'
 
 beforeEach(() => setLanguage('fr'))
@@ -80,17 +82,16 @@ describe('the timer button of the automatic clearing', () => {
     const on = autoClearButton(5)
     expect(on).toMatchObject({ on: true, text: frenchSpaces('5 s'), label: 'Effacement automatique après 5 secondes sans activité' })
     expect(on.title.startsWith(`${on.label} · `)).toBe(true)
-    expect(on.title).toContain(frenchSpaces('3, 5, 10, 20, 30 s'))
     setLanguage('en')
     expect(autoClearButton(0).label).toBe('Automatic clearing: off')
     expect(autoClearButton(30)).toMatchObject({ text: '30 s', label: 'Automatic clearing after 30 seconds without activity' })
   })
 
-  // Guard: the button stands with the edits, before Annuler, and the script cycles it through the choices main accepts (shared/annotate-auto-clear.ts).
-  it('stands before Annuler, and a click asks main for the next delay', () => {
+  // Guard: the button stands with the edits, before Annuler, and it opens the menu of the delays: a click no longer changes the setting by itself.
+  it('stands before Annuler, and a click opens the menu of the delays', () => {
     expect(html.indexOf('id="page-annotate-timer"')).toBeLessThan(html.indexOf('id="page-annotate-undo"'))
     const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')
-    expect(script).toContain("timer.addEventListener('click', () => chooseAutoClear(nextAutoClear(state.autoClear)))")
+    expect(script).toContain("popoverButton(timer, 'timer')")
     expect(script).toContain('void api.setAutoClear(value)')
     expect(script).toContain("timer.setAttribute('aria-label', clearing.label)")
   })
@@ -101,6 +102,40 @@ describe('the timer button of the automatic clearing', () => {
     const on = html.slice(html.indexOf(rule), html.indexOf('}', html.indexOf(rule)))
     expect(on).toContain('background: var(--accent-soft)')
     expect(on).toContain('color: var(--accent-text)')
+  })
+})
+
+describe('the menus of the timer and of the position', () => {
+  const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')
+
+  // Guard: the menu offers off and every delay, checks the one in use (not the default), and tags the default the code defines.
+  it('offers off and every delay, checks the one in use and tags the default', () => {
+    const choices = autoClearChoices(20)
+    expect(choices.map((c) => c.value)).toEqual([0, 3, 5, 10, 20, 30])
+    expect(choices.filter((c) => c.checked).map((c) => c.value)).toEqual([20])
+    expect(choices.filter((c) => c.tag).map((c) => [c.value, c.tag])).toEqual([[DEFAULT_AUTO_CLEAR_SECONDS, 'par défaut']])
+    expect(choices.map((c) => c.label).slice(0, 3)).toEqual(['Désactivée', '3 secondes', '5 secondes'])
+    setLanguage('es')
+    expect(autoClearChoices(0)[0]).toMatchObject({ label: 'Desactivado', checked: true })
+  })
+
+  // Guard: the four edges in the order of the board, the one of the bar checked, none while it floats.
+  it('offers the four edges, checks the one of the bar, and none while it floats', () => {
+    const choices = barEdgeChoices('top')
+    expect(choices.map((c) => c.edge)).toEqual(['bottom', 'top', 'left', 'right'])
+    expect([...choices.map((c) => c.edge)].sort()).toEqual([...BAR_EDGES].sort())
+    expect(choices.filter((c) => c.checked).map((c) => c.label)).toEqual(['En haut'])
+    expect(barEdgeChoices(null).filter((c) => c.checked)).toEqual([])
+    setLanguage('en')
+    expect(barEdgeChoices(null)[2]!.label).toBe('On the left (vertical)')
+  })
+
+  // Guard: the Position button opens the menu beside the bar, a choice goes to main and closes it, and the menu opens on the value in use.
+  it('is wired: the Position button opens the menu, a choice goes to main and closes it', () => {
+    expect(script).toContain("popoverButton(positionButton, 'position')")
+    expect(script).toContain('void api.setBarEdge(edge)\n        closePopover()')
+    expect(script).toContain('chooseAutoClear(value)\n        closePopover()')
+    expect(script).toContain('(buttons[focused] ?? current ?? buttons[0])?.focus()')
   })
 })
 

@@ -507,9 +507,9 @@ describe('the automatic clearing', () => {
     expect(lastState().autoClear).toBe(5)
   })
 
-  // Guard: the timer button writes the setting, and the layers (on screen or not) and the bar follow at once. Only off and the delays of the list are taken,
-  // and only from the bar: main checks again what the page of the bar sends.
-  it('takes the choice of the timer button to the settings, the layers and the bar, and nothing else', async () => {
+  // Guard: the menu of the timer writes the setting, and the layers (on screen or not) and the bar follow at once. Only off and the delays of the list are taken,
+  // and only from the menu (a popover), not from the bar: main checks again what that page sends.
+  it('takes the choice of the menu of the timer to the settings, the layers and the bar, and nothing else', async () => {
     const a = fakePage('a')
     const b = fakePage('b')
     target = asTarget(a)
@@ -518,15 +518,20 @@ describe('the automatic clearing', () => {
     target = asTarget(b)
     annotate.sync()
     await flush()
-    fromCommand(PAGE_ANNOTATE_CHANNEL.autoClear, 10)
+    // The popover of the timer is the window that was made last.
+    fromCommand(PAGE_ANNOTATE_CHANNEL.popover, { popover: 'timer', x: 20, y: 300 })
+    const menu = electron.windows.at(-1)!.webContents.id
+    fromCommand(PAGE_ANNOTATE_CHANNEL.autoClear, 30)
+    expect(written).toEqual([])
+    fromCommand(PAGE_ANNOTATE_CHANNEL.autoClear, 10, menu)
     expect(written).toEqual([10])
     expect(lastState().autoClear).toBe(10)
     expect(applied(a).at(-1)).toContain('"autoClear":10000')
     expect(applied(b).at(-1)).toContain('"autoClear":10000')
-    for (const bad of [7, '10', -3, null, 1e9, { seconds: 10 }]) fromCommand(PAGE_ANNOTATE_CHANNEL.autoClear, bad)
+    for (const bad of [7, '10', -3, null, 1e9, { seconds: 10 }]) fromCommand(PAGE_ANNOTATE_CHANNEL.autoClear, bad, menu)
     fromCommand(PAGE_ANNOTATE_CHANNEL.autoClear, 0, 999)
     expect(written).toEqual([10])
-    fromCommand(PAGE_ANNOTATE_CHANNEL.autoClear, 0)
+    fromCommand(PAGE_ANNOTATE_CHANNEL.autoClear, 0, menu)
     expect(written).toEqual([10, 0])
     expect(lastState().autoClear).toBe(0)
     expect(applied(b).at(-1)).toContain('"autoClear":0')
@@ -2200,6 +2205,22 @@ describe('the position of the bar', () => {
       open = popover('colors')!
       annotate.stop()
       expect(open.destroyed).toBe(true)
+    })
+
+    // Guard: the menu of the timer and the one of the position are popovers: main takes their choice from them alone (not from the bar, not from elsewhere),
+    // and only a value of the list.
+    it('takes the edge from the menu of the position, and nothing else', async () => {
+      await startBar()
+      const send = (edge: unknown, sender: number): unknown => electron.handlers.get(PAGE_ANNOTATE_CHANNEL.edge)!(fromMain(sender), edge)
+      await ask({ popover: 'position', x: 20, y: 20 })
+      const id = popover('position')!.webContents.id
+      await send('top', commandId())
+      await send('middle', id)
+      await send('top', 999_999)
+      expect(lastState().edge).toBe('left')
+      await send('top', id)
+      await flush()
+      expect(lastState()).toMatchObject({ edge: 'top', layout: 'row' })
     })
 
     // Guard: only the bar opens a popover: a popover may close itself, not open another.

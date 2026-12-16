@@ -64,7 +64,9 @@ export const BAR_METRICS = {
 export const POPOVER_SIZES: Record<BarPopover, BarSize> = {
   shapes: { width: 200, height: 186 },
   colors: { width: 232, height: 170 },
-  clear: { width: 300, height: 124 }
+  clear: { width: 300, height: 124 },
+  timer: { width: 230, height: 300 },
+  position: { width: 220, height: 220 }
 }
 
 /** The window of the first-use hint (« Astuce »), a bubble beside the bar (refonte T11), and the space between the two. */

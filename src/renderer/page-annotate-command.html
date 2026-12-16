@@ -25,7 +25,7 @@
       <span id="page-annotate-hint-text" class="page-annotate-hint-text"></span>
       <button id="page-annotate-hint-ok" type="button" class="page-annotate-hint-ok"></button>
     </div>
-    <!-- A popover of the bar (shapes, colour and thickness, the two ways to clear), in a window of its own that loads this page with `view=`. -->
+    <!-- A popover of the bar (shapes, colour and thickness, the two ways to clear, the timer, the position), in a window of its own that loads this page with `view=`. -->
     <div id="page-annotate-popover" class="page-annotate-popover" hidden></div>
     <nav class="page-annotate-bar" id="page-annotate-bar" data-layout="column">
       <div class="page-annotate-group page-annotate-head">
@@ -54,7 +54,7 @@
       </div>
       <div class="page-annotate-group">
         <button id="page-annotate-color" type="button" class="page-annotate-menu"></button>
-        <!-- The timer of the automatic clearing (shared/annotate-auto-clear.ts): a click goes to the next delay (off, 3, 5, 10, 20, 30 s). -->
+        <!-- The timer of the automatic clearing (shared/annotate-auto-clear.ts): a click opens the menu of the delays (off, 3, 5, 10, 20, 30 s). -->
         <button id="page-annotate-timer" type="button" class="page-annotate-timer"></button>
       </div>
       <div class="page-annotate-group">
@@ -373,7 +373,7 @@
         border-top: 1px solid var(--line);
       }
       /* A popover: the whole of its own window (shared/annotate-bar.ts POPOVER_SIZES). */
-      body:is([data-view='shapes'], [data-view='colors'], [data-view='clear']) .page-annotate-bar {
+      body:is([data-view='shapes'], [data-view='colors'], [data-view='clear'], [data-view='timer'], [data-view='position']) .page-annotate-bar {
         display: none;
       }
       .page-annotate-popover {
@@ -483,6 +483,15 @@
       }
       .page-annotate-line-10 {
         height: 7px;
+      }
+      .page-annotate-popover .page-annotate-footnote {
+        margin-top: 4px;
+        border-top: 1px solid var(--line);
+        font-size: 11.5px;
+      }
+      /* The items keep their height in a menu taller than its window, which scrolls. */
+      .page-annotate-item {
+        flex: none;
       }
       .page-annotate-answers {
         display: flex;

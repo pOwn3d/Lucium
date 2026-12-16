@@ -379,8 +379,11 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
       await bar.webContents.executeJavaScript(`document.getElementById('page-annotate-undo').click()`)
       check('annotate session: Annuler in the bar brings the cleared marks back', await waitFor(async () => (await drawnIn(wc)) === 1, 4000), String(await drawnIn(wc)))
       await bar.webContents.executeJavaScript(`document.getElementById('page-annotate-timer').click()`)
+      const menuOf = () => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().includes('view=timer'))
+      check('annotate session: a click on the timer opens its menu', await waitFor(async () => (await menuOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item').length`)) === 6, 4000))
+      await menuOf()?.webContents.executeJavaScript(`document.querySelectorAll('button.page-annotate-item')[2].click()`)
       check(
-        'annotate session: a click on the timer goes to the next delay, in the settings and in the layer',
+        'annotate session: a delay chosen in the menu goes, in the settings and in the layer',
         await waitFor(async () => store.get().settings.annotateAutoClear && store.get().settings.annotateAutoClearSeconds === 5 && (await inLayer<number>(wc, `window.__luciumAnnotate.autoClear`)) === 5000, 4000),
         JSON.stringify({ on: store.get().settings.annotateAutoClear, seconds: store.get().settings.annotateAutoClearSeconds })
       )

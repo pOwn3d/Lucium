@@ -2,8 +2,8 @@
 // kept apart from that script, which runs against the page as soon as it is loaded, so that it can be tested without a window.
 
 import { getKeyPlatform, t, tp } from '@shared/i18n'
-import type { NudgeDirection } from '@shared/annotate-bar'
-import { AUTO_CLEAR_SECONDS, type AutoClear } from '@shared/annotate-auto-clear'
+import { BAR_EDGES, type BarEdge, type NudgeDirection } from '@shared/annotate-bar'
+import { AUTO_CLEAR_SECONDS, DEFAULT_AUTO_CLEAR_SECONDS, type AutoClear } from '@shared/annotate-auto-clear'
 import { macKeysFor } from '@shared/key-words'
 import { opensMenu } from '@shared/menu-key'
 import { formatAcceleratorFor, type PlatformId } from '@shared/platform'
@@ -68,6 +68,28 @@ export const cursorKeys = (): string => formatAcceleratorFor(PAGE_SHORTCUT, syst
 /** The stopwatch of the timer button (24 px grid, thin strokes): its dial, its hand, and the button on its top. */
 export const TIMER_ICON = 'M12 5a8 8 0 1 1 0 16a8 8 0 1 1 0-16M12 9v4l2.5 2.5M10 2.5h4M12 2.5v2.5'
 
+/** The entries of the menu of the timer: off, then each delay; the value in use is checked, the default one of the code is tagged. */
+export function autoClearChoices(current: AutoClear): { value: AutoClear; label: string; tag: string; checked: boolean }[] {
+  return ([0, ...AUTO_CLEAR_SECONDS] as const).map((value) => ({
+    value,
+    label: value === 0 ? t('page-annotate.minuterie-desactivee') : tp('page-annotate.minuterie-secondes', value),
+    tag: value === DEFAULT_AUTO_CLEAR_SECONDS ? t('page-annotate.minuterie-par-defaut') : '',
+    checked: value === current
+  }))
+}
+
+const EDGE_CHOICE: Readonly<Record<BarEdge, () => string>> = {
+  bottom: () => t('page-annotate.position-menu-bas'),
+  top: () => t('page-annotate.position-menu-haut'),
+  left: () => t('page-annotate.position-menu-gauche'),
+  right: () => t('page-annotate.position-menu-droite')
+}
+
+/** The entries of the menu of the Position button: the edges of `BAR_EDGES`, in the order of the board (bottom, top, left, right); none checked while the bar floats. */
+export function barEdgeChoices(current: BarEdge | null): { edge: BarEdge; label: string; checked: boolean }[] {
+  return [...BAR_EDGES].reverse().map((edge) => ({ edge, label: EDGE_CHOICE[edge](), checked: edge === current }))
+}
+
 /** What the timer button of the automatic clearing shows. */
 export interface AutoClearButton {
   /** The clearing is on: the button is drawn in the accent. */
@@ -76,7 +98,7 @@ export interface AutoClearButton {
   text: string
   /** Its accessible name: what it is, and its state, in a whole sentence. */
   label: string
-  /** Its tooltip: the name, and what a click does. */
+  /** Its description: the name, and what a click does. */
   title: string
 }
 
@@ -88,7 +110,7 @@ export function autoClearButton(autoClear: AutoClear): AutoClearButton {
     on,
     text: on ? t('page-annotate.effacement-auto-duree', { seconds: autoClear }) : '',
     label,
-    title: `${label} · ${t('page-annotate.effacement-auto-aide', { choices: AUTO_CLEAR_SECONDS.join(', ') })}`
+    title: `${label} · ${t('page-annotate.effacement-auto-aide')}`
   }
 }
 
