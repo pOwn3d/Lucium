@@ -228,7 +228,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     await waitFor(async () => (await rectOf(chrome, '.space-header-emoji')) !== null, 4000)
     const header = await rectOf(chrome, '.space-header-emoji')
     const footerTile = await rectOf(chrome, '.sidebar .space-button .space-tile')
-    check('defaults: the space header is hidden; shown, its emoji is a 26 x 26 box holding text (no picture), and the footer tile is 24 x 24', hiddenHeader && !!header && near(header.width, 26, 0.6) && near(header.height, 26, 0.6) && !!footerTile && near(footerTile.width, 24, 0.6) && near(footerTile.height, 24, 0.6) && (await evaluate<number>(chrome, `document.querySelectorAll('.sidebar img.space-image').length`)) === 0, `hidden ${hiddenHeader} | ${show(header)} | ${show(footerTile)}`)
+    check('defaults: the space header is hidden; shown, its emoji is a 26 x 26 box holding text (no picture), and the footer tile is 22 x 22', hiddenHeader && !!header && near(header.width, 26, 0.6) && near(header.height, 26, 0.6) && !!footerTile && near(footerTile.width, 22, 0.6) && near(footerTile.height, 22, 0.6) && (await evaluate<number>(chrome, `document.querySelectorAll('.sidebar img.space-image').length`)) === 0, `hidden ${hiddenHeader} | ${show(header)} | ${show(footerTile)}`)
     check('defaults: the dock has no header and no web panel is open', (await rectOf(chrome, '.side-panel-header')) === null && browser.snapshot().webPanel === undefined)
 
     const spaceMenus = await recordMenus(() => showMenu({ kind: 'space', id: space }, browser, store, win))

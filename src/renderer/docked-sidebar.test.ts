@@ -88,39 +88,50 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the column of a docked sidebar', () => {
-  it('takes the place of the full sidebar: the pinned tabs only, no favourite tile and no line, never a Today tab', () => {
+  it('takes the place of the full sidebar: the pinned tabs, a line, the Today tabs, and no favourite tile', () => {
     const { state } = fixture()
     const markup = markupOf(snapshotOf(state, { docked: true }))
     expect(markup).toContain('class="sidebar docked-sidebar at-left"')
     expect(markup).not.toContain('class="favorite ')
-    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack', 'WhatsApp'])
-    expect(tiles(markup).map((tag) => attr(tag, 'data-tile')!.split(':')[0])).toEqual(['tab', 'tab'])
+    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack', 'WhatsApp', 'Drive'])
+    expect(tiles(markup).map((tag) => attr(tag, 'data-tile')!.split(':')[0])).toEqual(['tab', 'tab', 'tab'])
     expect(markup).not.toContain('Mail')
     expect(markup).not.toContain('Agenda')
-    expect(markup).not.toContain('role="separator"')
-    expect(markup).not.toContain('Drive')
+    expect(markup.indexOf('role="separator"')).toBeGreaterThan(markup.indexOf('aria-label="WhatsApp"'))
+    expect(markup.indexOf('role="separator"')).toBeLessThan(markup.indexOf('aria-label="Drive"'))
   })
 
-  it('shows the favourites, still no line and no Today tab, when the space has no pinned tab: they are the column rather than nothing', () => {
+  it('has at its head the button that hides the sidebar, the two reloads once their setting is on, and « Tout archiver », which empties Today', () => {
+    const { state } = fixture()
+    const on = run(state, { type: 'settings/update', patch: { showReloadAllButton: true } })
+    const markup = markupOf(snapshotOf(on, { docked: true }))
+    const at = ['Masquer la barre latérale', 'Actualiser les onglets de cet espace seulement', 'Actualiser les onglets de tous les espaces', 'Tout archiver', 'Slack'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
+    expect(at.every((index) => index > 0), JSON.stringify(at)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    expect(markupOf(snapshotOf(state, { docked: true }))).not.toContain('sidebar-reload-all')
+    const clear = elements(snapshotOf(state, { docked: true })).find((element) => element.props['aria-label'] === 'Tout archiver')!
+    ;(clear.props['onClick'] as () => void)()
+    expect(holder.calls).toEqual([['dispatch', { type: 'today/clear' }]])
+  })
+
+  it('shows the favourites before the Today tabs, when the space has no pinned tab: they are the column rather than nothing', () => {
     const { state } = bareFixture()
     const markup = markupOf(snapshotOf(state, { docked: true }))
-    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Mail', 'Agenda'])
-    expect(tiles(markup).map((tag) => attr(tag, 'data-tile')!.split(':')[0])).toEqual(['favorite', 'favorite'])
-    expect(markup).not.toContain('role="separator"')
-    expect(markup).not.toContain('Slack')
-    expect(markup).not.toContain('Drive')
+    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Mail', 'Agenda', 'WhatsApp', 'Slack', 'Drive'])
+    expect(tiles(markup).map((tag) => attr(tag, 'data-tile')!.split(':')[0])).toEqual(['favorite', 'favorite', 'tab', 'tab', 'tab'])
+    expect(markup).toContain('role="separator"')
   })
 
   it('marks the site on screen, for the eye (a class) and for a screen reader (aria-current)', () => {
     const { state } = fixture()
     const marked = tiles(markupOf(snapshotOf(state, { docked: true }))).map((tag) => [attr(tag, 'aria-label'), / active"|class="dock-tile active/.test(tag), attr(tag, 'aria-current') ?? null])
-    expect(marked).toEqual([['Slack', true, 'page'], ['WhatsApp', false, null]])
+    expect(marked).toEqual([['Slack', true, 'page'], ['WhatsApp', false, null], ['Drive', false, null]])
     // A favourite is a tile only without pinned tab: the one whose page is on screen is marked.
     const bare = bareFixture()
     const agenda = bare.state.favorites.find((f) => f.title === 'Agenda')!.id
     const opened = run(bare.state, { type: 'favorite/open', id: agenda, spaceId: bare.state.activeSpaceId })
     const favourites = tiles(markupOf(snapshotOf(opened, { docked: true }))).map((tag) => [attr(tag, 'aria-label'), / active"|class="dock-tile active/.test(tag), attr(tag, 'aria-current') ?? null])
-    expect(favourites).toEqual([['Mail', false, null], ['Agenda', true, 'page']])
+    expect(favourites.slice(0, 2)).toEqual([['Mail', false, null], ['Agenda', true, 'page']])
   })
 
   it('shows the unread count of a page, and says it in the name of the tile', () => {
@@ -255,7 +266,7 @@ describe('the column of a docked sidebar', () => {
       const markup = markupOf(snapshotOf(compactOn, { docked: true }))
       expect(markup).toContain('class="sidebar docked-sidebar at-left"')
       expect(markup).not.toContain('hot-edge')
-      expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack', 'WhatsApp'])
+      expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack', 'WhatsApp', 'Drive'])
     }
   })
 

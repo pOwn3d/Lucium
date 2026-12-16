@@ -42,7 +42,7 @@ function withoutPinned() {
 const names = (tiles: Array<{ title: string; url: string }>) => tiles.map((tile) => tile.url.split('/')[2]!.replace('.fr', '').replace('.example', ''))
 
 describe('the column of a space', () => {
-  it('lists the pinned tabs in the order the sidebar draws them (a folder’s tabs included), never the favourites, the Today tabs nor another space’s', () => {
+  it('lists the pinned tabs in the order the sidebar draws them (a folder’s tabs included), never the favourites, the Today tabs (they have their own list) nor another space’s', () => {
     const { s, space } = arranged()
     const column = dockColumn(s, space, none)
     expect(names(column.pinned)).toEqual(['d', 'b', 'e'])
@@ -162,5 +162,15 @@ describe('the column of a space', () => {
     const { s } = arranged()
     const other = s.spaces[1]!.id
     expect(dockColumn(s, other, none).pinned.map((tile) => [tile.title, tile.shortcut])).toEqual([[expect.any(String), undefined]])
+  })
+})
+
+describe('the Today tabs of the column', () => {
+  it('follow the pinned ones in the order of the full sidebar, a private one marked so', () => {
+    const { s, space, id } = arranged()
+    const column = dockColumn(run(s, { type: 'tab/open', url: 'https://secret.example/', background: true, private: true }), space, none)
+    expect(column.today.every((tile) => !column.pinned.some((pinned) => pinned.id === tile.id))).toBe(true)
+    expect(column.today.find((tile) => tile.url === 'https://secret.example/')?.private).toBe(true)
+    expect(column.today.find((tile) => tile.id === id('a'))?.private).toBeUndefined()
   })
 })

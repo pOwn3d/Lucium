@@ -32,6 +32,7 @@ import { api } from './api'
 import { rectOf } from './anchor'
 import { FoldSidebarIcon, ReloadAllIcon, ReloadSpaceIcon, SidebarIcon } from './Toolbar'
 import { DockedSidebar } from './DockedSidebar'
+import { ReloadButton } from './ReloadButton'
 import { HostText } from './HostText'
 import { menuCloseAction } from '@shared/tab-close'
 import { tipProps } from './tooltip'
@@ -57,7 +58,7 @@ import { LiveItems } from './LiveRows'
 import { WorkViewTiles } from './WorkViewTiles'
 import { Favicon, FolderBlock, Section, SidebarUiContext, SplitRow, TabRow, markClass, useStableUi, type SidebarUi } from './SidebarRows'
 import { getLanguage, t, tp } from '@shared/i18n'
-import { reloadButtonBusy, reloadButtonBusyLabel, type ReloadRunView } from '@shared/reload-all'
+import { reloadButtonBusy } from '@shared/reload-all'
 import { proxyMarkedTabs } from '@shared/proxy-mark'
 import { sidebarHoldsMenu } from '@shared/window-controls'
 import { ProxyPilotChip, ProxyPilotMark } from './ProxyPilotMark'
@@ -246,25 +247,6 @@ function SpaceBackgroundLayer({ space, className = 'space-background', enabled =
       {background.type === 'video' && src ? <BackgroundVideo src={src} choice={background} forceReduceMotion={forceReduceMotion} saving={saving} /> : null}
       {(background.type === 'image' || background.type === 'gif') && src ? <img src={src} alt="" draggable={false} /> : null}
     </span>
-  )
-}
-
-/** How far a job is, from 0 to 1, for the bar of its notice or of its button. */
-export function progressShare(progress: { done: number; total: number }): number {
-  if (!(progress.total > 0)) return 0
-  return Math.min(1, Math.max(0, progress.done / progress.total))
-}
-
-/**
- * A button of « Actualiser tous les onglets ». `run`: its run goes on; the button says so (`busy`, its name says how far and that a click offers to
- * stop it), turns its icon and fills the bar under it.
- */
-export function ReloadButton({ className, label, run, onClick, children }: { className: string; label: string; run: ReloadRunView | undefined; onClick: () => void; children: ReactNode }) {
-  const name = run ? reloadButtonBusyLabel(run) : label
-  return (
-    <button className={run ? `${className} busy` : className} title={name} aria-label={name} onClick={onClick} style={run ? ({ '--reload-progress': progressShare(run) } as CSSProperties) : undefined}>
-      {children}
-    </button>
   )
 }
 

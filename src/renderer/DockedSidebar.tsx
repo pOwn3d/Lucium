@@ -1,10 +1,10 @@
-// The docked sidebar (« barre collée », shared/window-sidebar.ts): the sidebar of one window folded into a column of site icons, at the side of the
-// sidebar. The pinned tabs of the space, or its favourites when it has none (shared/docked-sidebar.ts); a click shows the site. The site on screen is a white tile
-// ringed with the accent of the space, with a small bar on the edge that faces the page; the unread count and the dot are those of the rows of the full
-// sidebar. The bubble of a tile says its name, its unread count and its shortcut. At the foot, « Nouvel onglet » and « Déplier ». Every tile is a button
-// with a name: the keyboard goes through them, the focus shows.
+// The docked sidebar (« barre collée », shared/window-sidebar.ts): the sidebar of one window folded into a column of icons, at the side of the
+// sidebar. At the top, the button of the sidebar and the commands of Today (the reloads, « Tout archiver »); then the pinned tabs of the space, or its
+// favourites when it has none (shared/docked-sidebar.ts), and the Today tabs; a click shows the site. The site on screen is raised, as its row is in the
+// full sidebar (the ring of the accent is left to the keyboard focus); the unread count and the dot are those of the rows. The bubble of a tile says its
+// name, its unread count and its shortcut. At the foot, the tools in the order of the full sidebar, « Nouvel onglet » and « Déplier ».
 
-import type { KeyboardEvent, MouseEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { Space } from '@shared/model'
 import { dockColumn, type DockTile } from '@shared/docked-sidebar'
@@ -17,11 +17,15 @@ import { t, tp } from '@shared/i18n'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { TabMark } from './TabPicture'
-import { PlusGlyph } from './sidebar-icons'
+import { PlusGlyph, PrivateBadge } from './sidebar-icons'
+import { ask } from './ResourcePanel'
+import { gaugeTip } from '@shared/resources'
+import { reloadButtonBusy } from '@shared/reload-all'
+import { ReloadButton } from './ReloadButton'
 import { MediaPlayerButton } from './MediaPlayer'
 import { SpaceMark } from './SpaceMark'
 import { Icon } from './ui/Icon'
-import { UnfoldSidebarIcon } from './Toolbar'
+import { ReloadAllIcon, ReloadSpaceIcon, SidebarIcon, UnfoldSidebarIcon } from './Toolbar'
 import { tipProps } from './tooltip'
 import './docked-sidebar.css'
 
@@ -58,6 +62,7 @@ function Tile({ tile, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile;
         </span>
       )}
       {tile.unread === undefined && tile.dot && <span className="dock-dot" aria-hidden="true" />}
+      {tile.private === true && <PrivateBadge />}
     </button>
   )
 }
@@ -91,9 +96,33 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
         act.showMenu({ kind: 'space', id: space.id, sidebar: true })
       }}
     >
+      {/* The head: the button that hides the sidebar, then the commands of the header of Today, in its order. */}
+      <div className="dock-head">
+        <button type="button" className="dock-tool" aria-label={t('sidebar.masquer-la-barre-laterale')} {...tipProps(t('sidebar.masquer-la-barre-laterale'), keysOf(effectiveAccelerator('toggleSidebar', state.settings.keyBindings, platform)), undefined, side)} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })}>
+          <SidebarIcon />
+        </button>
+        {state.settings.showReloadAllButton && (
+          <>
+            <ReloadButton className="dock-tool sidebar-reload-all sidebar-reload-space" label={t('sidebar.actualiser-les-onglets-de-cet-espace')} run={reloadButtonBusy(snapshot.reloadRun, space.id) ? snapshot.reloadRun : undefined} onClick={() => act.reloadSpaceTabs()}>
+              <ReloadSpaceIcon />
+            </ReloadButton>
+            <ReloadButton className="dock-tool sidebar-reload-all" label={t('sidebar.actualiser-tous-les-onglets-de-tous-les-espaces')} run={reloadButtonBusy(snapshot.reloadRun) ? snapshot.reloadRun : undefined} onClick={() => act.reloadAllTabs(true)}>
+              <ReloadAllIcon />
+            </ReloadButton>
+          </>
+        )}
+        <button type="button" className="dock-tool dock-clear" aria-label={t('sidebar.tout-archiver')} {...tipProps(t('sidebar.tout-archiver'), keysOf(effectiveAccelerator('clearToday', state.settings.keyBindings, platform)), undefined, side)} disabled={column.today.length === 0} onClick={() => void act.dispatch({ type: 'today/clear' })}>
+          <Icon name="clean" />
+        </button>
+      </div>
       <div className="dock-tiles">
         {column.favorites.map(tile)}
         {column.pinned.map(tile)}
+        {column.favorites.length + column.pinned.length > 0 && <div className="dock-divider" role="separator" />}
+        {column.today.map(tile)}
+        <button type="button" className="dock-new" aria-label={t('sidebar.nouvel-onglet')} {...tipProps(t('sidebar.nouvel-onglet'), keysOf(effectiveAccelerator('newTab', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })}>
+          <PlusGlyph size={16} />
+        </button>
       </div>
       {/* The foot, as a column (SPEC § 5.7): the media player's button first (a bar has no room here: its controls open in a popover), the tile of the space, then the
           tools stacked. Their bubbles open towards the page, with the title. */}
@@ -134,6 +163,11 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
           </button>
         )}
         {!snapshot.private && (
+          <button className="dock-tool" aria-label={t('menu.lire-plus-tard')} {...tipProps(t('menu.lire-plus-tard'), keysOf(effectiveAccelerator('readLaterList', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'readlater' })}>
+            <Icon name="book" />
+          </button>
+        )}
+        {!snapshot.private && (
           <button className="dock-tool" aria-label={t('sidebar.bottom.library')} {...tipProps(t('sidebar.bottom.library'), undefined, undefined, side)} onClick={() => act.openOverlay({ panel: 'filelibrary' })}>
             <Icon name="library" />
           </button>
@@ -141,6 +175,12 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
         <button className="dock-tool" aria-label={t('sidebar.bottom.downloads')} {...tipProps(t('sidebar.bottom.downloads'), keysOf(effectiveAccelerator('downloads', state.settings.keyBindings, platform)), undefined, side)} onClick={() => act.openOverlay({ panel: 'downloads' })}>
           <Icon name="download" />
         </button>
+        {/* The ring of the memory: the column has no room for the panel of the heaviest tabs, a click opens the task manager. */}
+        {!snapshot.private && state.settings.resourceGauge && (
+          <button type="button" className={`dock-tool rg-gauge ${snapshot.memoryGauge?.warn ? 'warn' : ''}`} aria-label={gaugeTip(snapshot.memoryGauge)} {...tipProps(bubbleText(gaugeTip(snapshot.memoryGauge)), undefined, undefined, side)} style={{ '--p': snapshot.memoryGauge?.percent ?? 0 } as CSSProperties} onClick={() => void ask({ kind: 'task-manager' })}>
+            <span className="rg-ring" aria-hidden="true" />
+          </button>
+        )}
         {!snapshot.private && (
           <button className="dock-tool" aria-label={t('sidebar.bottom.new-space')} {...tipProps(t('sidebar.bottom.new-space'), undefined, undefined, side)} onClick={(event) => act.openOverlay({ panel: 'plus', anchor: rectOf(event.currentTarget) })}>
             <Icon name="space-new" />

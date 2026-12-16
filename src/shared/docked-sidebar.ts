@@ -3,11 +3,12 @@
 // out (decided on 9 Nov 2026: the column is the sites one works in), unless the space has no pinned tab: they are then the column, rather than nothing.
 // The tile of the site on screen is marked; a tile carries the unread count its page gives in its title, or the dot of an icon that changed while it
 // was in the background (with the marks of `tabStateBadges`, as the rows of the full sidebar), and the shortcut ⌘n of its row.
-// The Today tabs are not in it: the column is the sites one keeps. Pure: the interface draws it (renderer/DockedSidebar.tsx).
+// The Today tabs follow, after a line, in the order of the full sidebar (the redesign of the sidebar, mockup N06: « the same elements as icons »).
+// Pure: the interface draws it (renderer/DockedSidebar.tsx).
 
 import { favoritesOfSpace } from './favorite-scope'
 import { effectiveAccelerator } from './keybindings'
-import { tabName, type RuntimeState, type SidebarState, type TabItem } from './model'
+import { isListedTab, tabName, type RuntimeState, type SidebarState, type TabItem } from './model'
 import type { PlatformId } from './platform'
 import { sidebarOrder } from './sidebar-selectors'
 import { sidebarRows } from './sidebar-items'
@@ -29,13 +30,16 @@ export interface DockTile {
   unread?: number
   /** The icon of the page changed while it was in the background (only with the marks of `tabStateBadges`, as on the rows). */
   dot: boolean
-  /** The keys of ⌘n that select it (the accelerator, as the user set it): a pinned tab among the nine first rows, else absent. */
+  /** The keys of ⌘n that select it (the accelerator, as the user set it): a tab among the nine first rows, else absent. */
   shortcut?: string
+  /** A private tab of a normal window: its tile wears the badge of its row. */
+  private?: boolean
 }
 
 export interface DockColumn {
   favorites: DockTile[]
   pinned: DockTile[]
+  today: DockTile[]
 }
 
 /** The column of the space `spaceId` (the space on screen: the shortcuts are those of its rows, as `platform` has them). */
@@ -62,24 +66,26 @@ export function dockColumn(state: SidebarState, spaceId: string, runtime: Pick<R
   })
   // ⌘n goes to the nth row of the space on screen; the commands `item1` … `item9` exist, a row beyond the ninth has none.
   const rows = spaceId === state.activeSpaceId ? sidebarRows(state, spaceId).map((t) => t.id) : []
-  const pinned = sidebarOrder(state, spaceId)
-    .filter((tab) => tab.pinned)
-    .map((tab): DockTile => {
-      const row = rows.indexOf(tab.id)
-      const shortcut = row === -1 ? undefined : effectiveAccelerator(`item${row + 1}`, state.settings.keyBindings, platform)
-      return {
-        kind: 'tab',
-        id: tab.id,
-        title: tabName(tab),
-        url: tab.url,
-        ...(tab.faviconUrl ? { faviconUrl: tab.faviconUrl } : {}),
-        ...(tab.icon ? { icon: tab.icon } : {}),
-        ...(tab.image ? { image: tab.image } : {}),
-        active: tab.id === activeId,
-        ...marks(tab),
-        ...(shortcut ? { shortcut } : {})
-      }
-    })
+  const tileOf = (tab: TabItem): DockTile => {
+    const row = rows.indexOf(tab.id)
+    const shortcut = row === -1 ? undefined : effectiveAccelerator(`item${row + 1}`, state.settings.keyBindings, platform)
+    return {
+      kind: 'tab',
+      id: tab.id,
+      title: tabName(tab),
+      url: tab.url,
+      ...(tab.faviconUrl ? { faviconUrl: tab.faviconUrl } : {}),
+      ...(tab.icon ? { icon: tab.icon } : {}),
+      ...(tab.image ? { image: tab.image } : {}),
+      active: tab.id === activeId,
+      ...marks(tab),
+      ...(shortcut ? { shortcut } : {}),
+      ...(tab.private === true ? { private: true } : {})
+    }
+  }
+  const ordered = sidebarOrder(state, spaceId).filter(isListedTab)
+  const pinned = ordered.filter((tab) => tab.pinned).map(tileOf)
+  const today = ordered.filter((tab) => !tab.pinned).map(tileOf)
   // The favourites only stand in for pinned tabs a space does not have (see above).
-  return { favorites: pinned.length > 0 ? [] : favorites, pinned }
+  return { favorites: pinned.length > 0 ? [] : favorites, pinned, today }
 }

@@ -211,9 +211,14 @@ describe('the bar in icons only (§ 5.7)', () => {
     const order = [markup.indexOf('dock-space'), ...(['archive', 'history', 'library', 'downloads', 'new-space'] as const).map((name) => markup.indexOf(`aria-label="${t(`sidebar.bottom.${name}`)}"`))]
     expect(order.every((at) => at > 0), JSON.stringify(order)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(markup.indexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[5]!)
-    expect(markup.indexOf(t('docked.deplier-la-barre'))).toBeGreaterThan(markup.indexOf(t('sidebar.nouvel-onglet')))
-    expect(rule(dockedCss, '.sidebar .dock-tool')).toContain('width: 26px; height: 26px')
+    // The « + » of the list comes before the foot: the one of the tools is the last.
+    expect(markup.lastIndexOf(t('sidebar.nouvel-onglet'))).toBeGreaterThan(order[5]!)
+    expect(markup.indexOf(t('docked.deplier-la-barre'))).toBeGreaterThan(markup.lastIndexOf(t('sidebar.nouvel-onglet')))
+    expect(markup.indexOf(`aria-label="${t('menu.lire-plus-tard')}"`)).toBeGreaterThan(order[2]!)
+    expect(markup.indexOf(`aria-label="${t('menu.lire-plus-tard')}"`)).toBeLessThan(order[3]!)
+    expect(markup.indexOf('rg-gauge')).toBeGreaterThan(order[4]!)
+    expect(markup.indexOf('rg-gauge')).toBeLessThan(order[5]!)
+    expect(rule(dockedCss, '.sidebar .dock-tool')).toContain('width: 30px; height: 30px')
   })
 
   it('has no history or library in a private window', () => {
