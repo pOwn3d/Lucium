@@ -69,6 +69,18 @@ describe('a row that is not at its default', () => {
     expect(window.querySelectorAll('main .pref-reset')).toHaveLength(1)
   })
 
+  it.each(['light', 'dark'] as const)('has the tag and « Rétablir » when the appearance of Lucium is %s', async (interfaceAppearance) => {
+    const row = rowOf(await open('#appearance', snapshotWith({ interfaceAppearance })), 'interfaceAppearance')
+    expect(row.querySelector('.pref-changed')?.textContent).toBe('Modifié')
+    expect(row.querySelector('.pref-reset')?.textContent).toBe('Rétablir')
+  })
+
+  it('has neither once the appearance of Lucium follows the system again', async () => {
+    const row = rowOf(await open('#appearance', snapshotWith({ interfaceAppearance: 'auto' })), 'interfaceAppearance')
+    expect(row.querySelector('.pref-changed')).toBeNull()
+    expect(row.querySelector('.pref-reset')).toBeNull()
+  })
+
   it('goes back to its default with « Rétablir », and « Annuler » of the notice puts the value back', async () => {
     const window = await open('#tabs', snapshotWith({ warnBeforeQuitting: false }))
     await click(rowOf(window, 'warnBeforeQuitting').querySelector('.pref-reset')!)

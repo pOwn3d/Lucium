@@ -1,5 +1,6 @@
 /* "Importer depuis un autre navigateur" (ImportSheet.tsx). The window is the shared Sheet (ui/surfaces.tsx); these rules lay out its body. */
-.import { display: flex; flex-direction: column; }
+/* The body of a Sheet has no side padding of its own: this is the one of its head and foot. */
+.import { display: flex; flex-direction: column; padding: 0 var(--e-4); }
 /* On a short window the list of browsers gives up height, not what follows it: the report was pushed under the buttons, which stay at the foot of the card. */
 .import > * { flex: none; }
 .import .import-report { scroll-margin-bottom: 64px; }
