@@ -403,7 +403,9 @@
    two buttons of a video were held above it by the blur of their pill alone). */
 .sidebar .toolbar,
 .sidebar .urlbar,
+.sidebar .favorites,
 .sidebar .scroll,
+.sidebar .media-players,
 .sidebar .bg-video-controls,
 .sidebar .footer,
 .sidebar .space-mark { position: relative; z-index: 1; }

@@ -65,7 +65,7 @@ describe('what stands on the picture of the sidebar (card 1817)', () => {
     .filter((rule) => /position:\s*relative/.test(rule.body) && /z-index:\s*1\b/.test(rule.body))
     .flatMap((rule) => rule.selector.split(',').map((selector) => selector.trim()))
 
-  it.each(['.bg-video-controls', '.urlbar', '.toolbar', '.scroll', '.footer'])('paints %s over the picture', (part) => {
+  it.each(['.toolbar', '.urlbar', '.favorites', '.scroll', '.media-players', '.bg-video-controls', '.footer'])('paints %s over the picture', (part) => {
     expect(above).toContain(`.sidebar ${part}`)
   })
 })
