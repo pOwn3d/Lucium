@@ -34,6 +34,18 @@ describe('the panel of ⌃Tab', () => {
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1)
   })
 
+  it('writes the reminder of the keys for the first three openings, and no more after them', () => {
+    setLanguage('fr')
+    const kept = (uses: string | null): string => {
+      vi.stubGlobal('window', { localStorage: { getItem: () => uses, setItem: () => {} } })
+      const html = renderToStaticMarkup(createElement(TabCycle, { cards, index: 0 }))
+      vi.unstubAllGlobals()
+      return html
+    }
+    for (const uses of [null, '2']) expect(kept(uses), String(uses)).toContain('class="tc-bar"')
+    expect(kept('3')).not.toContain('class="tc-bar"')
+  })
+
   it('has a stylesheet that adds up to the size the shell gives the layer', () => {
     const { head, foot, padding, gap, card, height } = CYCLE_PANEL
     expect(css).toContain(`grid-template-rows: ${head}px minmax(0, 1fr) 40px ${foot - 40}px`)

@@ -27,8 +27,33 @@ function Picture({ member }: { member: CycleMember }) {
   return member.thumb ? <img className="tc-img" src={member.thumb} alt="" draggable={false} /> : <div className="tc-none">{EYE_OFF}</div>
 }
 
+/** The reminder of the keys is shown the first three times the panel is opened, then no more (planche A06). Only a count is kept, on this Mac. */
+export const CYCLE_HINT_USES = 3
+const CYCLE_HINT_KEY = 'lucium.tabCycleUses'
+
+function readCycleUses(): number {
+  try {
+    const kept = Number(window.localStorage.getItem(CYCLE_HINT_KEY))
+    return Number.isInteger(kept) && kept > 0 ? Math.min(kept, CYCLE_HINT_USES) : 0
+  } catch (error) {
+    console.warn('[tab-cycle] the count of openings could not be read:', error)
+    return 0
+  }
+}
+
+/** One more opening. */
+function writeCycleUses(uses: number): void {
+  try {
+    window.localStorage.setItem(CYCLE_HINT_KEY, String(Math.min(uses, CYCLE_HINT_USES)))
+  } catch (error) {
+    console.warn('[tab-cycle] the count of openings could not be kept:', error)
+  }
+}
+
 export function TabCycle({ cards, index: first }: { cards: CycleCard[]; index: number }) {
   const [index, setIndex] = useState(first)
+  // Read once, before this opening is counted: the reminder stays for the whole of the third.
+  const [uses] = useState(readCycleUses)
   const selected = useRef<HTMLDivElement>(null)
   // An effect hands React what it returns to undo it: a bare `scrollIntoView(...)` or the bridge's remover as the whole body would hand it
   // something that is not a function, and React then unmounts the whole layer for good (every panel after this one is blank).
@@ -46,6 +71,14 @@ export function TabCycle({ cards, index: first }: { cards: CycleCard[]; index: n
   const platform = platformOf(snapshot?.platform)
   // ⌃Tab goes through the tabs of the space on screen: its name is theirs.
   const space = snapshot?.state.spaces.find((each) => each.id === snapshot.state.activeSpaceId)?.name
+  // A private window writes nothing: neither the count nor anything else. It is counted once the window is known to be an ordinary one.
+  const counted = useRef(false)
+  const ordinary = snapshot !== null && snapshot !== undefined && snapshot.private !== true
+  useEffect(() => {
+    if (!ordinary || counted.current) return
+    counted.current = true
+    writeCycleUses(uses + 1)
+  }, [ordinary, uses])
   const chosen = cards[index]
   const titles = (card: CycleCard): string => card.members.map((m) => m.title).join(' · ')
   const where = (card: CycleCard): string => [card.members.length > 1 ? t('tab-cycle.vue-scindee') : card.members[0]!.host, space].filter(Boolean).join(' · ')
@@ -72,12 +105,14 @@ export function TabCycle({ cards, index: first }: { cards: CycleCard[]; index: n
         <b>{chosen ? titles(chosen) : ''}</b>
         <span>{chosen ? where(chosen) : ''}</span>
       </div>
-      <div className="tc-bar">
-        <span><kbd>{formatAcceleratorFor('Ctrl+Tab', platform)}</kbd> {t('tab-cycle.suivant')}</span>
-        <span><kbd>{formatAcceleratorFor('Ctrl+Shift+Tab', platform)}</kbd> {t('tab-cycle.precedent')}</span>
-        <span>{t('tab-cycle.relachez-ctrl', { key: platform === 'darwin' ? '⌃' : 'Ctrl' })}</span>
-        <span><kbd>{t('tab-cycle.echap')}</kbd> {t('tab-cycle.annuler')}</span>
-      </div>
+      {uses < CYCLE_HINT_USES && (
+        <div className="tc-bar">
+          <span><kbd>{formatAcceleratorFor('Ctrl+Tab', platform)}</kbd> {t('tab-cycle.suivant')}</span>
+          <span><kbd>{formatAcceleratorFor('Ctrl+Shift+Tab', platform)}</kbd> {t('tab-cycle.precedent')}</span>
+          <span>{t('tab-cycle.relachez-ctrl', { key: platform === 'darwin' ? '⌃' : 'Ctrl' })}</span>
+          <span><kbd>{t('tab-cycle.echap')}</kbd> {t('tab-cycle.annuler')}</span>
+        </div>
+      )}
     </div>
   )
 }
