@@ -271,7 +271,7 @@ export const PROCESS_KIND_LABEL: Record<ProcessRow['kind'], string> = {
   get other() { return t('processes.type-autre') }
 }
 
-export type ProcessSortKey = 'name' | 'kind' | 'memoryMb' | 'cpu' | 'pid'
+export type ProcessSortKey = 'name' | 'space' | 'kind' | 'memoryMb' | 'cpu' | 'pid'
 
 /** The summary at the top of the task manager: the memory of every process, how many of them are tabs, and the processor they use together. */
 export function processSummary(rows: readonly ProcessRow[]): { memoryMb: number; tabs: number; cpu: number } {
@@ -300,12 +300,15 @@ export function sortProcessRows(rows: readonly ProcessRow[], key: ProcessSortKey
   if (!key) return [...rows]
   const sign = direction === 'asc' ? 1 : -1
   return [...rows].sort((a, b) => {
-    const left = key === 'kind' ? PROCESS_KIND_LABEL[a.kind] : a[key]
-    const right = key === 'kind' ? PROCESS_KIND_LABEL[b.kind] : b[key]
+    const left = key === 'kind' ? PROCESS_KIND_LABEL[a.kind] : (a[key] ?? '')
+    const right = key === 'kind' ? PROCESS_KIND_LABEL[b.kind] : (b[key] ?? '')
     const order = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right), getLanguage(), { sensitivity: 'base' })
     return order * sign || a.pid - b.pid
   })
 }
+
+/** The rows with the sleeping tabs after the others, each part in the order it had. */
+export const sleepingLast = (rows: readonly ProcessRow[]): ProcessRow[] => [...rows.filter((row) => !row.asleep), ...rows.filter((row) => row.asleep)]
 
 /**
  * The rows grouped by space, the spaces in the alphabetical order of the language of the interface. The sort is stable, so the order of the
