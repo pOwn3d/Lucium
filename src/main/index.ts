@@ -70,7 +70,7 @@ import { logUncaughtExceptions, logUnhandledRejections } from './rejection-log'
 import { LockService, NO_TOUCH_ID, setLockService, type PowerEvent } from './lock-service'
 import { LockStore } from './lock-store'
 import { STATE_VERSION } from '@shared/model'
-import { setSyncService } from './sync/registry'
+import { setMacFolderSync, setSyncService } from './sync/registry'
 import { createMacFolderSync, createSyncService, SYNC_FILES } from './sync/sync-wiring'
 import { SyncStore } from './sync/sync-store'
 import type { SessionHost } from './sync/apply-snapshot'
@@ -417,6 +417,7 @@ async function main(): Promise<void> {
   // The folder shared by the Macs of the person (docs/etude-synchro-mac.md §5): OFF by default, and while it is off, without a folder or without a passphrase, it reads and writes
   // nothing. The passphrase is in memory only: forgotten at the lock and at the quit.
   const macFolder = createMacFolderSync({ userData: app.getPath('userData'), store: syncStore, host: syncHost, subscribe: (listener) => sharedStore.subscribe(() => listener()) })
+  setMacFolderSync(macFolder)
   macFolder.start()
   lock.subscribe(() => macFolder.lockChanged(lock.isAppLocked()))
   app.on('will-quit', () => macFolder.dispose())

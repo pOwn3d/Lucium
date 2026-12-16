@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
-import type { SyncReply, SyncRequest, SyncStatus } from '@shared/sync-ipc'
+import type { FolderView, SyncReply, SyncRequest, SyncStatus } from '@shared/sync-ipc'
+import { MAC_SYNC_PASSPHRASE_MIN } from '../main/mac-sync-file'
+import { FOLDER_PASSPHRASE_MIN } from './MacFolderSettings'
 import { button, click, installBridge, mount, settle, type Mounted } from './dom.test-support'
 import { SettingsView } from './SettingsWindow'
 import { countdown } from './SyncSettings'
@@ -398,5 +400,107 @@ describe('the page and time', () => {
     mounted!.unmount()
     mounted = null
     expect(b.kinds()).toContain('leave')
+  })
+})
+
+describe('between the Macs, through a folder', () => {
+  const view = (over: Partial<FolderView> = {}, state: Partial<FolderView['status']> = {}): FolderView => ({
+    enabled: false,
+    path: null,
+    hasPassphrase: false,
+    ownFile: null,
+    status: { state: 'off', read: 0, unreadable: 0, notDownloaded: 0, oldVersions: 0, files: [], wrote: false, at: null, ...state },
+    lastConflicts: null,
+    ...over
+  })
+  const folderBridge = (folder: () => FolderView) => bridge(() => OFF, () => ({ ok: true, status: OFF, folder: folder() }))
+  const boxes = (page: Element) => [...page.querySelectorAll<HTMLInputElement>('main input[type="checkbox"]')]
+  const type = async (input: HTMLInputElement, value: string) => {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+  const field = (page: Element, name: string) => page.querySelector<HTMLInputElement>(`main input[data-folder="${name}"]`)
+
+  it('is off by default: its switch, what is written and what never is, and nothing else', async () => {
+    const b = folderBridge(() => view())
+    const page = await openPage('#files/sync')
+    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-disclosure') } as Element))
+    const on = page.querySelector<HTMLInputElement>(`main input[aria-label="${t('sync.folder-switch-label')}"]`)!
+    expect(on.checked).toBe(false)
+    expect(page.textContent).not.toContain(t('sync.folder-choose'))
+    expect(field(page, 'passphrase')).toBeNull()
+    await click(on)
+    expect(b.requests).toContainEqual({ kind: 'folder-enable', on: true })
+  })
+
+  it('asks for the folder by the dialog of the system: the page names no path', async () => {
+    const b = folderBridge(() => view({ enabled: true }, { state: 'no-folder' }))
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-choose')))
+    expect(b.requests).toContainEqual({ kind: 'folder-choose' })
+    expect(field(page, 'passphrase')).toBeNull()
+  })
+
+  it('sends the phrase once to join, twice to start a group, and keeps none of it in the page', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Disk' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    const sent = () => b.requests.filter((request) => request.kind === 'folder-passphrase')
+    await type(field(page, 'passphrase')!, 'short')
+    await click(button(page, t('sync.folder-passphrase-use')))
+    expect(sent()).toEqual([])
+    await type(field(page, 'passphrase')!, 'a phrase long enough')
+    await click(button(page, t('sync.folder-passphrase-use')))
+    expect(sent()).toEqual([{ kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: null }])
+    expect(field(page, 'passphrase')!.value).toBe('')
+    await click(boxes(page).find((box) => box.closest('.pref-row')?.textContent?.includes(t('sync.folder-first-label')))!)
+    await type(field(page, 'passphrase')!, 'a phrase long enough')
+    await type(field(page, 'confirmation')!, 'a phrase long enouhg')
+    await click(button(page, t('sync.folder-passphrase-use')))
+    expect(sent()).toHaveLength(1)
+    await type(field(page, 'confirmation')!, 'a phrase long enough')
+    await click(button(page, t('sync.folder-passphrase-use')))
+    expect(sent()[1]).toEqual({ kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: 'a phrase long enough' })
+    expect(field(page, 'confirmation')!.value).toBe('')
+  })
+
+  it('lists the Macs read with their state and file, their name isolated from the text around it', async () => {
+    const files: FolderView['status']['files'] = [
+      { id: 'b', state: 'read', name: 'Portable\u202e', sequence: 9, writtenAt: 1 },
+      { id: 'c', state: 'wrong-passphrase' }
+    ]
+    folderBridge(() => view({ enabled: true, path: '/Volumes/Disk', hasPassphrase: true, ownFile: 'lucium-sync-a.json', lastConflicts: { count: 2, at: 1 } }, { state: 'ok', at: 1, files }))
+    const page = await openPage('#files/sync')
+    expect(page.querySelector('main bdi.sync-device-name')?.textContent).toBe('Portable\u202e')
+    expect(page.textContent).toContain('lucium-sync-b.json')
+    expect(page.textContent).toContain(t('sync.folder-file-wrong-passphrase'))
+    expect(page.textContent).toContain('lucium-sync-a.json')
+    expect(page.textContent).toContain('2 éléments')
+    expect(field(page, 'passphrase')).toBeNull()
+  })
+
+  it('offers a new identity when this Mac cannot open its own, and not when the folder is merely too full', async () => {
+    let state: FolderView['status']['state'] = 'identity-unreadable'
+    const b = folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true }, { state }))
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-new-identity-button')))
+    expect(b.requests).toContainEqual({ kind: 'folder-new-identity' })
+    mounted!.unmount()
+    mounted = null
+    state = 'too-many-files'
+    const again = await openPage('#files/sync')
+    expect(again.textContent).toContain(t('sync.folder-too-many'))
+    expect(again.textContent).not.toContain(t('sync.folder-new-identity-button'))
+  })
+
+  it('says so on the row of the page of the files, where « Désactivée » would be false', async () => {
+    folderBridge(() => view({ enabled: true }, { state: 'ok', at: 1 }))
+    const page = await openPage('#files')
+    expect(page.querySelector('main [data-subpage-entry="sync"] .subpage-state')?.textContent).toBe(t('sync.state-folder'))
+  })
+
+  it('asks for the same least length as the seal does', () => {
+    expect(FOLDER_PASSPHRASE_MIN).toBe(MAC_SYNC_PASSPHRASE_MIN)
   })
 })

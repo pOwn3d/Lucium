@@ -16,6 +16,7 @@
 // - The scrypt of a file (≈ 0.3 s, 128 MiB) is paid only when its bytes changed since the last reading, one file at a time.
 // - Every change of the state goes through the patch of the synchronisation (`sync/apply`, the reducer), as for a session with the iPhone.
 
+import type { FolderFileReport, FolderFileState, FolderStatus, FolderView } from '@shared/sync-ipc'
 import { createHash, randomBytes } from 'node:crypto'
 import { closeSync, constants, fstatSync, opendirSync, openSync, readSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -42,61 +43,15 @@ export const folderFileName = (id: string): string => `lucium-sync-${id}.json`
 export const MAX_FOLDER_MACS = 4
 /** The most entries of the folder looked at: a folder with more is not one Lucium reads. */
 export const MAX_FOLDER_ENTRIES = 10_000
+/** The most files opened only to say whose they are, when the folder is refused: each costs a key derivation. */
+export const MAX_LISTED_FILES = 8
 /** §5.3: a reading every minute, never more often than every 15 s; and 30 s after a change of this Mac. */
 export const FOLDER_INTERVAL_MS = 60_000
 export const LOCAL_CHANGE_DELAY_MS = 30_000
 const ID_BYTES = 16
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 
-/** What became of one file of the folder at the last reading. */
-export type FolderFileState =
-  /** Opened and taken (or already taken: its sequence is the last one seen). */
-  | 'read'
-  /** The disk does not hold its content yet (a folder copied by a tool that fetches files on demand): nothing of it is read. */
-  | 'not-downloaded'
-  /** §7 abuse 3: its sequence is below the last one taken from that Mac. */
-  | 'old-version'
-  /** Sealed with another passphrase. */
-  | 'wrong-passphrase'
-  /** Not a file of this kind, damaged, too large, a link, of a version this one does not read, or written under another Mac's name. */
-  | 'unreadable'
-
-export interface FolderFileReport {
-  id: string
-  state: FolderFileState
-  /** What the file said of itself, once opened. */
-  name?: string
-  sequence?: number
-  writtenAt?: number
-}
-
-/** Where the folder stands. Holds no secret: identifiers, numbers and kinds, never the passphrase nor the content of a file. */
-export interface FolderStatus {
-  state:
-    | 'off'
-    | 'no-folder'
-    | 'no-passphrase'
-    | 'app-locked'
-    | 'folder-missing'
-    | 'no-keychain'
-    /** The keychain of this Mac cannot open the identifier it sealed (a copied profile, a keychain made again): nothing is read or written until the person asks for a new identity. */
-    | 'identity-unreadable'
-    | 'too-many-files'
-    /** The phrase opened no file of the folder and the person did not say a new group starts here: nothing is written. */
-    | 'not-joined'
-    /** A file under this Mac's identifier is newer than the last one it wrote: another Mac uses the same identity. Nothing is written or taken. */
-    | 'clone'
-    | 'ok'
-  /** Files of other Macs read (« n fichiers lus »), not readable (« m illisibles »), not downloaded, old versions. */
-  read: number
-  unreadable: number
-  notDownloaded: number
-  oldVersions: number
-  files: FolderFileReport[]
-  /** This Mac wrote its file at this reading. */
-  wrote: boolean
-  at: number | null
-}
+export type { FolderFileReport, FolderFileState, FolderStatus, FolderView }
 
 const emptyStatus = (state: FolderStatus['state'], at: number | null): FolderStatus => ({ state, read: 0, unreadable: 0, notDownloaded: 0, oldVersions: 0, files: [], wrote: false, at })
 
@@ -245,6 +200,9 @@ export class MacFolderSync {
   private unreadableSaid = false
   private again = false
   private last: FolderStatus = emptyStatus('off', null)
+  private lastConflicts: FolderView['lastConflicts'] = null
+  /** The files opened only to be named (`describe`), by the hash of their bytes. */
+  private readonly listed = new Map<string, { hash: string; report: FolderFileReport }>()
 
   constructor(private readonly ports: MacFolderPorts) {
     this.fs = ports.fs ?? nodeFolderFs
@@ -257,6 +215,21 @@ export class MacFolderSync {
 
   hasPassphrase(): boolean {
     return this.passphrase !== null
+  }
+
+  /** What the page of the settings draws. */
+  view(): FolderView {
+    const config = this.ports.store.macFolder()
+    // While the switch is off the keychain is not asked for anything.
+    const identity = config.enabled && config.sealedId !== null ? this.identityOf() : null
+    return {
+      enabled: config.enabled,
+      path: config.path,
+      hasPassphrase: this.hasPassphrase(),
+      ownFile: identity?.kind === 'ok' ? folderFileName(identity.id) : null,
+      status: this.status(),
+      lastConflicts: this.lastConflicts
+    }
   }
 
   // ---------- what the person does (the page of card 5) ----------
@@ -278,6 +251,7 @@ export class MacFolderSync {
     if (path === null) return false
     this.ports.store.setMacFolderPath(path)
     this.forgetFiles()
+    this.lastConflicts = null
     this.proven = false
     if (this.started && this.ports.store.macFolder().enabled) this.trigger()
     return true
@@ -390,7 +364,8 @@ export class MacFolderSync {
 
   /** One reading at a time (one scrypt at a time): a reading asked during another runs once after it. */
   private trigger(): void {
-    void this.readNow().catch((error: unknown) => console.error('[mac-folder] the reading of the folder failed:', error instanceof MacSyncError ? error.kind : error))
+    // A code or a kind only: the message of a failure of the disk holds the path, whose folder names say which service copies it.
+    void this.readNow().catch((error: unknown) => console.error('[mac-folder] the reading of the folder failed:', error instanceof MacSyncError ? error.kind : ((error as NodeJS.ErrnoException | null)?.code ?? (error as Error | null)?.name ?? typeof error)))
   }
 
   /** Reads the folder now (or after the reading under way) and answers where it stands. */
@@ -418,6 +393,7 @@ export class MacFolderSync {
 
   private forgetFiles(): void {
     this.known.clear()
+    this.listed.clear()
     this.ownBytesHash = null
     this.ownContentHash = null
   }
@@ -489,16 +465,16 @@ export class MacFolderSync {
     if (!this.fs.isFolder(folder)) return stop('folder-missing')
     const identity = this.identityOf()
     if (identity.kind === 'no-keychain') return stop('no-keychain')
-    if (identity.kind === 'unreadable') return stop('identity-unreadable')
+    if (identity.kind === 'unreadable') return this.refuse('identity-unreadable', folder, this.idsOf(this.fs.list(folder) ?? []), passphrase, now)
     const me = identity.id
     // An identity made again (a copied profile): the marks follow the book of the new one.
     if (this.tracker !== null) this.follow()
 
     const names = this.fs.list(folder)
     if (names === null) return stop('too-many-files')
-    const ids = names.map((name) => FOLDER_FILE.exec(name)?.[1]).filter((id): id is string => id !== undefined)
+    const ids = this.idsOf(names)
     const others = ids.filter((id) => id !== me).sort()
-    if (others.length > MAX_FOLDER_MACS - 1) return stop('too-many-files')
+    if (others.length > MAX_FOLDER_MACS - 1) return this.refuse('too-many-files', folder, ids.filter((id) => id !== me).sort(), passphrase, now)
     const limits = this.limits()
 
     // This Mac's own file: its bytes are what this Mac wrote last, or they are opened to see whether another Mac writes under the same identity.
@@ -540,9 +516,39 @@ export class MacFolderSync {
     return this.status()
   }
 
-  /** The phrase was not forgotten (a lock, the quit, another phrase) and the application is not locked since the reading began: a scrypt in flight does not carry it past them. */
+  /** The switch is still on, the phrase was not forgotten (a lock, the quit, another phrase) and the application is not locked since the reading began: a scrypt in flight does not carry it past them. */
   private stillAllowed(passphrase: string): boolean {
-    return this.passphrase === passphrase && !this.ports.host.isAppLocked()
+    return this.ports.store.macFolder().enabled && this.passphrase === passphrase && !this.ports.host.isAppLocked()
+  }
+
+  private idsOf(names: readonly string[]): string[] {
+    return names.map((name) => FOLDER_FILE.exec(name)?.[1]).filter((id): id is string => id !== undefined)
+  }
+
+  /** A folder refused as it is still says whose its files are, so that the person knows which one to take off (Lucium removes none). */
+  private async refuse(state: FolderStatus['state'], folder: string, ids: readonly string[], passphrase: string, now: number): Promise<FolderStatus> {
+    const files: FolderFileReport[] = []
+    for (const id of [...ids].sort().slice(0, MAX_LISTED_FILES)) if (this.stillAllowed(passphrase)) files.push(await this.describe(folder, id, passphrase))
+    this.last = { ...emptyStatus(state, now), files }
+    return this.status()
+  }
+
+  private async describe(folder: string, id: string, passphrase: string): Promise<FolderFileReport> {
+    const read = this.fs.read(this.pathIn(folder, id), this.limits().fileBytes)
+    if (!read.ok) return { id, state: read.reason === 'not-downloaded' ? 'not-downloaded' : 'unreadable' }
+    const hash = sha(read.bytes)
+    const known = this.listed.get(id)
+    if (known !== undefined && known.hash === hash) return { ...known.report }
+    let report: FolderFileReport
+    try {
+      const file = await this.open(read.bytes, passphrase, null)
+      report = { id, state: 'listed', name: file.mac.name, sequence: file.sequence, writtenAt: file.writtenAt }
+    } catch (error) {
+      console.warn(`[mac-folder] the file of ${id} is not opened:`, error instanceof MacSyncError ? error.kind : (error as Error).name)
+      report = { id, state: stateOfError(error) }
+    }
+    this.listed.set(id, { hash, report })
+    return { ...report }
   }
 
   /** `<folder>/lucium-sync-<id>.json`, and nowhere else: every id here passed `FOLDER_FILE` (a name read) or `DEVICE_ID` (this Mac's, `makeIdentity` and `identity`). */
@@ -620,6 +626,7 @@ export class MacFolderSync {
       // `bad-message` is the file's own fault and stays so; the others (`locked`, `internal`: the base or the marks could not be written) are this Mac's, and may pass.
       return { report: { ...said, state: 'unreadable' }, final: applied.code === 'bad-message' }
     }
+    if (applied.conflicts.length > 0) this.lastConflicts = { count: applied.conflicts.length, at: now }
     this.ports.store.recordMacFolderSeen(id, file.sequence)
     return { report: { ...said, state: 'read' }, final: true }
   }

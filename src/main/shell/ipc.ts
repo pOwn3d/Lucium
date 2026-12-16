@@ -753,7 +753,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerFeatureIpc(ipcMain, guard, browser, store, win)
   registerAnnotateIpc(ipcMain, guard, browser, win)
   registerLockIpc(ipcMain, guard, browser)
-  registerSyncIpc(ipcMain, guard, browser)
+  registerSyncIpc(ipcMain, guard, browser, win)
   registerFileLibraryIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
   registerCertificateIpc(ipcMain, guard, browser)
