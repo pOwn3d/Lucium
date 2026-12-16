@@ -584,8 +584,9 @@ export abstract class BrowserPages extends BrowserTools {
   /** The first banner refused for the user is said once, with the way to the setting; the shield of the address shows the next ones. */
   private noteRefusedBanner(id: string): void {
     const tab = this.store.get().tabs.find((item) => item.id === id)
-    // Not for a tab behind (nobody is looking), nor a private one (the site's name must not outlive it).
-    if (!tab || tab.private === true || !this.visible.has(id) || this.toast !== null || this.store.get().settings.cookieRefusalNoticeSeen) return
+    // Not for a tab behind (nobody is looking), nor a private one or a private window (the site's name must not outlive it, and nothing there
+    // could record that the notice was seen).
+    if (!tab || tab.private === true || this.isPrivate() || !this.visible.has(id) || this.toast !== null || this.store.get().settings.cookieRefusalNoticeSeen) return
     this.dispatch({ type: 'settings/update', patch: { cookieRefusalNoticeSeen: true } })
     this.showToast(t('cookie-banner.refused-notice', { site: hostOf(tab.url) }), { label: t('cookie-banner.settings'), run: () => this.openOverlay({ panel: 'settings', pane: 'protection' }) }, 12_000)
   }

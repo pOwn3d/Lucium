@@ -51,6 +51,10 @@ export const GUEST_INHERITED = [
   'commandBarWidthPercent',
   'blockAds',
   'blockCookieBanners',
+  // Refusing or only hiding is the owner's choice too, as is having seen the notice.
+  'refuseCookieBanners',
+  'cookieBannerBaseline',
+  'cookieRefusalNoticeSeen',
   'blockCosmetic',
   'blockMode',
   // The extended rules and the fingerprint protection are protections too: a guest window reads them from its own settings (the page guard of

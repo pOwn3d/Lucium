@@ -139,8 +139,8 @@ describe('what the page guard preload is made of', () => {
 
 // The cookie banner: dealt with from this isolated world, and only the word of what happened goes back.
 describe('the cookie banner of the document', () => {
-  const button = { textContent: 'Tout refuser', tagName: 'BUTTON', click: vi.fn(), getAttribute: () => null, hasAttribute: () => false, parentElement: null, isConnected: true }
-  const frame = { isConnected: true, hasAttribute: () => false, parentElement: null }
+  const button = { textContent: 'Tout refuser', tagName: 'BUTTON', click: vi.fn(), getAttribute: () => null, hasAttribute: () => false, parentElement: null, isConnected: true, closest: () => null }
+  const frame = { isConnected: true, hasAttribute: () => false, parentElement: null, querySelectorAll: (selector: string) => (selector === '#onetrust-reject-all-handler' ? [button] : []) }
   const written: string[] = []
   const removed: string[] = []
   let cookie = ''

@@ -421,6 +421,7 @@
     "refuseCookieBanners": true,
     "cookieBannerSites": {},
     "cookieRefusalNoticeSeen": false,
+    "cookieBannerBaseline": "refuse",
     "blockCosmetic": true,
     "disabledFilterLists": [],
     "filterUpdateDays": 4,

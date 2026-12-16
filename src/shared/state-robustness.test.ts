@@ -598,6 +598,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   blockModeSites: (v) => isRecord(v) && Object.getPrototypeOf(v) === Object.prototype && keysOf(v).length <= 200 && Object.entries(v).every(([host, mode]) => normalizeBlockHost(host) === host && (mode === 'standard' || mode === 'strict')),
   blockScriptlets: bool,
   refuseCookieBanners: bool,
+  cookieBannerBaseline: (v) => v === 'refuse' || v === 'hide',
   cookieRefusalNoticeSeen: bool,
   cookieBannerSites: (v) => isRecord(v) && keysOf(v).length <= 200 && Object.entries(v).every(([host, choice]) => normalizeBlockHost(host) === host && (choice === 'refuse' || choice === 'hide' || choice === 'leave')),
   reduceFingerprint: bool,
@@ -1276,6 +1277,7 @@ describe('a state written by an older build', () => {
       ...PROTECTION_OF_EARLIER_PROFILES,
       // Cookie banners of an existing profile stay hidden: nothing starts clicking in pages on its behalf.
       refuseCookieBanners: false,
+      cookieBannerBaseline: 'hide',
       protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES,
       searchUrlTemplate: 'https://www.google.com/search?q=%s',
       siteSearches: [{ keyword: 'yt', name: 'YouTube', url: 'https://www.youtube.com/results?search_query=%s' }],
@@ -1438,7 +1440,7 @@ describe('every setting, given a value that does not fit', () => {
         // A protection of « Renforcée » of the wrong kind is off, as it was before that default: a damaged value never switches one on. The baseline
         // they are compared with is the earlier profile's then, never the one of a new profile.
         if (kindOf(bad) !== kindOf(defaults[key])) {
-          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
+          const earlier = { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES } as Partial<Settings>
           expect(out[key], `${key} = ${name}`).toEqual(Object.hasOwn(earlier, key) ? earlier[key] : defaults[key])
         }
         // The other settings are not touched by the bad one.
@@ -1452,10 +1454,10 @@ describe('every setting, given a value that does not fit', () => {
       const out = norm({ ...clone(base), settings: bad }).settings
       // Whatever the file holds under `settings`, it is the file of an existing profile: the protection it does not name is the one of an existing
       // profile, never the « Renforcée » of a new one (a first launch reads no file).
-      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+      expect(out, name).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     }
     const { settings: _gone, ...withoutSettings } = clone(base)
-    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
+    expect(norm(withoutSettings).settings).toStrictEqual({ ...defaults, ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false, cookieBannerBaseline: 'hide', protectionBaseline: PROTECTION_BASELINE_OF_EARLIER_PROFILES })
     expect(keysOf(norm({ ...clone(base), settings: 'abc' }).settings)).not.toContain('0')
   })
 

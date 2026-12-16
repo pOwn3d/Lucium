@@ -208,6 +208,8 @@ export interface Settings {
   cookieBannerSites: Record<string, CookieChoice>
   /** The notice that says a banner was refused for the user was shown: it is shown once. */
   cookieRefusalNoticeSeen: boolean
+  /** What « modified » and « Rétablir » compare `refuseCookieBanners` with: « hide » for a profile made before the refusal. Never written by the interface. */
+  cookieBannerBaseline: 'refuse' | 'hide'
   /** Hide the elements the filter lists name (ad slots, banners), on top of cancelling their requests. */
   blockCosmetic: boolean
   /** Filter lists the user switched off (ids from filter-lists.ts); the others of a switched-on category are in use. */

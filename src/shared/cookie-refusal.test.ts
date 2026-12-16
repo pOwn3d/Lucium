@@ -4,9 +4,9 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CMP_RULES, forgetAnswers, isBannerState, isBannerTask, REFUSABLE_CMP_HOSTS, saysRefusal, watchBanner, type BannerPage, type BannerState } from './cookie-refusal'
-import { COOKIE_BANNER_HOSTS, hostIn } from './blocker'
+import { consentWallCss, COOKIE_BANNER_HOSTS, hostIn } from './blocker'
 
 interface Harness {
   page: BannerPage
@@ -224,5 +224,140 @@ describe('the rules', () => {
   it('knows its own words for a state and a task', () => {
     expect([isBannerState('refused'), isBannerState('accepted'), isBannerState(1)]).toEqual([true, false, false])
     expect([isBannerTask('forget'), isBannerTask('accept'), isBannerTask(null)]).toEqual([true, false, false])
+  })
+})
+
+// The traps of the security review of card 1831: each one was clicked, and must not be.
+describe('the traps of the review', () => {
+  const click = (html: string): Harness => {
+    document.body.innerHTML = html
+    const h = harness()
+    h.run()
+    return h
+  }
+  const inBanner = (buttons: string): string => `<div id="onetrust-banner-sdk">${buttons}</div>`
+
+  it.each([
+    'Refuser et s’abonner',
+    'Refuser et payer',
+    'Reject and pay',
+    'Ablehnen und abonnieren',
+    'J’accepte (je pourrai refuser plus tard)',
+    'OK, accept and do not reject',
+    'Refuser pour 2 €',
+    'Decline offer and subscribe'
+  ])('leaves « %s » alone', (label) => {
+    const h = click(inBanner(reject(label)))
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['hidden'])
+  })
+
+  it('leaves a button whose screen reader name says something else', () => {
+    expect(click(inBanner(reject('Refuser', 'aria-label="Refuser et s’abonner"'))).clicks).toEqual([])
+    expect(click(inBanner(reject('Accept all', 'aria-label="Refuse"'))).clicks).toEqual([])
+  })
+
+  it('reads the arrow or the full stop around a refusal as decoration', () => {
+    expect(click(inBanner(reject('Continuer sans accepter →'))).clicks).toEqual(['onetrust-reject-all-handler'])
+  })
+
+  it('leaves a refusal button that stands outside the banner', () => {
+    const h = click(`${inBanner('')}${reject('Decline')}`)
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['hidden'])
+  })
+
+  it('has no rule for Termly: it keeps no trace of the answer, so a refusal could replace one given by hand', () => {
+    const h = click('<div id="termly-code-snippet-support"><button data-tid="banner-decline">Decline</button></div><button data-tid="banner-decline">Decline</button>')
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual([])
+    for (const rule of CMP_RULES) expect(rule.records.length, rule.id).toBeGreaterThan(0)
+    expect(REFUSABLE_CMP_HOSTS).not.toContain('termly.io')
+  })
+
+  it.each([
+    ['inside a link', `<a href="/pay">${reject('Tout refuser')}</a>`],
+    ['inside a link to the same page', `<a href="#">${reject('Tout refuser')}</a>`],
+    ['that is a script link', '<a id="onetrust-reject-all-handler" href="javascript:location.assign(\'/pay\')">Tout refuser</a>'],
+    ['that submits a form', `<form action="/sent">${reject('Tout refuser')}</form>`],
+    ['that is a submit input', '<form action="/sent"><input type="submit" id="onetrust-reject-all-handler" value="Tout refuser"></form>'],
+    ['tied to a form elsewhere', reject('Tout refuser', 'form="order"')],
+    ['inside a label', `<label><input type="checkbox">${reject('Tout refuser')}</label>`]
+  ])('leaves a button %s', (_what, html) => {
+    const h = click(inBanner(html))
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['hidden'])
+  })
+
+  it.each([
+    ['a plain button of a form', `<form>${reject('Tout refuser', 'type="button"')}</form>`, ''],
+    ['an anchor that stays on the page', '<a id="onetrust-reject-all-handler" href="#">Tout refuser</a>', ''],
+    ['a void script anchor', '<a id="onetrust-reject-all-handler" href="javascript:void(0)">Tout refuser</a>', ''],
+    ['a banner a rule hides and the platform shows inline', reject('Tout refuser'), '#onetrust-banner-sdk { display: none }'],
+    ['a banner hidden on paper only', reject('Tout refuser'), '@media print { #onetrust-banner-sdk { display: none } }']
+  ])('still clicks %s', (_what, html, css) => {
+    document.head.innerHTML = `<style>${css}</style>`
+    // No inline `display` for the paper case: only the condition of its rule keeps it out.
+    const shown = css.startsWith('@media print') ? '' : 'style="display: block"'
+    document.body.innerHTML = `<div id="onetrust-banner-sdk" ${shown}>${html}</div>`
+    const h = harness()
+    h.run()
+    expect(h.clicks).toEqual(['onetrust-reject-all-handler'])
+    document.head.innerHTML = ''
+  })
+
+  it.each([
+    ['the banner', '#onetrust-banner-sdk { display: none }'],
+    ['its wrapper', '.wrap { display: none }'],
+    ['the button', '#onetrust-reject-all-handler { display: none !important }'],
+    ['for this screen', '@media screen { #onetrust-banner-sdk { display: none } }'],
+    ['by visibility', '.wrap { visibility: hidden }'],
+    ['by opacity', '.wrap { opacity: 0 }']
+  ])('leaves a banner the site’s own style sheet hides (%s)', (_what, css) => {
+    document.head.innerHTML = `<style>${css}</style>`
+    const h = click(`<div class="wrap">${inBanner(reject('Tout refuser'))}</div>`)
+    expect(h.clicks).toEqual([])
+    expect(h.reports).toEqual(['hidden'])
+    document.head.innerHTML = ''
+  })
+
+  it('leaves a button a style sheet of the shadow tree hides', () => {
+    const host = document.createElement('div')
+    host.id = 'usercentrics-root'
+    document.body.append(host)
+    const root = host.attachShadow({ mode: 'open' })
+    root.innerHTML = '<style>[data-testid="uc-default-banner"] { display: none }</style><div data-testid="uc-default-banner"><button data-testid="uc-deny-all-button">Deny</button></div>'
+    // This DOM lists no sheets of a shadow tree; an engine does (`ShadowRoot.styleSheets`).
+    Object.defineProperty(root, 'styleSheets', { get: () => [root.querySelector('style')!.sheet] })
+    let clicked = false
+    root.querySelector('button')!.addEventListener('click', () => (clicked = true))
+    const h = harness()
+    h.run()
+    expect(clicked).toBe(false)
+    expect(h.reports).toEqual(['hidden'])
+  })
+
+  it('reads the other sheets of a page when one cannot be read', () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+    const unreadable = {
+      get cssRules(): never {
+        throw new Error('cross origin')
+      }
+    }
+    Object.defineProperty(document, 'styleSheets', { configurable: true, get: () => [unreadable] })
+    try {
+      expect(click(inBanner(reject('Tout refuser'))).clicks).toEqual(['onetrust-reject-all-handler'])
+      expect(debug).toHaveBeenCalledWith(expect.stringContaining('cannot be read'), 'cross origin')
+    } finally {
+      delete (document as unknown as { styleSheets?: unknown }).styleSheets
+      debug.mockRestore()
+    }
+  })
+})
+
+describe('the hiding that comes before the lists', () => {
+  it('covers the banner of every platform Lucium knows, so that « Masqué » is true', () => {
+    const css = consentWallCss()
+    for (const rule of CMP_RULES) for (const selector of rule.shadowHost ? [rule.shadowHost] : rule.banner) expect(css, rule.id).toContain(selector)
   })
 })

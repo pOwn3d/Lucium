@@ -1,8 +1,10 @@
 // Refusing a cookie banner: the consent platforms Lucium knows, and what it does to their banner in a page. The rules are Lucium's own and
 // ship with the application: no filter list, downloaded or pasted, can add one or name a button to click.
 //
-// Two guards stand before a click: the button is one of the refusal buttons of a known platform, AND its words say a refusal. Anything
-// else is left alone and the banner stays hidden by the blocker's style sheet. A platform that already holds an answer is never touched.
+// Guards before a click, all of them: the button is one of the refusal buttons of a known platform, INSIDE that platform's banner; its
+// words are exactly one of the refusals listed here; clicking it neither follows a link nor sends a form; the site's own style sheets do not
+// hide it. Anything in doubt is left alone and the banner stays hidden by the blocker's style sheet. A platform that already holds an answer
+// is never touched. A platform that keeps no trace of the answer is not listed: a refusal could overwrite what the user chose by hand.
 //
 // Imports nothing: it is bundled into the page guard, which runs in every page.
 
@@ -53,7 +55,6 @@ export const CMP_RULES: readonly CmpRule[] = [
   { id: 'trustarc', banner: ['#truste-consent-track'], refuse: ['#truste-consent-required'], records: [{ cookie: 'notice_preferences' }] },
   { id: 'cookiefirst', banner: ['.cookiefirst-root'], refuse: ['[data-cookiefirst-action="reject"]'], records: [{ storage: 'cookiefirst-consent' }] },
   { id: 'cookie-script', banner: ['#cookiescript_injected'], refuse: ['#cookiescript_reject'], records: [{ cookie: 'CookieScriptConsent', includes: 'action' }] },
-  { id: 'termly', banner: ['#termly-code-snippet-support'], refuse: ['[data-tid="banner-decline"]'], records: [] },
   { id: 'consentmanager', banner: ['#cmpbox'], refuse: ['#cmpbox .cmpboxbtnno', '#cmpwelcomebtnno a'], records: [{ cookie: '__cmpconsent' }] },
   { id: 'cookie-law-info', banner: ['#cookie-law-info-bar'], refuse: ['#cookie_action_close_header_reject', '#wt-cli-reject-btn'], records: [{ cookie: 'viewed_cookie_policy' }] },
   { id: 'axeptio', banner: ['#axeptio_overlay'], refuse: ['#axeptio_btn_dismiss'], records: [{ cookie: 'axeptio_authorized_vendors' }] }
@@ -66,43 +67,62 @@ export const CMP_RULES: readonly CmpRule[] = [
 export const REFUSABLE_CMP_HOSTS: readonly string[] = [
   'cookielaw.org', 'onetrust.com', 'cookiebot.com', 'cookiebot.eu', 'didomi.io', 'privacy-center.org', 'usercentrics.eu', 'consensu.org',
   'quantcast.com', 'fundingchoicesmessages.google.com', 'osano.com', 'cdn-cookieyes.com', 'iubenda.com', 'trustarc.com', 'cookiefirst.com',
-  'cookie-script.com', 'termly.io', 'consentmanager.net', 'axept.io'
+  'cookie-script.com', 'consentmanager.net', 'axept.io'
 ]
 
 // ---------- the words of a button ----------
 
-/** Longer than this is a paragraph, not the label of a button. */
-const LABEL_MAX = 80
+/**
+ * The only labels Lucium clicks, written without accents. The whole label must be one of them: a list of what is safe, not a guess about what
+ * the words mean, so that « Refuser et s’abonner » or any wording nobody has read here leaves the banner hidden.
+ */
+const REFUSALS: ReadonlySet<string> = new Set([
+  // English
+  'reject', 'reject all', 'reject cookies', 'reject all cookies', 'refuse', 'refuse all', 'refuse cookies', 'refuse all cookies', 'decline', 'decline all',
+  'decline cookies', 'decline all cookies', 'deny', 'deny all', 'deny cookies', 'disagree', 'i disagree', 'do not accept', "don't accept",
+  'continue without accepting', 'continue without agreeing', 'only necessary', 'necessary only', 'only necessary cookies', 'necessary cookies only',
+  'use necessary cookies only', 'only essential cookies', 'essential cookies only', 'essential only', 'strictly necessary only',
+  'reject non-essential', 'reject non-essential cookies', 'reject optional cookies', 'reject additional cookies',
+  // French
+  'refuser', 'tout refuser', 'refuser tout', 'refuser les cookies', 'refuser tous les cookies', 'refuser et fermer', 'tout refuser et fermer', 'je refuse',
+  'continuer sans accepter', "je n'accepte pas", 'non merci', 'non, merci', 'rejeter', 'tout rejeter', 'uniquement les cookies necessaires',
+  'cookies necessaires uniquement', 'necessaires uniquement', 'uniquement les cookies essentiels', 'cookies essentiels uniquement',
+  // Spanish
+  'rechazar', 'rechazar todo', 'rechazar todas', 'rechazar cookies', 'rechazar todas las cookies', 'rechazar y cerrar', 'denegar',
+  'continuar sin aceptar', 'solo cookies necesarias', 'solo necesarias', 'solo las necesarias',
+  // German
+  'ablehnen', 'alle ablehnen', 'alles ablehnen', 'verweigern', 'nur notwendige', 'nur notwendige cookies', 'nur erforderliche',
+  'nur erforderliche cookies', 'nur essenzielle cookies', 'weiter ohne zustimmung', 'ohne zustimmung fortfahren', 'weiter ohne akzeptieren',
+  // Italian
+  'rifiuta', 'rifiuta tutto', 'rifiuta tutti', 'rifiuto', 'continua senza accettare', 'solo cookie necessari', 'solo necessari',
+  // Dutch
+  'weigeren', 'alles weigeren', 'alle weigeren', 'afwijzen', 'alles afwijzen', 'alleen noodzakelijke cookies',
+  // Portuguese
+  'rejeitar', 'rejeitar tudo', 'rejeitar todos', 'recusar', 'recusar tudo', 'recusar todos',
+  // Polish
+  'odrzuc', 'odrzuc wszystkie', 'odrzuc wszystko'
+])
 
-// Written without accents: the label is stripped of them before it is read.
-const REFUSAL: readonly RegExp[] = [
-  /\b(reject|refuse|decline|deny|disagree)\b/,
-  /\b(do not|don't) (accept|agree|consent|allow)\b/,
-  /\bcontinue without (accepting|agreeing|consent)/,
-  /\b(only|just) (the )?(strictly )?(necessary|essential|required)\b/,
-  /\b(necessary|essential|required)( cookies)? only\b/,
-  /\b(refuser|refuse|rejeter)\b|continuer sans accepter|je n'accepte pas|^non,? merci$/,
-  /(uniquement|seulement).*(necessaires|essentiels)|(necessaires|essentiels) (uniquement|seulement)/,
-  /\b(rechazar|rechazo|denegar)\b|continuar sin aceptar|(solo|unicamente).*(necesarias|esenciales)/,
-  /\b(ablehnen|verweigern)\b|nur (notwendige|erforderliche|essenzielle)|weiter ohne (zustimmung|akzeptieren)/,
-  /\b(rifiuta|rifiuto)\b|continua senza accettare|solo.*necessari/,
-  /\b(weigeren|afwijzen)\b|alleen noodzakelijke/,
-  /\b(rejeitar|recusar)\b|\bodrzuc/
-]
+// Lower case, no accents, one space; the arrows, crosses and full stops a button adds around its words are not part of them.
+const plain = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/’/g, "'")
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s→>›»✕×.!]+|[\s→>›»✕×.!]+$/g, '')
+    .toLowerCase()
 
-// A label that also offers to accept everything, or that opens a choice instead of making it.
-const DOUBT: readonly RegExp[] = [
-  /(accept|allow|agree to) all|tout accepter|accepter tout|aceptar tod|alle (akzeptieren|zulassen)|accetta tutt|alles accepteren|aceitar tud/,
-  /settings|preferences|manage|options|choices|learn more|customi[sz]e|parametr|gerer|personnalis|reglages|choix|en savoir|configur|ajustes|einstellungen|impostazioni|instellingen/
-]
-
-const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}+/gu, '').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
-
-/** Whether these words are a plain refusal. Anything in doubt is not: the banner is then only hidden. */
+/** Whether these words are one of the listed refusals. Anything else is not: the banner is then only hidden. */
 export function saysRefusal(label: string): boolean {
-  const words = plain(label)
-  if (words === '' || words.length > LABEL_MAX || DOUBT.some((pattern) => pattern.test(words))) return false
-  return REFUSAL.some((pattern) => pattern.test(words))
+  return REFUSALS.has(plain(label))
+}
+
+/** Every label the button carries says a refusal: what is written on it, and what it is called for a screen reader. */
+function labelledRefusal(element: Element): boolean {
+  const written = element.tagName === 'INPUT' ? element.getAttribute('value') : element.textContent
+  const named = element.getAttribute('aria-label')
+  return saysRefusal(written ?? '') && (!named?.trim() || saysRefusal(named))
 }
 
 // ---------- the page ----------
@@ -143,36 +163,105 @@ function answered(rule: CmpRule, page: BannerPage): boolean {
   })
 }
 
+/** The parent, out of a shadow tree through its host: a click travels that way too. */
+const above = (node: Element): Element | null => node.parentElement ?? (node.getRootNode?.() as ShadowRoot | undefined)?.host ?? null
+
 /** Closed by the page itself (not by the blocker's style sheet, which writes nothing on the element). */
 function closedByPage(element: Element): boolean {
-  for (let node: Element | null = element; node; node = node.parentElement) {
+  for (let node: Element | null = element; node; node = above(node)) {
     const style = (node as HTMLElement).style
     if (node.hasAttribute('hidden') || style?.display === 'none' || style?.visibility === 'hidden') return true
   }
   return false
 }
 
-const rootOf = (rule: CmpRule, document: Document): Document | ShadowRoot | null => (rule.shadowHost ? (document.querySelector(rule.shadowHost)?.shadowRoot ?? null) : document)
-
-function open(rule: CmpRule, document: Document): boolean {
-  const root = rootOf(rule, document)
-  return !!root && rule.banner.some((selector) => [...root.querySelectorAll(selector)].some((element) => element.isConnected && !closedByPage(element)))
+/** Whether a rule of these sheets gives the element `display: none`. The blocker's own sheet is not among them: an injected one is not listed. */
+function ruleHides(element: Element, rules: ArrayLike<CSSRule>, view: Window | null): boolean {
+  for (const rule of Array.from(rules)) {
+    const { selectorText, style, media, styleSheet, cssRules } = rule as CSSStyleRule & CSSMediaRule & CSSImportRule
+    if (media && view?.matchMedia && !view.matchMedia(media.mediaText || 'all').matches) continue
+    if (styleSheet) {
+      if (sheetHides(element, styleSheet, view)) return true
+    } else if (selectorText !== undefined) {
+      if (style.getPropertyValue('display') !== 'none') continue
+      // An inline `display` wins over a plain rule: that is how many platforms show a banner their sheet hides.
+      const inline = (element as HTMLElement).style?.display
+      if (inline && style.getPropertyPriority('display') !== 'important') continue
+      try {
+        if (element.matches(selectorText)) return true
+      } catch {
+        // A selector this engine cannot match against an element (a pseudo-element) styles no element.
+      }
+    } else if (cssRules && ruleHides(element, cssRules, view)) return true
+  }
+  return false
 }
 
-/** A link that leads somewhere else is not a button of a banner. */
-function leadsAway(element: Element): boolean {
-  if (element.tagName !== 'A') return false
-  const href = (element.getAttribute('href') ?? '').trim()
-  return href !== '' && !href.startsWith('#') && !href.toLowerCase().startsWith('javascript:')
+function sheetHides(element: Element, sheet: CSSStyleSheet, view: Window | null): boolean {
+  let rules: CSSRuleList
+  try {
+    rules = sheet.cssRules
+  } catch (error) {
+    // A sheet of another origin cannot be read: what it hides is not known here.
+    console.debug('[lucium] a style sheet of the page cannot be read:', error instanceof Error ? error.message : String(error))
+    return false
+  }
+  return ruleHides(element, rules, view)
+}
+
+/** Not shown by the site's own styles: a click would answer a banner the site never put on screen. */
+function hiddenByStyle(element: Element, document: Document): boolean {
+  const view = document.defaultView
+  for (let node: Element | null = element; node; node = above(node)) {
+    // The blocker only sets `display`, so these two still say what the site did.
+    const computed = view?.getComputedStyle?.(node)
+    if (computed?.visibility === 'hidden' || (computed?.opacity !== undefined && computed.opacity !== '' && Number(computed.opacity) === 0)) return true
+    const root = (node.getRootNode?.() ?? document) as Document | ShadowRoot
+    const sheets = [...Array.from(root.styleSheets ?? []), ...(root.adoptedStyleSheets ?? [])]
+    if (sheets.some((sheet) => !sheet.disabled && sheetHides(node, sheet, view))) return true
+  }
+  return false
+}
+
+const rootOf = (rule: CmpRule, document: Document): Document | ShadowRoot | null => (rule.shadowHost ? (document.querySelector(rule.shadowHost)?.shadowRoot ?? null) : document)
+
+/** The banners of a platform the page has not closed. */
+function openBanners(rule: CmpRule, document: Document): Element[] {
+  const root = rootOf(rule, document)
+  if (!root) return []
+  return rule.banner.flatMap((selector) => [...root.querySelectorAll(selector)].filter((element) => element.isConnected && !closedByPage(element)))
+}
+
+const open = (rule: CmpRule, document: Document): boolean => openBanners(rule, document).length > 0
+
+/** An `href` that stays on the page. */
+const STAYS = /^(#|javascript:\s*(void\s*\(\s*0\s*\))?\s*;?)?$/i
+
+/**
+ * Whether a click could do more than answer the banner: follow a link (the button or anything around it), send or reset a form, or activate
+ * the control of a `<label>`.
+ */
+function actsElsewhere(element: Element): boolean {
+  for (let node: Element | null = element; node; node = above(node)) {
+    const tag = node.tagName
+    if (tag === 'LABEL') return true
+    if (tag === 'A' || tag === 'AREA') {
+      const href = node.getAttribute('href')
+      if (href !== null && (node !== element || !STAYS.test(href.trim()))) return true
+    }
+    if ((tag === 'BUTTON' || tag === 'INPUT') && (node.getAttribute('type') ?? '').toLowerCase() !== 'button' && (node.hasAttribute('form') || node.closest('form'))) return true
+  }
+  return false
 }
 
 function refusalButton(rule: CmpRule, document: Document): HTMLElement | null {
-  const root = rootOf(rule, document)
-  if (!root) return null
-  for (const selector of rule.refuse) {
-    for (const element of root.querySelectorAll<HTMLElement>(selector)) {
-      const label = element.textContent?.trim() || element.getAttribute('aria-label') || element.getAttribute('value') || ''
-      if (!closedByPage(element) && !leadsAway(element) && !element.hasAttribute('disabled') && saysRefusal(label)) return element
+  for (const banner of openBanners(rule, document)) {
+    for (const selector of rule.refuse) {
+      // Searched in the banner only: the same id or class elsewhere in the page is not the platform's button.
+      for (const element of banner.querySelectorAll<HTMLElement>(selector)) {
+        if (closedByPage(element) || element.hasAttribute('disabled') || actsElsewhere(element)) continue
+        if (labelledRefusal(element) && !hiddenByStyle(element, document)) return element
+      }
     }
   }
   return null

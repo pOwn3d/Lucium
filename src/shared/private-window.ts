@@ -137,6 +137,7 @@ const PRIVATE_ACTIONS = new Set<Action['type']>([
   // Same for a site's autoplay choice. "Effacer à la fermeture" (siteclear/site) is not here: a private session is thrown away whole, so there is nothing to list.
   'autoplay/site',
   'javascript/site',
+  'cookies/site',
   'copyunblock/site',
   'unread/site',
   // The private window's own list: it does not inherit the main window's (see NOT_INHERITED).

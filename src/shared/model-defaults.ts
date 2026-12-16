@@ -107,8 +107,8 @@ export const PROTECTION_BASELINE_OF_EARLIER_PROFILES: ProtectionBaseline = 'stan
  * four settings of the protection, which are those the profile began with (`Settings.protectionBaseline`), so that a profile made before « Renforcée »
  * is not shown as having changed what it never touched, and « Rétablir » gives it back the protection it had.
  */
-export function referenceSettings(settings: Pick<Settings, 'protectionBaseline'>): Settings {
-  return { ...defaultSettings(), ...(settings.protectionBaseline === PROTECTION_BASELINE_OF_EARLIER_PROFILES ? { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false } : PROTECTION_OF_NEW_PROFILES) }
+export function referenceSettings(settings: Pick<Settings, 'protectionBaseline' | 'cookieBannerBaseline'>): Settings {
+  return { ...defaultSettings(), ...(settings.protectionBaseline === PROTECTION_BASELINE_OF_EARLIER_PROFILES ? { ...PROTECTION_OF_EARLIER_PROFILES, refuseCookieBanners: false } : { ...PROTECTION_OF_NEW_PROFILES, refuseCookieBanners: settings.cookieBannerBaseline === 'refuse' }) }
 }
 
 export function defaultSettings(): Settings {
@@ -178,6 +178,7 @@ export function defaultSettings(): Settings {
     refuseCookieBanners: true,
     cookieBannerSites: {},
     cookieRefusalNoticeSeen: false,
+    cookieBannerBaseline: 'refuse',
     blockCosmetic: true,
     disabledFilterLists: [],
     filterUpdateDays: 4,

@@ -18,7 +18,7 @@ vi.mock('../blocking', () => ({ blockingService: () => ({ showBanner, subscribe:
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
-function windowWith(options: { settings?: Partial<Settings>; private?: boolean; visible?: boolean; toast?: boolean; locked?: boolean } = {}) {
+function windowWith(options: { settings?: Partial<Settings>; private?: boolean; visible?: boolean; toast?: boolean; locked?: boolean; privateWindow?: boolean } = {}) {
   const tab = { id: 'a', url: 'https://news.test/x', ...(options.private ? { private: true } : {}) }
   const dispatch = vi.fn()
   const showToast = vi.fn()
@@ -30,6 +30,7 @@ function windowWith(options: { settings?: Partial<Settings>; private?: boolean; 
     toast: options.toast ? {} : null,
     pages: new Map([['a', { reload }]]),
     isTabLocked: () => options.locked === true,
+    isPrivate: () => options.privateWindow === true,
     dispatch,
     showToast,
     openOverlay
@@ -52,6 +53,7 @@ describe('the notice of the first refused banner', () => {
     ['once seen', { settings: { cookieRefusalNoticeSeen: true } }],
     ['for a private tab', { private: true }],
     ['for a tab behind', { visible: false }],
+    ['in a private window', { privateWindow: true }],
     ['over another notice', { toast: true }]
   ])('is not shown %s', (_what, options) => {
     const w = windowWith(options)

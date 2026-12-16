@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { COOKIE_SITES_MAX, cleanCookieSites, cookieBannersMayAct, cookieChoiceFor, cookieChoicePatch, generalCookieChoice, siteCookieChoiceOf, withSiteCookieChoice } from './cookie-choice'
+import { createGuestState } from './guest-window'
+import { setLanguage, t } from './i18n'
 import { defaultSettings, type Settings } from './model'
+import { referenceSettings } from './model-defaults'
+import { privateAction } from './private-window'
+import { isModified } from './settings-catalog'
 import { createInitialState, reduce, type Ctx } from './sidebar'
 import { restoredState } from './sidebar-state'
 
@@ -86,5 +91,52 @@ describe('the choice of a site', () => {
     const space = state.activeSpaceId
     const withTab = { ...state, tabs: [{ id: 'p', spaceId: space, url: 'https://news.test/', title: '', pinned: false, createdAt: 1, lastActiveAt: 1, private: true }] }
     expect(reduce(withTab as typeof state, { type: 'cookies/site', site: 'news.test', choice: 'leave', tabId: 'p' }, ctx).settings.cookieBannerSites).toEqual({})
+  })
+})
+
+// Security review of card 1831, points 3 to 6.
+describe('a profile made before the refusal', () => {
+  const older = (protectionBaseline: 'standard' | 'renforcee') => {
+    const state = createInitialState(context())
+    const saved: Record<string, unknown> = { ...state.settings, protectionBaseline }
+    delete saved['refuseCookieBanners']
+    delete saved['cookieBannerBaseline']
+    return restoredState({ ...state, settings: saved })!.settings
+  }
+
+  it.each(['standard', 'renforcee'] as const)('keeps hiding, shows nothing as modified, and « Rétablir » never turns the click on (%s)', (baseline) => {
+    const settings = older(baseline)
+    expect(settings.refuseCookieBanners).toBe(false)
+    expect(isModified(settings, 'refuseCookieBanners')).toBe(false)
+    expect(referenceSettings(settings).refuseCookieBanners).toBe(false)
+  })
+
+  it('leaves a new profile refusing, and a damaged marker hiding', () => {
+    expect(referenceSettings(defaultSettings()).refuseCookieBanners).toBe(true)
+    const state = createInitialState(context())
+    expect(restoredState({ ...state, settings: { ...state.settings, cookieBannerBaseline: 7 } })!.settings.cookieBannerBaseline).toBe('hide')
+  })
+})
+
+describe('the other windows', () => {
+  it('a guest window keeps the choice of the owner', () => {
+    const owner = createInitialState(context())
+    const main = { ...owner, settings: { ...owner.settings, refuseCookieBanners: false, cookieBannerBaseline: 'hide' as const, cookieRefusalNoticeSeen: true } }
+    const guest = createGuestState(main, context()).settings
+    expect(generalCookieChoice(guest)).toBe('hide')
+    expect([guest.cookieBannerBaseline, guest.cookieRefusalNoticeSeen]).toEqual(['hide', true])
+  })
+
+  it('a private window takes the choice of a site it shows', () => {
+    const action = { type: 'cookies/site', site: 'news.test', choice: 'leave', tabId: 'p' } as const
+    expect(privateAction(action)).toEqual(action)
+  })
+})
+
+describe('what the settings say of the blocker', () => {
+  it.each(['fr', 'en', 'es'] as const)('no longer says the consent platforms are blocked (%s)', (language) => {
+    setLanguage(language)
+    for (const key of ['guide.bloqueur-cookies-effet', 'settings.bloque-les-plateformes-de-consentement-et'] as const) expect(t(key)).not.toMatch(/sont bloquées|^Bloque|platforms are blocked|^Blocks|se bloquean|^Bloquea/i)
+    setLanguage('fr')
   })
 })
