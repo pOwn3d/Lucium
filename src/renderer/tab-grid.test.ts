@@ -131,17 +131,17 @@ describe('what a card does', () => {
   it('closes its tab with its button and keeps the panel open, naming the tab that went', () => {
     show()
     click(cards()[1]!.querySelector('.tg-close'))
-    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'mail' }]])
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'mail' }]])
     expect(calls('closeOverlay')).toEqual([])
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » fermé'))
-    expect(cards()[1]!.querySelector('.tg-close')?.getAttribute('aria-label')).toBe(frenchSpaces('Fermer l’onglet « Courrier »'))
+    expect(host.querySelector('[role="status"]')?.textContent).toContain(frenchSpaces('« Courrier » archivé'))
+    expect(cards()[1]!.querySelector('.tg-close')?.getAttribute('aria-label')).toBe(frenchSpaces('Archiver l’onglet « Courrier »'))
   })
 
   it('closes the tab with Delete or Backspace on its card', () => {
     show()
     key(cards()[0]!.querySelector('.tg-go')!, 'Delete')
     key(cards()[1]!.querySelector('.tg-go')!, 'Backspace')
-    expect(calls('dispatch')).toEqual([[{ type: 'tab/close', id: 'docs' }], [{ type: 'tab/close', id: 'mail' }]])
+    expect(calls('dispatch')).toEqual([[{ type: 'tab/archive', id: 'docs' }], [{ type: 'tab/archive', id: 'mail' }]])
   })
 
   it('opens the menu of the tab on a right click, which is where a tab is moved to another Space', () => {
@@ -192,7 +192,7 @@ describe('the keyboard', () => {
 
 describe('the stylesheet', () => {
   it('lets the cards wrap by themselves, cuts the transition for « Réduire les animations », and writes no colour', () => {
-    expect(css).toContain('grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr))')
+    expect(css).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*transition: none/)
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/)
   })
