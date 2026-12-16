@@ -207,6 +207,34 @@ describe('the page card under the row above it', () => {
   })
 })
 
+describe('a wide sidebar in a narrow window', () => {
+  const base = createInitialState({ now: 1, newId: () => 'id' })
+  const state = { ...base, settings: { ...base.settings, sidebarWidth: 420 } } as SidebarState
+
+  /** The page card of a window `width` points wide with the interface zoomed `k` times, a panel of 360 docked or not. */
+  function stage(width: number, k: number, dock: number | null): { x: number; width: number } {
+    const fake = fakeBrowser({
+      win: { getContentBounds: () => ({ x: 0, y: 0, width, height: 400 * k }) },
+      store: { get: () => state },
+      placement: () => ({ right: false, docked: false }),
+      k: () => k,
+      dockWidth: () => dock,
+      cardLeft: (_visible: boolean, left: number) => left,
+      toolbarLine: () => false
+    })
+    return (shell['frame']!.call(fake.self) as { stage: { x: number; width: number } }).stage
+  }
+
+  it('is drawn narrower, so that the toolbar keeps its room beside a docked panel', () => {
+    expect(stage(600, 1, 360)).toMatchObject({ x: 300, width: 120 })
+    expect(stage(1200, 2, 360)).toMatchObject({ x: 600, width: 240 })
+  })
+
+  it('keeps its chosen width where the window holds it', () => {
+    expect(stage(1440, 1, 360).x).toBe(420)
+  })
+})
+
 describe('the menu of the application opened from the button ☰', () => {
   const popupOn = (bounds: { width: number; height: number }, anchor: unknown, k = 1) => {
     platform.popups.length = 0

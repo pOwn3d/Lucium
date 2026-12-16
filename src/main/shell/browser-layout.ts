@@ -8,7 +8,7 @@ import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
 import { phoneBounds } from '@shared/phone-preview'
 import { messagesBounds } from '@shared/message-view'
-import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame, shownPanelWidth } from '@shared/frame-layout'
+import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame, shownPanelWidth, drawnSidebarWidth } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
 import { resolveAppearance } from '@shared/theme'
 import { findPanelFor } from '@shared/regex-find'
@@ -303,7 +303,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const dock = this.dockWidth()
     const active = activeTab(this.store.get())
     const split = !!active && !!splitFor(this.store.get(), active.id)
-    const side = docked ? DOCK_WIDTH : sidebarVisible ? sidebarWidth : margin
+    const side = docked ? DOCK_WIDTH : sidebarVisible ? drawnSidebarWidth(sidebarWidth, width / k) : margin
     return frameLayout({
       width,
       height,
@@ -631,7 +631,7 @@ export abstract class BrowserLayout extends BrowserPages {
       // The panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs.
       const window = this.win.getContentBounds()
       const right = this.placement().right
-      const box = floatingBox({ width: window.width, height: window.height, sidebarWidth: settings.sidebarWidth, sidebarRight: right })
+      const box = floatingBox({ width: window.width, height: window.height, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.width / k), sidebarRight: right })
       const w = scaled(box.width, k)
       view.setBounds({ ...box, x: right ? window.width - w : 0, width: w })
       onTop.push(view)

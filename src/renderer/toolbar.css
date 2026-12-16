@@ -126,7 +126,10 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 }
 @container (max-width: 340px) {
   .tb-address { margin: 0 var(--e-1); }
-  .tb-address-inner .tb-link, .tb-address-inner .tb-conn, .tb-right .tb-rule { display: none; }
+  .tb-address-inner .tb-link, .tb-address-inner .tb-conn.lock, .tb-right .tb-rule { display: none; }
+  /* A page that is not safe keeps its warning sign; the words give their room to the host and stay read by a screen reader. */
+  .tb-address-inner { position: relative; }
+  .tb-address-inner .tb-insecure { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
 @container (max-width: 260px) {
   .tb-left .tb-forward, .tb-left .tb-reload { display: none; }

@@ -61,3 +61,25 @@ describe('a panel docked in a small window', () => {
     expect(sheet('../main/shell/browser-layout.ts')).toContain('scaled(shownPanelWidth({ wanted: dock')
   })
 })
+
+describe('a wide sidebar in a small window', () => {
+  it('is drawn narrowed wherever its width is read, and placed narrowed by the shell, from the same rule', () => {
+    expect(sheet('./App.tsx')).toContain('const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING)')
+    expect(sheet('./Sidebar.tsx')).toContain('const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING)')
+    // The setting itself is read nowhere else: every other use takes the drawn width.
+    for (const file of ['./App.tsx', './Sidebar.tsx']) expect(sheet(file).match(/settings\.sidebarWidth/g), file).toHaveLength(1)
+    expect(sheet('./OverlayHost.tsx')).toContain('drawnSidebarWidth(settings.sidebarWidth, window.innerWidth)')
+    expect(sheet('../main/shell/browser-layout.ts')).toContain('floatingBox({ width: window.width, height: window.height, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.width / k)')
+  })
+})
+
+describe('a page that is not safe in a narrow toolbar', () => {
+  const css = under(sheet('./toolbar.css'), 340)
+
+  it('keeps its warning and gives the room of the words « Non sécurisé » to the host, the words still read', () => {
+    expect(css).toContain('.tb-address-inner .tb-conn.lock,')
+    expect(css).not.toMatch(/\.tb-conn[,\s]*[{,]/)
+    expect(css).toMatch(/\.tb-address-inner \.tb-insecure \{ position: absolute; [^}]*clip-path: inset\(50%\); \}/)
+    expect(css).not.toMatch(/\.tb-insecure \{[^}]*display: none/)
+  })
+})

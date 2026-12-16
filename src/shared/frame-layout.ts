@@ -5,6 +5,7 @@
 
 import { PANEL_PLACEMENT } from './panel-scale'
 import { FLOATING_INSET, MENU_BAR_HEIGHT, PAGE_MARGIN, PANE_BAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
+import { SIDEBAR_WIDTH_MIN } from './model-defaults'
 
 export interface Box {
   x: number
@@ -181,6 +182,25 @@ export const PANEL_DRAWN_MIN = 160
 export function shownPanelWidth(o: { wanted: number; windowWidth: number; sideWidth: number; margin: number }): number {
   if (!(o.windowWidth > 0)) return o.wanted
   return Math.min(o.wanted, Math.max(PANEL_DRAWN_MIN, Math.round(o.windowWidth - o.sideWidth - o.margin * 2 - PANEL_PAGE_MIN)))
+}
+
+/** What a window keeps beside the full sidebar: a docked panel at its floor, its margins and a strip of page. */
+const BESIDE_SIDEBAR_MIN = PANEL_DRAWN_MIN + PAGE_MARGIN * 2 + PANEL_PAGE_MIN
+
+/**
+ * The width the full sidebar is drawn at: the chosen one, narrowed in a window too small to hold it with a docked panel and a strip of page, never under
+ * the narrowest sidebar. A panel open or not, so that opening one does not move the sidebar. The choice itself is kept. A window of no known width
+ * changes nothing.
+ */
+export function drawnSidebarWidth(wanted: number, windowWidth: number): number {
+  if (!(windowWidth > 0)) return wanted
+  return Math.min(wanted, Math.max(SIDEBAR_WIDTH_MIN, Math.round(windowWidth - BESIDE_SIDEBAR_MIN)))
+}
+
+/** The same width, read by the floating copy from its own view, which is as `floatingBox` sized it: the sidebar, its inset and its shadow. */
+export function floatingSidebarWidth(wanted: number, viewWidth: number): number {
+  if (!(viewWidth > 0)) return wanted
+  return Math.min(wanted, Math.max(SIDEBAR_WIDTH_MIN, Math.round(viewWidth - FLOATING_INSET - FLOAT_SHADOW)))
 }
 
 /**
