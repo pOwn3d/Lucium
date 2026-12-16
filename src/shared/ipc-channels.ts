@@ -53,7 +53,6 @@ export const Channel = {
   tabMute: 'lucium:tab-mute',
   sleepTab: 'lucium:sleep-tab',
   thawTab: 'lucium:thaw-tab',
-  tabAddress: 'lucium:tab-address',
   zapStart: 'lucium:zap-start',
   closeSidePanel: 'lucium:close-side-panel',
   openSidePanel: 'lucium:open-side-panel',

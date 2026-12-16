@@ -4,7 +4,7 @@
 // window being laid out: its own choice, else the setting (window-sidebar.ts, `sidebarPlacement`). A docked sidebar is a column `DOCK_WIDTH` wide.
 
 import { PANEL_PLACEMENT } from './panel-scale'
-import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
+import { FLOATING_INSET, PAGE_MARGIN, PANE_BAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
 
 export interface Box {
   x: number
@@ -29,12 +29,14 @@ export const DOCK_WIDTH = 52
  * Distance from the top of the window to the page card. The toolbar takes a row above it (one more under a light bar, for its line). In a
  * mirrored window the traffic lights sit above the page, not in the sidebar, and so they do beside a docked column (narrower than they are):
  * a bare strip keeps them off the page when the toolbar is hidden. With `controls` (the buttons of the system over the right end of the window,
- * Windows) the strip is there whatever the side of the sidebar: the buttons are always over the card's top right.
+ * Windows) the strip is there whatever the side of the sidebar: the buttons are always over the card's top right. In a split view (`split`) the row
+ * holds the bars of the panes and is exactly as high as them, so that they touch the window's border as they touch their pages.
  */
-export function stageTop(o: { showToolbar: boolean; toolbarLine: boolean; sidebarRight: boolean; docked?: boolean; margin?: number; controls?: boolean }): number {
+export function stageTop(o: { showToolbar: boolean; toolbarLine: boolean; sidebarRight: boolean; docked?: boolean; margin?: number; controls?: boolean; split?: boolean }): number {
   const margin = o.margin ?? PAGE_MARGIN
-  if (o.showToolbar) return margin + (o.toolbarLine ? TOOLBAR_HEIGHT : TOOLBAR_BAR_HEIGHT)
-  return margin + (o.controls === true || o.sidebarRight || o.docked === true ? TOOLBAR_BAR_HEIGHT : 0)
+  const row = o.split === true ? PANE_BAR_HEIGHT : TOOLBAR_BAR_HEIGHT
+  if (o.showToolbar) return margin + (o.toolbarLine ? TOOLBAR_HEIGHT : row)
+  return margin + (o.controls === true || o.sidebarRight || o.docked === true ? row : 0)
 }
 
 export interface FrameInput {

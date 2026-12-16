@@ -300,13 +300,15 @@ export abstract class BrowserLayout extends BrowserPages {
     const k = this.k()
     const margin = pageMargin(settings)
     const dock = this.dockWidth()
+    const active = activeTab(this.store.get())
+    const split = !!active && !!splitFor(this.store.get(), active.id)
     return frameLayout({
       width,
       height,
       sideInset: this.cardLeft(sidebarVisible, scaled(docked ? DOCK_WIDTH : sidebarVisible ? sidebarWidth : margin, k)),
       sidebarRight,
       panelWidth: dock === null ? null : scaled(dock, k),
-      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay }), k),
+      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split }), k),
       margin: scaled(margin, k)
     })
   }

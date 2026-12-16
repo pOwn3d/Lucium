@@ -170,7 +170,7 @@ test('mouse-gestures: a stroke to the left with the right button goes back while
   /** Opens A then B in the same tab, and draws the stroke on B. Answers how to read the address of the tab. */
   const strokeOn = async (tag: string): Promise<() => Promise<string>> => {
     const first = await openTab(running, url(`/a?${tag}`), 'Page A')
-    await running.page.evaluate(([id, address]) => (globalThis as unknown as { lucium: { setTabAddress(tab: string, input: string): void } }).lucium.setTabAddress(id!, address!), [first.id, url(`/b?${tag}`)])
+    await running.page.evaluate((address) => (globalThis as unknown as { lucium: { submitUrl(input: string, mode: 'current'): void } }).lucium.submitUrl(address, 'current'), url(`/b?${tag}`))
     await waitForState(running.page, (s) => s.state.tabs.find((tab) => tab.id === first.id)?.title === 'Page B', 'page B')
     const page = await waitForWindow(running.app, (address) => address === url(`/b?${tag}`))
     await page.mouse.move(500, 300)

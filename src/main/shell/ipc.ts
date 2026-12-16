@@ -738,9 +738,6 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[unknown]>(Channel.thawTab, (tabId) => {
     if (isId(tabId)) void browser.thawTab(tabId)
   })
-  on<[unknown, unknown]>(Channel.tabAddress, (tabId, input) => {
-    if (shownTab(tabId) && typeof input === 'string') browser.setTabAddress(tabId, input.slice(0, 2048))
-  })
 
   on<[PeekAction]>(Channel.peekAction, (action) => {
     if (PEEK_ACTIONS.includes(action)) browser.peekAction(action)

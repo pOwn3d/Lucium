@@ -37,8 +37,8 @@ export const FLOATING_INSET = 5
 export const TOOLBAR_BAR_HEIGHT = 32
 
 /**
- * Height of the bar of a pane of a split view (SPEC § 18.5): 28 px, the site's icon, its domain and three buttons. A bar of the top row sits at the foot of
- * the row the window keeps above the stage (TOOLBAR_BAR_HEIGHT, where the traffic lights and the buttons of the system are): it touches its page.
+ * Height of the bar of a pane of a split view (SPEC § 18.5): 28 px, the site's icon, its domain and three buttons. In a split view the row the window keeps
+ * above the stage (where the traffic lights and the buttons of the system are) is this high too: a bar of the top row fills it (`stageTop`).
  */
 export const PANE_BAR_HEIGHT = 28
 

@@ -86,7 +86,7 @@ describe('the tabs that do not go through the proxy of their profile', () => {
   // Guard: the colours of the mark are roles of the tokens. The stylesheet test refuses a written colour; this one finds the rule.
   it('are drawn in the warning role of the tokens, on the corner opposite the badges of the container and of the private tab', () => {
     const rule = /\.sidebar \.proxy-badge \{([^}]*)\}/.exec(sidebarCss)?.[1] ?? ''
-    expect(rule).toContain('color: var(--warn)')
+    expect(rule).toContain('color: var(--attention)')
     expect(rule).toContain('background: var(--surface)')
     expect(rule).toMatch(/left: -4px; top: -4px/)
   })

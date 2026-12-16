@@ -708,8 +708,6 @@ export const en: Record<MessageKey, string> = {
   'bounded-file.ce-n-est-pas-un-fichier-ordinaire-un-dossier-un': 'This isn’t a regular file (a folder, a shortcut or a special file).',
   'browser.adresse-invalide': 'This address is not valid: check it.',
   'browser.scission-impossible': 'The split view couldn’t be created.',
-  'browser.adresse-non-changee-onglet-non-charge': 'The address was not changed: this tab is not loaded in this window. Open it, then try again.',
-  'browser.adresse-non-reconnue': 'Address not recognized.',
   'browser.afficher': 'Show',
   'browser.l-adresse-n-a-pas-pu-etre-copiee': 'The address could not be copied.',
   'browser.reglage-par-site-non-enregistre-pour-un-onglet-prive': 'This per-site setting is not saved for a private tab',

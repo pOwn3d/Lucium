@@ -20,7 +20,6 @@ vi.mock('./api', () => ({
     },
     dispatch: async (action: unknown) => void holder.dispatched.push(action),
     closeOverlay: () => undefined,
-    setTabAddress: () => undefined
   }),
   useSnapshot: () => ({ state: holder.state, runtime: { tabs: {} } })
 }))

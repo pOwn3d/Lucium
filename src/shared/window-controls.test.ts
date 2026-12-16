@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import tokensCss from '../renderer/tokens.css?raw'
 import { colorOf, tokenValues, type Scheme } from './design-tokens'
-import { TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
+import { PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
 import { createInitialState } from './sidebar'
 import { CONTROLS_BACKGROUND, CONTROLS_SYMBOL, appMenuAnchor, controlsHeight, controlsOverlay, controlsSymbolColor, firstControlsOverlay, stripHoldsMenu, stripUnderControls, type ControlsBackdrop } from './window-controls'
 
@@ -50,6 +50,11 @@ describe('the ink of the symbols of the system buttons', () => {
 })
 
 describe('the height of the system buttons', () => {
+  it('covers the lower row of a split view, as high as the bars of its panes', () => {
+    expect(controlsHeight({ kind: 'browser', margin: 10, split: true })).toBe(10 + PANE_BAR_HEIGHT)
+    expect(controlsOverlay({ ...back({ split: true }), kind: 'browser', margin: 10 }).height).toBe(38)
+  })
+
   it('covers the border above the toolbar and the toolbar, in a browser window: the card starts right under them', () => {
     expect(controlsHeight({ kind: 'browser', margin: 10 })).toBe(10 + TOOLBAR_BAR_HEIGHT)
     expect(controlsHeight({ kind: 'browser', margin: 0 })).toBe(TOOLBAR_BAR_HEIGHT)

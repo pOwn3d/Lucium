@@ -40,7 +40,7 @@ describe('the animations of the window at rest', () => {
     expect(reduced).toMatch(/\.sidebar \.spinner svg \{ animation: none; \}/)
     expect(reduced).toMatch(/\.sidebar \.tab-reload-mark\.reloaded \{ animation: none; \}/)
     // What still says that the run goes on, without moving: the pressed button and its bar, drawn outside any media query.
-    expect(sidebarCss).toMatch(/\.sidebar \.sidebar-reload-all\.busy \{ background: var\(--tile-active\);/)
+    expect(sidebarCss).toMatch(/\.sidebar \.sidebar-reload-all\.busy \{ background: var\(--presse\);/)
     expect(sidebarCss).toMatch(/\.sidebar \.sidebar-reload-all\.busy::after \{[^}]*var\(--reload-progress, 0\)/)
   })
 

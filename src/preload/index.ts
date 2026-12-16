@@ -170,7 +170,6 @@ const api: LuciumApi = {
   stopTabCapture: (tabId) => ipcRenderer.send(Channel.stopTabCapture, tabId),
   sleepTab: (tabId) => ipcRenderer.send(Channel.sleepTab, tabId),
   thawTab: (tabId) => ipcRenderer.send(Channel.thawTab, tabId),
-  setTabAddress: (tabId, input) => ipcRenderer.send(Channel.tabAddress, tabId, input),
   blockedCount: (tabId) => ipcRenderer.invoke(Channel.blockedCount, tabId),
   blockedHosts: (tabId) => ipcRenderer.invoke(Channel.blockedHosts, tabId),
   sessionBlockedCount: () => ipcRenderer.invoke(Channel.sessionBlockedCount),

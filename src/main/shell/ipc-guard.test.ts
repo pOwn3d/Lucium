@@ -392,14 +392,13 @@ describe('the door of a window that holds a lock of its own (a private window le
 describe('the door of a window while a space is locked', () => {
   /**
    * The requests that name their target by an id and act outside the reducer: a menu, the readable mode of a tab, a move to another space, and the
-   * requests on one tab (its sound, its address, its sleep, its floating video, its capture, what it blocked, what it uses).
+   * requests on one tab (its sound, its sleep, its floating video, its capture, what it blocked, what it uses).
    */
   const requests: ReadonlyArray<readonly [string, unknown[]]> = [
     [Channel.showMenu, [{ kind: 'nav', id: 'back' }]],
     [Channel.togglePhonePreview, ['tab-1']],
     [Channel.moveTabsToSpace, [['tab-1'], 'other-space']],
     [Channel.tabMute, ['tab-1']],
-    [Channel.tabAddress, ['tab-1', 'https://elsewhere.example/']],
     [Channel.sleepTab, ['tab-1']],
     [Channel.floatingVideoTab, ['tab-1', 'show']],
     [Channel.stopTabCapture, ['tab-1']],
@@ -472,7 +471,6 @@ describe('the ids the interface names', () => {
     [Channel.tabMute, (id) => [id], 'toggleMute'],
     [Channel.sleepTab, (id) => [id], 'sleepNow'],
     [Channel.thawTab, (id) => [id], 'thawTab'],
-    [Channel.tabAddress, (id) => [id, 'https://a.example/'], 'setTabAddress'],
     [Channel.floatingVideoTab, (id) => [id, 'show'], 'floatingVideoTab'],
     [Channel.stopTabCapture, (id) => [id], 'stopTabCapture'],
     [Channel.togglePhonePreview, (id) => [id], 'togglePhonePreview'],

@@ -28,6 +28,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 /* A hairline around the page card, in the border of the window (under the native page, so only its outside shows). */
 .shell.outlined .stage::before { content: ''; position: absolute; inset: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--card-outline, transparent); pointer-events: none; }
 .shell.outlined .stage.with-toolbar::before { top: -32px; }
+.shell.outlined .stage.with-toolbar.split-view::before { top: -28px; }
 
 .empty { height: 100%; display: grid; place-content: center; text-align: center; color: var(--muted); }
 .empty h1 { color: var(--text); font-weight: 600; margin: 0 0 4px; }

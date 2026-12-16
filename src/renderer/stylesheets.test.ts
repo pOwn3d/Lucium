@@ -147,7 +147,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
 const OUTSIDE_THE_LIST = ['palette.css', 'split-bar.css', 'tokens.css']
 
 /** Custom properties that the TypeScript sets on an element (inline), so that no stylesheet declares them. */
-const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right', '--phone-width', '--pv-scale', '--pv-border', '--pv-opacity', '--pv-bar-width', '--pv-bar-height'])
+const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--space-texte', '--space-texte-2', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right', '--phone-width', '--pv-scale', '--pv-border', '--pv-opacity', '--pv-bar-width', '--pv-bar-height'])
 
 const COLOUR = /#[0-9a-f]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)/gi
 
@@ -372,7 +372,7 @@ describe('the layers that dim the page behind a sheet or a dialog', () => {
 
   it('give the sheet and the dialog an opaque ground: --surface, never a colour with an alpha channel', () => {
     for (const selector of ['.lu-sheet', '.lu-dialog']) expect(ruleOf(ui, selector), selector).toMatch(/background:\s*var\(--surface\)/)
-    const surface = /\.lu\s*\{[^}]*--surface:\s*var\(--theme-surface,\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)\)/.exec(uiTokens)
+    const surface = /\.lu, \.sidebar, \.sidebar \.tk-dark\s*\{[^}]*--surface:\s*var\(--theme-surface,\s*light-dark\((#[0-9a-fA-F]{6}),\s*(#[0-9a-fA-F]{6})\)\)/.exec(uiTokens)
     expect(surface, '--surface of .lu is two plain hex colours').not.toBeNull()
   })
 })

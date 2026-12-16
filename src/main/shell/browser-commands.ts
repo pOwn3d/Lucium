@@ -13,7 +13,7 @@ import type { RuntimeState, TabItem } from '@shared/model'
 import type { NamedWindow } from '@shared/window-names'
 import { changeWindowSidebar, cleanWindowSidebar, NO_WINDOW_SIDEBAR, type WindowSidebar, type WindowSidebarChange } from '@shared/window-sidebar'
 import { parseCssColor, sitePaletteCss } from '@shared/theme'
-import { activeProfileId, profileOfSpace } from '@shared/profiles'
+import { activeProfileId } from '@shared/profiles'
 import { guestWording } from '@shared/guest-window'
 import { chosenZoomOf, stepZoom, withSiteZoom, zoomSiteOf } from '@shared/site-zoom'
 import { readerUnavailableNotice } from '@shared/reader'
@@ -22,8 +22,7 @@ import { isDeveloperUrl } from '@shared/developer-mode'
 import { copyableUrl, formatCopiedUrl, type CopyUrlFormat } from '@shared/copy-url'
 import { activeTab, backClosesLookup, backClosesTab, stepSpace, stepTab } from '@shared/sidebar'
 import { foldedAncestors } from '@shared/tab-tree'
-import { hostOf, isNavigableUrl, resolveInput } from '@shared/url'
-import { extensionsPageOf } from '@shared/settings-target'
+import { hostOf } from '@shared/url'
 import { deliverOmnibox, omniboxTarget, type OmniboxAnswer, type OmniboxInputRequest, type OmniboxRequest } from '@shared/omnibox'
 import { typedStaysPrivate } from '@shared/command-bar'
 import { omniboxSessionsOf } from './omnibox-sessions'
@@ -510,23 +509,6 @@ export abstract class BrowserCommands extends BrowserOverlay {
   protected devToolsNotice(message: string, retry?: () => void): void {
     const copy = { label: t('errpage.copier-le-message'), run: () => clipboard.writeText(message) }
     this.showToast(message, retry ? { label: t('errpage.reessayer'), run: retry, second: copy } : copy)
-  }
-
-  /** The tab editor's address: resolved here as the command bar does (a web address or a search, nothing else), and loaded in the tab's page. */
-  setTabAddress(tabId: string, input: string): void {
-    // `chrome://extensions` is the address of the Extensions page, which the tab shows for it: the page it is typed over is not sent to a search for that text.
-    const extensionsPage = extensionsPageOf(input)
-    if (extensionsPage) return this.openExtensionsTab(extensionsPage)
-    const tab = this.store.get().tabs.find((item) => item.id === tabId)
-    const resolved = resolveInput(input, this.searchTemplateFor(tab ? profileOfSpace(this.store.get(), tab.spaceId) : activeProfileId(this.store.get())))
-    if (!resolved) return this.showToast(t('browser.adresse-non-reconnue'))
-    if (!isNavigableUrl(resolved.url)) return this.showToast(t('browser.adresse-invalide'))
-    this.expectTypoWarning(resolved, tab ? profileOfSpace(this.store.get(), tab.spaceId) : activeProfileId(this.store.get()))
-    const page = this.pages.get(tabId)
-    // A tab that has no page in this window (asleep, or shown by another window) cannot be sent anywhere from here: the editor has closed as
-    // after a save, so the person is told that the address did not change.
-    if (!page) return this.showToast(t('browser.adresse-non-changee-onglet-non-charge'))
-    page.loadURL(resolved.url)
   }
 
   /** "Remplir avec de fausses données": one identity, written only into the empty fields of the form under the click. */

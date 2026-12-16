@@ -11,7 +11,7 @@
 //   const { roles, changed } = fixRoles(raw)        // roles reads everywhere; changed lists what was moved
 
 import { clamp } from './clamp'
-import { contrastRatio, AA_CONTROL, AA_TEXT } from './contrast'
+import { compositeOver, contrastRatio, parseColor, AA_CONTROL, AA_TEXT, type Rgba } from './contrast'
 import { backgroundColors, hexToHsl, hslToHex, isHex, mix, resolveAppearance, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme } from './theme'
 import { readyThemeOf } from './theme-presets'
 
@@ -297,6 +297,26 @@ export function spaceColorVars(theme: SpaceTheme, appearance: Scheme): Record<st
   const vars = color ? Object.fromEntries(Object.entries(spaceTokens(color, appearance)).map(([name, value]) => [`--${name}`, value])) : {}
   spaceVarsOfTheme.set(theme, { ...spaceVarsOfTheme.get(theme), [appearance]: vars })
   return vars
+}
+
+// ---------- the inks written on the colour of a space ----------
+
+const hexOf = ({ r, g, b }: Rgba): string => `#${[r, g, b].map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
+/** A translucent role laid over an opaque colour, as the colour the eye gets. */
+const washed = (wash: string, ground: string): string => hexOf(compositeOver(parseColor(wash)!, parseColor(ground)!))
+
+/**
+ * The two inks of the sidebar on the colour of its space: `--texte` and `--texte-2` (of the ready theme, or of the stylesheet), moved in lightness only
+ * where they read under 4.5:1 on the colour itself or on it under the wash of a row pointed at or pressed. A person chooses any colour: on the darkest
+ * and the lightest ones the second text of the tokens falls to 4:1.
+ */
+export function spaceInkVars(theme: SpaceTheme, appearance: Scheme): Record<string, string> {
+  const color = spaceColorOf(theme)
+  if (!color) return {}
+  const roles = readyThemeOf(theme) ? themeRoles(theme, appearance).roles : DEFAULT_ROLES[appearance]
+  const ground = spaceTokens(color, appearance).espace
+  const grounds = [ground, washed(roles.survol, ground), washed(roles.presse, ground)]
+  return { '--space-texte': adjustUntil(roles.texte, grounds, AA_TEXT), '--space-texte-2': adjustUntil(roles['texte-2'], grounds, AA_TEXT) }
 }
 
 // ---------- the colour of a space as text (§ 15.2) ----------

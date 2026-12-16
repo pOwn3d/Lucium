@@ -3,7 +3,7 @@
  * The bar over a pane of a split view (SPEC § 18.5, PaneBar.tsx): 28 px (PANE_BAR_HEIGHT), the ground of the window for a pane at rest and the plain
  * surface for the one that has the focus, a 1 px line under it. The icon of the site is 14 px, the domain 12/600 in the secondary text, cut; the three
  * buttons are 22 px. The buttons show under the pointer, while the keyboard is in the bar, and always in the focused pane: hidden by their opacity only,
- * they stay in the order of Tab. A bar of the top row sits at the foot of the row the window keeps above the stage (32 px): it touches its page.
+ * they stay in the order of Tab.  A bar of the top row fills the row the window keeps above the stage, 28 px in a split view: it touches the window's border and its page.
  */
 .pane-bar {
   position: absolute; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 0 3px 0 8px;
