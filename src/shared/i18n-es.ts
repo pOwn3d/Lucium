@@ -314,6 +314,7 @@ export const es: Record<MessageKey, string> = {
   'json-view.copy-failed': 'No se pudo copiar. Selecciona el texto y cópialo a mano.',
   'json-view.copy-path': 'Copiar la ruta',
   'json-view.copy-value': 'Copiar el valor',
+  'json-view.save': 'Guardar…',
   'json-view.deep-body': 'Supera los {depth} niveles. Se muestra la página sin procesar tal cual.',
   'json-view.deep-title': 'Este documento está anidado a demasiada profundidad para el visor.',
   'json-view.display': 'Vista',

@@ -318,6 +318,7 @@ export const fr = {
   'json-view.copy-failed': 'La copie a échoué. Sélectionnez le texte et copiez-le à la main.',
   'json-view.copy-path': 'Copier le chemin',
   'json-view.copy-value': 'Copier la valeur',
+  'json-view.save': 'Enregistrer…',
   'json-view.deep-body': 'Il dépasse {depth} niveaux. La page brute est affichée telle quelle.',
   'json-view.deep-title': 'Ce document est trop imbriqué pour la visionneuse.',
   'json-view.display': 'Affichage',

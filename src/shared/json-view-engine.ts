@@ -106,7 +106,8 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
     check: 'M3.5 8.5l3 3 6-7',
     info: 'M8 7.2v4M8 4.9v.1M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2z',
     warn: 'M8 6v3.5M8 11.7v.1M8 2.5l6 10.5H2z',
-    close: 'M4 4l8 8M12 4l-8 8'
+    close: 'M4 4l8 8M12 4l-8 8',
+    save: 'M8 2.5v7M5 6.5l3 3 3-3M3 12.5h10'
   }
   const icon = (name: string): Dom => {
     const svg = doc.createElementNS(SVG, 'svg')
@@ -352,7 +353,9 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
     find.append(field, counter, previous, next)
     const copyAll = button('tk-btn jv-copyall', msg('copy-all'), 'copy', msg('copy-all'))
     copyAll.removeAttribute('title')
-    bar.append(modes, foldButtons, find, copyAll)
+    const save = button('tk-btn jv-save', msg('save'), 'save', msg('save'))
+    save.removeAttribute('title')
+    bar.append(modes, foldButtons, find, copyAll, save)
 
     const noResult = el('p', 'jv-nores')
     noResult.hidden = true
@@ -813,6 +816,16 @@ export function jsonViewEngine(createJsonScanner: Dom, doc: Dom, config: JsonVie
     collapseAll.addEventListener('click', () => setAll(false))
     expandAll.addEventListener('click', () => setAll(true))
     copyAll.addEventListener('click', () => copy(text, msg('copied-all')))
+    // Board B12: the text as it was received, saved as a download of the browser (its folder, or its question, are the person's own settings).
+    save.addEventListener('click', () => {
+      const address = win.URL.createObjectURL(new win.Blob([text], { type: 'application/json' }))
+      const link = el('a')
+      link.href = address
+      link.download = /\.json$/i.test(config.name) ? config.name : `${config.name || 'document'}.json`
+      link.click()
+      // Left alive a while: the download reads the address after the click.
+      win.setTimeout(() => win.URL.revokeObjectURL(address), 60_000)
+    })
 
     const showMode = (rawMode: boolean): void => {
       raw = rawMode

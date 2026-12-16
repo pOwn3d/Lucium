@@ -30,7 +30,7 @@ const MESSAGES: readonly string[] = [
   'json-view.close-band', 'json-view.display', 'json-view.formatted', 'json-view.raw',
   'json-view.collapse-all', 'json-view.expand-all', 'json-view.search-label', 'json-view.search-placeholder',
   'json-view.prev', 'json-view.next', 'json-view.copy-all', 'json-view.copy-value',
-  'json-view.copy-path', 'json-view.copied-value', 'json-view.copied-path', 'json-view.copied-all',
+  'json-view.copy-path', 'json-view.copied-value', 'json-view.copied-path', 'json-view.copied-all', 'json-view.save',
   'json-view.copy-failed', 'json-view.path', 'json-view.type-object', 'json-view.type-array',
   'json-view.type-string', 'json-view.type-number', 'json-view.type-boolean', 'json-view.type-null',
   'json-view.keys', 'json-view.items',
