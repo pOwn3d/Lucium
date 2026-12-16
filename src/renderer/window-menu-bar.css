@@ -47,3 +47,7 @@
 .window-menu-bar button[aria-expanded='true'] {
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
+
+.window-menu-bar button[aria-expanded='true'] {
+  font-weight: 600;
+}

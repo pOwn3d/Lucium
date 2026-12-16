@@ -270,6 +270,17 @@ describe('the menu of the application opened from the button ☰', () => {
     }
   })
 
+  // Without a view to draw it in, the system shows it: it says when it goes too, or the title of the drawn bar would stay marked.
+  it('says when the menu of the system closes, where Lucium cannot draw it', () => {
+    platform.popups.length = 0
+    platform.menu = { popup: (options: unknown) => void platform.popups.push(options) }
+    const win = { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) }
+    const ident = (b: unknown) => b
+    const closed = (): void => {}
+    shell['popupAppMenu']!.call(fakeBrowser({ win, toCss: ident, fromCss: ident, activePage: () => undefined }).self, { x: 7, y: 34 }, closed)
+    expect(platform.popups).toEqual([{ window: win, x: 7, y: 34, callback: closed }])
+  })
+
   // Escape on a menu opened from a title of the drawn bar: the keyboard goes back to the interface, where the title is, not to the page.
   it('gives the keyboard back to the interface when a menu opened from a title is left without a choice', () => {
     platform.menu = { popup: () => undefined, items: [{ label: 'Affichage', submenu: { items: [{ label: 'A', click: () => undefined }] } }] }
