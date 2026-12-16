@@ -13,7 +13,7 @@ import { hostnameOf } from '@shared/url'
 import { PERMISSION_ANCHOR, PERMISSION_ARM_MS, allowLabel, appLinkSchemeOf, mayRemember, permissionPhrase } from '@shared/permissions'
 import { type ArchiveSource, type DownloadInfo, type PermissionRequest, type Space } from '@shared/model'
 import { speedOf, withSpeed } from '@shared/download-speed'
-import { canPauseDownload, downloadProgress, downloadStatus, fileExtension, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
+import { canPauseDownload, downloadProgress, popoverStatus, remainingText, finishedDownloads, offersResume, shownDownload, sortDownloads } from '@shared/downloads-view'
 import { useCardScheme } from './card-scheme'
 import { api, useSnapshot } from './api'
 import { useDownloadSpeeds } from './DownloadStatus'
@@ -164,19 +164,17 @@ export function FindBar() {
 /** Pause and resume of a download are the play and pause of the media player (media-glyphs.tsx), at the height of the strokes of the 16 px icons. */
 const DOWNLOAD_GLYPH_HEIGHT = 10
 
-/** A sheet of paper with the file's extension on it. */
-function FileIcon({ filename, ...drag }: { filename: string } & DragHandle) {
-  const extension = fileExtension(filename)
+/** The tile of a row says where the download is: coming, waiting, done or failed. It is also a handle that drags a finished file. */
+function FileTile({ download, ...drag }: { download: DownloadInfo } & DragHandle) {
+  const name = download.paused === true && download.state === 'progressing' ? 'pause' : TILE_ICON[download.state]
   return (
     <span className="dlpop-icon" aria-hidden="true" {...drag}>
-      <svg viewBox="0 0 28 34" width="28" height="34" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
-        <path d="M5 1.750h12.500L26 10.250V30.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3.750a2 2 0 0 1 2-2Z" />
-        <path d="M17.500 1.750v6.500a2 2 0 0 0 2 2H26" />
-      </svg>
-      {extension && <span className="dlpop-ext">{extension}</span>}
+      <UiIcon name={name} />
     </span>
   )
 }
+
+const TILE_ICON = { progressing: 'download', completed: 'download-done', cancelled: 'close', interrupted: 'download-failed' } as const
 
 /** What makes a part of a row the handle that drags its file out. */
 type DragHandle = Pick<HTMLAttributes<HTMLElement>, 'draggable' | 'onDragStart'>
@@ -198,8 +196,9 @@ export function DownloadsPanel() {
   }, [])
   const downloads = sortDownloads(snapshot?.downloads ?? [])
   const finished = finishedDownloads(downloads)
-  // The speed after the size, with the status chip on (off, the list keeps its default rows).
-  const speeds = useDownloadSpeeds(snapshot?.downloads ?? NO_DOWNLOADS, snapshot?.state.settings.downloadStatusChip === true)
+  // Measured while the list is open, for the time left; the speed itself is written only with the status chip on.
+  const speeds = useDownloadSpeeds(snapshot?.downloads ?? NO_DOWNLOADS, true)
+  const showsSpeed = snapshot?.state.settings.downloadStatusChip === true
   // Extra: the buttons that pause and resume exist only with the setting on.
   const buttons = { pause: snapshot?.state.settings.downloadPause === true, resumeRecorded: snapshot?.state.settings.downloadResume === true }
   const pausable = buttons.pause
@@ -238,6 +237,13 @@ export function DownloadsPanel() {
           // Without the settings the popover is the default one: a download is running or it is not (a pause that outlived the setting is lifted by the main process).
           const d = shownDownload(raw, buttons)
           const progress = downloadProgress(d)
+          const speed = speedOf(speeds, d.id)
+          const left = remainingText(d, speed)
+          const line = showsSpeed ? withSpeed(popoverStatus(d), speed) : popoverStatus(d)
+          // One button for each row, the main action of its state; every other one is in the menu of the row (right click, the key of the menu). With the pause
+          // setting on, the button that pauses stays beside it: the setting promises it.
+          const action = d.state === 'completed' ? 'reveal' : offersResume(d, buttons) ? 'resume' : d.state === 'progressing' ? 'cancel' : 'clear'
+          const actionLabel = { reveal, resume: t('ctx.reprendre-le-telechargement'), cancel: t('ctx.annuler-le-telechargement'), clear: t('ctx.retirer-de-la-liste') }[action]
           // A finished file is dragged out by its icon or its name, never by the whole row: a click on a button that slips a few pixels would
           // drag the file instead. The drag is the system's, which only the main process can start.
           const drag: DragHandle = {
@@ -262,42 +268,22 @@ export function DownloadsPanel() {
                 act.showMenu({ kind: 'download', id: d.id })
               }}
             >
-              <FileIcon filename={d.filename} {...drag} />
+              <FileTile download={d} {...drag} />
               <div className="dlpop-main" {...drag}>
                 <div className="dlpop-name" title={d.filename}>
                   {d.filename}
                 </div>
-                <div className="dlpop-status">{withSpeed(downloadStatus(d), speedOf(speeds, d.id))}</div>
+                <div className="dlpop-status">{left ? `${line} · ${left}` : line}</div>
                 {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: d.filename })} />}
               </div>
               <div className="dlpop-actions">
-                {d.state === 'completed' && (
-                  <>
-                    <button className="dlpop-button" title={reveal} aria-label={reveal} onClick={() => act.downloadAction(d.id, 'reveal')}>
-                      <UiIcon name="folder-open" />
-                    </button>
-                    <button className="dlpop-button" title={t('panels.ouvrir')} aria-label={t('panels.ouvrir')} onClick={() => act.downloadAction(d.id, 'open')}>
-                      <UiIcon name="external" />
-                    </button>
-                  </>
-                )}
                 {pausable && canPauseDownload(d) && (
                   <button className="dlpop-button" data-action="pause" title={t('ctx.mettre-en-pause')} aria-label={t('ctx.mettre-en-pause')} onClick={() => act.downloadAction(d.id, 'pause')}>
                     <PauseGlyph height={DOWNLOAD_GLYPH_HEIGHT} />
                   </button>
                 )}
-                {offersResume(d, buttons) && (
-                  <button className="dlpop-button" data-action="resume" title={t('ctx.reprendre-le-telechargement')} aria-label={t('ctx.reprendre-le-telechargement')} onClick={() => act.downloadAction(d.id, 'resume')}>
-                    <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} />
-                  </button>
-                )}
-                <button
-                  className="dlpop-button"
-                  title={d.state === 'progressing' ? t('ctx.annuler-le-telechargement') : t('ctx.retirer-de-la-liste')}
-                  aria-label={d.state === 'progressing' ? t('ctx.annuler-le-telechargement') : t('ctx.retirer-de-la-liste')}
-                  onClick={() => act.downloadAction(d.id, d.state === 'progressing' ? 'cancel' : 'clear')}
-                >
-                  <UiIcon name="close" />
+                <button className="dlpop-button" data-action={action} title={actionLabel} aria-label={actionLabel} onClick={() => act.downloadAction(d.id, action)}>
+                  {action === 'resume' ? <PlayGlyph height={DOWNLOAD_GLYPH_HEIGHT} /> : <UiIcon name={action === 'reveal' ? 'search' : 'close'} />}
                 </button>
               </div>
             </li>
