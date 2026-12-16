@@ -231,16 +231,16 @@ describe('the sheets that are not migrated yet', () => {
       .map((path) => path.slice(2))
       .filter((name) => !(name in MIGRATED) && name !== 'tokens.css' && legacyNames.test(code(sheets[`./${name}`]!)))
       .sort()
-    // What uses them today, and why it is fine: the split bar lives in the shell, which sets those names itself (inline, from the theme of the space). The sheets of
-    // the sidebar and the toolbar left this list when they were moved onto the tokens, then those of the new-space sheet and the theme panel with the spaces.
-    expect(users).toEqual(['split-bar.css'])
+    // None does today: the sheets of the sidebar and the toolbar left this list when they were moved onto the tokens, then those of the new-space sheet and
+    // the theme panel with the spaces, and the split bar with the design of its bubble.
+    expect(users).toEqual([])
   })
 
   it('leave the theme panel and the new-space sheet to the system: neither pins the dark scheme any more', () => {
     for (const name of ['theme-editor.css', 'spacecreate.css']) expect(code(sheets[`./${name}`]!), name).not.toMatch(/color-scheme\s*:\s*dark/)
   })
 
-  it('split-bar.css writes no colour either: it keeps the legacy names above, but its colours are tokens', () => {
+  it('split-bar.css writes no colour either: its colours are tokens', () => {
     expect(writtenColours(sheets['./split-bar.css']!, [])).toEqual([])
   })
 })

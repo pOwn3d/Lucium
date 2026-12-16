@@ -19,7 +19,6 @@ const KEPT: Record<string, { count: number; why: string }> = {
   'Toolbar.tsx': { count: 1, why: 'the capture mark is a ring with a dot, which the family does not have' },
   'SyncSettings.tsx': { count: 1, why: 'a QR code: data, not an icon' },
   'QrPanel.tsx': { count: 1, why: 'a QR code: data, not an icon' },
-  'Panels.tsx': { count: 1, why: 'the 28 x 34 sheet of a download: an illustration' },
   'littlearc.tsx': { count: 1, why: 'the 28 x 34 sheet of a download: an illustration' },
   'BackgroundVideoControls.tsx': { count: 1, why: 'the loop sign (infinity) has no file in the family' },
   'IconPicker.tsx': { count: 1, why: 'the picture sign has no file in the family' },

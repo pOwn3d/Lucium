@@ -162,7 +162,7 @@ function shellContext(sheet: string) {
 }
 
 const splitPairs = (css: string): readonly Pair[] => {
-  const pill = (c: Context): string => declared(css, c.scheme === 'light' ? '.shell.light .split-bar' : '.split-bar', 'background')
+  const pill = (c: Context): string => declared(css, '.split-bar', 'background')
   const hovered = ".sb-btn:hover:not([aria-pressed='true'])"
   const chosen = ".sb-btn[aria-pressed='true']"
   const surface = 'split bar'
@@ -190,7 +190,7 @@ describe('the layout bar of a split view: the table of its contrasts', () => {
   })
 
   it('measures what it says: the chosen share as it was (the ink of the space on the stronger wash) with a faint ring, and a bubble in the ink of a border, fail', () => {
-    const paler = splitBarCss.replace("background: var(--hover); color: var(--text); box-shadow: inset 0 0 0 1px var(--text-on-tile-2); }", 'background: var(--active); color: var(--text-on-space); box-shadow: inset 0 0 0 1px var(--ligne); }')
+    const paler = splitBarCss.replace('background: var(--surface-2); color: var(--texte); box-shadow: inset 0 0 0 1px var(--ligne-forte); }', 'background: var(--surface-2); color: var(--ligne-forte); box-shadow: inset 0 0 0 1px var(--ligne); }')
     expect(paler).not.toBe(splitBarCss)
     const lines = failures(table(splitPairs(paler), shellContext(paler)))
     expect(lines.some((line) => line.startsWith('split bar · chosen share ('))).toBe(true)

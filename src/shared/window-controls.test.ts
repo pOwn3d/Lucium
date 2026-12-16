@@ -52,7 +52,7 @@ describe('the ink of the symbols of the system buttons', () => {
 describe('the height of the system buttons', () => {
   it('covers the lower row of a split view, as high as the bars of its panes', () => {
     expect(controlsHeight({ kind: 'browser', margin: 10, split: true })).toBe(10 + PANE_BAR_HEIGHT)
-    expect(controlsOverlay({ ...back({ split: true }), kind: 'browser', margin: 10 }).height).toBe(38)
+    expect(controlsOverlay({ ...back({ split: true }), kind: 'browser', margin: 10 }).height).toBe(42)
   })
 
   it('covers the border above the toolbar and the toolbar, in a browser window: the card starts right under them', () => {

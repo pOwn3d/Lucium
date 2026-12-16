@@ -15,7 +15,7 @@
   --controls-h: calc(var(--window-border, 10px) + 32px);
 }
 /* In a split view the row is the one of the bars of the panes (window-controls.ts, `controlsHeight`). */
-:root[data-controls='overlay'] .shell:has(.stage.split-view) { --controls-h: calc(var(--window-border, 10px) + 28px); }
+:root[data-controls='overlay'] .shell:has(.stage.split-view) { --controls-h: calc(var(--window-border, 10px) + 32px); }
 
 /* The end of the bar of the card: an empty element in its right group, as wide as what of the buttons lies over this bar. The card ends `--card-gap-right`
    from the window's edge (the border, the docked panel, or the sidebar at the right), the bar keeps 5 px of padding, so the buttons start `--controls-w`

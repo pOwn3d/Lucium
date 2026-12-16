@@ -84,8 +84,8 @@ describe('stageTop', () => {
     expect(stageTop({ showToolbar: true, toolbarLine: false, sidebarRight: false, split: true })).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT)
     expect(stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: true, split: true })).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT)
     expect(stageTop({ showToolbar: false, toolbarLine: false, sidebarRight: false, split: true })).toBe(PAGE_MARGIN)
-    // The traffic lights (14 px) are then centred on the bar of a pane, with the border of a new window.
-    expect(TRAFFIC_LIGHTS.y + 7).toBe(PAGE_MARGIN + PANE_BAR_HEIGHT / 2)
+    // The row is the one of a window with a toolbar: the traffic lights sit the same in both.
+    expect(PANE_BAR_HEIGHT).toBe(TOOLBAR_BAR_HEIGHT)
   })
 
   it('is the margin plus the toolbar row, one more under a light bar', () => {
