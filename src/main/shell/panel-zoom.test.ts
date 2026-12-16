@@ -14,7 +14,7 @@ import { resetFirstSessionForTest, showLaunchSheet } from './launch-sheets'
 // `world` says (the window is on it), and Electron's `screen` is a stand-in too.
 
 const world = vi.hoisted(() => ({ display: { label: 'LG UltraWide', internal: false, scaleFactor: 1, size: { width: 3440, height: 1440 } } as { label: string; internal: boolean; scaleFactor: number; size: { width: number; height: number } } }))
-vi.mock('electron', () => new Proxy({ screen: { getDisplayMatching: () => world.display } }, { get: (target, prop) => (prop in target ? (target as Record<string | symbol, unknown>)[prop] : {}) }))
+vi.mock('electron', () => new Proxy({ screen: { getDisplayMatching: () => ({ workArea: { x: 0, y: 0, ...world.display.size }, ...world.display }) } }, { get: (target, prop) => (prop in target ? (target as Record<string | symbol, unknown>)[prop] : {}) }))
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
@@ -46,11 +46,12 @@ const surface = (zoom = 1): Surface => {
 function window(request: OverlayRequest | null, options: { k?: number; sizes?: PanelSizes; content?: { width: number; height: number } } = {}) {
   const main = surface()
   const layer = surface()
+  const room: { minimum: [number, number][]; bounds: { x: number; y: number; width: number; height: number }[] } = { minimum: [], bounds: [] }
   const own: Record<string, unknown> = {
     k: () => options.k ?? 1,
     overlayRequest: request,
     store: { get: () => ({ ...createInitialState({ now: 0, newId: () => 'x' }), settings: { ...defaultSettings(), panelSizes: options.sizes ?? {} } }) },
-    win: { isDestroyed: () => false, getBounds: () => ({ x: 100, y: 100, width: 1360, height: 860 }), getContentBounds: () => ({ x: 0, y: 0, ...(options.content ?? { width: 1360, height: 860 }) }), webContents: main.wc },
+    win: { isDestroyed: () => false, getBounds: () => ({ x: 100, y: 100, width: 1360, height: 860 }), getContentBounds: () => ({ x: 0, y: 0, ...(options.content ?? { width: 1360, height: 860 }) }), webContents: main.wc, isFullScreen: () => false, isMaximized: () => false, setMinimumSize: (width: number, height: number) => void room.minimum.push([width, height]), setBounds: (bounds: { x: number; y: number; width: number; height: number }) => void room.bounds.push(bounds) },
     overlay: { webContents: layer.wc },
     floating: { current: () => null },
     uiZoom: null,
@@ -58,8 +59,9 @@ function window(request: OverlayRequest | null, options: { k?: number; sizes?: P
   }
   const fake = fakeBrowser(own)
   own['panelK'] = () => shell['panelK']!.call(fake.self)
+  own['keepRoomForZoom'] = (k: number) => shell['keepRoomForZoom']!.call(fake.self, k)
   own['overlayZoom'] = () => shell['overlayZoom']!.call(fake.self)
-  return { fake, main, layer, zoom: () => shell['overlayZoom']!.call(fake.self) as number, panel: () => shell['panelK']!.call(fake.self) as number, sync: () => shell['syncUiZoom']!.call(fake.self) }
+  return { fake, main, layer, room, zoom: () => shell['overlayZoom']!.call(fake.self) as number, panel: () => shell['panelK']!.call(fake.self) as number, sync: () => shell['syncUiZoom']!.call(fake.self) }
 }
 
 describe('the factor of the panels of a window', () => {
@@ -163,6 +165,21 @@ describe('the zoom of the layer of panels', () => {
     w.sync()
     // The choice was made for the ultra-wide: the laptop has none, and Automatique gives it 100 %.
     expect(w.layer.zoom).toBe(1)
+  })
+
+  it('raises the smallest size of the window with the zoom of the interface, and grows a window that is under it', () => {
+    const plain = window(null)
+    plain.sync()
+    expect(plain.room).toEqual({ minimum: [[720, 480]], bounds: [] })
+    const zoomed = window(null, { k: 2 })
+    zoomed.sync()
+    expect(zoomed.room.minimum).toEqual([[1200, 800]])
+    // The window of the stand-in is 1360 x 860: it holds the minimum already.
+    expect(zoomed.room.bounds).toEqual([])
+    const small = window(null, { k: 2 })
+    ;(small.fake.self as unknown as { win: { getBounds: () => unknown } }).win.getBounds = () => ({ x: 100, y: 100, width: 720, height: 480 })
+    small.sync()
+    expect(small.room.bounds).toEqual([{ x: 100, y: 100, width: 1200, height: 800 }])
   })
 
   it('leaves a surface that is gone alone, and a window that is closed', () => {

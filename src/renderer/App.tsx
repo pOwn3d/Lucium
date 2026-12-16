@@ -1,4 +1,5 @@
 import { CallAway } from './CallAway'
+import { useSidebarWidth, useWindowWidth } from './window-width'
 import { EmptyWindow } from './EmptyWindow'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
@@ -6,7 +7,7 @@ import type { RuntimeState, SplitGrid, SplitView, TabItem } from '@shared/model'
 import { getLanguage } from '@shared/i18n'
 import { SPLIT_GAP, balancePair, dividerKeyRatios, dividerValues, gridDividerValues, gridDividers, gridKeyShare, gridRoom, isGridCount, paneContent, resizeRatios, resizeShare, splitBarRect, splitDividers, splitLayout, splitPaneStage, type GridAxis } from '@shared/split'
 import { PANE_BAR_HEIGHT, type UiSnapshot } from '@shared/ipc'
-import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, toolbarLeading } from '@shared/frame-layout'
+import { DOCK_WIDTH, cardLeftUnderLights, cardRightGap, lightsRoom, shownPanelWidth, toolbarLeading } from '@shared/frame-layout'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import { drawnLook, isTranslucent, pageMargin, windowLookVars, type SystemLook } from '@shared/window-look'
 import { zoomMark } from '@shared/site-zoom'
@@ -295,6 +296,8 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   // Windows: the buttons of the system lie over the window's top right and the window has no menu bar (window-controls.ts); false on every other system, and on the
   // floating copy of the sidebar, which is a surface of its own.
   const controls = useControlsOverlay(true)
+  const windowWidth = useWindowWidth()
+  const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING, pageMargin(state.settings))
   const lights = PLATFORM_FACTS[platformOf(snapshot.platform)].trafficLights
   // Linux: the window draws its menu bar above the page, which starts one row lower (shared/frame-layout.ts `stageTop`).
   const menuBar = PLATFORM_FACTS[platformOf(snapshot.platform)].drawnMenuBar
@@ -311,7 +314,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const appearance = resolveAppearance(space.theme, systemDark)
   // The twenty ready themes also give the roles of the new interface (repaired to their contrasts); any other theme leaves them to the stylesheet.
   // Whatever the theme, the colour of the space gives its four tokens (`--espace`...: § 1.2), the ten named colours and a custom one by the same calculation.
-  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), ...spaceInkVars(space.theme, appearance), ...privateGround(snapshot), '--sidebar-width': `${docked ? DOCK_WIDTH : state.settings.sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform, systemLook)) } as CSSProperties
+  const style = { ...themeVars(space.theme, appearance), ...readyThemeRoleVars(space.theme, appearance), ...spaceColorVars(space.theme, appearance), ...spaceInkVars(space.theme, appearance), ...privateGround(snapshot), '--sidebar-width': `${docked ? DOCK_WIDTH : sidebarWidth}px`, ...windowLookVars(drawnLook(state.settings, snapshot.platform, systemLook)) } as CSSProperties
   const margin = pageMargin(state.settings)
   // Classes only for a window that was changed: the default window has none of them.
   const look = `${isTranslucent(drawnLook(state.settings, snapshot.platform, systemLook)) ? ' translucent' : ''}${state.settings.cardOutline ? ' outlined' : ''}`
@@ -335,7 +338,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
 
   // The panel docked beside the page: an extension's side panel, or one of the sites of the space (a web panel). One at a time.
   const dock = sidePanel ? { name: sidePanel.name } : snapshot.webPanel ? { name: snapshot.webPanel.title } : null
-  const panelWidth = state.settings.sidePanelWidth
+  const panelWidth = shownPanelWidth({ wanted: state.settings.sidePanelWidth, windowWidth, sideWidth: docked ? DOCK_WIDTH : sidebarVisible ? sidebarWidth : margin, margin })
   // The card gives up the window border (`margin`) on the side away from the sidebar, or the panel with a margin on each side of it; on the sidebar's side
   // it gives up nothing while the sidebar is shown (the sidebar is its neighbour) and the border while it is hidden.
   const outer = dock ? panelWidth + margin * 2 : margin
@@ -346,7 +349,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   const leading = toolbarLeading({ sidebarRight: right, docked, outer, lights })
   // The buttons of the system start `--controls-w` from the window's right edge (window-controls.css); the card ends this far from it, so the toolbar leaves
   // the difference empty. In the style of the shell: the sidebar's row and the panel's header read it too.
-  const cardGap = cardRightGap({ sidebarRight: right, sidebarVisible, docked, sidebarWidth: state.settings.sidebarWidth, outer, margin })
+  const cardGap = cardRightGap({ sidebarRight: right, sidebarVisible, docked, sidebarWidth, outer, margin })
   const platform = platformOf(snapshot.platform)
   // Windows: the button ☰ starts the sidebar when the full sidebar is on screen, else the toolbar (spec § 14).
   const menuInBar = controls && !sidebarHoldsMenu({ sidebarVisible, docked, showToolbar })

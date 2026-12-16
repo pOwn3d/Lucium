@@ -1,6 +1,7 @@
 import { Component, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { SITE_POPOVER_MOTION } from '@shared/command-bar'
-import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft } from '@shared/frame-layout'
+import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, drawnSidebarWidth } from '@shared/frame-layout'
+import { pageMargin } from '@shared/window-look'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
 import { api, followSnapshots, useSnapshot } from './api'
@@ -90,7 +91,7 @@ export function SideBackdrop({ className, onKeyDown, onMouseDown, strip, backdro
   const snapshot = useSnapshot()
   const settings = snapshot?.state.settings
   const placement = settings ? sidebarPlacement(settings, snapshot?.windowSidebar) : null
-  const width = settings && placement ? shownSidebarWidth({ docked: placement.docked, sidebarWidth: settings.sidebarWidth }) : 0
+  const width = settings && placement ? shownSidebarWidth({ docked: placement.docked, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.innerWidth, pageMargin(settings)) }) : 0
   const style = settings && placement?.right
     ? ({
         '--popover-right': `${popoverRightInset({ sidebarRight: true, sidebarVisible: settings.sidebarVisible, sidebarWidth: width })}px`,

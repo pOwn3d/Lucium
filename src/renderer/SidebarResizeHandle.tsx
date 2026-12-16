@@ -10,8 +10,8 @@ const STEP = 16
  * The width of the sidebar after a key pressed on its edge, or null for a key the edge does not use. The arrow that points away from the sidebar
  * widens it (→ when the sidebar is at the left of the window, ← when it is at the right); Home and End go to the narrowest and the widest.
  */
-export function sidebarKeyWidth(width: number, key: string, right: boolean, large = false): number | null {
-  const clamp = (value: number): number => Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, Math.round(value)))
+export function sidebarKeyWidth(width: number, key: string, right: boolean, large = false, max = SIDEBAR_WIDTH_MAX): number | null {
+  const clamp = (value: number): number => Math.min(max, Math.max(SIDEBAR_WIDTH_MIN, Math.round(value)))
   const step = large ? STEP * 4 : STEP
   switch (key) {
     case 'ArrowLeft':
@@ -21,7 +21,7 @@ export function sidebarKeyWidth(width: number, key: string, right: boolean, larg
     case 'Home':
       return SIDEBAR_WIDTH_MIN
     case 'End':
-      return SIDEBAR_WIDTH_MAX
+      return max
     default:
       return null
   }
@@ -33,7 +33,7 @@ export function sidebarKeyWidth(width: number, key: string, right: boolean, larg
  * The edge is a window splitter like the one of the docked panel: it takes the keyboard (← →, Home, End), and a screen reader reads the width. No
  * other control sets this width, so without the keys it could only be changed with a pointer.
  */
-export function ResizeHandle({ right, width }: { right: boolean; width: number }) {
+export function ResizeHandle({ right, width, max = SIDEBAR_WIDTH_MAX }: { right: boolean; width: number; max?: number }) {
   const send = (sidebarWidth: number) => void api().dispatch({ type: 'settings/update', patch: { sidebarWidth } })
   return (
     <div
@@ -44,7 +44,7 @@ export function ResizeHandle({ right, width }: { right: boolean; width: number }
       aria-label={t('sidebar.redimensionner-la-barre-laterale')}
       aria-valuenow={Math.round(width)}
       aria-valuemin={SIDEBAR_WIDTH_MIN}
-      aria-valuemax={SIDEBAR_WIDTH_MAX}
+      aria-valuemax={max}
       aria-valuetext={t('sidebar.largeur-de-la-barre-laterale', { width: Math.round(width) })}
       onPointerDown={(e) => {
         e.preventDefault()
@@ -53,9 +53,11 @@ export function ResizeHandle({ right, width }: { right: boolean; width: number }
       onDoubleClick={() => api().windowSidebar({ op: 'dock', docked: true })}
       onKeyDown={(e) => {
         if (e.metaKey || e.ctrlKey || e.altKey) return
-        const next = sidebarKeyWidth(width, e.key, right, e.shiftKey)
+        const next = sidebarKeyWidth(width, e.key, right, e.shiftKey, max)
         if (next === null) return
         e.preventDefault()
+        // Drawn narrower than the choice (a narrow window): a key that cannot widen it must not write the narrowed width over that choice.
+        if (next === width && max < SIDEBAR_WIDTH_MAX) return
         send(next)
       }}
     />

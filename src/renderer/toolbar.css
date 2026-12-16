@@ -117,6 +117,37 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 .tb-progress { position: absolute; left: 8px; right: 6px; bottom: 0; height: 2px; border-radius: 1px; overflow: hidden; background: color-mix(in srgb, var(--text-on-space) 10%, transparent); pointer-events: none; }
 .tb-progress::before { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 1px; background: var(--accent); animation: tb-progress 1.2s ease-in-out infinite; }
 @keyframes tb-progress { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+/* A narrow bar (a wide sidebar in a small window, a high « Taille de l'interface »): the buttons with a shortcut of their own give their room up so that
+   « Extensions » and « Plus d'actions » are never past the end of the bar. */
+.page-toolbar { container: toolbar / inline-size; }
+/* The field of the address is measured on its own: the menu button, the buttons of the system and the pinned extensions narrow it in a bar of the same width. */
+.tb-address { container: address / inline-size; }
+@container address (max-width: 360px) {
+  /* The mask alone: the words stay read by a screen reader. */
+  .tb-address-inner .tb-chip { gap: 0; padding: 0 var(--e-1); font-size: 0; }
+}
+@container address (max-width: 280px) {
+  /* A page that is not safe keeps its warning sign; the words give their room to the host and « Copier l'adresse », and stay read by a screen reader. */
+  .tb-address-inner { position: relative; }
+  .tb-address-inner .tb-insecure { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+}
+/* A field too narrow for « Copier l'adresse » (its shortcut and the menu keep it): never left under the button next to the field. */
+@container address (max-width: 150px) {
+  .tb-address-inner:has(.tb-zoom) .tb-link { display: none; }
+}
+@container address (max-width: 110px) {
+  .tb-address-inner .tb-link { display: none; }
+}
+@container toolbar (max-width: 340px) {
+  .tb-address { margin: 0 var(--e-1); }
+  .tb-address-inner .tb-link, .tb-address-inner .tb-conn.lock, .tb-right .tb-rule { display: none; }
+}
+@container toolbar (max-width: 260px) {
+  .tb-left .tb-forward, .tb-left .tb-reload { display: none; }
+}
+@container toolbar (max-width: 190px) {
+  .tb-right .tb-control { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tb-progress::before { width: 50%; animation: none; }
 }

@@ -2,7 +2,7 @@
 // footer (downloads, spaces, "+").
 
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent as ReactKeyEvent, type MouseEvent, type ReactNode } from 'react'
-import { isListedTab, isSpaceHeaderShown, type Folder, type Space, type TabItem } from '@shared/model'
+import { SIDEBAR_WIDTH_MAX, isListedTab, isSpaceHeaderShown, type Folder, type Space, type TabItem } from '@shared/model'
 import { NO_DROP, canDrop, draggedIds, planDrop, showsFolderBottomZone, type DragSource, type DropPlan, type Located } from '@shared/dnd'
 import { folderLinkCount, sideOfFolder } from '@shared/folders'
 import { NO_SELECTION, clickSelection, pruneSelection, selectedInOrder, tabStop, type Selection } from '@shared/selection'
@@ -21,7 +21,9 @@ import { todayCount } from '@shared/today-count'
 import { freshDefaultFolder } from '@shared/new-folder'
 import { CONNECTION_MARKS, addressLabel, connectionState, hostOf } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
-import { sidebarLeft } from '@shared/frame-layout'
+import { drawnSidebarWidth, sidebarLeft } from '@shared/frame-layout'
+import { pageMargin } from '@shared/window-look'
+import { useSidebarWidth } from './window-width'
 import { actionListKey } from '@shared/extension-overflow'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
 import { platformOf } from '@shared/platform'
@@ -318,6 +320,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // Mode compact, in the floating sidebar (the real one is hidden then): the address goes up to the head of the sidebar, a field of 28 px under Précédent and
   // Actualiser (spec § 5.7, § 6.3); the tab on screen keeps its title.
   const compact = FLOATING && isCompact(state.settings)
+  const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING, pageMargin(state.settings))
 
   // The rows on screen, top to bottom: a ⇧-click ranges over these, not over tabs hidden in a collapsed folder.
   const order = visibleTabOrder(state, space.id).map((t) => t.id)
@@ -638,7 +641,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // The rows read --sb-text and friends, which the shell (an ancestor) has already resolved: they are set here, on the sidebar itself.
   const ink = bg?.textColor ? [bg.textColor, bg.textColor] : textTone === 'light' ? ['var(--tone-on-dark)', 'var(--tone-on-dark-2)'] : textTone === 'dark' ? ['var(--tone-on-light)', 'var(--tone-on-light-2)'] : null
   const textVars = ink ? { '--sb-text': ink[0], '--sb-dim': ink[1], '--sb-glyph': ink[1] } : {}
-  const style = { '--sidebar-width': `${state.settings.sidebarWidth}px`, ...textVars } as unknown as CSSProperties
+  const style = { '--sidebar-width': `${sidebarWidth}px`, ...textVars } as unknown as CSSProperties
   const systemReduceMotion = useSystemReducedMotion()
   // The count of Today, the tabs of its folders included.
   const todayTotals = todayCount(today, folders, listed, [...startFolders, ...bottomFolders].map((folder) => folder.id), snapshot.private === true)
@@ -1097,9 +1100,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           </div>
         </footer>
         {hoveredTab && hover.anchor && !drag && (
-          <HoverCard key={hoveredTab.id} tab={hoveredTab} anchor={hover.anchor} runtime={runtime.tabs[hoveredTab.id]} onEnter={hover.keep} onLeave={hover.hide} onAction={(action) => cardAction(hoveredTab, action)} sidebarWidth={state.settings.sidebarWidth} sidebarLeft={sidebarLeft({ width: window.innerWidth, sidebarWidth: state.settings.sidebarWidth, sidebarRight: right, floating: FLOATING })} preview={state.settings.hoverCards} resources={state.settings.showTabMemory} badges={state.settings.tabStateBadges} />
+          <HoverCard key={hoveredTab.id} tab={hoveredTab} anchor={hover.anchor} runtime={runtime.tabs[hoveredTab.id]} onEnter={hover.keep} onLeave={hover.hide} onAction={(action) => cardAction(hoveredTab, action)} sidebarWidth={sidebarWidth} sidebarLeft={sidebarLeft({ width: window.innerWidth, sidebarWidth, sidebarRight: right, floating: FLOATING })} preview={state.settings.hoverCards} resources={state.settings.showTabMemory} badges={state.settings.tabStateBadges} />
         )}
-        {!FLOATING && sidebarVisible && <ResizeHandle right={right} width={state.settings.sidebarWidth} />}
+        {!FLOATING && sidebarVisible && <ResizeHandle right={right} width={sidebarWidth} max={drawnSidebarWidth(SIDEBAR_WIDTH_MAX, window.innerWidth, pageMargin(state.settings))} />}
       </aside>
     </SidebarUiContext.Provider>
   )

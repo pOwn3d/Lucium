@@ -1,7 +1,7 @@
 import { MENU_BAR_HEIGHT } from './ipc-layout'
 import { describe, expect, it } from 'vitest'
 import { FLOATING_INSET, PAGE_MARGIN, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS, PANE_BAR_HEIGHT } from './ipc'
-import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, pageInsets, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt } from './frame-layout'
+import { DOCK_WIDTH, FLOAT_SHADOW, LIGHTS_CLEARANCE, cardLeftUnderLights, cardRightGap, floatingBox, frameLayout, lightsRoom, pageInsets, paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, stageTop, toolbarLeading, trafficLightsAt , shownPanelWidth, PANEL_DRAWN_MIN, PANEL_PAGE_MIN, drawnSidebarWidth, floatingSidebarWidth } from './frame-layout'
 
 /** The formulas the shell used before the layout was shared (browser.ts, `stageRect` and `layout`): the left layout must keep giving exactly these. */
 function arcStage(width: number, height: number, sidebarInset: number, panelWidth: number | null, top: number) {
@@ -282,5 +282,52 @@ describe('the row of the menu bar drawn in the window (Linux)', () => {
       const base = { showToolbar, toolbarLine: false, sidebarRight: false }
       expect(stageTop({ ...base, menuBar: true }) - stageTop(base), String(showToolbar)).toBe(MENU_BAR_HEIGHT)
     }
+  })
+})
+
+describe('the width a docked panel is drawn at', () => {
+  it('is the chosen one where the window holds it', () => {
+    expect(shownPanelWidth({ wanted: 720, windowWidth: 1440, sideWidth: 280, margin: 10 })).toBe(720)
+  })
+
+  it('is narrowed in a small window, never under the floor, so that it does not run over the sidebar', () => {
+    expect(shownPanelWidth({ wanted: 360, windowWidth: 720, sideWidth: 280, margin: 10 })).toBe(300)
+    expect(shownPanelWidth({ wanted: 720, windowWidth: 600, sideWidth: 420, margin: 10 })).toBe(PANEL_DRAWN_MIN)
+    expect(shownPanelWidth({ wanted: 360, windowWidth: 0, sideWidth: 280, margin: 10 })).toBe(360)
+  })
+})
+
+describe('the width the sidebar is drawn at', () => {
+  it('is the chosen one where the window holds it, or where the width of the window is not known', () => {
+    expect(drawnSidebarWidth(420, 720, PAGE_MARGIN)).toBe(420)
+    expect(drawnSidebarWidth(420, 1440, PAGE_MARGIN)).toBe(420)
+    expect(drawnSidebarWidth(420, 0, PAGE_MARGIN)).toBe(420)
+    expect(drawnSidebarWidth(200, 600, PAGE_MARGIN)).toBe(200)
+  })
+
+  it('is narrowed in a small window, never under the narrowest width', () => {
+    expect(drawnSidebarWidth(420, 600, PAGE_MARGIN)).toBe(300)
+    expect(drawnSidebarWidth(340, 640, PAGE_MARGIN)).toBe(340)
+    expect(drawnSidebarWidth(420, 420, PAGE_MARGIN)).toBe(200)
+  })
+
+  it('counts the window border that is set, on both sides of the panel', () => {
+    expect(drawnSidebarWidth(420, 600, 20)).toBe(280)
+    expect(drawnSidebarWidth(420, 600, 0)).toBe(320)
+  })
+
+  it('leaves the page its strip beside a docked panel in the smallest window, whatever the chosen width', () => {
+    for (const chosen of [200, 280, 300, 340, 380, 420]) {
+      const side = drawnSidebarWidth(chosen, 600, PAGE_MARGIN)
+      const panel = shownPanelWidth({ wanted: 720, windowWidth: 600, sideWidth: side, margin: PAGE_MARGIN })
+      expect(600 - side - panel - PAGE_MARGIN * 2, String(chosen)).toBeGreaterThanOrEqual(PANEL_PAGE_MIN)
+      expect(panel).toBeGreaterThanOrEqual(PANEL_DRAWN_MIN)
+    }
+  })
+
+  it('fits the floating copy, whose view is as wide as the sidebar, its inset and its shadow', () => {
+    expect(floatingSidebarWidth(420, 300 + FLOATING_INSET + FLOAT_SHADOW)).toBe(300)
+    expect(floatingSidebarWidth(280, 280 + FLOATING_INSET + FLOAT_SHADOW)).toBe(280)
+    expect(floatingSidebarWidth(420, 0)).toBe(420)
   })
 })

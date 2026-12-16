@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSettings } from './model'
 import { createInitialState, parseSavedState, reduce, type Ctx } from './sidebar'
-import { UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP, cleanUiScale, findLayerBounds, scaled, stageMetrics, uiFactor, unscaled, type StageInputs } from './ui-scale'
+import { UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_STEP, cleanUiScale, findLayerBounds, browserWindowMin, grownBounds, scaled, stageMetrics, uiFactor, unscaled, type StageInputs } from './ui-scale'
 import { FIND_PANEL, FIND_REPLACE_PANEL, PAGE_MARGIN, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT } from './ipc'
 
 const ctx: Ctx = { now: 1, newId: () => 'id' }
@@ -99,5 +99,22 @@ describe('findLayerBounds: the layer of the find panel', () => {
     const panelRight = layer.x + scaled(FIND_PANEL.shadow + FIND_PANEL.width, 1.25)
     expect(panelRight).toBe(stage.x + stage.width - scaled(FIND_PANEL.right, 1.25))
     expect(layer.width).toBe(scaled(300, 1.25) + 2 * scaled(10, 1.25))
+  })
+})
+
+describe('the smallest browser window at a zoom of the interface', () => {
+  const area = { x: 0, y: 25, width: 1440, height: 850 }
+
+  it('stays 720 x 480 at 100 % and keeps 600 x 400 CSS pixels above it, never past the screen', () => {
+    expect(browserWindowMin(1, area)).toEqual({ width: 720, height: 480 })
+    expect(browserWindowMin(1.5, area)).toEqual({ width: 900, height: 600 })
+    expect(browserWindowMin(2, area)).toEqual({ width: 1200, height: 800 })
+    expect(browserWindowMin(2, { width: 1024, height: 640 })).toEqual({ width: 1024, height: 640 })
+    expect(browserWindowMin(2, { width: 640, height: 400 })).toEqual({ width: 720, height: 480 })
+  })
+
+  it('grows a window that is under it and keeps it on the screen; leaves one that holds it', () => {
+    expect(grownBounds({ x: 100, y: 100, width: 1300, height: 820 }, { width: 1200, height: 800 }, area)).toBeNull()
+    expect(grownBounds({ x: 700, y: 300, width: 720, height: 480 }, { width: 1200, height: 800 }, area)).toEqual({ x: 240, y: 75, width: 1200, height: 800 })
   })
 })

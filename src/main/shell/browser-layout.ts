@@ -8,11 +8,11 @@ import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
 import { phoneBounds } from '@shared/phone-preview'
 import { messagesBounds } from '@shared/message-view'
-import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame } from '@shared/frame-layout'
+import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame, shownPanelWidth, drawnSidebarWidth } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
 import { resolveAppearance } from '@shared/theme'
 import { findPanelFor } from '@shared/regex-find'
-import { findLayerBounds, scaled, uiFactor } from '@shared/ui-scale'
+import { browserWindowMin, findLayerBounds, grownBounds, scaled, uiFactor } from '@shared/ui-scale'
 import { PANEL_NEED, panelFactor, panelIsScaled, screenOf } from '@shared/panel-scale'
 import { opensPlayer } from '@shared/media-player'
 import { autoWindowWasClosed, floatingOnReturn } from '@shared/auto-pip'
@@ -303,12 +303,13 @@ export abstract class BrowserLayout extends BrowserPages {
     const dock = this.dockWidth()
     const active = activeTab(this.store.get())
     const split = !!active && !!splitFor(this.store.get(), active.id)
+    const side = docked ? DOCK_WIDTH : sidebarVisible ? drawnSidebarWidth(sidebarWidth, width / k, margin) : margin
     return frameLayout({
       width,
       height,
-      sideInset: this.cardLeft(sidebarVisible, scaled(docked ? DOCK_WIDTH : sidebarVisible ? sidebarWidth : margin, k)),
+      sideInset: this.cardLeft(sidebarVisible, scaled(side, k)),
       sidebarRight,
-      panelWidth: dock === null ? null : scaled(dock, k),
+      panelWidth: dock === null ? null : scaled(shownPanelWidth({ wanted: dock, windowWidth: width / k, sideWidth: side, margin }), k),
       top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split, menuBar: currentPlatform().facts.drawnMenuBar }), k),
       margin: scaled(margin, k)
     })
@@ -379,9 +380,24 @@ export abstract class BrowserLayout extends BrowserPages {
     if (!force && this.uiZoom === k && this.layerZoom === layer) return
     this.uiZoom = k
     this.layerZoom = layer
+    this.keepRoomForZoom(k)
     for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k], [this.messagesView?.current()?.webContents, k]] as const) {
       if (wc && !wc.isDestroyed() && Math.abs(wc.getZoomFactor() - factor) > 0.001) wc.setZoomFactor(factor)
     }
+  }
+
+  /**
+   * The smallest size of the window follows the zoom of the interface (shared/ui-scale.ts `browserWindowMin`), so that the toolbar and the sidebar are
+   * never cut; a window smaller than it (the setting was just raised) is grown, unless it already fills the screen.
+   */
+  private keepRoomForZoom(k: number): void {
+    const bounds = this.win.getBounds()
+    const area = screen.getDisplayMatching(bounds).workArea
+    const min = browserWindowMin(k, area)
+    this.win.setMinimumSize(min.width, min.height)
+    if (this.win.isFullScreen() || this.win.isMaximized()) return
+    const grown = grownBounds(bounds, min, area)
+    if (grown) this.win.setBounds(grown)
   }
 
   /**
@@ -615,7 +631,7 @@ export abstract class BrowserLayout extends BrowserPages {
       // The panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs.
       const window = this.win.getContentBounds()
       const right = this.placement().right
-      const box = floatingBox({ width: window.width, height: window.height, sidebarWidth: settings.sidebarWidth, sidebarRight: right })
+      const box = floatingBox({ width: window.width, height: window.height, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.width / k, pageMargin(settings)), sidebarRight: right })
       const w = scaled(box.width, k)
       view.setBounds({ ...box, x: right ? window.width - w : 0, width: w })
       onTop.push(view)

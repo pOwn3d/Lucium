@@ -460,6 +460,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .task-manager thead { position: sticky; top: 0; background: var(--s-toolbar); }
 .task-manager th { text-align: left; padding: 8px 12px; color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--s-toolbar-line); }
 .task-manager td { padding: 6px 12px; border-bottom: 1px solid var(--line-strong); }
+/* On an ultra-wide screen the columns do not drift apart: the table stops at a width the eye follows, in the middle of the window. */
+.task-manager table { max-width: 1200px; margin: 0 auto; }
 .task-manager .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .task-manager .name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-manager .rows { flex: 1; overflow-y: auto; }
