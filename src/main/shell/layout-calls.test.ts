@@ -3,19 +3,19 @@
 // The methods of the shell run on a stand-in (browser-fake.test-support.ts).
 
 import { describe, expect, it, vi } from 'vitest'
-import { PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
+import { MENU_BAR_HEIGHT, PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import type { Settings, SidebarState } from '@shared/model'
 import { createInitialState } from '@shared/sidebar'
 import { CONTROLS_SYMBOL } from '@shared/window-controls'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
-const platform = vi.hoisted(() => ({ given: [] as unknown[], answers: true, controls: true, overlays: [] as unknown[], popups: [] as unknown[], menu: null as unknown }))
+const platform = vi.hoisted(() => ({ given: [] as unknown[], answers: true, controls: true, overlays: [] as unknown[], popups: [] as unknown[], menu: null as unknown, menuBar: false }))
 
 // The application menu is what the electron stand-in hands out (`Menu.getApplicationMenu`); everything else it is asked for is an empty object.
-vi.mock('electron', () => new Proxy({ Menu: { getApplicationMenu: () => platform.menu }, webContents: { getFocusedWebContents: () => null } } as Record<string, unknown>, { get: (target, name: string) => target[name] ?? {} }))
+vi.mock('electron', () => new Proxy({ Menu: { getApplicationMenu: () => platform.menu }, webContents: { getFocusedWebContents: () => null }, screen: { getCursorScreenPoint: () => ({ x: 0, y: 0 }) } } as Record<string, unknown>, { get: (target, name: string) => target[name] ?? {} }))
 vi.mock('../platform', () => ({
   currentPlatform: () => ({
-    facts: { controlsOverlay: platform.controls },
+    facts: { controlsOverlay: platform.controls, drawnMenuBar: platform.menuBar },
     syncTrafficLights: (_win: unknown, lights: unknown) => {
       platform.given.push(lights)
       return platform.answers
@@ -27,6 +27,7 @@ vi.mock('../platform', () => ({
   })
 }))
 const { Browser } = await import('./browser')
+const { setDrawnMenus } = await import('./drawn-menu')
 const shell = methodsOf(Browser.prototype)
 
 describe('the traffic lights of a window', () => {
@@ -194,6 +195,16 @@ describe('the page card under the row above it', () => {
   it('starts under the toolbar, and in a split view right under the bars of the panes, which are lower', () => {
     expect([stageY(false), stageY(true)]).toEqual([10 + TOOLBAR_BAR_HEIGHT, 10 + PANE_BAR_HEIGHT])
   })
+
+  // Without that row the view of the page would lie over the menu bar the window draws.
+  it('leaves a row for the menu bar where the window draws one (Linux)', () => {
+    platform.menuBar = true
+    try {
+      expect(stageY(false)).toBe(10 + MENU_BAR_HEIGHT + TOOLBAR_BAR_HEIGHT)
+    } finally {
+      platform.menuBar = false
+    }
+  })
 })
 
 describe('the menu of the application opened from the button ☰', () => {
@@ -236,6 +247,27 @@ describe('the menu of the application opened from the button ☰', () => {
     expect(focused).toEqual([])
     shell['popupAppMenu']!.call(host, { x: 1, y: 1 })
     expect(focused).toEqual(['page'])
+  })
+
+  // Windows and Linux draw it: under the button or the title, three submenus deep (MENUS.md § 3), and says when it goes.
+  it('is drawn by Lucium at the point asked, with every level of its submenus, and says when it closes', () => {
+    platform.popups.length = 0
+    const level = (label: string, submenu: unknown[]) => ({ label, submenu: { items: submenu } })
+    platform.menu = { popup: () => void platform.popups.push('system'), items: [level('Affichage', [level('Barre latérale', [level('Position', [{ label: 'À droite' }])])])] }
+    const shown: Array<{ entries: Array<Record<string, any>>; at: unknown; closed?: () => void }> = []
+    setDrawnMenus({ show: (_win: unknown, menu: (typeof shown)[number]) => (shown.push(menu), true) } as never)
+    try {
+      const win = { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) }
+      const ident = (b: unknown) => b
+      const closed = (): void => {}
+      expect(shell['popupAppMenu']!.call(fakeBrowser({ win, toCss: ident, fromCss: ident, activePage: () => undefined }).self, { x: 7, y: 34 }, closed)).toBe(true)
+      expect(platform.popups).toEqual([])
+      expect(shown[0]!.at).toEqual({ x: 7, y: 34 })
+      expect(shown[0]!.entries[0]!.submenu[0].submenu[0].submenu[0].label).toBe('À droite')
+      expect(shown[0]!.closed).toBe(closed)
+    } finally {
+      setDrawnMenus(null)
+    }
   })
 
   it('opens nothing when the application has no menu installed', () => {

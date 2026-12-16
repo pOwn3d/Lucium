@@ -493,9 +493,9 @@ export abstract class BrowserLayout extends BrowserPages {
 
   /**
    * The button ☰ of the toolbar, or a title of the menu bar drawn in the window: the menu of the application, drawn where the interface says (CSS pixels of
-   * the window, read again here: a point outside the window opens nothing). Answers whether a menu opened.
+   * the window, read again here: a point outside the window opens nothing). Answers whether a menu opened; `closed` is called when it goes.
    */
-  popupAppMenu(request: unknown): boolean {
+  popupAppMenu(request: unknown, closed?: () => void): boolean {
     if (this.win.isDestroyed()) return false
     const bounds = this.win.getContentBounds()
     const asked = appMenuRequest(request, this.toCss({ x: 0, y: 0, width: bounds.width, height: bounds.height }))
@@ -507,8 +507,9 @@ export abstract class BrowserLayout extends BrowserPages {
     return popupApplicationMenu(Menu.getApplicationMenu() as PopupMenu<BrowserWindow> | null, this.win, at, {
       ...(asked.menu === undefined ? {} : { index: asked.menu }),
       contents: webContents.getFocusedWebContents(),
+      ...(closed ? { closed } : {}),
       // A menu of the bar has submenus of submenus (MENUS.md § 3): the whole bar under ☰ goes one level further.
-      draw: (template) => showDrawnTemplate(this.win, template, false, at, 4)
+      draw: (template) => showDrawnTemplate(this.win, template, false, at, 4, closed)
     })
   }
 

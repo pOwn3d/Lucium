@@ -408,8 +408,12 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   })
 
   // The button ☰ of the toolbar (Windows: the window has no menu bar): the menu of the application, at the point the button names.
-  on<[unknown]>(Channel.showAppMenu, (anchor) => {
-    browser.popupAppMenu(anchor)
+  // Answered when the menu closes, so that the bar drawn in the window keeps its title marked until then.
+  ipcMain.handle(Channel.showAppMenu, (e, anchor: unknown) => {
+    if (!guard(e.sender, Channel.showAppMenu)) return
+    return new Promise<void>((closed) => {
+      if (!browser.popupAppMenu(anchor, closed)) closed()
+    })
   })
 
   on<[unknown]>(Channel.togglePhonePreview, (id) => {

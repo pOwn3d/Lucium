@@ -22,7 +22,7 @@ export function AppMenuButton({ className }: { className: string }) {
       {...tipProps(t('toolbar.menu-de-lucium'))}
       onClick={(event) => {
         const { left, bottom } = event.currentTarget.getBoundingClientRect()
-        api().showAppMenu({ x: left, y: bottom })
+        void api().showAppMenu({ x: left, y: bottom })
       }}
     >
       <AppMenuIcon />

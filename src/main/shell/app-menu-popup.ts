@@ -23,7 +23,7 @@ export interface NativeItem {
 /** The part of Electron's `Menu` this needs. */
 export interface PopupMenu<Window> {
   items?: readonly NativeItem[]
-  popup(options: { window: Window; x: number; y: number }): void
+  popup(options: { window: Window; x: number; y: number; callback?: () => void }): void
 }
 
 /**
@@ -53,6 +53,8 @@ export interface AppMenuOptions {
   contents?: unknown
   /** Draws the template by Lucium; false when it cannot. */
   draw?(template: Template[]): boolean
+  /** Called when the system's popup closes; a drawn menu is told by `draw`. */
+  closed?: () => void
 }
 
 /** Opens `menu` at `at` (points of `window`). False when there is nothing to open: no menu installed, or none at that place. */
@@ -61,6 +63,6 @@ export function popupApplicationMenu<Window>(menu: PopupMenu<Window> | null, win
   const shown = options.index === undefined ? menu : (menu.items?.[options.index]?.submenu as PopupMenu<Window> | null | undefined)
   if (!shown) return false
   if (options.draw && shown.items && options.draw(appMenuTemplate(shown.items, window, options.contents))) return true
-  shown.popup({ window, x: at.x, y: at.y })
+  shown.popup({ window, x: at.x, y: at.y, ...(options.closed ? { callback: options.closed } : {}) })
   return true
 }

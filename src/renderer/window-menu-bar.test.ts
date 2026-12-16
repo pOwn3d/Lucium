@@ -1,13 +1,18 @@
 // @vitest-environment happy-dom
-// The menu bar drawn in the window (Linux, refonte T16): its titles, what a click asks of main, the arrow keys.
+// The menu bar drawn in the window (Linux, refonte T16): its titles, what a click asks of main, the arrow keys, the title whose menu is open,
+// the button that keeps every menu in reach of the mouse in a narrow window, and the room the page leaves to the row.
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
+import { MENU_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT } from '@shared/ipc'
 import { mount, type Mounted } from './dom.test-support'
 
-const holder = vi.hoisted(() => ({ asked: [] as unknown[] }))
-vi.mock('./api', () => ({ api: () => ({ showAppMenu: (request: unknown) => void holder.asked.push(request) }) }))
+// The menu stays open until the test says it closed (`holder.close`), as main answers only then.
+const holder = vi.hoisted(() => ({ asked: [] as unknown[], close: (): void => {}, resized: (): void => {} }))
+vi.mock('./api', () => ({ api: () => ({ showAppMenu: (request: unknown) => (holder.asked.push(request), new Promise<void>((closed) => (holder.close = closed))) }) }))
 
 import { menuBarMove, takesText, WindowMenuBar } from './WindowMenuBar'
 
@@ -17,12 +22,34 @@ const titles = (): HTMLButtonElement[] => Array.from(mounted!.container.querySel
 beforeEach(() => {
   setLanguage('fr')
   holder.asked = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(measure: () => void) {
+        holder.resized = measure
+      }
+      observe(): void {}
+      disconnect(): void {}
+    }
+  )
   mounted = mount(createElement(WindowMenuBar))
 })
 afterEach(() => {
   mounted?.unmount()
   mounted = null
+  vi.unstubAllGlobals()
 })
+
+const click = (element: Element): void => act(() => void element.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const expanded = (): string[] => Array.from(mounted!.container.querySelectorAll('[aria-expanded="true"]'), (button) => button.textContent!)
+const more = (): HTMLButtonElement | null => mounted!.container.querySelector<HTMLButtonElement>('[aria-label="Tous les menus"]')
+/** The row of the titles is given `room` px for `titles` px of them, and says it changed size. */
+function resize(titles: number, room: number): void {
+  const row = mounted!.container.querySelector('.window-menu-titles')!
+  Object.defineProperty(row, 'scrollWidth', { configurable: true, value: titles })
+  Object.defineProperty(row, 'clientWidth', { configurable: true, value: room })
+  act(() => holder.resized())
+}
 
 describe('the menu bar of the window', () => {
   it('has the twelve titles, one of them reachable by Tab', () => {
@@ -49,6 +76,44 @@ describe('the menu bar of the window', () => {
     expect(document.activeElement).toBe(titles()[11])
     expect(menuBarMove('ArrowRight', 11, 12)).toBe(0)
     expect(menuBarMove('a', 3, 12)).toBeNull()
+  })
+
+  it('marks the title whose menu is open, until the menu closes', async () => {
+    expect(expanded()).toEqual([])
+    click(titles()[3]!)
+    expect(expanded()).toEqual(['Affichage'])
+    await act(async () => holder.close())
+    expect(expanded()).toEqual([])
+  })
+
+  // Twelve titles do not fit in a narrow window, and a mouse wheel does not scroll them sideways: every menu stays one click away.
+  it('has a button for all the menus only when a title is out of sight', async () => {
+    expect(more()).toBeNull()
+    resize(800, 600)
+    const button = more()!
+    button.getBoundingClientRect = () => ({ left: 560, bottom: 34 }) as DOMRect
+    click(button)
+    // No menu named: main opens the whole bar, its twelve menus as submenus.
+    expect(holder.asked).toEqual([{ x: 560, y: 34, field: false }])
+    expect(expanded()).toEqual(['»'])
+    await act(async () => holder.close())
+    expect(expanded()).toEqual([])
+    resize(600, 600)
+    expect(more()).toBeNull()
+  })
+
+  // The page starts one row lower (shared/frame-layout.ts `stageTop`): the card of the interface leaves the same room, or the bar lies under it.
+  it('leaves the row the height main leaves it', () => {
+    const css = readFileSync(join(__dirname, 'window-menu-bar.css'), 'utf8')
+    const rule = (selector: string): string => new RegExp(`(?:^|\\n)${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`).exec(css)?.[1]?.trim() ?? ''
+    const margin = (height: number): string => `margin-top: calc(var(--window-border, 10px) + ${height}px);`
+    expect(rule('.stage.has-menu-bar')).toBe(margin(MENU_BAR_HEIGHT))
+    expect(rule('.shell .stage.with-toolbar.has-menu-bar')).toBe(margin(TOOLBAR_BAR_HEIGHT + MENU_BAR_HEIGHT))
+  })
+
+  it('draws the marked title as the one under the pointer', () => {
+    const css = readFileSync(join(__dirname, 'window-menu-bar.css'), 'utf8')
+    expect(css).toMatch(/button\[aria-expanded='true'\] \{[^}]*\bbackground:/)
   })
 
   it('knows a text field from the rest', () => {

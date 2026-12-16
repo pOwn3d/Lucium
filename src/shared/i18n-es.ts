@@ -5497,6 +5497,7 @@ export const es: Record<MessageKey, string> = {
   'toolbar.afficher-la-barre-laterale': 'Mostrar barra lateral',
   'toolbar.barre-des-menus': 'Barra de menús',
   'toolbar.menu-de-lucium': 'Menú de Lucium',
+  'toolbar.tous-les-menus': 'Todos los menús',
   'toolbar.ajouter-une-vue-scindee': 'Añadir vista dividida',
   'toolbar.copier-l-adresse': 'Copiar dirección',
   'toolbar.fermer-ce-volet': 'Cerrar este panel',

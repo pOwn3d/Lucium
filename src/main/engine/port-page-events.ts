@@ -83,6 +83,8 @@ export interface DrawnPageMenu {
   choose(id: string): void
   /** The menu went without a choice: the page gets the keyboard back. */
   dismissed(): void
+  /** The menu went, however it did: chosen, dismissed or taken off the screen. */
+  closed?(): void
 }
 
 /** A window a page opened that waits for its tab: the engine's own, the shell only hands it back to `Engine.createPage`. */

@@ -9,6 +9,13 @@ describe('the menu of the application as a popup', () => {
     expect(popup).toHaveBeenCalledExactlyOnceWith({ window: win, x: 12, y: 42 })
   })
 
+  it('has the system say when its popup closes, where the menu is not drawn', () => {
+    const popup = vi.fn()
+    const closed = vi.fn()
+    popupApplicationMenu({ popup }, 'w', { x: 1, y: 2 }, { closed })
+    expect(popup).toHaveBeenCalledExactlyOnceWith({ window: 'w', x: 1, y: 2, callback: closed })
+  })
+
   it('opens nothing, and says so, when no menu is installed', () => {
     expect(popupApplicationMenu(null, {}, { x: 0, y: 0 })).toBe(false)
   })

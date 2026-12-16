@@ -121,6 +121,7 @@ export class DrawnMenus {
     const view = this.view
     if (view && !shown.win.isDestroyed()) shown.win.contentView.removeChildView(view)
     if (view && !view.webContents.isDestroyed()) view.webContents.send(Channel.drawnMenuShow, null)
+    shown.menu.closed?.()
     if (dismissed) shown.menu.dismissed()
   }
 
