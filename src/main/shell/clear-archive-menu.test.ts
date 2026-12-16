@@ -1,5 +1,5 @@
 // Page › « Vider l'archive », through the real menus as main() installs them: greyed out in a private window and on an empty archive, and
-// the click counts and empties the archive of the window in front, not the main window's.
+// the click counts and empties the archive of the window in front, not the main window's. The question of « Tout effacer », asked by the same install, too.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInitialState } from '@shared/sidebar'
@@ -23,6 +23,7 @@ vi.mock('../platform', async (original) => (await import('../platform/platform.t
 vi.mock('./about', () => ({ applyAboutPanel: () => {}, registerAboutIpc: () => {} }))
 
 const { installAppMenus } = await import('./app-menu-wiring')
+const { startClearEverything } = await import('./clear-everything')
 
 /** Anything the wiring reaches and this test does not care about: callable, and every property is itself. */
 const anything = (own: Record<string, unknown> = {}): never =>
@@ -85,5 +86,19 @@ describe('Page › Vider l’archive', () => {
     expect(seen.boxes).toEqual([{ win: second.win, detail: expect.stringContaining('2') }])
     expect(second.dispatched).toEqual([{ type: 'archive/clear' }])
     expect(main.dispatched).toEqual([])
+  })
+})
+
+describe('« Tout effacer » asked by the menus', () => {
+  it('is drawn by the window in front as a destruction, in red', () => {
+    const front = windowWith('main', 0)
+    const asked: Array<{ name: string; tone: string }> = []
+    front.browser['askSheet'] = (content: { name: string; tone: string }) => {
+      asked.push(content)
+      return Promise.resolve({ response: 1, checked: false })
+    }
+    entry(front)
+    expect(startClearEverything('everything')).toBe(true)
+    expect(asked).toEqual([expect.objectContaining({ name: 'clear-all', tone: 'destroy' })])
   })
 })

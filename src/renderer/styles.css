@@ -257,5 +257,3 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .results .hint { margin-left: auto; padding-left: 12px; flex: none; font-size: 12.5px; font-weight: 500; color: var(--text-3); }
 .results li.selected .hint { color: var(--on-accent); }
 .results .keycap { flex: none; margin-left: 8px; min-width: 24px; height: 22px; border-radius: 5px; display: grid; place-items: center; background: var(--tile-active); font-size: 13px; }
-.palette-note { display: flex; align-items: center; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--text-2); }
-.palette-note span { flex: 1; }

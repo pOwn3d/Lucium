@@ -114,7 +114,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (this.zapping && request.panel === 'boost' && !request.zap) return this.endZap()
     if (this.isPrivate() && !canOpenInPrivate(request.panel)) return
     // Over the lock screen nothing opens: the command bar of a window made while the application is locked (the Dock's New Window) would hide the field of the phrase.
-    if (!canOpenWhileLocked(request.panel, getLockService()?.isAppLocked() === true || this.isWindowLocked())) return
+    if (!canOpenWhileLocked(request.panel, getLockService()?.isAppLocked() === true || this.isWindowLocked())) return this.refuseUnanswerable(request)
     // The person gave their new tabs to an extension: its page opens in place of the bar.
     if (request.panel === 'commandbar' && this.openExtensionNewTab(request)) return
     // The editor of a locked space would only collect changes that are refused: the notice says why it does not open.
@@ -192,6 +192,18 @@ export abstract class BrowserOverlay extends BrowserSite {
   }
 
   /**
+   * A question that cannot be drawn over the lock screen is refused, as closing its panel would: whoever asked is not left waiting. « Quitter ce
+   * site ? », « Partager avec … » and the questions of Lucium itself see for themselves that their panel did not open.
+   */
+  private refuseUnanswerable(request: OverlayRequest): void {
+    if (request.panel === 'permission') this.answerPermission(request.request.id, false, false, true)
+    else if (request.panel === 'auth') this.answerAuth(request.request.id, null, true)
+    else if (request.panel === 'dialog') this.answerDialog(request.request.id, PROMPT_CANCELLED, true)
+    else if (request.panel === 'extreview') this.answerExtensionReview(request.request.id, false, true)
+    else if (request.panel === 'passphrase') this.answerPassphrase(request.request.id, null, true)
+  }
+
+  /**
    * Another panel takes the place of a question the user has not answered (a shortcut opened the command bar over a permission, a menu opened a
    * sheet over a login a server asks for). The question is not dropped: whoever asked would wait for good, and a page whose login is left
    * without an answer asks nothing else. It goes back to the head of its line and shows again when the panel closes. « Quitter ce site ? » has
@@ -205,7 +217,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     else if (shown.panel === 'extreview' && this.reviewAnswers.has(shown.request.id)) this.reviewQueue.unshift(shown.request)
     else if (shown.panel === 'passphrase' && this.passphraseAnswers.has(shown.request.id)) this.passphraseQueue.unshift(shown.request)
     else if (shown.panel === 'leave') this.answerLeave(shown.request.id, false, true)
-    else if (shown.panel === 'ask') this.cancelAsk(shown.request.id)
+    else if (shown.panel === 'ask') this.cancelAsk(shown.request.id, true)
     else if (shown.panel === 'share') this.shareQuestions.cancel(shown.request.id)
   }
 
@@ -222,7 +234,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     // Dismissing "Quitter ce site ?" without answering is staying.
     if (closing.panel === 'leave') this.answerLeave(closing.request.id, false, true)
     // Dismissing a question of Lucium without answering is cancelling.
-    if (closing.panel === 'ask') this.cancelAsk(closing.request.id)
+    if (closing.panel === 'ask') this.cancelAsk(closing.request.id, true)
     // Dismissing « Partager avec … » without answering is refusing the share.
     if (closing.panel === 'share') this.shareQuestions.cancel(closing.request.id)
     if (closing.panel === 'extreview') this.answerExtensionReview(closing.request.id, false, true)

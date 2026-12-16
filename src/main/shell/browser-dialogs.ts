@@ -490,20 +490,20 @@ export abstract class BrowserDialogs extends BrowserBase {
   }
 
   /** The dialog's answer. The interface is not trusted: only the question this window waits for, with a button it offers. */
-  answerAsk(id: string, response: unknown, checked: unknown): void {
+  answerAsk(id: string, response: unknown, checked: unknown, fromClose = false): void {
     const pending = this.askPending
     if (!pending || pending.request.id !== id) return
     const answer = askSheetAnswer(pending.request, response, checked)
     if (!answer) return
     this.askPending = null
     pending.release()
-    if (this.overlayRequest?.panel === 'ask' && !this.win.isDestroyed()) this.closeOverlay()
+    if (!fromClose && this.overlayRequest?.panel === 'ask' && !this.win.isDestroyed()) this.closeOverlay()
     pending.settle(answer)
   }
 
   /** The question is gone without an answer: it is cancelled. */
-  protected cancelAsk(id: string): void {
-    if (this.askPending?.request.id === id) this.answerAsk(id, this.askPending.request.cancelId, false)
+  protected cancelAsk(id: string, fromClose = false): void {
+    if (this.askPending?.request.id === id) this.answerAsk(id, this.askPending.request.cancelId, false, fromClose)
   }
 
   // ---- « Partager avec … »: a page asks to share a screen or a window ----

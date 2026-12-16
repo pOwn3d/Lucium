@@ -34,7 +34,8 @@ export interface SheetProps {
   name?: string
   /** A work is under way: the dialog says so, and the layer then does not close it on a stray Escape or click. */
   busy?: boolean
-  icon: string
+  /** The icon before the title. Without one (and without a glyph) the header is the title alone. */
+  icon?: string
   /** A sheet that warns (§ 14, « Ces données viennent de Lucium {version} »): its icon takes the colour of the gravity. */
   gravity?: Gravity
   title: string
@@ -75,7 +76,7 @@ export function Sheet({ width = 640, name, busy, icon, gravity, title, count, to
             <span className="tk-glyph" aria-hidden="true">
               {glyph}
             </span>
-          ) : gravity ? (
+          ) : !icon ? null : gravity ? (
             <span className={`lu-gravity ${gravity}`}>
               <Icon name={icon} />
             </span>
@@ -247,13 +248,15 @@ export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, 
   )
 }
 
-export function Banner({ gravity, children }: { gravity: Gravity; children: ReactNode }) {
+/** `actions`: what can be done at once about what the banner says, as words at its right. `className` and `role` are those of the place that shows it. */
+export function Banner({ gravity, actions, className, role, children }: { gravity: Gravity; actions?: ReactNode; className?: string; role?: 'status'; children: ReactNode }) {
   return (
-    <div className={`lu lu-banner ${gravity}`}>
+    <div className={`lu lu-banner ${gravity}${className ? ` ${className}` : ''}`} role={role}>
       <span className={`lu-gravity ${gravity}`}>
         <Icon name={GRAVITY_ICON[gravity]} />
       </span>
       <div>{children}</div>
+      {actions && <span className="lu-banner-actions">{actions}</span>}
     </div>
   )
 }

@@ -31,7 +31,7 @@ export interface SheetProps {
   /** What is being edited, in grey: the name of the tab, the domain. */
   context?: string
   glyph?: ReactNode
-  /** The icon of the header when no glyph is given: a name of src/renderer/ui/icons. */
+  /** The icon of the header when no glyph is given: a name of src/renderer/ui/icons. Without either, the header is the title alone. */
   icon?: string
   hue?: number
   /** A class of the panel itself, for the stylesheet that draws what is its own (`qr-panel`). */
@@ -55,7 +55,7 @@ export interface SheetProps {
   children?: ReactNode
 }
 
-export function Sheet({ title, context, icon = 'info', glyph, hue, className, anchor, side, align, onCancel, onEscape, cancelLabel, primary, onSubmit, footStart, children }: SheetProps) {
+export function Sheet({ title, context, icon, glyph, hue, className, anchor, side, align, onCancel, onEscape, cancelLabel, primary, onSubmit, footStart, children }: SheetProps) {
   const formId = useId()
   const { className: hueClass, style } = hueProps(hue)
   const classes = ['sh', hueClass, className].filter(Boolean).join(' ')

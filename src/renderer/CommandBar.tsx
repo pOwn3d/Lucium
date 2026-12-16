@@ -26,6 +26,7 @@ import { ICONS } from './command-icons'
 import { CommandPreview } from './CommandPreview'
 import { t, tp } from '@shared/i18n'
 import './command-bar.css'
+import { Banner } from './ui/surfaces'
 // The tokens of the new interface (`.lu` on the card gives it the new surface, accent and focus).
 import './ui/ui.css'
 import { iconSource } from '@shared/site-icon'
@@ -835,6 +836,25 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           <BarNotice notice={clip} />
         </div>
       )}
+      {/* The bar of a mini window asks the search engine for suggestions too (above), so it says so as well, once, at the head of what it lists. Not where nothing is asked. */}
+      {query.trim() && !scope && !staysPrivate && snapshot.state.settings.searchSuggestions && !snapshot.state.settings.suggestionsNoticeSeen && (
+        <Banner
+          gravity="info"
+          className="palette-note"
+          actions={
+            <>
+              <button type="button" onClick={() => api().openOverlay({ panel: 'settings', pane: 'profiles' })}>
+                {t('cmd.reglages')}
+              </button>
+              <button type="button" className="quiet" onClick={() => void api().dispatch({ type: 'settings/update', patch: { suggestionsNoticeSeen: true } })}>
+                {t('cmd.compris')}
+              </button>
+            </>
+          }
+        >
+          {t('cmd.nous-interrogeons-votre-moteur-de-recherche')}
+        </Banner>
+      )}
       <div className="cb-body">
         {/* The mini window has no « Copier » nor « Coller », whose live region says the notices of the bar: it says them here. Not on screen. */}
         {little && (
@@ -943,18 +963,6 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           <kbd aria-hidden="true">{commandPress('Z', platform)}</kbd>
           <button type="button" aria-keyshortcuts={ariaKeyShortcut('Z', platform)} onMouseDown={(e) => e.preventDefault()} onClick={undoForget}>
             {t('cmd.annuler')}
-          </button>
-        </div>
-      )}
-      {/* The bar of a mini window asks the search engine for suggestions too (above), so it says so as well, once. Not where nothing is asked. */}
-      {query.trim() && !scope && !staysPrivate && snapshot.state.settings.searchSuggestions && !snapshot.state.settings.suggestionsNoticeSeen && (
-        <div className="palette-note">
-          <span>{t('cmd.nous-interrogeons-votre-moteur-de-recherche')}</span>
-          <button className="link-button" onClick={() => api().openOverlay({ panel: 'settings', pane: 'profiles' })}>
-            {t('cmd.reglages')}
-          </button>
-          <button className="toast-action" onClick={() => void api().dispatch({ type: 'settings/update', patch: { suggestionsNoticeSeen: true } })}>
-            {t('cmd.compris')}
           </button>
         </div>
       )}

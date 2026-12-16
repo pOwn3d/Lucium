@@ -259,6 +259,12 @@ describe('the theme panel', () => {
     expect(markup).not.toContain('class="preset"')
   })
 
+  it('says a colour that does not read in the warning banner of P10, with the correction as a word at its right', () => {
+    const pale = run(f.state, { type: 'space/update', id: f.work, patch: { theme: { ...READY_THEMES[0]!.theme, baseColors: ['#808080'], appearance: 'light' } } })
+    const markup = render(pale, createElement(ThemeEditor, { spaceId: f.work }))
+    expect(markup).toMatch(/<div class="lu lu-banner attention tp-note warning" role="status">[\s\S]*?Ce texte manque de contraste\.[\s\S]*?<span class="lu-banner-actions"><button type="button">Corriger<\/button><\/span><\/div>/)
+  })
+
   it('draws the sidebar that takes the theme under the pointer, beside the list', () => {
     const markup = panel()
     expect(markup).toContain('class="sb-thumb tp-thumb"')

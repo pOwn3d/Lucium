@@ -178,7 +178,7 @@ describe('how the shell uses the shown state', () => {
 
   it('opens no panel over the lock screen', () => {
     const opened = vi.fn()
-    const shell = { tooltipWindow: { hide: () => undefined }, littleBarOpener: null, zapping: false, isPrivate: () => false, isWindowLocked: () => false, overlayRequest: null, store: { get: sample }, settingsOpener: opened }
+    const shell = { tooltipWindow: { hide: () => undefined }, littleBarOpener: null, zapping: false, isPrivate: () => false, isWindowLocked: () => false, overlayRequest: null, store: { get: sample }, settingsOpener: opened, refuseUnanswerable: shellMethods['refuseUnanswerable'] }
     lock(true, [])
     shellMethods['openOverlay']!.call(shell, { panel: 'settings', pane: 'general' })
     expect(opened).not.toHaveBeenCalled()

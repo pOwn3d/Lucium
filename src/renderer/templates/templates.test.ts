@@ -192,6 +192,12 @@ describe('ListEmpty', () => {
 describe('Sheet', () => {
   const sheet = (props: Record<string, unknown> = {}, children?: ReactNode): string => html(createElement(Sheet, { title: 'Modifier le favori', onCancel: noop, ...props }, children))
 
+  it('draws no icon in its header unless one is asked for: no ⓘ by default', () => {
+    const header = (markup: string): string => /<header[\s\S]*?<\/header>/.exec(markup)![0]
+    expect(header(sheet())).not.toContain('<svg')
+    expect(header(sheet({ icon: 'lock' }))).toContain('<svg')
+  })
+
   it('is a modal form named by its title, with what is edited in grey beside it', () => {
     const markup = sheet({ context: 'agenda.local' })
     expect(markup).toMatch(/<form class="lu lu-sheet sh"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="([^"]+)"/)

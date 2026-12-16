@@ -151,10 +151,13 @@ describe('the notice of the suggestions asked of the search engine', () => {
     return renderToStaticMarkup(createElement(CommandBar, { mode: 'current', initial: props.initial ?? 'exemple', ...(props.little ? { little: { id: 'little-1' } } : {}) }))
   }
 
-  it('is shown under the results of the bar, and of the bar of the mini window, until it is taken in', () => {
+  it('is a banner of information at the head of the bar, and of the bar of the mini window, until it is taken in', () => {
     for (const little of [false, true]) {
       const markup = draw({}, { little })
-      expect(markup, `little ${little}`).toContain('class="palette-note"')
+      expect(markup, `little ${little}`).toContain('class="lu lu-banner info palette-note"')
+      expect(markup.indexOf('palette-note'), `little ${little}`).toBeLessThan(markup.indexOf('class="cb-body"'))
+      // « Compris » is said in the colour of the text, « Réglages » in the accent.
+      expect(markup, `little ${little}`).toMatch(/<span class="lu-banner-actions"><button type="button">Réglages<\/button><button type="button" class="quiet">Compris<\/button><\/span>/)
       expect(markup, `little ${little}`).toContain('Lucium interroge votre moteur de recherche')
     }
   })

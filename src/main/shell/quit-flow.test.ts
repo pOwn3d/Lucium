@@ -188,6 +188,13 @@ describe('the quit main() installs', () => {
     expect(t.calls.at(-1)).toBe('markQuitting')
   })
 
+  it('draws the question in red when quitting loses something, with « Annuler » as the default button', () => {
+    const askSheet = vi.fn(() => Promise.resolve({ response: 1, checked: false }))
+    const t = setup({ askSheet, privateTabs: 2 })
+    t.emit('before-quit')
+    expect(askSheet).toHaveBeenCalledWith('main', expect.objectContaining({ name: 'quit', tone: 'destroy', defaultId: 1, cancelId: 1 }))
+  })
+
   it('asks in the dialog of the window that can be seen, without the box of the system, and takes « Ne plus demander » from it', async () => {
     const askSheet = vi.fn(() => Promise.resolve({ response: 0, checked: true }))
     const t = setup({ askSheet })

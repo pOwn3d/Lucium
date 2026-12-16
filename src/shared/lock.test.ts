@@ -13,6 +13,7 @@ import {
   RETRY_FIRST_MS,
   RETRY_MAX_MS,
   canOpenWhileLocked,
+  staysOverLockedSpace,
   cleanLockedSpaces,
   exportableState,
   hiddenIds,
@@ -531,8 +532,14 @@ describe('canOpenWhileLocked', () => {
     }
   })
 
-  it('still lets the questions of a page or an extension through, and ⌃Tab (which is made from the state the interface is given)', () => {
-    for (const panel of ['dialog', 'permission', 'auth', 'extreview', 'passphrase', 'tabcycle']) expect(canOpenWhileLocked(panel, true), panel).toBe(true)
+  it('opens no question either, since the interface cannot answer one there, and lets ⌃Tab through (made from the state the interface is given)', () => {
+    for (const panel of ['ask', 'dialog', 'leave', 'permission', 'auth', 'extreview', 'passphrase']) expect(canOpenWhileLocked(panel, true), panel).toBe(false)
+    expect(canOpenWhileLocked('tabcycle', true)).toBe(true)
+  })
+
+  it('keeps the questions, and ⌃Tab, over a space locked alone: the application still hears the answer', () => {
+    for (const panel of ['ask', 'dialog', 'leave', 'permission', 'auth', 'extreview', 'passphrase', 'tabcycle']) expect(staysOverLockedSpace(panel), panel).toBe(true)
+    expect(staysOverLockedSpace('commandbar')).toBe(false)
   })
 })
 

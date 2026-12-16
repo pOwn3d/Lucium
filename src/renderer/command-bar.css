@@ -230,7 +230,7 @@ body:is(.overlay, .little) .palette .cb-foot-link { min-height: var(--target); p
 body:is(.overlay, .little) .palette .cb-foot-link:hover { background: var(--tile); color: var(--text); }
 
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-help { padding: var(--sp-2) var(--sp-4); border-bottom: 0; border-top: 1px solid var(--line); font-size: var(--t-s); }
-body:is(.overlay, .little) .palette:not(.cb-little) .palette-note { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-s); }
+body:is(.overlay, .little) .palette .palette-note { flex: none; margin: var(--e-2) var(--e-3) 0; }
 body:is(.overlay, .little) .palette:not(.cb-little) .palette-note button { min-height: var(--target); }
 
 /* ---- the "Onglets" mode ---- */
@@ -366,7 +366,6 @@ body:is(.overlay, .little) .palette.cb-little .results li.selected .space-tile {
 
 body:is(.overlay, .little) .palette.cb-little .scope-pill { height: 26px; border-radius: 6px; font-size: 13px; font-weight: 700; }
 body:is(.overlay, .little) .palette.cb-little .palette-help { padding: 8px 22px; border-bottom: 1px solid var(--line); font-size: 12px; }
-body:is(.overlay, .little) .palette.cb-little .palette-note { padding: 10px 22px; border-top: 1px solid var(--line); font-size: 12px; }
 /* The window of a Mini-fenêtre has a fixed height: the row that offers « Annuler » lies over the foot of the list instead of pushing it out. */
 body:is(.overlay, .little) .palette.cb-little .cb-undo { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 22px; background: color-mix(in srgb, var(--ok) 10%, var(--surface)); }
 

@@ -25,6 +25,7 @@ import { SidebarThumb } from './SidebarThumb'
 import { SpaceMark } from './SpaceMark'
 import { SpaceMediaPanel } from './SpaceMediaPanel'
 import { Select } from './ui/Select'
+import { Banner } from './ui/surfaces'
 import './templates/primitives.css'
 import './theme-editor.css'
 import { useSystemDark } from './system-dark'
@@ -429,12 +430,18 @@ export function ThemeEditor({ spaceId, from }: { spaceId: string; from?: 'space'
         ))}
       </div>
       {!textContrast.ok && (
-        <p className="tp-note warning" role="status">
-          {t('theme-editor.ce-texte-manque-de-contraste')}{' '}
-          <button type="button" className="tk-btn" onClick={() => moveColor(0, textContrast.fixed)}>
-            {t('theme-editor.corriger-le-contraste')}
-          </button>
-        </p>
+        <Banner
+          gravity="attention"
+          className="tp-note warning"
+          role="status"
+          actions={
+            <button type="button" onClick={() => moveColor(0, textContrast.fixed)}>
+              {t('theme-editor.corriger-le-contraste')}
+            </button>
+          }
+        >
+          {t('theme-editor.ce-texte-manque-de-contraste')}
+        </Banner>
       )}
 
       <div className="tp-sliders">

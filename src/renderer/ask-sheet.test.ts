@@ -61,3 +61,11 @@ describe('the dialog of « Tout effacer »', () => {
     expect([...root.querySelectorAll('li')].map((one) => one.textContent)).toEqual(['Un.', 'Deux.'])
   })
 })
+
+describe('a question whose default button cancels (⌘Q that would lose something)', () => {
+  it('answers « Annuler » to Return on the box to tick, not the main button', () => {
+    const { root, press } = open({ ...quit, tone: 'destroy', defaultId: 1 })
+    press('Enter', root.querySelector('input[type="checkbox"]')!)
+    expect(answerAsk).toHaveBeenLastCalledWith('ask-1', 1, false)
+  })
+})
