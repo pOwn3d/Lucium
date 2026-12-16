@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { t } from '@shared/i18n'
 import { PAGE_ANNOTATE_CHANNEL, PAGE_SHORTCUT, PAGE_TOGGLE_SHORTCUT, type PageAnnotateState } from '@shared/page-annotate'
-import { BAR_METRICS, BAR_SNAP_DISTANCE, barBounds, hintBounds, dropZones, type BarContent } from '@shared/annotate-bar'
+import { BAR_METRICS, BAR_SNAP_DISTANCE, barBounds, hintBounds, popoverBounds, dropZones, type BarContent } from '@shared/annotate-bar'
 import { DEFAULT_BAR_POSITION, type BarPosition } from '@shared/annotate-bar-position'
 import type { Bounds, PageKey } from '../engine/types'
 import { drawn, hostOf, stroke, stubWindow, type StubWindow } from '../../shared/page-annotate-test-support'
@@ -40,6 +40,8 @@ const electron = vi.hoisted(() => ({
     /** The listeners of the web contents by event, and the way to fire one as Electron would. */
     events: Map<string, Array<(...args: any[]) => void>>
     emit(event: string, ...args: any[]): void
+    focused: number
+    blur(): void
   }>,
   /** Whether a window finishes loading its page at once (when `loadURL` is called). A test that wants to hold the load back turns it off. */
   autoLoad: { value: true },
@@ -50,6 +52,20 @@ const electron = vi.hoisted(() => ({
   taken: { value: false },
   /** The annotated share of a window (this application) holds ⌥⌘P: `isRegistered` says yes. */
   own: { value: false }
+}))
+
+/** The capsule of the tooltips: what the bar asked it to show, and how many times to hide. */
+const tips = vi.hoisted(() => ({ shown: [] as unknown[], hidden: 0 }))
+vi.mock('./tooltip', () => ({
+  TooltipWindow: class {
+    show(request: unknown): Promise<void> {
+      tips.shown.push(request)
+      return Promise.resolve()
+    }
+    hide(): void {
+      tips.hidden++
+    }
+  }
 }))
 
 vi.mock('electron', () => {
@@ -88,8 +104,16 @@ vi.mock('electron', () => {
       this.topped++
     }
     once(): void {}
+    focused = 0
+    focus(): void {
+      this.focused++
+    }
+    blur(): void {
+      for (const listener of this.events.get('blur') ?? []) listener()
+    }
     on(event: string, listener: () => void): void {
       if (event === 'closed') this.closed.push(listener)
+      if (event === 'blur') this.events.set(event, [...(this.events.get(event) ?? []), listener])
     }
     bounds: Bounds[] = []
     onTop: unknown[] = []
@@ -1293,7 +1317,7 @@ describe('the bar', () => {
     expect(bounds.height).toBe(500 - 24)
     expect(bounds.y).toBe(100 + 12)
     expect(electron.windows[0]!.onTop.at(-1)).toEqual([true, 'floating'])
-    expect(BAR_HEIGHT).toBe(1000)
+    expect(BAR_HEIGHT).toBe(690)
   })
 
   // Guard: the bar is on the screen of the shared window, not of the window the user works in: its area is the one given for the shared window.
@@ -1678,9 +1702,9 @@ describe('the position of the bar', () => {
       await startBar({ kind: 'edge', edge: 'top' })
       const start = barNow()
       drag('start', start.x + 10, start.y + 10)
-      drag('move', start.x + 50, start.y + 60)
-      expect(barNow()).toMatchObject({ x: start.x + 40, y: start.y + 50, width: start.width, height: start.height })
-      // Pushed far out of the window: held in it (the window is 800 wide at 200, the bar 676).
+      drag('move', start.x + 40, start.y + 60)
+      expect(barNow()).toMatchObject({ x: start.x + 30, y: start.y + 50, width: start.width, height: start.height })
+      // Pushed far out of the window: held in it (the window is 800 wide at 200, the bar 730).
       drag('move', 5000, 5000)
       const held = barNow()
       expect(held.x + held.width).toBeLessThanOrEqual(WINDOW.x + WINDOW.width)
@@ -1870,10 +1894,10 @@ describe('the position of the bar', () => {
       await startBar({ kind: 'edge', edge: 'top' })
       const start = barNow()
       drag('start', start.x + 10, start.y + 10)
-      drag('move', start.x + 50, start.y + 110)
-      drag('end', start.x + 50, start.y + 110)
-      expect(saved).toEqual([{ kind: 'floating', x: start.x + 40 - WINDOW.x, y: start.y + 100 - WINDOW.y, layout: 'row' }])
-      expect(barNow()).toEqual({ ...start, x: start.x + 40, y: start.y + 100 })
+      drag('move', start.x + 40, start.y + 110)
+      drag('end', start.x + 40, start.y + 110)
+      expect(saved).toEqual([{ kind: 'floating', x: start.x + 30 - WINDOW.x, y: start.y + 100 - WINDOW.y, layout: 'row' }])
+      expect(barNow()).toEqual({ ...start, x: start.x + 30, y: start.y + 100 })
       expect(ghost()!.destroyed).toBe(true)
     })
 
@@ -2092,6 +2116,105 @@ describe('the position of the bar', () => {
       drag('move', home.x + 200, home.y + 100)
       await nudge('right')
       expect(saved).toEqual([])
+    })
+  })
+
+  describe('the popovers of the bar', () => {
+    const popover = (view: string) => load.mock.calls.filter(([, query]) => (query as { view?: string }).view === view).map(([contents]) => electron.windows.find((window) => window.webContents === contents)!).filter((window) => !window.destroyed).at(-1)
+    const ask = (request: unknown, sender = commandId()): unknown => electron.handlers.get(PAGE_ANNOTATE_CHANNEL.popover)!(fromMain(sender), request)
+    const bar = () => electron.windows.find((window) => window.webContents.id === commandId())!
+    const colors = { popover: 'colors', x: 20, y: 300 }
+
+    it('opens beside the bar, in a window of its own that takes the keyboard', async () => {
+      await startBar()
+      await ask(colors)
+      expect(popover('colors')!.bounds).toEqual([])
+      expect(popover('colors')!.options).toMatchObject({ ...popoverBounds('colors', colors, barNow(), 'column', WINDOW, AREA), frame: false })
+      expect(popover('colors')!.options).not.toHaveProperty('focusable')
+    })
+
+    it('takes a brush and an edit from its own window, and closes on request, giving the focus back to the bar', async () => {
+      await startBar()
+      await ask(colors)
+      const open = popover('colors')!
+      const black = { tool: 'pen', color: '#1b1a24', width: 10 }
+      electron.handlers.get(PAGE_ANNOTATE_CHANNEL.brush)!(fromMain(open.webContents.id), black)
+      expect(lastState().brush).toEqual(black)
+      expect(open.webContents.send.mock.calls.at(-1)![1]).toMatchObject({ brush: black })
+      await ask(null, open.webContents.id)
+      expect(open.destroyed).toBe(true)
+      expect(bar().focused).toBe(1)
+    })
+
+    // Guard: a shape chosen while the page has the pointer brings the drawing back: the popover sends the mode too.
+    it('takes the mode from its own window', async () => {
+      await startBar()
+      await ask(colors)
+      const id = popover('colors')!.webContents.id
+      electron.handlers.get(PAGE_ANNOTATE_CHANNEL.mode)!(fromMain(id), 'pass')
+      expect(lastState().mode).toBe('pass')
+      electron.handlers.get(PAGE_ANNOTATE_CHANNEL.mode)!(fromMain(id), 'draw')
+      expect(lastState().mode).toBe('draw')
+    })
+
+    it('refuses a request that is not one, and any request from elsewhere', async () => {
+      await startBar()
+      await ask({ popover: 'other', x: 0, y: 0 })
+      await ask({ popover: 'colors', x: -1, y: 0 })
+      await ask(colors, 999_999)
+      expect(popover('colors')).toBeUndefined()
+    })
+
+    // Guard: the click on the button of an open popover first takes its focus away, which closes it: the same click must not open it again.
+    it('closes when it loses the focus, and the click that took it does not open it again', async () => {
+      await startBar()
+      await ask(colors)
+      popover('colors')!.blur()
+      expect(popover('colors')).toBeUndefined()
+      await ask(colors)
+      expect(popover('colors')).toBeUndefined()
+      await ask(colors)
+      expect(popover('colors')).toBeDefined()
+    })
+
+    it('leaves with the bar: at the end of the annotation, when the bar is hidden, and when the grip drags it', async () => {
+      await startBar()
+      await ask(colors)
+      let open = popover('colors')!
+      const home = barNow()
+      drag('start', home.x + 10, home.y + 10)
+      drag('move', home.x + 200, home.y + 200)
+      expect(open.destroyed).toBe(true)
+      drag('end', home.x + 200, home.y + 200)
+      await ask(colors)
+      open = popover('colors')!
+      const kept = placement
+      placement = null
+      annotate.sync()
+      await flush()
+      expect(open.destroyed).toBe(true)
+      placement = kept
+      annotate.sync()
+      await flush()
+      await ask(colors)
+      open = popover('colors')!
+      annotate.stop()
+      expect(open.destroyed).toBe(true)
+    })
+
+    it('shows the tooltip of a button of the bar, and nothing that is not one', async () => {
+      await startBar()
+      tips.shown.length = 0
+      const tip = (value: unknown, sender = commandId()): void => electron.listeners.get(PAGE_ANNOTATE_CHANNEL.tip)!(fromMain(sender), value)
+      const pen = { text: 'Stylo', keys: ['P'], x: 10, y: 20 }
+      tip(pen)
+      tip({ ...pen, text: 'x'.repeat(201) })
+      tip({ ...pen, keys: 'P' })
+      tip(pen, 999_999)
+      expect(tips.shown).toEqual([pen])
+      const hidden = tips.hidden
+      tip(null)
+      expect(tips.hidden).toBe(hidden + 1)
     })
   })
 

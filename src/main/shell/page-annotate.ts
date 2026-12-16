@@ -20,6 +20,7 @@ import {
   BAR_METRICS,
   barBounds,
   hintBounds,
+  popoverBounds,
   HINT_BUBBLE,
   barMenuEntries,
   dragBounds,
@@ -57,6 +58,11 @@ import {
   type BarMenuAnchor,
   type LaserStyle,
   type PageAnnotateState,
+  isBarPopoverRequest,
+  isBarTip,
+  type BarPopover,
+  type BarPopoverRequest,
+  type BarTip,
   type PageBrush,
   type PageEdit,
   type PageMode,
@@ -65,6 +71,7 @@ import {
 import { pageLayerCall, type PageLayerConfig } from '@shared/page-annotate-layer'
 import { isAutoClear, type AutoClear } from '@shared/annotate-auto-clear'
 import { BarGhost } from './annotate-bar-ghost'
+import { TooltipWindow } from './tooltip'
 
 /** The page on screen of a window, as the window shows it: its tab, the page, its address, and the media source id of the window. */
 export interface PageAnnotateTarget {
@@ -138,6 +145,9 @@ export interface PageAnnotateDeps {
   /** Lucium's « Réduire les animations » (Settings.forceReduceMotion): the marks of the automatic clearing go without a fade. Absent: as the system says. */
   reduceMotion?(): boolean
 }
+
+/** A click on the button of an open popover first takes its focus away, which closes it: within this delay the click does not open it again. */
+const POPOVER_REOPEN_MS = 250
 
 /** The bounds of what a layer may ask main's clock to wait (`expire`): not a busy loop, and no longer than a timer can wait. */
 const CLOCK_MIN_MS = 50
@@ -242,6 +252,11 @@ export class PageAnnotate {
   /** The window of the first-use hint, beside the bar, while the hint is shown. */
   private tip: BrowserWindow | null = null
   private tipBounds = ''
+  /** The popover open beside the bar (shapes, colour, clear), and the last one that lost the focus. */
+  private popover: { kind: BarPopover; window: BrowserWindow } | null = null
+  private popoverBlurred: { kind: BarPopover; at: number } | null = null
+  /** The capsule of the tooltips of the bar, made at the first one. */
+  private tooltip: TooltipWindow | null = null
   /** The first-use hint is shown beside the bar: set when the annotation starts and the hint was not seen yet, until it is dismissed or the annotation ends. */
   private hint = false
   /** The automatic clearing the layers were last told (its delay and whether it fades): a change of the settings that is not this one tells them nothing. */
@@ -262,15 +277,15 @@ export class PageAnnotate {
       if (this.sharedTab !== null && tabId === this.sharedTab) this.forgetShare('the page that shared it has a new document')
     })
     this.syncToggleShortcut()
-    ipcMain.handle(PAGE_ANNOTATE_CHANNEL.state, (event: IpcMainInvokeEvent): PageAnnotateState | null => (this.fromCommand(event) || this.fromTip(event) ? this.snapshot() : null))
+    ipcMain.handle(PAGE_ANNOTATE_CHANNEL.state, (event: IpcMainInvokeEvent): PageAnnotateState | null => (this.fromCommand(event) || this.fromTip(event) || this.fromPopover(event) ? this.snapshot() : null))
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.brush, (event: IpcMainInvokeEvent, brush: unknown): void => {
-      if (this.fromCommand(event) && isPageBrush(brush)) this.setBrush(brush)
+      if ((this.fromCommand(event) || this.fromPopover(event)) && isPageBrush(brush)) this.setBrush(brush)
     })
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.mode, (event: IpcMainInvokeEvent, mode: unknown): void => {
-      if (this.fromCommand(event) && isPageMode(mode)) this.setMode(mode)
+      if ((this.fromCommand(event) || this.fromPopover(event)) && isPageMode(mode)) this.setMode(mode)
     })
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.edit, (event: IpcMainInvokeEvent, command: unknown): void => {
-      if (this.fromCommand(event) && isPageEdit(command)) this.edit(command)
+      if ((this.fromCommand(event) || this.fromPopover(event)) && isPageEdit(command)) this.edit(command)
     })
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.laser, (event: IpcMainInvokeEvent, style: unknown): void => {
       if (this.fromCommand(event) && isLaserStyle(style)) this.setLaser(style)
@@ -291,6 +306,14 @@ export class PageAnnotate {
     // « OK » or Escape on the first-use hint.
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.hint, (event: IpcMainInvokeEvent): void => {
       if (this.fromCommand(event) || this.fromTip(event)) this.dismissHint()
+    })
+    ipcMain.handle(PAGE_ANNOTATE_CHANNEL.popover, (event: IpcMainInvokeEvent, request: unknown): void => {
+      if (!this.fromCommand(event) && !this.fromPopover(event)) return
+      if (request === null) this.closePopover(true)
+      else if (this.fromCommand(event) && isBarPopoverRequest(request)) this.togglePopover(request)
+    })
+    ipcMain.on(PAGE_ANNOTATE_CHANNEL.tip, (event: IpcMainEvent, tip: unknown): void => {
+      if (this.fromCommand(event) && (tip === null || isBarTip(tip))) this.showTooltip(tip)
     })
     // The timer button: off, or one of the delays of the list, and nothing else.
     ipcMain.handle(PAGE_ANNOTATE_CHANNEL.autoClear, (event: IpcMainInvokeEvent, value: unknown): void => {
@@ -442,6 +465,10 @@ export class PageAnnotate {
     this.abortDrag()
     this.bounds = null
     this.closeTip()
+    this.closePopover()
+    this.popoverBlurred = null
+    this.tooltip?.hide()
+    this.tooltip = null
     for (const page of this.layered.values()) this.tell(page, pageLayerCall('remove'))
     this.layered.clear()
     this.stopClocks()
@@ -503,6 +530,7 @@ export class PageAnnotate {
     void this.editing(page).then((editing) => {
       if (!this.on || editing) return
       if (action.kind === 'tool') this.setBrush({ ...this.brush, tool: action.tool })
+      else if (action.kind === 'color') this.setBrush({ ...this.brush, color: action.color })
       else if (action.kind === 'edit') this.edit(action.command)
       // Escape closes the hint first, when it is shown: the annotation ends with the next one.
       else if (this.hint) this.dismissHint()
@@ -694,6 +722,8 @@ export class PageAnnotate {
       if (!dragStarted(drag.from, pointer)) return
       drag.started = true
       this.closeTip()
+      this.closePopover()
+      this.tooltip?.hide()
       this.ghost = new BarGhost()
       this.ghost.open(drag.reference, dropZones(drag.reference), this.hue())
       // The overlay is shown in front of the bar's window, which is brought back above it.
@@ -999,6 +1029,67 @@ export class PageAnnotate {
     this.deps.load(tip.webContents, { lang: this.deps.language(), platform: this.platform(), view: 'hint' })
   }
 
+  private togglePopover(request: BarPopoverRequest): void {
+    this.tooltip?.hide()
+    const blurred = this.popoverBlurred
+    this.popoverBlurred = null
+    const same = this.popover?.kind === request.popover
+    this.closePopover()
+    if (same || (blurred?.kind === request.popover && Date.now() - blurred.at < POPOVER_REOPEN_MS)) return
+    const at = this.on && this.bounds && !this.barHidden && !this.drag?.started ? this.deps.placement(this.window) : null
+    if (!at || !this.bounds) return
+    const kind = request.popover
+    // Focusable, unlike the hint: the person asked for it, the keyboard goes through its choices, and losing the focus closes it.
+    const popover = new BrowserWindow({
+      ...popoverBounds(kind, request, this.bounds, this.layout(), at.window, at.area),
+      frame: false,
+      resizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      minimizable: false,
+      skipTaskbar: true,
+      show: false,
+      title: t('page-annotate.titre-commande'),
+      acceptFirstMouse: true,
+      webPreferences: { preload: this.deps.preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
+    })
+    popover.setAlwaysOnTop(true, 'floating')
+    this.popover = { kind, window: popover }
+    popover.once('ready-to-show', () => popover.show())
+    popover.on('blur', () => {
+      if (this.popover?.window !== popover) return
+      this.popoverBlurred = { kind, at: Date.now() }
+      this.closePopover()
+    })
+    popover.on('closed', () => {
+      if (this.popover?.window === popover) this.popover = null
+    })
+    this.deps.load(popover.webContents, { lang: this.deps.language(), platform: this.platform(), view: kind })
+  }
+
+  /** `back`: the person chose or pressed Escape in the popover, and the bar takes the focus again. */
+  private closePopover(back = false): void {
+    const window = this.popover?.window
+    this.popover = null
+    if (!window || window.isDestroyed()) return
+    window.close()
+    if (back && this.command && !this.command.isDestroyed()) this.command.focus()
+  }
+
+  private fromPopover(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>): boolean {
+    return isFromSurface(event, this.popover?.window ?? null) && !shutByLock('the annotation bar')
+  }
+
+  private showTooltip(tip: BarTip | null): void {
+    if (!tip) {
+      this.tooltip?.hide()
+      return
+    }
+    if (!this.command || this.command.isDestroyed() || this.drag?.started || this.popover) return
+    this.tooltip ??= new TooltipWindow(this.command)
+    this.tooltip.show(tip).catch((error: unknown) => console.warn('[page-annotate] the tooltip could not be shown:', error))
+  }
+
   private closeTip(): void {
     const tip = this.tip
     this.tip = null
@@ -1034,6 +1125,11 @@ export class PageAnnotate {
     // What the bar shows sets its size and where it stands (the looks of the laser, the note, the layout): the window is placed before the page is told.
     this.place()
     command.webContents.send(PAGE_ANNOTATE_CHANNEL.state, this.snapshot())
+    // A popover goes with a bar that is hidden.
+    if (this.barHidden) {
+      this.closePopover()
+      this.tooltip?.hide()
+    } else this.popover?.window.webContents.send(PAGE_ANNOTATE_CHANNEL.state, this.snapshot())
     this.syncTip()
   }
 }

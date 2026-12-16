@@ -7,7 +7,7 @@ import { AUTO_CLEAR_SECONDS, type AutoClear } from '@shared/annotate-auto-clear'
 import { macKeysFor } from '@shared/key-words'
 import { opensMenu } from '@shared/menu-key'
 import { formatAcceleratorFor, type PlatformId } from '@shared/platform'
-import { LASER_STYLES, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, type BarDrag, type LaserStyle, type PageAnnotateState, type PageMode } from '@shared/page-annotate'
+import { BAR_POPOVERS, LASER_STYLES, type BarPopover, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, type BarDrag, type LaserStyle, type PageAnnotateState, type PageMode } from '@shared/page-annotate'
 
 /** The looks of the laser, by name (the dot in the selector shows each one). */
 export const LASER_LABEL: Record<LaserStyle, () => string> = {
@@ -187,22 +187,23 @@ export function strokedIcon(maker: ElementMaker, d: string): Element {
 }
 
 /**
- * The title of a tool's button and the letter chip it shows. The letter is the key of the tool: named only while the keys of one letter act (the setting
- * `annotateLetterKeys`), so that the bar never advertises a key that does nothing. A tool without a letter (the eraser) has none either way.
+ * The key capsules of a button that has a key of one letter or digit: named only while those keys act (the setting `annotateLetterKeys`), so that the bar
+ * never advertises a key that does nothing.
  */
-export function toolButtonText(label: string, letter: string | undefined, letterKeys: boolean): { title: string; letter: string | null } {
-  return letter && letterKeys ? { title: `${label} (${letter})`, letter } : { title: label, letter: null }
+export const letterKeysOf = (letter: string | undefined, letterKeys: boolean): string[] => (letter && letterKeys ? [letter] : [])
+
+/** The keys of the two ways to clear: with ⌘ and ⌥, and E or X as well while the keys of one letter act. */
+export function clearKeys(letterKeys: boolean): { page: string[]; all: string[] } {
+  return { page: [pressed(PAGE_CLEAR_PRESS), ...letterKeysOf('E', letterKeys)], all: [pressed(PAGE_CLEAR_ALL_PRESS), ...letterKeysOf('X', letterKeys)] }
 }
 
-/** The titles of the two buttons that clear: their keys with ⌘ and ⌥, and E or X as well while the keys of one letter act. */
-export function clearTitles(letterKeys: boolean): { page: string; all: string } {
-  const page = pressed(PAGE_CLEAR_PRESS)
-  const all = pressed(PAGE_CLEAR_ALL_PRESS)
-  return {
-    page: `${t('page-annotate.effacer-page-titre')} (${letterKeys ? `${page}, E` : page})`,
-    all: `${t('page-annotate.effacer-tout-titre')} (${letterKeys ? `${all}, X` : all})`
-  }
-}
+/**
+ * A shortcut as the capsules of a tooltip show it, one for each key: « ⌥⌘P » is three of them on a Mac, « Ctrl+Alt+P » three elsewhere.
+ */
+export const keyCapsules = (keys: string): string[] => (keys.includes('+') ? keys.split('+') : (keys.match(/[⌃⌥⇧⌘]|[^⌃⌥⇧⌘]+/g) ?? []))
+
+/** The keys of undo and redo, as this system names them. */
+export const historyKeys = (): { undo: string; redo: string } => ({ undo: pressed('⌘Z'), redo: pressed('⇧⌘Z') })
 
 /** A span the screen reader skips (the button's own label names it): the letter of a tool, the dot of a look of the laser. */
 export function hiddenSpan(maker: ElementMaker, className: string, text = ''): HTMLElement {
@@ -213,28 +214,30 @@ export function hiddenSpan(maker: ElementMaker, className: string, text = ''): H
   return span
 }
 
-/** A button of the edits: its icon, and its words, which name it in both layouts (the column shows the icon alone). */
+/** A button with words (« Effacer », « Terminé »): the row writes the words, the column draws the icon alone; the words name it in both. */
 export function nameEdit(maker: ElementMaker, button: HTMLButtonElement, d: string, label: string): void {
   const words = maker.createElement('span')
   words.className = 'page-annotate-label'
   words.textContent = label
   button.setAttribute('aria-label', label)
-  button.title = label
   button.replaceChildren(strokedIcon(maker, d), words)
 }
 
-/** The icons of the edits and of the end (24 px grid): the column draws them, the row writes their words. */
+/** The icons of the edits and of the end (24 px grid). */
 export const EDIT_ICON = {
   undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6',
   redo: 'M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6',
-  // A page with a cross for this page, a bin for every page: the column has no words to tell them apart.
-  clear: 'M6 3h8l4 4v14H6zM14 3v4h4M9.500 11.500l5 5M14.500 11.500l-5 5',
-  clearAll: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
-  stop: 'M6 6l12 12M18 6L6 18'
+  clear: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  stop: 'M5 12.5l4.500 4.500L19 7.500'
 } as const
 
-/** Which of the two windows this document is: the bar, or the bubble of its first-use hint (`?view=hint`, shell/page-annotate.ts). */
-export const annotateView = (search: string): 'bar' | 'hint' => (new URLSearchParams(search).get('view') === 'hint' ? 'hint' : 'bar')
+export type AnnotateView = 'bar' | 'hint' | BarPopover
+
+/** Which window this document is: the bar, the bubble of its first-use hint, or one of its popovers (`?view=`, shell/page-annotate.ts). */
+export function annotateView(search: string): AnnotateView {
+  const view = new URLSearchParams(search).get('view')
+  return view === 'hint' || (BAR_POPOVERS as readonly (string | null)[]).includes(view) ? (view as AnnotateView) : 'bar'
+}
 
 /** The bubble is drawn by its own window only, while the annotation runs and the hint was not dismissed. */
-export const hintShown = (view: 'bar' | 'hint', state: { on: boolean; hint: boolean }): boolean => view === 'hint' && state.on && state.hint
+export const hintShown = (view: AnnotateView, state: { on: boolean; hint: boolean }): boolean => view === 'hint' && state.on && state.hint

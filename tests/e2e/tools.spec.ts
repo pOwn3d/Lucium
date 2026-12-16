@@ -416,8 +416,8 @@ test('annotate-timer: the timer of the annotation bar cycles the automatic clear
   const timer = bar.locator('#page-annotate-timer')
   await expect(timer).toBeEnabled()
   // The hint of the first use is closed: the pictures below show the bar as it is used.
-  await bar.locator('#page-annotate-hint-ok').click()
-  await expect(bar.locator('#page-annotate-hint')).toBeHidden()
+  const hint = await waitForWindow(running.app, (address) => address.includes('page-annotate-command') && address.includes('view=hint'))
+  await hint.locator('#page-annotate-hint-ok').click()
   // Off by default: the icon alone, not in the accent, and a name that says it is off.
   await expect(timer).toHaveAttribute('data-on', 'false')
   await expect(timer).toHaveAccessibleName(/^(Effacement automatique\s*:\s*désactivé|Automatic clearing: off)$/)

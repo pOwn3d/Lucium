@@ -14,7 +14,7 @@ import { PAGE_ANNOTATE_WORLD, pageLayerCall, type PageLayerConfig } from '@share
 import type { Page } from './engine/types'
 import { notifyAnnotateRequest } from './shell/page-annotate'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, reportFact, waiterOf, onMac, primaryModifier } from './smoke-kit'
+import { noteCheck, recorderOf, reportFact, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -386,9 +386,8 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
       )
       check('annotate session: …and the bar shows it', await waitFor(async () => (await timerOf()).text.includes('5'), 4000), JSON.stringify(await timerOf()))
       // ---- the keys of one letter (the tools, E, X): they act by default; switched off (Réglages › Fonctions en option) they are the page's, and the bar names none ----
-      const toolTitle = () => bar.webContents.executeJavaScript(`document.querySelector('.page-annotate-tool[data-value="pen"]').title`) as Promise<string>
-      const clearTitle = () => bar.webContents.executeJavaScript(`document.getElementById('page-annotate-clear-all').title`) as Promise<string>
-      check('annotate letter keys: by default the bar names the letter of a tool and the X of « Tout »', (await toolTitle()).includes('(P)') && (await clearTitle()).includes('X)'), JSON.stringify({ tool: await toolTitle(), all: await clearTitle() }))
+      const toolKeys = () => bar.webContents.executeJavaScript(`document.querySelector('.page-annotate-tool[data-value="pen"]').dataset.keys`) as Promise<string>
+      check('annotate letter keys: by default the bar names the letter of a tool', (await toolKeys()) === 'P', await toolKeys())
       // The page of the session has one mark (the undo above brought it back): a real X, sent to the page, clears every page of the session.
       wc.focus()
       type(wc, 'x')
@@ -396,7 +395,7 @@ export async function smokeAnnotate(ctx: SmokeContext, check: Check): Promise<vo
       await bar.webContents.executeJavaScript(`document.getElementById('page-annotate-undo').click()`)
       await waitFor(async () => (await drawnIn(wc)) === 1, 4000)
       browser.dispatch({ type: 'settings/update', patch: { annotateLetterKeys: false } })
-      check('annotate letter keys: switched off, the open bar stops naming the letters', await waitFor(async () => !(await toolTitle()).includes('(P)') && !(await clearTitle()).includes('X)') && (await clearTitle()).includes(onMac('⇧⌥⌘⌫', 'Ctrl+Alt+Maj+Retour arrière')), 4000), JSON.stringify({ tool: await toolTitle(), all: await clearTitle() }))
+      check('annotate letter keys: switched off, the open bar stops naming the letters', await waitFor(async () => (await toolKeys()) === '', 4000), await toolKeys())
       wc.focus()
       type(wc, 'x')
       type(wc, 'e')
