@@ -211,7 +211,8 @@ export interface LuciumApi {
   /** The processes of the application, for the task manager. */
   listProcesses(): Promise<ProcessRow[]>
   /** Ends the process of a tab (it reloads when selected again). */
-  killProcess(pid: number): Promise<void>
+  /** Ends the process of a tab's page. `'unsaved'`: nothing was done, a tab of it holds input not sent; asked again with `confirmed`. */
+  killProcess(pid: number, confirmed?: boolean): Promise<'unsaved' | void>
   /** The tile « Partager » of the site panel: opens the system share menu for the current page (what Page › Share… does). */
   shareSite(): void
   /** Opens the developer tools of the current page. */

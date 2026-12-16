@@ -271,10 +271,6 @@ export abstract class BrowserMedia extends BrowserActions {
       showTab: (tabId, focus) => this.floatingOwner().showTab(tabId, focus),
       callChanged: (tabId, out) => this.markCall(tabId, out),
       siteOf: (tabId) => this.floatingOwner().siteOf(tabId),
-      titleOf: (tabId) => {
-        const tab = this.store.get().tabs.find((each) => each.id === tabId)
-        return tab ? tabName(tab) : ''
-      },
       spaceOf: (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId,
       screenShared: () => [...this.leader.group].some((browser) => [...browser.pages.values()].some((page) => page.sharesScreen?.() === true)),
       windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds())
@@ -311,6 +307,10 @@ export abstract class BrowserMedia extends BrowserActions {
       },
       floatingChanged: (tabId, floating) => this.markFloating(tabId, floating),
       siteOf: (tabId) => hostOf(this.store.get().tabs.find((t) => t.id === tabId)?.url ?? ''),
+      titleOf: (tabId) => {
+        const tab = this.store.get().tabs.find((each) => each.id === tabId)
+        return tab ? tabName(tab) : ''
+      },
       windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds())
     }
   }

@@ -350,6 +350,25 @@ export function mayKillProcess(pid: unknown, ownPid: number, pages: ReadonlyMap<
   return isKillablePid(pid, ownPid) && pages.has(pid)
 }
 
+export interface ProcessEnding {
+  ownPid: number
+  /** The processes of the tabs' pages, read at each ask: one may have gone while a page was answering. */
+  pages: () => ReadonlyMap<number, string>
+  holdsUnsentInput: (pid: number) => Promise<boolean>
+  kill: (pid: number) => void
+}
+
+/**
+ * « Arrêter le processus »: only a process of a tab's page, and not one with a form being filled unless `confirmed` is exactly `true` (the two
+ * values come from the interface, so neither is trusted). Answers `'unsaved'` when nothing was done for that reason.
+ */
+export async function endProcess(pid: unknown, confirmed: unknown, deps: ProcessEnding): Promise<'unsaved' | undefined> {
+  if (!mayKillProcess(pid, deps.ownPid, deps.pages())) return undefined
+  if (confirmed !== true && (await deps.holdsUnsentInput(pid))) return 'unsaved'
+  if (mayKillProcess(pid, deps.ownPid, deps.pages())) deps.kill(pid)
+  return undefined
+}
+
 /**
  * What the card of a tab shows of the process that renders its page, or null when there is nothing honest to show: the tab has no process
  * (`pid` is 0 for a page that was put to sleep), or the process is not a page of the user's tabs. `pages` is what `processRows` takes, and the

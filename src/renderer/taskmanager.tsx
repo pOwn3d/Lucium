@@ -17,7 +17,7 @@ import { Icon } from './ui/Icon'
 
 lockDocumentDrops()
 
-const REFRESH_MS = 2000
+const REFRESH_MS = 1000
 const COLUMNS: Array<{ key: ProcessSortKey; label: string; numeric?: boolean }> = [
   { key: 'name', get label() { return t('taskmanager.tache') } },
   { key: 'space', get label() { return t('taskmanager.espace') } },
@@ -38,6 +38,20 @@ export function TaskManager() {
   const [sort, setSort] = useState<{ key: ProcessSortKey | null; direction: 'asc' | 'desc' }>({ key: 'memoryMb', direction: 'desc' })
   // Why the list could not be read, or a process ended: said above the list, which else stays empty or out of date with no word.
   const [failure, setFailure] = useState<string | null>(null)
+  // The process that was not ended because a form of it is being filled: said at the foot, with the way to do it all the same.
+  const [unsaved, setUnsaved] = useState<number | null>(null)
+  const kill = (pid: number, confirmed?: boolean): void => {
+    setUnsaved(null)
+    void api()
+      .killProcess(pid, confirmed)
+      .then(
+        (answer) => (answer === 'unsaved' ? setUnsaved(pid) : setSelected(null)),
+        (error: unknown) => {
+          console.error(`[task manager] the process ${pid} could not be ended:`, error)
+          setFailure(t('taskmanager.arret-impossible', { error: ipcErrorText(error) }))
+        }
+      )
+  }
   useEffect(() => {
     let live = true
     const refresh = () =>
@@ -162,7 +176,17 @@ export function TaskManager() {
       </div>
       <div className="task-total">
         <span>
-          {undo ? (
+          {unsaved !== null && unsaved === selected ? (
+            <span role="alert">
+              {t('taskmanager.saisie-en-cours')}{' '}
+              <button className="link-button" onClick={() => kill(unsaved, true)}>
+                {t('taskmanager.arreter-quand-meme')}
+              </button>{' '}
+              <button className="link-button" onClick={() => setUnsaved(null)}>
+                {t('menu.annuler')}
+              </button>
+            </span>
+          ) : undo ? (
             <span role="status" {...undoNotice.props}>
               {undo.label} ·{' '}
               <button className="link-button" onClick={() => { undo.run(); setUndo(null) }}>
@@ -200,18 +224,7 @@ export function TaskManager() {
             className="button danger"
             disabled={picked?.kind !== 'tab' || picked.asleep === true}
             title={picked && picked.kind !== 'tab' ? t('taskmanager.seuls-les-processus-d-onglets-peuvent-etre') : undefined}
-            onClick={() =>
-              picked &&
-              void api()
-                .killProcess(picked.pid)
-                .then(
-                  () => setSelected(null),
-                  (error: unknown) => {
-                    console.error(`[task manager] the process ${picked.pid} could not be ended:`, error)
-                    setFailure(t('taskmanager.arret-impossible', { error: ipcErrorText(error) }))
-                  }
-                )
-            }
+            onClick={() => picked && kill(picked.pid)}
           >
             {t('taskmanager.mettre-fin-au-processus')}
           </button>

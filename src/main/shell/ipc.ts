@@ -35,7 +35,7 @@ import { typedStaysPrivate } from '@shared/command-bar'
 import { parsePurgeRequest } from '@shared/profile-purge'
 import { isExtensionId } from '@shared/extension-review'
 import { cleanExtensionsTarget } from '@shared/extension-page'
-import { mayKillProcess, processRows, withoutHiddenTitles } from '@shared/processes'
+import { endProcess, processRows, withoutHiddenTitles } from '@shared/processes'
 import { tabName } from '@shared/model'
 import { parseSiteDataBatchRequest, parseSiteHost } from '@shared/site-data'
 import { persistableState, type Action } from '@shared/sidebar'
@@ -643,10 +643,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (!guard(e.sender, Channel.tabResources)) return null
     return shownTab(tabId) ? browser.tabResources(tabId, measureForCard) : null
   })
-  ipcMain.handle(Channel.killProcess, (e, pid: unknown) => {
+  ipcMain.handle(Channel.killProcess, (e, pid: unknown, confirmed: unknown) => {
     // Only the process of a tab's page can be ended from the task manager, never the browser, a service, or the renderer of an extension.
     if (!guard(e.sender, Channel.killProcess)) return
-    if (mayKillProcess(pid, process.pid, browser.pageProcesses())) process.kill(pid)
+    return endProcess(pid, confirmed, { ownPid: process.pid, pages: () => browser.pageProcesses(), holdsUnsentInput: (id) => browser.holdsUnsentInput(id), kill: (id) => process.kill(id) })
   })
 
   on<[number, boolean?]>(Channel.toastAction, (id, second) => {
