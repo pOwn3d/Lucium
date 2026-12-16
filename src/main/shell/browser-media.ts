@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Sound and media: mute, the media player of the
 // sidebar, the volume of a tab.
 
+import { tabName } from '@shared/model'
 import { addPlayer, prunePlayers, type MediaProbe, type MediaRequest } from '@shared/media-player'
 import { activeTab } from '@shared/sidebar'
 import { hostOf } from '@shared/url'
@@ -270,6 +271,10 @@ export abstract class BrowserMedia extends BrowserActions {
       showTab: (tabId, focus) => this.floatingOwner().showTab(tabId, focus),
       callChanged: (tabId, out) => this.markCall(tabId, out),
       siteOf: (tabId) => this.floatingOwner().siteOf(tabId),
+      titleOf: (tabId) => {
+        const tab = this.store.get().tabs.find((each) => each.id === tabId)
+        return tab ? tabName(tab) : ''
+      },
       spaceOf: (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId,
       screenShared: () => [...this.leader.group].some((browser) => [...browser.pages.values()].some((page) => page.sharesScreen?.() === true)),
       windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds())

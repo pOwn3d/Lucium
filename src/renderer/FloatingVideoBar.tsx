@@ -171,7 +171,7 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
                   {clockText(facts.currentTime)}
                 </span>
               )}
-              <span className="fv-site">{state?.site}</span>
+              <span className="fv-site" title={state?.title ?? state?.site}>{state?.title ?? state?.site}</span>
               <span className="fv-time">{left ?? ''}</span>
             </div>
             {share !== null && (

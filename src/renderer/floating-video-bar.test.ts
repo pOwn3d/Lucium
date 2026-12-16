@@ -218,3 +218,10 @@ describe('the bar in English', () => {
     expect(button('Pause')!.props['title']).toBe('Pause · Space bar')
   })
 })
+
+describe('the foot of the bar', () => {
+  it('names the video by the title of its tab, between the two times, and by the site without one (planche A01)', () => {
+    expect(draw(state(recorded(), { title: 'Le phare et la marée' })).markup).toContain('<span class="fv-site" title="Le phare et la marée">Le phare et la marée</span>')
+    expect(draw(state(recorded())).markup).toContain('<span class="fv-site" title="twitch.tv">twitch.tv</span>')
+  })
+})

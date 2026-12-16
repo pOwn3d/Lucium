@@ -46,6 +46,8 @@ export interface FloatingVideoFacts {
 export interface FloatingVideoState {
   /** The site of the tab (its host), shown at the top. */
   site: string
+  /** The title of the tab, at the foot between the two times (planche A01); absent, the site stands there. */
+  title?: string
   /** « Garder au premier plan »: the window stays above the others. */
   pinned: boolean
   /** The tab's sound is cut (the speaker of its row in the sidebar). */
