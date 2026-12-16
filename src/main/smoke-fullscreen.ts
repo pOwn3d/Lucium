@@ -7,7 +7,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { WebContents } from 'electron'
-import { FULLSCREEN_NOTICE_MS } from '@shared/fullscreen-notice'
+import { FULLSCREEN_NOTICE_MS, fullscreenNoticeLines } from '@shared/fullscreen-notice'
 import { t } from '@shared/i18n'
 import type { SmokeContext } from './smoke'
 import { answerWithin, noteCheck, recorderOf, waiterOf } from './smoke-kit'
@@ -69,8 +69,9 @@ export async function smokeFullscreen({ browser, store, win }: SmokeContext, che
       check('fullscreen: the notice is above every view of the window, the page in full screen included', children.at(-1) === view, `${children.indexOf(view)} of ${children.length}`)
       // Read first: the notice lasts a few seconds, and the animation of macOS into full screen takes about one of them.
       const text = await noticeText()
+      const lines = fullscreenNoticeLines(`http://${host}/`)
       check('fullscreen: the notice names the site that took the window', text.includes(t('fullscreen-notice.site-en-plein-ecran', { host })), text)
-      check('fullscreen: the notice says that Escape leaves full screen', text.includes(t('fullscreen-notice.echap-pour-quitter')), text)
+      check('fullscreen: the notice says that Escape leaves full screen', text.includes(lines.exit) && lines.exit.includes(t('peek.touche-echap')), text)
       check('fullscreen: the notice leaves the keyboard to the page', !view.webContents.isFocused(), `page focused: ${wc.isFocused()}`)
       // The window grows to the screen while macOS animates it into full screen: the layout follows each resize, and the place is judged on the window
       // as it is when it is looked at.

@@ -18,6 +18,7 @@ import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
 import { noteCheck, OPEN_MORE_SETTINGS, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { UI_MEASURES } from './smoke-measures'
 import { anySpace } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -564,7 +565,8 @@ export async function smokeSearch2(ctx: SmokeContext, check: Check): Promise<voi
     await typeText('\\d{4}')
     check('find: "\\d{4}" counts the two years of the page (hidden text, a script and a style are left out)', await waitFor(async () => (await counter()) === '1 sur 2', 6000), await counter())
     // Previous and next only exist once there is something typed.
-    check('find: and the other buttons are as before (previous, next, close at 28 x 28)', (await evaluate<number>(ui, `[...document.querySelectorAll('.fb-btn')].filter((b) => { const r = b.getBoundingClientRect(); return Math.round(r.width) === 28 && Math.round(r.height) === 28 }).length`)) === 3)
+    const size = UI_MEASURES.findButton
+    check(`find: and the other buttons are as before (previous, next, close at ${size} x ${size})`, (await evaluate<number>(ui, `[...document.querySelectorAll('.fb-btn')].filter((b) => { const r = b.getBoundingClientRect(); return Math.round(r.width) === ${size} && Math.round(r.height) === ${size} }).length`)) === 3)
     check('find: the bar says the search is a regular expression', browser.snapshot().find?.regex === true)
     const olive = await pixelsNear(findWc, [0xa5, 0xa6, 0x23])
     const orange = await pixelsNear(findWc, [0xff, 0x96, 0x33])

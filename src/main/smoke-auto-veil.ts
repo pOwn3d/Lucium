@@ -91,7 +91,8 @@ export async function smokeAutoVeil(ctx: SmokeContext, check: Check): Promise<vo
   const INPUT = '.sc-edit .space-media-panel input[type="file"]'
   const STATUS = '.sc-edit .space-veil-auto [role="status"]'
   const RESTORE = '.sc-edit .space-veil-auto button'
-  const SLIDER = '.sc-edit input[type="range"]'
+  // The veil's, not the first range of the panel (the lightness of the colour comes before it). auto-veil-panel.test.ts holds these four to the panel.
+  const SLIDER = '.sc-edit label.space-tone input[type="range"]'
 
   /**
    * Gives the panel the file the script makes, as the file dialog would; waits for the space to have a new file. Answers how long it took, from the

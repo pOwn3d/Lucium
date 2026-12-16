@@ -1,6 +1,7 @@
 // Reloading one space only, with buttons whose difference is easy to tell. The buttons are the real
 // sidebar's (drawn with no window, their handlers read from the elements it returns); the reload is the real method of the shell, on a stand-in for the window
 // (browser.ts reaches Electron only when a method runs). The pure parts are measured in shared/reload-all.test.ts.
+import { t } from '@shared/i18n'
 import { readFileSync } from 'node:fs'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { Window } from 'happy-dom'
@@ -100,7 +101,10 @@ describe('from the sidebar', () => {
 
   it('is where the engine check looks for it: its selectors find the two buttons, every space first', () => {
     const smoke = readFileSync(new URL('../main/smoke-reloadall.ts', import.meta.url), 'utf8')
-    const buttonSelector = /const buttonSelector = '([^']+)'/.exec(smoke)![1]!
+    // The check names the button by its text key: the same key here, so that the selector is the one it runs.
+    const key = 'sidebar.actualiser-tous-les-onglets-de-tous-les-espaces'
+    expect(smoke).toContain(`const everyLabel = t('${key}')`)
+    const buttonSelector = /const buttonSelector = `([^`]+)`/.exec(smoke)![1]!.replace('${everyLabel}', t(key))
     const rowSelector = /const rowSelector = '([^']+)'/.exec(smoke)?.[1] ?? ''
     const state = createInitialState({ now: 1, newId: () => 'id' })
     const snapshot = { state: { ...state, settings: { ...state.settings, showReloadAllButton: true } }, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false } as unknown as UiSnapshot

@@ -16,6 +16,8 @@ import { littleForms } from '@shared/little-name'
 import type { SmokeContext } from './smoke'
 import { chooseInDropDown, dropDownValueOf, noteCheck, OPEN_MORE_SETTINGS, primaryModifier, skippedBecause, sleep, waiterOf, checkWhere, FACTS, onMac, SYSTEM } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { t } from '@shared/i18n'
+import { ACTION_NOTICE_MS } from '@shared/toast'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -235,7 +237,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     // Electron cannot say it on Linux (`isMaximizable` always answers true there): that part of the check above is not made.
     if (SYSTEM === 'linux') check('the window of Settings cannot be zoomed', true, skippedBecause('Linux: isMaximizable always answers true'))
     check('its title bar says “Réglages”, whatever the page', (await textOf(wc, '.settings-title')) === 'Réglages')
-    check('the head of the page names it once, with its blurb under the name', (await textOf(wc, '#pane-heading')) === 'À propos et mises à jour' && (await textOf(wc, '.settings-pane-head .settings-blurb')) === onMac('Version, mises à jour, icône du Dock, état de Lucium.', 'Version, mises à jour, icône de l’application, état de Lucium.'), await textOf(wc, '.settings-pane-head'))
+    check('the head of the page names it once, with its blurb under the name', (await textOf(wc, '#pane-heading')) === t('settings.cat-appearance') && (await textOf(wc, '.settings-pane-head .settings-blurb')) === t('settings.cat-appearance-blurb'), await textOf(wc, '.settings-pane-head'))
     checkWhere(check, FACTS.dock, 'no Dock: the group of the icons is not offered')('opened at the group “icon”, the page is scrolled to the icon of the application', await waitFor(() => nearTopOfContent(wc, '#icon'), 3000))
 
     const entries = () =>
@@ -247,7 +249,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('the sidebar holds the 11 pages in their order, each with its name', JSON.stringify(sidebar.map((t) => t.id)) === JSON.stringify(SETTINGS_PAGES) && sidebar.every((t) => t.name === PANE_SHORT_LABELS[t.id as SettingsPage]), sidebar.map((t) => `${t.id}:${t.name}`).join('|'))
     check('the entries are one column, top to bottom, each with its pictogram', sidebar.length === 11 && sidebar.every((t, i) => Math.abs(t.x - sidebar[0]!.x) <= 0.5 && t.glyphs === 1 && (i === 0 || t.y > sidebar[i - 1]!.y)), JSON.stringify(sidebar.map((t) => [Math.round(t.x), Math.round(t.y)])))
     check('the sidebar is 200 px wide, at the left of the page', Math.round((await rectIn(wc, '.settings-nav'))?.width ?? 0) === 200 && ((await rectIn(wc, '.settings-content'))?.x ?? 0) >= 200)
-    check('only the page shown is marked, and only it takes the Tab key', sidebar.filter((t) => t.current).map((t) => t.id).join() === 'about' && (await evaluate<string>(wc, `[...document.querySelectorAll('.settings-cat')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.cat).join()`)) === 'about')
+    check('only the page shown is marked, and only it takes the Tab key', sidebar.filter((entry) => entry.current).map((entry) => entry.id).join() === 'appearance' && (await evaluate<string>(wc, `[...document.querySelectorAll('.settings-cat')].filter((b) => b.tabIndex === 0).map((b) => b.dataset.cat).join()`)) === 'appearance')
     check('« Réglages modifiés » is at the foot of the sidebar, under the pages', ((await rectIn(wc, '.settings-nav-foot .settings-changed-link'))?.y ?? 0) > (sidebar.at(-1)?.y ?? Infinity))
 
     // Every entry answers a real click, and the window keeps its size: a page taller than the window scrolls inside it.
@@ -691,12 +693,12 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await clickOn(ui, '.sm-row:first-child .sm-more button')
     await clickOn(ui, `.sm-row[data-id="${extra}"] .sm-more button`)
     await clickOn(ui, `.sm-row[data-id="${extra}"] [data-entry="delete"]`)
-    check('“Supprimer” takes the row away at once and offers “Annuler” for eight seconds; nothing is deleted yet', (await count(ui, `.sm-row[data-id="${extra}"]`)) === 0 && (await textOf(ui, '.lp-undo')).includes('Annuler') && spaces().some((x) => x.id === extra))
+    check('“Supprimer” takes the row away at once and offers “Annuler” for a while; nothing is deleted yet', (await count(ui, `.sm-row[data-id="${extra}"]`)) === 0 && (await textOf(ui, '.lp-undo')).includes('Annuler') && spaces().some((x) => x.id === extra))
     await clickOn(ui, '.lp-undo .tk-btn')
     check('“Annuler” brings the row back, and the space was never deleted', (await waitFor(async () => (await count(ui, `.sm-row[data-id="${extra}"]`)) === 1, 3000)) && spaces().some((x) => x.id === extra))
     await clickOn(ui, `.sm-row[data-id="${extra}"] .sm-more button`)
     await clickOn(ui, `.sm-row[data-id="${extra}"] [data-entry="delete"]`)
-    check('and left alone for eight seconds, the deletion is made', await waitFor(() => !spaces().some((x) => x.id === extra), 11000))
+    check('and left alone until the notice goes, the deletion is made', await waitFor(() => !spaces().some((x) => x.id === extra), ACTION_NOTICE_MS + 4000))
     await clickOn(ui, '.sm-row:first-child .lp-main')
     check('a click on a row opens “Personnaliser l’espace” for that space', await waitFor(() => (browser.currentOverlay() as { panel?: string; spaceId?: string } | null)?.panel === 'space' && (browser.currentOverlay() as { spaceId?: string }).spaceId === spaces()[0]!.id, 3000))
     browser.openOverlay({ panel: 'spaces' })
@@ -705,8 +707,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     check('“Nouvel espace…” opens the sheet', await waitFor(() => browser.currentOverlay()?.panel === 'spacecreate', 3000))
     browser.openOverlay({ panel: 'spaces' })
     await waitRect(ui, '.sm-row')
-    await clickOn(ui, '.sm-panel .lp-foot .lu-btn', 'Fermer')
-    check('“Fermer” closes the manager', await waitFor(() => browser.currentPanel() === null, 3000))
+    await clickOn(ui, '.sm-panel .lp-foot .lu-btn', t('space-manage.termine'))
+    check(`“${t('space-manage.termine')}” closes the manager`, await waitFor(() => browser.currentPanel() === null, 3000))
 
     // The history.
     ctx.history.of('default').record('https://smoke-history.example/alpha', 'Alpha de fumée', Date.now())
@@ -717,8 +719,8 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await typeKeys(ui, 'bêta de fumée')
     check('typing filters the list', await waitFor(async () => (await count(ui, '.hist-pages li')) === 1 && (await textOf(ui, '.hist-pages')).includes('Bêta de fumée'), 3000))
     await clickOn(ui, '.hist-pages li .tk-btn', 'Oublier')
-    // The page leaves the list at once and is forgotten for good when the six seconds to take it back have passed.
-    check('“Oublier” forgets the page', await waitFor(async () => (await textOf(ui, '.hist-panel')).includes('Aucun résultat'), 3000) && (await waitFor(() => ctx.history.of('default').search('Bêta de fumée').length === 0, 9000)))
+    // The page leaves the list at once and is forgotten for good when the time to take it back has passed.
+    check('“Oublier” forgets the page', await waitFor(async () => (await textOf(ui, '.hist-panel')).includes('Aucun résultat'), 3000) && (await waitFor(() => ctx.history.of('default').search('Bêta de fumée').length === 0, ACTION_NOTICE_MS + 4000)))
     await setValue(ui, '.hist-panel input[type=search]', 'alpha de fumée')
     await waitFor(async () => (await count(ui, '.hist-pages li')) === 1, 3000)
     const tabsBefore = store.get().tabs.length
@@ -770,7 +772,7 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     await waitFor(async () => (await count(wc, '.task-manager tbody tr')) > 1, 6000)
     // The Settings window is no longer a fixed dark grey: it follows the appearance with the tokens, and the task manager takes the same background (--s-bg).
     check('it has the background of the Settings window (the --s-bg token, light or dark like the system)', await evaluate<boolean>(wc, `(() => { const probe = document.createElement('div'); probe.style.background = 'var(--s-bg)'; document.body.append(probe); const wanted = getComputedStyle(probe).backgroundColor; probe.remove(); return wanted !== '' && wanted !== 'rgba(0, 0, 0, 0)' && getComputedStyle(document.querySelector('.task-manager')).backgroundColor === wanted })()`))
-    check('its columns are the task, the type, the memory, the processor (in % of a core) and the process id', JSON.stringify(await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager th')].map((h) => h.textContent.replace(/[▲▼ ]+$/, ''))`)) === JSON.stringify(['Tâche', 'Type', 'Mémoire', 'Processeur (% d’un cœur)', 'ID du processus']))
+    check('its columns are the task, the space, the type, the memory, the processor (in % of a core) and the process id', JSON.stringify(await evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager th')].map((h) => h.textContent.replace(/[▲▼ ]+$/, ''))`)) === JSON.stringify([t('taskmanager.tache'), t('taskmanager.espace'), t('taskmanager.type'), t('taskmanager.memoire'), t('taskmanager.processeur'), t('taskmanager.id-du-processus')]))
     const rows = () => evaluate<string[]>(wc, `[...document.querySelectorAll('.task-manager tbody tr td:last-child')].map((c) => c.textContent)`)
     await clickOn(wc, '.task-sort', 'ID du processus')
     const ascending = (await rows()).map(Number)

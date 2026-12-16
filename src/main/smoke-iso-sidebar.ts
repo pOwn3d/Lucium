@@ -185,7 +185,8 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('a long title ends with an ellipsis', longTitle.clipped && longTitle.ellipsis === 'ellipsis', JSON.stringify(longTitle))
 
   const loose = await rowRect('Épinglé libre')
-  check('a pinned tab is indented deeper than a Today tab', !!loose && loose.x > todayRows[0]!.x && within(loose, sidebar), fmt(loose))
+  // The redesign took the indent of the pinned rows away (§ 5.1): the line under them is what sets them apart.
+  check('a pinned tab lines up with a Today tab, above it', !!loose && near(loose.x, todayRows[0]!.x) && near(loose.w, todayRows[0]!.w) && loose.y < todayRows[0]!.y && within(loose, sidebar), `${fmt(loose)} / ${fmt(todayRows[0] ?? null)}`)
   const folderRows = await evaluate<Box[]>(`[...document.querySelectorAll('.folder-title')].map((el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } })`)
   check('a folder and the folder inside it are rows of the list, the inner one indented deeper', folderRows.length === 2 && within(folderRows[0], sidebar) && within(folderRows[1], sidebar) && folderRows[1]!.x > folderRows[0]!.x, folderRows.map(fmt).join(' | '))
   const inside = await rowRect('Dans le dossier')
@@ -227,13 +228,15 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('an active row remains more prominent than a hovered one', alphaOf(activeFill) > alphaOf(hoverFill), `${activeFill} / ${hoverFill}; active tab ${activeTitle}; row Un: ${unClasses}`)
   check('a row the pointer is not on has no background', (await background('Quatre')) === 'rgba(0, 0, 0, 0)', await background('Quatre'))
   await shot('dark-hover')
-  const hoveredTile = await evaluate<string>(`getComputedStyle(document.querySelector('.favorite')).backgroundColor`)
+  // A tile keeps its ground and takes the wash of a row (--survol) as a layer over it.
+  const tileLayer = () => evaluate<string>(`getComputedStyle(document.querySelector('.favorite')).backgroundImage`)
+  const hoveredTile = await tileLayer()
   const tilePoint = tiles[0]!
   mouse('mouseMove', tilePoint.x + 30, tilePoint.y + 20)
   await sleep(150)
-  const hoveredTileAfter = await evaluate<string>(`getComputedStyle(document.querySelector('.favorite')).backgroundColor`)
-  const tileWash = await evaluate<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--tile-hover)'; document.querySelector('.favorite').appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })()`)
-  check('a favourite takes the wash of a row under the pointer', hoveredTile !== hoveredTileAfter && hoveredTileAfter === tileWash, `${hoveredTile} / ${hoveredTileAfter}, wash ${tileWash}`)
+  const hoveredTileAfter = await tileLayer()
+  const tileWash = await evaluate<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--survol)'; document.querySelector('.favorite').appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })()`)
+  check('a favourite takes the wash of a row under the pointer', hoveredTile === 'none' && hoveredTileAfter === `linear-gradient(${tileWash}, ${tileWash})`, `${hoveredTile} / ${hoveredTileAfter}, wash ${tileWash}`)
   mouse('mouseMove', newTab!.x + 100, newTab!.y + 18)
   check('the new-tab row shows a hover highlight without changing the label colour', (await waitFor(async () => (await style('.new-tab', ['backgroundColor']))?.backgroundColor !== 'rgba(0, 0, 0, 0)')) && (await style('.new-tab', ['color']))?.color !== 'rgba(0, 0, 0, 0)')
   await park()

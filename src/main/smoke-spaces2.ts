@@ -16,7 +16,8 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { app, BrowserWindow as ElectronWindow, Menu, nativeImage, screen, type WebContents, type WebContentsView } from 'electron'
 import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
-import { FLOATING_INSET, PAGE_MARGIN, TRAFFIC_LIGHTS } from '@shared/ipc'
+import { FLOATING_INSET, PAGE_MARGIN, TRAFFIC_LIGHTS, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
+import { t } from '@shared/i18n'
 import { FLOAT_SHADOW, LIGHTS_CLEARANCE } from '@shared/frame-layout'
 import { imageHeader, SPACE_IMAGE_FILE_MAX, SPACE_IMAGE_SIZE, spaceImageUnreadable } from '@shared/space-image'
 import { webPanelsOff } from '@shared/web-panels'
@@ -398,7 +399,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const headerBox = await rectOf(chrome, '.space-header-emoji')
     const footerBox = await rectOf(chrome, '.sidebar .space-button .space-tile')
     check('picture: the header shows it inside the emoji\'s own 26 x 26 box, as a circle', !!headerImage && !!headerBox && headerImage.width <= 26 && headerImage.height <= 26 && near(headerBox.width, 26, 0.6) && near(headerBox.height, 26, 0.6) && (await evaluate<string>(chrome, `getComputedStyle(document.querySelector('.space-header-emoji img')).borderRadius`)) === '50%', `${show(headerImage)} in ${show(headerBox)}`)
-    check('picture: the footer shows it in the 24 x 24 tile of the emoji, unchanged', !!footerImage && !!footerBox && footerImage.width <= 24 && footerImage.height <= 24 && near(footerBox.width, 24, 0.6) && near(footerBox.height, 24, 0.6), `${show(footerImage)} in ${show(footerBox)}`)
+    // The padding is read too: a class the footer styles, put on the picture, leaves its box in place and draws it in a sliver.
+    const footerPadding = await evaluate<string>(chrome, `getComputedStyle(document.querySelector('.sidebar .space-button img.space-image')).padding`)
+    check('picture: the footer shows it in the 22 x 22 tile of the emoji, unchanged: a 20 x 20 picture in the middle, with no padding', !!footerImage && !!footerBox && near(footerBox.width, 22, 0.6) && near(footerBox.height, 22, 0.6) && near(footerImage.width, 20, 0.6) && near(footerImage.height, 20, 0.6) && near(centre(footerImage).x, centre(footerBox).x, 0.6) && near(centre(footerImage).y, centre(footerBox).y, 0.6) && footerPadding === '0px', `${show(footerImage)} in ${show(footerBox)} | padding ${footerPadding}`)
     check('picture: the header row keeps its 36 px', near((await rectOf(chrome, '.space-header'))?.height, 36, 0.6))
     const natural = await evaluate<number>(chrome, `document.querySelector('.space-header-emoji img').naturalWidth`)
     check('picture: the interface loaded the 128 px copy', natural === SPACE_IMAGE_SIZE, String(natural))
@@ -732,11 +735,11 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const pv = panelView()
     check('panels: the site is loaded in a view of its own, not in a tab', !!pv && pv.webContents.getURL() === `${base}/wp-a`, pv?.webContents.getURL())
     const pb = pv?.getBounds()
-    check('panels: the view is docked at the right: 10 px from the window edge, 400 px wide, under the 36 px header, down to the bottom margin', !!pb && pb.x === W - PAGE_MARGIN - 400 && pb.width === 400 && pb.y === PAGE_MARGIN + 36 && pb.y + pb.height === H - PAGE_MARGIN, JSON.stringify(pb))
+    check(`panels: the view is docked at the right: 10 px from the window edge, 400 px wide, under the header of ${WEB_PANEL_HEADER_HEIGHT} px, down to the bottom margin`, !!pb && pb.x === W - PAGE_MARGIN - 400 && pb.width === 400 && pb.y === PAGE_MARGIN + WEB_PANEL_HEADER_HEIGHT && pb.y + pb.height === H - PAGE_MARGIN, JSON.stringify(pb))
     const activeView = tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds()
     check('panels: the page card gave up 400 px and a margin on each side of the panel', !!activeView && activeView.x === 323 && activeView.x + activeView.width === W - 400 - 2 * PAGE_MARGIN, JSON.stringify(activeView))
     const headerStrip = await rectOf(chrome, '.side-panel-header')
-    check('panels: the header strip is drawn above it with the site\'s title', !!headerStrip && near(headerStrip.width, 400, 0.6) && near(headerStrip.height, 36, 0.6) && (await textOf(chrome, '.side-panel-title')) === 'Volet A', show(headerStrip))
+    check('panels: the header strip is drawn above it with the site\'s title', !!headerStrip && near(headerStrip.width, 400, 0.6) && near(headerStrip.height, WEB_PANEL_HEADER_HEIGHT, 0.6) && (await textOf(chrome, '.side-panel-title')) === 'Volet A', show(headerStrip))
 
     // The session of the space's profile: its cookie is the panel's.
     const cookieSession = (browser.pageFor(tabCookie.id) as unknown as { webContents: WebContents }).webContents.session
@@ -864,7 +867,8 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // Closing: the header's cross, with a real click.
     browser.openWebPanel(panelA.id)
     await sleep(700)
-    const cross = await rectOf(chrome, '.side-panel-header button')
+    // By its name: the tiles of the sites are buttons of the header too, and come first.
+    const cross = await rectOf(chrome, `.side-panel-header button[aria-label="${t('app.fermer-le-panneau')}"]`)
     if (cross) await clickRect(chrome, cross)
     check('panels: the header\'s ✕ closes the panel, destroys its view and gives the room back', (await waitFor(() => browser.snapshot().webPanel === undefined, 3000)) && !panelView() && (await rectOf(chrome, '.side-panel-header')) === null && tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds().width === W - 323 - PAGE_MARGIN)
     // Opening the open one again puts it away; another space, the function off: also.
@@ -897,12 +901,13 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     browser.openWebPanel(panelA.id)
     await sleep(900)
     const pbm = panelView()?.getBounds()
-    check('mirror + panels: the panel is docked at the left (x = 10), 400 px wide, under the header', !!pbm && pbm.x === PAGE_MARGIN && pbm.width === 400 && pbm.y === PAGE_MARGIN + 36, JSON.stringify(pbm))
+    check('mirror + panels: the panel is docked at the left (x = 10), 400 px wide, under the header', !!pbm && pbm.x === PAGE_MARGIN && pbm.width === 400 && pbm.y === PAGE_MARGIN + WEB_PANEL_HEADER_HEIGHT, JSON.stringify(pbm))
     const cardM = tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds()
     check('mirror + panels: the page card sits between the panel and the sidebar', !!cardM && cardM.x === PAGE_MARGIN + 400 + PAGE_MARGIN && cardM.x + cardM.width === W - 323, JSON.stringify(cardM))
     const headerM = await rectOf(chrome, '.side-panel-header')
-    const titleM = await rectOf(chrome, '.side-panel-title')
-    check('mirror + panels: the header is above the panel and its title starts after the traffic lights\' room', !!headerM && near(headerM.x, 8, 2) && !!titleM && onMac(titleM.x >= LIGHTS_CLEARANCE - 1, near(titleM.x, headerM.x + 14, 1)), `${show(headerM)} | ${show(titleM)}`)
+    // The row of the sites is what a web panel's header shows first (its name is said to a screen reader only).
+    const sitesM = await rectOf(chrome, '.side-panel-sites')
+    check('mirror + panels: the header is above the panel and its tiles start after the traffic lights\' room', !!headerM && near(headerM.x, 8, 2) && !!sitesM && onMac(sitesM.x >= LIGHTS_CLEARANCE - 1, near(sitesM.x, headerM.x + 14, 1)), `${show(headerM)} | ${show(sitesM)}`)
     const gripM = await rectOf(chrome, '.side-panel-resize')
     check('mirror + panels: the resize handle is on the panel\'s right edge', !!gripM && near(gripM.x, PAGE_MARGIN + 400, 9), show(gripM))
     if (gripM) {

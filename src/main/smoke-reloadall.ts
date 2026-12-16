@@ -6,6 +6,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { Menu, type MenuItem, type WebContents } from 'electron'
+import { t } from '@shared/i18n'
 import type { SmokeContext } from './smoke'
 import { clickUntilReceived, noteCheck, recorderOf, reloadsLanded, sleep, waiterOf } from './smoke-kit'
 
@@ -24,8 +25,8 @@ async function typeKeys(wc: WebContents, text: string): Promise<void> {
   await sleep(100)
 }
 
-/** The menu item with this label, anywhere in the application menu. */
-function findMenuItem(label: string): MenuItem | undefined {
+/** The menu item with this label, anywhere under the View menu. */
+function findViewMenuItem(label: string): MenuItem | undefined {
   const walk = (items: readonly MenuItem[]): MenuItem | undefined => {
     for (const item of items) {
       if (item.label === label) return item
@@ -34,7 +35,7 @@ function findMenuItem(label: string): MenuItem | undefined {
     }
     return undefined
   }
-  return walk(Menu.getApplicationMenu()?.items ?? [])
+  return walk(Menu.getApplicationMenu()?.items.find((item) => item.label === t('menu.affichage'))?.submenu?.items ?? [])
 }
 
 export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<void> {
@@ -120,8 +121,9 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
     check('reload-all: the pages are set up (two spaces, one tab asleep, one frozen, text typed in one)', held === 'abc' && slept && froze && createdSpace !== originalSpace && [a1, typing, b1, b2].every((id) => browser.livePageIds().includes(id)) && !browser.livePageIds().includes(asleep) && browser.sleepStateOf(frozen) === 'frozen', JSON.stringify({ held, keys }))
 
     // ---- the menu item ----
-    const item = findMenuItem('Actualiser tous les onglets')
-    check('reload-all: the View menu offers "Actualiser tous les onglets"', item !== undefined)
+    // The two reload buttons of the sidebar, under their names (MENUS.md § 3): this space, then every space, the one clicked here.
+    const item = findViewMenuItem(t('menu.actualiser-tous-les-onglets-de-tous-les-espaces'))
+    check('reload-all: the View menu offers "Actualiser les onglets de cet espace" and "Actualiser tous les onglets de tous les espaces"', item !== undefined && findViewMenuItem(t('menu.actualiser-les-onglets-de-cet-espace')) !== undefined)
     const before = new Map(hits)
     const since = (name: string) => hitsOf(name) - (before.get(name) ?? 0)
     const toastBefore = mark()
@@ -173,14 +175,18 @@ export async function smokeReloadAll(ctx: SmokeContext, check: Check): Promise<v
 
     // ---- the buttons at the top of the sidebar: a setting, off by default, and a real click ----
     // Two buttons: every space (the one this check clicks), then this space only (`.sidebar-reload-space`).
-    const buttonSelector = '.sidebar .toolbar button[aria-label="Actualiser les onglets de tous les espaces"]'
+    const everyLabel = t('sidebar.actualiser-tous-les-onglets-de-tous-les-espaces')
+    const spaceLabel = t('sidebar.actualiser-les-onglets-de-cet-espace')
+    // What both labels start with: no button of the pages' toolbar may start so either.
+    const commonStart = everyLabel.slice(0, [...everyLabel].findIndex((char, i) => char !== spaceLabel[i])).trim()
+    const buttonSelector = `.sidebar .toolbar button[aria-label="${everyLabel}"]`
     const rowSelector = '.sidebar .toolbar .sidebar-reload-all'
-    const hasButton = () => win.webContents.executeJavaScript(`!!document.querySelector('${buttonSelector}')`) as Promise<boolean>
+    const hasButton = () => win.webContents.executeJavaScript(`!!document.querySelector(${JSON.stringify(buttonSelector)})`) as Promise<boolean>
     check('reload-all: the top of the sidebar shows no such button until the setting asks for it (Arc has none)', store.get().settings.showReloadAllButton === false && !(await hasButton()))
     browser.dispatch({ type: 'settings/update', patch: { showReloadAllButton: true } })
     const shown = await waitFor(hasButton)
-    check('reload-all: with the setting on, the buttons are at the top of the sidebar (every space, then this space), and not in the toolbar of the pages', shown && (await win.webContents.executeJavaScript(`(() => { const row = [...document.querySelectorAll('${rowSelector}')].map((e) => e.getAttribute('aria-label')); const bar = [...document.querySelectorAll('.page-toolbar .tb-button')].map((e) => e.getAttribute('aria-label')); return row[0] === 'Actualiser les onglets de tous les espaces' && row[1] === 'Actualiser les onglets de cet espace seulement' && !bar.some((label) => label?.startsWith('Actualiser les onglets')) })()`)))
-    const buttonRect = (await win.webContents.executeJavaScript(`(() => { const r = document.querySelector('${buttonSelector}').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)) as { x: number; y: number; width: number; height: number }
+    check('reload-all: with the setting on, the buttons are at the top of the sidebar (every space, then this space), and not in the toolbar of the pages', shown && (await win.webContents.executeJavaScript(`(() => { const row = [...document.querySelectorAll('${rowSelector}')].map((e) => e.getAttribute('aria-label')); const bar = [...document.querySelectorAll('.page-toolbar .tb-button')].map((e) => e.getAttribute('aria-label')); return row[0] === ${JSON.stringify(everyLabel)} && row[1] === ${JSON.stringify(spaceLabel)} && !bar.some((label) => label?.startsWith(${JSON.stringify(commonStart)})) })()`)))
+    const buttonRect = (await win.webContents.executeJavaScript(`(() => { const r = document.querySelector(${JSON.stringify(buttonSelector)}).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)) as { x: number; y: number; width: number; height: number }
     const base5 = new Map(hits)
     const toast5 = mark()
     const cx = Math.round(buttonRect.x + buttonRect.width / 2)

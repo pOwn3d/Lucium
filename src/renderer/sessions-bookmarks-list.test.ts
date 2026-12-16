@@ -5,10 +5,10 @@
 
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage, t } from '@shared/i18n'
+import { setLanguage, t, tp } from '@shared/i18n'
 import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import type { Bookmark } from '@shared/model'
-import { SESSIONS_MAX } from '@shared/sessions'
+import { SESSIONS_MAX, autoSessionName } from '@shared/sessions'
 import { createInitialState } from '@shared/sidebar'
 import { Bookmarks } from './Bookmarks'
 import { ListPanel } from './templates/ListPanel'
@@ -28,7 +28,7 @@ const SESSIONS = [
 ]
 const bookmark = (n: number, more: Partial<Bookmark> = {}): Bookmark => ({ id: `b${n}`, url: `https://site${n}.example/page`, title: `Page ${n}`, tags: [], addedAt: n, ...more })
 
-async function open(component: typeof Sessions | typeof Bookmarks, state: object): Promise<HTMLElement> {
+async function open(component: typeof Sessions | typeof Bookmarks, state: object, props: object = {}): Promise<HTMLElement> {
   const bridge: Partial<LuciumApi> = {
     getSnapshot: async () => ({ state: { ...base, ...state }, extensions: [], downloads: [] }) as unknown as UiSnapshot,
     onSnapshot: () => () => undefined,
@@ -41,7 +41,7 @@ async function open(component: typeof Sessions | typeof Bookmarks, state: object
     }) as never
   }
   ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = bridge
-  mounted = mount(createElement(component as () => null))
+  mounted = mount(createElement(component as () => null, props))
   await settle()
   return mounted.container
 }
@@ -194,6 +194,20 @@ describe('the Sessions panel on the redesign', () => {
     expect(save.disabled).toBe(true)
     typeName(container, 'Projet X')
     expect(save.disabled).toBe(false)
+  })
+
+  // What the engine checks of the sessions rely on (src/main/smoke-sessions.ts), seen here without an engine.
+  it('opened to save, holds the automatic name that Return saves under, names the Space on the field and counts its tabs below', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(new Date(2026, 0, 2, 3, 4).getTime())
+    const container = await open(Sessions, { tabs: [tab] }, { focus: 'save' })
+    const field = container.querySelector<HTMLInputElement>('#sessions-name')!
+    expect(field.value).toBe(autoSessionName(Date.now()))
+    const space = base.spaces.find((s) => s.id === base.activeSpaceId)!
+    expect(container.querySelector('label[for="sessions-name"]')!.textContent).toBe(t('sessions.enregistrer-les-onglets-de', { name: space.name }))
+    expect(container.querySelector('[data-role="hint"]')!.textContent).toBe(tp('sessions.onglets-seront-enregistres', 1))
+    act(() => field.focus())
+    press('Enter')
+    expect(deleted('session/save')).toEqual([{ type: 'session/save', name: autoSessionName(Date.now()) }])
   })
 
   it('has a search only once there is a session to find, and filters the list by name', async () => {

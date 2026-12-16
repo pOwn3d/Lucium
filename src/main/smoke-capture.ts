@@ -15,11 +15,12 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, clipboard, nativeImage, ShareMenu, type NativeImage, type WebContents } from 'electron'
+import { app, clipboard, dialog, nativeImage, ShareMenu, type NativeImage, type WebContents } from 'electron'
 import { AUTOMATION_COMMANDS, AUTOMATION_RATE } from '@shared/automation-url'
-import { ANNOTATE_TOOL_LABELS } from '@shared/annotate'
+import { ANNOTATE_TOOL_LABELS, captureFileName, captureTitle } from '@shared/annotate'
+import { getLanguage, t } from '@shared/i18n'
 import type { SidebarState } from '@shared/model'
 import type { SmokeContext } from './smoke'
 import { captureActivePage, captureActivePagePortrait } from './shell/capture'
@@ -86,6 +87,16 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
   shareProto.popup = () => {
     shareCalls++
   }
+  // « Enregistrer… » opens the system's dialog, which is modal too: `saveChoice` is the place the person would give, null closes it without one.
+  const realSaveDialog = dialog.showSaveDialog
+  let saveChoice: string | null = null
+  const saveProposed: string[] = []
+  Object.assign(dialog, {
+    showSaveDialog: async (...args: unknown[]) => {
+      saveProposed.push((args.at(-1) as { defaultPath?: string }).defaultPath ?? '')
+      return { canceled: saveChoice === null, filePath: saveChoice ?? undefined }
+    }
+  })
 
   // ---- a local site: a page with a colour, a block of fine stripes, and pages for the commands ----
   const server = createServer((req, res) => {
@@ -227,7 +238,13 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     const tools = await evaluate<string[]>(ui, `[...document.querySelectorAll('[aria-label="Outil"] button')].map((b) => b.textContent.trim())`)
     check('sheet: five tools, in French', JSON.stringify(tools) === JSON.stringify(Object.values(ANNOTATE_TOOL_LABELS)), JSON.stringify(tools))
     const actions = await evaluate<string[]>(ui, `[...document.querySelectorAll('.annotate-actions button')].map((b) => b.textContent.trim())`)
-    check('sheet: Abandonner, Copier, Partager…, Ouvrir avec Aperçu and Enregistrer', JSON.stringify(actions) === JSON.stringify(['Abandonner', 'Copier', ...(FACTS.shareSheet ? ['Partager…'] : []), 'Ouvrir avec Aperçu', 'Enregistrer']), JSON.stringify(actions))
+    // In the order of the sheet: the way to the library, giving up, then the choices, « Copier » last (the main one).
+    const abandonLabel = t('annotate-sheet.abandonner')
+    const copyLabel = t('cmd.copier')
+    const saveLabel = t('panels.capture-enregistrer')
+    const shareLabel = t('menu.partager')
+    const expected = [t('annotate-sheet.ouvrir-dans-la-bibliotheque'), abandonLabel, ...(FACTS.shareSheet ? [shareLabel] : []), t('annotate-sheet.ouvrir-avec-apercu'), saveLabel, copyLabel]
+    check('sheet: Ouvrir dans la Bibliothèque, Abandonner, Partager…, Ouvrir avec Aperçu, Enregistrer… and Copier', JSON.stringify(actions) === JSON.stringify(expected), JSON.stringify(actions))
     const W = box!.width
     const H = box!.height
     const corner = await sheetPixels(Math.floor(W * 0.8), Math.floor(H * 0.8), 6, 6)
@@ -340,7 +357,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
 
     // Copier: the picture drawn on goes to the clipboard, at the capture's size, and the sheet closes.
     await clipboard.writeText(sentinel)
-    check('copy: Copier closes the sheet', (await press('.annotate-actions button', 'Copier')) && (await waitFor(() => browser.currentPanel() === null, 8000)))
+    check('copy: Copier closes the sheet', (await press('.annotate-actions button', copyLabel)) && (await waitFor(() => browser.currentPanel() === null, 8000)))
     await sleep(300)
     const copied = (await clipboardPicture()) ?? nativeImage.createEmpty()
     const copiedSize = copied.getSize()
@@ -349,25 +366,43 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     const pixelAt = (x: number, y: number) => ({ b: bitmap[(y * W + x) * 4]!, g: bitmap[(y * W + x) * 4 + 1]!, r: bitmap[(y * W + x) * 4 + 2]! })
     const copiedEdge = Array.from({ length: 12 }, (_, i) => pixelAt(Math.round(W * 0.7), Math.round(H * 0.5) - 6 + i))
     check('copy: and the rectangle is in it', copiedEdge.some(isRed), JSON.stringify(copiedEdge[0]))
-    check('copy: no file was written', files().length === before)
-    check('copy: and a notice says so', /Capture copiée/.test(browser.snapshot().toast?.message ?? ''), browser.snapshot().toast?.message)
+    // Every capture copied from a normal window is in the library too (board B02), so it has a file; a private one has none (capture.test.ts).
+    const kept = files().filter(isAnnotated)
+    const keptSize = kept.length === 1 ? pngSize(readFileSync(join(folder(), kept[0]!))) : null
+    check('copy: the capture is kept in the captures folder too, one file ending in -annote.png, the size of the capture', files().length === before + 1 && keptSize?.width === W && keptSize.height === H, JSON.stringify(files()))
+    check('copy: and a notice says so', browser.snapshot().toast?.message === t('capture.capture-copiee-dans-le-presse-papiers'), browser.snapshot().toast?.message)
     check('copy: the capture is let go (its id reads nothing any more)', browser.heldCapture(id) === null && (await evaluate<unknown>(ui, `window.lucium.annotateImage(${JSON.stringify(id)})`)) === null)
 
-    // Enregistrer: a file of its own name, the clipboard left alone.
+    // Enregistrer…: the person chooses the place, the name is proposed from the title of the capture, and the clipboard is left alone.
     await clipboard.writeText(sentinel)
+    const takenFrom = new Date()
     check('save: a new capture opens the sheet again', (await shoot(() => captureActivePage(browser, false))) === null && (await waitSheet()))
-    await press('[aria-label="Outil"] button', 'Flèche')
+    const takenBy = new Date()
+    await press('[aria-label="Outil"] button', ANNOTATE_TOOL_LABELS.arrow)
     await dragOn(await at(0.2, 0.7), await at(0.6, 0.9))
-    check('save: Enregistrer closes the sheet', (await press('.annotate-actions button', 'Enregistrer')) && (await waitFor(() => browser.currentPanel() === null, 8000)))
-    const annotated = files().filter(isAnnotated)
-    check('save: one file ending in -annote.png, the size of the capture', annotated.length === 1 && pngSize(readFileSync(join(folder(), annotated[0]!))).width === W && pngSize(readFileSync(join(folder(), annotated[0]!))).height === H, JSON.stringify(files()))
+    const filesBeforeSave = files()
+    // The dialog closed without a place: nothing is written, and the sheet stays with its drawing, ready for another choice.
+    saveChoice = null
+    await press('.annotate-actions button', saveLabel)
+    await waitFor(() => saveProposed.length === 1)
+    const ready = await waitFor(async () => (await evaluate<boolean>(ui, `[...document.querySelectorAll('.annotate-actions button')].every((b) => !b.disabled)`)) === true, 3000)
+    check('save: the dialog closed without a place writes nothing and leaves the sheet open', saveProposed.length === 1 && ready && browser.currentPanel() === 'annotate' && JSON.stringify(files()) === JSON.stringify(filesBeforeSave), JSON.stringify({ asked: saveProposed.length, panel: browser.currentPanel(), files: files() }))
+    const chosen = join(folder(), 'choisi.png')
+    saveChoice = chosen
+    check('save: Enregistrer closes the sheet', (await press('.annotate-actions button', saveLabel)) && (await waitFor(() => browser.currentPanel() === null, 8000)))
+    const written = files().filter((name) => !filesBeforeSave.includes(name))
+    const chosenSize = written.length === 1 && written[0] === basename(chosen) ? pngSize(readFileSync(chosen)) : null
+    check('save: one file, at the place chosen, the size of the capture', chosenSize?.width === W && chosenSize.height === H, JSON.stringify(files()))
+    const names = [takenFrom, takenBy].map((taken) => `${captureFileName(captureTitle(taken, getLanguage()))}.png`)
+    const proposed = saveProposed.at(-1) ?? ''
+    check('save: the dialog proposes the title of the capture as the name, in the captures folder', dirname(proposed) === folder() && names.includes(basename(proposed)), JSON.stringify({ proposed, names }))
     check('save: the clipboard was not touched', (await clipboard.readText()) === sentinel)
 
     if (FACTS.shareSheet) {
       // Partager…: saved first, then the menu opens on the file.
       shareCalls = 0
       check('share: a new capture opens the sheet again', (await shoot(() => captureActivePage(browser, false))) === null && (await waitSheet()))
-      check('share: Partager… closes the sheet and opens the share menu', (await press('.annotate-actions button', 'Partager…')) && (await waitFor(() => browser.currentPanel() === null && shareCalls === 1, 8000)), String(shareCalls))
+      check('share: Partager… closes the sheet and opens the share menu', (await press('.annotate-actions button', shareLabel)) && (await waitFor(() => browser.currentPanel() === null && shareCalls === 1, 8000)), String(shareCalls))
       check('share: the picture was saved for it', files().filter(isAnnotated).length === 2, JSON.stringify(files()))
     } else {
       const skip = skippedBecause('this system has no share sheet: the sheet has no « Partager… »')
@@ -380,7 +415,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     const filesBefore = files().length
     check('abandon: a new capture opens the sheet', (await shoot(() => captureActivePage(browser, false))) === null && (await waitSheet()))
     const abandonId = sheetId()!
-    check('abandon: Abandonner with nothing drawn closes the sheet at once', (await press('.annotate-actions button', 'Abandonner')) && (await waitFor(() => browser.currentPanel() === null, 4000)))
+    check('abandon: Abandonner with nothing drawn closes the sheet at once', (await press('.annotate-actions button', abandonLabel)) && (await waitFor(() => browser.currentPanel() === null, 4000)))
     check('abandon: nothing was saved or copied, and the capture is let go', files().length === filesBefore && browser.heldCapture(abandonId) === null)
 
     // Another panel replaces the sheet: the capture goes with it.
@@ -392,7 +427,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
 
     // The full page and the portrait go through the sheet too.
     check('full page: the whole page opens the sheet, taller than the window', (await shoot(() => captureActivePage(browser, true))) === null && (await waitSheet()) && ((await canvasBox())?.height ?? 0) > H * 1.5, JSON.stringify(await canvasBox()))
-    await press('.annotate-actions button', 'Abandonner')
+    await press('.annotate-actions button', abandonLabel)
     await waitFor(() => browser.currentPanel() === null)
 
     // The page that scrolls inside: the capture walks it and comes out as tall as its content, and the window is given back.
@@ -405,7 +440,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     check('full page: a page that scrolls inside is captured whole', inner !== null && pngSize(inner).height >= 4900, inner ? JSON.stringify(pngSize(inner)) : 'no picture')
     check('full page: the window is back to its size afterwards', viewBefore !== null && viewAfter !== null && pngSize(viewBefore).height === pngSize(viewAfter).height, `${viewBefore ? pngSize(viewBefore).height : '-'} then ${viewAfter ? pngSize(viewAfter).height : '-'}`)
     check('portrait: the portrait capture opens the sheet', (await shoot(() => captureActivePagePortrait(browser))) === null && (await waitSheet()), String(browser.currentPanel()))
-    await press('.annotate-actions button', 'Abandonner')
+    await press('.annotate-actions button', abandonLabel)
     await waitFor(() => browser.currentPanel() === null)
 
     // The region, through the real channel of the selection surface.
@@ -414,7 +449,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     await sleep(500)
     await evaluate<void>(ui, `window.lucium.captureRegion({ x: ${stageX}, y: 80, width: 240, height: 140 })`)
     check('region: the selection opens the sheet, with a picture of the region’s proportions', (await waitSheet()) && Math.abs(((await canvasBox())!.width / (await canvasBox())!.height) - 240 / 140) < 0.03, JSON.stringify(await canvasBox()))
-    await press('.annotate-actions button', 'Abandonner')
+    await press('.annotate-actions button', abandonLabel)
     await waitFor(() => browser.currentPanel() === null)
 
     // The region from the keyboard: the first arrow shows the middle half of the window, with the help still in sight, and Return takes it.
@@ -429,7 +464,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
     check('region, keyboard: the first arrow shows a zone in the middle, and the help stays', keyed.box !== null && keyed.hint && Math.abs(keyed.box.w / keyed.box.h - keyed.ratio) < 0.05, JSON.stringify(keyed))
     key('Return')
     check('region, keyboard: Return captures the zone, the sheet opens with its proportions', (await waitSheet()) && Math.abs((await canvasBox())!.width / (await canvasBox())!.height - keyed.ratio) < 0.05, JSON.stringify(await canvasBox()))
-    await press('.annotate-actions button', 'Abandonner')
+    await press('.annotate-actions button', abandonLabel)
     await waitFor(() => browser.currentPanel() === null)
     patch({ annotateCapture: false })
     browser.openOverlay({ panel: 'capture' })
@@ -582,6 +617,7 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
   } finally {
     patch({ annotateCapture: savedAutomation.annotateCapture, urlAutomation: savedAutomation.urlAutomation, searchUrlTemplate: savedAutomation.searchUrlTemplate, linkRoutes: savedAutomation.linkRoutes, externalLinksInLittleArc: savedAutomation.externalLinksInLittleArc })
     shareProto.popup = realPopup
+    Object.assign(dialog, { showSaveDialog: realSaveDialog })
     browser.closeOverlay()
     for (const tabId of mine) browser.dispatch({ type: 'tab/close', id: tabId })
     for (const tab of state().tabs.filter((t) => t.url.startsWith(base))) browser.dispatch({ type: 'tab/close', id: tab.id })

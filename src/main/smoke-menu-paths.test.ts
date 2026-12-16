@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { setLanguage, t, type MessageKey } from '@shared/i18n'
 
 const SHELL = join(__dirname, 'shell')
 const SNAPSHOT = readFileSync(join(SHELL, '__snapshots__', 'menu-templates.test.ts.snap'), 'utf8')
@@ -40,12 +41,18 @@ const RETIRED_MENUS = ['Archive']
 
 const CALL = /\b(?:itemByPath|choose|enabled|menuItem|clipboardAfter)\(((?:\s*'[^'`]*'\s*,?)+)\)/g
 
-/** [file:line, path] of every call with a menu path (two labels or more, the first one a menu) written as plain strings. */
+/** The line with each `t('key')` written out as its French label, which is what the run reads and the record holds. */
+const spelled = (line: string): string => {
+  setLanguage('fr')
+  return line.replace(/\bt\('([\w.-]+)'\)/g, (_, key: string) => `'${t(key as MessageKey)}'`)
+}
+
+/** [file:line, path] of every call with a menu path (two labels or more, the first one a menu), written as plain strings or as `t('key')`. */
 const smokePaths = (files: Array<{ name: string; source: string }>, menus: Set<string>): Array<[string, string[]]> => {
   const found: Array<[string, string[]]> = []
   for (const { name, source } of files) {
     source.split('\n').forEach((line, i) => {
-      for (const match of line.matchAll(CALL)) {
+      for (const match of spelled(line).matchAll(CALL)) {
         const labels = [...match[1]!.matchAll(/'([^']*)'/g)].map((m) => m[1]!)
         if (labels.length >= 2 && (menus.has(labels[0]!) || RETIRED_MENUS.includes(labels[0]!))) found.push([`${name}:${i + 1}`, labels])
       }
@@ -74,6 +81,11 @@ describe('the menu paths of the engine checks', () => {
   it('resolve against the menu bar as recorded (twelve menus, submenus included)', () => {
     expect(paths.has('Page › Capturer › Capturer…')).toBe(true)
     expect(unresolved(smokeSources(), paths)).toEqual([])
+  })
+
+  it('read the labels a check takes from the catalogue', () => {
+    const stale = [{ name: 'smoke-x.ts', source: "choose(t('menu.fichier'), t('menu.sessions'))\nchoose(t('menu.affichage'), t('menu.sessions'))" }]
+    expect(unresolved(stale, paths)).toEqual(['smoke-x.ts:2: Affichage › Sessions…'])
   })
 
   it('refuse a path left on the menu an entry moved out of', () => {

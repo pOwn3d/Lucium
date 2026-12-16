@@ -707,22 +707,28 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y sidebar: Delete on a Today row archives that tab, and the focus moves to a neighbour row instead of getting lost', (await waitFor(async () => !(await rowsNow()).some((r) => r.id === bare), 3000)) && (await rowsNow()).length === before.length - 1 && (await focusedRow()) !== null, `${await focusedRow()}`)
 
     // ---- "Increase contrast": the stylesheets follow the system setting (asked for through the media feature) ----
-    // The greys of the sidebar are the translucent text colour of the space (`--text-on-space-2`); with the setting they are the text colour itself (sidebar.css,
-    // tokens.css: `light-dark()` values). Each token is read as the colour it gives in the sidebar.
-    const dimProbe = `(() => { const s = document.querySelector('.shell'); const p = document.createElement('span'); s.appendChild(p); const read = (v) => { p.style.color = 'var(' + v + ')'; return getComputedStyle(p).color }; const out = { dim: read('--sb-dim'), grey: read('--text-on-space-2'), text: read('--text-on-space') }; p.remove(); return out })()`
-    const normalDim = await evaluate<{ dim: string; grey: string; text: string }>(chrome, dimProbe)
-    const denseDim = await withMedia<{ dim: string; grey: string; text: string }>(chrome, { name: 'prefers-contrast', value: 'more' }, dimProbe)
+    // The greys of the sidebar are its second ink (`--sb-dim`, an opaque colour since the redesign: sidebar.css); with the setting they are the text colour itself.
+    // Each token is read where the stylesheet declares it, on `.sidebar` (outside of it the name is unknown and the probe would read an inherited colour), and the
+    // ground is the colour of the space, which the window paints under the sidebar.
+    const dimProbe = `(() => { const s = document.querySelector('.sidebar'); const p = document.createElement('span'); s.appendChild(p); const read = (v) => { p.style.color = v; return getComputedStyle(p).color }; const out = { dim: read('var(--sb-dim)'), grey: read('var(--text-on-space-2)'), text: read('var(--text-on-space)'), ground: read('var(--espace, var(--fenetre))') }; p.remove(); return out })()`
+    type Inks = { dim: string; grey: string; text: string; ground: string }
+    const normalDim = await evaluate<Inks>(chrome, dimProbe)
+    const denseDim = await withMedia<Inks>(chrome, { name: 'prefers-contrast', value: 'more' }, dimProbe)
     const [normalDimColour, denseDimColour, denseTextColour] = [parseColor(normalDim.dim), parseColor(denseDim.dim), parseColor(denseDim.text)]
+    const onGround = (colour: Rgba | null, ground: string) => {
+      const under = parseColor(ground)
+      return colour && under ? contrastRatio(colour, under) : 0
+    }
     check(
-      'a11y contrast: with "Increase contrast" the sidebar’s grey is denser (it becomes the text colour itself, opaque), and it is the translucent secondary grey without',
-      normalDim.dim === normalDim.grey && !!normalDimColour && normalDimColour.a < 1 && normalDim.dim !== normalDim.text && denseDim.dim === denseDim.text && !!denseDimColour && !!denseTextColour && denseDimColour.a === 1 && JSON.stringify(denseDimColour) === JSON.stringify(denseTextColour),
-      `${JSON.stringify(normalDim)} | ${JSON.stringify(denseDim)}`
+      'a11y contrast: with "Increase contrast" the sidebar’s grey is denser (it becomes the text colour itself, opaque), and it is the second ink without, apart from the text and at 4.5 : 1 or more on the colour of the space',
+      normalDim.dim === normalDim.grey && normalDim.dim !== normalDim.text && onGround(normalDimColour, normalDim.ground) >= 4.5 && denseDim.dim === denseDim.text && !!denseDimColour && !!denseTextColour && denseDimColour.a === 1 && JSON.stringify(denseDimColour) === JSON.stringify(denseTextColour) && onGround(denseDimColour, denseDim.ground) > onGround(normalDimColour, normalDim.ground),
+      `${JSON.stringify(normalDim)} ${onGround(normalDimColour, normalDim.ground).toFixed(2)} | ${JSON.stringify(denseDim)} ${onGround(denseDimColour, denseDim.ground).toFixed(2)}`
     )
 
     const tabId = state().tabs.find((t) => mine.has(t.id))!.id
     const spaceId = state().activeSpaceId
     const favoriteId = state().favorites[0]?.id
-    await overlay('command bar', { panel: 'commandbar', mode: 'new', initial: 'a' }, '.palette, .cb-input, input', { before: async () => void (await sleep(600)) })
+    await overlay('command bar', { panel: 'commandbar', mode: 'new', initial: 'a' }, '.palette, input', { before: async () => void (await sleep(600)) })
     // The command bar is a combobox: the result chosen with the arrows is the one the field points at (what a screen reader reads).
     {
       browser.closeOverlay()

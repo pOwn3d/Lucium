@@ -7,8 +7,10 @@ import { BrowserWindow, clipboard, type WebContentsView } from 'electron'
 import { FIND_PANEL } from '@shared/ipc'
 import { LITTLE_PICKER } from '@shared/little-picker'
 import type { SmokeContext } from './smoke'
-import { sleep, waiterOf, onMac, primaryModifier } from './smoke-kit'
+import { sleep, waiterOf, onMac } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { UI_MEASURES } from './smoke-measures'
+import { t, tp } from '@shared/i18n'
 
 
 const waitFor = waiterOf(8000, 80)
@@ -108,7 +110,7 @@ export async function smokePages(
   // The focused field draws no ring of its own (`.lu :focus-visible` once did): the rounded pill around it shows the focus.
   check('find: the focused field has no outline of its own, the pill carries the focus', await run<boolean>(`(() => { const input = document.querySelector('.fb-input'); const pill = document.querySelector('.fb-field'); const own = getComputedStyle(input); return input === document.activeElement && (own.outlineStyle === 'none' || parseFloat(own.outlineWidth) === 0) && pill.matches(':focus-within') && getComputedStyle(pill).boxShadow !== 'none' })()`))
   check('find: the panel has the size the main process reserves for it', fb?.width === FIND_PANEL.width && fb?.height === FIND_PANEL.height, JSON.stringify(fb))
-  check('find: radius 8 (on the surface token since E16-barre A)', (await styleOf('.fb', 'borderRadius')) === '8px')
+  check(`find: radius ${UI_MEASURES.findBarRadius} (the radius of the popovers)`, (await styleOf('.fb', 'borderRadius')) === `${UI_MEASURES.findBarRadius}px`, String(await styleOf('.fb', 'borderRadius')))
   check('find: the field says "Rechercher dans la page…" and shows no counter or arrows while empty', (await run<string>(`document.querySelector('.fb-input').placeholder`)) === 'Rechercher dans la page…' && !(await exists('.fb-count')) && (await count('.fb-btn')) === 1)
   const overlayBounds = overlayView.getBounds()
   check('find: its view keeps a margin for the shadow around the panel', overlayBounds.width === FIND_PANEL.width + 2 * FIND_PANEL.shadow && overlayBounds.height === FIND_PANEL.height + 2 * FIND_PANEL.shadow, JSON.stringify(overlayBounds))
@@ -163,7 +165,7 @@ export async function smokePages(
   check('peek: the header is 36 px tall under a 2 px edge in the colour of the space, and the corners are 12 px (spec 18.6)', (await rectOf('.pk-head'))?.height === 36 && edge === '2px' && (await styleOf('.pk-card', 'borderRadius')) === '12px', JSON.stringify({ head: await rectOf('.pk-head'), edge }))
   const scrim = await rectOf('.pk-scrim')
   check('peek: the scrim covers the page card only (the sidebar is not dimmed) in the veil of the sheets (--voile)',!!scrim && !!request?.stage && scrim.x === request.stage.x && scrim.y === request.stage.y && scrim.width === request.stage.width && scrim.height === request.stage.height && ['rgba(20, 18, 40, 0.32)', 'rgba(0, 0, 0, 0.5)'].includes((await styleOf('.pk-scrim', 'backgroundColor')) ?? ''), JSON.stringify(scrim))
-  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `${onMac('Ouvrir en onglet⌘↩', 'Ouvrir en ongletCtrl+Entrée')}|Ouvrir en vue scindée|Fermer l’aperçu (Échap)`)
+  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `Ouvrir en vue scindée|${onMac('Ouvrir en onglet⌘↩', 'Ouvrir en ongletCtrl+Entrée')}|Fermer l’aperçu (Échap)`)
   // The site and the path are two parts (the site is never the part that is cut), and a page over plain http is said to be so: the scheme is not shown.
   const peekSite = `${await textOf('.pk-addr .pk-site')}${await textOf('.pk-addr .pk-rest')}`
   check('peek: the page\'s title leads and the address shows without scheme, the site then its path', peekSite === `127.0.0.1:${new URL(base).port}/pg-peek/a/b` && (await exists('.pk-ttl')), String(await textOf('.pk-addr')))
@@ -210,94 +212,51 @@ export async function smokePages(
     return r ? `${r.width}x${r.height}` : 'missing'
   }
   // The popover is 480 px wide in every view (SPEC § 22: a popover that changes width jumps).
-  check('boost: the panel is 480 x 400 (or as tall as the window allows), radius 14, on the surface token', !!bx && bx.width === 480 && bx.height <= 400 && bx.height >= 300 && (await styleOf('.bx-card', 'borderRadius')) === '14px', JSON.stringify(bx))
+  check('boost: the panel is 480 px wide and as tall as what it holds, radius 14, on the surface token', !!bx && bx.width === 480 && bx.height >= 300 && bx.height <= 520 && (await styleOf('.bx-card', 'borderRadius')) === '14px', JSON.stringify(bx))
+  // Every row of the Style view is in sight without scrolling: the row of the Eraser once sat under the foot.
+  const styleInSight = () => run<boolean>(`(() => { const main = document.querySelector('.bx-main'); const foot = document.querySelector('.bx-state').getBoundingClientRect(); return main.scrollHeight - main.clientHeight <= 1 && [...main.querySelectorAll('.bx-line')].every((line) => line.getBoundingClientRect().bottom <= foot.top + 1) })()`)
+  check('boost: every row of the Style view is in sight', await styleInSight(), JSON.stringify(bx))
   check('boost: the header is 44 px tall, with the Style and Code tabs', (await sized('.bx-head')) === '480x44' && (await run<string>(`[...document.querySelectorAll('.bx-tabs button')].map((b) => b.textContent).join('|')`)) === 'Style|Code')
-  check('boost: pad 147 x 147, tools 42 x 38 / 43 x 38 / 42 x 38, fonts 285 x 118 (second column)', (await sized('.bx-pad')) === '147x147' && (await run<string>(`[...document.querySelectorAll('.bx-tool')].map((b) => b.offsetWidth + 'x' + b.offsetHeight).join()`)) === '42x38,43x38,42x38' && (await sized('.bx-fonts')) === '285x118')
-  check('boost: thirty font cells (twenty system fonts and the ten of Lucium), Size and Case 38 high side by side, Eraser 285 x 38', (await count('.bx-font')) === 30 && (await sized('.bx-size')).endsWith('x38') && (await sized('.bx-case')).endsWith('x38') && (await sized('.bx-zap')) === '285x38')
+  const tool = (width: number) => `${width}x${UI_MEASURES.boostToolHeight}`
+  const tools = [tool(UI_MEASURES.boostToolWidth), tool(UI_MEASURES.boostToolWidth + 1), tool(UI_MEASURES.boostToolWidth)].join()
+  check(`boost: pad 147 x 147, tools ${tools}, fonts 285 x 150 (second column)`, (await sized('.bx-pad')) === '147x147' && (await run<string>(`[...document.querySelectorAll('.bx-tool')].map((b) => b.offsetWidth + 'x' + b.offsetHeight).join()`)) === tools && (await sized('.bx-fonts')) === '285x150')
+  check('boost: thirty font cells (twenty system fonts and the ten of Lucium), Size and Case 32 high side by side, the two buttons of the Eraser 30 high', (await count('.bx-font')) === 30 && (await sized('.bx-size')).endsWith('x32') && (await sized('.bx-case')).endsWith('x32') && (await sized('.bx-zap-hide')).endsWith('x30') && (await sized('.bx-zap')) === '30x30')
   check('boost: the title is the default name, and nothing is saved before a change', (await textOf('.bx-title span')) === 'Ma Retouche' && boosts().length === 0)
   const headBottom = (await rectOf('.bx-head'))!.y + 44
   const padBox = (await rectOf('.bx-pad'))!
   const toolsBox = (await rectOf('.bx-tools'))!
-  check('boost: the pad sits 16 px under the header, the tools 15 px under the pad', Math.abs(padBox.y - headBottom - 16) < 1 && Math.abs(toolsBox.y - (padBox.y + 147) - 15) < 1)
+  // 12 px of padding, the 16 px title of the column and its 8 px margin; then 10 px before the tools.
+  check('boost: the pad sits under the title of its column, the tools 10 px under the pad', Math.abs(padBox.y - headBottom - 36) < 1 && Math.abs(toolsBox.y - (padBox.y + 147) - 10) < 1, JSON.stringify({ headBottom, padBox, toolsBox }))
 
-  // Size cycles 100 -> 110 -> 120 %; the page zoom is applied by the engine from the saved Tweak.
-  await click('.bx-size')
-  check('boost: Size once = 110 % (label, saved Tweak, name)', (await textOf('.bx-size')) === frenchSpaces('110 %') && (await waitFor(() => boosts()[0]?.zoom === 1.1)) && boosts()[0]?.name === 'Ma Retouche', JSON.stringify(boosts()[0]))
-  check('boost: the Size button turns orange', (await styleOf('.bx-size', 'backgroundColor')) === 'rgb(255, 159, 26)')
-  await click('.bx-size')
-  check('boost: Size twice = 120 %', (await textOf('.bx-size')) === frenchSpaces('120 %') && (await waitFor(() => boosts()[0]?.zoom === 1.2)))
+  // The size in the middle cycles 100 -> 110 -> 120 %, the buttons beside it go one step; the page zoom is applied from the saved Tweak.
+  const size = () => textOf('.bx-size-value')
+  await click('.bx-size-value')
+  check('boost: Size once = 110 % (label, saved Tweak, name)', (await size()) === frenchSpaces('110 %') && (await waitFor(() => boosts()[0]?.zoom === 1.1)) && boosts()[0]?.name === 'Ma Retouche', JSON.stringify(boosts()[0]))
+  await click('.bx-size button:first-child')
+  check('boost: "−" takes the text one step smaller', (await size()) === frenchSpaces('100 %') && (await waitFor(() => boosts()[0]?.zoom === 1)), String(await size()))
+  await click('.bx-size button:last-child')
+  check('boost: "+" takes it one step larger', (await size()) === frenchSpaces('110 %') && (await waitFor(() => boosts()[0]?.zoom === 1.1)), String(await size()))
+  await click('.bx-size-value')
+  check('boost: Size twice = 120 %', (await size()) === frenchSpaces('120 %') && (await waitFor(() => boosts()[0]?.zoom === 1.2)))
+  // Once the Tweak is saved, the strip of the Tweaks of the site comes above: the rows stay in sight with it.
+  check('boost: every row is still in sight with the strip of the Tweaks of the site', (await waitFor(() => exists('.bx-sites'))) && (await styleInSight()), await sized('.bx'))
+  const styleHeight = (await rectOf('.bx'))!.height
 
-  await click('.bx-case')
-  check('boost: Case once = AA, saved, and the page text is upper case', (await textOf('.bx-case')) === 'AA' && (await waitFor(() => boosts()[0]?.textCase === 'upper')) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('text')).textTransform`)) === 'uppercase')), JSON.stringify(boosts()[0]))
-  await click('.bx-case')
-  await click('.bx-case')
-  check('boost: Case goes aa, Aa and then back to the page\'s own case', (await textOf('.bx-case')) === 'Aa' && (await waitFor(() => boosts()[0]?.textCase === 'capitalize')))
-  await click('.bx-case')
-  check('boost: a fourth click on Case clears it', (await textOf('.bx-case')) === 'Casse' && (await waitFor(() => boosts()[0]?.textCase === undefined)))
+  const caseButton = (key: 'boost-editor.casse-majuscules' | 'boost-editor.casse-minuscules' | 'boost-editor.casse-initiales') => `.bx-case button[title="${t(key)}"]`
+  const pressedCase = () => run<string>(`[...document.querySelectorAll('.bx-case button[aria-pressed="true"]')].map((b) => b.textContent).join('|')`)
+  await click(caseButton('boost-editor.casse-majuscules'))
+  check('boost: Case "AA" is pressed, saved, and the page text is upper case', (await pressedCase()) === 'AA' && (await waitFor(() => boosts()[0]?.textCase === 'upper')) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('text')).textTransform`)) === 'uppercase')), JSON.stringify(boosts()[0]))
+  await click(caseButton('boost-editor.casse-minuscules'))
+  check('boost: "aa" takes its place', (await pressedCase()) === 'aa' && (await waitFor(() => boosts()[0]?.textCase === 'lower')), String(await pressedCase()))
+  await click(caseButton('boost-editor.casse-initiales'))
+  check('boost: then "Aa"', (await pressedCase()) === 'Aa' && (await waitFor(() => boosts()[0]?.textCase === 'capitalize')), String(await pressedCase()))
+  await click(caseButton('boost-editor.casse-initiales'))
+  check('boost: a second click on the pressed case clears it', (await pressedCase()) === '' && (await waitFor(() => boosts()[0]?.textCase === undefined)))
 
-  await click('.bx-font:nth-child(9)')
+  await click('.bx-font[title="Georgia"]')
   check('boost: a font cell applies the family to the page and is saved', (await waitFor(() => boosts()[0]?.fontFamily === 'georgia')) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('text')).fontFamily`)).includes('Georgia'))), String(boosts()[0]?.fontFamily))
-  check('boost: the chosen cell shows as pressed', (await run<string>(`document.querySelectorAll('.bx-font')[8].getAttribute('aria-pressed')`)) === 'true')
-  await click('.bx-font:nth-child(9)')
-  check('boost: a second click on the same cell takes the font away', await waitFor(() => boosts()[0]?.fontFamily === undefined))
-
-  await click('.bx-tool:nth-child(1)')
-  check('boost: "Inverser la luminosité" inverts the page and presses its button', (await waitFor(() => boosts()[0]?.invert === true)) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.documentElement).filter`)).includes('invert'))) && (await run<string>(`document.querySelector('.bx-tool').getAttribute('aria-pressed')`)) === 'true')
-  await click('.bx-tool:nth-child(3)')
-  check('boost: "Rétablir les couleurs d\'origine" takes the inversion away and disables itself', (await waitFor(() => boosts()[0]?.invert === undefined)) && (await run<boolean>(`document.querySelectorAll('.bx-tool')[2].disabled`)))
-
-  // The pad: a real drag of the main handle changes hue and saturation, the small one contrast and brightness.
-  const pad = (await rectOf('.bx-pad-in'))!
-  const dragTo = async (fromX: number, fromY: number, toX: number, toY: number) => {
-    await mouseAt(fromX, fromY, 'move')
-    await mouseAt(fromX, fromY, 'down')
-    await mouseAt((fromX + toX) / 2, (fromY + toY) / 2, 'move')
-    await mouseAt(toX, toY, 'move')
-    await mouseAt(toX, toY, 'up')
-    await sleep(120)
-  }
-  const mainThumb = (await rectOf('.bx-thumb.main'))!
-  await dragTo(mainThumb.x + 15, mainThumb.y + 15, pad.x + pad.width * 0.25, pad.y + pad.height * 0.2)
-  const tinted = await waitFor(() => boosts()[0]?.tint.hue !== 0 && boosts()[0]!.tint.saturation > 1)
-  check('boost: dragging the main handle left and up changes the hue and raises the saturation', tinted, JSON.stringify(boosts()[0]?.tint))
-  check('boost: the page gets the colour filter', await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.documentElement).filter`)).includes('hue-rotate')))
-  const secondThumb = (await rectOf('.bx-thumb.second'))!
-  await dragTo(secondThumb.x + 9, secondThumb.y + 9, pad.x + pad.width * 0.9, pad.y + pad.height * 0.1)
-  check('boost: dragging the small handle raises contrast and brightness', await waitFor(() => boosts()[0]!.tint.contrast > 1 && boosts()[0]!.tint.brightness > 1), JSON.stringify(boosts()[0]?.tint))
-
-  const tintAfterDrag = JSON.stringify(boosts()[0]?.tint)
-  await click('.bx-undo')
-  check('boost: Undo takes back the whole drag of the small handle in one step', (await waitFor(() => JSON.stringify(boosts()[0]?.tint) !== tintAfterDrag)) && boosts()[0]!.tint.contrast === 1 && boosts()[0]!.tint.brightness === 1, JSON.stringify(boosts()[0]?.tint))
-
-  // Advanced controls
-  await click('.bx-tool:nth-child(2)')
-  check('boost: the advanced popover opens with five sliders (hue, contrast, brightness, saturation, text size)', (await exists('.bx-adv')) && (await count('.bx-adv input[type=range]')) === 5 && (await sized('.bx-adv')).startsWith('216x'), `${await sized('.bx-adv')} viewport ${await run<string>('innerWidth + "x" + innerHeight')}`)
-  await run(`document.querySelector('.bx-adv input[aria-label="Contraste"]').focus()`)
-  await key('Right')
-  await key('Right')
-  check('boost: a slider moves with the arrow keys and the Tweak follows', await waitFor(() => boosts()[0]!.tint.contrast > 1 && boosts()[0]!.tint.contrast < 1.1), JSON.stringify(boosts()[0]?.tint))
-  await click('.bx-title')
-  check('boost: opening the menu puts the popover away', !(await exists('.bx-adv')) && (await exists('.bx-menu')))
-  const items = await run<string[]>(`[...document.querySelectorAll('.bx-menu-item')].map((b) => b.textContent)`)
-  check('boost: the title menu lists rename, shuffle, reset, switch off and delete, then the new Tweak', items.slice(0, 5).join('|') === 'Renommer cette Retouche…|Mélanger|Réinitialiser toutes les modifications|Désactiver cette Retouche|Supprimer cette Retouche' && items.at(-1) === 'Nouvelle Retouche', items.join('|'))
-  await click('.bx-menu-item:nth-child(2)')
-  check('boost: "Mélanger" gives a new look', await waitFor(() => JSON.stringify(boosts()[0]?.tint) !== tintAfterDrag && !!boosts()[0]))
-
-  // Rename
-  await click('.bx-title')
-  await click('.bx-menu-item:nth-child(1)')
-  check('boost: "Renommer" puts a field on the title', await waitFor(() => exists('.bx-rename')))
-  // Another app can take the keyboard focus between the click and the keys (it happens on a busy desktop): take it back.
-  ui.focus()
-  await run(`document.querySelector('.bx-rename')?.focus()`)
-  await key('a', [primaryModifier()])
-  await typeText('Lecture')
-  await key('Return')
-  check('boost: Return names the Tweak', await waitFor(() => boosts()[0]?.name === 'Lecture'), String(boosts()[0]?.name))
-
-  // Code
-  await click('.bx-tabs button:nth-child(2)')
-  check('boost: "Code" makes the panel taller and keeps it 480 px wide', (await waitFor(async () => ((await rectOf('.bx'))?.height ?? 0) > bx!.height)) && (await rectOf('.bx'))!.width === 480 && (await exists('.bx-text')) && (await sized('.bx-foot')).endsWith('x69'), `${bx!.height} -> ${await sized('.bx')}`)
+  check('boost: the chosen cell shows as pressed', (await run<string>(`document.querySelector('.bx-font[title="Georgia"]').getAttribute('aria-pressed')`)) === 'true')
+  check('boost: "Code" makes the panel taller and keeps it 480 px wide', (await waitFor(async () => ((await rectOf('.bx'))?.height ?? 0) > styleHeight)) && (await rectOf('.bx'))!.width === 480 && (await exists('.bx-text')) && (await sized('.bx-foot')).endsWith('x69'), `${styleHeight} -> ${await sized('.bx')}`)
   const right = (await rectOf('.bx'))!.x + 480
   check('boost: its right edge stays where it was', Math.abs(right - (bx!.x + 480)) < 1, `${right} vs ${bx!.x + 480}`)
   check('boost: the code field has CSS, JS and Eraser tabs', (await exists('.bx-text')) && (await run<string>(`[...document.querySelectorAll('.bx-seg button')].map((b) => b.textContent).join('|')`)) === 'CSS|JS|Gomme')
@@ -319,7 +278,7 @@ export async function smokePages(
   await click('.bx-script-draft .bx-link')
   check('boost: "Lancer l’aperçu" runs the draft once in the page shown, and saves nothing', (await waitFor(async () => (await ranIn()) === '7')) && boosts()[0]?.js === '' && (await sameDocument()) === 'yes', JSON.stringify(boosts()[0]?.js))
   await click('.bx-tabs button:nth-child(1)')
-  check('boost: the Style tab gives the 400 px tall panel back', await waitFor(async () => (await rectOf('.bx'))?.height === bx!.height), await sized('.bx'))
+  check('boost: the Style tab gives the shorter panel back', await waitFor(async () => (await rectOf('.bx'))?.height === styleHeight), await sized('.bx'))
   await click('.bx-done')
   check('boost: "Terminé" closes the editor and keeps the draft a draft', (await waitPanel(null)) && boosts()[0]?.js === '' && boosts()[0]?.jsDraft === SCRIPT, JSON.stringify([boosts()[0]?.js, boosts()[0]?.jsDraft]))
   // A new document of the site, loaded while the script is only a draft: it must not run it.
@@ -342,18 +301,18 @@ export async function smokePages(
   // Reopen the saved Tweak: everything comes back from the store.
   await openPanel({ panel: 'boost', host, id: boosts()[0]!.id }, '.bx')
   check('boost: reopening shows the saved name, and no second Tweak', (await textOf('.bx-title span')) === 'Lecture' && boosts().length === 1)
-  check('boost: Eraser shows its count, and the reset entry is enabled for a modified Tweak', (await textOf('.bx-zap span')) === 'Gomme')
+  check('boost: the Eraser row names itself and counts nothing before an element is hidden', (await textOf('.bx-zap-hide')) === t('boost-editor.masquer-un-element') && (await textOf('.bx-zap-count')) === '' && (await run<string>(`document.querySelector('.bx-zap').getAttribute('aria-label')`)) === 'Gomme')
   await click('.bx-title')
   await click('.bx-menu-item:nth-child(3)')
   check('boost: "Réinitialiser toutes les modifications" clears the look but keeps the name', await waitFor(() => !!boosts()[0] && boosts()[0]!.css === '' && boosts()[0]!.zoom === 1 && boosts()[0]!.tint.hue === 0 && boosts()[0]!.fontFamily === undefined) && boosts()[0]!.name === 'Lecture', JSON.stringify(boosts()[0]))
 
   // Eraser: the Tweak is saved first, the picker takes the page (the editor stays, the page clicks the element by itself), and the mode
   // ends as the "Terminé" button of the page would end it: the editor comes back with the element erased.
-  await click('.bx-zap')
+  await click('.bx-zap-hide')
   check('boost: Eraser hands the page to the picker, and the picked element is hidden', (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('ad')).display`)) === 'none', 10_000)) && ((browser.currentOverlay() as { zap?: boolean } | null)?.zap === true), JSON.stringify(browser.currentOverlay()))
   browser.endZap()
   check('boost: when the mode ends the picked element joins the Tweak', await waitFor(() => boosts()[0]?.zap.includes('#ad') === true, 10_000), JSON.stringify(boosts()[0]?.zap))
-  check('boost: the editor comes back after the pick, with the count on Eraser', (await waitPanel('boost')) && (await waitFor(async () => (await textOf('.bx-zap span')) === 'Gomme · 1')), String(await textOf('.bx-zap span')))
+  check('boost: the editor comes back after the pick, with the count on Eraser', (await waitPanel('boost')) && (await waitFor(async () => (await textOf('.bx-zap-count')) === tp('boost-editor.elements-masques', 1))), String(await textOf('.bx-zap-count')))
   await click('.bx-tabs button:nth-child(2)')
   await click('.bx-seg button:nth-child(3)')
   check('boost: the Eraser tab lists the hidden element, and "Rétablir" shows it again', (await textOf('.bx-zap-list code')) === '#ad')

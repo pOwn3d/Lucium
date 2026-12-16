@@ -13,6 +13,7 @@ import { AUTO_VEIL_FALLBACK, autoVeil, measureFrames, withAutoVeil, type AutoVei
 import type { SpaceBackground } from '@shared/space-media'
 import type { SpaceBackgroundMediaReply } from '@shared/space-background-media'
 import { builtinVideoFile } from '@shared/builtin-backgrounds'
+import recipe from '../main/smoke-auto-veil.ts?raw'
 import { button, installBridge, mount, settle, type Mounted } from './dom.test-support'
 
 const holder = vi.hoisted(() => ({
@@ -187,6 +188,17 @@ describe('the veil in Personnaliser l’espace', () => {
   const restore = () => button(mounted!.container, t('space-media.veil-auto-restore'))
   const lastBackground = () => (holder.dispatched.at(-1) as Extract<Action, { type: 'space/update' }> | undefined)?.patch.background
   const measuredFile: SpaceBackground = { type: 'image', value: USER_FILE, ...measuredLook }
+
+  it('has, for each selector of smoke-auto-veil.ts, the one control that recipe means', () => {
+    open(measuredFile)
+    // Read from the recipe itself: a selector that stops meaning its control turns this red, not the nightly run.
+    const selector = (name: string): string => new RegExp(`const ${name} = '([^']+)'`).exec(recipe)![1]!
+    const found = (name: string): Element[] => [...document.querySelectorAll(selector(name))]
+    expect(found('INPUT')).toHaveLength(1)
+    expect(found('STATUS').map((el) => el.textContent)).toEqual([t('space-media.veil-auto-on')])
+    expect(found('RESTORE').map((el) => el.textContent)).toEqual([t('space-media.veil-auto-restore')])
+    expect(found('SLIDER').map((el) => el.getAttribute('aria-label'))).toEqual([t('space-media.veil-label', { percent: measuredLook.veil! })])
+  })
 
   it('says that the look was measured, and has nothing to bring back then: the button stays, greyed, and does nothing', async () => {
     holder.measureFile = vi.fn()

@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, screen, session, type Session, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
+import { CARD_MARGIN, CARD_OFFSET, CARD_ROW_GAP } from '@shared/hover-card'
 import { createDisplayMediaHandler } from './engine/display-media'
 import { displayGrants } from './engine/display-grant'
 import { getWindowManager } from './shell/windows'
@@ -431,7 +432,7 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
     check('card: the memory shown is the one Electron reports for the tab\'s own process', !!metric && Number.isFinite(shownMb) && Math.abs(shownMb - metricMb) <= Math.max(30, metricMb * 0.5), `${shownMb} Mo shown / ${metricMb.toFixed(0)} Mo measured for pid ${pid}`)
     check('card: ...and it was asked for more than once while the card stayed open', measured >= 2, String(measured))
     check('card: the line adds one row to the card and nothing else moves (same corner as the card without it)', !!offCard && !!onCard && near(onCard.h - offCard.h, 17, 1.5) && onTarget.rect.y === offTarget.rect.y, `${offCard?.h} -> ${onCard?.h}`)
-    check('card: ...which starts 11 px right of the pointer (pulled back inside the sidebar) and covers the last 11 px of the row', !!onCard && near(onCard.x, Math.min(onTarget.x + 11, 323 - 6 - onCard.w), 2) && near(onCard.y, onTarget.rect.y + onTarget.rect.h - 11, 1.5), `${onCard && JSON.stringify(onCard)} / pointer ${onTarget.x},${onTarget.y}`)
+    check(`card: ...which starts ${CARD_OFFSET} px right of the pointer (pulled back inside the sidebar), ${CARD_ROW_GAP} px under the row, which it never covers`, !!onCard && near(onCard.x, Math.max(CARD_MARGIN, Math.min(onTarget.x + CARD_OFFSET, 323 - CARD_MARGIN - onCard.w)), 2) && near(onCard.y, onTarget.rect.y + onTarget.rect.h + CARD_ROW_GAP, 1.5), `${onCard && JSON.stringify(onCard)} / pointer ${onTarget.x},${onTarget.y} / row ${JSON.stringify(onTarget.rect)}`)
     check('card: ...and stays inside the sidebar', !!onCard && onCard.x >= 0 && onCard.x + onCard.w <= 323, JSON.stringify(onCard))
     // The card is gone: no more measures.
     await park()

@@ -298,7 +298,7 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     check('the panel has the field, the replacement field and the two buttons', await openPanel({ panel: 'findreplace' }, '.fr-input') && (await count('.fr-input')) === 2 && (await count('.fr-text')) === 2)
     // The matches are counted by the page's search; the replacement works on what can be typed in.
     await run(`(() => { const el = document.querySelector('.fr-input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, 'chat'); el.dispatchEvent(new Event('input', { bubbles: true })) })()`)
-    check('typing in the panel searches the page (the counter shows the matches)', await waitFor(async () => /\d+\/\d+/.test(String(await run(`document.querySelector('.fr-count')?.textContent ?? ''`)))))
+    check('typing in the panel searches the page (the counter shows the matches)', await waitFor(async () => /^\d+ sur \d+$/.test(String(await run(`document.querySelector('.fr-count')?.textContent ?? ''`)))))
     await run(`(() => { const el = document.querySelectorAll('.fr-input')[1]; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(el, 'chien'); el.dispatchEvent(new Event('input', { bubbles: true })) })()`)
     const field = (id: string) => pageEval<string>(`document.getElementById(${JSON.stringify(id)}).${id === 'in' || id === 'rd' || id === 'ta' ? 'value' : 'textContent'}`)
     await click('.fr-text', 'Remplacer')

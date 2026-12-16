@@ -361,10 +361,10 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     check('guest: its interface loads', await waitFor(() => evaluate<boolean>(guestUi, '!!window.lucium').catch(() => false)))
     check('guest: the window is called "Invité" and the Window menu says "Fenêtre invité"', guest.win.getTitle() === 'Invité' && manager.entries().some((entry) => entry.id === guest.id && entry.guest === true && windowEntryLabel(entry) === 'Fenêtre invité'), guest.win.getTitle())
     // The interface has an API before it has drawn the snapshot: the name of the space is read once it is there.
-    // The name of the space is at the foot of the sidebar (§ 5.5); its header above the tabs is off by default.
-    await waitFor(() => evaluate<boolean>(guestUi, `!!document.querySelector('.footer .space-button-name')?.textContent`).catch(() => false), 10_000)
-    const look = await evaluate<{ guest: boolean; private: boolean; space: string }>(guestUi, `({ guest: document.documentElement.classList.contains('guest'), private: document.documentElement.classList.contains('private'), space: document.querySelector('.footer .space-button-name')?.textContent ?? '' })`)
-    check('guest: the interface wears the guest’s class and none of the private window’s, and names its space "Invité"', look.guest && !look.private && look.space === 'Invité', JSON.stringify(look))
+    // A guest window is private underneath: one space and no row of spaces (§ 5.5), so its name stands at the foot, where a private window says it is private.
+    await waitFor(() => evaluate<boolean>(guestUi, `!!document.querySelector('.footer .footer-private')?.textContent`).catch(() => false), 10_000)
+    const look = await evaluate<{ guest: boolean; private: boolean; space: string; note: boolean }>(guestUi, `({ guest: document.documentElement.classList.contains('guest'), private: document.documentElement.classList.contains('private'), space: document.querySelector('.footer .footer-private')?.textContent ?? '', note: !!document.querySelector('.sidebar .private-note') })`)
+    check('guest: the interface wears the guest’s class and none of the private window’s, names its space "Invité" and says nothing of private browsing', look.guest && !look.private && look.space === t('guest-window.invite') && !look.note, JSON.stringify(look))
     const toolbarBg = await evaluate<string>(guestUi, `getComputedStyle(document.querySelector('.shell') || document.body).getPropertyValue('--toolbar-bg').trim()`)
     check('guest: the toolbar is not the private window’s blue-striped one', toolbarBg !== 'var(--fixed-24203f)', toolbarBg)
     const snapshot = await evaluate<{ private?: boolean; guest?: boolean; state: { spaces: Array<{ name: string }>; tabs: unknown[]; favorites: unknown[]; archive: unknown[]; settings: Settings } }>(guestUi, 'window.lucium.getSnapshot()')

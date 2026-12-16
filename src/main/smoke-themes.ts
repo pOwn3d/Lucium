@@ -245,11 +245,17 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   check('there is one primary button, "Terminé"', (await count(ui, '.theme-pop .tk-btn.primary')) === 1 && (await textOf(ui, '.theme-pop .tk-btn.primary')) === 'Terminé')
 
   // ---- the sidebar behind takes the theme under the pointer, and gives it back; a click applies the theme ----
+  // Looked at, a theme is drawn and not written (shared/theme-preview.ts): the sidebar is read for the colour, the state must stay B's own.
   const themeButton = (name: string) => `[...document.querySelectorAll('.tp-theme')].find((el) => el.textContent.startsWith(${JSON.stringify(name)}))`
+  const drawnFlat = async () => (await evaluate<string>(chrome, `document.querySelector('[style*="--espace"]')?.style.getPropertyValue('--espace') ?? ''`)).toLowerCase()
+  const ownFlat = spaceGround(bBeforeEditor, resolveAppearance(bBeforeEditor, false))
+  const draculaFlat = spaceGround(DRACULA.theme, resolveAppearance(DRACULA.theme, false))
+  // A page without the focus fires no focus event.
+  ui.focus()
   await evaluate(ui, `${themeButton('Dracula')}.focus()`)
-  check('B wears the theme of the one that has the focus, before any click', await waitFor(() => sameTheme(themeOf(b), DRACULA.theme)), code(themeOf(b)))
+  check('the sidebar behind wears the theme of the one that has the focus, before any click, and nothing is written', ownFlat !== draculaFlat && (await waitFor(async () => (await drawnFlat()) === draculaFlat)) && sameTheme(themeOf(b), bBeforeEditor), `${await drawnFlat()} (own ${ownFlat}, Dracula ${draculaFlat}) | ${code(themeOf(b))}`)
   await evaluate(ui, `document.activeElement.blur()`)
-  check('…and takes its own back when the focus leaves', await waitFor(() => sameTheme(themeOf(b), bBeforeEditor), 3000), code(themeOf(b)))
+  check('…and takes its own back when the focus leaves', await waitFor(async () => (await drawnFlat()) === ownFlat, 3000) && sameTheme(themeOf(b), bBeforeEditor), `${await drawnFlat()} (own ${ownFlat})`)
 
   // ---- a ready theme, applied live ----
   check('a click on Dracula gives B the Dracula theme', (await evaluate<boolean>(ui, `(() => { const el = ${themeButton('Dracula')}; el?.click(); return !!el })()`)) && (await waitFor(() => sameTheme(themeOf(b), DRACULA.theme))), JSON.stringify(themeOf(b)))

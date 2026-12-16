@@ -13,6 +13,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { app, Menu, webContents as allWebContents, type MenuItem } from 'electron'
 import type { HistoryEntry } from '@shared/model'
 import { activeProfileId, profileLabel } from '@shared/profiles'
+import { ACTION_NOTICE_MS } from '@shared/toast'
 import type { SmokeContext } from './smoke'
 import { HistoryBook, historyFileName } from './history'
 import { mergeImportedHistory } from './importers/history-target'
@@ -279,10 +280,13 @@ export async function smokeHistory(ctx: SmokeContext, check: Check): Promise<voi
     const twinList = (rows: string[]) => rows.some((r) => r.includes('beta-1')) && rows.some((r) => r.includes('shared')) && !rows.some((r) => r.includes('alpha'))
     const twinRows = await rowsWhen(twinList)
     check('history: a second space of the same profile shows the same history', twinList(twinRows), JSON.stringify(twinRows))
-    // "Oublier" in that panel forgets the page for the profile (so for both of its spaces), and for it alone, once the six seconds to take it back have passed.
+    // "Oublier" in that panel forgets the page for the profile (so for both of its spaces), and for it alone, once the time to take it back
+    // (ACTION_NOTICE_MS, longer while the pointer or the focus is on the notice) has passed.
     await typeInto('beta-2')
     await exec(ui, `[...document.querySelectorAll('.hist-pages li')].find((li) => (li.textContent ?? '').includes('beta-2'))?.querySelector('.lp-actions .tk-btn')?.click()`)
-    check('history: “Oublier” forgets a page for the profile only', await waitFor(() => hasNone(proProfile, beta2)) && has(proProfile, beta1), JSON.stringify(urlsOf(proProfile)))
+    const offered = await waitFor(async () => !(await panelRows()).some((r) => r.includes('beta-2')), 3000)
+    check('history: …the page leaves the panel at once, and the history keeps it while it can be taken back', offered && has(proProfile, beta2), JSON.stringify(urlsOf(proProfile)))
+    check('history: “Oublier” forgets a page for the profile only', await waitFor(() => hasNone(proProfile, beta2), ACTION_NOTICE_MS + 4000) && has(proProfile, beta1), JSON.stringify(urlsOf(proProfile)))
     browser.closeOverlay()
     browser.dispatch({ type: 'space/select', id: homeTwin })
     check('history: …the same address visited in the first profile would have been kept (the other profile’s “Oublier” does not reach it)', has(homeProfile, alpha1, alpha2, shared))

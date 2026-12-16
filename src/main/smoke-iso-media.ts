@@ -10,6 +10,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { screen, type WebContents } from 'electron'
 import { AUTO_PIP_MIN_PLAYED_SECONDS } from '@shared/auto-pip'
+import { tp } from '@shared/i18n'
 import { MEDIA_TEXT } from '@shared/media-player'
 import { PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER } from './engine/media-scripts'
 import { silentWav } from './smoke-engine-facts-kit'
@@ -385,12 +386,15 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await sleep(300)
 
   // ======== the title: a long one ends with an ellipsis and never pushes the buttons ========
+  const pipBefore = await button(musicTab, 'mp-pip')
   browser.dispatch({ type: 'tab/rename', id: musicTab, title: 'Un titre de morceau vraiment très long qui ne peut pas tenir sur une seule ligne de la barre latérale' })
   await sleep(300)
   await hoverOn((await button(musicTab, 'mp-toggle'))!)
   await sleep(350)
-  const longTitle = await evaluate<{ clipped: boolean; ellipsis: string; right: number; pipLeft: number }>(`(() => { const p = document.querySelector('${bar(musicTab)}'); const t = p.querySelector('.mp-title'); return { clipped: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow, right: t.getBoundingClientRect().right, pipLeft: p.querySelector('.mp-pip').getBoundingClientRect().left } })()`)
-  check('media: a long title ends with an ellipsis and stops before the buttons', longTitle.clipped && longTitle.ellipsis === 'ellipsis' && longTitle.right <= longTitle.pipLeft, JSON.stringify(longTitle))
+  // The title has a row of its own above the commands (planche A02): it stops before the chevron, and the commands stay where they were.
+  const longTitle = await evaluate<{ clipped: boolean; ellipsis: string; right: number; goLeft: number; bottom: number; commandsTop: number }>(`(() => { const p = document.querySelector('${bar(musicTab)}'); const t = p.querySelector('.mp-title'); const box = (s) => p.querySelector(s).getBoundingClientRect(); return { clipped: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow, right: t.getBoundingClientRect().right, goLeft: box('.mp-go').left, bottom: t.getBoundingClientRect().bottom, commandsTop: box('.mp-commands').top } })()`)
+  const pipAfter = await button(musicTab, 'mp-pip')
+  check('media: a long title ends with an ellipsis and stops before the buttons', longTitle.clipped && longTitle.ellipsis === 'ellipsis' && longTitle.right <= longTitle.goLeft && longTitle.bottom <= longTitle.commandsTop && !!pipBefore && !!pipAfter && Math.abs(pipAfter.x - pipBefore.x) <= 0.5, `${JSON.stringify(longTitle)} / ${fmt(pipBefore)} -> ${fmt(pipAfter)}`)
   browser.dispatch({ type: 'tab/rename', id: musicTab, title: 'Ma musique' })
   await park()
 
@@ -419,7 +423,11 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await park()
   browser.showTooltip(null)
 
-  // ======== two players stack, 8 px apart ========
+  // ======== two players stack ========
+  // A paused player that is not the newest waits behind a line, which shows it (planche A02).
+  const line = await rect('.media-players .mp-others')
+  check('media: the older, paused player waits behind the line of the others', (await playerOf(musicTab)) === null && !!line && (await evaluate<string>(`document.querySelector('.mp-others').textContent`)).includes(tp('media-player.autres-en-pause', 1)), fmt(line))
+  if (line) await clickOn(line, 500)
   const first = await playerOf(musicTab)
   const second = await playerOf(plainTab)
   check('media: two players stack without overlapping, the newer one lowest', !!first && !!second && second.y >= first.y + first.h - 0.5, `${fmt(first)} / ${fmt(second)}`)

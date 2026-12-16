@@ -12,6 +12,7 @@ import type { AddressInfo } from 'node:net'
 import { BrowserWindow, Menu, webContents as allWebContents, type MenuItem, type WebContents } from 'electron'
 import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
 import { PANE_BAR_HEIGHT } from '@shared/ipc'
+import { t, type MessageKey } from '@shared/i18n'
 import { COMMANDS } from '@shared/keybindings'
 import { SIDEBAR_WIDTH_DEFAULT, type Settings } from '@shared/model'
 import { activeTab } from '@shared/sidebar'
@@ -36,19 +37,19 @@ const windowMenuLabels = (): string[] => walk(Menu.getApplicationMenu()?.items.f
 const menuItem = (label: string): MenuItem | undefined => walk(Menu.getApplicationMenu()?.items ?? []).find((item) => item.label === label)
 
 /** The new commands, the label of their menu entry (Couper / Replier say the other thing when it applies) and the F-key combination the test gives each. */
-const NEW_COMMANDS: Array<[id: string, label: string]> = [
-  ['duplicateTab', 'Dupliquer l’onglet'],
-  ['muteTab', 'Couper le son de l’onglet'],
-  ['toggleFolder', 'Replier le dossier de l’onglet'],
-  ['moveTabNextSpace', 'Déplacer l’onglet vers l’espace suivant'],
-  ['moveTabPreviousSpace', 'Déplacer l’onglet vers l’espace précédent'],
-  ['reloadAll', 'Actualiser tous les onglets'],
-  ['clearHistory', 'Effacer l’historique de navigation…'],
-  ['importData', 'Importer depuis un autre navigateur…'],
-  ['taskManager', 'Ouvrir le gestionnaire de tâches'],
-  ['addExtension', 'Ajouter une extension…'],
-  ['manageExtensions', 'Gérer les extensions…'],
-  ['nameWindow', 'Nommer la fenêtre…']
+const NEW_COMMANDS: Array<[id: string, key: MessageKey]> = [
+  ['duplicateTab', 'menu.dupliquer-l-onglet'],
+  ['muteTab', 'menu.couper-le-son-de-l-onglet'],
+  ['toggleFolder', 'menu.replier-le-dossier-de-l-onglet'],
+  ['moveTabNextSpace', 'menu.deplacer-l-onglet-vers-l-espace-suivant'],
+  ['moveTabPreviousSpace', 'menu.deplacer-l-onglet-vers-l-espace-precedent'],
+  ['reloadAll', 'menu.actualiser-tous-les-onglets-de-tous-les-espaces'],
+  ['clearHistory', 'menu.effacer-l-historique-de-navigation'],
+  ['importData', 'menu.importer-depuis-un-autre-navigateur'],
+  ['taskManager', 'menu.ouvrir-le-gestionnaire-de-taches'],
+  ['addExtension', 'menu.ajouter-une-extension'],
+  ['manageExtensions', 'menu.gerer-les-extensions'],
+  ['nameWindow', 'menu.nommer-la-fenetre']
 ]
 const ACCELERATORS = Object.fromEntries(NEW_COMMANDS.map(([id], i) => [id, `Ctrl+Alt+Shift+F${i + 1}`]))
 
@@ -146,14 +147,14 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
     await section('shortcuts', async () => {
       // « Nommer la fenêtre… » is in the Fenêtre menu, and only while windows can be named (MENUS.md § 3): named here for the two checks of the entries.
       patch({ keyBindings: {}, nameWindows: true })
-      await waitFor(() => menuItem('Dupliquer l’onglet') !== undefined && menuItem('Nommer la fenêtre…') !== undefined)
+      await waitFor(() => menuItem(t('menu.dupliquer-l-onglet')) !== undefined && menuItem(t('menu.nommer-la-fenetre')) !== undefined)
       check('shortcuts: the registry lists the twelve new commands, each once', NEW_COMMANDS.every(([id]) => COMMANDS.filter((c) => c.id === id).length === 1))
-      const withKey = NEW_COMMANDS.filter(([, label]) => menuItem(label)?.accelerator)
-      check('shortcuts: by default none of them has a shortcut (Arc shows none), and each has its entry in the menu bar', withKey.length === 0 && NEW_COMMANDS.every(([, label]) => menuItem(label) !== undefined), withKey.map(([id]) => id).join(', '))
+      const withKey = NEW_COMMANDS.filter(([, key]) => menuItem(t(key))?.accelerator)
+      check('shortcuts: by default none of them has a shortcut (Arc shows none), and each has its entry in the menu bar', withKey.length === 0 && NEW_COMMANDS.every(([, key]) => menuItem(t(key)) !== undefined), withKey.map(([id]) => id).join(', '))
 
       patch({ keyBindings: ACCELERATORS })
-      await waitFor(() => menuItem('Dupliquer l’onglet')?.accelerator === ACCELERATORS['duplicateTab'])
-      const unhosted = NEW_COMMANDS.filter(([id, label]) => menuItem(label)?.accelerator !== ACCELERATORS[id] || menuItem(label)?.registerAccelerator === false)
+      await waitFor(() => menuItem(t('menu.dupliquer-l-onglet'))?.accelerator === ACCELERATORS['duplicateTab'])
+      const unhosted = NEW_COMMANDS.filter(([id, key]) => menuItem(t(key))?.accelerator !== ACCELERATORS[id] || menuItem(t(key))?.registerAccelerator === false)
       check('shortcuts: given a key in Réglages, each command is the shortcut of its entry, registered once', unhosted.length === 0, unhosted.map(([id]) => id).join(', '))
       patch({ nameWindows: original.nameWindows })
 
@@ -162,19 +163,19 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       const spaceCount = state().spaces.length
       const initialIds = state().spaces.map((s) => s.id)
       const links = await openTab('/count?id=u-dup')
-      check('shortcuts: with a single space, "Déplacer l’onglet vers l’espace suivant / précédent" are greyed out', spaceCount !== 1 || (menuItem('Déplacer l’onglet vers l’espace suivant')?.enabled === false && menuItem('Déplacer l’onglet vers l’espace précédent')?.enabled === false))
+      check('shortcuts: with a single space, "Déplacer l’onglet vers l’espace suivant / précédent" are greyed out', spaceCount !== 1 || (menuItem(t('menu.deplacer-l-onglet-vers-l-espace-suivant'))?.enabled === false && menuItem(t('menu.deplacer-l-onglet-vers-l-espace-precedent'))?.enabled === false))
 
       // Duplicate.
       const before = state().tabs.filter((t) => t.url === `${base}/count?id=u-dup`).length
-      menuItem('Dupliquer l’onglet')!.click()
+      menuItem(t('menu.dupliquer-l-onglet'))!.click()
       check('shortcuts: Dupliquer l’onglet opens a second tab on the same address', await waitFor(() => state().tabs.filter((t) => t.url === `${base}/count?id=u-dup`).length === before + 1))
       for (const tab of state().tabs.filter((t) => t.url === `${base}/count?id=u-dup`)) mine.add(tab.id)
 
       // Reload all.
       browser.dispatch({ type: 'tab/select', id: links.id })
       const hitsBefore = hits.get('/count?id=u-dup') ?? 0
-      menuItem('Actualiser tous les onglets')!.click()
-      check('shortcuts: "Actualiser tous les onglets" reloads the pages (its entry is the command’s)', await waitFor(() => (hits.get('/count?id=u-dup') ?? 0) > hitsBefore, 10_000), `hits ${hits.get('/count?id=u-dup')} / ${hitsBefore}`)
+      menuItem(t('menu.actualiser-tous-les-onglets-de-tous-les-espaces'))!.click()
+      check('shortcuts: "Actualiser tous les onglets de tous les espaces" reloads the pages (its entry is the command’s)', await waitFor(() => (hits.get('/count?id=u-dup') ?? 0) > hitsBefore, 10_000), `hits ${hits.get('/count?id=u-dup')} / ${hitsBefore}`)
 
       // Mute: a silent page greys the entry, a page that plays turns it on, the entry says what it does.
       // The tone starts from a script with no click: with Chromium's own autoplay rule (the default) it would stay silent. Electron fixes the
@@ -182,35 +183,35 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       patch({ autoplayPolicy: 'allow', siteAutoplay: {} })
       const tone = await openTab('/tone')
       browser.dispatch({ type: 'tab/select', id: links.id })
-      await waitFor(() => menuItem('Couper le son de l’onglet')?.enabled === false)
-      check('shortcuts: the sound entry is greyed out on a tab that makes no sound, as Arc’s Mute is', menuItem('Couper le son de l’onglet')?.enabled === false)
+      await waitFor(() => menuItem(t('menu.couper-le-son-de-l-onglet'))?.enabled === false)
+      check('shortcuts: the sound entry is greyed out on a tab that makes no sound, as Arc’s Mute is', menuItem(t('menu.couper-le-son-de-l-onglet'))?.enabled === false)
       // The page starts silent for the user: its web contents is muted first (the tab is still reported audible).
       tone.wc.setAudioMuted(true)
       await evaluate(tone.wc, 'window.startTone(); 0')
       browser.dispatch({ type: 'tab/select', id: tone.id })
       const playing = await waitFor(() => browser.snapshot().runtime.tabs[tone.id]?.audible === true, 8000)
-      await waitFor(() => menuItem('Couper le son de l’onglet')?.enabled === true)
-      check('shortcuts: …and turns on for a tab that plays', playing && menuItem('Couper le son de l’onglet')?.enabled === true, JSON.stringify(browser.snapshot().runtime.tabs[tone.id]))
-      menuItem('Couper le son de l’onglet')!.click()
-      check('shortcuts: choosing it mutes the tab, and the entry then offers to give the sound back', (await waitFor(() => browser.snapshot().runtime.tabs[tone.id]?.muted === true)) && (await waitFor(() => menuItem('Réactiver le son de l’onglet') !== undefined)))
+      await waitFor(() => menuItem(t('menu.couper-le-son-de-l-onglet'))?.enabled === true)
+      check('shortcuts: …and turns on for a tab that plays', playing && menuItem(t('menu.couper-le-son-de-l-onglet'))?.enabled === true, JSON.stringify(browser.snapshot().runtime.tabs[tone.id]))
+      menuItem(t('menu.couper-le-son-de-l-onglet'))!.click()
+      check('shortcuts: choosing it mutes the tab, and the entry then offers to give the sound back', (await waitFor(() => browser.snapshot().runtime.tabs[tone.id]?.muted === true)) && (await waitFor(() => menuItem(t('menu.retablir-le-son-de-l-onglet')) !== undefined)))
       await evaluate(tone.wc, 'window.stopTone(); 0').catch((error: unknown) => console.log(`[usage] the tone could not be stopped (the page is gone?): ${String(error).slice(0, 80)}`))
-      menuItem('Réactiver le son de l’onglet')!.click()
-      check('shortcuts: …which does so', (await waitFor(() => browser.snapshot().runtime.tabs[tone.id]?.muted === false)) && (await waitFor(() => menuItem('Couper le son de l’onglet') !== undefined)))
+      menuItem(t('menu.retablir-le-son-de-l-onglet'))!.click()
+      check('shortcuts: …which does so', (await waitFor(() => browser.snapshot().runtime.tabs[tone.id]?.muted === false)) && (await waitFor(() => menuItem(t('menu.couper-le-son-de-l-onglet')) !== undefined)))
       browser.dispatch({ type: 'tab/close', id: tone.id })
       patch({ autoplayPolicy: original.autoplayPolicy, siteAutoplay: original.siteAutoplay })
 
       // Fold a folder: only for a tab that sits in one.
       browser.dispatch({ type: 'tab/select', id: links.id })
-      await waitFor(() => menuItem('Replier le dossier de l’onglet')?.enabled === false)
-      check('shortcuts: "Replier le dossier de l’onglet" is greyed out for a tab that is in no folder', menuItem('Replier le dossier de l’onglet')?.enabled === false)
+      await waitFor(() => menuItem(t('menu.replier-le-dossier-de-l-onglet'))?.enabled === false)
+      check('shortcuts: "Replier le dossier de l’onglet" is greyed out for a tab that is in no folder', menuItem(t('menu.replier-le-dossier-de-l-onglet'))?.enabled === false)
       browser.dispatch({ type: 'tab/pin', id: links.id })
       browser.dispatch({ type: 'folder/create', name: 'Dossier usage' })
       const folder = state().folders.find((f) => f.name === 'Dossier usage')!
       browser.dispatch({ type: 'tab/move', id: links.id, toIndex: 0, pinned: true, folderId: folder.id })
-      await waitFor(() => menuItem('Replier le dossier de l’onglet')?.enabled === true)
-      menuItem('Replier le dossier de l’onglet')!.click()
-      check('shortcuts: it folds the folder of the tab on screen, and then says Déplier', (await waitFor(() => state().folders.find((f) => f.id === folder.id)?.collapsed === true)) && (await waitFor(() => menuItem('Déplier le dossier de l’onglet') !== undefined)))
-      menuItem('Déplier le dossier de l’onglet')!.click()
+      await waitFor(() => menuItem(t('menu.replier-le-dossier-de-l-onglet'))?.enabled === true)
+      menuItem(t('menu.replier-le-dossier-de-l-onglet'))!.click()
+      check('shortcuts: it folds the folder of the tab on screen, and then says Déplier', (await waitFor(() => state().folders.find((f) => f.id === folder.id)?.collapsed === true)) && (await waitFor(() => menuItem(t('menu.deplier-le-dossier-de-l-onglet')) !== undefined)))
+      menuItem(t('menu.deplier-le-dossier-de-l-onglet'))!.click()
       check('shortcuts: …and unfolds it', await waitFor(() => state().folders.find((f) => f.id === folder.id)?.collapsed === false))
       browser.dispatch({ type: 'folder/delete', id: folder.id })
       browser.dispatch({ type: 'tab/unpin', id: links.id })
@@ -225,12 +226,12 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       const middle = order[1]!
       browser.dispatch({ type: 'space/select', id: middle })
       const a = await openTab('/count?id=u-move-a')
-      await waitFor(() => menuItem('Déplacer l’onglet vers l’espace suivant')?.enabled === true)
-      menuItem('Déplacer l’onglet vers l’espace suivant')!.click()
+      await waitFor(() => menuItem(t('menu.deplacer-l-onglet-vers-l-espace-suivant'))?.enabled === true)
+      menuItem(t('menu.deplacer-l-onglet-vers-l-espace-suivant'))!.click()
       check('shortcuts: "Déplacer l’onglet vers l’espace suivant" sends the tab to the space after the current one', await waitFor(() => state().tabs.find((t) => t.id === a.id)?.spaceId === order[2]), String(state().tabs.find((t) => t.id === a.id)?.spaceId))
       browser.dispatch({ type: 'space/select', id: middle })
       const b = await openTab('/count?id=u-move-b')
-      menuItem('Déplacer l’onglet vers l’espace précédent')!.click()
+      menuItem(t('menu.deplacer-l-onglet-vers-l-espace-precedent'))!.click()
       check('shortcuts: …and "précédent" to the space before it', await waitFor(() => state().tabs.find((t) => t.id === b.id)?.spaceId === order[0]), String(state().tabs.find((t) => t.id === b.id)?.spaceId))
       browser.dispatch({ type: 'space/select', id: first })
 

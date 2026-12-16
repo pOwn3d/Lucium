@@ -193,10 +193,10 @@ export async function smokeCommandBar(
   const splitRows = list.filter((r) => r.label.startsWith('cbsplit '))
   check('both tabs of a split view give one line, which says "Aller à la vue scindée"', splitRows.length === 1 && splitRows[0]?.hint === 'Aller à la vue scindée' && splitRows[0]?.selected === true, JSON.stringify(splitRows))
   const style = (await ui.executeJavaScript(
-    `(() => { const li = document.querySelector('.results li.selected'); const c = (s) => getComputedStyle(li.querySelector(s)); return { hint: c('.hint').color, keycap: c('.keycap').backgroundColor, frame: c('.keycap').boxShadow } })()`
-  )) as { hint: string; keycap: string; frame: string }
+    `(() => { const li = document.querySelector('.results li.selected'); const c = (s) => getComputedStyle(li.querySelector(s)); const probe = document.createElement('i'); probe.style.color = 'var(--text)'; probe.style.backgroundColor = 'var(--surface-2)'; li.append(probe); const token = getComputedStyle(probe); const wanted = { text: token.color, card: token.backgroundColor }; probe.remove(); return { hint: c('.hint').color, keycap: c('.keycap').backgroundColor, frame: c('.keycap').boxShadow, ...wanted } })()`
+  )) as { hint: string; keycap: string; frame: string; text: string; card: string }
   // The line is a tint of the accent with a bar; its legend reads in the text colour of the dark card (--text) and its key is a bordered square (--surface-2), never white on the accent.
-  check('on the active line the legend reads in the text colour and its key is a square of the card, not white on the accent', style.hint === 'rgb(241, 242, 246)' && style.keycap === 'rgb(52, 52, 62)' && style.frame === 'none', JSON.stringify(style))
+  check('on the active line the legend reads in the text colour and its key is a square of the card, not white on the accent', style.hint === style.text && style.keycap === style.card && style.card !== 'rgba(0, 0, 0, 0)' && style.hint !== 'rgb(255, 255, 255)' && style.frame === 'none', JSON.stringify(style))
   await keyPress('Return')
   check('Enter goes to the split view', await waitFor(() => [splitA, splitB].includes(state().activeTabBySpace[state().activeSpaceId] ?? '')), String(state().activeTabBySpace[state().activeSpaceId]))
 

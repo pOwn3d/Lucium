@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { tabName, type TabItem, type TabRuntime } from '@shared/model'
-import { cardStatus, pollResources, resourcesLine, splitAddress, type ResourcesReading } from '@shared/hover-card'
+import { CARD_MARGIN, cardPlace, cardStatus, pollResources, resourcesLine, splitAddress, type ResourcesReading } from '@shared/hover-card'
 import { tabStateNotes, tabStates } from '@shared/tab-state'
 import { api } from './api'
 import { t } from '@shared/i18n'
@@ -10,11 +10,6 @@ export const HOVER_DELAY_MS = 500
 /** Moving to the next tab soon after a card disappeared shows the next card almost at once, like a tooltip that is already "warm". */
 const WARM_DELAY_MS = 120
 const WARM_WINDOW_MS = 450
-/** The card's corner is 11 px right of the pointer. */
-export const CARD_OFFSET = 11
-/** The room between the card and the row it is for: the card never covers it. */
-export const CARD_ROW_GAP = 4
-const CARD_MARGIN = 6
 /** How long the card stays after the pointer leaves its row, so that it can be reached (its buttons). */
 const CARD_LEAVE_GRACE_MS = 220
 
@@ -169,17 +164,13 @@ export function HoverCard({ tab, anchor, runtime, sidebarWidth, sidebarLeft = 0,
     }
   }, [tab.id, preview])
 
-  // Right of the pointer, pulled back inside the sidebar (a page view would hide what goes beyond); below the row unless it would run into the footer: then above.
-  // The coordinates are the window's; the card is placed in the sidebar, which may itself be moved (the floating copy is inset 5 px).
+  // Where the card goes (`cardPlace`, shared/hover-card.ts). The coordinates are the window's; the card is placed in the sidebar, which may itself be moved (the floating copy is inset 5 px).
   useLayoutEffect(() => {
     const box = ref.current
     const parent = box?.offsetParent
     if (!box || !parent) return
     const origin = parent.getBoundingClientRect()
-    const left = Math.max(sidebarLeft + CARD_MARGIN, Math.min(anchor.x + CARD_OFFSET, sidebarLeft + sidebarWidth - box.offsetWidth - CARD_MARGIN))
-    const below = anchor.bottom + CARD_ROW_GAP
-    const above = anchor.top - CARD_ROW_GAP - box.offsetHeight
-    const top = below + box.offsetHeight > window.innerHeight - 52 ? above : below
+    const { left, top } = cardPlace({ pointerX: anchor.x, row: anchor, card: { width: box.offsetWidth, height: box.offsetHeight }, sidebar: { left: sidebarLeft, width: sidebarWidth }, windowHeight: window.innerHeight })
     setPlace({ left: left - origin.left - parent.clientLeft, top: top - origin.top - parent.clientTop })
   }, [anchor, tab.title, tab.url, thumbnail, sidebarWidth, sidebarLeft, preview, resourcesText])
 
