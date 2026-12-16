@@ -57,3 +57,15 @@ describe('the sidebar over a picture or a video (card 1763)', () => {
     expect(scrim?.body).not.toMatch(/inset: 0 8px/)
   })
 })
+
+// The layer of the picture is absolute (`z-index: 0`): it is painted over every child of the sidebar that is not positioned. The two buttons of a video
+// (Pause / Lire, Toujours lire) were held above it by the blur of their pill alone, and went under the video when card 1763 removed that blur (card 1817).
+describe('what stands on the picture of the sidebar (card 1817)', () => {
+  const above = rules
+    .filter((rule) => /position:\s*relative/.test(rule.body) && /z-index:\s*1\b/.test(rule.body))
+    .flatMap((rule) => rule.selector.split(',').map((selector) => selector.trim()))
+
+  it.each(['.toolbar', '.urlbar', '.favorites', '.scroll', '.media-players', '.bg-video-controls', '.footer'])('paints %s over the picture', (part) => {
+    expect(above).toContain(`.sidebar ${part}`)
+  })
+})
