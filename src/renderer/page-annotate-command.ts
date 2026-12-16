@@ -364,6 +364,7 @@ function renderPopover(kind: BarPopover): void {
       }),
       menuItem(t('page-annotate.effacer-tout'), keys.all, confirmClearAll, 'page-annotate-item page-annotate-danger')
     )
+    menuNote(box, t('page-annotate.effacer-note'))
   }
   const buttons = box.querySelectorAll('button')
   // A menu with a value in use opens on it.

@@ -113,7 +113,7 @@ describe('the menus of the timer and of the position', () => {
     const choices = autoClearChoices(20)
     expect(choices.map((c) => c.value)).toEqual([0, 3, 5, 10, 20, 30])
     expect(choices.filter((c) => c.checked).map((c) => c.value)).toEqual([20])
-    expect(choices.filter((c) => c.tag).map((c) => [c.value, c.tag])).toEqual([[DEFAULT_AUTO_CLEAR_SECONDS, 'par défaut']])
+    expect(choices.filter((c) => c.tag).map((c) => [c.value, c.tag])).toEqual([[0, 'à l’installation'], [DEFAULT_AUTO_CLEAR_SECONDS, 'proposée à l’activation']])
     expect(choices.map((c) => c.label).slice(0, 3)).toEqual(['Désactivée', '3 secondes', '5 secondes'])
     setLanguage('es')
     expect(autoClearChoices(0)[0]).toMatchObject({ label: 'Desactivado', checked: true })
@@ -613,5 +613,17 @@ describe('the buttons of the edits', () => {
     nameEdit(maker, button as unknown as HTMLButtonElement, EDIT_ICON.clear, 'Effacer')
     expect(button.attributes['aria-label']).toBe('Effacer')
     expect((button.children[1] as { textContent: string }).textContent).toBe('Effacer')
+  })
+})
+
+describe('the notes and the chosen entry of the popovers', () => {
+  const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8')
+
+  it('says under « Effacer » that « Toutes » asks first', () => {
+    expect(read('./page-annotate-command.ts')).toContain("menuNote(box, t('page-annotate.effacer-note'))")
+  })
+
+  it('fills the chosen entry with the accent', () => {
+    expect(read('./page-annotate-command.html')).toMatch(/\.page-annotate-item\[aria-pressed='true'\] \{\s*background: var\(--accent\);\s*color: var\(--on-accent\);/)
   })
 })

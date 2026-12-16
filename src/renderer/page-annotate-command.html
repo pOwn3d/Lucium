@@ -434,8 +434,12 @@
         background: var(--tile);
       }
       .page-annotate-popover .page-annotate-item[aria-pressed='true'] {
-        background: var(--accent-soft);
-        color: var(--accent-text);
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .page-annotate-popover .page-annotate-item[aria-pressed='true'] .page-annotate-keycap {
+        background: transparent;
+        color: inherit;
       }
       .page-annotate-popover .page-annotate-danger {
         color: var(--danger-ink);

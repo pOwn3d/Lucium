@@ -73,7 +73,7 @@ export function autoClearChoices(current: AutoClear): { value: AutoClear; label:
   return ([0, ...AUTO_CLEAR_SECONDS] as const).map((value) => ({
     value,
     label: value === 0 ? t('page-annotate.minuterie-desactivee') : tp('page-annotate.minuterie-secondes', value),
-    tag: value === DEFAULT_AUTO_CLEAR_SECONDS ? t('page-annotate.minuterie-par-defaut') : '',
+    tag: value === 0 ? t('page-annotate.minuterie-installation') : value === DEFAULT_AUTO_CLEAR_SECONDS ? t('page-annotate.minuterie-activation') : '',
     checked: value === current
   }))
 }

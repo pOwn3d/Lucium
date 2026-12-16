@@ -65,7 +65,7 @@ export const POPOVER_SIZES: Record<BarPopover, BarSize> = {
   shapes: { width: 200, height: 186 },
   colors: { width: 232, height: 170 },
   clear: { width: 300, height: 124 },
-  timer: { width: 230, height: 300 },
+  timer: { width: 300, height: 320 },
   position: { width: 220, height: 220 }
 }
 
