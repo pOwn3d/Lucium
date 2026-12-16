@@ -87,6 +87,13 @@ describe('from the sidebar', () => {
     expect(holder.args).toEqual([[], [true]])
   })
 
+  it('has its own drawing, so the two scopes are told apart without hovering', () => {
+    const [all, space] = reloadButtons(true).map((button) => renderToStaticMarkup(createElement('span', null, button.props['children'] as ReactNode)))
+    expect(all).toContain('<path')
+    expect(space).toContain('<path')
+    expect(all).not.toBe(space)
+  })
+
   it('turns while its run goes on, fills its bar and says how far it is and that a click offers to stop it; the other one stays as it is', () => {
     const [all, space] = reloadButtons(true, () => ({ reloadRun: { done: 27, total: 135, phase: 'sleeping' } }))
     expect(all?.props['className']).toBe('icon sidebar-reload-all busy')
