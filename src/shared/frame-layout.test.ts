@@ -284,3 +284,12 @@ describe('the row of the menu bar drawn in the window (Linux)', () => {
     }
   })
 })
+
+describe('a docked panel with a taller header', () => {
+  it('starts its page under the header it is given', () => {
+    const { panel, panelHeader } = frameLayout({ width: 1680, height: 888, sideInset: 323, sidebarRight: false, panelWidth: 380, top: 42, panelHeaderHeight: 68 })
+    expect(panelHeader?.height).toBe(68)
+    expect(panel?.y).toBe(PAGE_MARGIN + 68)
+    expect(panel?.height).toBe(888 - PAGE_MARGIN * 2 - 68)
+  })
+})

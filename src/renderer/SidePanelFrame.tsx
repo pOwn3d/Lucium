@@ -1,4 +1,4 @@
-import { SIDE_PANEL_HEADER_HEIGHT } from '@shared/ipc'
+import { SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
 import { lightsRoom } from '@shared/frame-layout'
 import { t } from '@shared/i18n'
 import { SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_MIN } from '@shared/model'
@@ -60,21 +60,31 @@ function SiteRow({ sites }: { sites: PanelSites }) {
   )
 }
 
+/** The second line of a web panel: where it is, the space it belongs to, and the few ways to move in it. */
+export interface PanelNav {
+  address: string
+  space: string
+  canGoBack: boolean
+  onBack: () => void
+  onReload: () => void
+  onOpenInTab: () => void
+}
+
 /**
  * What the shell draws round the panel docked beside the page (an extension's side panel, a web panel): its header, with its name and the
  * button that closes it, and the edge that sets its width. The edge is a window splitter: dragged, or moved from the keyboard (← →, Home, End),
  * and a screen reader reads the width.
  */
-export function SidePanelFrame({ name, width, margin, panelAtLeft, lights = true, onClose, onWidth, sites }: { name: string; width: number; margin: number; panelAtLeft: boolean; lights?: boolean; onClose: () => void; onWidth: (width: number) => void; sites?: PanelSites | undefined }) {
+export function SidePanelFrame({ name, width, margin, panelAtLeft, lights = true, onClose, onWidth, sites, nav }: { name: string; width: number; margin: number; panelAtLeft: boolean; lights?: boolean; onClose: () => void; onWidth: (width: number) => void; sites?: PanelSites | undefined; nav?: PanelNav | undefined }) {
   return (
     <>
       {/* Mirrored, the header starts under the traffic lights (where the system has some): the title keeps clear of them. */}
-      <div className="lu side-panel-header" style={{ width, height: SIDE_PANEL_HEADER_HEIGHT, ...(panelAtLeft ? { paddingLeft: 14 + lightsRoom({ sidebarRight: true, x: 8, lights }) } : {}) }}>
+      <div className={`lu side-panel-header${nav ? ' two-lines' : ''}`} style={{ width, height: nav ? WEB_PANEL_HEADER_HEIGHT : SIDE_PANEL_HEADER_HEIGHT, ...(panelAtLeft ? { paddingLeft: 14 + lightsRoom({ sidebarRight: true, x: 8, lights }) } : {}) }}>
         {sites ? (
           <>
             <SiteRow sites={sites} />
-            {/* The name stays for a screen reader and for the eye of the narrowest panel: the tiles show a letter only. */}
-            <span className="side-panel-title">{name}</span>
+            {/* The tiles show a letter only: the name is said to a screen reader, the address of the second line says where the panel is. */}
+            <span className="side-panel-title sr-only">{name}</span>
           </>
         ) : (
           <>
@@ -85,7 +95,16 @@ export function SidePanelFrame({ name, width, margin, panelAtLeft, lights = true
             <span className="side-panel-title">{name}</span>
           </>
         )}
+        {nav && <IconButton icon="external" label={t('app.ouvrir-le-panneau-dans-un-onglet')} onClick={nav.onOpenInTab} />}
         <IconButton icon="close" label={t('app.fermer-le-panneau')} onClick={onClose} />
+        {nav && (
+          <div className="side-panel-nav">
+            <IconButton icon="back" label={t('app.reculer-dans-le-panneau')} disabled={!nav.canGoBack} onClick={nav.onBack} />
+            <IconButton icon="reload" label={t('app.actualiser-le-panneau')} onClick={nav.onReload} />
+            <span className="side-panel-address">{nav.address}</span>
+            <span className="side-panel-space">{t('app.panneau-de-l-espace-name', { name: nav.space })}</span>
+          </div>
+        )}
       </div>
       <div
         className="side-panel-resize"

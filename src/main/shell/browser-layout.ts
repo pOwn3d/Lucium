@@ -3,7 +3,7 @@
 
 import { isCardNotice } from '@shared/message-queue'
 import { Menu, webContents, screen, type BrowserWindow, type View } from 'electron'
-import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest } from '@shared/ipc'
+import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest, SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
@@ -311,7 +311,8 @@ export abstract class BrowserLayout extends BrowserPages {
       sidebarRight,
       panelWidth: dock === null ? null : scaled(dock, k),
       top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split, menuBar: currentPlatform().facts.drawnMenuBar }), k),
-      margin: scaled(margin, k)
+      margin: scaled(margin, k),
+      panelHeaderHeight: scaled(this.webPanel ? WEB_PANEL_HEADER_HEIGHT : SIDE_PANEL_HEADER_HEIGHT, k)
     })
   }
 

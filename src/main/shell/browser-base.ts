@@ -241,6 +241,7 @@ export interface OpenWebPanel {
   url: string
   /** The address the page is at now, once it said so: what the name over the panel is completed with when it left its site. */
   shownUrl?: string
+  canGoBack?: boolean
   page: Page
 }
 

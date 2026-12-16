@@ -21,7 +21,7 @@ function windowWithPanel() {
   state = run(state, { type: 'settings/update', patch: { webPanels: true } }, { type: 'space/panel-add', id: state.spaces[0]!.id, panelId: 'wa', url: 'https://web.whatsapp.com/', title: 'WhatsApp' })
   const space = state.spaces[0]!
   let events: PageEvents | undefined
-  const page = { loadURL: () => undefined, destroy: vi.fn() }
+  const page = { loadURL: () => undefined, destroy: vi.fn(), goBack: vi.fn(), reload: vi.fn() }
   const fake = fakeBrowser({
     store: { get: () => state },
     isPrivate: () => false,
@@ -37,7 +37,7 @@ function windowWithPanel() {
         return page
       }
     },
-    ...Object.fromEntries(['openWebPanel', 'closeWebPanel', 'destroyWebPanel', 'reconcileWebPanel', 'webPanelOfSnapshot'].map((name) => [name, shell[name]]))
+    ...Object.fromEntries(['openWebPanel', 'closeWebPanel', 'destroyWebPanel', 'reconcileWebPanel', 'webPanelOfSnapshot', 'webPanelRequest', 'openWebPanelInTab'].map((name) => [name, shell[name]]))
   })
   shell['openWebPanel']!.call(fake.self, 'wa')
   const heading = (): string | undefined => (shell['webPanelOfSnapshot']!.call(fake.self) as { webPanel?: { title: string } }).webPanel?.title
@@ -81,6 +81,45 @@ describe('the web panel open beside the page', () => {
     shell['closeWebPanel']!.call(w.fake.self)
     w.events.update({ url: 'https://ailleurs.example/' })
     expect(w.heading()).toBeUndefined()
+  })
+})
+
+describe('the second line of the web panel', () => {
+  const ask = (w: ReturnType<typeof windowWithPanel>, op: 'back' | 'reload' | 'open-tab') => shell['webPanelRequest']!.call(w.fake.self, { op })
+  const panel = (w: ReturnType<typeof windowWithPanel>) => (shell['webPanelOfSnapshot']!.call(w.fake.self) as { webPanel?: { shownUrl?: string; canGoBack?: boolean } }).webPanel
+
+  it('goes back and reloads the page of the panel, and no other', () => {
+    const w = windowWithPanel()
+    ask(w, 'back')
+    ask(w, 'reload')
+    expect(w.page.goBack).toHaveBeenCalledTimes(1)
+    expect(w.page.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers Back once the page has something to go back to, and says so again when it has not', () => {
+    const w = windowWithPanel()
+    expect(panel(w)?.canGoBack).toBeUndefined()
+    const before = w.published()
+    w.events.update({ canGoBack: true })
+    expect(panel(w)?.canGoBack).toBe(true)
+    w.events.update({ canGoBack: false })
+    expect(panel(w)?.canGoBack).toBeUndefined()
+    expect(w.published()).toBe(before + 2)
+  })
+
+  it('moves the page it is at to a tab of its space and closes the panel', () => {
+    const w = windowWithPanel()
+    w.events.update({ url: 'https://web.whatsapp.com/chat' })
+    ask(w, 'open-tab')
+    expect(w.fake.self['webPanel']).toBeNull()
+    expect(w.fake.calls.map((call) => call.args[0])).toContainEqual({ type: 'tab/open', url: 'https://web.whatsapp.com/chat', spaceId: w.space.id })
+  })
+
+  it('opens the site of the panel, not an address that is not a web page', () => {
+    const w = windowWithPanel()
+    w.events.update({ url: 'file:///etc/hosts' })
+    ask(w, 'open-tab')
+    expect(w.fake.calls.map((call) => call.args[0])).toContainEqual({ type: 'tab/open', url: 'https://web.whatsapp.com/', spaceId: w.space.id })
   })
 })
 

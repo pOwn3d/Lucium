@@ -52,6 +52,8 @@ export const TOOLBAR_HEIGHT = 33
 
 /** Height of the strip above the side panel (extension name and close button), drawn by the sidebar UI: 36 px (design handoff § 14). */
 export const SIDE_PANEL_HEADER_HEIGHT = 36
+/** A web panel has a second line under its tiles: back, reload and the address the panel is at. */
+export const WEB_PANEL_HEADER_HEIGHT = 68
 
 /** Height of the Glance header drawn by the overlay above the previewed page: 36 px (spec 18.6) with the page's icon and title, its address and the named actions. */
 export const PEEK_HEADER_HEIGHT = 36

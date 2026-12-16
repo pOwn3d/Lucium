@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Space } from './model'
 import { defaultTheme } from './theme'
-import { WEB_PANELS_MAX, WEB_PANEL_TITLE_MAX, cleanWebPanels, parseWebPanelRequest, webPanelRefusal, webPanelTitle, webPanelUrl, withWebPanel, withoutWebPanel } from './web-panels'
+import { WEB_PANELS_MAX, WEB_PANEL_TITLE_MAX, cleanWebPanels, parseWebPanelRequest, webPanelAddress, webPanelRefusal, webPanelTitle, webPanelUrl, withWebPanel, withoutWebPanel } from './web-panels'
 
 const space = (over: Partial<Space> = {}): Space => ({ id: 'sp', name: 'Perso', emoji: '🏠', theme: defaultTheme(), profileId: 'default', ...over })
 
@@ -113,11 +113,19 @@ describe('adding and removing a site', () => {
   })
 })
 
+describe('webPanelAddress', () => {
+  it('names the site, and says when the connection is not encrypted', () => {
+    expect(webPanelAddress('https://agenda.example/semaine?x=1')).toBe('agenda.example')
+    expect(webPanelAddress('http://agenda.example/')).toBe('http://agenda.example')
+  })
+})
+
 describe('parseWebPanelRequest', () => {
   it('accepts opening a panel by its id, and adding the page on screen', () => {
     expect(parseWebPanelRequest({ op: 'open', panelId: 'p1' })).toEqual({ op: 'open', panelId: 'p1' })
     expect(parseWebPanelRequest({ op: 'add' })).toEqual({ op: 'add' })
     expect(parseWebPanelRequest({ op: 'close' })).toEqual({ op: 'close' })
+    for (const op of ['back', 'reload', 'open-tab']) expect(parseWebPanelRequest({ op, url: 'https://evil.example/' })).toEqual({ op })
   })
 
   it('refuses the rest, and ignores any address the request carries: the main process takes the page itself', () => {

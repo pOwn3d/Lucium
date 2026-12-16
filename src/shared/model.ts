@@ -662,6 +662,10 @@ export interface WebPanelState {
   id: string
   title: string
   url: string
+  /** The address the panel is at now, when it left the one it was opened for or moved inside it. */
+  shownUrl?: string
+  /** The panel has a page to go back to. */
+  canGoBack?: boolean
 }
 
 /** The Glance preview currently open, if any. */

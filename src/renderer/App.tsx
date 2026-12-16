@@ -1,6 +1,6 @@
 import { CallAway } from './CallAway'
 import { activeTab } from '@shared/sidebar'
-import { webPanelRefusal } from '@shared/web-panels'
+import { webPanelAddress, webPanelRefusal } from '@shared/web-panels'
 import { EmptyWindow } from './EmptyWindow'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
@@ -350,6 +350,17 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
           onAdd: pageUrl !== undefined && webPanelRefusal(panelSpace?.webPanels, pageUrl) === null ? () => act.webPanel({ op: 'add' }) : undefined
         }
       : undefined
+  const panelNav =
+    !sidePanel && snapshot.webPanel
+      ? {
+          address: webPanelAddress(snapshot.webPanel.shownUrl ?? snapshot.webPanel.url),
+          space: panelSpace?.name ?? '',
+          canGoBack: snapshot.webPanel.canGoBack === true,
+          onBack: () => act.webPanel({ op: 'back' }),
+          onReload: () => act.webPanel({ op: 'reload' }),
+          onOpenInTab: () => act.webPanel({ op: 'open-tab' })
+        }
+      : undefined
   // The card gives up the window border (`margin`) on the side away from the sidebar, or the panel with a margin on each side of it; on the sidebar's side
   // it gives up nothing while the sidebar is shown (the sidebar is its neighbour) and the border while it is hidden.
   const outer = dock ? panelWidth + margin * 2 : margin
@@ -374,7 +385,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
     <div className={`shell ${appearance}${look} ${right ? 'sidebar-right' : ''}`} style={controls ? ({ ...style, '--card-gap-right': `${cardGap}px` } as CSSProperties) : style}>
       {sidebar}
       {dock && (
-        <SidePanelFrame sites={panelSites} lights={lights} name={dock.name} width={panelWidth} margin={margin} panelAtLeft={right} onClose={() => act.closeSidePanel()} onWidth={(sidePanelWidth) => void act.dispatch({ type: 'settings/update', patch: { sidePanelWidth } })} />
+        <SidePanelFrame sites={panelSites} nav={panelNav} lights={lights} name={dock.name} width={panelWidth} margin={margin} panelAtLeft={right} onClose={() => act.closeSidePanel()} onWidth={(sidePanelWidth) => void act.dispatch({ type: 'settings/update', patch: { sidePanelWidth } })} />
       )}
       <main
         className={`stage ${showToolbar || right || docked || controls ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
