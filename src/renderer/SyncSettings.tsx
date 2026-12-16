@@ -11,8 +11,9 @@ import { getLanguage, t, tp } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { encodeQr, qrPath } from '@shared/qr'
 import { syncSummary } from '@shared/settings-subpages'
-import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type SyncCategory, type SyncRequest, type SyncStatus } from '@shared/sync-ipc'
+import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type FolderView, type SyncCategory, type SyncRequest, type SyncStatus } from '@shared/sync-ipc'
 import { api } from './api'
+import { MacFolderSettings } from './MacFolderSettings'
 import { Dialog } from './ui/surfaces'
 import { Check, Group, Row, Subpage, SubpageEntry } from './settings-parts'
 import './sync-settings.css'
@@ -58,6 +59,7 @@ function lastLines(status: SyncStatus): ReactElement[] {
  */
 function useSync(watch: boolean) {
   const [status, setStatus] = useState<SyncStatus | null>(null)
+  const [folder, setFolder] = useState<FolderView | null>(null)
   const [message, setMessage] = useState('')
   const live = useRef(true)
 
@@ -66,6 +68,7 @@ function useSync(watch: boolean) {
       const reply = await api().sync(request)
       if (!live.current) return
       if (reply.status !== null) setStatus(reply.status)
+      if (reply.folder !== undefined) setFolder(reply.folder)
       setMessage(reply.ok ? '' : reply.message)
     } catch (error) {
       // The main process did not answer (the window is closing, the channel refused): the sentence says so, and the log has the rest.
@@ -89,7 +92,7 @@ function useSync(watch: boolean) {
     }
   }, [ask, watch])
 
-  return { status, message, ask }
+  return { status, folder, message, ask }
 }
 
 /** The QR as a drawing, from the encoder of the project: nothing is sent to a service. A white square whatever the theme: a reader needs a light margin. */
@@ -107,13 +110,13 @@ function QrDrawing({ text }: { text: string }) {
 
 /** The row of the page « Fichiers » that opens the subpage: its state, read once when the page is drawn (no polling, no window is opened for it). */
 export function SyncEntry({ snapshot }: { snapshot: UiSnapshot }) {
-  const { status } = useSync(false)
-  const summary = status === null ? '' : syncSummary({ enabled: status.enabled, devices: status.devices.length, listening: status.listening })
+  const { status, folder } = useSync(false)
+  const summary = status === null ? '' : syncSummary({ enabled: status.enabled, devices: status.devices.length, listening: status.listening, folder: folder?.enabled === true })
   return <SubpageEntry id="sync" snapshot={snapshot} summary={summary} />
 }
 
 function Panel() {
-  const { status, message, ask } = useSync(true)
+  const { status, folder, message, ask } = useSync(true)
   // The box « Partager aussi les onglets d'Aujourd'hui » of the question (§27.8, [Q9]): unticked every time a question opens.
   const [shareToday, setShareToday] = useState(false)
   const questionOpen = status?.confirm != null
@@ -219,6 +222,7 @@ function Panel() {
           )}
         </>
       )}
+      {folder !== null && <MacFolderSettings folder={folder} ask={ask} />}
     </>
   )
 }

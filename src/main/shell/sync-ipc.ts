@@ -3,11 +3,13 @@
 // is not exactly one of the kinds, or has a field more, is refused with a sentence and nothing happens. The page names no path, no port, no address and no key; it
 // holds none. Refused as a whole in a private window (nothing of the synchronisation is for it) and, by the guard, while the application is locked.
 
-import type { WebContents } from 'electron'
+import { BrowserWindow, dialog, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import { parseSyncRequest, type SyncProblem, type SyncReply, type SyncRequest } from '@shared/sync-ipc'
 import { t, type MessageKey } from '@shared/i18n'
-import { getSyncService } from '../sync/registry'
+import { MAC_SYNC_PASSPHRASE_MIN, MacSyncError } from '../mac-sync-file'
+import type { MacFolderSync } from '../sync/mac-folder'
+import { getMacFolderSync, getSyncService } from '../sync/registry'
 import { SyncServiceError, type SyncService } from '../sync/sync-service'
 import type { ScopedIpc } from './ipc-scope'
 import type { Browser } from './browser'
@@ -23,8 +25,42 @@ const PROBLEM_TEXT: Record<SyncProblem, MessageKey> = {
   internal: 'sync.error.internal'
 }
 
+/** The folder of the Macs, with the way to ask the person for it: the dialog of the system, null when they cancel. */
+export interface FolderDeps {
+  sync: MacFolderSync
+  choose: () => Promise<string | null>
+}
+
+type FolderRequest = Extract<SyncRequest, { kind: `folder-${string}` }>
+
+const isFolderRequest = (request: SyncRequest): request is FolderRequest => request.kind.startsWith('folder-')
+
+async function handleFolderRequest({ sync, choose }: FolderDeps, request: FolderRequest): Promise<void> {
+  switch (request.kind) {
+    case 'folder-enable':
+      sync.setEnabled(request.on)
+      break
+    case 'folder-choose':
+      await sync.chooseFolder(choose)
+      break
+    case 'folder-passphrase':
+      // Starts the reading; the page asks where it stands every second.
+      sync.setPassphrase(request.passphrase, { create: request.confirmation !== null })
+      break
+    case 'folder-forget':
+      sync.forgetPassphrase()
+      await sync.readNow()
+      break
+    case 'folder-new-identity':
+      sync.newIdentity()
+      await sync.readNow()
+      break
+  }
+}
+
 /** What one request does to the service, and the state to draw afterwards. A failure the service names is told in the person's words; any other is logged and told as `internal`. */
-export async function handleSyncRequest(service: SyncService, request: SyncRequest): Promise<SyncReply> {
+export async function handleSyncRequest(service: SyncService, request: SyncRequest, folder?: FolderDeps): Promise<SyncReply> {
+  const state = () => ({ status: service.status(), ...(folder ? { folder: folder.sync.view() } : {}) })
   try {
     switch (request.kind) {
       case 'status':
@@ -50,21 +86,33 @@ export async function handleSyncRequest(service: SyncService, request: SyncReque
       case 'leave':
         await service.leave()
         break
+      default:
+        if (isFolderRequest(request)) {
+          if (!folder) return { ok: false, message: t(PROBLEM_TEXT.unavailable), ...state() }
+          await handleFolderRequest(folder, request)
+        }
     }
-    return { ok: true, status: service.status() }
+    return { ok: true, ...state() }
   } catch (error) {
-    if (error instanceof SyncServiceError) return { ok: false, message: t(PROBLEM_TEXT[error.problem]), status: service.status() }
-    console.error('[sync] a request of the page failed:', error)
-    return { ok: false, message: t(PROBLEM_TEXT.internal), status: service.status() }
+    if (error instanceof SyncServiceError) return { ok: false, message: t(PROBLEM_TEXT[error.problem]), ...state() }
+    if (error instanceof MacSyncError && error.kind === 'weak-passphrase') return { ok: false, message: t('mac-sync.la-phrase-doit-faire-au-moins-min-caracteres', { min: MAC_SYNC_PASSPHRASE_MIN }), ...state() }
+    // For the folder, the name or the code of the error only: the request may hold the passphrase, and a message of the disk holds a path.
+    console.error('[sync] a request of the page failed:', isFolderRequest(request) ? ((error as NodeJS.ErrnoException | null)?.code ?? (error as Error | null)?.name ?? typeof error) : error)
+    return { ok: false, message: t(PROBLEM_TEXT.internal), ...state() }
   }
 }
 
-export function registerSyncIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser): void {
+export function registerSyncIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, win: BrowserWindow): void {
   ipcMain.handle(Channel.syncRequest, async (e, raw: unknown): Promise<SyncReply> => {
     const service = getSyncService()
     if (!guard(e.sender, Channel.syncRequest) || browser.isPrivate()) return { ok: false, message: t('feature.demande-refusee'), status: null }
     const request = parseSyncRequest(raw)
     if (!service || !request) return { ok: false, message: t('feature.demande-invalide'), status: service?.status() ?? null }
-    return handleSyncRequest(service, request)
+    const sync = getMacFolderSync()
+    const choose = async (): Promise<string | null> => {
+      const picked = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) ?? win, { title: t('sync.folder-choose-title'), properties: ['openDirectory', 'createDirectory'] })
+      return picked.canceled ? null : (picked.filePaths[0] ?? null)
+    }
+    return handleSyncRequest(service, request, sync ? { sync, choose } : undefined)
   })
 }

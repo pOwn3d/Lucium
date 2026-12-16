@@ -1432,3 +1432,37 @@ Deux Mac se mettent d'accord **sans réseau, sans dossier surveillé, sans iClou
 **Limite connue.** Sans suivi permanent, les modifications faites entre deux gestes prennent la marque du moment du geste (écriture ou fusion) : quand les deux Mac ont changé le même champ entre deux fusions, la modification **la plus récente à l'écriture du fichier ou à la fusion** l'emporte, pas la plus récente au sens de la personne. Le résumé annonce ces conflits.
 
 **Pas encore essayé dans l'application** : les boîtes de dialogue (enregistrement, choix du fichier, phrase, confirmation) et la fusion entre deux vrais Mac ne sont couvertes que par des tests de la logique (`mac-sync-exchange.test.ts`, `mac-sync-menu.test.ts`).
+
+## 33. Entre deux Mac, par un dossier choisi (cartes « Synchro Mac 4 » et « 5 », 15 et 16 décembre 2026)
+
+Deux à quatre Mac d'une même personne écrivent chacun **un** fichier scellé dans un dossier qu'elle choisit, et lisent ceux des autres (`src/main/sync/mac-folder.ts` ; étude : `docs/etude-synchro-mac.md`). **Aucune connexion de Lucium** : un fichier chiffré est écrit dans le dossier choisi. Ce qui recopie ce dossier, le cas échéant, n'est pas l'affaire de Lucium, et aucun service n'est nommé ni appelé.
+
+### 33.1 La page
+
+*Réglages › Téléchargements et fichiers › Synchronisation*, sous la partie de l'iPhone : « Entre vos Mac, par un dossier » (`src/renderer/MacFolderSettings.tsx`). Sous Linux et Windows, les mêmes textes disent « ordinateur ».
+
+| Élément | Ce qu'il fait |
+|---|---|
+| **Synchroniser mes Mac par un dossier** | **désactivé par défaut** ; désactivé, rien n'est écrit, lu ni listé, et le trousseau n'est pas sollicité |
+| **Choisir un dossier…** | la boîte du système ; la page ne nomme aucun chemin elle-même |
+| **Phrase secrète** | 12 caractères au moins ; saisie une fois pour rejoindre, deux fois avec « Premier Mac de ce dossier » ; gardée **en mémoire seulement**, oubliée au verrouillage et à la fermeture (ou avec « Oublier la phrase ») ; effacée de la page dès qu'elle est envoyée |
+| **Ligne d'état** | pas de dossier, pas de phrase, verrouillé, dossier introuvable, trop de fichiers, phrase qui n'ouvre rien, identité illisible, profil copié, ou date de la dernière lecture |
+| **Mac lus dans le dossier** | pour chaque fichier : le nom du Mac (isolé du texte autour), son état, sa version, sa date et le nom du fichier ; dessous, le nom du fichier de ce Mac |
+| **Conflits** | le nombre et la date de la dernière fusion qui en avait ; la valeur écartée n'est conservée nulle part |
+| **Prendre une nouvelle identité** | quand ce Mac ne peut plus ouvrir son identité, ou qu'un autre l'utilise. L'ancien fichier **reste** dans le dossier et compte parmi les quatre : à retirer à la main s'il est bien à ce Mac, jamais si le profil a été copié. Lucium ne supprime aucun fichier |
+
+Quand le dossier est refusé (trop de fichiers, identité illisible), les fichiers sont ouverts **seulement pour être nommés** (8 au plus, rien n'en est pris), pour que la personne reconnaisse celui à retirer.
+
+### 33.2 Ce qui est écrit, et ce qui ne l'est jamais
+
+La catégorie `structure` seule (comme au §32) : espaces (nom, emoji, icône, thème, profil), dossiers, favoris et onglets épinglés (adresses, titres), leur ordre et les suppressions, le nom du Mac, la date et un numéro de version. Jamais : mots de passe, cookies, sessions, historique, extensions, Retouches, verrous, réglages, onglets d'« Aujourd'hui », archivés ou privés, notes, téléchargements, images de fond. Les espaces verrouillés restent de côté (seuls leurs identifiants sont écrits).
+
+**Visible de qui voit le dossier** : l'existence, la taille approximative, la date et le nombre des fichiers, pas leur contenu.
+
+### 33.3 Les demandes de la page
+
+Le canal est celui de la page (`lucium:sync`). Cinq demandes, chacune vérifiée par `parseSyncRequest` (`src/shared/sync-ipc.ts`) et refusée en fenêtre privée ou application verrouillée : `folder-enable`, `folder-choose` (sans chemin), `folder-passphrase` (`confirmation` nulle pour rejoindre, identique à la phrase pour commencer un groupe), `folder-forget`, `folder-new-identity`. La phrase n'est dans aucun journal ; une erreur du dossier n'est journalisée que par son code, jamais avec le chemin.
+
+### 33.4 Limites
+
+Quatre Mac au plus. Un tiers qui peut écrire dans le dossier peut arrêter la synchronisation en y déposant des fichiers ; un porteur de la phrase peut se faire passer pour un Mac. Aucune donnée locale n'est perdue dans ces cas. **Pas encore essayé sur de vrais Mac** : un dossier dont les fichiers sont retirés du disque et retéléchargés à la demande, un disque réseau, la mise en veille pendant une écriture (carte 7 de l'étude).

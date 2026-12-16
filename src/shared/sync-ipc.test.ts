@@ -79,3 +79,37 @@ describe('the defaults of the categories [Q2]', () => {
     expect(Object.keys(DEFAULT_SYNC_CATEGORIES)).toEqual([...SYNC_CATEGORIES])
   })
 })
+
+describe('parseSyncRequest: the folder of the Macs', () => {
+  const phrase = 'une phrase assez longue'
+
+  it('takes each request of the folder as it is', () => {
+    for (const request of [
+      { kind: 'folder-enable', on: true },
+      { kind: 'folder-enable', on: false },
+      { kind: 'folder-choose' },
+      { kind: 'folder-passphrase', passphrase: phrase, confirmation: null },
+      { kind: 'folder-passphrase', passphrase: phrase, confirmation: phrase },
+      { kind: 'folder-forget' },
+      { kind: 'folder-new-identity' }
+    ]) expect(parseSyncRequest(request)).toEqual(request)
+  })
+
+  it('refuses a request of the folder that is not exactly one of them', () => {
+    for (const request of [
+      { kind: 'folder-enable' },
+      { kind: 'folder-enable', on: 'yes' },
+      // The page names no path: the dialog of the system does.
+      { kind: 'folder-choose', path: '/tmp' },
+      { kind: 'folder-passphrase', passphrase: phrase },
+      { kind: 'folder-passphrase', passphrase: '', confirmation: null },
+      { kind: 'folder-passphrase', passphrase: 'x'.repeat(100_000), confirmation: null },
+      { kind: 'folder-passphrase', passphrase: 42, confirmation: null },
+      // A group starts with the same phrase twice.
+      { kind: 'folder-passphrase', passphrase: phrase, confirmation: `${phrase}!` },
+      { kind: 'folder-passphrase', passphrase: phrase, confirmation: null, extra: 1 },
+      { kind: 'folder-forget', id: 'a' },
+      { kind: 'folder-new-identity', id: 'a' }
+    ]) expect(parseSyncRequest(request), JSON.stringify(request).slice(0, 80)).toBeNull()
+  })
+})
