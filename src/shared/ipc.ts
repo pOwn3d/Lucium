@@ -1,3 +1,4 @@
+import type { SpaceTheme } from './theme'
 import type { TabCloseAction } from './tab-close'
 import type { DownloadInfo, FindState, PeekState, SidePanelState, WebPanelState, PermissionRequest, RuntimeState, SidebarState } from './model'
 import type { BlockingStatus } from './filter-lists'
@@ -504,6 +505,8 @@ export interface ToastProgress {
 /** Everything the UI surfaces need to render, pushed on every change. */
 export interface UiSnapshot {
   state: SidebarState
+  /** A theme is being looked at (shared/theme-preview.ts): `state` shows it on that space, and this is the theme that is saved. */
+  themePreview?: { spaceId: string; saved: SpaceTheme }
   runtime: RuntimeState
   engine: EngineInfo
   extensions: ExtensionInfo[]

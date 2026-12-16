@@ -237,7 +237,7 @@ describe('the paths to the Settings', () => {
     const pages = pagesIn('fr')
     const ok = [
       'voir *Réglages › Vie privée et sécurité › Plus de réglages › Mode de blocage* ;',
-      'Réglages › Apparence au groupe de la taille (ancre `panelsize`)',
+      'Réglages › Mon Lucium au groupe de la taille (ancre `panelsize`)',
       'Réglages › Navigation › Recherches par mot-clé, une sous-page',
       'Réglages › Navigation › Plus de réglages › « Mots-clés d’extension dans la barre de commandes »',
       'Réglages › À propos et mises à jour › Icône de l\'application dit que…',
@@ -245,7 +245,7 @@ describe('the paths to the Settings', () => {
       'Réglages Système › Général › Langue et région'
     ]
     for (const text of ok) expect(strayDocPaths(text, 'fr', pages), text).toEqual([])
-    expect(strayDocPaths('Réglages › Navigation › Raccourcis ; puis Réglages › Apparence › Accessibilité › Toujours', 'fr', pages)).toEqual(['Réglages › Navigation › Raccourcis', 'Réglages › Apparence › Accessibilité › Toujours'])
+    expect(strayDocPaths('Réglages › Navigation › Raccourcis ; puis Réglages › Mon Lucium › Interface › Toujours', 'fr', pages)).toEqual(['Réglages › Navigation › Raccourcis', 'Réglages › Mon Lucium › Interface › Toujours'])
     expect(strayDocPaths('**Réglages › Vie privée et sécurité › Verrou** : « Régler »', 'fr', pages)).toEqual(['Réglages › Vie privée et sécurité › Verrou'])
     expect(strayDocPaths('*Settings › Keyboard and mouse › Keyboard shortcuts*, or *Settings › Advanced*', 'en', pagesIn('en'))).toEqual(['Settings › Advanced'])
   })

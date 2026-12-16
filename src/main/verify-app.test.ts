@@ -553,7 +553,7 @@ describe.skipIf(onWindows)('a copy that carries the icon chosen in Settings', ()
     expect(v.detailOf('signature')).toBe(`codesign --verify --deep --strict: ${detritus.stderr.split('\n').join(' | ')}\n${CUSTOM_ICON_NOTE}`)
     // The place is the one the window has today, written by the same map as the other paths to the Settings (the window's own test checks it is there).
     expect(CUSTOM_ICON_NOTE).toBe(`a custom icon is set on this copy (${iconPathInEnglish()}): this is not a defect of the build; the build handed out carries none`)
-    expect(iconPathInEnglish()).toBe('Settings › About and updates › App icon')
+    expect(iconPathInEnglish()).toBe('Settings › My Lucium › App icon')
     expect(v.said).toContain(`        ${' '.repeat('signature'.length)}  ${CUSTOM_ICON_NOTE}`)
   })
 

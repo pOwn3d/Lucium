@@ -42,7 +42,7 @@ describe('settingsHash', () => {
     expect(settingsHash('tools')).toBe('tools')
     expect(settingsHash('home')).toBe('home')
     expect(settingsHash('keyboard', 'shortcuts')).toBe('keyboard/shortcuts')
-    expect(settingsHash('about', 'icon')).toBe('about/icon')
+    expect(settingsHash('about', 'icon')).toBe('appearance/icon')
   })
 
   it('opens the category at its top for a place it does not know or that is in another category: nothing else ends up in the address of the window', () => {
@@ -75,7 +75,7 @@ describe('settingsHash', () => {
     expect(settingsHash('navigation', 'shortcuts')).toBe('keyboard/shortcuts')
     expect(settingsHash('spaces')).toBe('appearance')
     expect(settingsHash('extensions')).toBe('tools/extensions')
-    expect(settingsHash('icon')).toBe('about/icon')
+    expect(settingsHash('icon')).toBe('appearance/icon')
     expect(settingsHash('about')).toBe('about')
   })
 

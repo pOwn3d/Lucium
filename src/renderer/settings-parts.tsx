@@ -126,13 +126,13 @@ const childPlacement = (places: readonly RowPlace[]): RowPlacement | null => (pl
 const groupId = (pane: string | null, title: string | undefined, id: string | undefined): string | undefined => id ?? (title ? `g-${pane ?? 'pane'}-${foldText(title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : undefined)
 
 /**
- * A group of rows: its title (17 px, a rule, the count of its settings), its card, its footnote. `keys`: the settings the group as a whole stands for (a list
+ * A group of rows: its title (15 px), its card, its footnote. `keys`: the settings the group as a whole stands for (a list
  * and its form). `placement`: given outright for a group whose rows say nothing of theirs; otherwise the group waits in « Plus de réglages » when every
  * setting it holds does. A page is drawn twice (FoldPassContext): at its top a group draws the rows placed there, and in the fold the others, under the
  * same title; a group draws nothing in a part where it has no row. Drawn alone (a test, a search) it draws every row. `bare`: its title is drawn by
  * what holds it (the folded sections of « Fonctions en option »), the group keeps it for its anchor and for the path of a result.
  */
-export function Group({ title, footnote, more, children, className, keys, id, placement, searchKey, bare }: { title?: string; footnote?: ReactNode; more?: MoreParagraphs; children: ReactNode; className?: string; keys?: readonly SettingKey[]; id?: string; placement?: RowPlacement; searchKey?: SearchId; bare?: boolean }) {
+export function Group({ title, footnote, more, children, className, keys, id, placement, searchKey, bare, aside }: { /** At the right of the title: the way to another category. */ aside?: ReactNode; title?: string; footnote?: ReactNode; more?: MoreParagraphs; children: ReactNode; className?: string; keys?: readonly SettingKey[]; id?: string; placement?: RowPlacement; searchKey?: SearchId; bare?: boolean }) {
   const titleId = `${useId()}-title`
   const pass = useContext(FoldPassContext)
   const pane = useContext(PaneContext)
@@ -185,6 +185,7 @@ export function Group({ title, footnote, more, children, className, keys, id, pl
             {learn}
           </h3>
         )}
+        {titled && aside && <span className="pref-aside">{aside}</span>}
         <div className={`pref-group ${className ?? ''}`}>{shown}</div>
         {note}
         {/* A group whose title is not drawn has the « i » on its note line instead. */}

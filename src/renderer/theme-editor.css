@@ -16,9 +16,7 @@
 .theme-pop .tp-link:hover:not(:disabled) { background: var(--tile); }
 .theme-pop .tp-link:disabled { opacity: 0.4; cursor: default; }
 
-/* the list and the drawing */
-.theme-pop .tp-twocol { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: var(--sp-3); }
-.theme-pop .tp-left { min-width: 0; }
+/* the ready themes: a row of named pills, and the whole list once « Tous les thèmes » is open */
 .theme-pop .tp-list { display: grid; gap: 2px; max-height: 232px; overflow-y: auto; scrollbar-width: thin; }
 .theme-pop .tp-group { margin: var(--sp-2) 6px 2px; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .theme-pop .tp-theme { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--target); padding: 2px 6px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text); font: inherit; font-size: var(--t-s); text-align: left; cursor: pointer; }
@@ -31,7 +29,14 @@
 .theme-pop .tp-theme:hover small, .theme-pop .tp-theme:focus-visible small, .theme-pop .tp-theme[aria-pressed='true'] small { color: var(--text-2); }
 .theme-pop .tp-theme:focus-visible { outline-offset: -2px; }
 .theme-pop .tp-hint { margin: var(--sp-1) 0 0; font-size: var(--t-xs); color: var(--text-3); }
-.theme-pop .tp-thumb { align-self: stretch; min-height: 220px; }
+.theme-pop .tp-label .tp-all { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+/* Seven across, a little into the padding of the panel: « Catppuccin » holds on one line. */
+.theme-pop .tp-pills { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 calc(-1 * var(--sp-2)); }
+.theme-pop .tp-pills .tp-theme { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 4px 0; text-align: center; font-size: var(--t-xs); }
+.theme-pop .tp-pills .tp-theme i { width: 32px; height: 32px; }
+.theme-pop .tp-pills .tp-theme span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.theme-pop .tp-pills .tp-theme[aria-pressed='true'] i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.theme-pop .tp-links { display: flex; gap: var(--sp-3); }
 
 /* the colour to start from: named swatches, the chosen one ringed in the text colour */
 .theme-pop .tp-swatches { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -507,7 +507,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     browser.closeOverlay()
     patch({ siteReadableMode: {} })
 
-    // The Settings: the groups of the websites and of the window are in Apparence (shared/settings-catalog.ts, SETTINGS_KEYS), not in « Pour commencer ».
+    // The Settings: the groups of the websites and of the window are in Mon Lucium (shared/settings-catalog.ts, SETTINGS_KEYS), not in « Pour commencer ».
     browser.openOverlay({ panel: 'settings', pane: 'appearance' })
     const settingsWindow = async (): Promise<WebContents> => {
       await waitFor(() => ElectronWindow.getAllWindows().some((w) => w.getTitle() === 'Réglages'))
@@ -517,7 +517,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     const onCategory = (wc: WebContents, pane: string, label: string) =>
       evaluate<boolean>(wc, `(() => { const tile = document.querySelector('.settings-cat[aria-current=page]'); return tile?.getAttribute('data-cat') === ${JSON.stringify(pane)} && tile.textContent.includes(${JSON.stringify(label)}) })()`)
     const sw = await settingsWindow()
-    await waitFor(() => onCategory(sw, 'appearance', 'Apparence'), 6000)
+    await waitFor(() => onCategory(sw, 'appearance', 'Mon Lucium'), 6000)
     // The rows of the websites and of the window wait in « Plus de réglages »: opened, so that they can be reached.
     await waitFor(() => evaluate<boolean>(sw, OPEN_MORE_SETTINGS), 3000)
     // The menus of the window are drop-downs (ui/Select.tsx): a button of role combobox, named by its label.
@@ -526,8 +526,8 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     /** Chooses an entry of a menu of the window (scrolled into view first); false when there is no such menu, so that the check fails instead of the run. */
     const chooseIn = (label: string, value: string) =>
       evaluate<boolean>(sw, `(() => { document.querySelector(${JSON.stringify(menuOf(label))})?.scrollIntoView({ block: 'center' }); return ${chooseInDropDown(menuOf(label), value)} === 'ok' })()`)
-    check('a11y dark: Settings › Apparence has the menu “Contraste de la page pour tous les sites”, on Sombre', (await evaluate<string | null>(sw, dropDownValueOf(menuOf('Contraste de la page pour tous les sites')))) === 'dark')
-    check('a11y dark: …Apparence holds the groups of the websites and of the window, and « Pour commencer » holds neither', await (async () => {
+    check('a11y dark: Settings › Mon Lucium has the menu “Contraste de la page pour tous les sites”, on Sombre', (await evaluate<string | null>(sw, dropDownValueOf(menuOf('Contraste de la page pour tous les sites')))) === 'dark')
+    check('a11y dark: …Mon Lucium holds the groups of the websites and of the window, and « Pour commencer » holds neither', await (async () => {
       const groups = (text: string) => [text.includes('Apparence des sites'), text.includes('Effet de verre de la fenêtre')]
       const inAppearance = groups(await evaluate<string>(sw, `document.querySelector('.settings-content')?.textContent ?? ''`))
       browser.openOverlay({ panel: 'settings', pane: 'home' })
@@ -535,12 +535,12 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       await sleep(300)
       const inGeneral = groups(await evaluate<string>(sw, `document.querySelector('.settings-content')?.textContent ?? ''`))
       browser.openOverlay({ panel: 'settings', pane: 'appearance' })
-      await waitFor(() => onCategory(sw, 'appearance', 'Apparence'), 6000)
+      await waitFor(() => onCategory(sw, 'appearance', 'Mon Lucium'), 6000)
       await sleep(300)
       // The glass effect of the window is a material behind it: the group is offered only where the system has one.
       return inAppearance[0] === true && inAppearance[1] === FACTS.vibrancy && !inGeneral.some(Boolean)
     })())
-    // The list is a subpage of Apparence since 1.1.0 (shared/settings-subpages.ts, `contrast`), opened by its row at the top of the page, as a person does.
+    // The list is a subpage of Mon Lucium since 1.1.0 (shared/settings-subpages.ts, `contrast`), opened by its row at the top of the page, as a person does.
     const heading = () => evaluate<string>(sw, `document.querySelector('#pane-heading')?.textContent ?? ''`)
     const contrastRow = `document.querySelector('.settings-content [data-subpage-entry="contrast"] button')`
     await waitFor(() => evaluate<boolean>(sw, `!!${contrastRow}`), 6000)
@@ -556,7 +556,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     check('a11y dark: …and gives it up with “Retirer”', removed && (await waitFor(() => settings().siteReadableMode['exemple.org'] === undefined, 4000)), JSON.stringify(settings().siteReadableMode))
     // The menu for every site is on the page: back there by the way back of the subpage.
     await evaluate(sw, `document.querySelector('.subpage-back')?.click()`)
-    await waitFor(async () => (await heading()) === 'Apparence', 6000)
+    await waitFor(async () => (await heading()) === 'Mon Lucium', 6000)
     await waitFor(() => evaluate<boolean>(sw, `!!document.querySelector(${JSON.stringify(menuOf('Contraste de la page pour tous les sites'))})`), 6000)
     const toggled = await chooseIn('Contraste de la page pour tous les sites', 'original')
     check('a11y dark: choosing Original for every site turns the mode off everywhere, live', toggled && (await waitFor(() => settings().readableMode === 'original', 4000)) && (await waitFor(async () => !(await isRecoloured(light)) && !(await isRecoloured(sameServer)), 6000)))
@@ -769,7 +769,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     await overlay('sign-in request', { panel: 'auth', request: { id: 'a11y-2', host: '127.0.0.1', realm: 'Zone test', scheme: 'basic', isProxy: false, secure: false } }, 'input, button', { escape: false })
 
     // The Settings window, page by page: the 11 of the sidebar (shared/ipc.ts, SETTINGS_PAGES), each with the name of its entry.
-    for (const [pane, label] of [['home', 'Pour commencer'], ['appearance', 'Apparence'], ['tabs', 'Onglets et fenêtres'], ['navigation', 'Navigation'], ['protection', 'Vie privée'], ['files', 'Téléchargements'], ['tools', 'Extensions et outils'], ['keyboard', 'Clavier et souris'], ['profiles', 'Profils'], ['features', 'Fonctions en option'], ['about', 'À propos']] as const) {
+    for (const [pane, label] of [['home', 'Pour commencer'], ['appearance', 'Mon Lucium'], ['tabs', 'Onglets et fenêtres'], ['navigation', 'Navigation'], ['protection', 'Vie privée'], ['files', 'Téléchargements'], ['tools', 'Extensions et outils'], ['keyboard', 'Clavier et souris'], ['profiles', 'Profils'], ['features', 'Fonctions en option'], ['about', 'À propos']] as const) {
       browser.openOverlay({ panel: 'settings', pane })
       const wc = await settingsWindow()
       check(`a11y audit: Settings opens on its category “${label}”`, await waitFor(() => onCategory(wc, pane, label), 6000))

@@ -31,8 +31,9 @@ export function shareEnvironment(browser: Browser, store: StateStore, win: Brows
     newId: () => randomUUID(),
     isWideHost,
     takeOpenedFile: () => openedCommunityFile.take(),
-    async chooseOpenFile(title) {
-      const picked = await dialog.showOpenDialog(win, { title, defaultPath: app.getPath('downloads'), properties: ['openFile'], filters: [...json(t('share-environment.retouche-ou-theme-lucium'), [BOOST_EXTENSION, THEME_EXTENSION, 'json']), { name: t('feature.tous-les-fichiers'), extensions: ['*'] }] })
+    async chooseOpenFile(title, extension) {
+      const kinds = extension ? json(t('share-environment.fichier-lucium'), [extension, 'json']) : json(t('share-environment.retouche-ou-theme-lucium'), [BOOST_EXTENSION, THEME_EXTENSION, 'json'])
+      const picked = await dialog.showOpenDialog(win, { title, defaultPath: app.getPath('downloads'), properties: ['openFile'], filters: [...kinds, { name: t('feature.tous-les-fichiers'), extensions: ['*'] }] })
       return picked.canceled ? null : (picked.filePaths[0] ?? null)
     },
     async chooseSaveFile(title, defaultName, extension) {

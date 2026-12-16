@@ -145,7 +145,7 @@ describe('« Ce qui va changer »', () => {
 
   it('in the complete configuration, groups the changes under their category', () => {
     const markup = renderToStaticMarkup(review({ apparence: 'sombre', veille: 'modere' }, undefined, 'all'))
-    expect([...markup.matchAll(/<h4>([^<]+)<\/h4>/g)].map((match) => match[1])).toEqual(['Apparence', 'Onglets et fenêtres'])
+    expect([...markup.matchAll(/<h4>([^<]+)<\/h4>/g)].map((match) => match[1])).toEqual(['Mon Lucium', 'Onglets et fenêtres'])
   })
 })
 

@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The overlay (command bar, panels), the address
 // submitted, the switcher of ⌃Tab and the drag of a split view.
 
+import type { SpaceTheme } from '@shared/theme'
 import { omniboxSessionsOf } from './omnibox-sessions'
 import { nativeImage, screen } from 'electron'
 import { Channel, type CommandBarMode, type OverlayRequest } from '@shared/ipc'
@@ -166,6 +167,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     // The sheets and dialogs are centred the same way. A page in full screen has the whole window: nothing to leave out.
     if (PAGE_CENTRED_PANELS.has(request.panel) && !this.fullscreenTab) request = { ...request, page: this.pageInsetsCss() }
     this.overlayRequest = request
+    this.dropThemePreview()
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }
     // A yes that also hands over the proxy waits like the yes to a permission: it must have been seen.
     if (request.panel === 'extreview' && (request.request.mode === 'optional' || request.request.proxy?.heldBy === null)) this.reviewArmed = { id: request.request.id, at: Date.now() }
@@ -221,6 +223,20 @@ export abstract class BrowserOverlay extends BrowserSite {
     else if (shown.panel === 'share') this.shareQuestions.cancel(shown.request.id)
   }
 
+  /** Draws a theme on a space without saving it, only under the theme panel of that space and never on a locked one. Null ends the look. */
+  previewTheme(spaceId: string, theme: SpaceTheme | null): void {
+    const shown = this.overlayRequest
+    if (!theme || shown?.panel !== 'theme' || shown.spaceId !== spaceId || getLockService()?.isSpaceLocked(spaceId) === true) return this.dropThemePreview()
+    this.themePreview = { spaceId, theme }
+    this.publish()
+  }
+
+  private dropThemePreview(): void {
+    if (!this.themePreview) return
+    this.themePreview = null
+    this.publish()
+  }
+
   closeOverlay(): void {
     const closing = this.overlayRequest
     if (!closing) return
@@ -246,6 +262,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     // The sheet that was showing a capture goes with it: leaving it unsaved is giving it up.
     if (closing.panel === 'annotate') this.dropCapture(closing.id)
     this.overlayRequest = null
+    this.dropThemePreview()
     // The layer is told that its panel is closed, and unmounts it: what the panel held (a password typed, a capture, a list) is let go, its
     // listeners and timers end, and a deletion that was waiting to be taken back is made now. Without this the panel stayed mounted, out of
     // sight, until the next one opened, and that next one could be drawn for an instant over the old content.

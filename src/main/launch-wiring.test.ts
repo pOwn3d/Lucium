@@ -54,6 +54,8 @@ function leaving(opens: boolean, made: typeof shell = shell) {
       if (opens) self.overlayRequest = request
     }),
     closeOverlay: shellMethods['closeOverlay'],
+    themePreview: null,
+    dropThemePreview: shellMethods['dropThemePreview'],
     answerLeave: shellMethods['answerLeave'],
     askLeave: shellMethods['askLeave'],
     // No call is in the mini window: nothing is brought forward (call-browser.test.ts covers the one that is).
@@ -160,6 +162,8 @@ function sharing(opens: boolean, made: typeof shell = shell) {
       if (opens) self.overlayRequest = request
     }),
     closeOverlay: shellMethods['closeOverlay'],
+    themePreview: null,
+    dropThemePreview: shellMethods['dropThemePreview'],
     answerShare: shellMethods['answerShare'],
     askShare: shellMethods['askShare'],
     // No call is in the mini window: nothing is brought forward (call-browser.test.ts covers the one that is).

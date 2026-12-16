@@ -1,0 +1,3 @@
+/* The contrast alert of a space colour (ContrastNote.tsx): the banner of the family (ui.css `.lu-banner`), whose words run over several lines. */
+.contrast-note { margin: 0; line-height: 1.4; }
+.contrast-note > div { flex: 1; min-width: 0; }

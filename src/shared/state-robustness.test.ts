@@ -520,6 +520,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   sidebarWidth: num(SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MAX),
   sidePanelWidth: num(SIDE_PANEL_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX),
   interfaceAppearance: (v) => v === 'auto' || v === 'light' || v === 'dark',
+  accentColor: (v) => ['indigo', 'blue', 'teal', 'raspberry', 'amber', 'graphite'].includes(v as string),
+  savedLook: (v) => v === null || (typeof v === 'object' && v !== null && 'interfaceAppearance' in v && 'accentColor' in v && 'sidebarRight' in v),
   websiteAppearance: (v) => v === 'auto' || v === 'light' || v === 'dark',
   peekWithShift: bool,
   littleArcArchiveHours: num(0),

@@ -169,7 +169,9 @@ describe('the catalogues', () => {
     // application and leaves a mode; « Mettre à la corbeille » is named after the system in English (Trash, Recycle Bin on Windows). Any other French text that comes back under another key is the same thing, and reads the same.
     const twoMeanings = new Set([
       'Quitter', 'Rechercher', 'Annuler', 'Supprimer', 'Ignorer', 'Actualiser', 'Page précédente', 'Affichage', 'Rétablir', 'Lecture à voix haute',
-      'Précédent', 'Suivant', 'Fine', 'Faible', 'Mettre à la corbeille'
+      'Précédent', 'Suivant', 'Fine', 'Faible', 'Mettre à la corbeille',
+      // « Lecture » plays a video, and names the ready style made for reading.
+      'Lecture'
     ])
     const loose = (text: string): string => text.toLowerCase().replace(/\b(the|a|an|this) /g, '').replace(/…$/, '')
     const keysOf = new Map<string, string[]>()

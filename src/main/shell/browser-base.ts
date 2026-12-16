@@ -2,6 +2,7 @@
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import type { ThemePreview } from '@shared/theme-preview'
 import { ShareQuestions } from './share-picker'
 import type { LittleOrigin } from '@shared/little'
 import type { SiteMute } from '@shared/muted-sites'
@@ -111,7 +112,7 @@ export const DEAD_TABS_LAUNCH_SETTLE_MS = 30_000
 export const LAUNCH_WAKE_BATCH = 6
 export const LAUNCH_WAKE_GAP_MS = 2_000
 /** The theme panel sits beside the sidebar so the sidebar shows the theme live while it is edited (420 px, a list of themes and the drawing of the sidebar). */
-export const THEME_WIDTH = 420
+export const THEME_WIDTH = 440
 // Room for the list, the colours, the sliders and the foot; the advanced controls (the pad alone is 340) scroll inside the panel.
 export const THEME_MAX_HEIGHT = 680
 /** The floating sidebar hides as soon as the pointer leaves it; this is only the margin that keeps it from flickering at its edge. */
@@ -401,6 +402,8 @@ export abstract class BrowserBase {
   protected readonly panelConfigs = new Map<string, PanelConfig>()
   protected peekCounter = 0
   protected overlayRequest: OverlayRequest | null = null
+  /** The theme looked at in the theme panel of this window (shared/theme-preview.ts). */
+  protected themePreview: ThemePreview | null = null
   /** The capture the annotation sheet is open for: one at a time, dropped when the sheet goes (see `holdCapture`). */
   protected readonly shelf = new CaptureShelf(
     () => this.store.get().settings.annotateCapture,

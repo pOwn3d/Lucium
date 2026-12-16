@@ -34,7 +34,7 @@ export const AGREEMENT_ACTION_TYPES = ['extension/set-proxy-control', 'extension
 
 /** The settings the interface writes with `settings/update`, as the settings pages, the guide and the menus do. */
 export const INTERFACE_SETTING_KEYS = [
-  'searchUrlTemplate', 'privateSearchUrlTemplate', 'siteSearches', 'linkRoutes', 'sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'interfaceAppearance',
+  'searchUrlTemplate', 'privateSearchUrlTemplate', 'siteSearches', 'linkRoutes', 'sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'interfaceAppearance', 'accentColor', 'savedLook',
   'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar',
   'suggestionsNoticeSeen', 'welcomeDone', 'firstLaunchDone', 'arcGuideSeen', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'lastSeenVersion',
   'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',

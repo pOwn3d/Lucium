@@ -12,6 +12,7 @@ export const themeEnvironment = (browser: Browser, store: StateStore): ThemeEnvi
   readClipboard: () => clipboard.readText(),
   writeClipboard: (text) => clipboard.writeText(text),
   isPrivate: () => browser.isPrivate(),
+  preview: (spaceId, theme) => browser.previewTheme(spaceId, theme),
   systemDark: () => nativeTheme.shouldUseDarkColors,
   lockedSpaces: () => getLockService()?.lockedSpaces() ?? []
 })

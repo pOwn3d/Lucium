@@ -2,6 +2,7 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { withThemePreview } from '@shared/theme-preview'
 import { holdsOwnLookups } from '@shared/extension-proxy'
 import { totalmem } from 'node:os'
 import { Notification, app, dialog, session, nativeImage } from 'electron'
@@ -509,7 +510,7 @@ export class Browser extends BrowserLayout {
     const state = lock ? redactForLock(raw, lock) : raw
     const runtime = this.withPhoneMarks(this.withReloadMarks(this.withReloadAt(this.withBackCloses(this.mediaPlayers.length > 0 ? { ...this.runtimeOfGroup(), media: [...this.mediaPlayers] } : this.runtimeOfGroup()))))
     // Nor is what the snapshot carries beside the state: the lock screen of the application is told nothing of the downloads, extensions or panels.
-    return redactSnapshotForLock({
+    return withThemePreview(redactSnapshotForLock({
       state,
       // Nor is the life of those tabs: their ids would be in it.
       runtime: state === raw ? runtime : runtimeOfTabs(runtime, state),
@@ -562,7 +563,7 @@ export class Browser extends BrowserLayout {
       ...(this.sidebarChoice.side !== undefined || this.sidebarChoice.docked === true ? { windowSidebar: this.sidebarChoice } : {}),
       ...this.memoryGaugeOfSnapshot(lock?.appLocked === true),
       ...this.reloadOfSnapshot()
-    } satisfies UiSnapshot, lock)
+    } satisfies UiSnapshot, lock), this.themePreview)
   }
 
   /**

@@ -216,7 +216,7 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       // the automatic updates, the neighbour that is always there (the group of the ad blocker it was compared with is in Protection now).
       const look = await evaluate<{ bg: string; border: string; radius: string; icon: string; updates: string }>(
         wc,
-        `(() => { const read = (el) => { if (!el) return ''; const c = getComputedStyle(el); return [c.backgroundColor, c.borderTopColor, c.borderTopLeftRadius].join('|') }; const mine = getComputedStyle(document.querySelector('.about-group')); const updates = [...document.querySelectorAll('.pref-group')].find((g) => !g.classList.contains('about-group') && g.textContent.includes('${updatesText}')); return { bg: mine.backgroundColor, border: mine.borderTopColor, radius: mine.borderTopLeftRadius, icon: read(document.getElementById('icon')?.querySelector('.pref-group')), updates: read(updates) } })()`
+        `(() => { const read = (el) => { if (!el) return ''; const c = getComputedStyle(el); return [c.backgroundColor, c.borderTopColor, c.borderTopLeftRadius].join('|') }; const mine = getComputedStyle(document.querySelector('.about-group')); const updates = [...document.querySelectorAll('.pref-group')].find((g) => !g.classList.contains('about-group') && g.textContent.includes('${updatesText}')); return { bg: mine.backgroundColor, border: mine.borderTopColor, radius: mine.borderTopLeftRadius, icon: read(document.querySelector('.icon-link')?.closest('.pref-group')), updates: read(updates) } })()`
       )
       // The colours are the tokens of the Settings window (they follow the appearance): the card is drawn (a fill, a border) and is drawn as the others.
       const mine = `${look.bg}|${look.border}|${look.radius}`
@@ -224,7 +224,7 @@ export async function smokeAbout(ctx: SmokeContext, check: Check): Promise<void>
       await evaluate(wc, `document.querySelector('.settings-content').scrollTop = 1e6`)
       await sleep(120)
       const card = await rectOf(wc, '.about-group')
-      const column = await evaluate<{ x: number; width: number; height: number } | null>(wc, `(() => { const other = ${FACTS.dock ? `document.getElementById('icon')?.querySelector('.pref-group')` : `[...document.querySelectorAll('.pref-group')].find((g) => g.textContent.includes('${updatesText}'))`}; if (!other) return null; const r = other.getBoundingClientRect(); return { x: r.x, width: r.width, height: innerHeight } })()`)
+      const column = await evaluate<{ x: number; width: number; height: number } | null>(wc, `(() => { const other = ${FACTS.dock ? `document.querySelector('.icon-link')?.closest('.pref-group')` : `[...document.querySelectorAll('.pref-group')].find((g) => g.textContent.includes('${updatesText}'))`}; if (!other) return null; const r = other.getBoundingClientRect(); return { x: r.x, width: r.width, height: innerHeight } })()`)
       const neighbour = await rectOf(wc, '.pref-group', updatesText)
       check('it is in the column of the other groups (same left edge and width), and can be scrolled fully into the window', !!card && !!column && !!neighbour && within(card.x, column.x, 0.6) && within(card.width, column.width, 0.6) && within(card.x, neighbour.x, 0.6) && within(card.width, neighbour.width, 0.6) && card.y >= 0 && card.y + card.height <= column.height, JSON.stringify({ card, column, neighbour }))
       const rowHeights = await evaluate<number[]>(wc, `[...document.querySelectorAll('.about-group > .pref-row')].map((r) => r.getBoundingClientRect().height)`)

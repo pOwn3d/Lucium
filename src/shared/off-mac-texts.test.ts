@@ -11,6 +11,8 @@ const MAC_WORDS = /\bMacs?\b|macOS|\bFinder\b|\b(le|au|du|the) Dock\b|\bDock ico
 
 // Drawn on macOS only (the code asks the system first), so never read on Linux or Windows.
 const NEVER_OFF_MAC = new Set([
+  // « À propos »: the row that leads to the icons, drawn only where the system has a Dock.
+  'settings.icone-du-dock',
   // Screen recording and accessibility permissions of macOS.
   'display-media.autorisez-lucium-a-enregistrer-l-ecran', 'window-share.passage-autorisation', 'window-share.permission',
   // The browser of macOS and the button of Full Disk Access: the import offers neither elsewhere.

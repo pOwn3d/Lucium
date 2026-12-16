@@ -82,7 +82,7 @@ export interface FeatureScenario {
 /** The pages of Réglages, as the window names them (i18n `settings.cat-*`; features.test.ts compares). */
 export const PANE_LABELS: Readonly<Record<SettingsPaneKey, Localized<string>>> = {
   home: { fr: 'Pour commencer', en: 'Start here' },
-  appearance: { fr: 'Apparence', en: 'Appearance' },
+  appearance: { fr: 'Mon Lucium', en: 'My Lucium' },
   tabs: { fr: 'Onglets et fenêtres', en: 'Tabs and windows' },
   navigation: { fr: 'Navigation', en: 'Navigation' },
   protection: { fr: 'Vie privée et sécurité', en: 'Privacy and security' },
@@ -559,7 +559,7 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'The command bar offers the screenshots: the visible part, an area or the whole page'
   ), t('capturer', 'capture'), t('Capturer la partie visible', 'Capture Visible Area'), 'la capture elle-même passe par une sélection à la souris : ses commandes sont ce qui se voit'),
   setting('fn-raccourcis', undefined, t('Raccourcis modifiables', 'Custom shortcuts'), 'keyboard', 'keyBindings', { sub: 'shortcuts', shows: t('la liste de tous les raccourcis, chacun modifiable, et sa recherche', 'the list of every shortcut, each one changeable, and its search'), why: 'les raccourcis se modifient dans cette liste des Réglages' }),
-  setting('fn-icone', undefined, t('Icône de l’app', 'App icon'), 'about', 'appIcon', { shows: t('le groupe « Icône de l’application », ses icônes au choix', 'the “App icon” group, its icons to choose from'), quote: t('Icône de l’application', 'App icon'), why: 'l’icône se choisit ici et s’affiche dans le Dock, hors de la fenêtre' }),
+  setting('fn-icone', undefined, t('Icône de l’app', 'App icon'), 'appearance', 'appIcon', { shows: t('le groupe « Icône de l’application », ses icônes au choix', 'the “App icon” group, its icons to choose from'), quote: t('Icône de l’application', 'App icon'), why: 'l’icône se choisit ici et s’affiche dans le Dock, hors de la fenêtre' }),
   // The demonstration turns the previews off (demo.ts): the row shows the default of the application.
   setting('fn-hover-cards', 'hover-cards', t('Aperçus au survol des onglets', 'Tab hover previews'), 'appearance', 'hoverCards', { fold: true, label: t('Afficher les aperçus au survol des onglets', 'Show previews when hovering over tabs'), patch: { hoverCards: true }, why: 'l’aperçu n’apparaît que sous le pointeur, que l’outil laisse au bord de l’écran' }),
   setting('fn-tidy-pinned-titles', 'tidy-pinned-titles', t('Épurer les titres des onglets épinglés', 'Clean up the titles of pinned tabs'), 'tabs', 'tidyPinnedTitles', {

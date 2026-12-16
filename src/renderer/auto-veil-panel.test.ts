@@ -204,7 +204,7 @@ describe('the veil in Personnaliser l’espace', () => {
 
   it('stops the measured look at a move of the slider, the strength kept as it is set', async () => {
     open(measuredFile)
-    const slider = mounted!.container.querySelector<HTMLInputElement>('input[type="range"]')!
+    const slider = mounted!.container.querySelector<HTMLInputElement>('.space-tone input[type="range"]')!
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     await settle(() => {
       set.call(slider, '75')

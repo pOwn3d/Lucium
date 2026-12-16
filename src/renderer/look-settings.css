@@ -1,0 +1,38 @@
+/* Mon Lucium: the accent swatches, the ready styles, the colours of the spaces and the preview of an imported appearance. Tokens only; the colour of a
+ * swatch is data (--swatch, set inline). */
+
+.accent-swatches { display: flex; gap: 6px; }
+.accent-swatches button { width: var(--cible); height: var(--cible); padding: 0; border: 3px solid var(--surface); border-radius: 50%; background: var(--swatch); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.accent-swatches button[aria-checked='true'] { box-shadow: 0 0 0 2px var(--swatch); }
+.accent-swatches button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.style-group .style-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--sp-2); padding: var(--sp-3); }
+.style-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-m); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.style-card:hover { background: var(--tile); }
+.style-card[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.style-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.style-card.keep { justify-content: center; border-style: dashed; }
+.style-name { font-size: var(--t-s); font-weight: 600; }
+.style-summary { font-size: var(--t-xs); color: var(--text-2); }
+.style-drawing { display: flex; gap: 4px; height: 56px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }
+.style-drawing.right { flex-direction: row-reverse; }
+.style-drawing .style-side { display: flex; align-items: flex-start; width: 30%; padding: 4px; border-radius: 4px; background: var(--tile); }
+.style-drawing .style-side b { width: 100%; height: 6px; border-radius: 3px; background: var(--swatch); }
+.style-drawing .style-page { flex: 1; }
+
+.space-color-row { display: flex; align-items: center; gap: var(--sp-2); }
+.space-color-row .space-color-mark { flex: none; }
+.space-color-row .pref-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.space-color-state { display: inline-flex; gap: 4px; margin: 0; padding: 2px 8px; border-radius: 999px; background: var(--tile); color: var(--text); font-size: var(--t-xs); white-space: nowrap; }
+.space-color-state.low { background: var(--tile); color: var(--warn); }
+.space-color-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+.dialog:has(.import-look-table) { width: min(560px, 100%); }
+.import-look-file { display: flex; flex-direction: column; margin: 0 0 var(--sp-2); font-size: var(--t-s); overflow-wrap: anywhere; }
+.import-look-file span { color: var(--text-2); font-size: var(--t-xs); }
+.import-look-fix { display: flex; align-items: center; gap: 6px; min-height: var(--cible); font-size: var(--t-s); }
+.import-look-table { width: 100%; margin-top: var(--sp-2); border-collapse: collapse; font-size: var(--t-s); }
+.import-look-table th, .import-look-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.import-look-table thead th, .import-look-table tbody th { color: var(--text-2); }
+.import-look-table tr.changed td:last-child { font-weight: 700; }
+.dialog-actions .another { margin-right: auto; }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { READY_THEMES } from './theme-presets'
 import { encodeThemeCode } from './theme-code'
-import { currentChoice, flatChoices, previewedTheme, themeGroups } from './theme-list'
+import { PILL_COUNT, currentChoice, flatChoices, pillChoices, themeGroups } from './theme-list'
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 
 const space = (id: string, name: string, theme = defaultTheme()) => ({ id, name, theme })
@@ -47,23 +47,20 @@ describe('the list of themes of the theme panel', () => {
   })
 })
 
-describe('the preview', () => {
-  it('shows the theme under the pointer, else the theme the space has', () => {
-    const groups = themeGroups([], '')
-    const choice = flatChoices(groups)[0]!
-    const mine = themeFromHue(30)
-    expect(previewedTheme(choice, mine)).toBe(choice.theme)
-    expect(previewedTheme(null, mine)).toBe(mine)
+describe('the row of pills', () => {
+  const groups = themeGroups([], '')
+  const ready = flatChoices(groups)
+
+  it('shows the first ready themes, and no theme of the user’s spaces', () => {
+    const mine = themeGroups([space('a', 'Seul'), space('b', 'Vert', themeFromHue(100))], 'a')
+    expect(pillChoices(mine, null)).toEqual(ready.slice(0, PILL_COUNT))
+    expect(pillChoices(mine, mine.at(-1)!.choices[0]!)).toEqual(ready.slice(0, PILL_COUNT))
   })
 
-  it('goes back to the theme of the space when the pointer leaves, without having changed it', () => {
-    const groups = themeGroups([], '')
-    const dracula = READY_THEMES[0]!.theme
-    const choices = flatChoices(groups)
-    let hovered = choices[3]!
-    expect(previewedTheme(hovered, dracula)).not.toEqual(dracula)
-    hovered = null as never
-    expect(previewedTheme(hovered, dracula)).toBe(dracula)
+  it('keeps the theme of the space in the row when it is a ready one the row does not reach, in the last place', () => {
+    const far = ready[PILL_COUNT + 3]!
+    expect(pillChoices(groups, far)).toEqual([...ready.slice(0, PILL_COUNT - 1), far])
+    expect(pillChoices(groups, ready[2]!)).toEqual(ready.slice(0, PILL_COUNT))
   })
 })
 

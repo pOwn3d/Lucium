@@ -50,7 +50,7 @@ describe('the sidebar', () => {
     const markup = draw('#protection')
     const cats = sidebar(markup)
     expect(cats.map((c) => c.id)).toEqual([...SETTINGS_PAGES])
-    expect(cats.map((c) => c.name)).toEqual(['Pour commencer', 'Apparence', 'Onglets et fenêtres', 'Navigation', 'Vie privée', 'Téléchargements', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos'])
+    expect(cats.map((c) => c.name)).toEqual(['Pour commencer', 'Mon Lucium', 'Onglets et fenêtres', 'Navigation', 'Vie privée', 'Téléchargements', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos'])
     expect(cats.filter((c) => c.current).map((c) => c.id)).toEqual(['protection'])
     // A rule after « Pour commencer », and one before the two pages apart.
     const nav = /<div class="settings-cats">([\s\S]*?)<\/div><div class="settings-nav-foot">/.exec(markup)![1]!
@@ -59,7 +59,7 @@ describe('the sidebar', () => {
 
   it('reads in English when the interface does', () => {
     setLanguage('en')
-    expect(sidebar(draw('#protection')).map((c) => c.name)).toEqual(['Start here', 'Appearance', 'Tabs and windows', 'Navigation', 'Privacy', 'Downloads', 'Extensions and tools', 'Keyboard and mouse', 'Profiles', 'Optional features', 'About'])
+    expect(sidebar(draw('#protection')).map((c) => c.name)).toEqual(['Start here', 'My Lucium', 'Tabs and windows', 'Navigation', 'Privacy', 'Downloads', 'Extensions and tools', 'Keyboard and mouse', 'Profiles', 'Optional features', 'About'])
   })
 
   it('has « Réglages modifiés » at its foot, after the pages', () => {
@@ -80,7 +80,7 @@ describe('the sidebar', () => {
     expect(current('#general')).toBe('home')
     expect(current('#general/guide')).toBe('home')
     expect(current('#general/about')).toBe('about')
-    expect(current('#general/icon')).toBe('about')
+    expect(current('#general/icon')).toBe('appearance')
     expect(current('#advanced/extensions')).toBe('tools')
     expect(current('#advanced/permissions')).toBe('protection')
     expect(current('#advanced/about')).toBe('about')
@@ -105,7 +105,7 @@ describe('the sidebar', () => {
     expect(current('#navigation/links')).toBe('navigation')
     expect(current('#spaces')).toBe('appearance')
     expect(current('#extensions')).toBe('tools')
-    expect(current('#icon')).toBe('about')
+    expect(current('#icon')).toBe('appearance')
     expect(current('#about')).toBe('about')
   })
 
@@ -268,7 +268,7 @@ describe('a search', () => {
     expect(markup).not.toContain('class="more-settings"')
     const wrappers = [...markup.matchAll(/class="results-cat" data-category-label="([^"]+)"/g)].map((match) => match[1])
     // Every page, « Fonctions en option » with its lines, which no category draws again.
-    expect(wrappers).toEqual(['Pour commencer', 'Apparence', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'])
+    expect(wrappers).toEqual(['Pour commencer', 'Mon Lucium', 'Onglets et fenêtres', 'Navigation', 'Vie privée et sécurité', 'Téléchargements et fichiers', 'Extensions et outils', 'Clavier et souris', 'Profils', 'Fonctions en option', 'À propos et mises à jour'])
     // No category is current while the results show, and nothing is offered to put back.
     expect(sidebar(markup).filter((c) => c.current)).toEqual([])
     expect(markup).not.toContain('class="reset-bar"')
@@ -349,15 +349,15 @@ describe('the list of categories', () => {
   })
 })
 
-// The scale of the sheet: the title 22 px, the groups 17 px with a rule and a count, the hints 12 px; tokens only, so that the dark scheme follows.
+// The scale of the sheet: the title 22 px, the groups 15 px with no rule (the card separates), the hints 12 px; tokens only, so that the dark scheme follows.
 describe('the sheet', () => {
   // The rule of a selector as written on its own (not the one of a descendant or a state of it: `.a[x] .b {}` is no rule of `.b`).
   const rule = (selector: string): string => new RegExp(`(?:^|\\n|\\})\\s*${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(settingsCss)?.[1] ?? ''
 
-  it('sets the name of a category at 22 px, the title of a group at 17 px with a rule, the hints at 12 px, from the tokens', () => {
+  it('sets the name of a category at 22 px, the title of a group at 15 px without a rule, the hints at 12 px, from the tokens', () => {
     expect(rule('.settings-pane-title')).toContain('font-size: var(--t-2xl)')
-    expect(rule('.pref-section > h3')).toContain('font-size: var(--t-xl)')
-    expect(rule('.pref-section > h3')).toContain('border-bottom: 1px solid var(--line)')
+    expect(rule('.pref-section > h3')).toContain('font-size: var(--t-l)')
+    expect(rule('.pref-section > h3')).not.toContain('border')
     expect(rule('.pref-hint')).toContain('font-size: var(--t-s)')
   })
 
@@ -372,7 +372,7 @@ describe('the sheet', () => {
     expect(rule('.settings-nav')).toContain('border-right: 1px solid var(--line)')
     expect(rule('.settings-cats')).toContain('flex-direction: column')
     expect(rule(".settings-cat[aria-current='page']")).toContain('background: var(--accent-soft)')
-    expect(rule(".settings-cat[aria-current='page']")).toContain('color: var(--accent-text)')
+    expect(rule(".settings-cat[aria-current='page']")).toContain('color: var(--accent-text-settings)')
     expect(rule('.settings-cat:focus-visible')).toContain('outline: var(--focus-width) solid var(--focus)')
     // A name that does not fit wraps when the text is larger: it is never cut.
     expect(rule('.settings-cat-name')).toContain('overflow-wrap: anywhere')

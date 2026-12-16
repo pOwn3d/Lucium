@@ -25,6 +25,7 @@ function environment(over: { spaces?: number; clipboard?: string | Error; writeF
   const toasts: Array<{ message: string; action?: { label: string; run: () => void } }> = []
   const written: string[] = []
   const dispatched: Action[] = []
+  const previews: Array<[string, SpaceTheme | null]> = []
   const env: ThemeEnvironment = {
     state: () => state,
     dispatch: (action) => {
@@ -40,9 +41,10 @@ function environment(over: { spaces?: number; clipboard?: string | Error; writeF
       if (over.writeFails) throw new Error('denied')
       written.push(text)
     },
-    isPrivate: () => over.isPrivate === true
+    isPrivate: () => over.isPrivate === true,
+    preview: (spaceId, theme) => void previews.push([spaceId, theme])
   }
-  return { env, get state() { return state }, toasts, written, dispatched }
+  return { env, get state() { return state }, toasts, written, dispatched, previews }
 }
 
 const themeOf = (w: { state: SidebarState }, index: number): SpaceTheme => w.state.spaces[index]!.theme
@@ -243,5 +245,15 @@ describe('the theme of a locked space', () => {
     expect(await applyThemeToAll(w.env, w.state.spaces[0]!.id)).toEqual({ ok: false, message: frenchSpaces('Les autres espaces sont verrouillés : leur thème ne change pas.') })
     expect(w.dispatched).toEqual([])
     expect(w.toasts).toEqual([])
+  })
+})
+
+describe('a theme looked at in the panel', () => {
+  it('is handed to the window to draw, and writes nothing', async () => {
+    const w = environment()
+    await runThemeRequest(w.env, { kind: 'preview', spaceId: 'id1', theme: DRACULA })
+    await runThemeRequest(w.env, { kind: 'preview', spaceId: 'id1' })
+    expect(w.previews).toEqual([['id1', DRACULA], ['id1', null]])
+    expect([w.dispatched, w.toasts]).toEqual([[], []])
   })
 })
