@@ -328,6 +328,14 @@ describe('the hover card', () => {
     expect(markup).toContain('<div class="hover-card-note error">Chargement impossible</div>')
   })
 
+  // Mockup N05: « Épinglé » is a badge beside the name, said once (the status line does not repeat it).
+  it('says « Épinglé » once, in a badge beside the name of a pinned tab, and nothing for another', () => {
+    const pinned = html(createElement(HoverCard, { tab: { ...tab, pinned: true }, anchor, runtime: awake, sidebarWidth: 323, preview: true, resources: false, badges: true }))
+    expect(pinned).toContain('<span class="hover-card-pinned">Épinglé</span>')
+    expect(pinned.match(/Épinglé/g)).toHaveLength(1)
+    expect(card(true, awake)).not.toContain('Épinglé')
+  })
+
   it('says "mémoire libérée" for a sleeping page instead of dashes, and "Gelé" in the status of a frozen one', () => {
     expect(card(true, { ...awake, awake: false }, true)).toContain('Mémoire libérée')
     expect(card(true, { ...awake, awake: false }, true)).not.toContain('Mémoire —')
