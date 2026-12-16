@@ -37,8 +37,8 @@ export const isPrivateSurface = (search: string): boolean => new URLSearchParams
 export const GUEST_QUERY = 'guest'
 export const isGuestSurface = (search: string): boolean => new URLSearchParams(search).has(GUEST_QUERY) && isPrivateSurface(search)
 
-/** What "Personnaliser l'espace" puts the cursor on when it opens (the context menu has an entry for the name and one for the new profile; the icon and the colours are sections of the panel). */
-export const SPACE_EDITOR_FOCUS = ['name', 'icon', 'profile', 'color'] as const
+/** `profile` opens on a new profile to name, `profiles` on the choice among the profiles. What "Personnaliser l'espace" puts the cursor on when it opens (the context menu has an entry for the name and one for the new profile; the icon and the colours are sections of the panel). */
+export const SPACE_EDITOR_FOCUS = ['name', 'icon', 'profile', 'profiles', 'color'] as const
 export type SpaceEditorFocus = (typeof SPACE_EDITOR_FOCUS)[number]
 
 /**

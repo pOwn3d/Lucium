@@ -53,7 +53,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   const original = useRef<CustomizeSnapshot | null>(null)
   if (space && !original.current) original.current = openedAs ?? snapshotOf(space)
   const [name, setName] = useState<string | null>(null)
-  const [open, setOpen] = useState<Record<Section, boolean>>({ color: focus === 'color' || focus === 'name', icon: focus === 'icon', profile: focus === 'profile' })
+  const [open, setOpen] = useState<Record<Section, boolean>>({ color: focus === 'color' || focus === 'name', icon: focus === 'icon', profile: focus === 'profile' || focus === 'profiles' })
   const [profileChoice, setProfileChoice] = useState<string | null>(focus === 'profile' ? NEW_PROFILE : null)
   const [newProfile, setNewProfile] = useState('')
   /** Why « Créer le profil » did nothing, when its request failed. */
@@ -81,7 +81,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   useEffect(() => {
     if (!ready) return
     const root = document.querySelector<HTMLElement>('.sc-edit')
-    const target = focus === 'icon' ? root?.querySelector<HTMLElement>('.ip [data-autofocus], .ip button') : focus === 'profile' ? root?.querySelector<HTMLElement>('.new-profile') : focus === 'color' ? root?.querySelector<HTMLElement>('.sc-swatches button') : null
+    const target = focus === 'icon' ? root?.querySelector<HTMLElement>('.ip [data-autofocus], .ip button') : focus === 'profile' ? root?.querySelector<HTMLElement>('.new-profile') : focus === 'profiles' ? root?.querySelector<HTMLElement>('[data-section="profile"] button') : focus === 'color' ? root?.querySelector<HTMLElement>('.sc-swatches button') : null
     target?.focus()
     target?.scrollIntoView?.({ block: 'nearest' })
   }, [ready, focus])
@@ -480,7 +480,7 @@ function Details({ title, status, open, onToggle, children }: { title: string; s
         {title}
         <span className="sc-status">{status}</span>
       </summary>
-      <div className="sc-inner">{children}</div>
+      <div className="sc-inner" data-section={title === t('space-create.profil') ? 'profile' : undefined}>{children}</div>
     </details>
   )
 }

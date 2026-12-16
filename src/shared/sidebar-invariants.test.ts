@@ -206,6 +206,7 @@ const GENERATORS: Generators = {
   }),
   'space/select': (g) => ({ type: 'space/select', id: g.spaceId() }),
   'space/delete': (g) => ({ type: 'space/delete', id: g.spaceId() }),
+  'space/duplicate': (g) => ({ type: 'space/duplicate', id: g.spaceId() }),
   'space/update': (g) => ({ type: 'space/update', id: g.spaceId(), patch: { ...(g.chance(0.5) ? { name: g.text() } : {}), ...(g.chance(0.3) ? { emoji: g.pick(['🚀', '', ' ']) } : {}), ...(g.chance(0.5) ? { profileId: g.pick(PROFILES) } : {}), ...(g.chance(0.3) ? { theme: g.theme() } : {}), ...(g.chance(0.15) ? { background: g.pick([{ type: 'video' as const, value: 'v.mp4' }, { type: 'video' as const, value: 'w.webm', position: { x: 20, y: 80 } }, { type: 'image' as const, value: 'p.png' }]) } : {}) } }),
   // Mostly a space that has a video behind it (the run starts with one, and `space/update` above now and then gives or takes one); a value out of range or that is not a number is part of the draw.
   'space/background-position': (g) => {

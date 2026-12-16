@@ -80,6 +80,37 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
         activeTabBySpace
       })
     }
+    case 'space/duplicate': {
+      const source = state.spaces.find((s) => s.id === action.id)
+      if (!source) return state
+      const id = ctx.newId()
+      // The suffix stays when the name is long: the copy is told from the original by it.
+      const copy: Space = { ...source, id, name: `${source.name.slice(0, NAME_MAX - copySuffix().length)}${copySuffix()}`, theme: { ...source.theme } }
+      if (source.webPanels) copy.webPanels = source.webPanels.map((panel) => ({ ...panel, id: ctx.newId() }))
+      const folders = state.folders.filter((f) => f.spaceId === source.id)
+      const newIds = new Map(folders.map((f) => [f.id, ctx.newId()]))
+      let liveRoom = LIVE_FOLDERS_MAX - state.folders.filter(isLiveFolder).length
+      const folderCopies = folders.map((original): Folder => {
+        const { live, parentId, ...plain } = original
+        const parent = parentId === undefined ? undefined : newIds.get(parentId)
+        return { ...plain, id: newIds.get(original.id)!, spaceId: id, ...(parent ? { parentId: parent } : {}), ...(live !== undefined && liveRoom-- > 0 ? { live } : {}) }
+      })
+      const tabCopies = state.tabs
+        .filter((t) => t.spaceId === source.id && t.pinned && !t.private)
+        .map((t): TabItem => {
+          const { folderId, ...plain } = t
+          const folder = folderId === undefined ? undefined : newIds.get(folderId)
+          return { ...plain, id: ctx.newId(), spaceId: id, createdAt: ctx.now, ...(folder ? { folderId: folder } : {}) }
+        })
+      const at = state.spaces.indexOf(source) + 1
+      return normalize({
+        ...state,
+        spaces: [...state.spaces.slice(0, at), copy, ...state.spaces.slice(at)],
+        folders: [...state.folders, ...folderCopies],
+        tabs: [...state.tabs, ...tabCopies],
+        activeTabBySpace: { ...state.activeTabBySpace, [id]: null }
+      })
+    }
     case 'container/create': {
       const { settings } = state
       if (!settings.tabContainers || settings.containers.length >= CONTAINERS_MAX || validateContainerName(action.name, settings.containers.map((c) => c.name)) !== null) return state

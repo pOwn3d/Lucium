@@ -9,6 +9,7 @@ import type { PlusAnchor } from '@shared/plus-menu'
 import { SPACE_UNDO_MS, archiveRefusal, archivedSpaces, asideSessionOf, canDeleteSpace, dropIndex, manageCounts, managedSpaces, stepIndex } from '@shared/space-manage'
 import { hostOf } from '@shared/url'
 import { api, useSnapshot } from './api'
+import type { SpaceEditorFocus } from '@shared/ipc'
 import { PageContentResults } from './PageContentResults'
 import { radioGroupKeys } from './radio-keys'
 import { SpaceMark } from './SpaceMark'
@@ -269,7 +270,7 @@ export function SpacesPanel() {
   const counts = manageCounts(state, hidden, snapshot.spaceTabs)
 
   const platform = platformOf(snapshot.platform)
-  const personalize = (id: string) => act.openOverlay({ panel: 'space', spaceId: id })
+  const personalize = (id: string, focus?: SpaceEditorFocus) => act.openOverlay({ panel: 'space', spaceId: id, ...(focus ? { focus } : {}) })
   const move = (id: string, toIndex: number | null, keepFocus = true) => {
     if (toIndex === null) return
     if (keepFocus) refocus.current = id
@@ -400,6 +401,11 @@ export function SpacesPanel() {
               buttonLabel={t('space-manage.actions-de-name', { name: space.name })}
               entries={[
                 { id: 'personalize', label: t('space-manage.menu-personnaliser'), shortcut: '↩' },
+                { id: 'name', label: t('space-manage.menu-renommer') },
+                { id: 'icon', label: t('space-manage.menu-changer-l-icone') },
+                { id: 'color', label: t('space-manage.menu-couleur-et-theme') },
+                { id: 'profiles', label: t('space-manage.menu-profil') },
+                { id: 'duplicate', label: t('space-manage.menu-dupliquer') },
                 { id: 'up', label: t('space-manage.menu-monter'), shortcut: '⌥↑', disabled: index === 0 },
                 { id: 'down', label: t('space-manage.menu-descendre'), shortcut: '⌥↓', disabled: index === spaces.length - 1 },
                 { id: 'aside', label: t('space-manage.menu-mettre-de-cote'), disabled: archiveRefusal(state, hidden, space.id) !== null },
@@ -408,6 +414,8 @@ export function SpacesPanel() {
               ]}
               onChoose={(entry) => {
                 if (entry === 'personalize') personalize(space.id)
+                else if (entry === 'name' || entry === 'icon' || entry === 'color' || entry === 'profiles') personalize(space.id, entry)
+                else if (entry === 'duplicate') void act.dispatch({ type: 'space/duplicate', id: space.id })
                 else if (entry === 'up') move(space.id, stepIndex(state.spaces, space.id, -1), false)
                 else if (entry === 'down') move(space.id, stepIndex(state.spaces, space.id, 1), false)
                 else if (entry === 'aside') archive(space.id, space.name)

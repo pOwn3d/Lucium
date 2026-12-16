@@ -65,6 +65,11 @@ export type Action =
   | { type: 'space/create'; name: string; emoji: string; hue: number; profileId?: string; theme?: Partial<SpaceTheme>; profileName?: string; letterIcon?: { letter: string; color?: string; round?: boolean } }
   | { type: 'space/select'; id: string }
   | { type: 'space/delete'; id: string }
+  /**
+   * « Dupliquer » of a space: a second space with its look, profile and web panels, and a copy of its folders and pinned tabs (all with new ids).
+   * The tabs of « Aujourd'hui » and the private tabs are not copied. The copy lands after the original and is not shown.
+   */
+  | { type: 'space/duplicate'; id: string }
   | { type: 'space/update'; id: string; patch: Partial<Pick<Space, 'name' | 'emoji' | 'profileId' | 'iconKind' | 'iconLetter' | 'iconColor' | 'iconRound' | 'background'>> & { theme?: Partial<SpaceTheme> } }
   /**
    * The framing of the video behind a space: the point of the video, in percent of its width (`x`) and height (`y`), that sits at the same point of the
