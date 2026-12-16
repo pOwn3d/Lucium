@@ -207,7 +207,8 @@
 .lu-popover.tiled .lu-popover-head h2 code { font-family: var(--police-code); font-weight: var(--g-fort); }
 .lu-popover.tiled .lu-popover-body { gap: var(--e-2); padding-left: calc(var(--e-3) + 32px + var(--e-3)); }
 .lu-popover.tiled .lu-popover-foot { align-items: center; }
-.lu-popover.tiled .lu-popover-foot > .lu-check { flex: 1 1 0; min-width: 0; margin-right: auto; }
+/* The box takes its own line when the two answers leave it too narrow a column. */
+.lu-popover.tiled .lu-popover-foot > .lu-check { flex: 1 0 100%; min-width: 0; margin-right: auto; }
 
 /* 4.11 Banner */
 .lu-gravity { display: inline-flex; flex: none; }
