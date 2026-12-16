@@ -7,7 +7,7 @@ import { AUTO_CLEAR_SECONDS, type AutoClear } from '@shared/annotate-auto-clear'
 import { macKeysFor } from '@shared/key-words'
 import { opensMenu } from '@shared/menu-key'
 import { formatAcceleratorFor, type PlatformId } from '@shared/platform'
-import { BAR_POPOVERS, LASER_STYLES, type BarPopover, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, type BarDrag, type LaserStyle, type PageAnnotateState, type PageMode } from '@shared/page-annotate'
+import { BAR_POPOVERS, LASER_STYLES, type BarPopover, PAGE_CLEAR_ALL_PRESS, PAGE_CLEAR_PRESS, PAGE_SHORTCUT, pageKeyAction, type BarDrag, type LaserStyle, type PageAnnotateState, type PageBrush, type PageEdit, type PageMode } from '@shared/page-annotate'
 
 /** The looks of the laser, by name (the dot in the selector shows each one). */
 export const LASER_LABEL: Record<LaserStyle, () => string> = {
@@ -195,6 +195,44 @@ export const letterKeysOf = (letter: string | undefined, letterKeys: boolean): s
 /** The keys of the two ways to clear: with ⌘ and ⌥, and E or X as well while the keys of one letter act. */
 export function clearKeys(letterKeys: boolean): { page: string[]; all: string[] } {
   return { page: [pressed(PAGE_CLEAR_PRESS), ...letterKeysOf('E', letterKeys)], all: [pressed(PAGE_CLEAR_ALL_PRESS), ...letterKeysOf('X', letterKeys)] }
+}
+
+/** What a key pressed in a popover does, as the popover does it for a click. */
+export interface PopoverKeyActions {
+  choose(next: Partial<PageBrush>): void
+  edit(command: PageEdit): void
+  /** Asks before every page is cleared. */
+  confirmClearAll(): void
+  close(): void
+}
+
+/**
+ * The keys a popover names act in it: main only hears those of the page, and the popover has the keyboard. The same rule as in the page
+ * (`pageKeyAction`, in draw mode: a tool picked brings drawing back), then the popover closes; undo and redo leave it open. In the popover of the
+ * two ways to clear, clearing every page asks first, as its button does. Returns whether the key was taken. Escape is the caller's.
+ */
+export function popoverKey(
+  event: { key: string; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean },
+  popover: BarPopover,
+  letterKeys: boolean,
+  actions: PopoverKeyActions
+): boolean {
+  const input = { type: 'keyDown', key: event.key, shift: event.shiftKey, meta: event.metaKey, control: event.ctrlKey, alt: event.altKey } as const
+  const action = pageKeyAction(input, 'draw', letterKeys, system())
+  if (!action || action.kind === 'stop') return false
+  if (action.kind === 'edit' && (action.command === 'undo' || action.command === 'redo')) {
+    actions.edit(action.command)
+    return true
+  }
+  if (action.kind === 'edit' && action.command === 'clear-all' && popover === 'clear') {
+    actions.confirmClearAll()
+    return true
+  }
+  if (action.kind === 'tool') actions.choose({ tool: action.tool })
+  else if (action.kind === 'color') actions.choose({ color: action.color })
+  else actions.edit(action.command)
+  actions.close()
+  return true
 }
 
 /**

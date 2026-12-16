@@ -2202,6 +2202,25 @@ describe('the position of the bar', () => {
       expect(open.destroyed).toBe(true)
     })
 
+    // Guard: only the bar opens a popover: a popover may close itself, not open another.
+    it('does not let a popover open a popover', async () => {
+      await startBar()
+      await ask(colors)
+      const open = popover('colors')!
+      await ask({ popover: 'clear', x: 20, y: 300 }, open.webContents.id)
+      expect(popover('clear')).toBeUndefined()
+      expect(open.destroyed).toBe(false)
+    })
+
+    // Guard: the capsule is a window of its own: without this it stays on the screen after the bar.
+    it('hides the tooltip at the end of the annotation', async () => {
+      await startBar()
+      electron.listeners.get(PAGE_ANNOTATE_CHANNEL.tip)!(fromMain(commandId()), { text: 'Stylo', keys: ['P'], x: 10, y: 20 })
+      const hidden = tips.hidden
+      annotate.stop()
+      expect(tips.hidden).toBe(hidden + 1)
+    })
+
     it('shows the tooltip of a button of the bar, and nothing that is not one', async () => {
       await startBar()
       tips.shown.length = 0
@@ -2210,6 +2229,7 @@ describe('the position of the bar', () => {
       tip(pen)
       tip({ ...pen, text: 'x'.repeat(201) })
       tip({ ...pen, keys: 'P' })
+      tip({ ...pen, keys: ['1', '2', '3', '4', '5'] })
       tip(pen, 999_999)
       expect(tips.shown).toEqual([pen])
       const hidden = tips.hidden

@@ -15,7 +15,7 @@ import { DRAW_WIDTHS, type DrawWidth } from '@shared/window-share-draw'
 import { TOOLTIP } from '@shared/ipc'
 import { nextAutoClear, type AutoClear } from '@shared/annotate-auto-clear'
 import { lockDocumentDrops } from './surface'
-import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, clearKeys, historyKeys, keyCapsules, letterKeysOf, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, strokedIcon, TIMER_ICON } from './page-annotate-command-view'
+import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, clearKeys, historyKeys, keyCapsules, letterKeysOf, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, popoverKey, strokedIcon, TIMER_ICON } from './page-annotate-command-view'
 
 lockDocumentDrops()
 languageFromAddress(document.documentElement, location.search)
@@ -265,6 +265,11 @@ const closePopover = (): void => void api.openPopover(null)
 /** « Effacer toutes les annotations… » asks before it clears every page. */
 let confirming = false
 
+function confirmClearAll(): void {
+  confirming = true
+  renderPopover('clear')
+}
+
 function renderPopover(kind: BarPopover): void {
   const box = $<HTMLDivElement>('page-annotate-popover')
   box.hidden = false
@@ -317,10 +322,7 @@ function renderPopover(kind: BarPopover): void {
         edit('clear')
         closePopover()
       }),
-      menuItem(t('page-annotate.effacer-tout'), keys.all, () => {
-        confirming = true
-        renderPopover(kind)
-      }, 'page-annotate-item page-annotate-danger')
+      menuItem(t('page-annotate.effacer-tout'), keys.all, confirmClearAll, 'page-annotate-item page-annotate-danger')
     )
   }
   const buttons = box.querySelectorAll('button')
@@ -487,6 +489,11 @@ document.addEventListener('keydown', (event) => {
   if (state.hint && dismissesHint(event)) {
     event.preventDefault()
     dismissHint()
+    return
+  }
+  // The keys a popover names act in it. None while it asks to confirm: the answer is a button.
+  if (view !== 'bar' && view !== 'hint' && state.on && !confirming && popoverKey(event, view, state.letterKeys, { choose, edit, confirmClearAll, close: closePopover })) {
+    event.preventDefault()
     return
   }
   // ⌘Z and ⇧⌘Z edit the drawing from this window too, as in the view of the window share.

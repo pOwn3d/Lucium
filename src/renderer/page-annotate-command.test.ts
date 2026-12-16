@@ -11,7 +11,7 @@ import { DEFAULT_PAGE_BRUSH, LASER_STYLES, type BarDrag } from '@shared/page-ann
 import { barMetricVars } from '@shared/annotate-bar'
 import html from './page-annotate-command.html?raw'
 import script from './page-annotate-command.ts?raw'
-import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, clearKeys, keyCapsules, letterKeysOf, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys } from './page-annotate-command-view'
+import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, clearKeys, keyCapsules, letterKeysOf, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys, popoverKey } from './page-annotate-command-view'
 import { frenchSpaces } from '@shared/french-typography'
 
 beforeEach(() => setLanguage('fr'))
@@ -509,9 +509,56 @@ describe('the popovers and the tooltips', () => {
   // Guard: « Effacer toutes les annotations… » asks before it clears every page: the first click only asks.
   it('clears every page only after the confirmation', () => {
     const item = script.slice(script.indexOf("menuItem(t('page-annotate.effacer-tout')"), script.indexOf("'page-annotate-item page-annotate-danger'"))
-    expect(item).toContain('confirming = true')
+    expect(item).toContain('confirmClearAll')
     expect(item).not.toContain("edit('clear-all')")
     expect(script.match(/edit\('clear-all'\)/g)).toHaveLength(1)
+  })
+
+  const press = (key: string, popover: 'shapes' | 'colors' | 'clear', modifiers: Partial<{ shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}, letterKeys = true) => {
+    const done: unknown[] = []
+    const taken = popoverKey({ key, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, ...modifiers }, popover, letterKeys, {
+      choose: (next) => done.push(next),
+      edit: (command) => done.push(command),
+      confirmClearAll: () => done.push('confirm'),
+      close: () => done.push('close')
+    })
+    return { taken, done }
+  }
+
+  // Guard: a popover names keys and has the keyboard, where main hears nothing: without this they do nothing while it is open.
+  it('acts on the keys it names, then closes', () => {
+    expect(press('2', 'colors').done).toEqual([{ color: '#fdd835' }, 'close'])
+    expect(press('r', 'shapes').done).toEqual([{ tool: 'rectangle' }, 'close'])
+    expect(press('O', 'shapes').done).toEqual([{ tool: 'ellipse' }, 'close'])
+    expect(press('e', 'clear').done).toEqual(['clear', 'close'])
+    expect(press('Backspace', 'clear', { metaKey: true, altKey: true }).done).toEqual(['clear', 'close'])
+  })
+
+  it('asks before clearing every page from the popover of the two ways to clear', () => {
+    expect(press('x', 'clear')).toEqual({ taken: true, done: ['confirm'] })
+    expect(press('Backspace', 'clear', { metaKey: true, altKey: true, shiftKey: true }).done).toEqual(['confirm'])
+    // Elsewhere the key is not named: it does what it does in the page.
+    expect(press('x', 'colors').done).toEqual(['clear-all', 'close'])
+  })
+
+  it('leaves the popover open for undo, takes no letter while they are off, and leaves the other keys alone', () => {
+    expect(press('z', 'colors', { metaKey: true }).done).toEqual(['undo'])
+    for (const key of ['2', 'r', 'e', 'x']) expect(press(key, 'clear', {}, false), key).toEqual({ taken: false, done: [] })
+    for (const key of ['Escape', 'Enter', 'Tab', ' ']) expect(press(key, 'clear'), key).toEqual({ taken: false, done: [] })
+  })
+
+  it('reads the keys of the system away from macOS', () => {
+    setKeyPlatform('win32')
+    expect(press('Backspace', 'clear', { ctrlKey: true, altKey: true }).done).toEqual(['clear', 'close'])
+  })
+
+  it('is wired to the keyboard of the popover, not while it asks to confirm', () => {
+    expect(script).toContain("view !== 'bar' && view !== 'hint' && state.on && !confirming && popoverKey(event, view, state.letterKeys, { choose, edit, confirmClearAll, close: closePopover })")
+  })
+
+  // Guard: the column hides the chevrons: without a mark, « Formes » reads as the rectangle tool and the colour as a plain button.
+  it('marks the buttons that open a menu in the column', () => {
+    expect(ruleOf(".page-annotate-bar[data-layout='column'] .page-annotate-group > button[aria-haspopup='true']::after")).toContain('border-bottom: 5px solid currentColor')
   })
 
   it('names what they say in the three languages', () => {
