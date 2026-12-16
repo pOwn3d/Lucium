@@ -2766,6 +2766,7 @@ export const fr = {
   'littlearc.retirer-du-plateau': 'Retirer du plateau',
   'littlearc.suggestions': 'Suggestions',
   'littlearc.telecharge': 'Téléchargé',
+  'littlearc.tapez-pour-voir-des-suggestions': 'Tapez pour voir des suggestions.',
   'littlearc.titre-avec-espace': `${little.S} · {space}`,
   'littlearc.window-title': `${little.S}`,
   'live-fetch.acces-refuse-http-status': 'Accès refusé (HTTP {status}).',

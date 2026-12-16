@@ -2762,6 +2762,7 @@ export const es: Record<MessageKey, string> = {
   'littlearc.retirer-du-plateau': 'Quitar de la bandeja',
   'littlearc.suggestions': 'Sugerencias',
   'littlearc.telecharge': 'Descargado',
+  'littlearc.tapez-pour-voir-des-suggestions': 'Escribe para ver sugerencias.',
   'littlearc.titre-avec-espace': `${little.S} · {space}`,
   'littlearc.window-title': `${little.S}`,
   'live-fetch.acces-refuse-http-status': 'Acceso denegado (HTTP {status}).',
