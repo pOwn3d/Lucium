@@ -51,3 +51,13 @@ describe('the bubble of the selection', () => {
     expect(closeOverlay).not.toHaveBeenCalled()
   })
 })
+
+describe('a page the engine says it could not translate', () => {
+  it.each([['nothing', null], ['an error', { state: 'error' }]])('is said when the answer is %s, and the bubble stays open', async (_name, answer) => {
+    const container = bubble({ translate: () => Promise.resolve(answer) })
+    await click(button(container, t('translate.selection-page')))
+    await settle(() => undefined)
+    expect(problem(container)).toBe(t('translate.unavailable'))
+    expect(closeOverlay).not.toHaveBeenCalled()
+  })
+})

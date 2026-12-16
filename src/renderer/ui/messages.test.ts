@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ui from './ui.css?raw'
 import { t } from '@shared/i18n'
 import { Messages } from './Messages'
+import { Icon } from './Icon'
+import { renderToStaticMarkup } from 'react-dom/server'
 import type { Message } from '@shared/message-queue'
 
 vi.mock('../api', () => ({ api: () => ({ tooltip: () => undefined }) }))
@@ -229,5 +231,17 @@ describe('a card that others wait behind (board B15)', () => {
     expect(host.querySelector('.lu-message.card.attention')).not.toBeNull()
     show([{ id: 8, text: 'Fenêtre bloquée', attention: true }, { id: 9, text: 'Copié' }])
     expect(rows().map((one) => one.querySelector('.lu-message-warning') !== null)).toEqual([true, false])
+  })
+})
+
+describe('the mark of a card that warns (board B15)', () => {
+  it('is the sign of a warning, not that of an information', () => {
+    const mark = (attention: boolean): string => {
+      show([{ id: attention ? 31 : 32, text: 'Fenêtre bloquée', body: 'Détail', attention }])
+      return host.querySelector('.lu-message-mark')!.innerHTML
+    }
+    const drawn = (name: 'danger' | 'info'): string => renderToStaticMarkup(createElement(Icon, { name }))
+    expect(mark(true)).toBe(drawn('danger'))
+    expect(mark(false)).toBe(drawn('info'))
   })
 })

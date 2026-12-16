@@ -44,3 +44,11 @@ describe('« Mot entier »', () => {
     expect(bridge.findReplace).toHaveBeenCalledWith({ query: 'canal', replacement: 'écluse', all: false, matchCase: false, wholeWord: true })
   })
 })
+
+describe('« Tout » with nothing found', () => {
+  it('cannot be pressed, nor « Remplacer »', () => {
+    type(field(0), 'canal')
+    const replaceButtons = [...mounted!.container.querySelectorAll<HTMLButtonElement>('.fr-text')]
+    expect(replaceButtons.map((one) => one.disabled)).toEqual([true, true])
+  })
+})

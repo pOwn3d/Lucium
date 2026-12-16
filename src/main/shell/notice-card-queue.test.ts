@@ -31,6 +31,7 @@ function notices() {
   const card = (name: string): void => void call('showToast', name, { label: 'Voir', run: () => void ran.push(name) }, undefined, { detail: `${name} : détail` })
   const shown = (): ShownToast | null => self['toast'] as ShownToast | null
   const position = () => cardPosition(self['cardRing'] as CardRing<ShownToast>)
+  self['devToolsNotice'] = shell['devToolsNotice']
   return { call, card, shown, position, ran }
 }
 
@@ -112,6 +113,25 @@ describe('two notices to read, one after the other', () => {
   it('marks a notice that warns', () => {
     const n = notices()
     n.call('showToast', 'Fenêtre bloquée', undefined, undefined, { attention: true })
+    expect(n.shown()?.attention).toBe(true)
+  })
+})
+
+describe('the card on screen while another arrives', () => {
+  it('keeps the time it had left: it is not put on screen again', () => {
+    const n = notices()
+    n.card('un')
+    vi.advanceTimersByTime(8000)
+    n.card('deux')
+    vi.advanceTimersByTime(2000)
+    expect(n.shown()?.message).toBe('deux')
+  })
+})
+
+describe('a failure of the developer tools', () => {
+  it('is a notice that warns', () => {
+    const n = notices()
+    n.call('devToolsNotice', 'Outils indisponibles')
     expect(n.shown()?.attention).toBe(true)
   })
 })

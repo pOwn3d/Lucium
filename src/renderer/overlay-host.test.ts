@@ -207,3 +207,31 @@ describe('« Découvrir Lucium » in the layer', () => {
     expect(closeOverlay).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('what the request says of a panel (boards B02)', () => {
+  it('keeps the library button off the sheet of a private capture', async () => {
+    const container = host()
+    const label = t('annotate-sheet.ouvrir-dans-la-bibliotheque')
+    const has = (): boolean => [...container.ownerDocument.querySelectorAll('button')].some((one) => one.textContent === label)
+    await settle(() => show({ panel: 'annotate', id: 'a', width: 10, height: 10 }))
+    expect(has()).toBe(true)
+    await settle(() => show({ panel: 'annotate', id: 'b', width: 10, height: 10, private: true }))
+    expect(has()).toBe(false)
+  })
+
+  it('opens the library on the captures when asked for them', async () => {
+    const snapshot = { state: createInitialState({ now: 0, newId: () => 'sp' }), runtime: { tabs: {} }, downloads: [], platform: 'darwin' } as unknown as UiSnapshot
+    const listeners = new Set<(value: UiSnapshot) => void>()
+    const container = host({
+      getSnapshot: async () => snapshot,
+      onSnapshot: (listener: (value: UiSnapshot) => void) => {
+        listeners.add(listener)
+        return () => void listeners.delete(listener)
+      }
+    })
+    act(() => listeners.forEach((listener) => listener(snapshot)))
+    await settle(() => show({ panel: 'filelibrary', kind: 'capture' }))
+    await settle(() => wait(20))
+    expect(container.ownerDocument.querySelector('.filelibrary [role="radio"][aria-checked="true"]')?.textContent).toBe(t('file-library.captures'))
+  })
+})
