@@ -53,7 +53,7 @@ function MessagesPage() {
     const watch = new ResizeObserver(say)
     watch.observe(element)
     return () => watch.disconnect()
-  }, [toast?.id, toast?.message, toast?.detail, toast?.action, toast?.secondAction])
+  }, [toast?.id, toast?.message, toast?.detail, toast?.action, toast?.secondAction, toast?.waiting?.total])
   if (!snapshot) return null
   const act = api()
   return (
@@ -64,6 +64,8 @@ function MessagesPage() {
         onDismiss={(id) => act.toastDismiss(id)}
         onAction={(id, second) => act.toastAction(id, second)}
         onHold={(id, held) => act.toastHold(id, held)}
+        onNext={(id) => act.toastTurn(id, 'next')}
+        onLater={(id) => act.toastTurn(id, 'later')}
       />
     </div>
   )

@@ -28,6 +28,10 @@ export interface Message {
   full?: string
   /** A notice with something to read and something to press (board B15): `text` is its title, `body` the lines under it, drawn as a card. */
   body?: string
+  /** The notice warns: amber, with the sign of a warning. */
+  attention?: boolean
+  /** Where this card stands among those that wait their turn. */
+  waiting?: { current: number; total: number }
 }
 
 /** `text` on one line: the white space (a break included) becomes one space, and a text over the limit is cut with an ellipsis that counts in the limit. */
@@ -74,6 +78,8 @@ export function toastMessage(toast: ToastState): Message {
     ...(toast.secondAction ? { second: toast.secondAction } : {}),
     ...(toast.secondAsCross ? { secondAsCross: true } : {}),
     ...(toast.done ? { done: true } : {}),
+    ...(toast.attention ? { attention: true } : {}),
+    ...(toast.waiting ? { waiting: toast.waiting } : {}),
     ...(toast.progress ? { progress: { ...toast.progress } } : {})
   }
 }

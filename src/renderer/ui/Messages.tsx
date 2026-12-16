@@ -21,8 +21,10 @@ export interface MessagesProps {
   onHold?: (id: number, held: boolean) => void
   /** The name of the cross. */
   closeLabel: string
-  /** Where a card stands among the notices that wait: « 1 sur 2 · Message suivant ». Drawn only when there is more than one. */
-  waiting?: { current: number; total: number; onNext: () => void } | undefined
+  /** « Message suivant » on a card that has others waiting behind it. */
+  onNext?: (id: number) => void
+  /** « Plus tard » on a card that has no second button of its own: it goes now and comes back with the next one. */
+  onLater?: (id: number) => void
 }
 
 /** How far a job is, from 0 to 1. */
@@ -30,7 +32,7 @@ function progressShare({ done, total }: { done: number; total: number }): number
   return total > 0 ? Math.min(1, Math.max(0, done / total)) : 0
 }
 
-function MessageRow({ message, onDismiss, onAction, onHold, closeLabel, waiting }: { message: Message } & Omit<MessagesProps, 'messages'>) {
+function MessageRow({ message, onDismiss, onAction, onHold, closeLabel, onNext, onLater }: { message: Message } & Omit<MessagesProps, 'messages'>) {
   const timer = useRef<NoticeTimer | null>(null)
   const dismiss = useRef(onDismiss)
   dismiss.current = onDismiss
@@ -49,9 +51,9 @@ function MessageRow({ message, onDismiss, onAction, onHold, closeLabel, waiting 
   const done = message.done === true && !message.action
   if (message.body !== undefined) {
     return (
-      <div className="lu lu-message card" role={message.failure ? 'alert' : 'status'} {...hold} onKeyDown={(event) => event.key === 'Escape' && onDismiss(message.id)}>
+      <div className={`lu lu-message card${message.attention ? ' attention' : ''}`} role={message.failure ? 'alert' : 'status'} {...hold} onKeyDown={(event) => event.key === 'Escape' && onDismiss(message.id)}>
         <span className="lu-message-mark" aria-hidden="true">
-          <Icon name="info" />
+          <Icon name={message.attention ? 'danger' : 'info'} />
         </span>
         <button type="button" className="lu-message-close" aria-label={cross} {...tipProps(cross)} onClick={() => (message.secondAsCross ? onAction(message.id, true) : onDismiss(message.id))}>
           <Icon name="close" />
@@ -64,16 +66,21 @@ function MessageRow({ message, onDismiss, onAction, onHold, closeLabel, waiting 
               {message.second}
             </button>
           )}
+          {onLater && !(message.second && !message.secondAsCross) && (
+            <button type="button" className="lu lu-btn secondary" onClick={() => onLater(message.id)}>
+              {t('messages.plus-tard')}
+            </button>
+          )}
           {message.action && (
             <button type="button" className="lu lu-btn primary" onClick={() => onAction(message.id)}>
               {message.action}
             </button>
           )}
         </div>
-        {waiting && waiting.total > 1 && (
+        {message.waiting && message.waiting.total > 1 && onNext && (
           <div className="lu-message-waiting">
-            <span>{t('messages.position', { current: waiting.current, total: waiting.total })}</span>
-            <button type="button" className="lu lu-btn secondary" onClick={waiting.onNext}>
+            <span>{t('messages.position', { current: message.waiting.current, total: message.waiting.total })}</span>
+            <button type="button" className="lu lu-btn secondary" onClick={() => onNext(message.id)}>
               {t('messages.suivant')}
             </button>
           </div>
@@ -82,10 +89,15 @@ function MessageRow({ message, onDismiss, onAction, onHold, closeLabel, waiting 
     )
   }
   return (
-    <div className="lu lu-message" role={message.failure ? 'alert' : 'status'} aria-label={message.full} {...hold} onKeyDown={(event) => event.key === 'Escape' && onDismiss(message.id)}>
+    <div className={`lu lu-message${message.attention ? ' attention' : ''}`} role={message.failure ? 'alert' : 'status'} aria-label={message.full} {...hold} onKeyDown={(event) => event.key === 'Escape' && onDismiss(message.id)}>
       {done && (
         <span className="lu-message-done" aria-hidden="true">
           <Icon name="check" />
+        </span>
+      )}
+      {message.attention && (
+        <span className="lu-message-warning" aria-hidden="true">
+          <Icon name="danger" />
         </span>
       )}
       <span className="lu-message-text">{message.text}</span>

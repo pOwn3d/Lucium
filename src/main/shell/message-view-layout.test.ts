@@ -3,6 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { MESSAGES_FIRST_SIZE } from '@shared/message-view'
+import { EMPTY_CARD_RING } from '@shared/notice-cards'
 import { fakeBrowser } from './browser-fake.test-support'
 import { methodsOf } from './browser-fake.test-support'
 
@@ -84,7 +85,7 @@ describe('the size the stack reports', () => {
 describe('a notice that comes and goes', () => {
   it('lays the window out again when it shows and when it ends, and forgets the size of the stack when it ends', () => {
     const layout = vi.fn()
-    const fake = fakeBrowser({ toast: null, toastCounter: 0, toastClock: { start: vi.fn() }, noticeLog: { record: vi.fn() }, options: {}, messagesSize: { width: 300, height: 72 }, layout, guestWords: (words: string) => words, publish: vi.fn() })
+    const fake = fakeBrowser({ presentToast: shell['presentToast'], cardRing: EMPTY_CARD_RING, laterCards: [], toast: null, toastCounter: 0, toastClock: { start: vi.fn() }, noticeLog: { record: vi.fn() }, options: {}, messagesSize: { width: 300, height: 72 }, layout, guestWords: (words: string) => words, publish: vi.fn() })
     shell['showToast']!.call(fake.self, 'Onglet archivé')
     expect(layout).toHaveBeenCalledTimes(1)
     shell['dismissToast']!.call(fake.self)

@@ -202,6 +202,8 @@ export interface LuciumApi {
   toastAction(id: number, second?: boolean): void
   /** Closes the notice that is showing (its ✕, Escape); a stale id does nothing. */
   toastDismiss(id: number): void
+  /** A card notice makes way: for the one that waits behind it (`next`), or until the next one comes (`later`). */
+  toastTurn(id: number, turn: 'next' | 'later'): void
   /** The pointer or the focus entered (true) or left (false) the notice: its time stops and goes on. */
   toastHold(id: number, held: boolean): void
   /** The view of the messages: how big its stack is in CSS pixels, its band of shadow included (the main process checks it, shared/message-view.ts). */

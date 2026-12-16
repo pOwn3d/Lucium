@@ -12,7 +12,7 @@ export const MESSAGE_VIEW = {
   shadow: 20,
   /** The most the stack can measure, in CSS pixels: a message is one line, three at most (shared/message-queue.ts). */
   maxWidth: 1200,
-  maxHeight: 240
+  maxHeight: 320
 } as const
 
 export interface MessagesSize {

@@ -3022,6 +3022,7 @@ export const es: Record<MessageKey, string> = {
   'menu.a-propos-d-lucium': 'Acerca de Lucium',
   'messages.position': '{current} de {total}',
   'messages.suivant': 'Mensaje siguiente',
+  'messages.plus-tard': 'Más tarde',
   'menu.activer-le-mode-plein-ecran': 'Entrar en pantalla completa',
   'menu.toujours-au-premier-plan': 'Siempre en primer plano',
   'menu.actualisation-forcee': 'Recarga completa',

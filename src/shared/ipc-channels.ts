@@ -97,6 +97,7 @@ export const Channel = {
   localSiteAction: 'lucium:local-site-action',
   toastAction: 'lucium:toast-action',
   toastDismiss: 'lucium:toast-dismiss',
+  toastTurn: 'lucium:toast-turn',
   toastHold: 'lucium:toast-hold',
   /** The view of the messages (shell/browser-layout.ts) tells how big its stack is, so that the main process lays it no bigger (shared/message-view.ts). */
   messagesSize: 'lucium:messages-size',

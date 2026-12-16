@@ -200,7 +200,7 @@ export abstract class BrowserPages extends BrowserTools {
       // The permission is the user's to give: the notice opens the very pane, where Lucium is already listed by the request that just failed.
       screenShareBlocked: (notice, openSettings) =>
         openSettings && process.platform === 'darwin'
-          ? this.showToast(notice, { label: screenSettingsLabel(), run: () => void shell.openExternal(SCREEN_RECORDING_SETTINGS_URL).catch((error: unknown) => console.warn('[display-media] cannot open System Settings:', error)) }, 15_000)
+          ? this.showToast(notice, { label: screenSettingsLabel(), run: () => void shell.openExternal(SCREEN_RECORDING_SETTINGS_URL).catch((error: unknown) => console.warn('[display-media] cannot open System Settings:', error)) }, 15_000, { attention: true })
           : this.showToast(notice),
       devToolsFailed: (message, retry) => this.devToolsNotice(message, retry),
       // Only for the page the user is looking at: what a tab behind tries has nobody to tell.
@@ -218,7 +218,7 @@ export abstract class BrowserPages extends BrowserTools {
         }
         // « Toujours autoriser » writes the site in the settings, which are saved: not offered for a private tab, whose site must leave nothing.
         const privateTab = (this.store.get().tabs.find((item) => item.id === tab.id) ?? tab).private === true
-        this.showToast(t('browser.fenetre-bloquee-sur-site-la-page-l-a-ouverte-sans-clic', { site }), { label: t('browser.ouvrir-quand-meme'), run: open, ...(privateTab ? {} : { second: { label: t('browser.toujours-autoriser-sur-ce-site'), run: allow } }) })
+        this.showToast(t('browser.fenetre-bloquee-sur-site-la-page-l-a-ouverte-sans-clic', { site }), { label: t('browser.ouvrir-quand-meme'), run: open, ...(privateTab ? {} : { second: { label: t('browser.toujours-autoriser-sur-ce-site'), run: allow } }) }, undefined, { attention: true })
       },
       openWindow: (url, disposition, byPage = false, chromium?: string, features?: string) => {
         const current = this.store.get().tabs.find((t) => t.id === tab.id)

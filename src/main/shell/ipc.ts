@@ -655,6 +655,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[number]>(Channel.toastDismiss, (id) => {
     if (Number.isInteger(id)) browser.dismissToastById(id)
   })
+  on<[number, unknown]>(Channel.toastTurn, (id, turn) => {
+    if (!Number.isInteger(id)) return
+    if (turn === 'next') browser.nextToast(id)
+    else if (turn === 'later') browser.laterToast(id)
+  })
   on<[number, boolean]>(Channel.toastHold, (id, held) => {
     if (Number.isInteger(id)) browser.holdToast(id, held === true)
   })

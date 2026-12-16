@@ -496,6 +496,10 @@ export interface ToastState {
   detail?: string
   /** A job that goes on: the bar under the notice says how far it is, in place of the time line. */
   progress?: ToastProgress
+  /** The notice warns: amber, with the sign of a warning. */
+  attention?: boolean
+  /** A card with others behind it: « 1 sur 2 ». */
+  waiting?: { current: number; total: number }
 }
 
 /** How far the job of a notice is: `done` of `total`. */

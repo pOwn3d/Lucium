@@ -3026,6 +3026,7 @@ export const fr = {
   'menu.a-propos-d-lucium': 'À propos de Lucium',
   'messages.position': '{current} sur {total}',
   'messages.suivant': 'Message suivant',
+  'messages.plus-tard': 'Plus tard',
   'menu.activer-le-mode-plein-ecran': 'Activer le mode plein écran',
   'menu.toujours-au-premier-plan': 'Toujours au premier plan',
   'menu.actualisation-forcee': 'Actualisation forcée',

@@ -240,6 +240,8 @@
 .lu-message { --lu-progress: 0; position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--e-2); height: 40px; max-width: 100%; padding: 0 var(--e-2) 0 var(--e-3); border-radius: 10px; background: var(--avis); color: var(--avis-texte); box-shadow: var(--ombre), inset 0 0 0 1px var(--avis-contour); pointer-events: auto; animation: lu-appear var(--duree) var(--courbe); }
 .lu-message.card { flex-direction: column; gap: var(--e-2); width: min(420px, 100%); height: auto; padding: var(--e-4); background: var(--surface); color: var(--texte); box-shadow: var(--ombre), inset 0 0 0 1px var(--ligne); text-align: center; white-space: normal; }
 .lu-message.card .lu-message-close { position: absolute; top: var(--e-2); right: var(--e-2); color: var(--texte-2); }
+.lu-message.card.attention .lu-message-mark { background: var(--attention-doux); color: var(--attention); }
+.lu-message-warning { display: grid; place-items: center; color: var(--attention); }
 .lu-message-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-moyen); background: var(--accent-doux); color: var(--accent); }
 .lu-message-title { font-weight: 600; }
 .lu-message-body { margin: 0; color: var(--texte-2); display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }

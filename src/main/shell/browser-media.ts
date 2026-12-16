@@ -35,7 +35,7 @@ export abstract class BrowserMedia extends BrowserActions {
    * are in, with the way to the switch: its details.
    */
   protected onTabCapture(event: TabCaptureEvent): void {
-    if (event.kind === 'refused') return this.noticeWindow().showToast(refusedNotice(event.name), { label: openDetailsLabel(), run: () => this.extensionActions?.menu('manage', event.profileId, event.extensionId) })
+    if (event.kind === 'refused') return this.noticeWindow().showToast(refusedNotice(event.name), { label: openDetailsLabel(), run: () => this.extensionActions?.menu('manage', event.profileId, event.extensionId) }, undefined, { attention: true })
     const pageId = this.engine.pageIdOfTabNumber(event.tabNumber)
     const owner = pageId === undefined ? undefined : this.ownerOf(pageId)
     if (pageId === undefined || !owner) return

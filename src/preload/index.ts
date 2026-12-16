@@ -117,6 +117,7 @@ const api: LuciumApi = {
   chooseOpenWith: (type) => ipcRenderer.send(Channel.chooseOpenWith, type),
   toastAction: (id, second) => ipcRenderer.send(Channel.toastAction, id, second === true),
   toastDismiss: (id) => ipcRenderer.send(Channel.toastDismiss, id),
+  toastTurn: (id, turn) => ipcRenderer.send(Channel.toastTurn, id, turn),
   toastHold: (id, held) => ipcRenderer.send(Channel.toastHold, id, held),
   messagesSize: (size) => ipcRenderer.send(Channel.messagesSize, size),
   whatsNewDismiss: () => ipcRenderer.send(Channel.whatsNewDismiss),
