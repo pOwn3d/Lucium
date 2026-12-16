@@ -683,7 +683,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         }}
       >
         <SpaceBackgroundLayer space={shownSpace} className="sidebar-background" forceReduceMotion={state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} />
-        <div className="toolbar">
+        {/* With the toolbar hidden this row also holds the extensions and the arrows: it takes further rows in a narrow sidebar. */}
+        <div className={showToolbar ? 'toolbar' : 'toolbar wraps'}>
           {/* The word « Menu » stands beside it (mock-up W08) unless the row also holds the arrows and the extensions, with the toolbar hidden. */}
           {/* Windows: the button ☰ starts this row while the sidebar is on screen, or when there is no toolbar to hold it (spec § 14; the menu bar is not there). */}
           {controls && sidebarHoldsMenu({ sidebarVisible, docked: false, showToolbar }) && <AppMenuButton className="icon sidebar-menu" word={showToolbar} />}
@@ -695,6 +696,18 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           >
             <SidebarIcon />
           </button>
+          {state.settings.showReloadAllButton && (
+            <>
+              {/* The buttons reload every tab of their scope, the sleeping ones too (ipc.ts). While a run goes on, its button turns and fills a bar under the
+                  icon (still, with less motion: the bar alone); a click on it brings back its notice with « Arrêter ». */}
+              <ReloadButton className="icon sidebar-reload-all" label={t('sidebar.actualiser-tous-les-onglets-de-tous-les-espaces')} run={reloadButtonBusy(snapshot.reloadRun) ? snapshot.reloadRun : undefined} onClick={() => act.reloadAllTabs(true)}>
+                <ReloadAllIcon />
+              </ReloadButton>
+              <ReloadButton className="icon sidebar-reload-all sidebar-reload-space" label={t('sidebar.actualiser-les-onglets-de-cet-espace')} run={reloadButtonBusy(snapshot.reloadRun, space.id) ? snapshot.reloadRun : undefined} onClick={() => act.reloadSpaceTabs()}>
+                <ReloadSpaceIcon />
+              </ReloadButton>
+            </>
+          )}
           {!showToolbar && (
             <>
               <browser-action-list key={actionListKey(`persist:profile-${space.profileId}`, space.profileId, snapshot.extensions)} partition={`persist:profile-${space.profileId}`} alignment="bottom right" />
@@ -906,18 +919,6 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                       <Icon name="tidy" />
                     </button>
                   )}
-                  {state.settings.showReloadAllButton && (
-                    <>
-                      {/* The buttons reload every tab of their scope, the sleeping ones too (ipc.ts). While a run goes on, its button turns and fills a bar under the
-                          icon (still, with less motion: the bar alone); a click on it brings back its notice with « Arrêter ». */}
-                      <ReloadButton className="icon sidebar-reload-all sidebar-reload-space" label={t('sidebar.actualiser-les-onglets-de-cet-espace')} run={reloadButtonBusy(snapshot.reloadRun, space.id) ? snapshot.reloadRun : undefined} onClick={() => act.reloadSpaceTabs()}>
-                        <ReloadSpaceIcon />
-                      </ReloadButton>
-                      <ReloadButton className="icon sidebar-reload-all" label={t('sidebar.actualiser-tous-les-onglets-de-tous-les-espaces')} run={reloadButtonBusy(snapshot.reloadRun) ? snapshot.reloadRun : undefined} onClick={() => act.reloadAllTabs(true)}>
-                        <ReloadAllIcon />
-                      </ReloadButton>
-                    </>
-                  )}
                   <button className="today-all" title={tip(t('sidebar.tout-archiver'), key('clearToday'))} aria-label={t('sidebar.tout-archiver')} disabled={today.length === 0} onClick={() => void act.dispatch({ type: 'today/clear' })}>
                     <Icon name="clean" />
                   </button>
@@ -961,7 +962,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               ) : (
                 rowsOf(shownToday)
               )}
-              {today.length === 0 && !snapshot.private && (
+              {/* A tab filed in a folder of Today is still a tab of Today. */}
+              {today.length === 0 && todayTotals.total === 0 && !snapshot.private && (
                 <div className="today-empty">
                   <span>{t('sidebar.aucun-onglet-du-jour')}</span>
                   <span>{archiveKeys ? t('sidebar.raccourci-ouvre-l-archive', { keys: hint(archiveKeys) }) : t('sidebar.les-onglets-archives-restent-dans-l-archive')}</span>

@@ -1,4 +1,4 @@
-// A button of « Actualiser les onglets », of the header of Today and of the head of the docked sidebar.
+// A button of « Actualiser les onglets », of the top of the sidebar and of the head of the docked one.
 
 import type { CSSProperties, ReactNode } from 'react'
 import { reloadButtonBusyLabel, type ReloadRunView } from '@shared/reload-all'

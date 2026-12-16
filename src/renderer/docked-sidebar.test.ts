@@ -27,6 +27,7 @@ vi.mock('./api', () => ({
 }))
 
 import { Sidebar } from './Sidebar'
+import { Icon } from './ui/Icon'
 import { tileBubble, tileLabel } from './DockedSidebar'
 import { TOOLTIP_TEXT_MAX } from '@shared/tooltip'
 import { SidebarUiContext, type SidebarUi } from './SidebarRows'
@@ -108,7 +109,7 @@ describe('the column of a docked sidebar', () => {
     const { state } = fixture()
     const on = run(state, { type: 'settings/update', patch: { showReloadAllButton: true } })
     const markup = markupOf(snapshotOf(on, { docked: true }))
-    const at = ['Masquer la barre latérale', 'Actualiser les onglets de cet espace seulement', 'Actualiser les onglets de tous les espaces', 'Tout archiver', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
+    const at = ['Masquer la barre latérale', 'Actualiser les onglets de tous les espaces', 'Actualiser les onglets de cet espace seulement', 'Tout archiver', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
     expect(at.every((index) => index > 0), JSON.stringify(at)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(markupOf(snapshotOf(state, { docked: true }))).not.toContain('sidebar-reload-all')
@@ -353,6 +354,16 @@ describe('the full sidebar of a window', () => {
     expect(fold?.props['className']).toBe('icon sidebar-dock')
     ;(fold!.props['onClick'] as (e: unknown) => void)({ altKey: false })
     expect(holder.calls).toEqual([['windowSidebar', { op: 'dock', docked: true }]])
+  })
+
+  it('draws on it a chevron away from the page, the reverse of « Déplier », not the drawing of the button that hides the sidebar', () => {
+    const { state } = fixture()
+    const markup = markupOf(snapshotOf(state))
+    const drawing = (name: string) => new RegExp(`aria-label="${name}"[^>]*>.*?<svg[^>]*>(.*?)</svg>`, 's').exec(markup)?.[1]
+    expect(drawing('Replier la barre')).toBe(renderToStaticMarkup(createElement(Icon, { name: 'chevron-left' })).match(/<svg[^>]*>(.*?)<\/svg>/)![1])
+    expect(drawing('Replier la barre')).not.toBe(drawing('Masquer la barre latérale'))
+    // At the right of the window, the page is on the other side: the chevron is mirrored.
+    expect(readFileSync(new URL('./docked-sidebar.css', import.meta.url), 'utf8')).toContain('.shell.sidebar-right .sidebar .sidebar-dock svg { transform: scaleX(-1); }')
   })
 
   it('hides the sidebar on a ⌥-click on that button', () => {
