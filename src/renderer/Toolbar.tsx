@@ -145,6 +145,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const addressName = current ? address.host || addressLabel(current.url) : ''
   const insecure = current ? saysNotSecure(current.url, tabInfo?.untrustedCertificate === true) : false
   const connection = current ? connectionIcon(current.url, insecure) : null
+  const editAddress = () => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })
   // The main process copies (it does not depend on this window having the focus) and says so in a toast; the glyph confirms it too.
   const copy = () => {
     if (!current) return
@@ -185,7 +186,14 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
 
       <div className="tb-address">
         {/* The field of the address (design handoff § 6.2): from the left, the label of a private page, the mark of the connection, the host in bold then the path, and at the right the zoom and « Copier l'adresse ». `lu` gives it the tokens of the new interface. */}
-        <div className="tb-address-inner lu">
+        {/* The whole field opens the entry, not the host alone: the click of « .tb-url » (the control of the keyboard) comes up to here, the other buttons keep theirs. */}
+        <div
+          className="tb-address-inner lu"
+          onClick={(event) => {
+            const button = (event.target as Element).closest('button')
+            if (!button || button.classList.contains('tb-url')) editAddress()
+          }}
+        >
           {/* « Navigation privée » with the mask, before the address: lit for a private tab, and by `html.private` in a private window (toolbar.css). */}
           <span className={`tb-chip ${current?.private ? 'on' : ''}`}>
             <UiIcon name="mask" />
@@ -197,7 +205,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
               <UiIcon name={connection} />
             </span>
           )}
-          <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')} onClick={() => act.openOverlay({ panel: 'commandbar', mode: 'current', initial: current ? displayAddress(current.url) : '' })}>
+          <button className="tb-url" aria-label={addressName ? t('toolbar.modify-address', { host: addressName }) : t('toolbar.saisir-une-adresse')}>
             {addressName ? (
               <>
                 {address.host ? <HostText host={address.host} className="tb-host" /> : <span className="tb-host">{addressName}</span>}

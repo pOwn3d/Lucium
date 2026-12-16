@@ -70,15 +70,17 @@ export function PaneBar({ tab, runtime, focused, style, leading = 0, menu = fals
           <Icon name="mask" />
         </span>
       )}
-      {/* The domain opens the command bar on the address, as the field of the window's bar does. */}
-      <button type="button" className="pb-domain" aria-label={domain ? t('toolbar.modify-address', { host: domain }) : t('toolbar.saisir-une-adresse')} onClick={() => api().openOverlay({ panel: 'commandbar', mode: 'current', initial: tab ? displayAddress(tab.url) : '' })}>
-        {domain}
-      </button>
-      {insecure && (
-        <span className="tb-insecure" title={info?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
-          {t('toolbar.non-securise')}
-        </span>
-      )}
+      {/* The whole visible field opens the command bar on the address (the click of the domain comes up to here); the rest of the bar moves the window. */}
+      <span className="pb-address" onClick={() => api().openOverlay({ panel: 'commandbar', mode: 'current', initial: tab ? displayAddress(tab.url) : '' })}>
+        <button type="button" className="pb-domain" aria-label={domain ? t('toolbar.modify-address', { host: domain }) : t('toolbar.saisir-une-adresse')}>
+          {domain}
+        </button>
+        {insecure && (
+          <span className="tb-insecure" title={info?.untrustedCertificate === true ? t('toolbar.certificat-non-valide-accepte') : t('toolbar.connexion-http-sans-chiffrement')}>
+            {t('toolbar.non-securise')}
+          </span>
+        )}
+      </span>
       {tab && info?.capturedBy !== undefined && <CaptureMark by={info.capturedBy} tabId={tab.id} />}
       <span className="pb-actions">
         <button type="button" className="pb-button" data-action="pane-expand" aria-label={t('split-bar.agrandir-ce-volet')} {...tipProps(t('split-bar.agrandir-ce-volet'))} disabled={!tab} onClick={onExpand}>
