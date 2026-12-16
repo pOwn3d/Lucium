@@ -244,7 +244,12 @@ export function MediaPlayer({ tab, info, open = false }: { tab: TabItem; info: T
             <span className="mp-text">
               {/* The title of the tab (renamed or not: what its row says), not the track name of the MediaSession: it is the same on every site and needs no question to the page. */}
               <span className="mp-title">{tabName(tab)}</span>
-              <span className="mp-origin">{hostOf(tab.url) || tab.url}</span>
+              <span className="mp-origin">
+                {hostOf(tab.url) || tab.url} · {playing ? t('media-player.en-lecture') : t('media-player.en-pause')}
+              </span>
+            </span>
+            <span className="mp-go" aria-hidden="true">
+              <SizedIcon name="chevron-right" size={12} />
             </span>
           </button>
           <div className="mp-transport">
@@ -300,13 +305,25 @@ export function playerTabs(state: SidebarState, runtime: RuntimeState): TabItem[
 
 /** The players of the tabs the shell opened one for, oldest first. Nothing when there is none, or when a small window folded them into the button of the foot (`folded`). */
 export function MediaPlayers({ state, runtime, folded = false }: { state: SidebarState; runtime: RuntimeState; folded?: boolean }) {
+  const [all, setAll] = useState(false)
   const players = playerTabs(state, runtime)
   if (players.length === 0 || folded) return null
+  // One card in front (refonte A02): the most recent, and every other that plays. The paused ones wait behind a line that shows them.
+  const front = players[players.length - 1]!
+  const paused = players.filter((tab) => tab !== front && !isPlaying(runtime.tabs[tab.id]))
   return (
     <div className="media-players">
-      {players.map((tab) => (
-        <MediaPlayer key={tab.id} tab={tab} info={runtime.tabs[tab.id]} />
-      ))}
+      {players
+        .filter((tab) => all || !paused.includes(tab))
+        .map((tab) => (
+          <MediaPlayer key={tab.id} tab={tab} info={runtime.tabs[tab.id]} />
+        ))}
+      {paused.length > 0 && (
+        <button type="button" className="mp-others" aria-expanded={all} onClick={() => setAll(!all)}>
+          <span>{tp('media-player.autres-en-pause', paused.length)}</span>
+          <SizedIcon name="chevron-right" size={12} turn={all ? 90 : 0} />
+        </button>
+      )}
     </div>
   )
 }
@@ -388,4 +405,4 @@ export function MediaPopover({ anchor }: { anchor: PlusAnchor }) {
   )
 }
 
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'

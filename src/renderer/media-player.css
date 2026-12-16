@@ -24,19 +24,19 @@
 }
 
 /* The box: it clips the rows that are folded away, and carries the surface-2 of the theme and its ring. The notes are outside it so they can leave it. */
-.media-player .mp-clip { position: relative; display: flex; flex-direction: column; border-radius: 8px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); overflow: hidden; }
+.media-player .mp-clip { position: relative; display: flex; flex-direction: column; border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-s), inset 0 0 0 1px var(--line); overflow: hidden; }
 /* The navy had a ring of its own, drawn on three sides; the ring of the theme goes all round, so that one is not drawn. */
 .media-player .mp-clip::after { display: none; }
 
 /* ---- the row of the bar, and the two rows that unfold under it ---- */
 .media-player .mp-controls { position: relative; flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px; }
-.media-player .mp-header, .media-player .mp-volume-row {
-  position: relative; flex: none; height: 0; opacity: 0; overflow: hidden;
-  transition: height var(--mp-ms) var(--mp-ease), opacity var(--mp-ms) var(--mp-ease);
-}
-.media-player .mp-header { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 0 8px; }
-.media-player.open .mp-header, .media-player.volume .mp-header { height: 32px; opacity: 1; }
+.media-player .mp-header { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 8px; }
+.media-player .mp-volume-row { position: relative; flex: none; height: 0; opacity: 0; overflow: hidden; transition: height var(--mp-ms) var(--mp-ease), opacity var(--mp-ms) var(--mp-ease); }
 .media-player.volume .mp-volume-row { height: 32px; opacity: 1; }
+.media-player .mp-go { flex: none; display: grid; place-items: center; color: var(--text-3); }
+.media-players .mp-others { display: flex; align-items: center; justify-content: space-between; min-height: var(--cible); padding: 0 10px; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); font-size: var(--t-s); -webkit-app-region: no-drag; }
+.media-players .mp-others:hover { background: var(--tile-hover); }
+.media-players .mp-others:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 
 /* ---- the buttons ---- */
 .media-player .mp-button { position: relative; flex: none; width: 24px; height: 24px; padding: 0; border-radius: 6px; display: grid; place-items: center; color: inherit; background: transparent; }
@@ -90,6 +90,6 @@
 .media-popover .media-players { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .media-player .mp-header, .media-player .mp-volume-row { transition: none; }
+  .media-player .mp-volume-row { transition: none; }
   .media-player .mp-note { animation: none !important; opacity: 0; }
 }
