@@ -24,9 +24,10 @@ interface Outcome {
   warn?: boolean
 }
 
-export function importOutcomes(report: ImportReport): Outcome[] {
+/** `pinned`: a sidebar of spaces was read (Arc, Zen), whose « bookmarks » are its pinned tabs (importers/service.ts). */
+export function importOutcomes(report: ImportReport, pinned = false): Outcome[] {
   const lines: Outcome[] = []
-  if (report.bookmarks > 0) lines.push({ key: 'bookmarks', label: t('import-sheet.signets'), text: tp('import-sheet.signets-importes', report.bookmarks) })
+  if (report.bookmarks > 0) lines.push({ key: 'bookmarks', label: pinned ? t('import-sheet.onglets-epingles') : t('import-sheet.signets'), text: pinned ? tp('import-sheet.onglets-epingles-importes', report.bookmarks) : tp('import-sheet.signets-importes', report.bookmarks) })
   if (report.folders > 0) lines.push({ key: 'folders', label: t('import-sheet.dossiers'), text: tp('import-sheet.dossiers-importes', report.folders) })
   if (report.history > 0) lines.push({ key: 'history', label: t('import-sheet.historique'), text: tp('import-sheet.pages-d-historique', report.history) })
   if (report.spaces) lines.push({ key: 'spaces', label: t('import-sheet.espaces'), text: tp('import-sheet.espaces-importes', report.spaces) })
@@ -47,7 +48,7 @@ export function ImportSheet() {
   const busy = working !== ''
   const [report, setReport] = useState<ImportReport | null>(null)
   /** How long the writing took, in seconds, and the browser it came from: said by the report of an import. */
-  const [done, setDone] = useState<{ seconds: number; from: string } | null>(null)
+  const [done, setDone] = useState<{ seconds: number; from: string; pinned: boolean } | null>(null)
   const [detailed, setDetailed] = useState(false)
   // An import is being written, or taken back: the sheet cannot be left until it is over. Leaving would stop nothing (the import goes to its end)
   // and would take away the report, with the only button that takes the import back.
@@ -125,10 +126,11 @@ export function ImportSheet() {
   }
   const confirm = (token: string) => {
     const from = source?.name ?? ''
+    const pinned = source?.id === 'arc' || ticked.includes('sidebar')
     const started = Date.now()
     return write(t('import-sheet.import'), async () => {
       const written = await act.importCommit(token)
-      if (written.ok) setDone({ seconds: Math.max(1, Math.round((Date.now() - started) / 1000)), from })
+      if (written.ok) setDone({ seconds: Math.max(1, Math.round((Date.now() - started) / 1000)), from, pinned })
       return written
     })
   }
@@ -241,7 +243,7 @@ export function ImportSheet() {
           </p>
           {report && (
             <ul className="import-outcomes lu-lined">
-              {importOutcomes(report).map((line) => (
+              {importOutcomes(report, done.pinned).map((line) => (
                 <li key={line.key} className={line.warn ? 'warn' : undefined}>
                   <Icon name={line.warn ? 'warning' : 'check'} />
                   <span className="import-text">

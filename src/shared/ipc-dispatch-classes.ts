@@ -22,7 +22,7 @@ export const INTERFACE_ACTION_TYPES = [
   'split/layout', 'split/move', 'split/orientation', 'split/ratios', 'split/remove', 'tab/archive', 'tab/archive-group', 'tab/auto-reload',
   'tab/back-to-anchor', 'tab/back-to-origin', 'tab/close', 'tab/close-others', 'tab/duplicate', 'tab/forget-origin', 'tab/icon', 'tab/keep-awake', 'tab/move',
   'tab/move-to-space', 'tab/open', 'tab/pin', 'tab/remove-pinned', 'tab/rename', 'tab/replace-anchor', 'tab/select', 'tab/separate', 'tab/set-container',
-  'tab/tree-collapse', 'tab/tree-detach', 'tab/unpin', 'tab/update', 'tabs/archive-many', 'tabs/keep-dead', 'tabs/move', 'tabs/reset-pinned', 'tabs/tidy',
+  'tab/tree-collapse', 'tab/tree-detach', 'tab/unpin', 'tab/update', 'tabs/archive-many', 'tabs/keep-dead', 'tabs/move', 'tabs/reset-pinned', 'tabs/tidy', 'tabs/try-dead',
   'today/clear', 'unread/site', 'view/capture', 'view/create', 'view/edit', 'view/move', 'view/open', 'view/remove', 'view/reset', 'view/save'
 ] as const satisfies readonly Action['type'][]
 

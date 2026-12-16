@@ -122,7 +122,9 @@ export function FileLibrary() {
         <ListGroup>
           {shown.map((entry) => {
             const size = entry.bytes === null ? undefined : formatBytes(entry.bytes)
-            const subtitle = [FILTER_LABELS[entry.kind](), size, formatWhen(entry.at)].filter(Boolean).join(' · ')
+            const about = [FILTER_LABELS[entry.kind](), size, formatWhen(entry.at)].filter(Boolean).join(' · ')
+            // The folder last: the kind stays where the eye looks for it.
+            const subtitle = [about, entry.folder].filter(Boolean).join(' · ')
             const named = t('file-library.action-nom', { action: reveal, name: entry.name })
             return (
               <ListRow
@@ -130,7 +132,7 @@ export function FileLibrary() {
                 icon={<UiIcon name={libraryIcon(entry)} />}
                 title={entry.name}
                 subtitle={subtitle}
-                hint={[entry.name, entry.folder, subtitle].filter(Boolean).join(' · ')}
+                hint={[entry.name, entry.folder, about].filter(Boolean).join(' · ')}
                 onOpen={() => open(entry)}
                 actions={
                   <>

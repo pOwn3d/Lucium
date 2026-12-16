@@ -81,7 +81,7 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     expect(markup.match(/class="lu-more-card"[^>]*hidden=""/g)).toHaveLength(3)
     // The main button is « Archiver {n} onglets »; « Tout garder » is a text button of the foot, on the left.
     expect(markup).toContain('>Archiver 3 onglets</button>')
-    expect(markup).toMatch(/lu-foot-start[^>]*><span class="dt-foot-start"><button[^>]*>Tout garder<\/button><\/span><\/span>/)
+    expect(markup).toMatch(/lu-foot-start[^>]*><span class="dt-foot-start"><button[^>]*>Tout essayer<\/button><button[^>]*>Tout garder<\/button><\/span><\/span>/)
     expect(markup).toContain('3 onglets cochés')
   })
 
@@ -144,7 +144,7 @@ describe('the sheet of the tabs whose site no longer answers', () => {
     const { state, ids } = fixture()
     const { markup } = sheet(state, ENTRIES(ids), new Set(ids))
     // Off, the button stays reachable (a tooltip can say why) and does nothing.
-    expect(markup).toMatch(/<button type="submit" class="lu lu-btn secondary" aria-disabled="true">Archiver 0 onglet<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn secondary" aria-disabled="true" data-autofocus="true">Archiver 0 onglet<\/button>/)
     expect(markup).toContain('0 onglet coché')
   })
 

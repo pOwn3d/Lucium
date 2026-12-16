@@ -58,6 +58,15 @@ export function ReadLater() {
   // The ages are computed once per opening of the panel: they do not need to tick while it is on screen.
   const [now] = useState(() => Date.now())
   const undo = useUndoQueue()
+  const listRef = useRef<HTMLDivElement>(null)
+  const classified = useRef<string | null>(null)
+  useEffect(() => {
+    const id = classified.current
+    if (id === null) return
+    classified.current = null
+    const row = [...(listRef.current?.querySelectorAll<HTMLElement>('.readlater-row') ?? [])].find((one) => one.dataset['id'] === id)
+    row?.querySelector<HTMLElement>('[data-action="more"]')?.focus()
+  }, [snapshot?.state.readLater])
   const undoHold = useNoticeHold(undo.hold, undo.notice !== null)
   const saved = snapshot?.state.readLater
   // What is waiting to be deleted is already out of the list the person sees.
@@ -114,8 +123,9 @@ export function ReadLater() {
     )
   }
 
+  // « Lire » (planche C02): the page opens in reader mode.
   const open = (id: string) => {
-    void act.dispatch({ type: 'readlater/open', id })
+    void act.dispatch({ type: 'readlater/open', id, reader: true })
     act.closeOverlay()
   }
   const filtering = filter.trim() !== ''
@@ -167,7 +177,10 @@ export function ReadLater() {
             dataField="classify"
             label={t('read-later.dossier-de-title', { title: item.title })}
             value={item.folderId ?? ''}
-            onChange={(value) => move(item.id, value === '' ? null : value)}
+            onChange={(value) => {
+              classified.current = item.id
+              move(item.id, value === '' ? null : value)
+            }}
             options={[{ value: '', label: t('read-later.sans-dossier') }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
           />
         )}
@@ -343,7 +356,7 @@ export function ReadLater() {
       }
       onCancel={() => act.closeOverlay()}
     >
-      <div className="readlater">
+      <div ref={listRef} className="readlater">
       {useFolders && (
         <div className="readlater-tools">
           {naming === null ? (
