@@ -144,11 +144,6 @@ export function nextTextCase(current: BoostTextCase | undefined): BoostTextCase 
   return BOOST_TEXT_CASES[BOOST_TEXT_CASES.indexOf(current) + 1]
 }
 
-/** What the Case button says: the sample of the case it applies, or its name while nothing is applied. */
-export function textCaseLabel(current: BoostTextCase | undefined): string {
-  return current === 'upper' ? 'AA' : current === 'lower' ? 'aa' : current === 'capitalize' ? 'Aa' : t('boost.casse')
-}
-
 const IMPORTED_AUTHOR_MAX = 80
 
 /** The mark of a community import as it is kept: a date and a short plain author; anything else is no mark. */
@@ -236,19 +231,10 @@ export function nextZoom(zoom: number): number {
   return BOOST_SIZE_STEPS.find((step) => step >= 1 && step > zoom + 1e-6) ?? 1
 }
 
-export function sizeLabel(zoom: number): string {
-  return zoom === 1 ? t('boost.taille') : t('resources.pourcent', { n: Math.round(zoom * 100) })
-}
-
-const ORANGE = [255, 159, 26]
-const RED = [245, 32, 15]
-
-/** Background of the Size button: orange at 110 % turning red at 150 %; null at 100 % and below (the neutral grey). */
-export function sizeColor(zoom: number): string | null {
-  if (zoom <= 1) return null
-  const t = Math.min(1, Math.max(0, (zoom - 1.1) / 0.4))
-  const channel = (i: number) => Math.round(ORANGE[i]! + (RED[i]! - ORANGE[i]!) * t)
-  return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`
+/** The size one step smaller or larger than `zoom` in the list of sizes, or undefined at that end of it. */
+export function stepZoom(zoom: number, direction: -1 | 1): number | undefined {
+  const sizes = [...BOOST_SIZE_STEPS].sort((a, b) => a - b)
+  return direction > 0 ? sizes.find((step) => step > zoom + 1e-6) : sizes.reverse().find((step) => step < zoom - 1e-6)
 }
 
 /** "Ma Retouche", then "Ma Retouche 2", "Ma Retouche 3"… the first name the site does not use yet. */
@@ -369,7 +355,7 @@ export function draftToInput(id: string, host: string, draft: Omit<BoostDraft, '
  */
 export const ZAP_FRAME = { color: '#2f39ff', width: 3 } as const
 /** Where the editor panel sits in its layer while the Eraser is on: the layer is the panel plus a margin that keeps its shadow. */
-export const ZAP_PANEL = { shadow: 24, right: 44, width: 480, height: 400 } as const
+export const ZAP_PANEL = { shadow: 24, right: 44, width: 480, height: 460 } as const
 export const zapHint = (): string => t('boost.cliquez-sur-des-elements-de-la-page-pour-les-gommer')
 export const zapDone = (): string => t('boost.termine')
 /** A sentence as the text of a single-quoted string of the script (a translation may carry an apostrophe or a backslash). */

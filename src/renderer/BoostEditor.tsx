@@ -2,33 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { MenuButton } from './ui/MenuButton'
 import { Icon } from './ui/Icon'
 import { SizedIcon } from './ui/SizedIcon'
-import {
-  BOOST_FONTS,
-  boostIsModified,
-  boostRunsScript,
-  draftToInput,
-  isNeutralTint,
-  nextBoostName,
-  nextTextCase,
-  nextZoom,
-  primaryPoint,
-  primaryToTint,
-  pushHistory,
-  resetBoost,
-  ringColors,
-  secondaryPoint,
-  secondaryToTint,
-  shuffleTint,
-  sizeColor,
-  sizeLabel,
-  sliderOf,
-  textCaseLabel,
-  tintWithSlider,
-  type BoostDraft,
-  type ScriptPreviewReply,
-  type PadPoint,
-  type TintKey
-} from '@shared/boost'
+import { BOOST_FONTS, boostIsModified, boostRunsScript, draftToInput, isNeutralTint, nextBoostName, nextZoom, primaryPoint, primaryToTint, pushHistory, resetBoost, ringColors, secondaryPoint, secondaryToTint, shuffleTint, sliderOf, tintWithSlider, type BoostDraft, type ScriptPreviewReply, type PadPoint, type TintKey, stepZoom } from '@shared/boost'
 import type { BoostShareRequest } from '@shared/boost-share'
 import { hiddenCharacterLine, unreadableCode } from '@shared/boost-css'
 import { unreadableCodeMessage } from '@shared/userscript'
@@ -66,8 +40,6 @@ const SAMPLE_PRESETS: Array<{ label: string; css: string }> = [
 const eraserName = (): string => t('boost-editor.gomme')
 
 const SAVE_DELAY_MS = 250
-/** The text on the Size button once it is orange or red: that ground is fixed (`sizeColor`) in both schemes, so its ink is too. */
-const SIZE_INK = '#1c1c1e'
 
 
 type View = 'main' | 'css' | 'js' | 'zap'
@@ -343,6 +315,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                 <SizedIcon name="chevron" size={9} />
               </button>
             )}
+            <span className="bx-site-name">{normalized}</span>
             <div className="bx-tabs" role="tablist" aria-label={t('boost-editor.onglets-de-l-editeur')} onKeyDown={tabListKeys}>
               <button role="tab" aria-selected={!codeView} tabIndex={codeView ? -1 : 0} className={!codeView ? 'on' : ''} onClick={() => setView('main')}>
                 {t('boost-editor.style')}
@@ -422,6 +395,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
 
               <div className="bx-main">
                 <div className="bx-side">
+                  <h2 className="bx-label">{t('boost-editor.couleurs')}</h2>
                   <ColorPad tint={draft.tint} onChange={setTint} />
 
                   <div className="bx-tools">
@@ -448,45 +422,65 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                       <SizedIcon name="reload" size={17} />
                     </button>
                   </div>
+                  <p className="bx-help">{t('boost-editor.glissez-les-deux-points')}</p>
                 </div>
                 <div className="bx-rest">
+                  <h2 className="bx-label">{t('menu.police')}</h2>
                   <div className="bx-fonts" role="group" aria-label={t('menu.police')} ref={fontsRef} data-more={moreFonts} onScroll={syncMoreFonts}>
                     {BOOST_FONTS.map((font) => (
                       <button
                         key={font.id}
                         className="bx-font"
-                        style={{ fontFamily: font.family }}
                         title={font.label}
                         aria-label={font.label}
                         aria-pressed={draft.fontFamily === font.id}
                         onClick={() => edit({ fontFamily: draft.fontFamily === font.id ? undefined : font.id })}
                       >
-                        Aa
+                        <span className="bx-font-sample" style={{ fontFamily: font.family }}>
+                          Aa
+                        </span>
+                        <span className="bx-font-name">{font.label}</span>
                       </button>
                     ))}
                   </div>
+                </div>
 
-                  <div className="bx-row">
-                    <button
-                      className={`bx-btn bx-size ${draft.zoom !== 1 ? 'on' : ''}`}
-                      style={sizeColor(draft.zoom) ? ({ background: sizeColor(draft.zoom), color: SIZE_INK } as CSSProperties) : undefined}
-                      title={t('boost-editor.taille-du-texte-change-a-chaque-clic')}
-                      onClick={() => edit({ zoom: nextZoom(draft.zoom) })}
-                    >
-                      {sizeLabel(draft.zoom)}
+                <div className="bx-line">
+                  <span className="bx-line-name">{t('boost.taille')}</span>
+                  <div className="bx-group bx-size" role="group" aria-label={t('boost-editor.taille-du-texte')}>
+                    <button aria-label={t('boost-editor.texte-plus-petit')} disabled={stepZoom(draft.zoom, -1) === undefined} onClick={() => edit({ zoom: stepZoom(draft.zoom, -1)! })}>
+                      −
                     </button>
-                    <button className={`bx-btn bx-case ${draft.textCase ? 'on' : ''}`} title={t('boost-editor.casse-du-texte-change-a-chaque-clic')} onClick={() => edit({ textCase: nextTextCase(draft.textCase) })}>
-                      {textCaseLabel(draft.textCase)}
+                    <button className="bx-size-value" title={t('boost-editor.taille-du-texte-change-a-chaque-clic')} onClick={() => edit({ zoom: nextZoom(draft.zoom) })}>
+                      {t('resources.pourcent', { n: Math.round(draft.zoom * 100) })}
+                    </button>
+                    <button aria-label={t('boost-editor.texte-plus-grand')} disabled={stepZoom(draft.zoom, 1) === undefined} onClick={() => edit({ zoom: stepZoom(draft.zoom, 1)! })}>
+                      +
                     </button>
                   </div>
+                  <span className="bx-line-name">{t('boost.casse')}</span>
+                  <div className="bx-group bx-case" role="group" aria-label={t('boost.casse')}>
+                    {TEXT_CASE_CHOICES.map(({ id, sample, label }) => (
+                      <button key={id} aria-label={label()} title={label()} aria-pressed={draft.textCase === id} onClick={() => edit({ textCase: draft.textCase === id ? undefined : id })}>
+                        {sample}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
+                <div className="bx-line">
+                  <span className="bx-line-name">{eraserName()}</span>
+                  <button className="bx-zap-hide" onClick={startZap}>
+                    {t('boost-editor.masquer-un-element')}
+                  </button>
+                  <span className="bx-zap-count">{draft.zap.length > 0 ? tp('boost-editor.elements-masques', draft.zap.length) : ''}</span>
                   <button
-                    className={`bx-btn bx-wide-btn bx-zap ${zap ? 'on' : ''}`}
+                    className={`bx-zap ${zap ? 'on' : ''}`}
                     aria-pressed={zap}
+                    aria-label={eraserName()}
                     title={zap ? t('boost-editor.quitter-le-mode-gomme') : t('boost-editor.cliquez-ensuite-sur-des-elements-de-la-page')}
                     onClick={zap ? () => act.openOverlay({ panel: 'boost', host: normalized, id: boostId }) : startZap}
                   >
-                    <span>{draft.zap.length > 0 ? `${eraserName()} · ${draft.zap.length}` : eraserName()}</span>
                     <SizedIcon name="bolt" size={12} />
                   </button>
                 </div>
@@ -497,7 +491,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
           <footer className="bx-state">
             <label className="bx-switch">
               <input type="checkbox" role="switch" checked={draft.enabled} aria-label={t('boost-editor.retouche-active-sur-host', { host: normalized })} onChange={() => edit({ enabled: !draft.enabled })} />
-              {t('boost-editor.actif')}
+              {t('boost-editor.active-sur-host', { host: normalized })}
             </label>
             {/* Nothing to export yet: the button is left out, not greyed (SPEC § 20.10). */}
             {sharing && (stored.current || modified) && (
@@ -505,6 +499,17 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                 {t('boost-editor.exporter')}
               </button>
             )}
+            <button
+              className="bx-reset"
+              disabled={!modified}
+              onClick={() => {
+                // The same as the entry of the title menu: the script goes too, the saved one as well as the one being typed.
+                setSavedJs('')
+                edit((d) => resetBoost(d))
+              }}
+            >
+              {t('boost-editor.reinitialiser')}
+            </button>
           </footer>
         </div>
 
@@ -634,6 +639,12 @@ function MenuItem({ children, onClick, disabled, danger }: { children: ReactNode
     </button>
   )
 }
+
+const TEXT_CASE_CHOICES = [
+  { id: 'capitalize', sample: 'Aa', label: () => t('boost-editor.casse-initiales') },
+  { id: 'lower', sample: 'aa', label: () => t('boost-editor.casse-minuscules') },
+  { id: 'upper', sample: 'AA', label: () => t('boost-editor.casse-majuscules') }
+] as const
 
 // ---------- Colour pad ----------
 
@@ -910,4 +921,4 @@ export function CodeView({ view, draft, savedJs, previewNote, onView, onEdit, on
   )
 }
 
-import { t } from '@shared/i18n'
+import { t, tp } from '@shared/i18n'
