@@ -1,9 +1,10 @@
 /* The bar of the planche A08 (PhoneBar.tsx). Tokens only. */
-.phone-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: var(--t-s); }
+.phone-bar { display: flex; flex: none; height: 48px; box-sizing: border-box; overflow: hidden; white-space: nowrap; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3); border-bottom: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: var(--t-s); }
 .phone-bar select, .phone-bar button { min-height: var(--target); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-s); background: var(--tile); color: var(--text); font: inherit; }
 .phone-bar button:hover { background: var(--tile-hover); }
 .phone-bar select:focus-visible, .phone-bar button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .phone-bar-zoom { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-s); background: var(--tile); }
 .phone-bar-zoom button { background: transparent; }
 .phone-bar-zoom button[aria-pressed='true'] { background: var(--surface); box-shadow: var(--shadow-s); }
-.phone-bar p { flex: 1; min-width: 180px; margin: 0; text-align: right; color: var(--text-2); }
+.phone-bar > b, .phone-bar select, .phone-bar > button { flex: none; }
+.phone-bar p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin: 0; text-align: right; color: var(--text-2); }

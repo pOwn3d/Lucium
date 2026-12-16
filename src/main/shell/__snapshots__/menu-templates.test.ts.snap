@@ -136,6 +136,7 @@ exports[`the context menus of the sidebar, as built > of a pane of a split view 
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 1`] = `
 "- label="Personnaliser" type="header"
+- enabled=true label="Renommer…" icon=rename(template) click
 - enabled=true label="Personnaliser l’espace…" icon=palette(template) click
 - enabled=true label="Modifier le thème…" icon=sparkle(template) click
 - label="Organiser" type="header"
@@ -171,6 +172,7 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 2`] = `
 "- label="Personnaliser" type="header"
+- enabled=true label="Renommer…" icon=rename(template) click
 - enabled=true label="Personnaliser l’espace…" icon=palette(template) click
 - enabled=true label="Modifier le thème…" icon=sparkle(template) click
 - label="Organiser" type="header"
@@ -212,6 +214,7 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 
 exports[`the context menus of the sidebar, as built > of a space: on screen with a theme on the clipboard, from the sidebar itself, another one locked, in a private window 3`] = `
 "- label="Personnaliser" type="header"
+- enabled=false label="Renommer…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=rename(template) click
 - enabled=false label="Personnaliser l’espace…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=palette(template) click
 - enabled=false label="Modifier le thème…" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=sparkle(template) click
 - label="Organiser" type="header"

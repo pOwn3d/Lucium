@@ -18,7 +18,8 @@ const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
 const STAGE = { x: 300, y: 50, width: 1200, height: 900 }
-const PHONE = { x: 705, y: 78, width: 390, height: 844 }
+// Under the 48 points of the bar, which leave 852 for the page.
+const PHONE = { x: 705, y: 102, width: 390, height: 844 }
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
@@ -45,6 +46,7 @@ function twoTabs() {
     store,
     pages,
     phoneTabs: new Set<string>(),
+    phoneChoices: new Map<string, unknown>(),
     runtime: { tabs: {} },
     frame: () => ({ stage: STAGE, panel: null }),
     k: () => 1,
@@ -70,7 +72,7 @@ function twoTabs() {
   own['leader'] = fake.self
   own['group'] = new Set([fake.self])
   // The methods under test are the real ones; the stand-in records any other.
-  for (const name of ['layout', 'pageStage', 'stageRect', 'phoneRoom', 'togglePhonePreview', 'splitPanes', 'toCss', 'fromCss', 'withPhoneMarks']) own[name] = shell[name]
+  for (const name of ['layout', 'pageStage', 'stageRect', 'phoneRoom', 'togglePhonePreview', 'setPhonePreview', 'phoneRadius', 'splitPanes', 'toCss', 'fromCss', 'withPhoneMarks']) own[name] = shell[name]
   const call = <T = unknown>(name: string, ...args: unknown[]): T => shell[name]!.call(fake.self, ...args) as T
   const shownAt = (id: string) => pages.get(id)!.show.mock.lastCall?.[0]
   const select = (id: string) => run({ type: 'tab/select', id })
@@ -84,6 +86,16 @@ describe('« Aperçu mobile » in the window', () => {
     expect(w.shownAt(w.phone)).toEqual(PHONE)
     w.call('togglePhonePreview')
     expect(w.shownAt(w.phone)).toEqual(STAGE)
+  })
+
+  it('takes the phone chosen in the bar, turns it and rounds its corners, for a tab in preview only', () => {
+    const w = twoTabs()
+    w.call('setPhonePreview', w.phone, { device: 'iphone-se', landscape: false })
+    w.call('togglePhonePreview', w.phone)
+    expect(w.shownAt(w.phone)).toEqual(PHONE)
+    w.call('setPhonePreview', w.phone, { device: 'iphone-se', landscape: true })
+    expect(w.shownAt(w.phone)).toMatchObject({ width: 667, height: 375 })
+    expect(w.pages.get(w.phone)!.show.mock.lastCall?.[1]).toBe(40)
   })
 
   it('narrows no other tab', () => {
@@ -151,7 +163,7 @@ describe('« Aperçu mobile » in the window', () => {
     const w = twoTabs()
     w.zoom.of = 1.5
     w.call('togglePhonePreview')
-    expect(w.shownAt(w.phone)).toMatchObject({ width: 585, height: 900 })
+    expect(w.shownAt(w.phone)).toMatchObject({ width: 585, height: 852 })
   })
 
   // A page with no host keeps its zoom in memory: no change of the state lays the window out again, so the command does.

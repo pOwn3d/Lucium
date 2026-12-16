@@ -32,6 +32,7 @@ const api: LuciumApi = {
   clearPageIndex: () => ipcRenderer.invoke(Channel.clearPageIndex),
   showMenu: (target) => ipcRenderer.send(Channel.showMenu, target),
   showAppMenu: (anchor) => ipcRenderer.invoke(Channel.showAppMenu, anchor),
+  setPhonePreview: (id, choice) => ipcRenderer.send(Channel.setPhonePreview, id, choice),
   togglePhonePreview: (id) => ipcRenderer.send(Channel.togglePhonePreview, id),
   downloadAction: (id, command) => ipcRenderer.send(Channel.downloadAction, id, command),
   dragDownload: (id) => ipcRenderer.send(Channel.dragDownload, id),

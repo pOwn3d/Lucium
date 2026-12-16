@@ -1,3 +1,4 @@
+import { parsePhonePreview } from '@shared/phone-preview'
 import { isSiteAddress } from '@shared/site-search'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
 import { writeFileSync } from 'node:fs'
@@ -416,6 +417,11 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     return new Promise<void>((closed) => {
       if (!browser.popupAppMenu(anchor, closed)) closed()
     })
+  })
+
+  on<[unknown, unknown]>(Channel.setPhonePreview, (id, raw) => {
+    const choice = parsePhonePreview(raw)
+    if (choice && shownTab(id)) browser.setPhonePreview(id, choice)
   })
 
   on<[unknown]>(Channel.togglePhonePreview, (id) => {

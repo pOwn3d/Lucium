@@ -2,6 +2,7 @@
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import type { PhonePreview } from '@shared/phone-preview'
 import type { ThemePreview } from '@shared/theme-preview'
 import { ShareQuestions } from './share-picker'
 import type { LittleOrigin } from '@shared/little'
@@ -522,6 +523,8 @@ export abstract class BrowserBase {
   protected readonly volatileZoom = new Map<string, number>()
   /** The tabs in « Aperçu mobile ». The leader's set answers for every window of the group, so a tab moved to another window keeps it. Never persisted. */
   protected readonly phoneTabs = new Set<string>()
+  /** The phone each of those tabs was given in the bar of the preview; the first of the list when none was. */
+  protected readonly phoneChoices = new Map<string, PhonePreview>()
   protected unsubscribeBlocking: (() => void) | null = null
   /** The stylesheet that hides ads and banners: what each page was last given (a new document starts clean) and the generation of its markup scans. */
   protected readonly blockerCss = new BlockerCss({
@@ -859,7 +862,7 @@ export abstract class BrowserBase {
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
   protected abstract pageStage(stage?: Bounds): Bounds
-  protected abstract phoneRoom(tabId: string, pane: Bounds): Bounds
+  protected abstract phoneRoom(tabId: string, pane: Bounds, bar?: boolean): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean
   protected abstract stepCycle(direction: 1 | -1): boolean
