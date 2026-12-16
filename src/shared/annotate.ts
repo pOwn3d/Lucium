@@ -249,8 +249,23 @@ export function annotationSheetFor(png: Uint8Array, enabled: boolean): PictureSi
   return { width, height }
 }
 
-export const ANNOTATE_ACTIONS = ['copy', 'save', 'share', 'open', 'drag'] as const
+export const ANNOTATE_ACTIONS = ['copy', 'save', 'share', 'open', 'drag', 'library'] as const
 export type AnnotateActionName = (typeof ANNOTATE_ACTIONS)[number]
+
+/** What is done with a zone the moment it is chosen, from the buttons under it (board B01). Without one the capture goes the way the setting says. */
+export const CAPTURE_THEN = ['copy', 'annotate', 'save'] as const
+export type CaptureThen = (typeof CAPTURE_THEN)[number]
+
+export const parseCaptureThen = (raw: unknown): CaptureThen | null => CAPTURE_THEN.find((one) => one === raw) ?? null
+
+/** « Capture du 16 déc. à 15:42 »: the title of the sheet and, with no character a file system refuses, the name proposed when the picture is saved. */
+export function captureTitle(taken: Date, language: string): string {
+  const date = taken.toLocaleDateString(language, { day: 'numeric', month: 'short' })
+  const time = taken.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })
+  return t('annotate-sheet.capture-du', { date, time })
+}
+
+export const captureFileName = (title: string): string => title.replace(/[/\\:]/g, '.')
 
 /** What the sheet sends when the user chooses: the id of the capture it was shown, what to do, and the picture drawn on. */
 export interface AnnotateDoneRequest {

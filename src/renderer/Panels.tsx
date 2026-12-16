@@ -37,6 +37,7 @@ import { Banner, Dialog, EmptyState, Popover } from './ui/surfaces'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
 import { settingsPath } from '@shared/settings-path'
 import { zoneKey, type Zone } from '@shared/capture-zone'
+import type { CaptureThen } from '@shared/annotate'
 
 /** The icon of a space in plain text, for a line of meta (nothing for a space that is gone). */
 const spaceGlyphOf = (space: Space | undefined): string => (space ? spaceGlyph(space) : '')
@@ -736,6 +737,15 @@ const captureKeys = (platform: PlatformId): Array<[string, string]> => [
   [t('peek.touche-echap'), t('panels.capture-annuler')]
 ]
 
+/** Where the buttons of a chosen zone go: under it, above it when there is no room, else on the foot of the window; never past a side. */
+export function captureActionsAt(zone: Zone, view: { width: number; height: number }): { left: number; top: number } {
+  const bar = { width: 420, height: 40, gap: 8 }
+  const below = zone.y + zone.height + bar.gap
+  const above = zone.y - bar.gap - bar.height
+  const top = below + bar.height <= view.height ? below : above >= bar.gap ? above : view.height - bar.height - bar.gap
+  return { left: Math.max(bar.gap, Math.min(zone.x, view.width - bar.width - bar.gap)), top }
+}
+
 /**
  * Full-window crosshair: drag to choose what to capture, Escape to cancel. From the keyboard the arrows show a zone in the middle and move it,
  * Shift and the arrows size it, Return takes it (shared/capture-zone.ts); 2 and 3 take the whole page or what is on screen.
@@ -745,13 +755,21 @@ export function RegionCapture() {
   const [end, setEnd] = useState<{ x: number; y: number } | null>(null)
   const [zone, setZone] = useState<Zone | null>(null)
   const hintId = useId()
-  const platform = platformOf(useSnapshot()?.platform)
+  const snapshot = useSnapshot()
+  const platform = platformOf(snapshot?.platform)
+  // « Annoter les captures »: every capture goes to the sheet, a zone as soon as it is drawn.
+  const toSheet = snapshot?.state.settings.annotateCapture === true
   const act = api()
   const dragged =
     start && end
       ? { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y) }
       : null
   const box = dragged ?? zone
+  // The zone is chosen and waits for what to do with it (board B01).
+  const chosen = !dragged && zone ? zone : null
+  const take = (rect: Zone, then: CaptureThen): void => act.captureRegion(rect, then)
+  const validate = (rect: Zone): void => (toSheet ? act.captureRegion(rect) : take(rect, 'copy'))
+  const commandKey = platform === 'darwin' ? '⌘C' : 'Ctrl+C'
   return (
     <div
       className="capture-surface"
@@ -767,8 +785,13 @@ export function RegionCapture() {
         if (e.key === '2') return act.captureFullPage()
         if (e.key === '3') return act.captureVisible()
         if (e.key === 'Enter') {
-          if (zone) act.captureRegion(zone)
+          // On a button, Return presses that button.
+          if (chosen && e.target === e.currentTarget) validate(chosen)
           return
+        }
+        if (chosen && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c') {
+          e.preventDefault()
+          return take(chosen, 'copy')
         }
         // The first arrow shows the zone where it starts; the next ones move or size it.
         const next = zoneKey(zone, e.key, e.shiftKey, { width: window.innerWidth, height: window.innerHeight })
@@ -782,7 +805,13 @@ export function RegionCapture() {
         setEnd({ x: e.clientX, y: e.clientY })
       }}
       onMouseMove={(e) => start && setEnd({ x: e.clientX, y: e.clientY })}
-      onMouseUp={() => (dragged && dragged.width >= 4 && dragged.height >= 4 ? act.captureRegion(dragged) : act.closeOverlay())}
+      onMouseUp={() => {
+        if (!dragged || dragged.width < 4 || dragged.height < 4) return act.closeOverlay()
+        if (toSheet) return act.captureRegion(dragged)
+        setZone(dragged)
+        setStart(null)
+        setEnd(null)
+      }}
     >
       {!dragged && (
         <div className="lu capture-hint" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
@@ -813,6 +842,22 @@ export function RegionCapture() {
           {CAPTURE_HANDLES.map((at) => (
             <span key={at} className={`capture-handle ${at}`} aria-hidden="true" />
           ))}
+        </div>
+      )}
+      {chosen && (
+        <div className="lu capture-actions" style={captureActionsAt(chosen, { width: window.innerWidth, height: window.innerHeight })} onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
+          <button type="button" className="lu lu-btn primary" aria-keyshortcuts={platform === 'darwin' ? 'Meta+C' : 'Control+C'} onClick={() => take(chosen, 'copy')}>
+            <UiIcon name="copy" /> {t('cmd.copier')} <kbd>{commandKey}</kbd>
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => take(chosen, 'annotate')}>
+            <UiIcon name="annotate" /> {t('panels.capture-annoter')}
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => take(chosen, 'save')}>
+            {t('panels.capture-enregistrer')}
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => act.closeOverlay()}>
+            {t('panels.capture-abandon')}
+          </button>
         </div>
       )}
     </div>

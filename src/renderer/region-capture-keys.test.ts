@@ -46,7 +46,7 @@ describe('the zone of a capture, from the keyboard', () => {
     expect(drawn()).toEqual({ ...start(), x: start().x + ZONE_STEP, y: start().y + ZONE_STEP })
   })
 
-  it('grows with Shift and the arrows, and Return captures exactly the zone drawn', () => {
+  it('grows with Shift and the arrows, and Return copies exactly the zone drawn', () => {
     press('ArrowDown')
     press('ArrowRight', true)
     press('ArrowDown', true)
@@ -54,7 +54,7 @@ describe('the zone of a capture, from the keyboard', () => {
     expect(drawn()).toEqual(zone)
     press('Enter')
     expect(bridge.captureRegion).toHaveBeenCalledTimes(1)
-    expect(bridge.captureRegion).toHaveBeenCalledWith(zone)
+    expect(bridge.captureRegion).toHaveBeenCalledWith(zone, 'copy')
   })
 
   it('captures nothing on Return before a zone is shown, and Escape still cancels', () => {
@@ -94,5 +94,37 @@ describe('the layer, for a screen reader', () => {
       ['Page entière', '2', 'Capturer toute la page, du haut en bas (touche 2)'],
       ['Fenêtre visible', '3', 'Capturer ce qui est affiché à l’écran (touche 3)']
     ])
+  })
+})
+
+describe('the buttons under a chosen zone (board B01)', () => {
+  const pointer = (type: string, x: number, y: number): void => act(() => void surface().dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true })))
+  const drag = (): void => {
+    pointer('mousedown', 10, 20)
+    pointer('mousemove', 110, 90)
+    pointer('mouseup', 110, 90)
+  }
+  const button = (name: string): HTMLButtonElement => [...mounted!.container.querySelectorAll<HTMLButtonElement>('.capture-actions button')].find((one) => one.textContent!.includes(name))!
+  const rect = { x: 10, y: 20, width: 100, height: 70 }
+
+  it('captures nothing when the drag ends: the zone stays, with its four buttons', () => {
+    drag()
+    expect(bridge.captureRegion).not.toHaveBeenCalled()
+    expect(drawn()).toEqual(rect)
+    expect(mounted!.container.querySelectorAll('.capture-actions button')).toHaveLength(4)
+  })
+
+  it.each([['Copier', 'copy'], ['Annoter', 'annotate'], ['Enregistrer…', 'save']] as const)('« %s » hands the zone over with what to do', (name, then) => {
+    drag()
+    act(() => button(name).click())
+    expect(bridge.captureRegion).toHaveBeenCalledWith(rect, then)
+  })
+
+  it('« Annuler » closes without a capture, and ⌘C copies', () => {
+    drag()
+    act(() => button('Annuler').click())
+    expect(bridge.closeOverlay).toHaveBeenCalledTimes(1)
+    act(() => void surface().dispatchEvent(new KeyboardEvent('keydown', { key: 'c', metaKey: true, bubbles: true, cancelable: true })))
+    expect(bridge.captureRegion).toHaveBeenCalledWith(rect, 'copy')
   })
 })

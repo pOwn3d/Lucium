@@ -2,6 +2,7 @@ import { isSiteAddress } from '@shared/site-search'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
 import { writeFileSync } from 'node:fs'
 import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, type WebContents } from 'electron'
+import { parseCaptureThen } from '@shared/annotate'
 import {
   Channel,
   type CommandBarMode,
@@ -567,12 +568,12 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     return fetchSuggestions(searchUrlTemplate, query, (url, init) => net.fetch(url, init))
   })
 
-  on<[{ x: number; y: number; width: number; height: number }]>(Channel.captureRegion, (rect) => {
+  on<[{ x: number; y: number; width: number; height: number }, unknown]>(Channel.captureRegion, (rect, then) => {
     const ok = [rect?.x, rect?.y, rect?.width, rect?.height].every((n) => typeof n === 'number' && Number.isFinite(n))
     // Close the selection overlay first so the next frame is the page itself.
     browser.closeOverlay()
     if (ok && rect.width >= 4 && rect.height >= 4) {
-      void captureSelectionOrTell(browser, rect, (message) => browser.showToast(message))
+      void captureSelectionOrTell(browser, rect, (message) => browser.showToast(message), parseCaptureThen(then) ?? undefined, win)
     }
   })
 

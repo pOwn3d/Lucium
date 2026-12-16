@@ -67,7 +67,7 @@ const api: LuciumApi = {
     return () => ipcRenderer.removeListener(Channel.littleState, handler)
   },
   siteColor: () => ipcRenderer.invoke(Channel.siteColor),
-  captureRegion: (rect) => ipcRenderer.send(Channel.captureRegion, rect),
+  captureRegion: (rect, then) => ipcRenderer.send(Channel.captureRegion, rect, then),
   captureFullPage: () => ipcRenderer.send(Channel.captureFullPage),
   annotatePage: () => ipcRenderer.send(Channel.annotatePage),
   captureVisible: () => ipcRenderer.send(Channel.captureVisible),

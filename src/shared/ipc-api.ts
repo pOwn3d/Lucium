@@ -47,7 +47,7 @@ import type { ScreenView } from './panel-scale'
 import type { ClipboardTextReply } from './clipboard-text'
 import type { DropTarget } from './dnd'
 import type { CycleKey } from './tab-cycle'
-import type { AnnotateDoneRequest, AnnotateReply } from './annotate'
+import type { AnnotateDoneRequest, AnnotateReply, CaptureThen } from './annotate'
 import type { PasswordReply, PasswordRequest } from './passwords'
 import type { ExtensionsReply, ExtensionsRequest } from './extension-page'
 import type { NotesReply, NotesRequest } from './notes'
@@ -147,7 +147,7 @@ export interface LuciumApi {
   /** The colour the current page declares (its theme-color), as hex, or null when it has none. */
   siteColor(): Promise<string | null>
   /** Captures the part of the page under a rectangle drawn by the user (window coordinates). */
-  captureRegion(rect: { x: number; y: number; width: number; height: number }): void
+  captureRegion(rect: { x: number; y: number; width: number; height: number }, then?: CaptureThen): void
   /** The whole page from top to bottom (the button of the selection layer), as the menu's "Capturer la page entière" does. */
   captureFullPage(): void
   /** The tile « Annoter la page » of the site panel (and the « Plus d'actions » entry in the main process): starts or ends the annotation of the page, in this window (on by default; LUCIUM_ANNOTATE=0 turns it off). */

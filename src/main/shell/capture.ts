@@ -1,21 +1,21 @@
 import { lstatSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, clipboard, ClipboardItem, Notification, shell } from 'electron'
-import { parseAnnotateDone, type AnnotateActionName, type AnnotateReply, type PictureSize } from '@shared/annotate'
+import { app, clipboard, ClipboardItem, dialog, Notification, shell, type BrowserWindow } from 'electron'
+import { captureFileName, captureTitle, parseAnnotateDone, type AnnotateActionName, type AnnotateReply, type CaptureThen, type PictureSize } from '@shared/annotate'
 import type { OverlayRequest } from '@shared/ipc'
 import type { Browser } from './browser'
 import type { HeldCapture } from './capture-shelf'
 import { noteFailure } from './failure-notice'
 import { noteCapture } from './file-library'
 import { renderPortrait } from './portrait'
-import { t } from '@shared/i18n'
+import { getLanguage, t } from '@shared/i18n'
 
 /**
  * What the capture flow needs of the browser: with "Annoter les captures" on, a capture waits in the browser for the sheet instead of being
  * saved. A test gives its own.
  */
 export interface CaptureHost {
-  holdCapture(png: Buffer, suffix: string, isPrivate: boolean): ({ id: string } & PictureSize) | null
+  holdCapture(png: Buffer, suffix: string, isPrivate: boolean, asked?: boolean): ({ id: string } & PictureSize) | null
   openOverlay(request: OverlayRequest): void
   currentOverlay(): OverlayRequest | null
   dropCapture(id?: string): void
@@ -27,10 +27,10 @@ export interface CaptureHost {
  * written until the user chooses (see `finishAnnotation`). `isPrivate` is read by the caller before the picture is taken: the tab on screen can
  * change while it is made, or under the sheet.
  */
-export async function deliverCapture(host: CaptureHost, png: Buffer, suffix: string, isPrivate: boolean): Promise<string | null> {
-  const held = host.holdCapture(png, suffix, isPrivate)
+export async function deliverCapture(host: CaptureHost, png: Buffer, suffix: string, isPrivate: boolean, asked = false): Promise<string | null> {
+  const held = host.holdCapture(png, suffix, isPrivate, asked)
   if (!held) return saveCapture(png, suffix, { private: isPrivate })
-  host.openOverlay({ panel: 'annotate', id: held.id, width: held.width, height: held.height })
+  host.openOverlay({ panel: 'annotate', id: held.id, width: held.width, height: held.height, ...(isPrivate ? { private: true as const } : {}) })
   const open = host.currentOverlay()
   if (open?.panel === 'annotate' && open.id === held.id) return null
   // Another panel kept the place (a page's box is waiting for an answer): the capture is saved as it always was, not lost with the sheet.
@@ -47,20 +47,42 @@ export async function captureActivePage(browser: Browser, full: boolean): Promis
   return png ? deliverCapture(browser, png, full ? '-page-entiere' : '', isPrivate) : null
 }
 
-/** Same, for a rectangle the user drew over the page. */
-export async function captureSelection(browser: Browser, rect: { x: number; y: number; width: number; height: number }): Promise<string | null> {
+/**
+ * Same, for a rectangle the user drew over the page. `then` is the button pressed under it (board B01): copy it (a capture of a normal window is saved
+ * too, so that it is in the library), draw on it, or choose where it is saved. A private window writes nothing the person did not name a place for.
+ */
+export async function captureSelection(browser: Browser, rect: { x: number; y: number; width: number; height: number }, then?: CaptureThen, window?: BrowserWindow): Promise<string | null> {
   const isPrivate = browser.capturingPrivately()
   const png = await browser.captureRegion(rect)
-  return png ? deliverCapture(browser, png, '-zone', isPrivate) : null
+  if (!png) return null
+  // The dialog is that of the window the zone was drawn in; with none to hang it on, the capture is saved where captures go.
+  if (then === 'save') return window ? saveCaptureAs(window, png, new Date(), isPrivate) : saveCapture(png, '-zone', { copy: false, private: isPrivate })
+  if (then !== 'copy') return deliverCapture(browser, png, '-zone', isPrivate, then === 'annotate')
+  if (!isPrivate) return saveCapture(png, '-zone', { private: false })
+  await copyCapture(png)
+  browser.showToast(t('capture.capture-copiee-dans-le-presse-papiers'), undefined, undefined, { done: true })
+  return null
+}
+
+/** « Enregistrer… »: the person chooses the place and the name, proposed from the title of the capture; null when the dialog is closed without saving. */
+export async function saveCaptureAs(window: BrowserWindow, png: Buffer, taken: Date, isPrivate: boolean): Promise<string | null> {
+  const dir = capturesFolder()
+  mkdirSync(dir, { recursive: true })
+  const name = captureFileName(captureTitle(taken, getLanguage()))
+  const { canceled, filePath } = await dialog.showSaveDialog(window, { defaultPath: join(dir, `${name}.png`), filters: [{ name: 'PNG', extensions: ['png'] }] })
+  if (canceled || !filePath) return null
+  writeFileSync(filePath, png)
+  noteCapture(filePath, { private: isPrivate, chosen: true })
+  return filePath
 }
 
 /**
  * The rectangle the user drew, taken; a capture that fails is told to the user (a toast) and not only written in the journal, like the captures of the menu: the
  * selection layer is already gone, so nothing else would say that the picture was not made.
  */
-export async function captureSelectionOrTell(browser: Browser, rect: { x: number; y: number; width: number; height: number }, toast: (message: string) => void): Promise<void> {
+export async function captureSelectionOrTell(browser: Browser, rect: { x: number; y: number; width: number; height: number }, toast: (message: string) => void, then?: CaptureThen, window?: BrowserWindow): Promise<void> {
   try {
-    await captureSelection(browser, rect)
+    await captureSelection(browser, rect, then, window)
   } catch (error) {
     noteFailure('[capture] region capture failed:', error, toast, t('capture.la-capture-de-la-zone-n-a-pas-pu-etre-faite'))
   }
@@ -150,6 +172,8 @@ export interface AnnotateHost extends CaptureHost {
   openFile(path: string): void
   /** Starts the system's drag of a saved picture: onto a page, the desktop, a mail. */
   dragFile(path: string): void
+  /** The system's « Enregistrer sous » for this picture; null when the person closed it. */
+  saveAs(png: Buffer, taken: Date, isPrivate: boolean): Promise<string | null>
 }
 
 const FAILURE: Record<AnnotateActionName, string> = {
@@ -157,7 +181,8 @@ const FAILURE: Record<AnnotateActionName, string> = {
   get copy() { return t('capture.la-capture-n-a-pas-pu-etre-copiee') },
   get save() { return t('capture.la-capture-n-a-pas-pu-etre-enregistree') },
   get share() { return t('capture.la-capture-n-a-pas-pu-etre-partagee') },
-  get open() { return t('capture.la-capture-n-a-pas-pu-etre-ouverte') }
+  get open() { return t('capture.la-capture-n-a-pas-pu-etre-ouverte') },
+  get library() { return t('capture.la-capture-n-a-pas-pu-etre-enregistree') }
 }
 
 /**
@@ -177,12 +202,28 @@ export async function finishAnnotation(host: AnnotateHost, raw: unknown): Promis
   const { action } = parsed.request
   const png = Buffer.from(parsed.request.png.buffer, parsed.request.png.byteOffset, parsed.request.png.byteLength)
   const suffix = `${held.suffix}-annote`
+  // The library keeps nothing of a private window: there is nothing to open there.
+  if (action === 'library' && held.private) return { ok: false, message: FAILURE.library }
   try {
     if (action === 'copy') {
       await copyCapture(png)
       host.showToast(t('capture.capture-copiee-dans-le-presse-papiers'), undefined, undefined, { done: true })
+      // Every capture copied is in the library too (board B02), so it has a file; a private one is on the clipboard and nowhere else.
+      if (!held.private) {
+        await saveCapture(png, suffix, { copy: false, notify: false }).catch((error: unknown) => {
+          console.error('[capture] the copied capture could not be saved:', error)
+          host.showToast(FAILURE.save)
+        })
+      }
     } else if (action === 'save') {
-      await saveCapture(png, suffix, { copy: false, private: held.private })
+      // The dialog closed without a place: the sheet stays with its drawing.
+      if ((await host.saveAs(png, held.taken, held.private)) === null) return { ok: true }
+    } else if (action === 'library') {
+      await saveCapture(png, suffix, { copy: false, notify: false, private: held.private })
+      host.dropCapture(held.id)
+      host.closeOverlay()
+      host.openOverlay({ panel: 'filelibrary', kind: 'capture' })
+      return { ok: true }
     } else if (action === 'open' || action === 'drag') {
       // Saved in Images/Lucium, then opened with the application the system gives pictures (Aperçu) or dragged out: the sheet goes first,
       // so that the page under it can take the drop.

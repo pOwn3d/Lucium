@@ -191,7 +191,7 @@ type OverlayPanelRequest =
   | { panel: 'spaces' }
   | { panel: 'capture' }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
-  | { panel: 'annotate'; id: string; width: number; height: number }
+  | { panel: 'annotate'; id: string; width: number; height: number; private?: true }
   | { panel: 'site'; anchor?: PlusAnchor }
   | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus }
   /** The name of a favourite (its menu's Renommer…). `anchor` (the favourite's tile) hangs the sheet from it as a bubble; without it the sheet is centred. */
@@ -232,7 +232,7 @@ type OverlayPanelRequest =
   /** The list of pages kept to be read later (Historique › Liste de lecture…). */
   | { panel: 'readlater' }
   /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
-  | { panel: 'filelibrary' }
+  | { panel: 'filelibrary'; kind?: 'capture' }
   /** The bookmark library (Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */

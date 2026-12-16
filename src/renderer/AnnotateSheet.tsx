@@ -10,6 +10,7 @@ import {
   annotateReduce,
   annotateScale,
   annotateStrengthLabels,
+  captureTitle,
   initialAnnotate,
   type AnnotateActionName,
   type AnnotateState,
@@ -48,15 +49,13 @@ interface TextEdit {
  * mosaic), undo and redo, then Copier, Partager… or Enregistrer. The picture is the main process' to keep: the sheet asks for it by the id it
  * was opened with, draws on a canvas of its size, and hands the PNG back with the user's choice. Nothing is written before that choice.
  */
-export function AnnotateSheet({ id, width, height }: { id: string; width: number; height: number }) {
+export function AnnotateSheet({ id, width, height, isPrivate = false }: { id: string; width: number; height: number; isPrivate?: boolean }) {
   const platform = useDrawnPlatform()
   const [state, dispatch] = useReducer(annotateReduce, { width, height }, initialAnnotate)
   const latest = useRef<AnnotateState>(state)
   latest.current = state
   // The sheet opens as the capture is taken: its date and time are the title of the picture.
   const [taken] = useState(() => new Date())
-  const takenDate = taken.toLocaleDateString(getLanguage(), { day: 'numeric', month: 'short' })
-  const takenTime = taken.toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState<AnnotateActionName | null>(null)
@@ -243,7 +242,7 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
     <div className="annotate-surface" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('annotate-sheet.annoter-la-capture')}>
       <div className="annotate-card">
         <header className="annotate-head">
-          <h2>{t('annotate-sheet.capture-du', { date: takenDate, time: takenTime })}</h2>
+          <h2>{captureTitle(taken, getLanguage())}</h2>
           {image && <span className="annotate-size">{t('panels.capture-dimensions', { width, height })}</span>}
         </header>
         <div className="annotate-stage">
@@ -358,6 +357,11 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
               }}
             />
           )}
+          {!isPrivate && (
+            <button type="button" className="link-button annotate-library" disabled={!image || busy !== null} onClick={() => void finish('library')}>
+              {t('annotate-sheet.ouvrir-dans-la-bibliotheque')}
+            </button>
+          )}
           <span className="muted annotate-hint">{t('annotate-sheet.rien-n-est-enregistre-avant-votre-choix')}</span>
           <button className="button" onClick={abandon}>
             {t('annotate-sheet.abandonner')}
@@ -371,7 +375,7 @@ export function AnnotateSheet({ id, width, height }: { id: string; width: number
             {t('annotate-sheet.ouvrir-avec-apercu')}
           </button>
           <button className="button" disabled={!image || busy !== null} onClick={() => void finish('save')}>
-            {t('templates.enregistrer')}
+            {t('panels.capture-enregistrer')}
           </button>
           <button className="button primary" disabled={!image || busy !== null} onClick={() => void finish('copy')}>
             {t('cmd.copier')}
