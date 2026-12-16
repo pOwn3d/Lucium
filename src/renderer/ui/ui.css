@@ -200,6 +200,15 @@
 .lu-popover-help { margin: 0; color: var(--texte-2); line-height: 1.45; overflow-wrap: anywhere; }
 .lu-popover-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); padding: var(--e-3); border-top: 1px solid var(--ligne); }
 
+/* A request of a site (mock-up W02): a 32 px tile of the soft accent for its icon, the text in line with the title, the box at the left of the foot. */
+.lu-popover.tiled .lu-popover-head { align-items: flex-start; gap: var(--e-3); padding: var(--e-3) var(--e-3) var(--e-1); }
+.lu-popover.tiled .lu-popover-head > .lu-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-moyen); background: var(--accent-doux); color: var(--accent); }
+.lu-popover.tiled .lu-popover-head h2 { line-height: 1.4; }
+.lu-popover.tiled .lu-popover-head h2 code { font-family: var(--police-code); font-weight: var(--g-fort); }
+.lu-popover.tiled .lu-popover-body { gap: var(--e-2); padding-left: calc(var(--e-3) + 32px + var(--e-3)); }
+.lu-popover.tiled .lu-popover-foot { align-items: center; }
+.lu-popover.tiled .lu-popover-foot > .lu-check { flex: 1 1 0; min-width: 0; margin-right: auto; }
+
 /* 4.11 Banner */
 .lu-gravity { display: inline-flex; flex: none; }
 .lu-gravity.info { color: var(--info); }

@@ -75,13 +75,14 @@ describe('the small editors', () => {
 })
 
 describe('the permission popover', () => {
-  const ask = (props: Partial<PermissionRequest> = {}): string => html(createElement(PermissionPrompt, { request: { id: 'perm-1', origin: 'https://exemple.org', permission: 'geolocation', ...props } }))
+  // The site is set in the code face (mock-up W02): the sentences are compared without the tags around it.
+  const ask = (props: Partial<PermissionRequest> = {}): string => html(createElement(PermissionPrompt, { request: { id: 'perm-1', origin: 'https://exemple.org', permission: 'geolocation', ...props } })).replace(/<\/?code>/g, '')
 
   // § 10: a popover under the address, 340 px, the title « {site} veut… », the page left undimmed, « Refuser » then « Autoriser » in its foot.
   it('is a popover under the toolbar that says « {site} veut… », with "Refuser" before "Autoriser" and the page left undimmed', () => {
     const markup = ask()
     expect(markup).toMatch(/^<div class="ab ab-bottom"/)
-    expect(markup).toContain('class="lu lu-popover wide with-icon"')
+    expect(markup).toContain('class="lu lu-popover wide with-icon tiled"')
     expect(markup).not.toContain('scrim')
     expect(markup).toMatch(/<h2[^>]*>exemple\.org veut connaître votre position<\/h2>/)
     expect(markup.indexOf('Refuser')).toBeLessThan(markup.indexOf('Autoriser'))

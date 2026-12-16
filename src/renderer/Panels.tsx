@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type HTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
 import { commandPress, platformOf, revealLabel } from '@shared/platform'
@@ -296,6 +296,18 @@ export function DownloadsPanel() {
 
 // ---------- Permission prompt ----------
 
+/** The title of a request with the name of the site in the code face (mock-up W02): a look-alike letter shows in it. */
+function siteTitle(title: string, site: string): ReactNode {
+  const at = site === '' ? -1 : title.indexOf(site)
+  return at < 0 ? title : (
+    <>
+      {title.slice(0, at)}
+      <code>{site}</code>
+      {title.slice(at + site.length)}
+    </>
+  )
+}
+
 /** The icon of a request (§ 10: 18 px, in the header of the popover): what the site asks for, at a glance. The others have the plain `info`. */
 const PERMISSION_ICON: Record<string, string> = { geolocation: 'location', media: 'video', notifications: 'bell', 'display-capture': 'screen-share', openExternal: 'external' }
 
@@ -357,10 +369,12 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
       align="center"
       wide
       icon={appLinkSchemeOf(request.permission) !== null ? 'external' : (PERMISSION_ICON[request.permission] ?? 'info')}
-      title={t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) })}
+      tile
+      title={siteTitle(t('permissions.site-veut', { site, what: permissionPhrase(request.permission, request.detail) }), site)}
       onClose={() => answer(false)}
       foot={
         <>
+          {canRemember && <Checkbox label={rememberLabel} checked={remember} onChange={setRemember} />}
           <Button autoFocus onClick={() => answer(false)}>
             {t('permissions.refuser')}
           </Button>
@@ -371,7 +385,6 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
       }
     >
       {lead && <p className="lu-popover-help">{lead}</p>}
-      {canRemember && <Checkbox label={rememberLabel} checked={remember} onChange={setRemember} />}
     </Popover>
   )
 }
@@ -406,7 +419,8 @@ export function AuthPrompt({ request }: { request: AuthRequest }) {
       align="center"
       wide
       icon="key"
-      title={title}
+      tile
+      title={request.isProxy ? title : siteTitle(title, request.host)}
       onClose={cancel}
       foot={
         <>
