@@ -77,3 +77,14 @@ describe('a view of the mini window that listens after its state was sent', () =
     expect(container.textContent).toContain('rapport.pdf')
   })
 })
+
+describe('the strip of the mini window', () => {
+  it('goes away on its button, and the window is told so that it gives the room back to the page', async () => {
+    main.state = STATE
+    const container = await page('?id=little-1')
+    const hide = container.querySelector<HTMLButtonElement>('.la-strip .la-sq')!
+    await act(async () => hide.click())
+    expect(main.commands).toContainEqual(['little-1', 'strip-hide'])
+    expect(container.querySelector('.la-strip')).toBeNull()
+  })
+})
