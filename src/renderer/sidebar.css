@@ -276,9 +276,12 @@
 
 /* Renaming a tab in place (double-click): the field takes the place of the title. */
 .sidebar .tab-input {
-  flex: 1; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--ligne-forte);
+  flex: 1; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 5px; border-radius: 6px; border: 1px solid transparent;
   background: var(--survol); color: var(--sb-text); font: inherit; outline: 0; user-select: text;
 }
+/* Renaming (planche A13): the ring goes round the whole row, inside its box, and the keys are written under it, over the rows that follow. */
+.sidebar .tab.editing, .sidebar .folder-title.editing { position: relative; outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; }
+.sidebar .rename-help { position: absolute; z-index: 5; top: calc(100% + 2px); left: 0; right: 0; padding: 6px 10px; border-radius: var(--r-moyen); background: var(--surface-relief); box-shadow: var(--shadow-s); color: var(--texte-2); font-size: var(--t-aide); line-height: 1.4; white-space: normal; pointer-events: none; }
 
 /* "Nouvel onglet": the same row, with a thin plus and a dimmer text, and the shortcut at its right (⌘T: the way to a new tab that the "+" no longer repeats). */
 .sidebar .new-tab { display: flex; align-items: center; gap: 8px; width: 100%; height: var(--ligne-barre); margin: 1px 0; padding: 0 4px 0 8px; border-radius: var(--r-moyen); text-align: left; color: var(--sb-dim); font-size: var(--t-texte); font-weight: var(--g-normal); line-height: 18px; }
@@ -308,7 +311,7 @@
 .sidebar .folder-glyph.open { transform: translateY(1px); }
 .sidebar .folder-asleep { flex: none; display: inline-flex; color: var(--sb-dim); opacity: 0.8; }
 .sidebar .folder-name { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar .folder-input { flex: 1; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 5px; border-radius: 6px; border: 1px solid transparent; background: var(--surface-relief); color: var(--texte); font: inherit; outline: var(--focus-largeur) solid var(--focus); outline-offset: 0; user-select: text; }
+.sidebar .folder-input { flex: 1; min-width: 0; height: 24px; margin: 0 -4px; padding: 0 5px; border-radius: 6px; border: 1px solid transparent; background: var(--surface-relief); color: var(--texte); font: inherit; outline: 0; user-select: text; }
 .sidebar .folder-body { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); margin-left: 26px; transition: grid-template-rows 0.2s cubic-bezier(0.3, 0.3, 0.5, 1); }
 .sidebar .folder-body.expanded { grid-template-rows: 1fr; }
 /* minmax(0, 1fr) above: an `auto` grid column takes the min-content width of a nowrap title, widens the list and shifts it sideways when a folder opens. */

@@ -2,7 +2,7 @@
 // selection, the drag in progress, the insertion mark and the hover card (see Sidebar.tsx, which owns that state).
 
 import { monogramFor, monogramGround } from '@shared/favicon'
-import { Fragment, createContext, memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useId, Fragment, createContext, memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { tabName, type Folder, type RuntimeState, type TabItem } from '@shared/model'
 import type { Container } from '@shared/containers'
 import type { ProxyMarkReason } from '@shared/proxy-mark'
@@ -172,22 +172,29 @@ function RenameField({ tab, onDone }: { tab: TabItem; onDone: () => void }) {
     if (name !== null && name !== tabName(tab)) void act.dispatch({ type: 'tab/rename', id: tab.id, title: name })
     onDone()
   }
+  const help = useId()
   return (
-    <input
-      ref={field}
-      className="tab-input"
-      aria-label={t('sidebar.nom-de-l-onglet')}
-      defaultValue={tabName(tab)}
-      maxLength={120}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-      onBlur={(e) => finish(e.currentTarget.value)}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') finish(e.currentTarget.value)
-        if (e.key === 'Escape') finish(null)
-      }}
-    />
+    <>
+      <input
+        ref={field}
+        aria-describedby={help}
+        className="tab-input"
+        aria-label={t('sidebar.nom-de-l-onglet')}
+        defaultValue={tabName(tab)}
+        maxLength={120}
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        onBlur={(e) => finish(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') finish(e.currentTarget.value)
+          if (e.key === 'Escape') finish(null)
+        }}
+      />
+      <span id={help} className="rename-help">
+        {t('sidebar.aide-renommer-onglet')}
+      </span>
+    </>
   )
 }
 
@@ -637,18 +644,25 @@ function FolderBody({ open, children }: { open: boolean; children: ReactNode }) 
 function FolderField({ name, onCommit }: { name: string; onCommit: (name: string | null) => void }) {
   const field = useRef<HTMLInputElement>(null)
   useSelectOnMount(field)
+  const help = useId()
   return (
-    <input
-      ref={field}
-      className="folder-input"
-      aria-label={t('sidebar.nom-du-dossier')}
-      defaultValue={name}
-      onBlur={(e) => onCommit(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') onCommit(e.currentTarget.value)
-        if (e.key === 'Escape') onCommit(null)
-      }}
-    />
+    <>
+      <input
+        ref={field}
+        aria-describedby={help}
+        className="folder-input"
+        aria-label={t('sidebar.nom-du-dossier')}
+        defaultValue={name}
+        onBlur={(e) => onCommit(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onCommit(e.currentTarget.value)
+          if (e.key === 'Escape') onCommit(null)
+        }}
+      />
+      <span id={help} className="rename-help">
+        {t('sidebar.aide-renommer-dossier')}
+      </span>
+    </>
   )
 }
 

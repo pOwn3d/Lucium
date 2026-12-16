@@ -1900,6 +1900,8 @@ export const en: Record<MessageKey, string> = {
   'extpage.proxy-en-cours-server': 'Current proxy: {server}',
   'extpage.proxy-deja-pilote-par-name': 'The proxy of this profile is already given to {name}: take it back first.',
   'extpage.laisser-name-piloter-le-proxy-du-profil-profile': 'Let {name} control the proxy of the profile {profile}',
+  'sidebar.aide-renommer-onglet': '↵ confirm · Esc cancel · emptying the field brings back the site’s title',
+  'sidebar.aide-renommer-dossier': '↵ confirm · Esc cancel',
   'sidebar.proxy-name': 'Proxy: {name}',
   'sidebar.proxy-name-extension-arretee': 'Proxy: {name} (extension stopped)',
   'sidebar.arreter-le-proxy': 'Stop',
