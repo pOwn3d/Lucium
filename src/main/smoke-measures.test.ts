@@ -21,7 +21,10 @@ describe('the measures the engine checks expect', () => {
 
   it('are the ones of the find bar and of the bar of a split pane', () => {
     expect(find).toMatch(/\.fb \{[^}]*border-radius: var\(--r-grand\);/)
-    expect(tokens).toContain(`--r-grand: ${M.findBarRadius}px`)
+    expect(tokens).toContain(`--r-grand: ${M.popoverRadius}px`)
+    // The Tweak editor takes it through the role of the large radius.
+    expect(boost).toMatch(/\.bx-card \{[^}]*border-radius: var\(--r-l\);/)
+    expect(sheet('roles')).toContain('--r-l: var(--r-grand);')
     expect(find).toContain(`.fb-btn { flex: none; width: ${M.findButton}px; height: ${M.findButton}px;`)
     expect(paneBar).toContain(`width: ${M.paneBarButton}px; height: ${M.paneBarButton}px`)
   })

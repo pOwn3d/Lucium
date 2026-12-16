@@ -71,6 +71,12 @@ export async function runEngineSmoke(
     }
   }
 
+  // A Linux runner has shown this window at its smallest size (720 x 480) in one run and not in the next, and the checks that need room then fail: its
+  // size is written at the start and at each change, so that the log of a run says which step did it.
+  const logSize = () => console.log(`[smoke] the main window: ${JSON.stringify(win.getBounds())}`)
+  logSize()
+  win.on('resize', logSize)
+
   let cookieLoads = 0
   let thirdPartyHits = 0
   let firstPartyHits = 0

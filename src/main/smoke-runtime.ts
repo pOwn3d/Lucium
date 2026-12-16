@@ -13,7 +13,7 @@
 // check of what the engine installs looks at the call, on a session that is thrown away.
 
 import { createServer } from 'node:http'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -307,10 +307,13 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
     browser.dispatch({ type: 'tab/close', id: filePage.id })
 
     // ---- a local page reads nothing else of the disk, though the fuse grantFileProtocolExtraPrivileges is on (engine/local-file-guard.ts) ----
-    writeFileSync(join(tempDir, 'secret.txt'), 'SECRET-OF-THE-DISK')
-    writeFileSync(join(tempDir, 'dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'))
-    writeFileSync(join(tempDir, 'local.html'), '<title>local</title><body><img id="dot" src="dot.png"></body>')
-    const localPage = await openTab(browser, store, `file://${join(tempDir, 'local.html')}`)
+    // One folder below the temporary one: on Linux that is /tmp/<name>, a folder so high that the guard counts it wide and shows nothing beside the page.
+    const site = join(tempDir, 'site')
+    mkdirSync(site)
+    writeFileSync(join(site, 'secret.txt'), 'SECRET-OF-THE-DISK')
+    writeFileSync(join(site, 'dot.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'))
+    writeFileSync(join(site, 'local.html'), '<title>local</title><body><img id="dot" src="dot.png"></body>')
+    const localPage = await openTab(browser, store, `file://${join(site, 'local.html')}`)
     const fetched = String(await localPage.wc.executeJavaScript(`fetch('secret.txt').then((r) => r.text()).catch(() => 'refused')`))
     const framed = String(
       await localPage.wc.executeJavaScript(`new Promise((done) => {

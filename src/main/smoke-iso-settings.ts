@@ -312,7 +312,9 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const switchCheck = checkWhere(check, !byHand, 'a Linux copy run from the sources has no switch for the automatic update')
     check('« À propos et mises à jour » starts with the automatic updates', byHand ? await evaluate<boolean>(about, `document.querySelector('.settings-content .pref-section .pref-row')?.getAttribute('data-role') === 'updates-by-hand'`) : (await labelsOf(about, '.settings-content')).indexOf('Rechercher les mises à jour automatiquement') === 0, (await labelsOf(about, '.settings-content')).slice(0, 3).join('|'))
     // One line under the switch, the whole text (the request, what the server sees) behind « En savoir plus ».
-    switchCheck('the “automatic update” row explains itself in one line, and the rest behind « En savoir plus »', (await evaluate<string>(about, `(() => { const row = document.querySelector('[data-setting="${autoKey}"]'); return (row?.querySelector('.pref-hint')?.textContent ?? '') + ' | ' + (row?.querySelector('.pref-more-text')?.textContent ?? '') })()`)).match(/chaque jour.* \| .*une fois par jour/) !== null)
+    // Off macOS the switch is off by default and its line says only that; what it does each day is behind the « i » (settings-structure.test.ts).
+    const autoUpdateRow = onMac(/chaque jour.* \| .*une fois par jour/, /^Éteint par défaut\. \| .*chaque jour.*une fois par jour/)
+    switchCheck('the “automatic update” row explains itself in one line, and the rest behind « En savoir plus »', (await evaluate<string>(about, `(() => { const row = document.querySelector('[data-setting="${autoKey}"]'); return (row?.querySelector('.pref-hint')?.textContent ?? '') + ' | ' + (row?.querySelector('.pref-more-text')?.textContent ?? '') })()`)).match(autoUpdateRow) !== null)
     switchCheck('the “automatic update” switch changes the setting', !byHand && (await flips(about, 'Rechercher les mises à jour automatiquement', autoKey)))
     const tabs = await openPane('tabs')
     check('“Avertir avant de quitter”, beside the warning before closing a window, changes the setting', await flips(tabs, 'Avertir avant de quitter', 'warnBeforeQuitting'))
@@ -734,12 +736,14 @@ export async function smokeIsoSettings(ctx: SmokeContext, check: Check): Promise
     const tab = store.get().tabs.at(-1)!
     browser.openOverlay({ panel: 'tab', tabId: tab.id, focus: 'name' })
     await waitRect(ui, '.tab-editor input.tk-field')
+    // The field takes the focus in an effect, after it is drawn: keys sent in between reach no field (a Windows runner lost the first two).
+    const nameFocused = await waitFor(() => evaluate<boolean>(ui, `document.activeElement?.matches('.tab-editor input.tk-field') === true`), 3000)
     await typeKeys(ui, 'Renommé')
     // Return as a keyboard types it, with its character: a form sends itself on it (implicit submission), not on the bare key down.
     ui.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
     ui.sendInputEvent({ type: 'char', keyCode: '\r' })
     ui.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
-    check('Return in the name field renames the tab and closes the panel', await waitFor(() => store.get().tabs.find((t) => t.id === tab.id)?.customTitle === 'Renommé' && browser.currentPanel() === null, 3000), JSON.stringify({ customTitle: store.get().tabs.find((t) => t.id === tab.id)?.customTitle, panel: browser.currentPanel(), field: await evaluate<string>(ui, `document.querySelector('.tab-editor input.tk-field')?.value ?? 'gone'`), focus: await evaluate<string>(ui, `document.activeElement?.className ?? ''`) }))
+    check('Return in the name field renames the tab and closes the panel', nameFocused && await waitFor(() => store.get().tabs.find((t) => t.id === tab.id)?.customTitle === 'Renommé' && browser.currentPanel() === null, 3000), JSON.stringify({ customTitle: store.get().tabs.find((t) => t.id === tab.id)?.customTitle, panel: browser.currentPanel(), field: await evaluate<string>(ui, `document.querySelector('.tab-editor input.tk-field')?.value ?? 'gone'`), focus: await evaluate<string>(ui, `document.activeElement?.className ?? ''`) }))
     browser.openOverlay({ panel: 'tab', tabId: tab.id, focus: 'icon' })
     await waitRect(ui, '.tab-editor .emoji')
     await clickOn(ui, '.tab-editor .emoji', '🔥')

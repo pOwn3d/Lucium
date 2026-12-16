@@ -8,12 +8,13 @@ import { createServer } from 'node:http'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import type { AddressInfo } from 'node:net'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { getWindowManager } from './shell/windows'
-import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, shell, webContents as allWebContents, type WebContents } from 'electron'
+import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, session, shell, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { clickThePageGets, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
+import { clickThePageGets, cookiePartitionOf, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { t } from '@shared/i18n'
 import { siteActions, type SiteActionId } from '@shared/site-actions'
 import { ZAP_PANEL } from '@shared/boost'
 
@@ -288,7 +289,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   // The page actions as `siteActions` lists them for this page (the same pure function the panel and the menu « Plus d'actions » draw from), in that order, without the rules of the menu.
   const tileTitles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-tiles .scc-tile')].map((el) => el.getAttribute('aria-label'))`)
   const tabNow = state().tabs.find((tab) => tab.id === white)!
-  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: 'Capturer…', translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
+  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: t('toolbar.capturer'), translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
   const wantedTiles = siteActions({ url: tabNow.url, host: new URL(tabNow.url).hostname, privateTab: tabNow.private === true, privateWindow: browser.snapshot().private === true, settings: state().settings, shareSheet: FACTS.shareSheet, annotateEnabled: browser.snapshot().annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator').map((id) => tileLabels[id])
   check('site panel: the tiles are the page actions of `siteActions` for this page, in its order', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
   // The panel is made of sections that fold, in the order of the panel: the blocker first; those of the permissions and of the Tweaks only when the site has some.
@@ -451,6 +452,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   store.flush()
   const userData = app.getPath('userData')
   const onDisk: string[] = []
+  const locked: string[] = []
   const scan = (dir: string) => {
     for (const name of readdirSync(dir)) {
       const path = join(dir, name)
@@ -462,10 +464,23 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
       }
       if (info.isDirectory()) scan(path)
       // An empty file holds nothing, and Windows refuses to read the empty LOCK files LevelDB holds (EBUSY).
-      else if (info.size > 0 && info.size < 64 * 1024 * 1024 && readFileSync(path).includes(LOGIN.password)) onDisk.push(path)
+      else if (info.size > 0 && info.size < 64 * 1024 * 1024) {
+        try {
+          if (readFileSync(path).includes(LOGIN.password)) onDisk.push(path)
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EBUSY') throw error
+          locked.push(path)
+        }
+      }
     }
   }
   scan(userData)
+  // A file Windows holds: a cookie database is read through its session; any other one was not looked at, and fails the check.
+  for (const path of locked) {
+    const partition = cookiePartitionOf(relative(userData, path))
+    if (partition === null) onDisk.push(`not read: ${path}`)
+    else if (JSON.stringify(await (partition ? session.fromPartition(`persist:${partition}`) : session.defaultSession).cookies.get({})).includes(LOGIN.password)) onDisk.push(path)
+  }
   check('sign-in: the password is in no log, no state, no file of the profile', !logged.some((line) => line.includes(LOGIN.password)) && !JSON.stringify(state()).includes(LOGIN.password) && onDisk.length === 0, JSON.stringify({ onDisk, logged: logged.filter((l) => l.includes(LOGIN.password)).length }))
   check('sign-in: the address of the tab does not carry the login', state().tabs.find((t) => t.id === basicTab)?.url === `${base}/secret`)
 
@@ -903,16 +918,16 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await waitFor(async () => (await rectOf(ui, '.pk-card')) !== null, 6000)
   await sleep(500)
   const pk = (await rectOf(ui, '.pk-card'))!
-  // The actions are written out in the header of the card, at its right: « Ouvrir en onglet ⌘↩ » (the accent), « Vue scindée », « Fermer Échap ».
-  const pkButtons = await evaluate<Array<Rect & { kind: string; label: string }>>(ui, `[...document.querySelectorAll('.pk-card .pk-head .pk-btn')].map((el) => { const r = el.getBoundingClientRect(); return { kind: ['primary', 'split', 'quiet'].find((k) => el.classList.contains(k)) ?? '', label: el.textContent, x: r.x, y: r.y, width: r.width, height: r.height } })`)
+  // The actions are written out in the header of the card, at its right: « Ouvrir à côté », « Ouvrir dans un onglet ⌘↩ » (the accent), then the cross that closes.
+  const pkButtons = await evaluate<Array<Rect & { kind: string; label: string }>>(ui, `[...document.querySelectorAll('.pk-card .pk-head .pk-btn')].map((el) => { const r = el.getBoundingClientRect(); return { kind: ['primary', 'split', 'quiet'].find((k) => el.classList.contains(k)) ?? '', label: el.textContent || el.getAttribute('aria-label'), x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const pkHead = (await rectOf(ui, '.pk-card .pk-head'))
   const pkTitle = (await rectOf(ui, '.pk-card .pk-id'))
   const inside = (b: Rect) => b.x >= pk.x && b.x + b.width <= pk.x + pk.width && b.y >= pk.y && b.y + b.height <= pk.y + pk.height
   check(
-    'peek: the card is inside the page card; its header holds the three actions written out (open in a tab, split view, close), in that order, at the right of the title',
+    'peek: the card is inside the page card; its header holds the three actions written out (split view, open in a tab, close), in that order, at the right of the title',
     pk.x >= chromeStage.x && pk.x + pk.width <= chromeStage.x + chromeStage.width && pk.y >= chromeStage.y && pk.y + pk.height <= chromeStage.y + chromeStage.height &&
-      !!pkHead && !!pkTitle && pkButtons.map((b) => b.kind).join(',') === 'primary,split,quiet' && pkButtons.every(inside) &&
-      pkButtons[0]!.label.startsWith('Ouvrir en onglet') && pkButtons[1]!.label === 'Vue scindée' && pkButtons[2]!.label.startsWith('Fermer') &&
+      !!pkHead && !!pkTitle && pkButtons.map((b) => b.kind).join(',') === 'split,primary,quiet' && pkButtons.every(inside) &&
+      pkButtons[0]!.label === t('peek.vue-scindee') && pkButtons[1]!.label.startsWith(t('peek.ouvrir-en-onglet')) && pkButtons[2]!.label === t('panels.fermer-l-apercu-echap') &&
       pkButtons.every((b, i) => b.x >= pkTitle.x + pkTitle.width - 0.5 && b.y >= pkHead.y && b.y + b.height <= pkHead.y + pkHead.height + 0.5 && b.x + b.width <= pk.x + pk.width && (i === 0 || b.x >= pkButtons[i - 1]!.x + pkButtons[i - 1]!.width)),
     JSON.stringify({ pk, pkHead, pkTitle, pkButtons, chromeStage })
   )

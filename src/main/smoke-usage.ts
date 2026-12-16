@@ -598,7 +598,8 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
 
     // ======================= the size of the interface =======================
     await section('interface size', async () => {
-      patch({ uiScale: 100 })
+      // The width the checks below multiply: one process runs the whole chain, and a suite before this one may have left another.
+      patch({ uiScale: 100, sidebarWidth: SIDEBAR_WIDTH_DEFAULT })
       const page = await openTab('/size')
       browser.dispatch({ type: 'tab/select', id: page.id })
       await sleep(500)
@@ -694,6 +695,7 @@ export async function smokeUsage(ctx: SmokeContext, check: Check): Promise<void>
       showZoomIndicator: original.showZoomIndicator,
       nameWindows: original.nameWindows,
       uiScale: original.uiScale,
+      sidebarWidth: original.sidebarWidth,
       peekWithShift: original.peekWithShift,
       peekOnExternalLinks: original.peekOnExternalLinks,
       sleepAfterMinutes: original.sleepAfterMinutes,

@@ -198,6 +198,9 @@ export async function smokeWebTools(ctx: SmokeContext, check: Check): Promise<vo
     // ================================================================= autoscroll
     set({ autoScroll: false })
     const auto = await open('/page?id=auto&h=9000')
+    // Chromium on Windows has an autoscroll of its own, on whatever the tool is: left running after a middle click the tool lets through, it takes the
+    // next press for itself. The page refuses it, so that what is measured is the tool alone (a bubbling listener: it runs after the tool has decided).
+    if (process.platform === 'win32') await inPage(auto.wc, `addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault() }); 0`)
     check('autoscroll: off, no tool is installed in the page', (await toolsInstalled(auto.wc)).length === 0, JSON.stringify(await toolsInstalled(auto.wc)))
     const offSeen = await middleClickSeen(auto.wc, 300, 300)
     mouse(auto.wc, 'mouseMove', 300, 450)

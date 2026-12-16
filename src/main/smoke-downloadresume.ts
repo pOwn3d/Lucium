@@ -10,7 +10,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { app, type WebContents } from 'electron'
 import { FINGERPRINT_BYTES, RESUME_FILE, RESUME_MAX_AGE_MS, type ResumeRecord } from '@shared/download-resume'
 import type { DownloadInfo, Settings } from '@shared/model'
@@ -270,7 +270,7 @@ export async function smokeDownloadResume(ctx: SmokeContext, report: Check): Pro
     const gaveUpRow = firstId ? dlById(firstId) : undefined
     check('downloadresume: Chromium gives up after the cuts, the row is interrupted', gaveUp && gaveUpRow?.state === 'interrupted', JSON.stringify(gaveUpRow))
     const first = recordsOnDisk()[0]
-    check('downloadresume: the record is on disk with the address, the path of the partial file and its validators', recordsOnDisk().length === 1 && first?.url === `${base}/big.bin?token=${TOKEN}` && first.path.startsWith(`${folder}/`) && first.etag === '"big-1"' && first.lastModified === LAST_MODIFIED && first.offset >= MIB && first.length === BIG_SIZE, JSON.stringify(first))
+    check('downloadresume: the record is on disk with the address, the path of the partial file and its validators', recordsOnDisk().length === 1 && first?.url === `${base}/big.bin?token=${TOKEN}` && first.path.startsWith(`${folder}${sep}`) && first.etag === '"big-1"' && first.lastModified === LAST_MODIFIED && first.offset >= MIB && first.length === BIG_SIZE, JSON.stringify(first))
     check('downloadresume: the row says it can go on after a restart', gaveUpRow?.recorded === true && gaveUpRow.resumable === true)
     const partialPath = first?.path ?? ''
     const partialNow = existsSync(partialPath) ? readFileSync(partialPath) : Buffer.alloc(0)

@@ -11,6 +11,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { BrowserWindow, type WebContents } from 'electron'
 import { PROMPT_CANCELLED, type DialogRequest } from '@shared/page-dialog'
+import { isKillablePid } from '@shared/processes'
 import type { Browser } from './shell/browser'
 import type { SmokeContext } from './smoke'
 import { getWindowManager } from './shell/windows'
@@ -179,9 +180,12 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
     const current = b.currentOverlay()
     return current?.panel === 'dialog' ? current.request : null
   }
-  /** The panel is up and drawn. */
+  /**
+   * The panel is up, drawn, and its field holds the focus. The field is in the document a moment before the panel gives it the focus (an effect that
+   * runs after the draw): keys sent in between reach no field.
+   */
   const shown = async (b: Browser = browser, panelUi: WebContents = ui) =>
-    (await waitFor(() => b.currentPanel() === 'dialog', 6000)) && (await waitFor(async () => (await evaluate<boolean>(panelUi, `!!document.querySelector('[data-page-dialog] input[name="value"]')`).catch(() => false)) === true, 6000))
+    (await waitFor(() => b.currentPanel() === 'dialog', 6000)) && (await waitFor(async () => (await evaluate<boolean>(panelUi, `!!document.activeElement?.matches('[data-page-dialog] input[name="value"]')`).catch(() => false)) === true, 6000))
   const gone = (b: Browser = browser) => waitFor(() => b.currentPanel() !== 'dialog', 6000)
   /** The page answers a script: it is not blocked. */
   const isBlocked = async (wc: WebContents): Promise<boolean> => Promise.race([evaluate(wc, '1', 20_000).then(() => false), sleep(700).then(() => true)])
@@ -450,7 +454,10 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
     const dying = await openTab('/p?dying')
     await clickOn(dying.wc, '#ask')
     await shown()
-    dying.wc.forcefullyCrashRenderer()
+    // Killed, as the checks of popups and error pages do: on Linux `forcefullyCrashRenderer` makes the renderer abort, and on the CI runner its death was
+    // not heard within the limit of the check (an abort is dumped by the system before the process is gone).
+    const dyingPid = dying.wc.getOSProcessId()
+    if (isKillablePid(dyingPid, process.pid)) process.kill(dyingPid, 'SIGKILL')
     check('dialogs: the renderer of the page dies while the box is open: the box goes', await gone())
     check('dialogs: ...and nothing is left waiting for it', dialogCount() === 0 && queueLength() === 0)
     browser.dispatch({ type: 'tab/close', id: dying.id })
@@ -777,11 +784,12 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
     const pui = privateUi()
     check('dialogs: a private window shows the box too, in its own window and not in the main one', priv.browser.currentPanel() === 'dialog' && browser.currentPanel() === null && request(priv.browser)?.host === host && !!pui, JSON.stringify({ priv: priv.browser.currentPanel(), main: browser.currentPanel() }))
     if (pui) {
-      await waitFor(async () => (await evaluate<boolean>(pui, `!!document.querySelector('[data-page-dialog] input[name="value"]')`).catch(() => false)) === true)
+      const ready = await shown(priv.browser, pui)
       await typeText(pui, 'privé')
       await press(pui, 'Enter')
       await waitFor(async () => (await resultOf(privateTab.wc)).after === 'ran')
-      check('dialogs: ...and the answer reaches the page of the private window', (await resultOf(privateTab.wc)).r === 'privé')
+      const answered = await resultOf(privateTab.wc)
+      check('dialogs: ...and the answer reaches the page of the private window', ready && answered.r === 'privé', JSON.stringify({ ready, ...answered }))
     }
     priv.win.close()
     await waitFor(() => manager.privateWindows().length === 0)

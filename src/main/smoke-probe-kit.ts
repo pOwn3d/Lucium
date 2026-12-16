@@ -13,6 +13,17 @@ import { isPrivateNetworkAddress } from '@shared/ollama'
 import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { skippedBecause, sleep } from './smoke-kit'
 
+// ---------------------------------------------------------------- the sandbox of a process ----------------------------------------------------------------
+
+/**
+ * Whether the system holds a process in its sandbox. `ProcessMetric.sandboxed` is told on macOS and Windows only: on Linux the kernel says it, the
+ * sandbox of a renderer being a seccomp filter (`Seccomp: 2` in /proc/<pid>/status; `status` reads that file).
+ */
+export function isSandboxedProcess(platform: string, sandboxed: boolean | undefined, status: () => string): boolean {
+  if (platform !== 'linux') return sandboxed === true
+  return /^Seccomp:\s*2$/m.test(status())
+}
+
 // ---------------------------------------------------------------- what a page read ----------------------------------------------------------------
 
 /**

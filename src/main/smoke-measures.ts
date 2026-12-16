@@ -6,8 +6,8 @@ export const UI_MEASURES = {
   /** The insertion mark of a drag (mock-up W09): a box of this height, centred on the gap, with a line of `dropMarkLine` px. */
   dropMarkBox: 6,
   dropMarkLine: 2,
-  /** The corners of the find bar (`--r-grand`). */
-  findBarRadius: 12,
+  /** The corners of a popover (`--r-grand`): the find bar, the Tweak editor. */
+  popoverRadius: 12,
   /** A button of the find bar (previous, next, close), square. */
   findButton: 30,
   /** A button of the bar of a split pane. */

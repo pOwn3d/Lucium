@@ -108,6 +108,7 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   // ---- set up: a window of the measured size, two spaces with their own themes, the user's clipboard put aside ----
   const keptClipboard = await clipboard.readText()
   const savedBounds = win.getBounds()
+  const { sidebarVisible, sidebarWidth, showToolbar } = store.get().settings
   const workArea = screen.getPrimaryDisplay().workArea
   win.setBounds({ x: workArea.x, y: workArea.y, width: 1680, height: 888 })
   win.showInactive()
@@ -248,7 +249,8 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   // Looked at, a theme is drawn and not written (shared/theme-preview.ts): the sidebar is read for the colour, the state must stay B's own.
   const themeButton = (name: string) => `[...document.querySelectorAll('.tp-theme')].find((el) => el.textContent.startsWith(${JSON.stringify(name)}))`
   const drawnFlat = async () => (await evaluate<string>(chrome, `document.querySelector('[style*="--espace"]')?.style.getPropertyValue('--espace') ?? ''`)).toLowerCase()
-  const ownFlat = spaceGround(bBeforeEditor, resolveAppearance(bBeforeEditor, false))
+  // What is on screen before any look: B's own colour as this machine draws it (light or dark follows the system for a theme that says « auto »).
+  const ownFlat = await drawnFlat()
   const draculaFlat = spaceGround(DRACULA.theme, resolveAppearance(DRACULA.theme, false))
   // A page without the focus fires no focus event.
   ui.focus()
@@ -379,6 +381,8 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   browser.dispatch({ type: 'space/apply-themes', entries: originalThemes })
   check('with a single space left, "Appliquer ce thème à tous les espaces" is greyed', state().spaces.length > 1 || entry(state().spaces[0]!.id, 'Appliquer ce thème à tous les espaces')?.enabled === false)
   await clipboard.writeText(keptClipboard)
+  // The suites that follow in the chain measure the sidebar.
+  browser.dispatch({ type: 'settings/update', patch: { sidebarVisible, sidebarWidth, showToolbar } })
   win.setBounds(savedBounds)
 }
 

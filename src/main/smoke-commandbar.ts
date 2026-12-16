@@ -11,7 +11,7 @@ import { skippedBecause, sleep, waiterOf } from './smoke-kit'
 const waitFor = waiterOf(8000, 100)
 
 export async function smokeCommandBar(
-  { browser, store, engine, overlayView }: SmokeContext,
+  { browser, store, engine, overlayView, win }: SmokeContext,
   check: (name: string, ok: boolean, detail?: string) => void
 ): Promise<void> {
   const ui = overlayView.webContents
@@ -146,6 +146,7 @@ export async function smokeCommandBar(
     cleanup.push(extensionHost)
     let opened = false
     let tried = ''
+    const openWindows = new Set(BrowserWindow.getAllWindows().map((w) => w.id))
     for (const extension of extensions) {
       const before = engine.extensionPopupCount()
       // The first word is enough to find it, and spares the keyboard events from punctuation.
@@ -162,6 +163,9 @@ export async function smokeCommandBar(
       }
     }
     check('choosing a loaded extension in the bar opens its popup (the first one that has one)', opened && browser.currentPanel() !== 'commandbar', `tried: ${tried}`)
+    // The popup is closed here: left open, the next click on its button would only close it. A Linux window manager does not always take the focus from it,
+    // which is what closes it elsewhere.
+    for (const popup of BrowserWindow.getAllWindows()) if (!openWindows.has(popup.id) && popup.getParentWindow()?.id === win.id) popup.close()
   } else check('choosing a loaded extension in the bar opens its popup (the first one that has one)', true, skippedBecause('no extension is loaded in this run'))
   // The renderer is not trusted: an id that is no loaded extension never reaches the browser.
   const activated: string[] = []

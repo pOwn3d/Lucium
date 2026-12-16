@@ -12,6 +12,7 @@ import { NAMED_COLORS } from '@shared/theme-colors'
 import type { SmokeContext } from './smoke'
 import { chooseInDropDown, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { t } from '@shared/i18n'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 interface Rect {
@@ -250,7 +251,7 @@ export async function smokeSettings(ctx: SmokeContext, check: Check): Promise<vo
       check('there is one row per file, the newest first', rows === browser.snapshot().downloads.length && firstRow === 'smoke-slow.pdf', JSON.stringify({ rows, firstRow, known: browser.snapshot().downloads.length }))
       // The tile of a row draws its state (§ 5.6); the extension is read in the name of the file.
       const oneRow = `[...document.querySelectorAll('.dlpop-row')].find((r) => r.textContent.includes('smoke-one.bin'))`
-      check('a row has the icon of its state, its name and its size', (await evaluate<boolean>(ui, `!!${oneRow}?.querySelector('.dlpop-icon svg')`)) && (await evaluate<string>(ui, `${oneRow}?.querySelector('.dlpop-name')?.textContent ?? ''`)) === 'smoke-one.bin' && (await evaluate<string>(ui, `${oneRow}?.querySelector('.dlpop-status')?.textContent ?? ''`)) === frenchSpaces('2 Ko'), await evaluate<string>(ui, `${oneRow}?.innerText ?? 'no row'`))
+      check('a row has the icon of its state, its name and its size', (await evaluate<boolean>(ui, `!!${oneRow}?.querySelector('.dlpop-icon svg')`)) && (await evaluate<string>(ui, `${oneRow}?.querySelector('.dlpop-name')?.textContent ?? ''`)) === 'smoke-one.bin' && (await evaluate<string>(ui, `${oneRow}?.querySelector('.dlpop-status')?.textContent ?? ''`)) === t('downloads-view.size-termine', { size: frenchSpaces('2 Ko') }), await evaluate<string>(ui, `${oneRow}?.innerText ?? 'no row'`))
       check('a running download shows its progress bar and how far it is', (await evaluate<number>(ui, `document.querySelectorAll('.dlpop progress').length`)) === 1 && (await textOf(ui, '.dlpop-row.progressing .dlpop-status')).includes(' sur '), await textOf(ui, '.dlpop-row.progressing .dlpop-status'))
 
       await clickOn(ui, '.dlpop-row.progressing .dlpop-button[aria-label="Annuler le téléchargement"]')

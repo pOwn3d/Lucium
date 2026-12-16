@@ -110,7 +110,7 @@ export async function smokePages(
   // The focused field draws no ring of its own (`.lu :focus-visible` once did): the rounded pill around it shows the focus.
   check('find: the focused field has no outline of its own, the pill carries the focus', await run<boolean>(`(() => { const input = document.querySelector('.fb-input'); const pill = document.querySelector('.fb-field'); const own = getComputedStyle(input); return input === document.activeElement && (own.outlineStyle === 'none' || parseFloat(own.outlineWidth) === 0) && pill.matches(':focus-within') && getComputedStyle(pill).boxShadow !== 'none' })()`))
   check('find: the panel has the size the main process reserves for it', fb?.width === FIND_PANEL.width && fb?.height === FIND_PANEL.height, JSON.stringify(fb))
-  check(`find: radius ${UI_MEASURES.findBarRadius} (the radius of the popovers)`, (await styleOf('.fb', 'borderRadius')) === `${UI_MEASURES.findBarRadius}px`, String(await styleOf('.fb', 'borderRadius')))
+  check(`find: radius ${UI_MEASURES.popoverRadius} (the radius of the popovers)`, (await styleOf('.fb', 'borderRadius')) === `${UI_MEASURES.popoverRadius}px`, String(await styleOf('.fb', 'borderRadius')))
   check('find: the field says "Rechercher dans la page…" and shows no counter or arrows while empty', (await run<string>(`document.querySelector('.fb-input').placeholder`)) === 'Rechercher dans la page…' && !(await exists('.fb-count')) && (await count('.fb-btn')) === 1)
   const overlayBounds = overlayView.getBounds()
   check('find: its view keeps a margin for the shadow around the panel', overlayBounds.width === FIND_PANEL.width + 2 * FIND_PANEL.shadow && overlayBounds.height === FIND_PANEL.height + 2 * FIND_PANEL.shadow, JSON.stringify(overlayBounds))
@@ -165,7 +165,7 @@ export async function smokePages(
   check('peek: the header is 36 px tall under a 2 px edge in the colour of the space, and the corners are 12 px (spec 18.6)', (await rectOf('.pk-head'))?.height === 36 && edge === '2px' && (await styleOf('.pk-card', 'borderRadius')) === '12px', JSON.stringify({ head: await rectOf('.pk-head'), edge }))
   const scrim = await rectOf('.pk-scrim')
   check('peek: the scrim covers the page card only (the sidebar is not dimmed) in the veil of the sheets (--voile)',!!scrim && !!request?.stage && scrim.x === request.stage.x && scrim.y === request.stage.y && scrim.width === request.stage.width && scrim.height === request.stage.height && ['rgba(20, 18, 40, 0.32)', 'rgba(0, 0, 0, 0.5)'].includes((await styleOf('.pk-scrim', 'backgroundColor')) ?? ''), JSON.stringify(scrim))
-  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `Ouvrir en vue scindée|${onMac('Ouvrir en onglet⌘↩', 'Ouvrir en ongletCtrl+Entrée')}|Fermer l’aperçu (Échap)`)
+  check('peek: the buttons are named in French, with their keys', (await run<string>(`[...document.querySelectorAll('.pk-btn')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim()).join('|')`)) === `${t('ctx.ouvrir-en-vue-scindee')}|${t('peek.ouvrir-en-onglet')}${onMac('⌘↩', 'Ctrl+Entrée')}|${t('panels.fermer-l-apercu-echap')}`)
   // The site and the path are two parts (the site is never the part that is cut), and a page over plain http is said to be so: the scheme is not shown.
   const peekSite = `${await textOf('.pk-addr .pk-site')}${await textOf('.pk-addr .pk-rest')}`
   check('peek: the page\'s title leads and the address shows without scheme, the site then its path', peekSite === `127.0.0.1:${new URL(base).port}/pg-peek/a/b` && (await exists('.pk-ttl')), String(await textOf('.pk-addr')))
@@ -212,7 +212,8 @@ export async function smokePages(
     return r ? `${r.width}x${r.height}` : 'missing'
   }
   // The popover is 480 px wide in every view (SPEC § 22: a popover that changes width jumps).
-  check('boost: the panel is 480 px wide and as tall as what it holds, radius 14, on the surface token', !!bx && bx.width === 480 && bx.height >= 300 && bx.height <= 520 && (await styleOf('.bx-card', 'borderRadius')) === '14px', JSON.stringify(bx))
+  const boostRadius = await styleOf('.bx-card', 'borderRadius')
+  check(`boost: the panel is 480 px wide and as tall as what it holds, radius ${UI_MEASURES.popoverRadius}, on the surface token`, !!bx && bx.width === 480 && bx.height >= 300 && bx.height <= 520 && boostRadius === `${UI_MEASURES.popoverRadius}px`, `${JSON.stringify(bx)} radius ${boostRadius}`)
   // Every row of the Style view is in sight without scrolling: the row of the Eraser once sat under the foot.
   const styleInSight = () => run<boolean>(`(() => { const main = document.querySelector('.bx-main'); const foot = document.querySelector('.bx-state').getBoundingClientRect(); return main.scrollHeight - main.clientHeight <= 1 && [...main.querySelectorAll('.bx-line')].every((line) => line.getBoundingClientRect().bottom <= foot.top + 1) })()`)
   check('boost: every row of the Style view is in sight', await styleInSight(), JSON.stringify(bx))
@@ -253,6 +254,8 @@ export async function smokePages(
   await click(caseButton('boost-editor.casse-initiales'))
   check('boost: a second click on the pressed case clears it', (await pressedCase()) === '' && (await waitFor(() => boosts()[0]?.textCase === undefined)))
 
+  // The fonts scroll in their box: Georgia is not one of the tiles in sight at first.
+  await run(`document.querySelector('.bx-font[title="Georgia"]')?.scrollIntoView({ block: 'nearest' })`)
   await click('.bx-font[title="Georgia"]')
   check('boost: a font cell applies the family to the page and is saved', (await waitFor(() => boosts()[0]?.fontFamily === 'georgia')) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('text')).fontFamily`)).includes('Georgia'))), String(boosts()[0]?.fontFamily))
   check('boost: the chosen cell shows as pressed', (await run<string>(`document.querySelector('.bx-font[title="Georgia"]').getAttribute('aria-pressed')`)) === 'true')
@@ -413,46 +416,55 @@ export async function smokePages(
     browser.dispatch({ type: 'space/select', id: home })
     const pickerView = () => littleWin()?.contentView.children.map((v) => v as WebContentsView).find((v) => v.webContents?.getURL().includes('picker=1'))
     const inPicker = <T>(js: string) => pickerView()!.webContents.executeJavaScript(js, true) as Promise<T>
+    // The picker goes away when its window loses the focus (little.ts). On a Linux runner it is gone before it has loaded: each loss of the focus is
+    // written, with who has it then, and the click waits for the window to have it.
+    const blurred: string[] = []
+    littleWin()!.on('blur', () => blurred.push(`${BrowserWindow.getFocusedWindow()?.webContents.getURL().split('/').pop() ?? 'no window'}, picker ${pickerView() ? 'up' : 'gone'}`))
     const openPicker = async () => {
       littleWin()!.focus()
+      await waitFor(() => littleWin()!.isFocused(), 3000)
       await inLittle(`document.querySelector('.la-open-more').click()`)
       return waitFor(async () => !!pickerView() && (await inPicker<number>(`document.querySelectorAll('.lp-list li').length`).catch(() => 0)) > 0, 8000)
     }
-    check('little: the chevron opens the space picker, one row per space', await openPicker() && (await inPicker<number>(`document.querySelectorAll('.lp-list li').length`)) === state().spaces.length, String(state().spaces.length))
-    const popover = await inPicker<Box>(`(() => { const r = document.querySelector('.lp').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
-    const layer = pickerView()!.getBounds()
-    check('little: the popover is 244 x 230, 4 px from the top and right edges of a layer that covers the window', popover.width === LITTLE_PICKER.width && popover.height === LITTLE_PICKER.height && popover.y === 4 && Math.abs(popover.x + popover.width - (layer.width - 4)) < 1 && layer.width === littleWin()!.getContentBounds().width && layer.height === littleWin()!.getContentBounds().height, JSON.stringify({ popover, layer }))
-    check('little: its rows are 46 px tall, the first one highlighted, the search row 45 px', (await inPicker<string>(`[...document.querySelectorAll('.lp-list li')].map((li) => li.offsetHeight).join()`)).split(',').every((h) => h === '46') && (await inPicker<boolean>(`document.querySelector('.lp-list li').classList.contains('on')`)) && (await inPicker<number>(`document.querySelector('.lp-search').offsetHeight`)) === 45)
-    check('little: its colours: popover #060627, highlighted row #161736', (await inPicker<string>(`getComputedStyle(document.querySelector('.lp')).backgroundColor`)) === 'rgb(6, 6, 39)' && (await inPicker<string>(`getComputedStyle(document.querySelector('.lp-list li.on')).backgroundColor`)) === 'rgb(22, 23, 54)')
-    const pick = pickerView()!.webContents
-    for (const ch of 'zebu') {
-      pick.sendInputEvent({ type: 'keyDown', keyCode: ch })
-      pick.sendInputEvent({ type: 'char', keyCode: ch })
-      pick.sendInputEvent({ type: 'keyUp', keyCode: ch })
-      await sleep(40)
-    }
-    check('little: typing filters the spaces, ignoring accents', await waitFor(async () => (await inPicker<string>(`[...document.querySelectorAll('.lp-name')].map((n) => n.textContent).join()`)) === 'Zébulon'))
-    pick.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })
-    pick.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' })
-    check('little: Escape puts the picker away and leaves the window open', (await waitFor(() => !pickerView())) && little.count() === littleBefore + 1)
-    await openPicker()
-    pickerView()!.webContents.sendInputEvent({ type: 'mouseDown', x: 20, y: 300, button: 'left', clickCount: 1 })
-    pickerView()?.webContents.sendInputEvent({ type: 'mouseUp', x: 20, y: 300, button: 'left', clickCount: 1 })
-    check('little: a click on the layer, outside the popover, puts it away too', (await waitFor(() => !pickerView())) && little.count() === littleBefore + 1)
+    const opened = await openPicker()
+    check('little: the chevron opens the space picker, one row per space', opened && (await inPicker<number>(`document.querySelectorAll('.lp-list li').length`)) === state().spaces.length, JSON.stringify({ spaces: state().spaces.length, focused: littleWin()?.isFocused(), blurred }))
+    // Without the picker there is nothing to drive: the check above has failed, and the rest of the part still runs.
+    if (opened) {
+      const popover = await inPicker<Box>(`(() => { const r = document.querySelector('.lp').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
+      const layer = pickerView()!.getBounds()
+      check('little: the popover is 244 x 230, 4 px from the top and right edges of a layer that covers the window', popover.width === LITTLE_PICKER.width && popover.height === LITTLE_PICKER.height && popover.y === 4 && Math.abs(popover.x + popover.width - (layer.width - 4)) < 1 && layer.width === littleWin()!.getContentBounds().width && layer.height === littleWin()!.getContentBounds().height, JSON.stringify({ popover, layer }))
+      check('little: its rows are 46 px tall, the first one highlighted, the search row 45 px', (await inPicker<string>(`[...document.querySelectorAll('.lp-list li')].map((li) => li.offsetHeight).join()`)).split(',').every((h) => h === '46') && (await inPicker<boolean>(`document.querySelector('.lp-list li').classList.contains('on')`)) && (await inPicker<number>(`document.querySelector('.lp-search').offsetHeight`)) === 45)
+      check('little: its colours: popover #060627, highlighted row #161736', (await inPicker<string>(`getComputedStyle(document.querySelector('.lp')).backgroundColor`)) === 'rgb(6, 6, 39)' && (await inPicker<string>(`getComputedStyle(document.querySelector('.lp-list li.on')).backgroundColor`)) === 'rgb(22, 23, 54)')
+      const pick = pickerView()!.webContents
+      for (const ch of 'zebu') {
+        pick.sendInputEvent({ type: 'keyDown', keyCode: ch })
+        pick.sendInputEvent({ type: 'char', keyCode: ch })
+        pick.sendInputEvent({ type: 'keyUp', keyCode: ch })
+        await sleep(40)
+      }
+      check('little: typing filters the spaces, ignoring accents', await waitFor(async () => (await inPicker<string>(`[...document.querySelectorAll('.lp-name')].map((n) => n.textContent).join()`)) === 'Zébulon'))
+      pick.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })
+      pick.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' })
+      check('little: Escape puts the picker away and leaves the window open', (await waitFor(() => !pickerView())) && little.count() === littleBefore + 1)
+      await openPicker()
+      pickerView()!.webContents.sendInputEvent({ type: 'mouseDown', x: 20, y: 300, button: 'left', clickCount: 1 })
+      pickerView()?.webContents.sendInputEvent({ type: 'mouseUp', x: 20, y: 300, button: 'left', clickCount: 1 })
+      check('little: a click on the layer, outside the popover, puts it away too', (await waitFor(() => !pickerView())) && little.count() === littleBefore + 1)
 
-    const tabsBeforeLittle = state().tabs.length
-    await openPicker()
-    const target = pickerView()!.webContents
-    const idx = state().spaces.findIndex((sp) => sp.id === pickland.id)
-    for (let i = 0; i < idx; i++) {
-      target.sendInputEvent({ type: 'keyDown', keyCode: 'Down' })
-      target.sendInputEvent({ type: 'keyUp', keyCode: 'Down' })
-      await sleep(60)
-    }
-    target.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
-    target.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
-    check('little: Return on a row opens the page as a tab of that space and closes the window', (await waitFor(() => little.count() === littleBefore)) && state().tabs.length === tabsBeforeLittle + 1 && state().tabs.at(-1)?.spaceId === pickland.id, `${little.count()} ${state().tabs.at(-1)?.spaceId} vs ${pickland.id}`)
-    browser.dispatch({ type: 'tab/close', id: state().tabs.at(-1)!.id })
+      const tabsBeforeLittle = state().tabs.length
+      await openPicker()
+      const target = pickerView()!.webContents
+      const idx = state().spaces.findIndex((sp) => sp.id === pickland.id)
+      for (let i = 0; i < idx; i++) {
+        target.sendInputEvent({ type: 'keyDown', keyCode: 'Down' })
+        target.sendInputEvent({ type: 'keyUp', keyCode: 'Down' })
+        await sleep(60)
+      }
+      target.sendInputEvent({ type: 'keyDown', keyCode: 'Return' })
+      target.sendInputEvent({ type: 'keyUp', keyCode: 'Return' })
+      check('little: Return on a row opens the page as a tab of that space and closes the window', (await waitFor(() => little.count() === littleBefore)) && state().tabs.length === tabsBeforeLittle + 1 && state().tabs.at(-1)?.spaceId === pickland.id, `${little.count()} ${state().tabs.at(-1)?.spaceId} vs ${pickland.id}`)
+      browser.dispatch({ type: 'tab/close', id: state().tabs.at(-1)!.id })
+    } else littleWin()?.close()
     for (const name of ['Pickland', 'Zébulon']) browser.dispatch({ type: 'space/delete', id: state().spaces.find((sp) => sp.name === name)!.id })
     browser.dispatch({ type: 'space/select', id: home })
 

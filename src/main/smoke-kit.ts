@@ -2,6 +2,7 @@
 // up (each suite used to have its own copy). Only the suites import it, so it lands in a smoke*.js chunk that the package leaves out
 // (electron-builder.yml, test-code-split.test.ts). No Electron here.
 
+import { execFileSync } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
 import { win32 } from 'node:path'
 import type { SidebarState } from '@shared/model'
@@ -707,9 +708,31 @@ export function inSpace(record: { store: { get(): Pick<SidebarState, 'spaces' | 
   return spacedWindowTitle(spaces.find((space) => space.id === activeSpaceId)?.name, title)
 }
 
-/** The unzip the suites read an archive back with: Windows has none on its PATH either, and Git carries one. */
-export function unzipCommand(platform: string = process.platform, env: Readonly<Record<string, string | undefined>> = process.env, exists: (path: string) => boolean = existsSync): string {
-  return ofGitOnWindows('unzip', platform, env, exists)
+/** Runs a program and answers what it wrote; throws when it ends with an error. */
+type RunCommand = (command: string, args: string[]) => Buffer
+
+const runCommand: RunCommand = (command, args) => execFileSync(command, args, { maxBuffer: 64 * 1024 * 1024 })
+
+/** The reader of Windows: its own bsdtar, which reads a zip and ends with an error on an entry whose CRC is wrong. */
+const windowsTar = (env: Readonly<Record<string, string | undefined>>): string => win32.join(env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'tar.exe')
+
+/**
+ * The names held by an archive, every entry read back whole by a program that is not Lucium: `unzip` on macOS and Linux; on Windows, which has none (and
+ * the Git of a runner carries none), its own `tar.exe`. Throws when an entry cannot be read.
+ */
+export function testArchive(zip: string, run: RunCommand = runCommand, platform: string = process.platform, env: Readonly<Record<string, string | undefined>> = process.env): string {
+  if (platform !== 'win32') {
+    const report = run('unzip', ['-t', zip]).toString()
+    if (!/No errors detected/.test(report)) throw new Error(report)
+    return report
+  }
+  run(windowsTar(env), ['-xOf', zip])
+  return run(windowsTar(env), ['-tf', zip]).toString()
+}
+
+/** The text of one entry, read by the same programs. */
+export function readArchiveEntry(zip: string, name: string, run: RunCommand = runCommand, platform: string = process.platform, env: Readonly<Record<string, string | undefined>> = process.env): string {
+  return (platform === 'win32' ? run(windowsTar(env), ['-xOf', zip, name]) : run('unzip', ['-p', zip, name])).toString()
 }
 
 function ofGitOnWindows(name: string, platform: string, env: Readonly<Record<string, string | undefined>>, exists: (path: string) => boolean): string {
@@ -773,4 +796,13 @@ export const applicationOf = (name: string, system: PlatformId = SYSTEM): string
 export const inPlus = <T extends { label?: string; submenu?: unknown }>(items: readonly T[]): T[] => {
   const plus = items.find((item) => item.label === 'Plus')
   return Array.isArray(plus?.submenu) ? (plus.submenu as T[]) : []
+}
+
+/**
+ * The partition whose cookie database a file of the profile is ('' for the default session), or null when the file is not one. Windows keeps these files
+ * under an exclusive lock: a check that looks for a secret on disk reads their content through the session instead.
+ */
+export function cookiePartitionOf(relativePath: string): string | null {
+  const found = /^(?:Partitions[\\/]([^\\/]+)[\\/])?Network[\\/]Cookies(?:-journal)?$/.exec(relativePath)
+  return found ? decodeURIComponent(found[1] ?? '') : null
 }

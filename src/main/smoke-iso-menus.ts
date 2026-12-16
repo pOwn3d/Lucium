@@ -482,7 +482,8 @@ export async function smokeIsoMenus({ browser, store, engine, history, win, over
     saveChoice = tracePath
     check('Record Trace starts as "Enregistrer une trace"', itemByPath('Aide', 'Dépannage', 'Enregistrer une trace') !== undefined)
     choose('Aide', 'Dépannage', 'Enregistrer une trace')
-    check('it records, and the entry then offers to stop', await waitFor(() => isRecordingTrace() && itemByPath('Aide', 'Dépannage', 'Arrêter et enregistrer la trace…') !== undefined))
+    // Chromium waits 10 s for a process that does not answer the start of a trace, then records without it (a Linux runner has one).
+    check('it records, and the entry then offers to stop', await waitFor(() => isRecordingTrace() && itemByPath('Aide', 'Dépannage', 'Arrêter et enregistrer la trace…') !== undefined, 30_000))
     await sleep(500)
     choose('Aide', 'Dépannage', 'Arrêter et enregistrer la trace…')
     check('stopping saves a trace file', await waitFor(() => existsSync(tracePath) && !isRecordingTrace(), 30_000))

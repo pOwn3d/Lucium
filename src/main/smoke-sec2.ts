@@ -6,7 +6,7 @@
 //  - compat/active-tab-probe declares only activeTab: it sees a page from the moment the user invokes it, until the tab leaves the site.
 // Local pages, a self-signed certificate (openssl) and a stand-in native host (compat/native-host-probe) are the only outside world.
 
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer as createHttpServer, type Server } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
@@ -24,6 +24,7 @@ import { getWindowManager } from './shell/windows'
 import { platformOf, splitPathList } from '@shared/platform'
 import { noteCheck, recorderOf, requireProbes, sleep, waiterOf, opensslCommand } from './smoke-kit'
 import { DROP_WATCH, DROP_WITNESS, dropVerdict } from './smoke-probe-kit'
+import { processLines, writeStandInHost } from './smoke-native-host-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -141,17 +142,7 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
   const hostReady = existsSync(hostScript)
   if (hostReady) {
     mkdirSync(hostDir, { recursive: true })
-    const wrapper = join(hostDir, 'sec2-host.sh')
-    // The packaged application has the RunAsNode fuse off: use the Node of the machine when there is one.
-    let nodeOnPath = ''
-    try {
-      nodeOnPath = execFileSync('/bin/sh', ['-c', 'command -v node'], { encoding: 'utf8' }).trim()
-    } catch {
-      // No Node on this machine: the development binary can still play the interpreter.
-    }
-    const runner = nodeOnPath ? `exec '${nodeOnPath}'` : `ELECTRON_RUN_AS_NODE=1 exec '${process.execPath}'`
-    writeFileSync(wrapper, `#!/bin/sh\n${runner} '${hostScript}' "$@"\n`)
-    chmodSync(wrapper, 0o755)
+    const wrapper = writeStandInHost(hostDir, 'sec2-host', hostScript)
     writeFileSync(join(hostDir, 'com.lucium.sec2_host.json'), JSON.stringify({ name: 'com.lucium.sec2_host', description: 'Lucium test host', path: wrapper, type: 'stdio', allowed_origins: [`chrome-extension://${driver.id}/`] }))
   }
   check('sec2: the stand-in native host is found next to the probes', hostReady, hostScript)
@@ -522,9 +513,8 @@ export async function smokeSec2({ browser, store, engine, little, win }: SmokeCo
     // The host announces itself on the command line of its process (the native messaging protocol gives it the origin of the extension). The page cannot be asked for its
     // pid: the events of Lucium's own APIs reach workers and side panels, not the pages of an extension open in a tab.
     const hostPid = (): number => {
-      const lines = execFileSync('ps', ['-axo', 'pid=,command=']).toString().split('\n')
-      const line = lines.find((l) => l.includes('host.cjs') && l.includes(`chrome-extension://${driver.id}/`))
-      return line ? Number(line.trim().split(/\s+/)[0]) : NaN
+      const line = processLines().find((l) => l.includes('host.cjs') && l.includes(`chrome-extension://${driver.id}/`))
+      return line ? Number(line.split(/\s+/)[0]) : NaN
     }
     const gotPid = await waitFor(() => !Number.isNaN(hostPid()), 10_000)
     const pid = hostPid()

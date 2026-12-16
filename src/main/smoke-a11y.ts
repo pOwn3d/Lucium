@@ -602,7 +602,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     patch({ sidebarVisible: true, windowBorder: PAGE_MARGIN })
     await sleep(350)
     const back = margins()
-    check('a11y window: back to 10 px, the page is where it was', !!back && back.right === PAGE_MARGIN && back.bottom === PAGE_MARGIN + foot && back.top === PAGE_MARGIN + barHeight, JSON.stringify(back))
+    check('a11y window: back to 10 px, the page is where it was', !!back && back.right === PAGE_MARGIN && back.bottom === PAGE_MARGIN + foot && back.top === PAGE_MARGIN + menuRow + barHeight, JSON.stringify(back))
     check('a11y window: …and the interface carries no variable or class of the look (its markup is the one of before)', await evaluate<boolean>(chrome, `(() => { const s = document.querySelector('.shell'); return !s.classList.contains('translucent') && !s.classList.contains('outlined') && s.style.getPropertyValue('--window-border') === '' && s.style.getPropertyValue('--window-alpha') === '' })()`))
 
     check('a11y window: the window starts with the default look (no material, opaque)', browser.currentWindowLook() === 'none|opaque', browser.currentWindowLook())
