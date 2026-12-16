@@ -220,7 +220,19 @@ export function timeText(facts: FloatingVideoFacts): string | null {
   return facts.duration === null ? clockText(facts.currentTime) : `${clockText(facts.currentTime)} / ${clockText(facts.duration)}`
 }
 
-/** Whether the bar is the small one: pause, sound and « Revenir à l'onglet » only. */
+/** What is left of a recorded video, « −31:05 »; null for a live stream and while the duration is unknown. */
+export function remainingText(facts: FloatingVideoFacts): string | null {
+  if (facts.live || facts.duration === null) return null
+  return `\u2212${clockText(Math.max(0, facts.duration - facts.currentTime))}`
+}
+
+/** How far a recorded video is, from 0 to 1; null for a live stream and while the duration is unknown. */
+export function playedShare(facts: FloatingVideoFacts): number | null {
+  if (facts.live || facts.duration === null || facts.duration <= 0) return null
+  return Math.min(1, Math.max(0, facts.currentTime / facts.duration))
+}
+
+/** Whether the bar is the small one: « Revenir à l'onglet », pause, the sound and the close button only. */
 export function compactBar(width: number): boolean {
   return width < FLOATING_COMPACT_WIDTH
 }

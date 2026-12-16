@@ -1,13 +1,8 @@
 @import './palette.css';
 /*
- * The bar of Lucium's floating video window (FloatingVideoBar.tsx), as the mockup validated it (« Image dans l'image : une barre complète »):
- *  - over the whole window, transparent: the page shows under it and is never touched;
- *  - at the top, a 44 px band on a fade to black: « EN DIRECT » (red) for a live stream, the site, « Garder au premier plan », the close button; the
- *    band is where the window is moved from (it is the window's handle even while the bar is hidden);
- *  - at the foot, 10 px from the edges, a 46 px bar with 12 px corners on dark glass: play or pause, the sound and its slider, −10 s and +10 s, the time,
- *    « Revenir à l'onglet »; buttons of 30 px with 8 px corners, a white 16 % square under the pointer;
- *  - it fades in as the pointer moves and out 2 s after it stops (0.2 s; at once when the system or the settings ask for less motion), and the pointer
- *    hides with it; a small window keeps pause, the sound and « Revenir à l'onglet ».
+ * The controls of Lucium's floating video window (FloatingVideoBar.tsx), refonte A01: over the whole window, transparent, so the video shows and is never
+ * touched; a shade at the top and at the foot keeps the white text readable. The window has no frame and 12 px corners (the system's). They fade in as
+ * the pointer moves and out 2 s after it stops (0.2 s; at once when less motion is asked for), and the pointer hides with them.
  */
 
 html,
@@ -35,18 +30,28 @@ body.floating-video {
   cursor: default;
 }
 
+.fv-shade,
 .fv-bar {
   position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  inset: 0;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
 }
+.fv-shade {
+  background: linear-gradient(180deg, var(--fixed-000000-60), transparent 32%, transparent 58%, var(--fixed-000000-60));
+}
+.fv.shown .fv-shade,
 .fv.shown .fv-bar,
+.fv:focus-within .fv-shade,
 .fv-bar:focus-within {
   opacity: 1;
+}
+/* The layer covers the video and lets the pointer through it: only its controls take the pointer, so the video still moves the window. */
+.fv.shown .fv-bar button,
+.fv.shown .fv-bar input,
+.fv-bar:focus-within button,
+.fv-bar:focus-within input {
   pointer-events: auto;
 }
 
@@ -64,33 +69,72 @@ body.floating-video {
   right: 0;
   top: 0;
   height: 44px;
-  /* Only the handle of the window (it has no frame): transparent, it stays where it is while the bar is hidden. */
+  /* Only the handle of the window (it has no frame): transparent, it stays where it is while the controls are hidden. */
   -webkit-app-region: drag;
 }
 .fv.compact .fv-top {
   height: 34px;
 }
 
-.fv-bar {
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  height: 46px;
-  padding: 0 8px;
-  border-radius: 12px;
-  background: var(--fixed-141622-86);
-  backdrop-filter: blur(10px);
-}
-.fv.compact .fv-bar {
-  left: 6px;
-  right: 6px;
-  bottom: 6px;
-  height: 36px;
-}
-
 .fv-bar button,
 .fv-bar input {
   -webkit-app-region: no-drag;
+}
+
+.fv-head {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fv-middle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  transform: translateY(-50%);
+}
+.fv-foot {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+}
+.fv-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fv-site {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fv-progress {
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--fixed-ffffff-40);
+}
+.fv-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--fixed-ffffff);
+}
+.fv.compact .fv-head {
+  left: 6px;
+  right: 6px;
+  top: 6px;
 }
 
 .fv-spacer {
@@ -120,21 +164,39 @@ button.fv-live.behind:hover {
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--fixed-ffffff);
+}
+.fv-glass {
+  background: var(--fixed-000000-35);
+}
+.fv-jump {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+}
+.fv-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--fixed-000000-35);
 }
 .fv.compact .fv-icon {
   width: 26px;
   height: 26px;
 }
+.fv.compact .fv-play {
+  width: 36px;
+  height: 36px;
+}
 .fv-icon:hover:not(:disabled),
 .fv-icon[aria-pressed='true'] {
-  background: var(--fixed-ffffff-16);
+  background: var(--fixed-ffffff-20);
 }
 .fv-icon:disabled {
   opacity: 0.4;
@@ -170,17 +232,58 @@ button.fv-live.behind:hover {
 }
 
 .fv-time {
-  margin: 0 6px;
-  opacity: 0.85;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+/* The video is being looked for: a notice of its own, shown whether the controls are or not. */
+.fv-search {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--fixed-141622-86);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.fv-search small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.85;
+}
+.fv-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--fixed-ffffff-40);
+  border-top-color: var(--fixed-ffffff);
+  border-radius: 50%;
+  animation: fv-spin 0.8s linear infinite;
+}
+@keyframes fv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .fv-shade,
   .fv-bar {
     transition: none;
   }
+  .fv-spinner {
+    animation: none;
+  }
 }
+:root[data-motion='reduce'] .fv-shade,
 :root[data-motion='reduce'] .fv-bar {
   transition: none;
 }
