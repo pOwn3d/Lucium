@@ -211,15 +211,6 @@ export function clockText(seconds: number): string {
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`
 }
 
-/**
- * The time of the bar: where the video is and how long it is (« 2:05 / 41:10 »), where it is alone while its length is not known, and null for a
- * live stream, which says « En direct » instead (how long the stream has been live is not something the video knows).
- */
-export function timeText(facts: FloatingVideoFacts): string | null {
-  if (facts.live) return null
-  return facts.duration === null ? clockText(facts.currentTime) : `${clockText(facts.currentTime)} / ${clockText(facts.duration)}`
-}
-
 /** What is left of a recorded video, « −31:05 »; null for a live stream and while the duration is unknown. */
 export function remainingText(facts: FloatingVideoFacts): string | null {
   if (facts.live || facts.duration === null) return null

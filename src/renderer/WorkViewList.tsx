@@ -52,7 +52,7 @@ export function WorkViewList({ views, spaces, onOpen, onMenu, onSaveCurrent, onC
             <button type="button" className="tk-btn" aria-label={t('work-view.ouvrir-la-vue', { name: view.name })} onClick={() => onOpen(view)}>
               {t('work-view.ouvrir')}
             </button>
-            <button type="button" className="tk-btn quiet icon" aria-haspopup="menu" aria-label={t('work-view.actions-de-la-vue', { name: view.name })} onClick={(event) => onMenu(view, event.currentTarget)}>
+            <button type="button" className="tk-btn quiet icon" aria-haspopup="menu" aria-label={t('work-view.actions-de-la-vue', { name: view.name })} title={t('work-view.actions-de-la-vue', { name: view.name })} onClick={(event) => onMenu(view, event.currentTarget)}>
               <Icon name="more" />
             </button>
           </li>

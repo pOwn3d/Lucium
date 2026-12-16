@@ -19,7 +19,6 @@ import {  BarVisibility,
   parseFloatingCommand,
   soundCut,
   takesSitePip,
-  timeText,
   type FloatingVideoFacts, playedShare, remainingText } from './floating-video'
 
 const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({
@@ -118,16 +117,6 @@ describe('−10 s and +10 s', () => {
 })
 
 describe('the time of the bar', () => {
-  it('says where a recorded video is and how long it is, in minutes or in hours', () => {
-    expect(timeText(recorded())).toBe('2:05 / 41:10')
-    expect(timeText(recorded({ currentTime: 3723, duration: 7200 }))).toBe('1:02:03 / 2:00:00')
-    expect(timeText(recorded({ duration: null, currentTime: 9 }))).toBe('0:09')
-  })
-
-  it('is nothing for a live stream: the bar says « En direct » instead', () => {
-    expect(timeText(live())).toBeNull()
-  })
-
   it('reads an odd time as zero', () => {
     expect(clockText(Number.NaN)).toBe('0:00')
     expect(clockText(-4)).toBe('0:00')

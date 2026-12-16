@@ -448,13 +448,13 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                 <div className="bx-line">
                   <span className="bx-line-name">{t('boost.taille')}</span>
                   <div className="bx-group bx-size" role="group" aria-label={t('boost-editor.taille-du-texte')}>
-                    <button aria-label={t('boost-editor.texte-plus-petit')} disabled={stepZoom(draft.zoom, -1) === undefined} onClick={() => edit({ zoom: stepZoom(draft.zoom, -1)! })}>
+                    <button aria-label={t('boost-editor.texte-plus-petit')} title={t('boost-editor.texte-plus-petit')} disabled={stepZoom(draft.zoom, -1) === undefined} onClick={() => edit({ zoom: stepZoom(draft.zoom, -1)! })}>
                       −
                     </button>
                     <button className="bx-size-value" title={t('boost-editor.taille-du-texte-change-a-chaque-clic')} onClick={() => edit({ zoom: nextZoom(draft.zoom) })}>
                       {t('resources.pourcent', { n: Math.round(draft.zoom * 100) })}
                     </button>
-                    <button aria-label={t('boost-editor.texte-plus-grand')} disabled={stepZoom(draft.zoom, 1) === undefined} onClick={() => edit({ zoom: stepZoom(draft.zoom, 1)! })}>
+                    <button aria-label={t('boost-editor.texte-plus-grand')} title={t('boost-editor.texte-plus-grand')} disabled={stepZoom(draft.zoom, 1) === undefined} onClick={() => edit({ zoom: stepZoom(draft.zoom, 1)! })}>
                       +
                     </button>
                   </div>
@@ -470,7 +470,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
 
                 <div className="bx-line">
                   <span className="bx-line-name">{eraserName()}</span>
-                  <button className="bx-zap-hide" onClick={startZap}>
+                  <button className="bx-zap-hide" title={t('boost-editor.cliquez-ensuite-sur-des-elements-de-la-page')} onClick={startZap}>
                     {t('boost-editor.masquer-un-element')}
                   </button>
                   <span className="bx-zap-count">{draft.zap.length > 0 ? tp('boost-editor.elements-masques', draft.zap.length) : ''}</span>
@@ -478,7 +478,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
                     className={`bx-zap ${zap ? 'on' : ''}`}
                     aria-pressed={zap}
                     aria-label={eraserName()}
-                    title={zap ? t('boost-editor.quitter-le-mode-gomme') : t('boost-editor.cliquez-ensuite-sur-des-elements-de-la-page')}
+                    title={eraserName()}
                     onClick={zap ? () => act.openOverlay({ panel: 'boost', host: normalized, id: boostId }) : startZap}
                   >
                     <SizedIcon name="bolt" size={12} />

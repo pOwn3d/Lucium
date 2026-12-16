@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOOST_FONTS, BOOST_SIZE_STEPS, HISTORY_LIMIT, PRIMARY_REST, SECONDARY_REST, boostIsModified, bundledFaceName, bundledFontsOf, cleanBoostExtras, combineBoosts, composeBoostCss, draftToInput, scriptPreview, scriptPreviewMessage, fontFaceScript, missingFacesScript, nextBoostName, nextTextCase, nextZoom, primaryPoint, primaryToTint, pushHistory, resetBoost, ringColors, secondaryPoint, secondaryToTint, shuffleTint, sliderOf, tintWithSlider, zapScript, zapStopName, zapStopScript, zapSelectors, ZAP_FRAME, type BoostDraft, stepZoom } from './boost'
+import { BOOST_FONTS, BOOST_SIZE_STEPS, HISTORY_LIMIT, PRIMARY_REST, SECONDARY_REST, boostIsModified, bundledFaceName, bundledFontsOf, cleanBoostExtras, combineBoosts, composeBoostCss, draftToInput, scriptPreview, scriptPreviewMessage, fontFaceScript, missingFacesScript, nextBoostName, nextZoom, primaryPoint, primaryToTint, pushHistory, resetBoost, ringColors, secondaryPoint, secondaryToTint, shuffleTint, sliderOf, tintWithSlider, zapScript, zapStopName, zapStopScript, zapSelectors, ZAP_FRAME, type BoostDraft, stepZoom } from './boost'
 import { setLanguage } from './i18n'
 import { NEUTRAL_TINT, type Boost } from './model'
 import { frenchSpaces } from './french-typography'
@@ -137,13 +137,6 @@ describe('fonts and case', () => {
     expect(cleanBoostExtras({ fontFamily: 'comic', textCase: 'title', invert: 1 })).toEqual({})
     expect(cleanBoostExtras({ fontFamily: 7, textCase: null, invert: false })).toEqual({})
     expect(cleanBoostExtras({})).toEqual({})
-  })
-
-  it('the Case button goes upper, lower, capitalize, then back to the page\'s own case', () => {
-    expect(nextTextCase(undefined)).toBe('upper')
-    expect(nextTextCase('upper')).toBe('lower')
-    expect(nextTextCase('lower')).toBe('capitalize')
-    expect(nextTextCase('capitalize')).toBeUndefined()
   })
 })
 

@@ -1,4 +1,4 @@
-### Changes
+### Changed
 
 - **Floating video**: redrawn controls, with back to the tab, pin, volume and close.
 - **Tab overview**: cards in four columns. Closing a card now archives the tab (it can be found again in the Archive) instead of discarding it.

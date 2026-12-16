@@ -18,7 +18,7 @@ export function SymbolGrid({ chosen, onChoose }: { chosen: string; onChoose: (na
     <div className="ip-grid ip-symbols" role="group" aria-label={t('icon-picker.symboles')}>
       {PICKER_SYMBOLS.map((name) => (
         // The name of the drawing is the name of the icon file: a label in the three languages is due with the function.
-        <button key={name} type="button" aria-label={name} aria-pressed={chosen === name} onClick={() => onChoose(name)}>
+        <button key={name} type="button" aria-label={name} title={name} aria-pressed={chosen === name} onClick={() => onChoose(name)}>
           <Icon name={name} />
         </button>
       ))}

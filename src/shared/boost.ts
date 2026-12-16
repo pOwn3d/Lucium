@@ -139,11 +139,6 @@ export const BOOST_TEXT_CASES: readonly BoostTextCase[] = ['upper', 'lower', 'ca
 
 const CSS_TEXT_TRANSFORM: Record<BoostTextCase, string> = { upper: 'uppercase', lower: 'lowercase', capitalize: 'capitalize' }
 
-export function nextTextCase(current: BoostTextCase | undefined): BoostTextCase | undefined {
-  if (!current) return BOOST_TEXT_CASES[0]
-  return BOOST_TEXT_CASES[BOOST_TEXT_CASES.indexOf(current) + 1]
-}
-
 const IMPORTED_AUTHOR_MAX = 80
 
 /** The mark of a community import as it is kept: a date and a short plain author; anything else is no mark. */

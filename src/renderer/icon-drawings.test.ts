@@ -10,7 +10,7 @@ describe('the drawings of the planches A10 and A11', () => {
   it('draws every symbol from an icon of the family and rings the chosen one', () => {
     const markup = renderToStaticMarkup(createElement(SymbolGrid, { chosen: 'book', onChoose: () => undefined }))
     expect((markup.match(/<svg/g) ?? []).length).toBe(PICKER_SYMBOLS.length)
-    expect(markup).toContain('aria-label="book" aria-pressed="true"')
+    expect(markup).toContain('aria-label="book" title="book" aria-pressed="true"')
   })
 
   it('offers seven named folder colours', () => {
