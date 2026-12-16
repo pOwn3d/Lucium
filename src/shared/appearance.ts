@@ -11,6 +11,7 @@ import type { Settings } from './model'
 import { cleanTheme, withColorAt, type SpaceTheme } from './theme'
 import { encodeThemeCode, parseThemeCode, THEME_CODE_MAX_LENGTH } from './theme-code'
 import { AA_TEXT } from './contrast'
+import type { Scheme } from './design-tokens'
 import { spaceReadability, type SpaceReading } from './theme-roles'
 
 // ---------- the look and the ready styles ----------
@@ -215,8 +216,12 @@ export interface ImportPlan {
   locked: string[]
 }
 
-/** A space of the file goes to the space of the same name, the k-th of a name to the k-th of that name. */
-export function importPlan(state: Pick<AppearanceSource, 'settings'> & { spaces: ReadonlyArray<{ id: string; name: string; theme: SpaceTheme }> }, file: AppearanceFile, lockedSpaces: readonly string[] = []): ImportPlan {
+/**
+ * A space of the file goes to the space of the same name, the k-th of a name to the k-th of that name. `shown` is the scheme on screen: an « auto »
+ * theme is corrected for the one Lucium will have once the file is applied.
+ */
+export function importPlan(state: Pick<AppearanceSource, 'settings'> & { spaces: ReadonlyArray<{ id: string; name: string; theme: SpaceTheme }> }, file: AppearanceFile, lockedSpaces: readonly string[] = [], shown: Scheme = 'light'): ImportPlan {
+  const applied = file.look.interfaceAppearance === 'auto' ? shown : file.look.interfaceAppearance
   const taken = new Set<string>()
   const spaces: SpaceChange[] = []
   const missing: string[] = []
@@ -232,14 +237,14 @@ export function importPlan(state: Pick<AppearanceSource, 'settings'> & { spaces:
       locked.push(space.name)
       continue
     }
-    spaces.push({ id: space.id, name: space.name, before: space.theme, after: entry.theme, readable: encodeThemeCode(space.theme) === encodeThemeCode(entry.theme) ? { ok: true, ratio: AA_TEXT, failing: [], fixed: null } : spaceReadability(entry.theme) })
+    spaces.push({ id: space.id, name: space.name, before: space.theme, after: entry.theme, readable: encodeThemeCode(space.theme) === encodeThemeCode(entry.theme) ? { ok: true, ratio: AA_TEXT, failing: [], fixed: null } : spaceReadability(entry.theme, applied) })
   }
   return { look: { before: lookOf(state.settings), after: file.look }, spaces, missing, locked }
 }
 
-/** The theme with the colour that reads, when « Corriger à l'import » is chosen and it did not. */
+/** The theme with the colour that reads (and, for an « auto » one, on the scheme it reads in), when « Corriger à l'import » is chosen and it did not. */
 export function correctedTheme(change: SpaceChange): SpaceTheme {
   if (change.readable.fixed === null) return change.after
   const patch = withColorAt(change.after, 0, change.readable.fixed)
-  return patch ? cleanTheme({ ...change.after, ...patch }, change.after) : change.after
+  return patch ? cleanTheme({ ...change.after, ...patch, appearance: change.readable.pin ?? change.after.appearance }, change.after) : change.after
 }

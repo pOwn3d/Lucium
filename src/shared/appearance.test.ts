@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { undoOf, APPEARANCE_FILE_MAX_BYTES, APPEARANCE_NAME_MAX, APPEARANCE_SPACES_MAX, appearanceFileText, appearanceOf, appearanceRefusalMessage, chainApplied, cleanSavedLook, correctedTheme, importPlan, parseAppearanceFile, stillApplied, type Look } from './appearance'
 import { defaultSettings } from './model'
+import { defaultSpaceHue } from './space-creation'
 import { cleanTheme, defaultTheme, themeFromHue, type SpaceTheme } from './theme'
 import { encodeThemeCode } from './theme-code'
 import { spaceReadability } from './theme-roles'
@@ -88,7 +89,8 @@ describe('what an import would change', () => {
 
 describe('the colour of an import that does not read', () => {
   const settings = defaultSettings()
-  const planFor = (here: SpaceTheme, incoming: SpaceTheme) => importPlan({ settings, spaces: [{ id: 'a', name: 'Travail', theme: here }] }, { look: LOOK, spaces: [{ name: 'Travail', theme: incoming }] }).spaces[0]!
+  const planFor = (here: SpaceTheme, incoming: SpaceTheme, shown: 'light' | 'dark' = 'light', interfaceAppearance: Look['interfaceAppearance'] = LOOK.interfaceAppearance) =>
+    importPlan({ settings, spaces: [{ id: 'a', name: 'Travail', theme: here }] }, { look: { ...LOOK, interfaceAppearance }, spaces: [{ name: 'Travail', theme: incoming }] }, [], shown).spaces[0]!
 
   it('is never reported nor changed for the theme already in place', () => {
     const same = planFor(PALE, PALE)
@@ -104,12 +106,32 @@ describe('the colour of an import that does not read', () => {
     }
   })
 
-  it('is measured in both appearances for an « auto » theme, named, and left as it is: a correction would break the other one', () => {
+  it('is measured in both appearances for an « auto » theme, named, corrected for the appearance shown and fixed on it', () => {
     for (const [color, failing] of [['#f3c84a', 'light'], ['#2a3b8f', 'dark']] as const) {
-      const theme = cleanTheme({ baseColors: [color], appearance: 'auto' })
-      const change = planFor(PLAIN, theme)
-      expect(change.readable, color).toMatchObject({ ok: false, failing: [failing], fixed: null })
-      expect(correctedTheme(change), color).toEqual(theme)
+      for (const shown of ['light', 'dark'] as const) {
+        const theme = cleanTheme({ baseColors: [color], appearance: 'auto' })
+        const change = planFor(PLAIN, theme, shown, 'auto')
+        expect(change.readable, color).toMatchObject({ ok: false, failing: [failing], pin: shown })
+        const corrected = correctedTheme(change)
+        expect(corrected.appearance, color).toBe(shown)
+        expect(spaceReadability(corrected).ok, color).toBe(true)
+        // The colour moves only when it does not read in the appearance shown.
+        expect(corrected.baseColors[0] === color, color).toBe(failing !== shown)
+      }
+    }
+  })
+
+  it('corrects an « auto » theme for the appearance the file gives Lucium, whatever is shown before the import', () => {
+    const change = planFor(PLAIN, cleanTheme({ baseColors: ['#f3c84a'], appearance: 'auto' }), 'light', 'dark')
+    expect(correctedTheme(change)).toMatchObject({ appearance: 'dark', baseColors: cleanTheme({ baseColors: ['#f3c84a'] }).baseColors })
+  })
+
+  it('never reports a colour Lucium gives a new space itself, in any appearance', () => {
+    for (let count = 0; count < 720; count++) {
+      for (const appearance of ['auto', 'light', 'dark'] as const) {
+        const theme = { ...themeFromHue(defaultSpaceHue(count)), appearance }
+        expect(spaceReadability(theme, 'light').ok, `space ${count}, ${appearance}`).toBe(true)
+      }
     }
   })
 })

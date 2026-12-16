@@ -12,7 +12,7 @@
 
 import { clamp } from './clamp'
 import { compositeOver, contrastRatio, parseColor, AA_CONTROL, AA_TEXT, type Rgba } from './contrast'
-import { backgroundColors, hexToHsl, hslToHex, isHex, mix, defaultTheme, resolveAppearance, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme } from './theme'
+import { backgroundColors, hexToHsl, hslToHex, isHex, mix, defaultTheme, resolveAppearance, SPACE_BASE, SPACE_TINT, type ResolvedAppearance, type SpaceTheme, themeFromHue } from './theme'
 import { readyThemeOf } from './theme-presets'
 
 export type Scheme = ResolvedAppearance
@@ -361,25 +361,40 @@ export interface SpaceReading {
   ratio: number
   /** The schemes the colour does not read in. */
   failing: Scheme[]
-  /** The colour that reads instead. Null when none is offered: nothing fails, or the theme is « auto » (no colour reads in both schemes). */
+  /** The colour that reads instead, to write with `pin` when there is one. Null when nothing fails, or for an « auto » theme whose shown scheme is not given. */
   fixed: string | null
+  /** For an « auto » theme (no colour reads in both schemes): the scheme shown, which the correction fixes the theme on. */
+  pin?: Scheme
+}
+
+/**
+ * The colours Lucium gives a new space itself (the sheet and the importers, `themeFromHue` of a hue that walks round the wheel by 47, so every whole
+ * degree comes up): nobody chose them, so they are not reported.
+ */
+let givenSpaceColors: Set<string> | null = null
+function isGivenSpaceColor(color: string): boolean {
+  givenSpaceColors ??= new Set(Array.from({ length: 360 }, (_, hue) => themeFromHue(hue).baseColors[0]!.toLowerCase()))
+  return givenSpaceColors.has(color.toLowerCase())
 }
 
 /**
  * The one measure of « peu lisible » (the theme editor, « Personnaliser l'espace », « Mon Lucium » and the import of an appearance): the colour of the
- * space as text on its tint, in the scheme of the theme, and in both for an « auto » theme, so that the answer does not change with the system. A ready
- * theme ships repaired, and the colour of the default theme is the one Lucium gives (the sidebar repairs it as it draws): neither is reported.
+ * space as text on its tint, in the scheme of the theme, and in both for an « auto » theme, so that the verdict does not change with the system; only
+ * its correction follows `shown`. A ready theme ships repaired, and a colour Lucium gave is repaired by the sidebar as it draws: neither is reported.
  */
-export function spaceReadability(theme: SpaceTheme): SpaceReading {
+export function spaceReadability(theme: SpaceTheme, shown?: Scheme): SpaceReading {
   const color = spaceColorOf(theme)
-  if (color === null || readyThemeOf(theme) !== null || isDefaultSpaceColor(color)) return { ok: true, ratio: AA_TEXT, failing: [], fixed: null }
+  if (color === null || readyThemeOf(theme) !== null || isGivenSpaceColor(color)) return { ok: true, ratio: AA_TEXT, failing: [], fixed: null }
   const schemes: Scheme[] = theme.appearance === 'auto' ? ['light', 'dark'] : [theme.appearance]
   const measures = schemes.map((scheme) => ({ scheme, ...spaceTextContrast(color, scheme) }))
   const bad = measures.filter((measure) => !measure.ok)
+  const pin = theme.appearance === 'auto' && bad.length > 0 ? shown : undefined
+  const corrected = theme.appearance === 'auto' ? measures.find((measure) => measure.scheme === pin) : bad[0]
   return {
     ok: bad.length === 0,
     ratio: Math.min(...(bad.length > 0 ? bad : measures).map((measure) => measure.ratio)),
     failing: bad.map((measure) => measure.scheme),
-    fixed: theme.appearance !== 'auto' && bad[0] ? bad[0].fixed : null
+    fixed: corrected?.fixed ?? null,
+    ...(pin ? { pin } : {})
   }
 }

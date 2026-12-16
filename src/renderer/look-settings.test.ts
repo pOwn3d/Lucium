@@ -8,6 +8,7 @@ import type { AppearanceFile } from '@shared/appearance'
 import { t } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import { defaultSpaceHue } from '@shared/space-creation'
 import { cleanTheme, type SpaceTheme } from '@shared/theme'
 import { READY_THEMES } from '@shared/theme-presets'
 import { spaceReadability } from '@shared/theme-roles'
@@ -15,6 +16,7 @@ import { ContrastNote } from './ContrastNote'
 import { button, click, installBridge, mount, pointerOut, pointerOver, settle, type Mounted } from './dom.test-support'
 import { ImportLook, ReadyStyles, ShareLook, SpaceColors } from './LookSettings'
 import { NoticeContext } from './settings-context'
+import { SpaceCustomize } from './SpaceCustomize'
 import { SettingsView } from './SettingsWindow'
 import { ThemeEditor } from './ThemeEditor'
 
@@ -107,6 +109,13 @@ describe('the colours of the spaces', () => {
     expect(opened).toEqual([{ panel: 'space', spaceId: w.snapshot.state.spaces[0]!.id, focus: 'color' }])
   })
 
+  it('reports none of the spaces whose colour Lucium gave', () => {
+    let state = createInitialState(ctx)
+    for (let n = 1; n <= 8; n++) state = reduce(state, { type: 'space/create', name: `S${n}`, emoji: '✨', hue: defaultSpaceHue(n) }, { now: 1, newId: () => `s${n}` })
+    const w = open((snapshot) => createElement(SpaceColors, { snapshot: { ...snapshot, state } }))
+    expect([...w.container.querySelectorAll('.space-color-state')].map((row) => row.classList.contains('low'))).toEqual(Array(state.spaces.length).fill(false))
+  })
+
   it('does not open the panel of a locked space', () => {
     const w = open((snapshot) => createElement(SpaceColors, { snapshot: { ...snapshot, lock: { lockedSpaces: [snapshot.state.spaces[0]!.id] } } as unknown as UiSnapshot }))
     expect(button(w.container, t('space-colors.edit')).disabled).toBe(true)
@@ -160,11 +169,34 @@ describe('importing an appearance', () => {
   })
 })
 
+describe('importing an « auto » theme that does not read', () => {
+  it('fixes it on the appearance Lucium will have, and says so while « Corriger à l’import » is on', async () => {
+    const theme = cleanTheme({ ...PALE, appearance: 'auto' })
+    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, file: { look: { interfaceAppearance: 'light', accentColor: 'teal', sidebarRight: true }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
+    const name = w.snapshot.state.spaces[0]!.name
+    expect(w.container.textContent).toContain(t('import-look.pin-light', { name }))
+    await click(w.container.querySelector('.import-look-fix input')!)
+    expect(w.container.textContent).toContain(t('import-look.low-light', { name }))
+    await click(w.container.querySelector('.import-look-fix input')!)
+    await click(button(w.container, t('import-look.apply')))
+    const written = (w.sent[1] as unknown as { entries: Array<{ theme: SpaceTheme }> }).entries[0]!.theme
+    expect(written.appearance).toBe('light')
+    expect(spaceReadability(written).ok).toBe(true)
+  })
+
+  it('takes the appearance on screen when the file leaves Lucium on « auto »', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList)
+    const theme = cleanTheme({ baseColors: ['#2a3b8f'], appearance: 'auto' })
+    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, file: { look: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
+    expect(w.container.textContent).toContain(t('import-look.pin-dark', { name: w.snapshot.state.spaces[0]!.name }))
+  })
+})
+
 describe('the alert of a colour that does not read', () => {
   it('corrects the colour, says so, and puts it back with « Annuler »', async () => {
     const colors: string[] = []
     installBridge({})
-    const note = (theme: SpaceTheme) => createElement(ContrastNote, { theme, onColor: (hex: string) => void colors.push(hex) })
+    const note = (theme: SpaceTheme) => createElement(ContrastNote, { theme, onFix: (hex: string) => void colors.push(hex) })
     mounted = mount(note(PALE))
     await click(button(mounted.container, t('contrast-note.fix')))
     mounted.rerender(note(cleanTheme({ ...PALE, baseColors: [colors[0]!] })))
@@ -176,7 +208,7 @@ describe('the alert of a colour that does not read', () => {
   it('no longer says the colour reads once the appearance of the theme has changed', async () => {
     const colors: string[] = []
     installBridge({})
-    const note = (theme: SpaceTheme) => createElement(ContrastNote, { theme, onColor: (hex: string) => void colors.push(hex) })
+    const note = (theme: SpaceTheme) => createElement(ContrastNote, { theme, onFix: (hex: string) => void colors.push(hex) })
     mounted = mount(note(PALE))
     await click(button(mounted.container, t('contrast-note.fix')))
     mounted.rerender(note(cleanTheme({ ...PALE, baseColors: [colors[0]!], appearance: 'dark' })))
@@ -184,15 +216,71 @@ describe('the alert of a colour that does not read', () => {
     expect(mounted.container.querySelector('.contrast-note.attention')).not.toBeNull()
   })
 
-  it('names the appearance that fails for an « auto » theme, and offers no correction', () => {
-    mounted = mount(createElement(ContrastNote, { theme: cleanTheme({ ...PALE, appearance: 'auto' }), onColor: () => undefined }))
-    expect(mounted.container.textContent).toContain(t('contrast-note.low-light', { ratio: '' }).split('(')[0])
-    expect(mounted.container.querySelector('button')).toBeNull()
+  const AUTO = cleanTheme({ ...PALE, appearance: 'auto' })
+  /** The note over a theme that takes what the note writes, and what it wrote. */
+  function live(theme: SpaceTheme, dark = false) {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: dark, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList)
+    installBridge({})
+    const written: Array<[string, SpaceTheme['appearance']]> = []
+    let current = theme
+    const note = (): ReactElement =>
+      createElement(ContrastNote, {
+        theme: current,
+        onFix: (hex, appearance) => {
+          written.push([hex, appearance])
+          current = cleanTheme({ ...current, baseColors: [hex], appearance })
+        }
+      })
+    mounted = mount(note())
+    return { written, redraw: () => mounted!.rerender(note()), note: mounted.container }
+  }
+
+  it('corrects an « auto » theme for the appearance shown, fixes the theme on it and says so, and « Annuler » gives both back', async () => {
+    const w = live(AUTO)
+    expect(w.note.textContent).toContain(t('contrast-note.low-light', { ratio: '' }).split('(')[0])
+    expect(w.note.textContent).toContain(t('contrast-note.pin-light'))
+    await click(button(w.note, t('contrast-note.fix')))
+    w.redraw()
+    expect(w.written[0]![1]).toBe('light')
+    expect(w.written[0]![0]).not.toBe(AUTO.baseColors[0])
+    expect(w.note.querySelector('.contrast-note.succes')?.textContent).toContain(t('contrast-note.pinned-light'))
+    await click(button(w.note, t('contrast-note.undo')))
+    expect(w.written[1]).toEqual([AUTO.baseColors[0], 'auto'])
+  })
+
+  it('keeps the colour when it reads in the appearance shown, and only fixes the theme on it', async () => {
+    const w = live(AUTO, true)
+    expect(w.note.textContent).toContain(t('contrast-note.pin-dark'))
+    await click(button(w.note, t('contrast-note.fix')))
+    w.redraw()
+    expect(w.written).toEqual([[AUTO.baseColors[0], 'dark']])
+    expect(w.note.querySelector('.contrast-note.succes')?.textContent).toContain(t('contrast-note.kept-dark', { ratio: '' }).split(':')[0])
+    await click(button(w.note, t('contrast-note.undo')))
+    expect(w.written[1]).toEqual([AUTO.baseColors[0], 'auto'])
+  })
+
+  it('writes the colour and the appearance in one change from « Personnaliser l’espace » and from the theme panel', async () => {
+    for (const surface of [SpaceCustomize, ThemeEditor]) {
+      const state = createInitialState(ctx)
+      const spaces = state.spaces.map((space) => ({ ...space, theme: AUTO }))
+      const sent: Action[] = []
+      installBridge({ getSnapshot: async () => ({ state: { ...state, spaces }, extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' }) as unknown as UiSnapshot, dispatch: async (action: Action) => void sent.push(action) })
+      mounted = mount(createElement(surface, { spaceId: spaces[0]!.id }))
+      await settle()
+      await click(button(mounted.container, t('contrast-note.fix')))
+      await settle(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+      const themes = sent.flatMap((action) => (action.type === 'space/update' && action.patch.theme ? [action.patch.theme] : []))
+      expect(themes, surface.name).toHaveLength(1)
+      expect(themes[0]!.appearance, surface.name).toBe('light')
+      expect(themes[0]!.baseColors![0], surface.name).not.toBe(AUTO.baseColors[0])
+      mounted.unmount()
+      mounted = null
+    }
   })
 
   it('says nothing over a colour that reads', () => {
     // The same pale yellow reads on the dark tint.
-    mounted = mount(createElement(ContrastNote, { theme: cleanTheme({ ...PALE, appearance: 'dark' }), onColor: () => undefined }))
+    mounted = mount(createElement(ContrastNote, { theme: cleanTheme({ ...PALE, appearance: 'dark' }), onFix: () => undefined }))
     expect(mounted.container.textContent).toBe('')
   })
 })

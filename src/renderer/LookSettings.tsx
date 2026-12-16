@@ -15,6 +15,7 @@ import { api } from './api'
 import { NoticeContext } from './settings-context'
 import { Dialog, Group, Place, Row } from './settings-parts'
 import { SpaceMark } from './SpaceMark'
+import { useSystemDark } from './system-dark'
 import './look-settings.css'
 
 /** The last change made here, and the way back from it. */
@@ -214,8 +215,9 @@ const colorChange = (change: SpaceChange, after: string): [string, string] => {
 export function ImportLook({ snapshot, picked, onAnother, onClose }: { snapshot: UiSnapshot; picked: Picked; onAnother: () => void; onClose: () => void }) {
   const apply = useApply()
   const [fix, setFix] = useState(true)
+  const shown = useSystemDark() ? 'dark' : 'light'
   const { state } = snapshot
-  const plan: ImportPlan = importPlan(state, picked.file, snapshot.lock?.lockedSpaces ?? [])
+  const plan: ImportPlan = importPlan(state, picked.file, snapshot.lock?.lockedSpaces ?? [], shown)
   const low = plan.spaces.filter((change) => !change.readable.ok)
   const unreadable = low.length
   const themes = plan.spaces.map((change) => ({ change, theme: fix ? correctedTheme(change) : change.after })).filter(({ change, theme }) => encodeThemeCode(change.before) !== encodeThemeCode(theme))
@@ -265,7 +267,18 @@ export function ImportLook({ snapshot, picked, onAnother, onClose }: { snapshot:
         .filter((change) => change.after.appearance === 'auto')
         .map((change) => (
           <p key={change.id} className="dialog-note">
-            {t(change.readable.failing.length > 1 ? 'import-look.low-both' : change.readable.failing[0] === 'dark' ? 'import-look.low-dark' : 'import-look.low-light', { name: change.name })}
+            {t(
+              fix && change.readable.pin
+                ? change.readable.pin === 'dark'
+                  ? 'import-look.pin-dark'
+                  : 'import-look.pin-light'
+                : change.readable.failing.length > 1
+                  ? 'import-look.low-both'
+                  : change.readable.failing[0] === 'dark'
+                    ? 'import-look.low-dark'
+                    : 'import-look.low-light',
+              { name: change.name }
+            )}
           </p>
         ))}
       {low.some((change) => change.readable.fixed !== null) && (

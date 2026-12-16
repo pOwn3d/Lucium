@@ -1172,6 +1172,18 @@ describe('the appearance as a file', () => {
     expect(reply.message).toBe(tp('appearance-file.exported-without', 1))
   })
 
+  it('leaves the namesakes of a locked space out too: on import their theme would go to the locked one', async () => {
+    const w = environment({ saveChoice: PATH })
+    const [first] = w.state.spaces
+    const twin = { ...first!, id: 'twin' }
+    const other = { ...first!, id: 'other', name: 'Ailleurs' }
+    const env = { ...w.env, state: () => ({ ...w.state, spaces: [first!, twin, other] }), lockedSpaces: () => [first!.id] }
+    const reply = await runThemeFileRequest(env, { kind: 'export-appearance' })
+    const back = parseAppearanceFile(w.log.writes[0]!.text)
+    expect(back.ok && back.file.spaces.map((space) => space.name)).toEqual(['Ailleurs'])
+    expect(reply.message).toBe(tp('appearance-file.exported-without', 2))
+  })
+
   it('says it when the file cannot be written', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const w = environment({ fileWriteFails: true })

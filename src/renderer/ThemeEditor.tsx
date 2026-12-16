@@ -451,7 +451,7 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
           <button key={named.id} type="button" className="tp-swatch" style={{ '--c': named.hex } as CSSProperties} title={named.name()} aria-label={named.name()} aria-pressed={primary === named.hex} onClick={() => moveColor(0, named.hex)} />
         ))}
       </div>
-      <ContrastNote theme={theme} onColor={(hex) => moveColor(0, hex)} />
+      <ContrastNote theme={theme} onFix={(hex, appearance) => change({ ...withColorAt(theme, 0, hex), appearance })} />
 
       <div className="tp-sliders">
         <label>

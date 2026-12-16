@@ -258,7 +258,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
               />
             ))}
           </div>
-          <ContrastNote theme={space.theme} onColor={(hex) => update({ theme: withColorAt(space.theme, 0, hex) ?? {} })} />
+          <ContrastNote theme={space.theme} onFix={(hex, appearance) => update({ theme: { ...withColorAt(space.theme, 0, hex), appearance } })} />
           <label className="sc-lightness">
             {t('theme-panel.luminosite', { value: Math.round(lead.l * 100) })}
             <input

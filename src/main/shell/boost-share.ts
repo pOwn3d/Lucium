@@ -19,7 +19,7 @@ import type { SidebarState } from '@shared/model'
 import type { Action } from '@shared/sidebar'
 import type { SpaceTheme } from '@shared/theme'
 import type { AppearanceFileRequest, ThemeFileRequest, ThemeReply } from '@shared/theme-code'
-import { APPEARANCE_EXTENSION, APPEARANCE_FILE_MAX_BYTES, appearanceFileText, appearanceRefusalMessage, lookOf, parseAppearanceFile } from '@shared/appearance'
+import { APPEARANCE_EXTENSION, APPEARANCE_FILE_MAX_BYTES, APPEARANCE_NAME_MAX, appearanceFileText, appearanceRefusalMessage, lookOf, parseAppearanceFile } from '@shared/appearance'
 import { fileFailureMessage, type BoundedRead } from './bounded-file'
 import { spaceLookRefusal } from '@shared/lock'
 import { themeNeedsAdjusting } from '@shared/theme-roles'
@@ -515,8 +515,11 @@ async function exportAppearanceToFile(env: ShareEnvironment): Promise<ShareReply
   // The state is read after the sheet: what is written is the appearance of that moment.
   const state = env.state()
   // A locked space gives neither its name nor its theme (as « Exporter le thème » refuses it). Asked after the sheet: the lock may come while it is open.
+  // Its namesakes stay out too: an import matches spaces by name, and their theme would go to the locked one.
   const locked = env.lockedSpaces?.() ?? []
-  const shared = state.spaces.filter((space) => !locked.includes(space.id))
+  const nameOf = (space: { name: string }): string => space.name.slice(0, APPEARANCE_NAME_MAX)
+  const hidden = new Set(state.spaces.filter((space) => locked.includes(space.id)).map(nameOf))
+  const shared = state.spaces.filter((space) => !hidden.has(nameOf(space)))
   const left = state.spaces.length - shared.length
   try {
     await env.writeFile(path, appearanceFileText(lookOf(state.settings), shared))
