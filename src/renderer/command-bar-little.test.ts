@@ -53,4 +53,11 @@ describe('the rows of the mini window', () => {
     expect(rule('.palette.cb-little .results li.selected')).toContain('background: var(--accent-doux)')
     expect(rule('.palette.cb-little .results li:not(.selected) .chip')).toContain('display: none')
   })
+
+  it('writes the Enter key in the word of the chosen row, and has no frame round its field', () => {
+    draw('', 2)
+    expect(document.querySelectorAll('li.selected .chip .keycap')).toHaveLength(1)
+    expect(document.querySelectorAll('li:not(.selected) .chip .keycap')).toHaveLength(0)
+    expect(rule('.palette.cb-little .palette-input:focus-visible')).toContain('outline: 0')
+  })
 })

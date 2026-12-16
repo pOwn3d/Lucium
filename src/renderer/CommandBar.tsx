@@ -887,7 +887,16 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
                     {/* The space of a tab that is not in the one on screen: its name in the tertiary text, no emoji (design handoff § 7). */}
                     {where && <span className="where">{where}</span>}
                     {/* The mini window keeps the word of what Enter does on every tab row; the main bar says it on the highlighted row only (the hint and the key below). */}
-                    {c.kind === 'tab' && little && <span className="chip">{candidateHint(c)}</span>}
+                    {c.kind === 'tab' && little && (
+                      <span className="chip">
+                        {candidateHint(c)}
+                        {i === selected && !elsewhere(c) && (
+                          <span className="keycap" aria-hidden="true">
+                            {KEY_RETURN}
+                          </span>
+                        )}
+                      </span>
+                    )}
                     {i === selected && !(little && c.kind === 'tab') && hintOf(c) && <span className="hint">{hintOf(c)}</span>}
                     {elsewhere(c) && (
                       // The row goes to the tab on mouse down: the button keeps the press for itself. One stop of Tab, on the highlighted row.

@@ -390,10 +390,13 @@ body .palette.cb-little .results li:not(.selected) .chip { display: none; }
 body .palette.cb-little .results li.selected .chip { padding: 0; background: transparent; color: var(--texte-2); font-weight: 500; font-size: 12px; }
 /* « Suggestions » with nothing to show yet says so in one line, under its title. */
 body .palette.cb-little .results li.cb-little-empty { height: auto; margin: 0 2px; padding: 4px 14px 8px; font-weight: 400; color: var(--texte-3); }
-body .palette.cb-little .results .chip + .keycap { margin-left: 9px; }
+body .palette.cb-little .results .chip + .keycap { margin-left: 9px; border: 0; background: transparent; }
+body .palette.cb-little .results li.selected .chip .keycap { display: inline-grid; place-items: center; margin-left: 6px; vertical-align: middle; }
 body .palette.cb-little .palette-head::after { background: var(--line); }
 body .palette.cb-little .palette-input { font-size: 17px; font-weight: 400; color: var(--text); -webkit-app-region: no-drag; }
 body .palette.cb-little .palette-input::placeholder { color: var(--text-3); }
+/* No frame round the field (design T10): it always has the focus, the caret says so, as in the main bar. */
+body .palette.cb-little .palette-input:focus-visible { outline: 0; }
 body .palette.cb-little .palette-close {
   position: relative; flex: none; width: 26px; height: 26px; margin-left: -2px; display: grid; place-items: center; color: var(--text-2); -webkit-app-region: no-drag;
 }
