@@ -136,7 +136,7 @@ Elles se gèrent dans Réglages Système › Mots de passe. **À revérifier** :
 
 ## 6. Ce que le produit dit en attendant
 
-- `README.fr.md` et `README.md`, « Limites connues » : Touch ID ne sert pas les clés d'accès dans la version actuelle ; garder une autre méthode de connexion.
+- `README.fr.md` et `README.md`, « Limites connues » : Touch ID ne les sert pas en 1.1.21, la correction écrite pour la 1.1.22 n'est pas prouvée sur une version construite ; garder une autre méthode de connexion.
 - Le site, FAQ : à reprendre, il décrit encore la mesure du 11 novembre ; feuille de route : les clés d'accès dans le gestionnaire de mots de passe de Lucium, « À l'étude ».
 - `docs/roadmap.md` : les clés d'accès par Touch ID sont « prévues ».
 - Les notes de la version 1.0.0 (`CHANGELOG.fr.md`, `CHANGELOG.md`) datent d'avant la mesure : elles disent que le README conseille de ne pas compter sur les clés d'accès. Cette section est figée avec la build ; le README, lui, dit ce qui est mesuré.

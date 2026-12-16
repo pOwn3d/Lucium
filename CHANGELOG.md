@@ -8,6 +8,148 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.22] - 2026-12-16
+
+The redrawn interface reaches the rest of the window: sidebar, sheets, menus, split view, captures and floating windows. Also new: finding a page again by the text it held (off by default), ready styles and accent colors in “My Lucium”, synchronization between your Macs through a folder you choose (off by default), and the memory gauge is back. Security: with the search in page contents on, versions 1.1.6 to 1.1.21 wrote to disk the text read in private windows; this version erases it at launch.
+
+Intel Macs (x64) are still a beta, never tried on an Intel Mac; Netflix and Touch ID are not checked there.
+
+Windows and Linux stay an unsigned beta, with no stable automatic update: download the new version by hand. What this version adds has not been tried on a real Windows or Linux machine. If you come from 1.1.16, what the 1.1.17 to 1.1.21 sections below say about your system is new to you too.
+
+### Added
+
+- **Ready styles**: four styles in “My Lucium” (theme, accent color, sidebar side), your own appearance kept as a style, and a way back to the appearance you had.
+- **Accent color**: six colors, readable in light and in dark.
+- **Space colors**: “My Lucium” says which ones are hard to read, and a warning with “Fix” shows in the Theme panel and in “Customize Space”. On an “auto” theme, “Fix” applies to the appearance on screen and sets the theme to it; the colors Lucium gives a new space are not reported.
+- **Appearance as a file**: export and import, with a preview of what changes before it is applied; nothing is sent anywhere.
+- **Cookie banners refused for you**: a new profile now clicks “Reject” on known consent platforms, never “Accept”; a banner with no safe refusal button is hidden. Existing profiles keep what they did; Settings and the site panel offer Refuse for me, Hide or Leave.
+- **The memory gauge is back**: the ring after Downloads and its “Resources” panel return (the heaviest pages, now with their address under their name, sleep, close, “Free up now”), with their setting in Settings › My Lucium; the gauge is on by default, as in 1.1.20.
+- **Find a page again by what it said**: the command bar lists the visited pages whose text holds the words typed, and the History panel gains a “Page text” choice with space and date filters; off by default, offered at the welcome and in “What’s New”.
+- **Settings of the search in pages**: excluded sites, spaces one by one, size of the index and a confirmed erasure; the text stays on this computer and goes with the history.
+- **Read Later**: each page shows its estimated reading time and how far you read it, and “Mark all as read” marks the whole list.
+- **Live folders**: articles you have not opened stand in bold with a dot, and the folder shows how many are new.
+- **Import**: the report of an import has “Open the imported space”.
+- **Offline page**: it reloads by itself when the connection comes back.
+- **Reload from the Today menu**: a right-click on “Today” offers to reload the tabs of this space, or all the tabs of all spaces.
+- **Synchronize your Macs through a folder**: in Settings › Downloads and files › Synchronization, each Mac writes an encrypted file into the folder you choose (spaces, folders, favorites and pinned tabs), with no connection by Lucium; off by default.
+
+### Changed
+
+- **Theme panel**: a row of ready themes, “All themes” for the full list, the color before the background media, and the real sidebar previews a theme under the pointer.
+- **Space in the default color, in dark**: its dot and tile take a lighter purple that shows on the sidebar.
+- **New look for captures and the mini window**: The capture zone, the annotation sheet and the mini window follow the new design: dimensions and keys shown while you choose an area, the date of the capture above it, and a closable archiving banner at the foot of the mini window.
+- **Actions under the chosen zone**: A captured zone offers Copy, Annotate, Save… and Cancel; the annotation sheet also opens the capture in the Library.
+- **Memory panel, web panel and notices**: The memory gauge says its level (normal, high from 25%, very high over 50%) in words and colour, the web panel has a row of the space’s sites, and a notice with something to read and answer appears as a card at the middle of the page.
+- **Web panel, notices and memory completed**: The web panel goes back, reloads and opens in a tab, card notices are shown one by one, and the memory panel puts the listed tabs to sleep at once.
+- **New look for the surfaces around the page**: Find and replace, Glance, the Markdown block picker, the full-screen notice, translation, automatic refresh, the JSON view and About follow the new design. Find and replace shows « x of y » and how many replacements « All » would make.
+- **New options**: "Whole word" in Replace, reload only while the tab is visible, share of the page translated, Markdown block count (navigation and ads left out at first), "Save…" in the JSON viewer, update status in About.
+- **Tab grid**: Delete or ⌫ on a card archives the tab, as ⌘W does, instead of closing it without a trace.
+- **Extensions page**: it uses the width of the window, with one to three columns of cards, and the "Enabled" pill stays beside a long name.
+- **Archive and history buttons**: their right click now also offers Clear Archive and Clear all, with the same confirmation as in the menu bar.
+- **Caret Browsing**: it moved from the Edit menu to the View menu.
+- **Index of the text of pages**: only pages served over HTTPS are kept (HTTP pages already kept are removed), and locked spaces stay out of the results.
+- **Sidebar of a private window**: a “Private Browsing” card says what the window does not keep; the name of the space, which did nothing there, is gone, and “Private window” is written at the foot.
+- **Welcome**: the three steps are a narrower sheet with the step shown in its header; "Next" has the keyboard focus and "Later" is a text button.
+- **Error pages**: a label says what happened; the certificate page shows "Back to safety" first, "Continue anyway…" asks once more, and the certificate unfolds under "Certificate details".
+- **Reading mode**: a new bar, in the colors of Lucium, with a name on every button; "Exit" is a button.
+- **Extensions**: a lighter page with a titled header, state labels with icons and "Remove" in red; the menu has an illustrated empty state; the window of an extension has rounded corners.
+- **Annotation bar**: shorter, with the shapes, the colors (black added, keys 1 to 6) and the thickness in menus beside it.
+- **Annotation actions**: “Clear” asks before clearing every page, “Quit” is now “Done”, tooltips show the keys.
+- **Annotation tip**: a bubble beside the bar, closed with “Got it”.
+- The timer and the Position button each open a menu beside the bar: the delay of the automatic clearing (or off), and the edge of the window the bar goes to.
+- **Linux and Windows**: on Linux the menu bar is drawn in the window, above the page (Alt still shows the system’s bar), the title of the open menu stays marked, in bold, and a narrow window adds a “»” button that holds every menu; on Windows the “≡” button opens menus drawn by Lucium.
+- **Tooltips**: those of the toolbar, of the pane bar and of the folded sidebar share one style, under the button (beside a tile of the folded sidebar), after half a second and at once for the next one. The others are unchanged.
+- **Site requests**: the request shows the site's name in full and the "remember" box at the foot of the card.
+- **Tabs and error pages**: frozen and failed tabs wear a badge on their icon, error pages name the case more precisely, and the page of a crashed tab offers "Report a Problem…".
+- **Folded sidebar**: tiles wear the asleep, frozen and error badges, their tooltip adds the domain, and screen readers announce "tab 2 of 5".
+- **Guide for newcomers**: it uses two columns and its main button leads to the import.
+- **Details**: the lock screen says that files are not encrypted, a drag in the sidebar shows an accent line, and long file names keep their extension in downloads and in the library.
+- **Accessibility**: clearer contours with increased contrast, a shorter fade with reduced motion, and a fuller name for the memory ring of the folded sidebar.
+- **Sidebar colors**: it now follows the new palette, with text kept readable on any space color.
+- **Split view**: the bars of the panes now sit right under the top edge of the window.
+- **Menus**: the chosen line takes a soft accent, corners are 10 px, unavailable entries are grey, and the ⋯ menu opens under its button.
+- **Archive All**: “Clear Today Tabs” has a new name in the menus and the command bar, and the View menu offers both reloads (this Space, every Space), like the sidebar.
+- **Mini window**: the language of the command bar, the chosen line in soft accent, and a line that says how to get suggestions.
+- **Site panel**: the same tiles, in the style of the menus; “Capture” opens its submenu (area, visible part, whole page); states are pills with an icon.
+- **Site panel**: in the dark scheme the action tiles stand out from the card instead of sinking into it.
+- **Floating video**: redrawn controls, with back to the tab, pin, volume and close.
+- **Tab overview**: cards in four columns. Closing a card now archives the tab (it can be found again in the Archive) instead of discarding it.
+- **Ctrl+Tab**: a row of previews, with the title, site and space of the chosen tab.
+- **Task manager**: memory first, a Space column, sleeping tabs last, and a confirmation before stopping a tab with unsent input.
+- **Sidebar player**: a card with the position, −10 s and +10 s; a player paused for ten minutes is dropped.
+- **Manage spaces**: the actions of a space are gathered in a “⋯” menu, with its keyboard shortcuts: rename, change the icon, the colours or the profile, duplicate.
+- **Tweak editor**: fonts are named, size and case show their value, “Reset” sits at the foot of the panel.
+- **Icons**: symbols of Lucium for spaces and folders, a folder colour, the picker opens under the icon of the space; “No icon” brings back the initial.
+- **Renaming**: “Rename” writes directly on the row of a tab or on the space name at the head of the sidebar; the keys are written under it.
+- **Call window and mobile preview**: the sidebar says where the call is, with microphone, camera and hang up when the site offers them; the mobile preview has a bar to choose the phone and turn it.
+- **Work views**: a list, opened from the “+”.
+- **Labels**: “Archived after …” on the mini window; “Take all” and “Exclude all” in the Markdown block picker.
+- **Bookmarks, Read Later and File Library**: one line per entry, the other actions under “⋯”, filters as chips, and a clear message with “Try Again” when the files cannot be listed.
+- **Passwords**: a plain screen to open the vault, search in the header, weak and reused passwords marked in words, and “New” in the foot.
+- **Tidy Tabs and Dead Tabs**: one row per folder or tab, the reason written out, and the main button says what it will do.
+- **Live folders and imports**: live folders show their feed, last update and “Refresh”; after an import, a report says what came in and what was left aside.
+- **Read Later**: “Read” opens the page in Reader mode.
+- **Dead Tabs**: “Try it” and “Try All” load the pages again; those that answer leave the list. The reason is written before the address, and Return archives.
+- **Keyboard**: Tab goes through the whole sheet, the focus stays in place after an action of “⋯”, and the passwords filter takes it when the vault opens.
+- **Fixes**: an import of a sidebar of spaces reports pinned tabs, not bookmarks; with the function off, a live folder is an ordinary folder again.
+- **Find in page**: the bar is now a bubble, with 30 px buttons.
+- **Screenshots**: the bar that chooses the area takes the buttons and surface of the new interface, and the selection takes the accent color.
+- **Small surfaces**: the tooltip, the full screen notice and the Markdown block picker follow the new design, in light and dark.
+- **Colors and shapes**: Settings, panels and sheets take the colors, buttons and corners of the new interface; their accent is indigo, or the one chosen in “My Lucium”.
+- **Sheets**: history, notes, sessions, cookies and the other sheets now hang under the toolbar at one size, with the same header, filter pills and 44 px rows.
+- **History**: under “All” the pages are grouped by day.
+- **Sessions**: “Save” waits for a name, a search appears once a session is saved, and “Copy settings…” opens the settings of the automatic copies.
+- **Cookies**: “Clean Up…” is now “Delete Cookies…”, and a “Keep” button adds a site to the kept list.
+- **What’s New**: every heading is shown at once, with a filter at the right of the header.
+- **New Space**: the preview holds on one line and the reason the button is off stands under the name.
+- **Inactive buttons**: a plain ground and a readable text instead of fading.
+- **File library**: what the list holds is written under it, without the information button.
+- **Quit and Clear Everything**: both questions are now drawn by Lucium, like its menus, with what will be erased as a list.
+- **Passphrase**: asked in the same dialog as the other questions; when you choose one, its length is counted under the field.
+- **Notices**: at the middle of the foot of the page, dark in both schemes; a confirmation shows a check and leaves after 3 seconds, an action stays 10 seconds.
+- **Banners**: the notice about search suggestions moves to the head of the command bar, and the contrast warning of a theme takes the same shape.
+- **Locked Lucium**: no question is drawn over the lock screen any more. ⌘Q asks with the box of the system, and a request of a site or an extension is refused.
+- **Downloads**: each row shows its state, the time left and one main button; “Open” and the other commands are on the right click, and a double click or Enter or Space on the name of a finished file opens it.
+- **Split view**: 32 px pane headers with larger buttons, a clearer active pane, and the layout bar as a bubble.
+- **Reload buttons**: “reload all” is drawn as two turning arrows, and the reload of this space as an arrow around a square, so the two are no longer confused.
+- **My Lucium**: the “Appearance” page of the Settings has a new name and gathers the interface, the sidebar, the application icon and the look of websites, under a live preview of your window that stays at the top.
+- **Security check**: it opens from a card at the head of “Privacy and security”, which says how many points are worth a look.
+- **Easier to read Settings**: section titles without a rule, taller rows, the link to the category beside the title on “Start here”, and ⌘[ to go back from a subpage.
+- **Sidebar**: the header of Today holds its commands on one line (tidy, archive all, archive), the reload buttons stay at the top of the sidebar, the tab on screen is raised, folders show their count and a chevron, and the foot groups the spaces above the tools.
+- **Fold the sidebar**: its button shows a chevron towards the edge of the window, no longer the same drawing as “Hide the sidebar”.
+- **Collapsed sidebar**: it now lists the Today tabs, with the reloads and “Archive all” at the top, and read later and the memory gauge at the foot.
+- **Hover card of a tab**: it shows after half a second, never covers its tab, says “Pinned” beside the name and keeps its four actions; the legend of the marks and the rename hint are gone.
+- **Command bar**: the chosen line is a soft tint with its key at the right, the filters are pills, “Private” keeps its word, the note about search suggestions takes one line and is shown once.
+- **Empty window**: one action, New tab.
+- **Keyboard focus**: the ring now has the accent color.
+- **Tidy tabs**: its button has its own icon and comes first in the header of Today, where it shows under the pointer; the collapsed sidebar has it too.
+
+### Fixed
+
+- **Address field**: a click anywhere in it now opens the address entry, not only a click on the text of the address, in the toolbar and in the bars of a split view.
+- **Certificate of a valid site**: the “Certificate” sheet of the site panel now shows who issued the certificate of an HTTPS page that loaded normally, its dates and its SHA-256 fingerprint, instead of saying it could not be read.
+- **Long menu entries**: the menus drawn by Lucium now write their longest entries whole, in French and in Spanish.
+- **Reordering favourites**: a favourite’s menu has “Move Up” and “Move Down” again, and ⌥↑ / ⌥↓ (Alt+↑ / Alt+↓ on Windows and Linux) move the focused tile.
+- **Clear Archive in a private window**: the entry is greyed out there, and it now acts on the window in front instead of the main one.
+- **Icon of a tab**: when a page declares several icons, the tab shows the one a browser would choose (the right size, else the last declared), no longer the first one by alphabetical address.
+- **Passkeys and Touch ID**: signed versions create and use passkeys with Touch ID again, kept on this Mac. A private window offers a security key or a phone instead, and creates none on accounts.google.com, accounts.youtube.com or in a network frame. An empty frame made by a site can still use Touch ID: that key is lost on quit.
+- **Phrase of an encrypted export**: the box that asks for it is centred on the page, like the other sheets.
+- **Import from another browser**: the content of the sheet no longer touches its edges.
+- **Tab on screen inside closed folders**: its row now shows under the closed folder, which stays closed and wears the grey of the current tab (same under a folded branch of the tab tree).
+- **Small windows and large interface**: the smallest size of a window now follows the interface size, so the toolbar is no longer cut at 150 % or 200 %.
+- **Narrow bars**: in a narrow toolbar, split pane or split view bubble, « Extensions », « More actions » and « Close this pane » stay within reach.
+- **Short windows**: a confirmation dialog now scrolls, with its buttons always at its foot.
+- **Docked panel**: in a small window, a side panel or web panel no longer covers the sidebar.
+- **Wide sidebar**: in a narrow window it is drawn narrower (your chosen width is kept), so the toolbar buttons stay within reach, and a page that is not secure keeps its warning sign beside the site name (except in the very narrowest toolbar, a minimum window with a panel open, where there is no room for either).
+- **Ultra-wide screens**: the table of the task manager no longer stretches across the whole screen.
+- **Update offer while Lucium is locked**: the question is now asked in a system box instead of being lost.
+- **Video background buttons**: Pause / Play and “Always play” (∞) are back at the foot of the sidebar, hidden under the video since 1.1.21; so are the address field, the favorites and the media players.
+
+### Security
+
+- **Private windows and the search in page contents**: from 1.1.6 to 1.1.21, with that search on, text read in private windows was written to disk. No longer: Lucium erases it at launch, from the profile and from its own copies made before updates, interrupted ones included. Your own copies and backups (Time Machine) are not touched.
+- **Shared Tweaks and sensitive sites**: a Tweak for a parent of a bank, mail or health site (google.com, live.com) is now warned about, sites listed with "www." are recognized, and a site written with a repeated "www." is refused.
+
 ## [1.1.21] - 2026-12-16
 
 A redrawn interface: menus, sheets, popovers and panels drawn by Lucium itself, a Settings window with a live preview, a calmer sidebar, and a site panel that gives its page actions back as tiles. Also new: a command bar that can take up to 90 % of the window, Tweak files made by someone else that you read whole before they come in (one site each, switched off), a speaker on the sound button of a tab that plays, the certificate of a page whose certificate was refused, an .rpm package for Fedora, and a file to carry your data from one Mac to another.

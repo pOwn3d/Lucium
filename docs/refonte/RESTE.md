@@ -2,7 +2,7 @@
 
 État au 15 décembre 2026, relevé sur la branche `travail/fix4-1215` (base `main` à `0ce544a0`) puis repris sur `travail/fin-1215` (base `main` à `59977d30`) pour les cartes 1697, 1699 et 1708, à partir des verdicts du vérificateur sur les cartes 1693, 1696, 1697, 1699, 1701, 1703, 1704 et 1708, et d'une relecture du code. La [SPEC](SPEC.md) fait foi. Cette page dit ce qui n'est **pas** dans le code ; elle ne dit pas quand ce sera fait.
 
-Mis à jour le 16 décembre sur `travail/refonte-fin` (lot 1.1.22, carte 1814) : les points de code faisables sans écran. Contrastes mesurés : [CONTRASTES.md](CONTRASTES.md). Rien n'a été vu dans l'application.
+Mis à jour le 16 décembre à la clôture de la 1.1.22 (branche `integrate/1.1.22`). Contrastes mesurés : [CONTRASTES.md](CONTRASTES.md). Le mainteneur a essayé la build d'essai de la 1.1.22 le 16 décembre (« tout marche ») : cet essai ne coche pas un à un les points « non vu » ci-dessous, et il n'a pas porté sur Windows ni sur Linux. Les contrôles moteur dits « non lancés » plus bas l'étaient à la date du point ; le passage moteur de la 1.1.22 reste à faire.
 
 Chaque point cite le paragraphe de la SPEC et, quand il existe, l'endroit du code où il se trouverait.
 
@@ -43,7 +43,7 @@ Reste :
 
 - **§ 8.3, menus déroulants natifs** : fait le 15 décembre. Les `<select>` natifs des 22 pages des Réglages, de `Choice` (`settings-parts.tsx`) et des 17 fichiers hors Réglages sont remplacés par le sélecteur dessiné `src/renderer/ui/Select.tsx` : bouton 28 px, liste au rendu du menu § 4.5 (coche sur la valeur, ligne choisie en `--accent`), qui s'ouvre au-dessus quand la place manque. Rôles : `combobox` (sélection seule, WAI-ARIA) et `listbox` / `option`, puisqu'il choisit une valeur ; le focus reste sur le bouton (`aria-activedescendant`). Clavier : ↓ ↑ Entrée Espace pour ouvrir, ↓ ↑ Début Fin Page↑ Page↓ et première lettre pour se déplacer, Entrée ou Espace pour choisir, Échap pour fermer sans fermer la feuille, Tab pour sortir sans rien changer. Les trois `<select>` qui servaient de menus d'actions (« Effacer une période… » de l'historique, « Préréglages… » de l'éditeur de Retouche, « Autre langue… » de la traduction rapide) deviennent un bouton qui ouvre un menu (`ui/MenuButton.tsx`, rôle `menu`). Aucune valeur ni aucun format de stockage ne change. La recherche des Réglages lit les options du nouveau sélecteur (`settings-filter.ts`). Les contrôles moteur (`src/main/smoke-*.ts`, aides `chooseInDropDown` et `dropDownValueOf` de `smoke-kit.ts`) et les tests e2e (`tests/e2e/helpers.ts`) pilotent le nouveau sélecteur ; ils n'ont pas été lancés.
 - Reste du § 8.3 : `window-share-command.html` n'a plus de `<select>` natif (vérifié le 16 décembre, `window-share-command.test.ts`). Non vu à l'écran : le rendu du sélecteur et de sa liste dans chaque fenêtre (clair, sombre, contraste élevé), une liste dans un conteneur qui défile ou rogne (`.scc-scroll`, `.xp-main`, cartes des Réglages), la largeur des sélecteurs des formulaires `.pref-form` (ils ne prennent plus `flex: 1`), l'icône du dossier de téléchargement (couleur du bouton au lieu de `--accent-text`). Les captures de référence de `tests/e2e/settings.spec.ts-snapshots` sont à refaire.
-- Le 15 décembre : `menu-button.test.ts` tient la fermeture du menu quand le focus quitte le bouton et son menu (il échoue sans le `onBlur` de `MenuButton.tsx`) ; `settings-more.test.ts` repasse (voir « Tests encore rouges »). La note de version des menus dessinés est `changelog.d/{fr,en}/drawn-drop-downs.md`.
+- Le 15 décembre : `menu-button.test.ts` tient la fermeture du menu quand le focus quitte le bouton et son menu (il échoue sans le `onBlur` de `MenuButton.tsx`) ; `settings-more.test.ts` repasse (voir « Tests encore rouges »). La note de version des menus dessinés est dans la section 1.1.21 des journaux (`CHANGELOG.md`, `CHANGELOG.fr.md`).
 - Non vérifié : rendu clair, sombre, contraste élevé et animations réduites ; ratios de « Modifié » et du surlignage de recherche ; lignes-liens avec chevron.
 
 ## Carte 1703 : couleurs d'espace et voile (§ 15.3, § 18.3)
@@ -78,14 +78,13 @@ Reste :
 
 ## Carte 1698 : premier lancement, verrou, export, états (§ 11 à § 13)
 
-Fait le 15 décembre : la case « Ensuite, régler le reste… » quitte l'étape 3 du premier lancement ; la fenêtre vide (§ 4.13, `EmptyWindow.tsx`) montre le nom de l'espace, « Rien d'ouvert pour l'instant. », « Nouvel onglet » avec son raccourci, « Importer depuis un navigateur », « Découvrir Lucium », puis le lien « Régler le reste en quelques questions… ».
+Fait le 15 décembre : la case « Ensuite, régler le reste… » quitte l'étape 3 du premier lancement. La fenêtre vide (`EmptyWindow.tsx`) a changé le 16 (refonte de la barre latérale, lot 1.1.22) : elle montre le nom de l'espace, « Rien d'ouvert pour l'instant. » et la seule action « Nouvel onglet » avec son raccourci ; l'import, « Découvrir Lucium » et les questions de réglage sont dans la bienvenue, les menus et les Réglages.
 
 Reste :
 
-- Hypothèse : le lien est montré dans toute fenêtre vide, pas seulement celle qui suit le premier lancement (rien dans l'état ne retient que les questions ont été faites) ; à trancher à l'écran.
 - **§ 13, glisser** : le délai de 150 ms de la zone de dépôt existe (`split-drop-delay.test.ts`).
 - `docs/refonte/textes/textes.csv` est la liste de départ du design, avec ses propres identifiants ; aucun code ne la lit. Les clés ajoutées depuis n'y sont pas toutes reportées : les catalogues `i18n-*.ts` font foi.
-- Non vu à l'écran : la fenêtre vide (clair, sombre, contraste élevé, fenêtre étroite où les trois boutons passent à la ligne).
+- Non vu à l'écran : la fenêtre vide (clair, sombre, contraste élevé, fenêtre étroite).
 
 ## Carte 1696 : demandes de site, dialogues, page figée (§ 10)
 
@@ -100,19 +99,6 @@ Reste :
 - Clés espagnoles `cookie-manager.*` : les 41 relues le 16 décembre contre le français et l'anglais, une corrigée (« no se conservará ningún sitio »). Relecture faite par un assistant, pas par une personne hispanophone.
 - Fonctions retirées sur toute la refonte 1 à 10 : seules les huit cartes ont été relues.
 
-## Tests encore rouges
+## Tests
 
-État au 15 décembre, branche `travail/fin-1215` (base `main` à `59977d30`), chaque fichier lancé seul (`pnpm vitest run <fichier>`), sans la suite complète.
-
-- Les 13 tests rouges relevés par le premier verdict de la carte 1708 (11 fichiers : `ipc-policy`, `code-text-source`, `panel-text-source`, `shared-exports`, `ios-state-contract`, `fixed-waits`, `settings-paths`, `space-background-load` (2), `secondary-windows-wiring`, `title-bar-windows`) repassent. Les fichiers de l'ancien bloc (`docked-sidebar-window`, `seen-surfaces-contrast`, `sidebar-*`, `sleep-contrast`, `toolbar-*`) passaient déjà sur `main`.
-- Les quatre rouges que ce lot avait laissés repassent le 15 décembre, et aucun n'était antérieur à la refonte (tous verts sur `origin/main`) :
-  - `src/main/shared-exports.test.ts` : `siteRequest` n'avait plus d'appelant depuis la barre de volet de 28 px (carte 1699) ; elle est retirée, et les cas de `paneRightInset` passent dans `src/shared/frame-layout.test.ts`.
-  - `src/main/engine-test-cuts.test.ts` : la lecture de `--smoke` de `own-windows-wiring.ts` (menus de page dessinés, refonte 4/10) est listée, et nommée dans `docs/architecture.md` (« Ce que le mode `--smoke` débranche »).
-  - `src/main/changelog-fragments.test.ts` : les lignes françaises de la palette d'annotation et de la barre de volet sont raccourcies pour tenir dans la feuille « Nouveautés » (le fragment `split-mini-contrast.md` l'est aussi, ajouté ensuite).
-  - `src/renderer/settings-more.test.ts` : la mesure lit le titre d'un thème de « Fonctions en option » dans la tête de son repli (§ 18.10), comme `settings-paths.test.ts` ; elle échoue toujours si ce titre disparaît.
-- Non vérifié : les autres lecteurs de sources hors des fichiers lancés ; la suite complète n'a pas tourné.
-
-Le 16 décembre, suite Vitest complète sur `travail/refonte-fin` : 3 tests rouges, à l'identique sur la base `e0b740bd` sans les changements de ce jour, non corrigés ici.
-
-- `src/main/zero-cost-inventory.test.ts` (2) : « code run in a page | `engine/electron-page.ts` x3 » ne correspond plus à l'inventaire.
-- `src/shared/keys-off-mac.test.ts` (1) : des phrases de la synchronisation entre Mac (`sync.folder-disclosure`…) parlent de « ce Mac » hors de la liste attendue.
+Aucun test rouge connu. Les rouges relevés les 15 et 16 décembre (cartes 1708 et 1814) sont corrigés ; `zero-cost-inventory.test.ts` et `keys-off-mac.test.ts` relancés seuls le 16 décembre à la clôture : verts.

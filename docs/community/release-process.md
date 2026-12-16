@@ -720,6 +720,8 @@ The low advisory of `minimatch` (GHSA-3924-r96c-gp9w) no longer shows: the lockf
 
 The lockfile marks four packages as deprecated: `glob` 7.2.3, `inflight` 1.0.6, `rimraf` 2.6.3 and `boolean` 3.2.0.
 
+On 16 December 2026 (before 1.1.22), `pnpm audit --prod` still reports no known vulnerability. `pnpm audit` reports 3 moderate advisories, all GHSA-rfgr-cjwv-66j6 on `semver` (a slow regular expression when it parses a range), and counts 23 more as ignored (21 high, 2 moderate). The three come from development dependencies only (`electron-builder` and `electron-vite`), so nothing of them is in the application.
+
 Run `pnpm audit` and `pnpm audit --prod` again before a release, and write here what changed.
 
 ## If a signing key or a session is compromised

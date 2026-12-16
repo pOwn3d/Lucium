@@ -4,10 +4,10 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 
 ## État de la version
 
-- **Version actuelle : 1.1.21** ([`CHANGELOG.md`](../CHANGELOG.md), datée du 16 décembre 2026). Le Mac sort d’abord, sur le canal de test ; Windows et Linux suivent sous le même numéro. Au 12 décembre 2026, la dernière Release GitHub publiée est `v1.1.19` (12 décembre 2026).
+- **Version actuelle : 1.1.22** ([`CHANGELOG.md`](../CHANGELOG.md), datée du 16 décembre 2026). Le Mac sort d’abord, sur le canal de test ; Windows et Linux suivent sous le même numéro. Au 16 décembre 2026, la dernière Release GitHub publiée est `v1.1.20` ; la 1.1.21 est restée sur le canal de test (sa Release est en brouillon).
 - **macOS sur Apple silicon** : version stable.
 - **Windows et Linux** : bêta non signée (installeur `.exe`, paquets `.deb` et AppImage, x64 et arm64), jointe à la Release GitHub. SmartScreen avertit à l'installation. Les mises à jour se font à la main : il n'y a pas de flux stable pour Windows ni pour Linux ([`plateformes.md`](plateformes.md), §8.3 et §8.5).
-- **Mac Intel** : bêta x64 sur le canal de test depuis la 1.1.17, jamais essayée sur un Mac Intel ; Netflix et Touch ID n'y sont pas vérifiés. La 1.1.21 aura elle aussi sa build x64, en bêta ([`plateformes.md`](plateformes.md), §6).
+- **Mac Intel** : bêta x64 sur le canal de test depuis la 1.1.17, jamais essayée sur un Mac Intel ; Netflix et Touch ID n'y sont pas vérifiés. La 1.1.22 aura elle aussi sa build x64, en bêta ([`plateformes.md`](plateformes.md), §6).
 
 ## Disponible (macOS sur Apple silicon)
 
@@ -15,6 +15,7 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 - **Barre de commandes** (⌘T, ⌘L) : adresses, recherche, onglets ouverts et archivés, actions, recherche dans un site, complétion en ligne, suggestions, calculatrice.
 - **Fonctions de navigation** : vue scindée (2 à 4 volets), Coup d'œil, Mini-fenêtre pour les liens d'autres applications, Retouches, image dans l'image automatique, contrôles média, captures, éditeur de thème d'espace, fenêtre Réglages, raccourcis modifiables, routage des liens, fenêtres multiples et fenêtre privée.
 - **Ajouts de Lucium** : veille et gel des onglets, effacement des données d'un site, bloqueur de publicités et de traqueurs, mode lecture, visionneuse PDF, gestionnaire de mots de passe local, verrouillage, export chiffré, traduction de page sur ce Mac, résumé de page par un modèle local, en option (Ollama sur ce Mac ou sur un ordinateur du réseau local), et les autres options listées dans [`fonctions.md`](fonctions.md).
+- **Synchronisation entre vos Mac par un dossier** (à partir de la 1.1.22, désactivée d'usine) : chaque Mac écrit un fichier chiffré dans le dossier que vous choisissez, sans connexion de Lucium ni serveur (principe 5 de [`GOVERNANCE.fr.md`](../GOVERNANCE.fr.md)). Pour passer un profil entier, l'export chiffré et « Restaurer les données… ».
 - **Extensions Manifest V3**, non empaquetées ou depuis le Chrome Web Store, avec le panneau latéral, `chrome.debugger`, `chrome.identity`, `chrome.downloads`, la messagerie native et les raccourcis d'extension. L'extension Claude est le cas vérifié du panneau latéral : voir [`compat-extension-claude.md`](compat-extension-claude.md).
 - **Import** depuis votre navigateur actuel (signets et historique ; espaces, onglets, dossiers, thèmes, favoris, vues scindées et Retouches quand il les a) ou depuis un fichier de signets.
 - **Variante DRM** pour les vidéos protégées : c'est elle que le mainteneur publie ; voir [`drm.md`](drm.md).
@@ -23,12 +24,11 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 
 ## Prévu
 
-- **Clés d'accès (passkeys)** : Touch ID **ne les sert pas** en 1.1.21 (mesure du 16 décembre 2026). Prévu : la correction est écrite et le profil de l'application existe ; reste à la prouver sur une build ([`cles-d-acces.md`](cles-d-acces.md), section 4).
+- **Clés d'accès (passkeys)** : Touch ID **ne les sert pas** en 1.1.21 (mesure du 16 décembre 2026). La correction est écrite pour la build signée de la 1.1.22 et le profil de l'application existe ; reste à la prouver sur une version construite ([`cles-d-acces.md`](cles-d-acces.md), section 4).
 - **Essais à la main de Windows et de Linux** : aucune version de la bêta n'a été essayée à la main sur une machine réelle. Restent à faire, sur de vraies machines x64 et sur un bureau Linux ([`plateformes.md`](plateformes.md), §8.2 et §8.3).
 - **Finitions de l'interface** : quelques états restent à finir (dossier épinglé ouvert ou fermé, onglet épinglé actif ou survolé, menus de favori et de dossier, animations, lecteur multimédia, thème clair de la barre de commandes).
 - **Extensions** : couverture plus large des API `chrome.*` ([`extensions-compatibilite.md`](extensions-compatibilite.md) dit ce qui marche aujourd'hui).
 - **Clés d'accès dans le gestionnaire de mots de passe** : à l'étude ([`cles-d-acces.md`](cles-d-acces.md), section 4).
-- **Synchronisation entre machines** : seulement si elle peut se faire sans service tiers (principe 5 de [`GOVERNANCE.fr.md`](../GOVERNANCE.fr.md)). En attendant, l'export chiffré et « Restaurer les données… » font passer un profil d'un Mac à l'autre.
 
 ## Exclu, par décision
 
