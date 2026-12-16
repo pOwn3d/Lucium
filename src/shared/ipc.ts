@@ -149,8 +149,13 @@ export interface TooltipRequest {
   y: number
   /** `media`: the bubble of the media player (its own colours, a longer wait on the UI side, and it opens nearer the pointer). */
   variant?: 'media'
-  /** `left`: it opens to the left of the point (a tile of the sidebar docked at the right: the bubble falls on the page, not off the window). */
-  side?: 'left'
+  /**
+   * Where it opens from the point. `under`: centred under it (the point is the middle of the bottom edge of the control). `left` and `right`: beside it,
+   * centred on its height (a tile of the collapsed sidebar: the point is the middle of the edge that faces the page). None: beside the pointer.
+   */
+  side?: 'left' | 'right' | 'under'
+  /** `under` only: the top edge of the control, above which the capsule opens when there is no room for it under the window. */
+  top?: number
 }
 
 /**

@@ -89,7 +89,7 @@ describe('a page that does not answer', () => {
     expect(FakeCover.made).toHaveLength(1)
     wc.emit('render-process-gone', {}, { reason: 'crashed' })
     expect(FakeCover.made).toHaveLength(2)
-    expect(FakeCover.made[1]!.loaded[0]).toContain('L’onglet a planté')
+    expect(FakeCover.made[1]!.loaded[0]).toContain('Cette page s’est arrêtée')
   })
 
   it('shows the page of a crash for a renderer that is gone long after the reload was asked, not for the one it ended', () => {
@@ -107,7 +107,7 @@ describe('a page that does not answer', () => {
     wc.emit('unresponsive')
     wc.emit('render-process-gone', {}, { reason: 'crashed' })
     expect(FakeCover.made[0]!.disposed).toBe(true)
-    expect(FakeCover.made[1]!.loaded[0]).toContain('L’onglet a planté')
+    expect(FakeCover.made[1]!.loaded[0]).toContain('Cette page s’est arrêtée')
   })
 
   it('is not covered when the page is gone, or when a page of ours is already over it (an error, a status)', () => {

@@ -131,23 +131,33 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
 
 /**
  * The icon of a tab: its picture or its emoji when the user chose one, else its favicon (TabPicture.tsx); a developer tab wears a badge. A tab that sleeps
- * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css).
+ * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css). A frozen page wears a snowflake
+ * and a page that did not load a « ! », in the same place (mock-up W04): the shape tells the state, never the colour alone.
  */
-function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false }: { tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean }) {
+export function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false, frozen = false, quiet = false }: { tab: Parameters<typeof TabMark>[0]['tab'] & Pick<TabItem, 'private'>; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean; frozen?: boolean; /** No bubble of its own: the control around the icon says the states (a tile of the folded sidebar). */ quiet?: boolean }) {
   return (
-    <span className="tab-icon" title={asleep ? t('sidebar.en-veille-info-bulle') : undefined}>
+    <span className="tab-icon" title={asleep && !quiet ? t('sidebar.en-veille-info-bulle') : undefined}>
       <TabMark tab={tab} />
       {asleep && (
         <span className="tab-moon" aria-hidden="true">
           <MoonGlyph size={9} />
         </span>
       )}
+      {frozen && (
+        <span className="tab-frozen" title={quiet ? undefined : tabStateLabel('frozen')} aria-hidden="true">
+          <FrozenGlyph />
+        </span>
+      )}
       {developer && <DeveloperBadge />}
       {tab.private && <PrivateBadge />}
       {container && <ContainerBadge name={container.name} color={container.color} />}
       {proxy && <ProxyBadge reason={proxy} />}
-      {/* A red dot on the icon of a page that did not load. The words are in the label of the row, so the colour is not the only signal. */}
-      {failed && <span className="tab-error-dot" title={tabStateLabel('error')} aria-hidden="true" />}
+      {/* The « ! » of a page that did not load. The words are in the label of the row too. */}
+      {failed && (
+        <span className="tab-error-dot" title={quiet ? undefined : tabStateLabel('error')} aria-hidden="true">
+          !
+        </span>
+      )}
     </span>
   )
 }
@@ -288,7 +298,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   }
   const icon = (
     <>
-      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} />
+      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} frozen={states.includes('frozen')} />
       {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}>⫼</span>}
     </>
   )
@@ -375,12 +385,11 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
       {ui.badges && info?.changedIcon === true && <span className="tab-icon-dot" role="img" title={t('sidebar.icone-changee')} aria-label={t('sidebar.icone-changee')} />}
       {/* "zz" shows when the pointer or the focus is on a sleeping row (CSS). Neither it nor the snowflake of a frozen page exists with the switch off. */}
       {states.includes('asleep') && <span className="tab-zz" aria-hidden="true">zz</span>}
-      {/* « Dégeler l'onglet »: with the switch on, the snowflake of the frozen page is the button, and turns into a drop under the pointer or the
-          focus; with it off, the button shows only then, like the cross. A 28 px target either way. */}
+      {/* « Dégeler l'onglet »: a drop, under the pointer or the focus like the cross. The state itself is the snowflake on the icon. */}
       {frozen && (
         <button
           type="button"
-          className={`tab-button tab-thaw ${states.includes('frozen') ? 'marked' : 'hover-only'}`}
+          className="tab-button tab-thaw hover-only"
           title={t('sidebar.degeler-l-onglet')}
           aria-label={t('sidebar.degeler-l-onglet')}
           onClick={(e) => {
@@ -388,11 +397,6 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
             act.thawTab(tab.id)
           }}
         >
-          {states.includes('frozen') && (
-            <span className="tab-frozen" aria-hidden="true">
-              <FrozenGlyph />
-            </span>
-          )}
           <span className="tab-thaw-glyph" aria-hidden="true">
             <ThawGlyph />
           </span>

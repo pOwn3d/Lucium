@@ -11,9 +11,9 @@ import { formatClock } from './focus-mode'
 import type { SafeCategory } from './safe-browsing'
 
 export const ERROR_SCHEME = 'lucium-error:'
-export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue' | 'typo-similar'
+export type ErrorAction = 'retry' | 'proceed' | 'http' | 'back' | 'reload' | 'wait' | 'network-settings' | 'home' | 'copy-address' | 'open-mini-window' | 'toggle-blocker' | 'end-focus' | 'unsafe-continue' | 'unsafe-except' | 'typo-continue' | 'typo-similar' | 'report'
 
-const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue', 'typo-similar']
+const ACTIONS: readonly ErrorAction[] = ['retry', 'proceed', 'http', 'back', 'reload', 'wait', 'network-settings', 'home', 'copy-address', 'open-mini-window', 'toggle-blocker', 'end-focus', 'unsafe-continue', 'unsafe-except', 'typo-continue', 'typo-similar', 'report']
 
 /** The address of a button. `nonce` is drawn for each page shown and only that page contains it: a site cannot forge a click on it. */
 export function errorActionUrl(action: ErrorAction, nonce: string): string {
@@ -389,7 +389,8 @@ export type ErrorPageModel =
   /** `http`: the address was asked for in http and HTTPS first tried it over https; the page offers to go back to it (never by itself). */
   /** `strict`: the host asked for strict transport security (HSTS), so the page offers no « Continuer quand même », as in the other browsers. */
   | { kind: 'certificate'; url: string; name: string; nonce: string; canGoBack: boolean; certificate: CertificateFacts | null; http?: string; strict?: true }
-  | { kind: 'crash'; url: string; reason: string; nonce: string }
+  /** `canReport`: the window of the tab can open the sheet of « Signaler un problème… » (a private window and a popup cannot). */
+  | { kind: 'crash'; url: string; reason: string; nonce: string; canReport?: true }
   /** A page whose renderer no longer answers (`unresponsive`): laid over it until it answers again, reloaded or waited for. */
   | { kind: 'hung'; url: string; nonce: string }
   /** A document that answered with an error status (404, 503…) and has nothing to show: Chromium would show its own page, Electron leaves a blank one. */
@@ -432,7 +433,7 @@ export function loadFamily(name: string): { tone: ErrorTone; icon: string; label
   if (name === 'ERR_INTERNET_DISCONNECTED') return family(t('errpage.pill-hors-ligne'), t('errpage.pas-de-connexion-a-internet'))
   if (NETWORK_DOWN.includes(name)) return family(t('errpage.pill-hors-ligne'), t('errpage.vous-etes-hors-ligne'))
   // The blocker's own page: the address the filter stopped (an extension's block is told the same way by Chromium).
-  if (name === 'ERR_BLOCKED_BY_CLIENT') return family(t('errpage.pill-bloque'), t('errpage.blocked-title'), 'warn', errorIcon('shield'))
+  if (name === 'ERR_BLOCKED_BY_CLIENT') return family(t('errpage.pill-bloqueur'), t('errpage.blocked-title'), 'warn', errorIcon('shield'))
   if (name === 'ERR_BLOCKED_BY_RESPONSE') return family(t('errpage.pill-bloque'), t('errpage.page-bloquee'), 'neutral', errorIcon('shield'))
   if (name === 'ERR_CONNECTION_REFUSED') return family(t('errpage.pill-connexion-refusee'), t('errpage.refused-title'))
   if (['ERR_CONNECTION_TIMED_OUT', 'ERR_TIMED_OUT', 'ERR_CONNECTION_RESET', 'ERR_CONNECTION_CLOSED', 'ERR_CONNECTION_ABORTED', 'ERR_CONNECTION_FAILED', 'ERR_ADDRESS_UNREACHABLE', 'ERR_EMPTY_RESPONSE'].includes(name)) {
@@ -618,7 +619,7 @@ export function renderErrorPage(model: ErrorPageModel): ErrorPage {
         content:
           `<p>${t('errpage.site-ne-s-affiche-plus-reason', { site: host, reason: escapeHtml(describeCrash(model.reason)) })}</p>` +
           `<ul><li>${t('errpage.rechargez-la-page-pour-la-retrouver')}</li><li>${t('errpage.ce-qui-etait-saisi-dans-un-formulaire-et-n')}</li></ul><p class="code">${escapeHtml(model.reason)}</p>`,
-        actions: button('reload', model.nonce, t('sidebar.recharger'))
+        actions: `${button('reload', model.nonce, t('sidebar.recharger'))}${model.canReport ? button('report', model.nonce, t('menu.signaler-un-probleme'), 'quiet') : ''}`
       })
     )
   }

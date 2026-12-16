@@ -56,7 +56,9 @@ export const ARC_GUIDE_PLACES = {
   linkRouting: { panel: 'settings', pane: 'navigation', anchor: 'links' },
   glance: { panel: 'settings', pane: 'navigation', anchor: 'links' },
   spaces: { panel: 'spaces' },
-  archive: { panel: 'archive' }
+  archive: { panel: 'archive' },
+  /** « Importer depuis Arc… » (mock-up W12): the sheet of File › Import, as its menu entry opens it. */
+  importData: { panel: 'import' }
 } as const satisfies Record<string, OverlayRequest>
 
 export type ArcGuidePlace = keyof typeof ARC_GUIDE_PLACES

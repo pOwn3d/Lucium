@@ -27,5 +27,6 @@
 @media (prefers-reduced-motion: reduce) { .lock-field.shake { animation: none; } }
 :root[data-motion='reduce'] .lock-field.shake { animation: none; }
 .lock-message { margin: 0; width: 100%; font-size: var(--t-aide); line-height: 1.45; color: var(--danger); text-align: left; }
+.lock-note { margin: var(--e-1) 0 0; font-size: var(--t-aide); line-height: 1.45; color: var(--texte-3); }
 .lock-button { width: 100%; }
 .lock-button:disabled { opacity: 0.45; cursor: default; background-image: none; }

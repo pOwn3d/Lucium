@@ -1,0 +1,63 @@
+// « Signaler un problème… » on the page of a crashed tab (PageErrors in error-pages.ts), run on a page without Electron (page-errors.test-support.ts):
+// offered where the host has the sheet, answered by the nonce of the page only, and handed by the engine to the opener the shell gave it.
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ERROR_SCHEME } from '@shared/error-pages'
+import { engineForPages } from './electron-page.test-support'
+import { FakeContents, FakeCover, fakeHost, settle } from './page-errors.test-support'
+
+vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub({ clipboard: { writeText: vi.fn() }, shell: { openExternal: vi.fn(async () => undefined) } }))
+vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
+vi.mock('electron-chrome-web-store', () => ({}))
+vi.mock('./page-cover', async () => ({ PageCover: (await import('./page-errors.test-support')).FakeCover }))
+
+const { PageErrors } = await import('./error-pages')
+const { ElectronEngine } = await import('./electron-engine')
+
+function crashed(host: ReturnType<typeof fakeHost> & { problemReporter?: () => (() => void) | undefined }) {
+  const wc = new FakeContents()
+  new PageErrors(wc as never, host as never)
+  wc.url = 'https://site.example/'
+  wc.emit('render-process-gone', {}, { reason: 'crashed' })
+  return FakeCover.made.at(-1)!
+}
+
+beforeEach(() => {
+  FakeCover.made = []
+})
+
+describe('the page of a crashed tab: « Signaler un problème… »', () => {
+  it('opens the sheet on a click, and leaves the page of the crash under it', async () => {
+    const open = vi.fn()
+    const host = { ...fakeHost(), problemReporter: () => open }
+    const cover = crashed(host)
+    await settle()
+    cover.click('report')
+    expect(open).toHaveBeenCalledOnce()
+    expect(host.reload).not.toHaveBeenCalled()
+  })
+
+  it('is neither drawn nor answered where there is no such sheet (a popup, a private window)', async () => {
+    for (const problemReporter of [undefined, () => undefined]) {
+      const cover = crashed({ ...fakeHost(), ...(problemReporter ? { problemReporter } : {}) })
+      await settle()
+      expect(cover.loaded.at(-1)).not.toContain(`${ERROR_SCHEME}report`)
+      expect(() => cover.click('report')).not.toThrow()
+    }
+  })
+
+  it('is wired from the engine to the opener the shell gave it, under the id of the page', async () => {
+    const world = await engineForPages({ ready: null })
+    const { view } = world.create('t1')
+    const wc = view.webContents
+    const open = vi.fn()
+    const reporter = vi.fn(() => open)
+    ;(ElectronEngine.prototype as unknown as Record<string, (this: unknown, r: (pageId: string) => (() => void) | undefined) => void>)['setProblemReporter']!.call(world.engine, reporter)
+    wc.emit('render-process-gone', {}, { reason: 'crashed' })
+    await settle()
+    const cover = FakeCover.made.at(-1)!
+    cover.click('report')
+    expect(reporter).toHaveBeenCalledWith('t1')
+    expect(open).toHaveBeenCalledOnce()
+  })
+})

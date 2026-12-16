@@ -13,12 +13,11 @@
 .sidebar .tab-zz { display: inline-flex; align-items: center; flex: none; height: 20px; padding: 0 7px; border-radius: 6px; background: color-mix(in srgb, var(--text-on-space) 8%, transparent); color: var(--sb-dim); font: var(--w-semibold) var(--t-xs) / 1 var(--font); opacity: 0; }
 .sidebar .tab:hover .tab-zz, .sidebar .tab:focus-within .tab-zz, .sidebar .tab:has(> .tab-main:focus-visible) .tab-zz { opacity: 1; }
 
-/* Frozen: the page is kept and stopped, not dimmed; a snowflake that stays. It is the button « Dégeler l'onglet » (sidebar.css), and turns into its
-   drop under the pointer or the focus, as the cross shows then. */
-.sidebar .tab-frozen { display: inline-flex; flex: none; color: var(--info); }
-.sidebar .tab-thaw.marked .tab-thaw-glyph { display: none; }
-.sidebar .tab:hover .tab-thaw.marked .tab-frozen, .sidebar .tab:focus-within .tab-thaw.marked .tab-frozen { display: none; }
-.sidebar .tab:hover .tab-thaw.marked .tab-thaw-glyph, .sidebar .tab:focus-within .tab-thaw.marked .tab-thaw-glyph { display: inline-flex; }
+/* Frozen: the page is kept and stopped; a snowflake on its icon (mock-up W04), where a sleeping one wears the moon. The icon is quieter, the title is not.
+   « Dégeler l'onglet » is the drop button of the row (sidebar.css), under the pointer or the focus as the cross. */
+.sidebar .tab-frozen { position: absolute; right: -5px; bottom: -5px; width: 12px; height: 12px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--info); box-shadow: 0 0 0 1px var(--ligne-forte); }
+.sidebar .tab-frozen svg { width: 9px; height: 9px; }
+.sidebar .tab.st-frozen:not(.active):not(.selected) .tab-icon > :not(.tab-frozen) { opacity: 0.55; }
 
 /* Icon changed while the tab was in the background (shared/icon-mark.ts): a small dot that goes once the tab is shown. */
 .sidebar .tab-icon-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -39,8 +38,8 @@
 .sidebar .tab-sound[data-label] { position: relative; margin: 0; }
 .sidebar .tab-sound[data-label]:hover, .sidebar .tab-sound[data-label]:focus-visible { background: var(--tile-active); color: var(--text-on-space); }
 .sidebar .tab-sound[data-label]::after {
-  content: attr(data-label); position: absolute; right: 0; bottom: calc(100% + var(--sp-1)); padding: 3px var(--sp-2); border-radius: 6px; background: var(--surface); color: var(--text);
-  font-size: var(--t-xs); font-weight: var(--w-semibold); white-space: nowrap; box-shadow: var(--shadow-s); opacity: 0; pointer-events: none; z-index: 6;
+  content: attr(data-label); position: absolute; right: 0; bottom: calc(100% + var(--sp-1)); padding: var(--sp-1) var(--sp-2); border: 1px solid var(--avis-contour); border-radius: var(--r-petit); background: var(--avis); color: var(--avis-texte);
+  font-size: var(--t-s); font-weight: var(--w-regular); white-space: nowrap; box-shadow: var(--shadow-s); opacity: 0; pointer-events: none; z-index: 6;
 }
 .sidebar .tab-sound[data-label]:hover::after, .sidebar .tab-sound[data-label]:focus-visible::after { opacity: 1; }
 /* At rest the sound button is the state (spec § 5.3): the speaker with its waves in the full text of the space while the tab plays; once muted, the crossed speaker
@@ -49,8 +48,8 @@
 .sidebar .tab-sound[aria-pressed='true'] { color: var(--sb-glyph); background: var(--tile); }
 .sidebar .tab-sound:hover { color: var(--text-on-space); }
 
-/* Failed: a red dot on the icon, the title in the grey of the labels; the words are in the name of the row and in the card. */
-.sidebar .tab-error-dot { position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }
+/* Failed: a « ! » in the colour of attention on the icon (mock-up W04), the title in the grey of the labels; the words are in the name of the row and in the card. */
+.sidebar .tab-error-dot { position: absolute; right: -5px; bottom: -5px; width: 12px; height: 12px; border-radius: 50%; display: grid; place-items: center; background: var(--attention); color: var(--surface); font: var(--w-semibold) 9px / 1 var(--font); box-shadow: 0 0 0 1px var(--surface); }
 .sidebar .tab.st-error .tab-title { color: var(--sb-dim); }
 
 /* ---- the chip of the downloads, and its bubble ---- */

@@ -108,7 +108,9 @@ export interface PopoverProps {
   narrow?: boolean
   /** The icon before the title (18 px, § 10: a request of a site says what it is about). */
   icon?: string
-  title: string
+  /** A request of a site (mock-up W02): the icon in a tile of the soft accent, and the text aligned with the title. */
+  tile?: boolean
+  title: ReactNode
   /** The link on the right of the header. */
   link?: ReactNode
   /** Only for a request: "Refuse" and "Allow". */
@@ -121,7 +123,7 @@ export interface PopoverProps {
   children?: ReactNode
 }
 
-export function Popover({ anchor, side, align, wide, narrow, icon, title, link, foot, onClose, glyph, className, style, children }: PopoverProps) {
+export function Popover({ anchor, side, align, wide, narrow, icon, tile, title, link, foot, onClose, glyph, className, style, children }: PopoverProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useFocusScope(root)
@@ -134,7 +136,7 @@ export function Popover({ anchor, side, align, wide, narrow, icon, title, link, 
   }, [onClose])
   return (
     <AnchoredBubble anchor={anchor} side={side} align={align}>
-      <div ref={root} className={`lu lu-popover${wide ? ' wide' : ''}${narrow ? ' narrow' : ''}${icon || glyph ? ' with-icon' : ''}${className ? ` ${className}` : ''}`} style={style} role="dialog" aria-labelledby={titleId} onKeyDown={leaveOnEscape(onClose)}>
+      <div ref={root} className={`lu lu-popover${wide ? ' wide' : ''}${narrow ? ' narrow' : ''}${icon || glyph ? ' with-icon' : ''}${tile ? ' tiled' : ''}${className ? ` ${className}` : ''}`} style={style} role="dialog" aria-labelledby={titleId} onKeyDown={leaveOnEscape(onClose)}>
         <header className="lu-popover-head">
           {glyph ? (
             <span className="tk-glyph" aria-hidden="true">

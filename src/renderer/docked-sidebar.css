@@ -73,3 +73,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sidebar .dock-tile, .sidebar .dock-new { transition: none; }
 }
+/* A sleeping tab, as on its row: the icon at 55 %, the moon at full strength (the tile on screen is never asleep). */
+.docked-sidebar .dock-tile.asleep .tab-icon > :not(.tab-moon) { opacity: 0.55; }
+/* A frozen tab, as on its row: the icon at 55 % under the snowflake, except for the site on screen. */
+.docked-sidebar .dock-tile.frozen:not(.active) .tab-icon > :not(.tab-frozen) { opacity: 0.55; }

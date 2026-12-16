@@ -65,18 +65,19 @@ describe('a tab row, with the state marks on', () => {
     expect(markup).toContain('aria-label="Notes de réunion, Gelé"')
   })
 
-  it('makes the snowflake of a frozen page the button « Dégeler l’onglet », with the drop it turns into under the pointer or the focus', () => {
+  it('puts the snowflake on the icon, and offers « Dégeler l’onglet » under the pointer or the focus (mock-up W04)', () => {
     const markup = row(true, { ...awake, awake: false, frozen: true })
-    expect(markup).toMatch(/<button type="button" class="tab-button tab-thaw marked" title="Dégeler l’onglet" aria-label="Dégeler l’onglet"><span class="tab-frozen" aria-hidden="true">.*<\/span><span class="tab-thaw-glyph" aria-hidden="true">/)
+    expect(markup).toMatch(/<span class="tab-frozen" title="Gelé" aria-hidden="true">/)
+    expect(markup).toMatch(/<button type="button" class="tab-button tab-thaw hover-only" title="Dégeler l’onglet" aria-label="Dégeler l’onglet"><span class="tab-thaw-glyph" aria-hidden="true">/)
     // The cross keeps its place while the button is there, so that nothing moves under the pointer.
     expect(classesOf(markup)).toContain('has-aux')
     expect(row(true, awake)).not.toContain('tab-thaw')
   })
 
-  it('marks a page that did not load with a red dot on its icon, and says so in the name of the row (the colour is not the only signal)', () => {
+  it('marks a page that did not load with a « ! » on its icon, and says so in the name of the row (the colour is not the only signal)', () => {
     const markup = row(true, { ...awake, failed: true })
     expect(classesOf(markup)).toContain('st-error')
-    expect(markup).toContain('class="tab-error-dot"')
+    expect(markup).toContain('<span class="tab-error-dot" title="Erreur" aria-hidden="true">!</span>')
     expect(markup).toContain('aria-label="Notes de réunion, Erreur"')
   })
 

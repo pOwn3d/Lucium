@@ -41,6 +41,37 @@ function windowOnASecondScreen(tabs: Array<{ id: string; spaceId: string }> = []
   return { call: (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args), littleOpener, littleBarOpener, spaceId: state.activeSpaceId, self: fake.self as Record<string, unknown> }
 }
 
+describe('where the capsule of a control is placed', () => {
+  it('is in points of the screen: the pointer and the top of the control are multiplied by the zoom of the interface', () => {
+    const { call, self } = windowOnASecondScreen()
+    const show = vi.fn(async () => undefined)
+    Object.assign(self, { k: () => 1.5, tooltipWindow: { show, hide: vi.fn() } })
+    call('showTooltip', { text: 'Retour', x: 100, y: 40, side: 'under', top: 20 })
+    expect(show).toHaveBeenCalledExactlyOnceWith({ text: 'Retour', x: 150, y: 60, side: 'under', top: 30 })
+  })
+})
+
+describe('« Signaler un problème… » from the page of a crashed tab', () => {
+  it('opens the sheet in the window that holds the tab, and is not offered by a private one', () => {
+    const { call, self } = windowOnASecondScreen()
+    const openOverlay = vi.fn()
+    const elsewhere = { isPrivate: () => false, openOverlay: vi.fn() }
+    Object.assign(self, { openOverlay, ownerOf: (pageId: string) => (pageId === 'far' ? elsewhere : pageId === 'here' ? self : undefined) })
+    ;(call('problemReporter', 'here') as () => void)()
+    expect(openOverlay).toHaveBeenCalledExactlyOnceWith({ panel: 'problemreport' })
+    ;(call('problemReporter', 'far') as () => void)()
+    expect(elsewhere.openOverlay).toHaveBeenCalledExactlyOnceWith({ panel: 'problemreport' })
+    elsewhere.isPrivate = () => true
+    expect(call('problemReporter', 'far')).toBeUndefined()
+  })
+
+  it('is not offered for a page no window of the browser holds (a mini window, a web app)', () => {
+    const { call, self } = windowOnASecondScreen()
+    Object.assign(self, { openOverlay: vi.fn(), ownerOf: () => undefined })
+    expect(call('problemReporter', 'little-page')).toBeUndefined()
+  })
+})
+
 describe('the screen a mini window is opened from', () => {
   it('is the screen of this window for a link of a tab that asks for one', () => {
     const w = windowOnASecondScreen()

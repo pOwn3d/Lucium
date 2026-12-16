@@ -13,7 +13,7 @@ export const AppMenuIcon = () => (
  * The button ☰ (Windows): the system's buttons lie over the window and the page draws its title bar, so the window has no menu bar; this opens the same menu, with
  * the same shortcuts, under the button. The main process reads the point again (`showAppMenu`).
  */
-export function AppMenuButton({ className }: { className: string }) {
+export function AppMenuButton({ className, word }: { className: string; word?: boolean }) {
   return (
     <button
       className={`${className} app-menu-button`}
@@ -26,6 +26,7 @@ export function AppMenuButton({ className }: { className: string }) {
       }}
     >
       <AppMenuIcon />
+      {word && <span className="app-menu-word">{t('toolbar.menu')}</span>}
     </button>
   )
 }

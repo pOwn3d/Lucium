@@ -17,6 +17,16 @@ describe('the mini windows', () => {
   })
 })
 
+describe('the page of a crashed tab', () => {
+  it('asks the browser for « Signaler un problème… » of the tab, through the opener main() gives the engine', async () => {
+    const open = (): void => undefined
+    const { engine, browser } = await ownWindows({ browserOwn: { problemReporter: vi.fn(() => open) } })
+    const reporter = engine.calls.find((call) => call.name === 'setProblemReporter')!.args[0] as (pageId: string) => unknown
+    expect(reporter('tab-3')).toBe(open)
+    expect(browser.self['problemReporter']).toHaveBeenCalledExactlyOnceWith('tab-3')
+  })
+})
+
 describe('the windows of their own, and the size of the panels', () => {
   const ULTRAWIDE = displayOf('LG UltraWide', 3440, 1440)
   const sizes = withPanelSize({}, screenOf(ULTRAWIDE)!, 140, 1)

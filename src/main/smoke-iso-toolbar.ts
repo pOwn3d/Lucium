@@ -528,7 +528,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   await moveOver(reloadAgain)
   const restedAt = Date.now()
   const capsule = await waitFor(() => browser.tooltipWindowForTest()?.isVisible() === true, 8000)
-  check('tooltip: a capsule appears when the pointer rests on a button (after about a second)', capsule && Date.now() - restedAt >= 900, `${Date.now() - restedAt} ms; window ${browser.tooltipWindowForTest() ? 'made' : 'none'}`)
+  check('tooltip: a capsule appears when the pointer rests on a button (after about half a second)', capsule && Date.now() - restedAt >= 400, `${Date.now() - restedAt} ms; window ${browser.tooltipWindowForTest() ? 'made' : 'none'}`)
   const tip = browser.tooltipWindowForTest()
   check('tooltip: the "Actualiser" button and the window of the capsule are there, for the checks of its text and its place', !!tip && !!reloadAgain)
   if (tip && reloadAgain) {
@@ -536,9 +536,9 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     check('tooltip: it names the action and shows the shortcut as keycaps', tipText === onMac('Actualiser|⌘R', 'Actualiser|CtrlR'), String(tipText))
     const content = win.getContentBounds()
     const tipBounds = tip.getBounds()
-    const capsuleBox = await tip.webContents.executeJavaScript(`(() => { const r = document.getElementById('tip').getBoundingClientRect(); return { x: r.x, y: r.y } })()`)
-    const pointer = centre(reloadAgain)
-    check('tooltip: right of and below the pointer, so it does not cover what the pointer rests on', tipBounds.x + capsuleBox.x >= content.x + pointer.x && tipBounds.y + capsuleBox.y >= content.y + pointer.y, `${JSON.stringify(tipBounds)} capsule ${JSON.stringify(capsuleBox)} pointer ${JSON.stringify(pointer)}`)
+    const capsuleBox = await tip.webContents.executeJavaScript(`(() => { const r = document.getElementById('tip').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width } })()`)
+    const under = centre(reloadAgain)
+    check('tooltip: centred under the button, which it does not cover', Math.abs(tipBounds.x + capsuleBox.x + capsuleBox.width / 2 - (content.x + under.x)) <= 2 && tipBounds.y + capsuleBox.y >= content.y + under.y, `${JSON.stringify(tipBounds)} capsule ${JSON.stringify(capsuleBox)} button ${JSON.stringify(under)}`)
   }
   await mouse('mouseMove', 900, 500)
   check('tooltip: it goes when the pointer leaves', await waitFor(() => browser.tooltipWindowForTest()?.isVisible() === false, 1500))
@@ -547,9 +547,9 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     await sleep(300)
     await mouse('mouseDown', centre(reloadAgain).x, centre(reloadAgain).y)
     await mouse('mouseUp', centre(reloadAgain).x, centre(reloadAgain).y)
-    // A fixed wait, for want of a witness: a tooltip shows after a second of hovering (renderer/tooltip.ts, `TOOLTIP.delayMs`), and the timer a
+    // A fixed wait, for want of a witness: a tooltip shows after half a second of hovering (renderer/tooltip.ts, `TOOLTIP.delayMs`), and the timer a
     // click cancels says nothing; the wait is longer than that delay.
-    await sleep(1400)
+    await sleep(900)
     check('tooltip: a press on the button cancels it (nothing appears after a click)', browser.tooltipWindowForTest()?.isVisible() !== true)
   }
 

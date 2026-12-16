@@ -134,6 +134,8 @@ export function LockScreen({ snapshot, kind, space, systemDark }: { snapshot: Ui
       <button type="submit" className={`lu lu-btn ${touchId ? 'secondary' : 'primary large'} lock-button`} disabled={busy || phrase === '' || seconds > 0}>
         {t('lock-screen.deverrouiller')}
       </button>
+      {/* What the lock is and is not, in the words of the Settings (mock-up W07). */}
+      <p className="lock-note">{t('lock-settings.avertissement-fichiers')}</p>
     </form>
   )
 

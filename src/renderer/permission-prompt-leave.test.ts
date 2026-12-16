@@ -43,3 +43,13 @@ describe('the permission popover, left without an answer', () => {
     expect(answerPermission).not.toHaveBeenCalled()
   })
 })
+
+describe('the permission popover, as drawn (mock-up W02)', () => {
+  it('names the site in the code face, keeps « Refuser » focused and the box in the foot, unticked', () => {
+    const popover = host.querySelector('.lu-popover.tiled')!
+    expect(popover.querySelector('h2 code')?.textContent).toBe('exemple.org')
+    const foot = popover.querySelector('.lu-popover-foot')!
+    expect(foot.querySelector<HTMLInputElement>('.lu-check input')?.checked).toBe(false)
+    expect(document.activeElement).toBe([...foot.querySelectorAll('button')][0])
+  })
+})

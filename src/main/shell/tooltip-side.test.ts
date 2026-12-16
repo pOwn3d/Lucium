@@ -1,8 +1,7 @@
-// Where the tooltip capsule opens: right of the point by default (left of it against the right edge of the screen), and left of it when the interface asks
-// (`side: 'left'`: a tile of a sidebar docked at the right of the window, whose bubble falls on the page rather than off the window). Over a fake window.
+// Where the tooltip capsule opens (mock-up W01): under its control, beside a tile of the collapsed sidebar, or beside the pointer. Over a fake window.
 
 import { describe, expect, it, vi } from 'vitest'
-import { TOOLTIP } from '@shared/ipc'
+import { TOOLTIP, type TooltipRequest } from '@shared/ipc'
 
 const placed = vi.hoisted(() => [] as Array<{ x: number; y: number; width: number; height: number }>)
 vi.mock('electron', () => {
@@ -25,16 +24,31 @@ vi.mock('electron', () => {
 const { TooltipWindow } = await import('./tooltip')
 const { BrowserWindow } = await import('electron')
 
-/** Where the capsule's window goes for a request at (1150, 60) in a window of 1200 px, the capsule 120 px wide. */
-async function placedFor(side?: 'left'): Promise<number> {
+/** Where the capsule's window goes for a request in a window of 1200 x 800, the capsule 120 px wide. */
+async function placedFor(extra: Partial<TooltipRequest> = {}): Promise<{ x: number; y: number }> {
   placed.length = 0
-  await new TooltipWindow(new BrowserWindow() as never).show({ text: 'WhatsApp · 12 non lus', x: 1150, y: 60, ...(side ? { side } : {}) })
-  return placed[0]!.x
+  await new TooltipWindow(new BrowserWindow() as never).show({ text: 'WhatsApp · 12 non lus', x: 1150, y: 60, ...extra })
+  return placed[0]!
 }
 
 describe('the side the tooltip opens on', () => {
-  it('opens right of the point by default, and left of it when asked', async () => {
-    expect(await placedFor()).toBe(1150 + TOOLTIP.offsetX - TOOLTIP.shadow)
-    expect(await placedFor('left')).toBe(1150 - TOOLTIP.offsetX - 120 - TOOLTIP.shadow)
+  it('opens right of the pointer when no side is asked for', async () => {
+    expect((await placedFor()).x).toBe(1150 + TOOLTIP.offsetX - TOOLTIP.shadow)
+  })
+
+  it('opens beside a tile, centred on its height', async () => {
+    const y = 60 - TOOLTIP.height / 2 - TOOLTIP.shadow
+    expect(await placedFor({ side: 'left' })).toMatchObject({ x: 1150 - TOOLTIP.offsetY - 120 - TOOLTIP.shadow, y })
+    expect(await placedFor({ side: 'right', x: 52 })).toMatchObject({ x: 52 + TOOLTIP.offsetY - TOOLTIP.shadow, y })
+  })
+
+  it('opens 6 px under a control, centred on it, and stays on the screen', async () => {
+    expect(await placedFor({ side: 'under', x: 600, top: 30 })).toMatchObject({ x: 600 - 60 - TOOLTIP.shadow, y: 60 + 6 - TOOLTIP.shadow })
+    expect((await placedFor({ side: 'under', x: 1595, top: 30 })).x).toBe(1600 - 120 - TOOLTIP.shadow * 2)
+    expect((await placedFor({ side: 'under', x: 0, top: 30 })).x).toBe(0)
+  })
+
+  it('opens above a control at the foot of the window, where it would fall off under it', async () => {
+    expect((await placedFor({ side: 'under', x: 600, y: 790, top: 760 })).y).toBe(760 - 6 - TOOLTIP.height - TOOLTIP.shadow)
   })
 })

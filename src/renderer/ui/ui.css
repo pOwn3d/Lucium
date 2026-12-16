@@ -200,6 +200,16 @@
 .lu-popover-help { margin: 0; color: var(--texte-2); line-height: 1.45; overflow-wrap: anywhere; }
 .lu-popover-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); padding: var(--e-3); border-top: 1px solid var(--ligne); }
 
+/* A request of a site (mock-up W02): a 32 px tile of the soft accent for its icon, the text in line with the title, the box at the left of the foot. */
+.lu-popover.tiled .lu-popover-head { align-items: flex-start; gap: var(--e-3); padding: var(--e-3) var(--e-3) var(--e-1); }
+.lu-popover.tiled .lu-popover-head > .lu-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-moyen); background: var(--accent-doux); color: var(--accent); }
+.lu-popover.tiled .lu-popover-head h2 { line-height: 1.4; }
+.lu-popover.tiled .lu-popover-head h2 code { font-family: var(--police-code); font-weight: var(--g-fort); }
+.lu-popover.tiled .lu-popover-body { gap: var(--e-2); padding-left: calc(var(--e-3) + 32px + var(--e-3)); }
+.lu-popover.tiled .lu-popover-foot { align-items: center; }
+/* The box takes its own line when the two answers leave it too narrow a column. */
+.lu-popover.tiled .lu-popover-foot > .lu-check { flex: 1 0 100%; min-width: 0; margin-right: auto; }
+
 /* 4.11 Banner */
 .lu-gravity { display: inline-flex; flex: none; }
 .lu-gravity.info { color: var(--info); }
@@ -248,6 +258,14 @@
 .lu-message-action:hover, .lu-message-close:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
 .lu-message :focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
 
+/* « Augmenter le contraste » (mock-up W11): every floating surface and the row under the pointer or chosen take a contour in the colour of the text. */
+@media (prefers-contrast: more) {
+  .lu-sheet, .lu-popover, .lu-menu, .lu-dialog { outline: 1.5px solid var(--texte); outline-offset: -1.5px; }
+  .lu-row:hover, .lu-row.selected, .lu-row.active, .lu-menu-row:hover, .lu-menu-row.selected, .lu-menu-row.active { box-shadow: inset 0 0 0 1px var(--texte); }
+}
+:root[data-contrast='more'] .lu-sheet, :root[data-contrast='more'] .lu-popover, :root[data-contrast='more'] .lu-menu, :root[data-contrast='more'] .lu-dialog { outline: 1.5px solid var(--texte); outline-offset: -1.5px; }
+:root[data-contrast='more'] .lu-row:hover, :root[data-contrast='more'] .lu-row.selected, :root[data-contrast='more'] .lu-row.active, :root[data-contrast='more'] .lu-menu-row:hover, :root[data-contrast='more'] .lu-menu-row.selected, :root[data-contrast='more'] .lu-menu-row.active { box-shadow: inset 0 0 0 1px var(--texte); }
+
 /* 4.14 Labels and counters */
 .lu-tag { padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--texte-2); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
 .lu-tag.accent { background: var(--accent-doux); color: var(--accent); }
@@ -260,7 +278,8 @@
 /* "Reduce motion" (the system's, or data-motion="reduce"): what appears (menu, popover, message, sheet, dialog) fades in without moving. Last in the sheet, because the
    `animation` shorthand of each surface above would reset a name set before it. */
 @keyframes lu-fade { from { opacity: 0; } }
+/* 100 ms of fade with the system's setting (mock-up W11); Lucium's own switch stops every animation (tokens.css). */
 @media (prefers-reduced-motion: reduce) {
-  .lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message { animation-name: lu-fade; }
+  .lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message { animation-name: lu-fade; animation-duration: 100ms; }
 }
 :root[data-motion='reduce'] :is(.lu-menu, .lu-popover, .lu-sheet, .lu-dialog, .lu-message) { animation-name: lu-fade; }

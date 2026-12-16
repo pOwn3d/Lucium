@@ -1,0 +1,4 @@
+/* A file name cut in its middle (FileName.tsx): the head gives way with « … », the tail (end of the name and extension) stays. */
+.file-name { display: flex; min-width: 0; white-space: pre; }
+.file-name-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.file-name-tail { flex: none; }

@@ -113,7 +113,7 @@ describe('the failure page', () => {
     expect(body('ERR_CONNECTION_REFUSED')).toMatch(/ep-pill neutral.*Ce site refuse la connexion/)
     expect(body('ERR_CONNECTION_TIMED_OUT')).toMatch(/ep-pill neutral.*Ce site ne répond pas/)
     expect(body('ERR_NAME_NOT_RESOLVED')).toMatch(/ep-pill neutral.*Ce site est introuvable/)
-    expect(body('ERR_INTERNET_DISCONNECTED')).toMatch(/ep-pill neutral.*Hors ligne.*Pas de connexion à Internet/)
+    expect(body('ERR_INTERNET_DISCONNECTED')).toMatch(/ep-pill neutral.*Hors connexion.*Pas de connexion à Internet/)
     expect(body('ERR_BLOCKED_BY_CLIENT')).toMatch(/ep-pill warn.*Bloqué par Lucium/)
     expect(body('ERR_BLOCKED_BY_RESPONSE')).toMatch(/ep-pill neutral.*Page bloquée/)
     expect(body('ERR_SSL_PROTOCOL_ERROR')).toContain('Impossible d’accéder à ce site')
@@ -125,9 +125,14 @@ describe('the failure page', () => {
   })
 
   // The icon is the one of the family of the interface, 12 px in the pill, with its French `<title>` left out (the browser would show it as a tooltip).
+  it('says in the pill that the blocker stopped the page, and keeps « Bloqué » for the other blocks (mock-up W05)', () => {
+    const body = renderErrorPage({ kind: 'load', url: 'https://ads.example/x', name: 'ERR_BLOCKED_BY_CLIENT', nonce: 'n' }).body
+    expect(body).toContain('<span>Bloqué par le bloqueur</span>')
+  })
+
   it('draws the icon of the interface family in the pill, beside its words, without the title of its file', () => {
     const body = renderErrorPage({ kind: 'load', url: 'https://exemple.fr/', name: 'ERR_NAME_NOT_RESOLVED', nonce: 'n' }).body
-    expect(body).toMatch(/<div class="ep-pill neutral"><svg viewBox="0 0 16 16" width="12" height="12"[^>]*stroke-width="1.5"[^>]*>.*?<\/svg><span>Introuvable<\/span><\/div>/)
+    expect(body).toMatch(/<div class="ep-pill neutral"><svg viewBox="0 0 16 16" width="12" height="12"[^>]*stroke-width="1.5"[^>]*>.*?<\/svg><span>Adresse introuvable<\/span><\/div>/)
     expect(body).not.toContain('<title>')
   })
 
@@ -208,7 +213,7 @@ describe('the certificate page', () => {
 
   it('says the certificate is not valid, offers the safe way first, and « Continuer quand même… » as red words that ask once more (mockup T04c)', () => {
     const page = renderErrorPage(base).body
-    expect(page).toContain('<span>Connexion non sécurisée</span>')
+    expect(page).toContain('<span>Certificat non valide</span>')
     expect(page).toContain('<h1>Le certificat de auto-signe.test n’est pas valable</h1>')
     expect(page).toContain(`<a class="button" href="${errorActionUrl('back', 'c3rt')}" autofocus>Retour en lieu sûr</a>`)
     // The way on is not a link until it is unfolded: the words only open the question, which holds the one link that goes.
@@ -268,9 +273,17 @@ describe('the certificate page', () => {
 })
 
 describe('the crash page', () => {
+  it('offers « Signaler un problème… » beside « Actualiser » where the window has that sheet, and nowhere else (mock-up W06)', () => {
+    const model = { kind: 'crash', url: 'https://exemple.fr/', reason: 'oom', nonce: 'cr4sh' } as const
+    const offered = renderErrorPage({ ...model, canReport: true }).body
+    expect(offered).toMatch(/href="lucium-error:reload\?n=cr4sh"[^>]*>Actualiser<\/a><a class="quiet" href="lucium-error:report\?n=cr4sh">Signaler un problème…</)
+    expect(parseErrorAction('lucium-error:report?n=cr4sh')).toEqual({ action: 'report', nonce: 'cr4sh' })
+    expect(renderErrorPage(model).body).not.toContain('lucium-error:report')
+  })
+
   it('says the tab crashed and offers to reload it', () => {
     const page = renderErrorPage({ kind: 'crash', url: 'https://exemple.fr/', reason: 'oom', nonce: 'cr4sh' })
-    expect(page.body).toContain('L’onglet a planté')
+    expect(page.body).toContain('Cette page s’est arrêtée')
     expect(page.body).toContain('manqué de mémoire')
     expect(page.body).toContain(`href="${errorActionUrl('reload', 'cr4sh')}"`)
   })

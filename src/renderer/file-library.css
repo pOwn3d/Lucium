@@ -14,4 +14,5 @@
   .filelibrary .lp-meta { grid-area: 2 / 1; justify-self: start; min-height: 0; padding: 0 0 var(--sp-1) calc(34px + 2 * var(--sp-2)); }
   .filelibrary .lp-actions { grid-area: 1 / 2 / span 2; align-self: center; }
   .filelibrary .lp-title { white-space: normal; overflow-wrap: anywhere; }
+  .filelibrary .file-name { display: inline; white-space: normal; }
 }
