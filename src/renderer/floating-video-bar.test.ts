@@ -31,24 +31,30 @@ beforeEach(() => setLanguage('fr'))
 afterEach(() => setLanguage('fr'))
 
 describe('the bar of a recorded video', () => {
-  it('has, from left to right, pause, the sound and its volume, −10 s and +10 s, the time and « Revenir à l’onglet »; nothing at the top but the handle of the window', () => {
+  it('has « Revenir à l’onglet », the pin, the sound and the close button at the top, the transport in the middle and the time at the foot', () => {
     const { markup, button } = draw(state(recorded()))
-    for (const label of ['Pause', 'Couper le son', 'Volume', frenchSpaces('Reculer de 10 s'), frenchSpaces('Avancer de 10 s'), 'Revenir à l’onglet']) expect(button(label), label).toBeDefined()
-    // No header: not the site, not the pin, not the close button (« Revenir à l’onglet » and ⌘W close the window).
-    for (const label of ['Garder au premier plan', 'Fermer']) expect(button(label), label).toBeUndefined()
+    for (const label of ['Revenir à l’onglet', 'Garder au premier plan', 'Couper le son', 'Volume', 'Fermer', frenchSpaces('Reculer de 10 s'), 'Pause', frenchSpaces('Avancer de 10 s')]) expect(button(label), label).toBeDefined()
     expect(markup).toContain('<div class="fv-top" aria-hidden="true"></div>')
-    expect(markup).toContain('2:05 / 41:10')
-    // The time has a role: a name on an element without one is not read, and « 2:05 / 41:10 » alone does not say what it counts.
-    expect(markup).toContain(`<span class="fv-time" role="timer" aria-label="${frenchSpaces('Temps écoulé et durée')}">2:05 / 41:10</span>`)
-    expect(markup).not.toContain('twitch.tv')
+    expect(markup).toContain(`<span class="fv-time" role="timer" aria-label="${frenchSpaces('Temps écoulé et durée')}">2:05</span>`)
+    expect(markup).toContain('−39:05')
+    expect(markup).toContain('twitch.tv')
     expect(markup).not.toContain('EN DIRECT')
-    expect(markup.indexOf('Pause')).toBeLessThan(markup.indexOf('Couper le son'))
-    expect(markup.indexOf('Avancer de 10 s')).toBeLessThan(markup.indexOf('Revenir à l’onglet'))
+    expect(markup.indexOf('class="fv-head"')).toBeLessThan(markup.indexOf('class="fv-middle"'))
+    expect(markup.indexOf('class="fv-middle"')).toBeLessThan(markup.indexOf('class="fv-foot"'))
+  })
+
+  it('says whether the window is pinned, and asks to pin and to close it', () => {
+    expect(draw(state(recorded())).button('Garder au premier plan')!.props['aria-pressed']).toBe(true)
+    expect(draw(state(recorded(), { pinned: false })).button('Garder au premier plan')!.props['aria-pressed']).toBe(false)
+    const { click, act } = draw(state(recorded()))
+    click('Garder au premier plan')
+    click('Fermer')
+    expect(act.mock.calls.map(([command]) => command)).toEqual([{ kind: 'pin' }, { kind: 'close' }])
   })
 
   it('has a layer over the whole window, under the bar, that moves the window from any part of the video, and the handle at the top as before', () => {
     const { markup } = draw(state(recorded()))
-    expect(markup).toMatch(/^<div class="fv shown"><div class="fv-grab" aria-hidden="true"><\/div><div class="fv-top"/)
+    expect(markup).toMatch(/^<div class="fv shown"><div class="fv-grab" aria-hidden="true"><\/div><div class="fv-shade" aria-hidden="true"><\/div><div class="fv-top"/)
     // The bar comes after the layer, so its buttons and its slider are above it: pressing them never moves the window.
     expect(markup.indexOf('class="fv-grab"')).toBeLessThan(markup.indexOf('class="fv-bar"'))
   })
@@ -160,7 +166,7 @@ describe('the bar of a live stream', () => {
     const back = elements.find((el: Element) => el.props['className'] === 'fv-live behind')
     expect(back).toBeDefined()
     expect(markup).toContain('Revenir au direct')
-    expect(markup).not.toContain('class="fv-time"')
+    expect(markup).not.toContain('role="timer"')
     ;(back!.props['onClick'] as () => void)()
     expect(act).toHaveBeenCalledWith({ kind: 'live' })
     expect(draw(state(live())).elements.some((el: Element) => el.props['className'] === 'fv-live behind')).toBe(false)
@@ -179,13 +185,11 @@ describe('the sound of the bar', () => {
 })
 
 describe('the small window', () => {
-  it('keeps only pause, the sound and « Revenir à l’onglet »', () => {
+  it('keeps only « Revenir à l’onglet », pause, the sound and the close button', () => {
     const { button, markup } = draw(state(live()), FLOATING_COMPACT_WIDTH - 1)
-    for (const label of ['Pause', 'Couper le son', 'Revenir à l’onglet']) expect(button(label), label).toBeDefined()
-    for (const label of ['Volume', 'Garder au premier plan', 'Fermer', 'Reculer de 10 s']) expect(button(label), label).toBeUndefined()
-    expect(markup).not.toContain('EN DIRECT')
-    expect(markup).not.toContain('twitch.tv')
-    expect(markup).not.toContain('En direct<')
+    for (const label of ['Pause', 'Couper le son', 'Revenir à l’onglet', 'Fermer']) expect(button(label), label).toBeDefined()
+    for (const label of ['Volume', 'Garder au premier plan', 'Reculer de 10 s']) expect(button(label), label).toBeUndefined()
+    expect(markup).not.toContain('class="fv-foot"')
     expect(markup).toContain('class="fv shown compact"')
   })
 })
@@ -194,6 +198,8 @@ describe('the bar before the video is read', () => {
   it('says it is looking for it, and can only go back or close', () => {
     const { button, markup } = draw(state(null))
     expect(markup).toContain('Recherche de la vidéo…')
+    expect(markup).toContain('Lancez la lecture dans la page si rien n’apparaît.')
+    expect(markup).toContain('class="fv-search" role="status"')
     expect(button('Lecture')!.props['disabled']).toBe(true)
     expect(button('Revenir à l’onglet')!.props['disabled']).toBeUndefined()
   })
@@ -207,9 +213,15 @@ describe('the bar in English', () => {
   it('names its buttons in the language of the interface', () => {
     setLanguage('en')
     const { button, markup } = draw(state(live()))
-    for (const label of ['Pause', 'Mute', 'Volume', 'Back to tab']) expect(button(label), label).toBeDefined()
-    for (const label of ['Keep on top', 'Close']) expect(button(label), label).toBeUndefined()
+    for (const label of ['Pause', 'Mute', 'Volume', 'Back to tab', 'Keep on top', 'Close']) expect(button(label), label).toBeDefined()
     expect(markup).toContain('Live')
     expect(button('Pause')!.props['title']).toBe('Pause · Space bar')
+  })
+})
+
+describe('the foot of the bar', () => {
+  it('names the video by the title of its tab, between the two times, and by the site without one (planche A01)', () => {
+    expect(draw(state(recorded(), { title: 'Le phare et la marée' })).markup).toContain('<span class="fv-site" title="Le phare et la marée">Le phare et la marée</span>')
+    expect(draw(state(recorded())).markup).toContain('<span class="fv-site" title="twitch.tv">twitch.tv</span>')
   })
 })

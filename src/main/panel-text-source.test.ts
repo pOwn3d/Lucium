@@ -32,6 +32,8 @@ const KEPT: ReadonlyArray<readonly [file: string, text: string | RegExp, why: st
   ['NoteTextEditor.tsx', /^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/, 'the keys that move the caret, kept by the field'],
   ['NotesPanel.tsx', 'Files', 'the type of a drag that carries files'],
   ['CommunityImport.tsx', 'Files', 'the type of a drag that carries files (a DataTransfer type, not a word of the interface)'],
+  ['TabCycle.tsx', /^(Ctrl\+(Shift\+)?Tab|Ctrl)$/, 'keys in the accelerator notation, drawn for the system by formatAcceleratorFor'],
+  ['TabGrid.tsx', /^(Return|Backspace)$/, 'keys in the accelerator notation, drawn for the system by formatAcceleratorFor'],
   ['JsonPanel.tsx', /^CmdOrCtrl\+[AC]$/, 'keys in the accelerator notation, drawn for the system by formatAccelerator'],
   ['ProxyEditor.tsx', 'socks5://127.0.0.1:1080', 'a sample address'],
   ['DiscoverDemo.tsx', 'page.md', 'a file name drawn in a demo scene, not a word of the interface'],

@@ -94,9 +94,15 @@ function fixture() {
 const WITH_HEADERS: MenuContext = { clipboardText: '', headers: true }
 const WITHOUT_HEADERS: MenuContext = { clipboardText: '', headers: false }
 
+const row = { drawn: false, scripts: [] as string[] }
+/** Lets the answer of the sidebar come back. */
+const answered = (): Promise<void> => new Promise((done) => setTimeout(done, 0))
+
 function menu(target: Parameters<typeof menuItems>[0], state: SidebarState, context: MenuContext = WITH_HEADERS, priv = false, windows: Array<{ id: string; label: string; title?: string }> = [], own: Record<string, unknown> = {}) {
   const { browser, dispatched, overlays, sent } = fakeBrowser(priv, windows, own)
-  const items = menuItems(target, browser, { get: () => state } as never, {} as never, context) as Item[]
+  // « Renommer » asks the sidebar for its row (planche A13): `row.drawn` says whether it answers that it renamed there.
+  const win = { webContents: { focus: () => undefined, executeJavaScript: async (script: string) => (row.scripts.push(script), row.drawn) } }
+  const items = menuItems(target, browser, { get: () => state } as never, win as never, context) as Item[]
   return { items, dispatched, overlays, sent }
 }
 
@@ -233,7 +239,7 @@ describe('the entries of the menus', () => {
   it('space: the same entries, but one "Personnaliser l’espace…" in place of the icon, the theme colour and the profile (its sheet has them), and « Modifier le thème… » and « Nouvel espace… » at hand', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
     const gone = ['Changer l’icône de l’espace…', 'Modifier la couleur du thème…', 'Définir le profil', 'Profil par défaut', 'Nouveau profil…']
-    const expected = [...BEFORE['space']!.map((label) => label.trim()).filter((label) => !gone.includes(label)), 'Personnaliser l’espace…', 'Modifier le thème…', 'Nouvel espace…', 'Exporter cet espace…', 'Importer un espace…']
+    const expected = [...BEFORE['space']!.map((label) => label.trim()).filter((label) => !gone.includes(label)), 'Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…', 'Nouvel espace…', 'Exporter cet espace…', 'Importer un espace…']
     expect(names(items)).toEqual(sorted(expected))
     for (const label of gone) expect(flat(items).map((l) => l.trim()), label).not.toContain(label)
   })
@@ -385,7 +391,7 @@ describe('the menus follow MENUS.md § 1', () => {
 
   it('§ 1.8 a space: Personnaliser l’espace…, Modifier le thème… · Nouveau dossier, Nouvel espace…, Gérer les espaces… · Tout archiver, Plus', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
-    expect(groups(items)).toEqual([['Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Tout archiver', 'Plus']])
+    expect(groups(items)).toEqual([['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Tout archiver', 'Plus']])
     expect(groups(plusOf(items))).toEqual([
       ['Copier le thème', 'Coller le thème', 'Appliquer ce thème à tous les espaces', 'Exporter le thème dans un fichier…', 'Importer un thème depuis un fichier…'],
       ['Volets web', 'Afficher l’en-tête de l’espace', 'Aperçu dans la carte de survol'],
@@ -396,7 +402,7 @@ describe('the menus follow MENUS.md § 1', () => {
 
   it('§ 1.8 « Barre de cette fenêtre › » stands between the groups of the space and « Tout archiver » when the sidebar itself was clicked', () => {
     const { items } = menu({ kind: 'space', id: f.space, sidebar: true }, f.state)
-    expect(groups(items)).toEqual([['Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Barre de cette fenêtre'], ['Tout archiver', 'Plus']])
+    expect(groups(items)).toEqual([['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Barre de cette fenêtre'], ['Tout archiver', 'Plus']])
   })
 
   it('every menu keeps its first level to twelve entries, « Plus » not counted, and « Fermer l’onglet » (not red) on it', () => {
@@ -412,7 +418,7 @@ describe('the blocks', () => {
   it('the menu of a space: Personnaliser, Organiser, then Archiver et fermer', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
     expect(titles(items)).toEqual(['Personnaliser', 'Organiser', 'Archiver et fermer'])
-    expect(flat(blockOf(items, 'Personnaliser'))).toEqual(['Personnaliser l’espace…', 'Modifier le thème…'])
+    expect(flat(blockOf(items, 'Personnaliser'))).toEqual(['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…'])
     expect(top(blockOf(items, 'Archiver et fermer'))).toEqual(['Tout archiver', 'Plus'])
   })
 
@@ -726,29 +732,45 @@ describe('"Personnaliser l’espace…"', () => {
 
 describe('the sheets a menu opens hang from the row that was right-clicked', () => {
   const f = fixture()
-  const row = { x: 12, y: 300, width: 220, height: 32 }
+  const rect = { x: 12, y: 300, width: 220, height: 32 }
 
-  it('passes the row to "Renommer…", "Changer l’icône…" and the typed interval of the automatic reload on a tab', () => {
-    const { items, overlays } = menu({ kind: 'tab', id: f.b, anchor: row }, f.state)
+  it('renames a tab and the space shown on their own rows when the sidebar draws them, without a sheet', async () => {
+    row.drawn = true
+    row.scripts.length = 0
+    const tab = menu({ kind: 'tab', id: f.b }, f.state)
+    press(find(tab.items, 'Renommer…'))
+    const space = menu({ kind: 'space', id: f.state.activeSpaceId }, f.state)
+    press(find(space.items, 'Renommer…'))
+    await answered()
+    row.drawn = false
+    expect([...tab.overlays, ...space.overlays]).toEqual([])
+    expect(row.scripts[0]).toContain(JSON.stringify(`.tab[data-id=${JSON.stringify(f.b)}]`))
+    expect(row.scripts[1]).toContain(JSON.stringify(`.space-header[data-space-id=${JSON.stringify(f.state.activeSpaceId)}]`))
+  })
+
+  it('passes the row to "Renommer…", "Changer l’icône…" and the typed interval of the automatic reload on a tab', async () => {
+    const { items, overlays } = menu({ kind: 'tab', id: f.b, anchor: rect }, f.state)
     press(find(items, 'Renommer…'))
+    await answered()
     press(find(items, 'Changer l’icône…'))
     press(find((find(items, 'Actualiser automatiquement').submenu as Item[]) ?? [], 'Personnalisé…'))
     expect(overlays).toEqual([
-      { panel: 'tab', tabId: f.b, focus: 'name', anchor: row },
-      { panel: 'tab', tabId: f.b, focus: 'icon', anchor: row },
-      { panel: 'autoreload', tabId: f.b, anchor: row }
+      { panel: 'tab', tabId: f.b, focus: 'name', anchor: rect },
+      { panel: 'tab', tabId: f.b, focus: 'icon', anchor: rect },
+      { panel: 'autoreload', tabId: f.b, anchor: rect }
     ])
   })
 
   it('passes the tile of a favourite to its "Renommer…"', () => {
-    const { items, overlays } = menu({ kind: 'favorite', id: f.favorite, anchor: row }, f.state)
+    const { items, overlays } = menu({ kind: 'favorite', id: f.favorite, anchor: rect }, f.state)
     press(find(items, 'Renommer…'))
-    expect(overlays).toEqual([{ panel: 'favorite', favoriteId: f.favorite, anchor: row }])
+    expect(overlays).toEqual([{ panel: 'favorite', favoriteId: f.favorite, anchor: rect }])
   })
 
-  it('opens the sheet centred, without an anchor, when the menu was not given a rectangle', () => {
+  it('opens the sheet centred, without an anchor, when the menu was not given a rectangle', async () => {
     const tab = menu({ kind: 'tab', id: f.b, anchor: { x: Number.NaN, y: 0, width: 1, height: 1 } }, f.state)
     press(find(tab.items, 'Renommer…'))
+    await answered()
     const favorite = menu({ kind: 'favorite', id: f.favorite }, f.state)
     press(find(favorite.items, 'Renommer…'))
     expect(tab.overlays).toEqual([{ panel: 'tab', tabId: f.b, focus: 'name' }])

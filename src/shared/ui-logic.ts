@@ -55,6 +55,23 @@ export function listPlacement(button: { top: number; bottom: number; left: numbe
   return { above, end, maxHeight: Math.max(120, Math.floor(above ? over : below)) }
 }
 
+/**
+ * Where the menu of a menu button goes, in the window: under the button and from its left edge, over it when the room is under `above` or short below,
+ * and ending at its right edge when `end` asks for it or when it would leave the window. The window is the only box it must fit: the menu is drawn
+ * out of the flow, so that a list that scrolls or a sheet that cuts what overflows cannot hide it.
+ */
+export function menuPlacement(button: { top: number; bottom: number; left: number; right: number }, viewport: { width: number; height: number }, menu: { width: number; height: number }, prefer: { above?: boolean; end?: boolean } = {}): { left: number; top: number; maxHeight: number } {
+  const gap = 4
+  const edge = 8
+  const below = viewport.height - button.bottom - gap - edge
+  const over = button.top - gap - edge
+  const above = prefer.above ? over >= menu.height || over >= below : below < menu.height && over > below
+  const maxHeight = Math.max(0, Math.floor(above ? over : below))
+  const height = Math.min(menu.height, maxHeight)
+  const wanted = prefer.end || button.left + menu.width > viewport.width - edge ? button.right - menu.width : button.left
+  return { left: Math.max(edge, Math.min(wanted, viewport.width - edge - menu.width)), top: above ? button.top - gap - height : button.bottom + gap, maxHeight }
+}
+
 export interface SelectKeyInput {
   open: boolean
   /** The option the keys reach while the list is open (-1: none). */

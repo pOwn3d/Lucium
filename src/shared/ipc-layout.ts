@@ -6,12 +6,12 @@
 
 /**
  * Height of the header of the mini window drawn by its own UI, above the page: 32 px (SPEC § 18.6) with the traffic lights, the
- * page's icon, title and address, « Ouvrir dans la fenêtre » and the pin. The banner of the archiving delay is under it: `LITTLE_STRIP_HEIGHT`.
+ * page's icon, title and address, « Ouvrir dans la fenêtre » and the pin. The banner of the archiving delay is at the foot of the window: `LITTLE_STRIP_HEIGHT`.
  * The traffic lights are centred in it (shared/little-window.ts, `LITTLE_TRAFFIC_LIGHTS`).
  */
 export const LITTLE_HEADER_HEIGHT = 32
 
-/** The banner under the header ("Fermée et archivée après 12 h sans activité", with the link to the setting); the page starts under both. */
+/** The banner under the header ("Archivée après 12 h sans activité", with the link to the setting); the page starts under both. */
 export const LITTLE_STRIP_HEIGHT = 28
 
 /** Height of the header of an application window (setting `webAppWindows`), drawn by the UI of the mini window's page (`app` mode) above the page. */

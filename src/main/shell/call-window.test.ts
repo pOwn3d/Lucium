@@ -90,7 +90,10 @@ function world(options: { sharing?: boolean; space?: string; bindings?: Record<s
     workArea: () => ({ x: 0, y: 0, width: 1440, height: 900 }),
     ipc: { on: (channel, handler) => void (channel === Channel.callWindowAction && (listener = handler as never)) }
   })
+  let session: { since: number; commands: { kind: 'mic' | 'camera' | 'hangup' }[] } | undefined
   const owner = {
+    sessionOf: () => session,
+    control: vi.fn(),
     showTab: vi.fn(),
     callChanged: vi.fn(),
     siteOf: () => 'zoom.us',
@@ -99,7 +102,7 @@ function world(options: { sharing?: boolean; space?: string; bindings?: Record<s
     windowBounds: () => null
   }
   const send = (raw: unknown, win = made.at(-1)!, frame?: unknown) => listener({ sender: { id: win.webContents.id, mainFrame: win.webContents.mainFrame }, senderFrame: frame ?? win.webContents.mainFrame }, raw)
-  return { call, owner, made, windows, trusted, send, beforeOpen, share: () => void (sharing = true), win: () => made.at(-1)! }
+  return { call, owner, made, windows, trusted, send, beforeOpen, share: () => void (sharing = true), inCall: (next: typeof session) => void (session = next), win: () => made.at(-1)! }
 }
 
 beforeEach(() => {
@@ -286,5 +289,22 @@ describe('the layout of the keyboard', () => {
     w.call.open(w.owner, 'tab', page as never)
     expect(press({ ...meta, key: 'Dead', code: 'Equal' })).toBe(true)
     expect(w.call.tab()).toBeNull()
+  })
+})
+
+describe('the commands of a call under the page (planche A03)', () => {
+  it('keeps their room only for a call with gestures, and passes only those the site offers', () => {
+    const w = world()
+    const { page, loan } = fakePage()
+    w.call.open(w.owner, 'tab', page as never)
+    w.inCall({ since: 1, commands: [{ kind: 'mic' }] })
+    w.call.sessionChanged('another')
+    expect(loan.place).toHaveBeenLastCalledWith({ x: 0, y: 36, width: 480, height: 324 })
+    w.call.sessionChanged('tab')
+    expect(loan.place).toHaveBeenLastCalledWith({ x: 0, y: 36, width: 480, height: 264 })
+    w.send({ kind: 'control', control: 'hangup' })
+    expect(w.owner.control).not.toHaveBeenCalled()
+    w.send({ kind: 'control', control: 'mic' })
+    expect(w.owner.control).toHaveBeenCalledWith('tab', 'mic')
   })
 })

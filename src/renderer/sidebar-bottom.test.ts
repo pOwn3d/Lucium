@@ -234,12 +234,12 @@ describe('the media player (§ 18.4)', () => {
   const info = { audible: true, playing: true, previous: true, next: false, video: false }
   const runtime = { tabs: { [tab.id]: info }, media: [tab.id], canGoBack: false, canGoForward: false } as never
 
-  it('is a row of 40 px, 6 px above the foot, on the surface-2 of the theme with corners of 8 px', () => {
+  it('is a row of 40 px, 6 px above the foot, on the surface of the theme with corners of 10 px (a card, refonte A02)', () => {
     expect(rule(mediaPlayerCss, '.media-players')).toContain('margin: 0 8px 6px')
     expect(rule(mediaPlayerCss, '.media-player .mp-controls')).toContain('height: 40px')
     const clip = rule(mediaPlayerCss, '.media-player .mp-clip')
-    expect(clip).toContain('background: var(--surface-2)')
-    expect(clip).toContain('border-radius: 8px')
+    expect(clip).toContain('background: var(--surface)')
+    expect(clip).toContain('border-radius: 10px')
     expect(MEDIA_PLAYER.row).toBe(40)
   })
 
@@ -250,12 +250,13 @@ describe('the media player (§ 18.4)', () => {
     expect(rule(mediaPlayerCss, '.media-player .mp-origin')).toContain('color: var(--text-3)')
   })
 
-  it('draws the title, the site, previous, play or pause and next in the row, and keeps the speed, the picture in picture, the volume and the cross', () => {
+  it('draws the title and the site, then −10 s, play or pause, +10 s, the volume and the picture in picture, and keeps previous, next, the speed and the cross', () => {
     const markup = renderToStaticMarkup(createElement(MediaPlayer, { tab, info: info as never }))
-    expect(markup).toContain('class="mp-origin">exemple.fr</span>')
-    for (const name of ['mp-site', 'mp-previous', 'mp-toggle', 'mp-next', 'mp-rate', 'mp-pip', 'mp-volume-button', 'mp-close', 'mp-slider']) expect(markup, name).toContain(name)
+    expect(markup).toMatch(/class="mp-origin">exemple\.fr</)
+    for (const name of ['mp-site', 'mp-rewind', 'mp-toggle', 'mp-forward', 'mp-previous', 'mp-next', 'mp-rate', 'mp-pip', 'mp-volume-button', 'mp-close', 'mp-slider']) expect(markup, name).toContain(name)
     // The row comes first, then what unfolds under it.
-    expect(markup.indexOf('mp-controls')).toBeLessThan(markup.indexOf('mp-header'))
+    expect(markup.indexOf('mp-controls')).toBeLessThan(markup.indexOf('mp-commands'))
+    expect(markup.indexOf('mp-commands')).toBeLessThan(markup.indexOf('mp-header'))
     expect(markup.indexOf('mp-header')).toBeLessThan(markup.indexOf('mp-volume-row'))
     expect(markup).toContain(`aria-label="${t('media-player.lecteur-title-site', { title: tabName(tab), site: 'exemple.fr' })}"`)
   })

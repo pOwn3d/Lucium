@@ -92,3 +92,20 @@ describe('MenuButton', () => {
     expect(menu()).toBeNull()
   })
 })
+
+describe('MenuButton, where its menu is drawn', () => {
+  // « Gérer les espaces » is 640 px wide and cuts what overflows: the menu of its last button must end at that button and be out of the panel's flow.
+  it('ends at the right edge of its button when asked to, and is set in the window', () => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return (this.tagName === 'BUTTON' ? { left: 596, right: 628, top: 100, bottom: 128 } : { left: 0, right: 0, top: 0, bottom: 0 }) as DOMRect
+    })
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200)
+    act(() => root.render(createElement(MenuButton, { entries: ENTRIES, onChoose: vi.fn(), end: true, children: '⋯' })))
+    act(() => host.querySelector<HTMLButtonElement>('button')!.click())
+    expect(menu()!.style.position).toBe('fixed')
+    expect(menu()!.style.left).toBe('428px')
+    expect(menu()!.style.top).toBe('132px')
+    rect.mockRestore()
+    width.mockRestore()
+  })
+})

@@ -7,7 +7,7 @@ import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRe
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
 import { PEEK_BORDER, PEEK_PAGE_RADIUS, peekPageRect } from '@shared/peek'
-import { phoneBounds } from '@shared/phone-preview'
+import { PHONE_BAR_HEIGHT, PHONE_RADIUS, phoneBounds, phoneSize, type PhonePreview } from '@shared/phone-preview'
 import { messagesBounds } from '@shared/message-view'
 import { DOCK_WIDTH, floatingBox, frameLayout, pageInsets, stageTop, trafficLightsAt, type Frame, shownPanelWidth, drawnSidebarWidth } from '@shared/frame-layout'
 import { fullscreenAfterSync } from '@shared/html-fullscreen'
@@ -70,6 +70,7 @@ export abstract class BrowserLayout extends BrowserPages {
     if (this.leader === this) this.slept.forget(tabIds)
     // The preview ends with its tab: one brought back (⇧⌘T) comes back at full size.
     if (this.leader === this) for (const id of this.phoneTabs) if (!tabIds.has(id)) this.phoneTabs.delete(id)
+    if (this.leader === this) for (const id of this.phoneChoices.keys()) if (!tabIds.has(id)) this.phoneChoices.delete(id)
     if (this.leader === this) scrollMemory().forget(tabIds)
     // The last private tab is gone: its session goes with it.
     this.leader.releasePrivateContext()
@@ -265,8 +266,26 @@ export abstract class BrowserLayout extends BrowserPages {
   }
 
   /** The room the page of this tab takes of `pane`: all of it, or a phone's in « Aperçu mobile » (shared/phone-preview.ts). */
-  protected phoneRoom(tabId: string, pane: Bounds): Bounds {
-    return this.leader.phoneTabs.has(tabId) ? phoneBounds(pane, this.pageZoomOf(tabId)) : pane
+  protected phoneRoom(tabId: string, pane: Bounds, bar = false): Bounds {
+    if (!this.leader.phoneTabs.has(tabId)) return pane
+    // A single page has its bar above it (PhoneBar.tsx); a pane of a split view has its note beside it.
+    const top = bar ? Math.round(PHONE_BAR_HEIGHT * this.k()) : 0
+    return phoneBounds({ ...pane, y: pane.y + top, height: Math.max(0, pane.height - top) }, this.pageZoomOf(tabId), phoneSize(this.leader.phoneChoices.get(tabId)))
+  }
+
+  /** The corners of the page of a tab in preview, those of the phone; undefined outside the preview. */
+  protected phoneRadius(tabId: string): number | undefined {
+    return this.leader.phoneTabs.has(tabId) ? Math.round(PHONE_RADIUS * this.pageZoomOf(tabId)) : undefined
+  }
+
+  /** The phone chosen in the bar, for a tab that is in preview. */
+  setPhonePreview(tabId: string, choice: PhonePreview): void {
+    if (!this.leader.phoneTabs.has(tabId)) return
+    this.leader.phoneChoices.set(tabId, choice)
+    for (const browser of this.group) {
+      browser.layout()
+      browser.publish()
+    }
   }
 
   /** « Aperçu mobile » of a tab (the one on screen when none is named), on or off; every window of the group lays its pages out again. */
@@ -286,7 +305,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const tab = activeTab(state)
     if (!tab) return stage
     const pane = localStripPresent({ settings: state.settings, splits: state.splits, tab, runtime: this.runtime.tabs[tab.id] }) ? stageAboveStrip(stage, this.k()) : stage
-    return this.phoneRoom(tab.id, pane)
+    return this.phoneRoom(tab.id, pane, true)
   }
 
   /**
@@ -602,13 +621,13 @@ export abstract class BrowserLayout extends BrowserPages {
       split.tabIds.forEach((id, i) => {
         // The focused pane's page leaves room for its ring (drawn by the UI, under the page view, on the pane's own edge).
         const page = this.fromCss(paneContent(panes[i]!, id === active?.id))
-        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), scaled(pageRadius(id === active?.id), k))
+        this.pages.get(id)?.show(this.phoneRoom(id, { x: stage.x + page.x, y: stage.y + page.y, width: page.width, height: page.height }), this.phoneRadius(id) ?? scaled(pageRadius(id === active?.id), k))
       })
     } else if (this.overlayRequest?.panel === 'splitdrop') {
       // The veil draws a picture of the page where the page was: the page itself is put away until the drag ends.
       this.activePage()?.hide()
     } else {
-      this.activePage()?.show(this.pageStage(stage))
+      this.activePage()?.show(this.pageStage(stage), active ? this.phoneRadius(active.id) : undefined)
     }
 
     const docked = this.sidePanel?.page ?? this.webPanel?.page

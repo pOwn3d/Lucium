@@ -17,6 +17,15 @@
 /* ---- the mark of the view on the row of its split view, in Today ---- */
 .sidebar .split-view-mark { flex: none; display: grid; place-items: center; width: 18px; margin-left: 6px; font-size: var(--t-s); line-height: 1; }
 
+/* ---- the list of the views (refonte A12) ---- */
+.work-view-sheet .wv-list { margin: 0; padding: 0; list-style: none; }
+.work-view-sheet .wv-line { display: flex; align-items: center; gap: 10px; min-height: var(--ligne-liste); padding: 6px 0; }
+.work-view-sheet .wv-line + .wv-line { border-top: 1px solid var(--line); }
+.work-view-sheet .wv-shape { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-moyen); background: var(--surface-2); }
+.work-view-sheet .wv-line-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.work-view-sheet .wv-line-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-view-sheet .wv-line-text small { font-size: var(--t-xs); color: var(--text-2); }
+
 /* ---- the sheet ---- */
 .lu-sheet.work-view-sheet, .lu-popover.work-view-sheet { width: min(520px, calc(100vw - 32px)); }
 .work-view-sheet .wv-summary { margin: 0; color: var(--text-2); font-size: var(--t-s); }

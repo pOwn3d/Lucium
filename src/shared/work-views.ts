@@ -266,6 +266,20 @@ export function workViewPlace(view: Pick<WorkView, 'target'>, state: Pick<Sideba
   }
 }
 
+/** How a view lays its panes: the drawing of its line in the list of views. */
+export const workViewShape = (view: Pick<WorkView, 'panes' | 'orientation' | 'grid'>): 'grid' | 'stacked' | 'side' | 'columns' =>
+  view.grid ? 'grid' : view.orientation === 'vertical' ? 'stacked' : view.panes.length === 2 ? 'side' : 'columns'
+
+/** The line under the name of a view: how many tabs, how they are laid, and the space it always opens in. */
+export function workViewLine(view: Pick<WorkView, 'panes' | 'orientation' | 'grid' | 'target'>, spaces: SidebarState['spaces']): string {
+  const shape = workViewShape(view)
+  const count = view.panes.length
+  const tabs = shape === 'grid' ? tp('work-view.onglets-en-grille', count) : shape === 'stacked' ? tp('work-view.onglets-empiles', count) : shape === 'side' ? tp('work-view.onglets-cote-a-cote', count) : tp('work-view.onglets', count)
+  const target = view.target
+  const space = target?.kind === 'space' ? spaces.find((each) => each.id === target.spaceId) : undefined
+  return space ? `${tabs} · ${space.name}` : tabs
+}
+
 /** The name a tile gives to a screen reader: the view's name, what it is, and how many sites it opens. */
 export const workViewLabel = (view: Pick<WorkView, 'name' | 'panes'>): string => t('work-view.tuile', { name: view.name, sites: tp('work-view.sites', view.panes.length) })
 

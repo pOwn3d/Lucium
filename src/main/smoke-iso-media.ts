@@ -198,14 +198,14 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
 
   const boxes = {
     site: await button(musicTab, 'mp-site'),
-    previous: await button(musicTab, 'mp-previous'),
+    rewind: await button(musicTab, 'mp-rewind'),
     toggle: await button(musicTab, 'mp-toggle'),
-    next: await button(musicTab, 'mp-next')
+    forward: await button(musicTab, 'mp-forward'),
+    volume: await button(musicTab, 'mp-volume-button'),
+    pip: await button(musicTab, 'mp-pip')
   }
-  const row = Object.values(boxes)
-    .filter((box): box is Box => box !== null)
-    .sort((a, b) => a.x - b.x)
-  check('media: the four buttons of the row are visible, inside the bar, and do not overlap', row.length === 4 && row.every((box, i) => inside(box, folded) && (i === 0 || box.x >= row[i - 1]!.x + row[i - 1]!.w - 0.5)), JSON.stringify(boxes))
+  const row = [boxes.rewind, boxes.toggle, boxes.forward, boxes.volume, boxes.pip].filter((box): box is Box => box !== null)
+  check('media: the title is above the five commands, which are visible inside the card and do not overlap', row.length === 5 && !!boxes.site && boxes.site.y + boxes.site.h <= boxes.toggle!.y + 0.5 && row.every((box, i) => inside(box, folded) && (i === 0 || box.x >= row[i - 1]!.x + row[i - 1]!.w - 0.5)), JSON.stringify(boxes))
   const siteIcon = await rect(`${bar(musicTab)} .mp-site .favicon`)
   check('media: the site icon is visible and inside its button', inside(siteIcon, boxes.site), `${fmt(siteIcon)} in ${fmt(boxes.site)}`)
 
@@ -227,15 +227,16 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   check('media: the list of tabs gives that room up: it still ends above the player', !!listOpen && !!open && listOpen.y + listOpen.h <= open.y, `${fmt(listOpen)} / ${fmt(open)}`)
   const titleText = await evaluate<string>(`document.querySelector('${bar(musicTab)} .mp-title').textContent`)
   check('media: it is the title of the tab (the one the row of the sidebar shows)', titleText === 'Ma musique', titleText)
-  const pip = await button(musicTab, 'mp-pip')
+  const previous = await button(musicTab, 'mp-previous')
+  const next = await button(musicTab, 'mp-next')
   const close = await button(musicTab, 'mp-close')
-  check('media: the picture-in-picture and close buttons are visible inside the bar, side by side', inside(pip, open) && inside(close, open) && pip!.x + pip!.w <= close!.x + 0.5, `${fmt(pip)} ${fmt(close)}`)
-  const volume = await button(musicTab, 'mp-volume-button')
-  check('media: the volume button is inside the unfolded bar, between the picture in picture and the cross', inside(volume, open) && pip!.x + pip!.w <= volume!.x + 0.5 && volume!.x + volume!.w <= close!.x + 0.5, `${fmt(pip)} ${fmt(volume)} ${fmt(close)}`)
+  const speedShown = await button(musicTab, 'mp-rate')
+  const extra = [previous, next, speedShown, close]
+  check('media: unfolded, previous, next, the speed and the cross are inside the bar, side by side', extra.every((box, i) => inside(box, open) && (i === 0 || extra[i - 1]!.x + extra[i - 1]!.w <= box!.x + 0.5)), JSON.stringify(extra))
 
   // ======== the playback speed: a press goes one step up, held against the page, given back at 1 ========
   const speed = await button(musicTab, 'mp-rate')
-  check('media: the speed button sits inside the bar, before the picture in picture', inside(speed, open) && speed!.x + speed!.w <= pip!.x + 0.5, `${fmt(speed)} ${fmt(pip)}`)
+  check('media: the speed button sits inside the bar, before the cross', inside(speed, open) && speed!.x + speed!.w <= close!.x + 0.5, `${fmt(speed)} ${fmt(close)}`)
   // The speed is read on a file added for it: Chromium ignores `playbackRate` on a MediaStream, which is what the tone of this page is.
   await inPage(musicTab, `new Promise((resolve, reject) => { const x = new Audio(${JSON.stringify(silentWav())}); x.id = 'speed-file'; x.onloadedmetadata = () => resolve(true); x.onerror = () => reject(new Error('the silent file could not be read')); document.body.appendChild(x) })`)
   /** The speed the file really has, read from an isolated world: in the page's own, the bridge answers the page with what the page wrote. */

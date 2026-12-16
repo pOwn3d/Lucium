@@ -46,6 +46,8 @@ export interface FloatingVideoFacts {
 export interface FloatingVideoState {
   /** The site of the tab (its host), shown at the top. */
   site: string
+  /** The title of the tab, at the foot between the two times (planche A01); absent, the site stands there. */
+  title?: string
   /** « Garder au premier plan »: the window stays above the others. */
   pinned: boolean
   /** The tab's sound is cut (the speaker of its row in the sidebar). */
@@ -211,16 +213,19 @@ export function clockText(seconds: number): string {
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`
 }
 
-/**
- * The time of the bar: where the video is and how long it is (« 2:05 / 41:10 »), where it is alone while its length is not known, and null for a
- * live stream, which says « En direct » instead (how long the stream has been live is not something the video knows).
- */
-export function timeText(facts: FloatingVideoFacts): string | null {
-  if (facts.live) return null
-  return facts.duration === null ? clockText(facts.currentTime) : `${clockText(facts.currentTime)} / ${clockText(facts.duration)}`
+/** What is left of a recorded video, « −31:05 »; null for a live stream and while the duration is unknown. */
+export function remainingText(facts: FloatingVideoFacts): string | null {
+  if (facts.live || facts.duration === null) return null
+  return `\u2212${clockText(Math.max(0, facts.duration - facts.currentTime))}`
 }
 
-/** Whether the bar is the small one: pause, sound and « Revenir à l'onglet » only. */
+/** How far a recorded video is, from 0 to 1; null for a live stream and while the duration is unknown. */
+export function playedShare(facts: FloatingVideoFacts): number | null {
+  if (facts.live || facts.duration === null || facts.duration <= 0) return null
+  return Math.min(1, Math.max(0, facts.currentTime / facts.duration))
+}
+
+/** Whether the bar is the small one: « Revenir à l'onglet », pause, the sound and the close button only. */
 export function compactBar(width: number): boolean {
   return width < FLOATING_COMPACT_WIDTH
 }

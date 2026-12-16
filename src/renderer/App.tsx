@@ -25,8 +25,9 @@ import { startDrag } from './drag'
 import { SidePanelFrame } from './SidePanelFrame'
 import { LocalSiteStrip } from './LocalSiteStrip'
 import { localStripPresent } from '@shared/local-site'
+import { PhoneBar } from './PhoneBar'
 import { PhoneNote } from './PhoneNote'
-import { phoneNoteZoom } from '@shared/phone-preview'
+import { PHONE_DEVICES, phoneNoteZoom, phoneSize } from '@shared/phone-preview'
 import { LockScreen } from './LockScreen'
 import { SplitBar, SyncGlyph } from './SplitBar'
 import { dragShareLabel, hasRatioPicker, opensRatioPicker, ratioPickerAnchor } from '@shared/split-bar'
@@ -184,7 +185,7 @@ export function SplitDividers({ split, tabs, activeId, runtime, draggable, stage
         const page = paneContent(pane, id === activeId)
         return (
           <div key={`phone-${id}`} className="phone-slot" style={{ left: page.x, top: page.y, width: page.width, height: page.height }}>
-            <PhoneNote zoom={phoneZoom} uiScale={uiScale} onLeave={() => act.togglePhonePreview(id)} />
+            <PhoneNote zoom={phoneZoom} size={phoneSize(runtime.tabs[id]!.phonePreview)} uiScale={uiScale} onLeave={() => act.togglePhonePreview(id)} />
           </div>
         )
       })}
@@ -422,9 +423,16 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.callOut !== undefined && (
           <CallAway tabId={current.id} onTop={runtime.tabs[current.id]!.callOut!.onTop} />
         )}
-        {/* « Aperçu mobile »: the page has the room of a phone in the middle of the card; what it leaves beside it says so and gives the way out. */}
+        {/* « Aperçu mobile »: the page has the room of a phone in the middle of the card, under the bar that chooses the phone and gives the way out. */}
         {current && !activeSplit && phoneNoteZoom(runtime.tabs[current.id], spaceLocked) !== undefined && (
-          <PhoneNote zoom={phoneNoteZoom(runtime.tabs[current.id], spaceLocked)!} uiScale={state.settings.uiScale} onLeave={() => act.togglePhonePreview(current.id)} />
+          <PhoneBar
+            devices={PHONE_DEVICES}
+            device={runtime.tabs[current.id]!.phonePreview!.device ?? PHONE_DEVICES[0].id}
+            landscape={runtime.tabs[current.id]!.phonePreview!.landscape === true}
+            onDevice={(device) => act.setPhonePreview(current.id, { device, landscape: runtime.tabs[current.id]!.phonePreview!.landscape === true })}
+            onRotate={() => act.setPhonePreview(current.id, { device: runtime.tabs[current.id]!.phonePreview!.device ?? PHONE_DEVICES[0].id, landscape: runtime.tabs[current.id]!.phonePreview!.landscape !== true })}
+            onLeave={() => act.togglePhonePreview(current.id)}
+          />
         )}
         {/* Under the page of a local site: the shell leaves this room free (shared/local-site.ts). Not where the page is elsewhere. */}
         {current && !spaceLocked && localStripPresent({ settings: state.settings, splits: state.splits, tab: current, runtime: runtime.tabs[current.id] }) && (

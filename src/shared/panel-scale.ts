@@ -259,6 +259,7 @@ export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'place
   space: 'centred',
   favorite: 'centred',
   workview: 'centred',
+  workviews: 'centred',
   spacecreate: 'centred',
   plus: 'placed',
   spacemenu: 'placed',

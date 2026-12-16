@@ -7,9 +7,14 @@
 import type { Space, SpaceIconKind } from './model'
 import { isSpaceImageName } from './space-image'
 
-export const SPACE_ICON_KINDS: readonly SpaceIconKind[] = ['emoji', 'letter', 'image']
+export const SPACE_ICON_KINDS: readonly SpaceIconKind[] = ['emoji', 'letter', 'image', 'symbol']
 
 export const isSpaceIconKind = (value: unknown): value is SpaceIconKind => typeof value === 'string' && (SPACE_ICON_KINDS as readonly string[]).includes(value)
+
+/** « Symboles » (planches A10, A11): the icons of Lucium a space or a folder can wear, by the name of their drawing. */
+export const PICKER_SYMBOLS = ['home', 'work-view', 'book', 'globe', 'code', 'star', 'bell', 'mail', 'folder', 'tag', 'palette', 'shield', 'calculator', 'bookmark', 'identity', 'video', 'mic', 'rss', 'library', 'key', 'sparkle', 'location', 'coin', 'bug'] as const
+export type PickerSymbol = (typeof PICKER_SYMBOLS)[number]
+export const isPickerSymbol = (value: unknown): value is PickerSymbol => (PICKER_SYMBOLS as readonly unknown[]).includes(value)
 
 /** The most letters an icon holds: "AC" fits the square of the sidebar, three do not. */
 export const ICON_LETTER_MAX = 2
@@ -21,6 +26,10 @@ const HEX6 = /^#[0-9a-f]{6}$/i
 const LETTER_OR_DIGIT = /^[\p{L}\p{N}]\p{M}*$/u
 
 const graphemes = (text: string): string[] => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((part) => part.segment)
+
+/** The colours a folder can take: the first seven of the letters, in the order of the planche. */
+export const FOLDER_COLORS: readonly string[] = LETTER_COLORS.slice(0, 7)
+export const isFolderColor = (value: unknown): value is string => typeof value === 'string' && FOLDER_COLORS.includes(value)
 
 /**
  * The letters of a letter icon: the first two letters or digits of what was typed, in capitals. Spaces, punctuation, emoji and control characters
@@ -43,7 +52,7 @@ export function initialsOf(name: string): string {
   return firsts.filter((letter) => letter !== '').slice(0, ICON_LETTER_MAX).join('')
 }
 
-type IconFields = Pick<Space, 'iconKind' | 'iconLetter' | 'image'>
+type IconFields = Pick<Space, 'iconKind' | 'iconLetter' | 'iconSymbol' | 'image'>
 
 /** Which icon shows for a space. A kind whose data is missing (a letter kind without letters) falls back to what is there. */
 export function spaceIconKind(space: IconFields): SpaceIconKind {
@@ -51,6 +60,7 @@ export function spaceIconKind(space: IconFields): SpaceIconKind {
   if (kind === 'letter' && cleanIconLetter(space.iconLetter) !== null) return 'letter'
   if (kind === 'image' && isSpaceImageName(space.image)) return 'image'
   if (kind === 'emoji') return 'emoji'
+  if (kind === 'symbol' && isPickerSymbol(space.iconSymbol)) return 'symbol'
   // No choice recorded (an older file), or one that cannot be honoured: the picture was the only thing that ever replaced the emoji.
   return isSpaceImageName(space.image) ? 'image' : 'emoji'
 }
@@ -60,8 +70,8 @@ export function letterStyle(space: Pick<Space, 'iconColor' | 'iconRound'>): { co
   return { color: cleanIconColor(space.iconColor) ?? LETTER_COLORS[0]!, round: space.iconRound === true }
 }
 
-/** The glyph of a space in plain text (a menu, a list that cannot draw a picture): its letters, or its emoji. A picture shows as the emoji. */
-export function spaceGlyph(space: Pick<Space, 'emoji' | 'iconKind' | 'iconLetter' | 'image'>): string {
+/** The glyph of a space in plain text (a menu, a list that cannot draw a picture): its letters, or its emoji. A picture or a symbol shows as the emoji. */
+export function spaceGlyph(space: Pick<Space, 'emoji' | 'iconKind' | 'iconLetter' | 'iconSymbol' | 'image'>): string {
   return spaceIconKind(space) === 'letter' ? (cleanIconLetter(space.iconLetter) ?? space.emoji) : space.emoji
 }
 
@@ -72,12 +82,14 @@ export interface SpaceIconChoice {
   letter: string
   color: string
   round: boolean
+  /** Absent while no symbol was chosen. */
+  symbol?: string
 }
 
 /** The choice a space has now (the picker opens on it). */
-export function choiceOf(space: Pick<Space, 'name' | 'emoji' | 'iconKind' | 'iconLetter' | 'iconColor' | 'iconRound' | 'image'>): SpaceIconChoice {
+export function choiceOf(space: Pick<Space, 'name' | 'emoji' | 'iconKind' | 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound' | 'image'>): SpaceIconChoice {
   const { color, round } = letterStyle(space)
-  return { kind: spaceIconKind(space), emoji: space.emoji, letter: cleanIconLetter(space.iconLetter) ?? initialsOf(space.name), color, round }
+  return { kind: spaceIconKind(space), emoji: space.emoji, letter: cleanIconLetter(space.iconLetter) ?? initialsOf(space.name), color, round, ...(isPickerSymbol(space.iconSymbol) ? { symbol: space.iconSymbol } : {}) }
 }
 
 /** The choice of a picker that offers the emoji alone (the icon of a folder): `emoji` is empty while nothing is chosen, the letters and the shape stay at their defaults. */
@@ -88,8 +100,9 @@ export const emojiOnlyChoice = (emoji: string): SpaceIconChoice => ({ kind: 'emo
  * with their colour and shape, a picture changes the kind. What the space kept for the others (the letters it had, the emoji it had) is not overwritten by a
  * default the picker made up (the letters it proposes from the name).
  */
-export function choicePatch(choice: SpaceIconChoice): Partial<Pick<Space, 'emoji' | 'iconKind' | 'iconLetter' | 'iconColor' | 'iconRound'>> {
+export function choicePatch(choice: SpaceIconChoice): Partial<Pick<Space, 'emoji' | 'iconKind' | 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound'>> {
   if (choice.kind === 'image') return { iconKind: 'image' }
+  if (choice.kind === 'symbol') return isPickerSymbol(choice.symbol) ? { iconKind: 'symbol', iconSymbol: choice.symbol } : { iconKind: 'emoji' }
   if (choice.kind === 'emoji') return { emoji: choice.emoji, iconKind: 'emoji' }
   const letter = cleanIconLetter(choice.letter)
   // Letters that are not letters cannot be worn: the space keeps its emoji rather than an empty icon.

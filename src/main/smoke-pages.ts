@@ -418,7 +418,7 @@ export async function smokePages(
   const W = littleWin()!.getContentBounds().width
   const lbox = (selector: string) => inLittle<Box | null>(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
   const header = await lbox('.la-header')
-  check('little: the header is 32 px tall (SPEC § 18.6), with a 28 px banner of the archiving delay under it', header?.height === 32 && (await lbox('.la-strip'))?.height === 28 && (await lbox('.la-strip'))?.y === 32, JSON.stringify({ header, strip: await lbox('.la-strip') }))
+  check('little: the header is 32 px tall (SPEC § 18.6), with a 28 px banner of the archiving delay at the foot', header?.height === 32 && (await lbox('.la-strip'))?.height === 28 && ((await lbox('.la-strip'))?.y ?? 0) > 32, JSON.stringify({ header, strip: await lbox('.la-strip') }))
   const field = await lbox('.la-field')
   check('little: the field of the page (icon, title, address) starts at x = 80, 28 px tall, centred in the header (y = 2)', !!field && field.x === onMac(80, 8) && field.height === 28 && field.y === 2, JSON.stringify({ field, W }))
   const pill = await lbox('.la-open')
@@ -430,7 +430,7 @@ export async function smokePages(
   // The pill is as wide as its words (SPEC § 18.6): the space it opens in is said by its tooltip.
   const openSaid = await inLittle<{ text: string; title: string }>(`(() => { const b = document.querySelector('.la-open-main'); return { text: b.textContent, title: b.title } })()`)
   check('little: the pill says "Ouvrir dans la fenêtre" with ⌘O, and its tooltip names the current space', openSaid.text === `Ouvrir dans la fenêtre${onMac('⌘O', 'Ctrl+O')}` && openSaid.title.startsWith(`Ouvrir dans ${spaceOf.name} (`), JSON.stringify(openSaid))
-  check('little: the banner says "Fermée et archivée après 12 h sans activité" with the link "Modifier le délai", and the pin kept it says so', (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Fermée et archivée après') && (await inLittle<string>(`document.querySelector('.la-strip-link').textContent`)) === 'Modifier le délai')
+  check('little: the banner says "Archivée après 12 h sans activité" with the link "Modifier le délai", and the pin kept it says so', (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Archivée après') && (await inLittle<string>(`document.querySelector('.la-strip-link').textContent`)) === 'Modifier le délai')
   await inLittle(`document.querySelector('.la-pin').click()`)
   check('little: the pin "Garder ouvert" keeps the window out of the archiving: the window says so (state, pressed button, banner)', (await waitFor(() => little.states().find((st) => st.id === littleId)?.kept === true)) && (await waitFor(async () => (await inLittle<string>(`document.querySelector('.la-pin').getAttribute('aria-pressed')`)) === 'true')) && (await waitFor(async () => (await inLittle<string>(`document.querySelector('.la-strip-text').textContent`)).startsWith('Gardée ouverte'))))
   await inLittle(`document.querySelector('.la-pin').click()`)

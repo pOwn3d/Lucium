@@ -4,7 +4,7 @@
 import { SizedIcon } from './ui/SizedIcon'
 import { formatTime, formatWhen } from '@shared/engine-status'
 import { monogramFor, monogramGround } from '@shared/favicon'
-import { Fragment, createContext, memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { useId, Fragment, createContext, memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { tabName, type Folder, type RuntimeState, type TabItem } from '@shared/model'
 import type { Container } from '@shared/containers'
 import type { ProxyMarkReason } from '@shared/proxy-mark'
@@ -16,6 +16,7 @@ import { tabStateClasses, tabStateLabel, tabStates } from '@shared/tab-state'
 import { splitCloseActions, tabCloseAction } from '@shared/tab-close'
 import { opensMenu } from '@shared/menu-key'
 import { Icon } from './ui/Icon'
+import { isPickerSymbol } from '@shared/space-icon'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
@@ -185,22 +186,29 @@ function RenameField({ tab, onDone }: { tab: TabItem; onDone: () => void }) {
     if (name !== null && name !== tabName(tab)) void act.dispatch({ type: 'tab/rename', id: tab.id, title: name })
     onDone()
   }
+  const help = useId()
   return (
-    <input
-      ref={field}
-      className="tab-input"
-      aria-label={t('sidebar.nom-de-l-onglet')}
-      defaultValue={tabName(tab)}
-      maxLength={120}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-      onBlur={(e) => finish(e.currentTarget.value)}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') finish(e.currentTarget.value)
-        if (e.key === 'Escape') finish(null)
-      }}
-    />
+    <>
+      <input
+        ref={field}
+        aria-describedby={help}
+        className="tab-input"
+        aria-label={t('sidebar.nom-de-l-onglet')}
+        defaultValue={tabName(tab)}
+        maxLength={120}
+        onClick={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        onBlur={(e) => finish(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          if (e.key === 'Enter') finish(e.currentTarget.value)
+          if (e.key === 'Escape') finish(null)
+        }}
+      />
+      <span id={help} className="rename-help">
+        {t('sidebar.aide-renommer-onglet')}
+      </span>
+    </>
   )
 }
 
@@ -640,22 +648,29 @@ function FolderBody({ open, children }: { open: boolean; children: ReactNode }) 
   )
 }
 
-/** The field that renames a folder in place: Enter or leaving it keeps the name, Escape drops it. */
-function FolderField({ name, onCommit }: { name: string; onCommit: (name: string | null) => void }) {
+/** The field that renames a folder or a space in place: Enter or leaving it keeps the name, Escape drops it. */
+export function FolderField({ name, label = t('sidebar.nom-du-dossier'), onCommit }: { name: string; label?: string; onCommit: (name: string | null) => void }) {
   const field = useRef<HTMLInputElement>(null)
   useSelectOnMount(field)
+  const help = useId()
   return (
-    <input
-      ref={field}
-      className="folder-input"
-      aria-label={t('sidebar.nom-du-dossier')}
-      defaultValue={name}
-      onBlur={(e) => onCommit(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') onCommit(e.currentTarget.value)
-        if (e.key === 'Escape') onCommit(null)
-      }}
-    />
+    <>
+      <input
+        ref={field}
+        aria-describedby={help}
+        className="folder-input"
+        aria-label={label}
+        defaultValue={name}
+        onBlur={(e) => onCommit(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onCommit(e.currentTarget.value)
+          if (e.key === 'Escape') onCommit(null)
+        }}
+      />
+      <span id={help} className="rename-help">
+        {t('sidebar.aide-renommer-dossier')}
+      </span>
+    </>
   )
 }
 
@@ -665,11 +680,14 @@ function FolderField({ name, onCommit }: { name: string; onCommit: (name: string
  */
 function FolderMark({ folder, failed, feed }: { folder: Folder; /** A live folder while the function is on. */ feed?: boolean; /** A live folder whose last look failed: the `!` badge of an error (design handoff § 5.2 and § 13). */ failed?: boolean }) {
   return (
-    <span className="folder-icon">
+    // The colour is the person's choice (planche A11): a variable, mixed with the text colour by the sheet so that it holds in light and in dark.
+    <span className="folder-icon" data-color={folder.color} style={folder.color ? ({ '--folder-color': folder.color } as CSSProperties) : undefined}>
       {folder.icon !== undefined ? (
         <span className="folder-emoji" aria-hidden="true">
           {folder.icon}
         </span>
+      ) : isPickerSymbol(folder.symbol) ? (
+        <Icon name={folder.symbol} />
       ) : (
         // A live folder wears the sign of a feed (planche C07), unless the person gave it an icon of its own.
         feed ? <SizedIcon name="rss" size={16} /> : <FolderIcon open={!folder.collapsed} />

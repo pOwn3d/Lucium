@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // The row of a folder of the sidebar, rendered to markup: a folder marked « Ne jamais réveiller automatiquement » carries a moon, with its words, so that
 // it can be told from the others at a glance.
 
@@ -5,7 +6,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Folder } from '@shared/model'
-import { setLanguage } from '@shared/i18n'
+import { setLanguage, t } from '@shared/i18n'
+import { mount } from './dom.test-support'
 import { FolderBlock, SidebarUiContext, type SidebarUi } from './SidebarRows'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -130,5 +132,16 @@ describe('the icon of a folder row', () => {
     const html = markup({ ...base, noWake: true, icon: '🌙' })
     expect(html).toContain('folder-emoji')
     expect(html).toContain('class="folder-asleep"')
+  })
+})
+
+describe('renaming in place (planche A13)', () => {
+  it('writes the keys under the field and names them as its description', () => {
+    const mounted = mount(createElement(SidebarUiContext.Provider, { value: ui }, createElement(FolderBlock, { folder: base, first: true, children: null, autoEdit: true })))
+    const field = mounted.container.querySelector('.folder-input')!
+    const help = mounted.container.querySelector('.rename-help')!
+    expect(help.textContent).toBe(t('sidebar.aide-renommer-dossier'))
+    expect(field.getAttribute('aria-describedby')).toBe(help.id)
+    mounted.unmount()
   })
 })

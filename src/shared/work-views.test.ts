@@ -1,3 +1,4 @@
+import { setLanguage } from './i18n'
 // Work views: a tile that opens 2 to 4 chosen sites in a split view, in their places and proportions. What a file may hold, what the reducer makes of a
 // split view on screen, what a click opens (and what a second click does not open again), and what stays out of a private window and of a lock.
 
@@ -8,7 +9,7 @@ import { scrubPrivateState, privateAction } from './private-window'
 import { hiddenIds, lockRefuses, namesHiddenId, redactForLock } from './lock'
 import { interfaceMayDispatch } from './ipc-policy'
 import { defaultSettings } from './model'
-import { WORK_VIEWS_MAX, cleanWorkViews, dockWorkViews, gridShareOfPercent, opensInNewWindow, sharesOfPercents, shownWorkViews, typedWorkViewUrl, workViewOfSplit, workViewPlace, workViewRemovedUndo, workViewShown, workViewSpace, workViewSummary } from './work-views'
+import { WORK_VIEWS_MAX, cleanWorkViews, dockWorkViews, gridShareOfPercent, opensInNewWindow, sharesOfPercents, shownWorkViews, typedWorkViewUrl, workViewOfSplit, workViewPlace, workViewRemovedUndo, workViewShown, workViewSpace, workViewSummary , workViewLine, workViewShape } from './work-views'
 import { foreignFieldsOf, withForeignFields } from './state-clean'
 import { frenchSpaces } from './french-typography'
 
@@ -40,6 +41,19 @@ function saved(): { state: SidebarState; view: WorkView; split: SplitView } {
 }
 
 const tabsAt = (state: SidebarState, url: string) => state.tabs.filter((t) => t.url === url)
+
+describe('the line of a view in the list', () => {
+  const view = (count: number, more: Record<string, unknown> = {}) => ({ panes: Array.from({ length: count }, () => ({ url: 'https://exemple.fr/', title: 'Exemple' })), orientation: 'horizontal' as const, ...more })
+  const spaces = [{ id: 'w', name: 'Travail' }] as never
+
+  it('says how the tabs are laid and the space the view always opens in', () => {
+    setLanguage('fr')
+    expect([workViewShape(view(2)), workViewShape(view(3)), workViewShape(view(2, { orientation: 'vertical' })), workViewShape(view(4, { grid: { column: 0.5, row: 0.5 } }))]).toEqual(['side', 'columns', 'stacked', 'grid'])
+    expect(workViewLine(view(2, { target: { kind: 'space', spaceId: 'w' } }), spaces)).toBe('2 onglets côte à côte · Travail')
+    expect(workViewLine(view(3), spaces)).toBe('3 onglets')
+    expect(workViewLine(view(4, { grid: { column: 0.5, row: 0.5 } }), spaces)).toBe('4 onglets en grille')
+  })
+})
 
 describe('reading the work views of a file', () => {
   const pane = (url: string) => ({ url, title: url })

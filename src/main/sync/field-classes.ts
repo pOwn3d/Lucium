@@ -17,8 +17,8 @@ export interface FieldClass {
 }
 
 export const FIELD_CLASSES: Readonly<Record<EntityKind, FieldClass>> = {
-  space: { synced: ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'iconKind', 'iconLetter', 'iconColor', 'iconRound'], seed: [], local: ['image', 'background', 'webPanels'] },
-  folder: { synced: ['id', 'spaceId', 'name', 'parentId', 'atBottom', 'atTodayStart', 'noWake', 'icon'], seed: ['collapsed'], local: ['live'] },
+  space: { synced: ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound'], seed: [], local: ['image', 'background', 'webPanels'] },
+  folder: { synced: ['id', 'spaceId', 'name', 'parentId', 'atBottom', 'atTodayStart', 'noWake', 'icon', 'symbol', 'color'], seed: ['collapsed'], local: ['live'] },
   tab: {
     synced: ['id', 'spaceId', 'pinned', 'anchorUrl', 'customTitle', 'icon', 'folderId', 'keepAwake'],
     seed: ['url', 'title'],

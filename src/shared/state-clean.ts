@@ -18,7 +18,7 @@ import { t } from './i18n'
 import { rememberSiteHosts } from './site-data'
 import { isSpaceImageName } from './space-image'
 import { isSpaceEmoji, spaceEmojiOr } from './space-emoji'
-import { cleanIconColor, cleanIconLetter, isSpaceIconKind } from './space-icon'
+import { cleanIconColor, cleanIconLetter, isSpaceIconKind, isFolderColor, isPickerSymbol } from './space-icon'
 import { cleanWebPanels } from './web-panels'
 import { LIVE_FOLDERS_MAX, cleanLiveFolder } from './live-folders'
 import { cleanSpaceBackground } from './space-media'
@@ -155,11 +155,12 @@ export function cleanSpaces(raw: unknown): Space[] {
     // that is not one of our files) is dropped, so the space shows its emoji rather than an empty box.
     const letter = cleanIconLetter(entry['iconLetter'])
     if (letter !== null) space.iconLetter = letter
+    if (isPickerSymbol(entry['iconSymbol'])) space.iconSymbol = entry['iconSymbol']
     const color = cleanIconColor(entry['iconColor'])
     if (color !== null) space.iconColor = color
     if (typeof entry['iconRound'] === 'boolean') space.iconRound = entry['iconRound']
     const kind = entry['iconKind']
-    if (isSpaceIconKind(kind) && (kind === 'emoji' || (kind === 'letter' && space.iconLetter !== undefined) || (kind === 'image' && space.image !== undefined))) space.iconKind = kind
+    if (isSpaceIconKind(kind) && (kind === 'emoji' || (kind === 'letter' && space.iconLetter !== undefined) || (kind === 'image' && space.image !== undefined) || (kind === 'symbol' && space.iconSymbol !== undefined))) space.iconKind = kind
     const webPanels = cleanWebPanels(entry['webPanels'])
     if (webPanels.length > 0) space.webPanels = webPanels
     const background = cleanSpaceBackground(entry['background'])
@@ -186,7 +187,7 @@ export function cleanFolders(raw: unknown): Folder[] {
     // The side is kept as it is read (`atBottom` before `atTodayStart` when a hand-edited file says both: a folder has one): a folder that turns out to be inside
     // another has it taken off by `normalizeFolders`, which knows where the folder ends up.
     const side = entry['atBottom'] === true ? { atBottom: true as const } : entry['atTodayStart'] === true ? { atTodayStart: true as const } : {}
-    out.push({ id, spaceId, name: label(entry['name'], NAME_MAX, t('import.dossier-sans-nom')), collapsed: entry['collapsed'] === true, ...(parentId ? { parentId } : {}), ...(liveFolder ? { live: liveFolder } : {}), ...side, ...(entry['noWake'] === true ? { noWake: true as const } : {}), ...(isSpaceEmoji(entry['icon']) ? { icon: entry['icon'] } : {}) })
+    out.push({ id, spaceId, name: label(entry['name'], NAME_MAX, t('import.dossier-sans-nom')), collapsed: entry['collapsed'] === true, ...(parentId ? { parentId } : {}), ...(liveFolder ? { live: liveFolder } : {}), ...side, ...(entry['noWake'] === true ? { noWake: true as const } : {}), ...(isSpaceEmoji(entry['icon']) ? { icon: entry['icon'] } : isPickerSymbol(entry['symbol']) ? { symbol: entry['symbol'] } : {}), ...(isFolderColor(entry['color']) ? { color: entry['color'] } : {}) })
   }
   return out
 }

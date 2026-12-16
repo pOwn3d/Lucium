@@ -30,8 +30,16 @@ body.call-window {
   -webkit-app-region: drag;
 }
 
-.cw-grip {
-  color: var(--text-2);
+.cw-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--t-xs);
+  font-weight: var(--w-semibold);
 }
 
 .cw-name {
@@ -40,7 +48,11 @@ body.call-window {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-weight: var(--w-semibold);
+}
+
+.cw-site {
+  margin-left: var(--sp-2);
+  color: var(--text-2);
 }
 
 body.call-window button {
@@ -61,10 +73,10 @@ body.call-window button:focus-visible {
 }
 
 .cw-back {
-  white-space: nowrap;
-  padding: 0 var(--sp-2);
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
+  width: var(--target);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .cw-close {
@@ -106,4 +118,22 @@ body.call-window svg {
   background: transparent;
   font-weight: var(--w-semibold);
   text-decoration: underline;
+}
+
+.cw-duration {
+  margin-left: var(--sp-2);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The row of the call's own commands, under the page: CALL_CONTROLS_HEIGHT of shared/call-window.ts. */
+.cw-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 60px;
+}
+.cw-controls .call-controls {
+  padding: 10px 0;
 }

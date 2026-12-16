@@ -2,8 +2,7 @@
 // sound (the tab's, which the sidebar shows), what a message of the bar may ask, where the window opens, and when the bar hides.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  BarVisibility,
+import {  BarVisibility,
   FLOATING_BAR_HIDE_MS,
   FLOATING_COMPACT_WIDTH,
   FLOATING_DEFAULT_WIDTH,
@@ -20,9 +19,7 @@ import {
   parseFloatingCommand,
   soundCut,
   takesSitePip,
-  timeText,
-  type FloatingVideoFacts
-} from './floating-video'
+  type FloatingVideoFacts, playedShare, remainingText } from './floating-video'
 
 const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({
   paused: false,
@@ -39,6 +36,22 @@ const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts =>
   ...over
 })
 const live = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => recorded({ duration: null, live: true, currentTime: 8000, ...over })
+
+describe('the progress of a recorded video', () => {
+  const facts = (over = {}) => ({ paused: false, ended: false, muted: false, volume: 1, currentTime: 125, duration: 2470, live: false, behindLive: false, protected: false, width: 16, height: 9, ...over })
+
+  it('says what is left and how far it is', () => {
+    expect(remainingText(facts())).toBe('−39:05')
+    expect(playedShare(facts({ currentTime: 617.5 }))).toBe(0.25)
+  })
+
+  it('says nothing for a live stream or an unknown duration, and never goes past the end', () => {
+    expect(remainingText(facts({ live: true }))).toBeNull()
+    expect(playedShare(facts({ duration: null }))).toBeNull()
+    expect(playedShare(facts({ currentTime: 9000 }))).toBe(1)
+    expect(remainingText(facts({ currentTime: 9000 }))).toBe('−0:00')
+  })
+})
 
 describe('a message of the bar', () => {
   it('is passed on when it is one of the commands, as it was sent', () => {
@@ -104,16 +117,6 @@ describe('−10 s and +10 s', () => {
 })
 
 describe('the time of the bar', () => {
-  it('says where a recorded video is and how long it is, in minutes or in hours', () => {
-    expect(timeText(recorded())).toBe('2:05 / 41:10')
-    expect(timeText(recorded({ currentTime: 3723, duration: 7200 }))).toBe('1:02:03 / 2:00:00')
-    expect(timeText(recorded({ duration: null, currentTime: 9 }))).toBe('0:09')
-  })
-
-  it('is nothing for a live stream: the bar says « En direct » instead', () => {
-    expect(timeText(live())).toBeNull()
-  })
-
   it('reads an odd time as zero', () => {
     expect(clockText(Number.NaN)).toBe('0:00')
     expect(clockText(-4)).toBe('0:00')

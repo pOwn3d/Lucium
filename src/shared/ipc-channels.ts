@@ -38,6 +38,7 @@ export const Channel = {
   putBackHistory: 'lucium:put-back-history',
   showMenu: 'lucium:show-menu',
   showAppMenu: 'lucium:show-app-menu',
+  setPhonePreview: 'lucium:set-phone-preview',
   togglePhonePreview: 'lucium:toggle-phone-preview',
   downloadAction: 'lucium:download-action',
   /** A finished download dragged out of the window: its id, never a path. */

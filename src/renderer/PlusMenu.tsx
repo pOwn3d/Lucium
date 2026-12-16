@@ -26,6 +26,7 @@ const GLYPHS: Record<PlusEntryId, string> = {
   folder: 'folder-plus',
   boost: 'brush',
   workview: 'work-view',
+  workviews: 'columns',
   privateWindow: 'mask',
   privateTab: 'mask',
   split: 'split'
@@ -68,6 +69,8 @@ export function PlusMenu({ anchor }: { anchor: PlusAnchor }) {
         return act.openOverlay({ panel: 'boost', host: hostnameOf(tab?.url ?? '') })
       case 'split':
         return act.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })
+      case 'workviews':
+        return act.openOverlay({ panel: 'workviews' })
       case 'workview':
         return act.openOverlay({ panel: 'workview', full: true })
       case 'privateWindow':

@@ -33,6 +33,7 @@ import { MediaPopover } from './MediaPlayer'
 import { TidyPanel } from './TidyPanel'
 import { DeadTabsSheet } from './DeadTabsSheet'
 import { FavoriteEditor } from './FavoriteEditor'
+import { WorkViewListPanel } from './WorkViewListPanel'
 import { WorkViewSheet } from './WorkViewSheet'
 import { ReadLater } from './ReadLater'
 import { Bookmarks } from './Bookmarks'
@@ -63,6 +64,7 @@ import { NotesPanel } from './NotesPanel'
 import { ThemeEditor } from './ThemeEditor'
 import { FileLibrary } from './FileLibrary'
 import { ArchivePanel, AuthPrompt, BoostEditor, RegionCapture, DownloadsPanel, FindBar, PeekHeader, PermissionPrompt, PromptDialog, SitePanel } from './Panels'
+import { SpaceIconPopover } from './SpaceIconPopover'
 import { SpaceCustomize } from './SpaceCustomize'
 import { ShortcutSheet } from './ShortcutSheet'
 import { keepPanelFocus, panelIsBusy } from './overlay-focus'
@@ -73,7 +75,7 @@ import './popovers.css'
  * Panels that dim the window; a click outside closes them. The others are small and leave the page usable.
  * The Tweak editor and Glance are not in the set: they cover the window like modal panels, but draw (or do not draw) their own dimming.
  */
-const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'tabgrid', 'share', 'json', 'certificate'])
+const MODAL = new Set<OverlayRequest['panel']>(['commandbar', 'shortcuts', 'downloads', 'shortcut', 'space', 'spacecreate', 'plus', 'spacemenu', 'spacelist', 'mediaplayer', 'extmenu', 'tidy', 'deadtabs', 'archive', 'site', 'sitedata', 'cookies', 'sessions', 'readlater', 'filelibrary', 'history', 'spaces', 'tab', 'autoreload', 'import', 'firstlaunch', 'qr', 'windowname', 'translate', 'translatepop', 'translateselection', 'passwords', 'bookmarks', 'livefolder', 'foldericon', 'welcome', 'whatsnew', 'arcguide', 'discover', 'restore', 'problemreport', 'notices', 'newerdata', 'updateoffer', 'notes', 'workview', 'workviews', 'tabgrid', 'share', 'json', 'certificate'])
 
 /** Modal panels drawn as a popover next to what opened them (or, for the command bar, over the page): no dimming, and where they sit decides the variant. */
 const POPOVER_CLASS: Partial<Record<OverlayRequest['panel'], string>> = { site: 'popover', downloads: 'popover popover-left', commandbar: 'cb-backdrop', plus: 'plus-host', spacemenu: 'plus-host', spacelist: 'plus-host', mediaplayer: 'plus-host' }
@@ -233,6 +235,7 @@ export function OverlayHost() {
       case 'downloads':
         return <DownloadsPanel key={version} />
       case 'space':
+        if (request.anchor && request.focus === 'icon') return <SpaceIconPopover key={version} spaceId={request.spaceId} anchor={request.anchor} />
         return <SpaceCustomize key={version} spaceId={request.spaceId} focus={request.focus} />
       case 'spacecreate':
         return <SpaceCreate key={version} />
@@ -264,6 +267,8 @@ export function OverlayHost() {
         return <WindowName key={version} anchor={request.anchor} />
       case 'favorite':
         return <FavoriteEditor key={version} favoriteId={request.favoriteId} anchor={request.anchor} />
+      case 'workviews':
+        return <WorkViewListPanel key={version} />
       case 'workview':
         return <WorkViewSheet key={version} splitId={request.splitId} viewId={request.viewId} full={request.full} anchor={request.anchor} />
       case 'history':

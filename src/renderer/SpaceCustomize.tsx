@@ -13,7 +13,7 @@ import type { Action } from '@shared/sidebar'
 import { PROFILE_NAME_LIMIT, knownProfiles, planProfileCreation, profileLabel, profileLabels, validateProfileName } from '@shared/profiles'
 import { asideRefusal } from '@shared/sessions'
 import { appearanceLabel, changedSince, colorSummary, iconSummary, pictureNote, revertPatch, snapshotOf, swatchName, type CustomizeSnapshot } from '@shared/space-customize'
-import { choiceOf, choicePatch, spaceIconKind, type SpaceIconChoice } from '@shared/space-icon'
+import { choiceOf, choicePatch, cleanIconLetter, spaceIconKind, type SpaceIconChoice } from '@shared/space-icon'
 import { LIGHTNESS_RANGE, hexToHsl, hslToHex, themeHue, withColorAt, type Appearance } from '@shared/theme'
 import { radioGroupKeys } from './radio-keys'
 import { NAMED_COLORS } from '@shared/theme-colors'
@@ -53,7 +53,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   const original = useRef<CustomizeSnapshot | null>(null)
   if (space && !original.current) original.current = openedAs ?? snapshotOf(space)
   const [name, setName] = useState<string | null>(null)
-  const [open, setOpen] = useState<Record<Section, boolean>>({ color: focus === 'color' || focus === 'name', icon: focus === 'icon', profile: focus === 'profile' })
+  const [open, setOpen] = useState<Record<Section, boolean>>({ color: focus === 'color' || focus === 'name', icon: focus === 'icon', profile: focus === 'profile' || focus === 'profiles' })
   const [profileChoice, setProfileChoice] = useState<string | null>(focus === 'profile' ? NEW_PROFILE : null)
   const [newProfile, setNewProfile] = useState('')
   /** Why « Créer le profil » did nothing, when its request failed. */
@@ -81,7 +81,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
   useEffect(() => {
     if (!ready) return
     const root = document.querySelector<HTMLElement>('.sc-edit')
-    const target = focus === 'icon' ? root?.querySelector<HTMLElement>('.ip [data-autofocus], .ip button') : focus === 'profile' ? root?.querySelector<HTMLElement>('.new-profile') : focus === 'color' ? root?.querySelector<HTMLElement>('.sc-swatches button') : null
+    const target = focus === 'icon' ? root?.querySelector<HTMLElement>('.ip [data-autofocus], .ip button') : focus === 'profile' ? root?.querySelector<HTMLElement>('.new-profile') : focus === 'profiles' ? root?.querySelector<HTMLElement>('[data-section="profile"] button') : focus === 'color' ? root?.querySelector<HTMLElement>('.sc-swatches button') : null
     target?.focus()
     target?.scrollIntoView?.({ block: 'nearest' })
   }, [ready, focus])
@@ -377,7 +377,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
         </Details>
 
         <Details title={t('space-create.icone')} status={iconSummary(kind)} open={open.icon} onToggle={toggle('icon')}>
-          <IconPicker choice={choice} onChange={changeIcon} picture={{ ...(space.image ? { name: space.image } : {}), busy, ...(pictureMessage ? { message: pictureMessage } : {}), onPick: pickPicture, onClear: clearPicture }} />
+          <IconPicker symbols choice={choice} onChange={changeIcon} onNone={() => changeIcon({ ...choice, kind: 'letter', letter: cleanIconLetter(space.name.slice(0, 1)) ?? choice.letter })} picture={{ ...(space.image ? { name: space.image } : {}), busy, ...(pictureMessage ? { message: pictureMessage } : {}), onPick: pickPicture, onClear: clearPicture }} />
         </Details>
 
         <Details title={t('space-create.profil')} status={`${profileLabel(state.settings, space.profileId)} · ${tp('space-customize.onglets', tabCount)}`} open={open.profile} onToggle={toggle('profile')}>
@@ -480,7 +480,7 @@ function Details({ title, status, open, onToggle, children }: { title: string; s
         {title}
         <span className="sc-status">{status}</span>
       </summary>
-      <div className="sc-inner">{children}</div>
+      <div className="sc-inner" data-section={title === t('space-create.profil') ? 'profile' : undefined}>{children}</div>
     </details>
   )
 }

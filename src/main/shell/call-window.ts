@@ -5,7 +5,7 @@
 
 import { ipcMain, type BrowserWindow, type IpcMainEvent } from 'electron'
 import { Channel } from '@shared/ipc'
-import { callKey, callPageBounds, callWindowBounds, parseCallCommand, type CallKey, type CallWindowState } from '@shared/call-window'
+import { callKey, callPageBounds, callWindowBounds, parseCallCommand, type CallControl, type CallControlKind, type CallKey, type CallWindowState } from '@shared/call-window'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import type { Rect } from '@shared/window-layout'
@@ -23,6 +23,10 @@ export interface CallOwner {
   callChanged(tabId: string, out: boolean): void
   siteOf(tabId: string): string
   spaceOf(tabId: string): string | undefined
+  /** The call the page of the tab is in, if it holds a live microphone or camera. */
+  sessionOf(tabId: string): { since: number; commands: CallControl[] } | undefined
+  /** Passes a gesture of the call to the site. */
+  control(tabId: string, control: CallControlKind): void
   /** Lucium granted a screen share to a page of the group. */
   screenShared(): boolean
   windowBounds(): Rect | null
@@ -80,6 +84,9 @@ export class CallWindow {
       else if (command.kind === 'close') this.end(out, 'quiet')
       // The band is drawn after its first snapshot: it asks for its state once it listens (one sent at load time would be lost).
       else if (command.kind === 'ready') this.push(out)
+      else if (command.kind === 'control') {
+        if (out.owner.sessionOf(out.tabId)?.commands.some((offered) => offered.kind === command.control)) out.owner.control(out.tabId, command.control)
+      }
       else {
         out.dismissed = true
         this.layout(out)
@@ -184,6 +191,14 @@ export class CallWindow {
     this.push(out)
   }
 
+  /** The call of the tab in the window started, changed or ended: the row of its commands follows. */
+  sessionChanged(tabId: string): void {
+    const out = this.current
+    if (!out || out.tabId !== tabId) return
+    this.layout(out)
+    this.push(out)
+  }
+
   private key(out: Out, input: CallKey, from: 'band' | 'page'): boolean {
     const what = callKey(input, this.deps.platform, this.deps.bindings(), this.deps.layout())
     if (out.over || what === null) return false
@@ -201,12 +216,13 @@ export class CallWindow {
   private layout(out: Out): void {
     if (out.over || out.win.isDestroyed()) return
     const { width, height } = out.win.getContentBounds()
-    out.loan.place(callPageBounds(width, height, this.warns(out)))
+    out.loan.place(callPageBounds(width, height, this.warns(out), (out.owner.sessionOf(out.tabId)?.commands.length ?? 0) > 0))
   }
 
   private push(out: Out): void {
     if (out.over || out.win.isDestroyed() || out.win.webContents.isDestroyed()) return
-    const state: CallWindowState = { site: out.owner.siteOf(out.tabId), warning: this.warns(out) }
+    const session = out.owner.sessionOf(out.tabId)
+    const state: CallWindowState = { site: out.owner.siteOf(out.tabId), warning: this.warns(out), ...(session ? { since: session.since, commands: session.commands } : {}) }
     out.win.webContents.send(Channel.callWindowState, state)
   }
 

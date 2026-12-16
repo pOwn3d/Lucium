@@ -13,7 +13,7 @@ describe('sheets and dialogs centred on the page area', () => {
     expect(source).toContain('request = { ...request, page: this.pageInsetsCss() }')
   })
   it('centres every shared sheet on the page, the editors that can hang from an anchor and the « what is new » sheet included', () => {
-    for (const panel of ['whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite', 'leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
+    for (const panel of ['whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite', 'leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)
   })
   it('leaves out the panels that hang from a button and the centred ones still on the old frame', () => {
     for (const panel of ['site', 'downloads', 'plus', 'commandbar', 'shortcut', 'auth', 'tabgrid']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(false)
@@ -32,7 +32,7 @@ describe('sheets and dialogs centred on the page area', () => {
     const expected = [
       'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
       'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'certificate', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'ask', 'passphrase', 'extreview', 'passwords',
-      'whatsnew', 'workview', 'windowname', 'autoreload', 'tab', 'favorite',
+      'whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite',
       'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover'
     ]
     expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())

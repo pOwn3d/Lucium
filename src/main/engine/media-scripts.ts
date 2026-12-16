@@ -20,8 +20,35 @@ export const MEDIA_WALK = `const all = []; const walk = (root) => { for (const e
  */
 export const VIDEO_CAN_FLOAT = (element: string): string => `${element} instanceof HTMLVideoElement && !${element}.ended && ${element}.readyState > 2 && (!${element}.paused || (${element}.videoWidth > 0 && ${element}.videoHeight > 0))`
 
-export const MEDIA_PROBE = `(() => { ${MEDIA_WALK}
-  return { playing: all.some((m) => !m.paused && !m.ended), media: all.length > 0, video: all.some((m) => ${VIDEO_CAN_FLOAT('m')}) } })()`
+// The media a command and the player speak of: the first that plays, else the first there is.
+const MAIN_MEDIA = `const main = all.find((m) => !m.paused && !m.ended) || all[0];`
+
+// A picture of the video that plays: the middle square of its current frame, 80 px, drawn in the page. A frame the page may not read (another
+// origin) throws, a protected one comes out black: both give none, and the player shows the icon of the site.
+const FRAME_PICTURE = `const frame = (v) => { try {
+  if (!(v instanceof HTMLVideoElement) || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return undefined
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 80
+  const side = Math.min(v.videoWidth, v.videoHeight)
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  context.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, 80, 80)
+  const pixels = context.getImageData(0, 0, 80, 80).data
+  let light = 0; for (let i = 0; i < pixels.length; i += 160) light = Math.max(light, pixels[i], pixels[i + 1], pixels[i + 2])
+  return light > 16 ? canvas.toDataURL('image/jpeg', 0.7) : undefined
+} catch { return undefined } };`
+
+export const MEDIA_PROBE = `(() => { ${MEDIA_WALK} ${MAIN_MEDIA} ${FRAME_PICTURE}
+  const answer = { playing: all.some((m) => !m.paused && !m.ended), media: all.length > 0, video: all.some((m) => ${VIDEO_CAN_FLOAT('m')}) }
+  if (main && Number.isFinite(main.duration) && main.duration > 0) { answer.position = main.currentTime; answer.duration = main.duration }
+  if (main && main.mediaKeys) answer.protected = true
+  const picture = main && frame(main)
+  if (picture) answer.picture = picture
+  return answer })()`
+
+/** « −10 s » and « +10 s »: moves the media the player shows, within its length; nothing for a live stream or a protected one. */
+export const mediaSeekScript = (seconds: number): string => `(() => { ${MEDIA_WALK} ${MAIN_MEDIA}
+  if (!main || main.mediaKeys || !Number.isFinite(main.duration)) return false
+  main.currentTime = Math.min(main.duration, Math.max(0, main.currentTime + (${Number(seconds)})))
+  return true })()`
 
 // Whether there is a video to float. Asked without a user gesture: a script run with one gives the page a user activation, which for autoplay is a click
 // (see `setPictureInPicture`), so a page with nothing to float must never be given one.

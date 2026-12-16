@@ -1,7 +1,7 @@
 @import './palette.css';
 /*
  * The header of the mini window: 32 px tall (SPEC § 18.6), with the page's icon, title and
- * address, and a 28 px banner for the archiving delay under it (shared/ipc.ts: LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT).
+ * address, and a 28 px banner for the archiving delay at the foot (shared/ipc.ts: LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT).
  * Loaded after styles.css, which still holds the older `.little-*` rules: the la- prefix keeps them out of the way.
  */
 body.little { background: var(--fixed-17171c); }

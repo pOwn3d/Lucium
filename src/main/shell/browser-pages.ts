@@ -372,6 +372,9 @@ export abstract class BrowserPages extends BrowserTools {
     // "Actualiser tous les onglets" stops waiting for a page that is gone from here (its place goes to the next sleeping tab).
     this.loadEnds.get(id)?.()
     clearTimeout(this.mediaDue.get(id))
+    clearTimeout(this.mediaRefresh.get(id))
+    clearTimeout(this.mediaExpiry.get(id))
+    this.mediaExpired.delete(id)
     this.mediaDue.delete(id)
     const { [id]: _gone, ...rest } = this.runtime.tabs
     const tab = this.store.get().tabs.find((t) => t.id === id)
@@ -615,7 +618,7 @@ export abstract class BrowserPages extends BrowserTools {
   }
 
   private handlePageUpdate(id: string, patch: PageUpdate): void {
-    const { title, faviconUrl, loading, audible, canGoBack, canGoForward, trackActions } = patch
+    const { title, faviconUrl, loading, audible, canGoBack, canGoForward, trackActions, callSession } = patch
     // What the interface is shown of this tab before the event: an event that changes none of it publishes nothing (see the end).
     const before = { entry: this.runtime.tabs[id], canGoBack: this.runtime.canGoBack, canGoForward: this.runtime.canGoForward }
     // Chromium reports its error page as a navigation; keep the URL the user actually asked for.
@@ -700,6 +703,8 @@ export abstract class BrowserPages extends BrowserTools {
           loading: loading ?? current.loading,
           audible: audible ?? current.audible,
           ...(trackActions ? { previous: trackActions.previous, next: trackActions.next } : {}),
+          // A call keeps the time it started while it goes on.
+          ...(callSession === undefined ? {} : { call: callSession ? { since: current.call?.since ?? Date.now(), commands: callSession.commands } : undefined }),
           ...(canGoBack !== undefined ? { canGoBack } : {}),
           ...(canGoForward !== undefined ? { canGoForward } : {})
         }
@@ -707,6 +712,7 @@ export abstract class BrowserPages extends BrowserTools {
     }
     // The translation of the document before is over (after the runtime above, which no longer shows it: nothing more is published for it). A page that
     // tells another language than the target is translated by itself when « Toujours traduire » says so.
+    if (callSession !== undefined) this.leader.callWindow?.sessionChanged(id)
     if (fresh) this.forgetTranslation(id)
     if (patch.pageLanguage) this.translateIfAlways(id, patch.pageLanguage)
     if (patch.cookieBanner === 'refused') this.noteRefusedBanner(id)

@@ -706,7 +706,9 @@ export async function runEngineSmoke(
   const tabEntry = (label: string) => findMenuEntry(tabMenu, label)
   check('its "Personnaliser" block holds rename alone for a silent page, the icon is in « Plus »', JSON.stringify(tabLabels.slice(tabLabels.indexOf('Personnaliser') + 1, tabLabels.indexOf('Archiver et fermer'))) === JSON.stringify(['Renommer…']) && submenuLabels(tabMenu, 'Plus').includes('Changer l’icône…') && !tabEntry('Couper le son'), `${tabLabels.join(' | ')} // ${submenuLabels(tabMenu, 'Plus').join(' | ')}`)
   ;(tabEntry('Renommer…')?.click as () => void)()
-  check('"Renommer…" opens the tab editor on its name', requestOf(browser.currentOverlay()) === JSON.stringify({ panel: 'tab', tabId: menuTab.id, focus: 'name' }), JSON.stringify(browser.currentOverlay()))
+  // On the row itself when the sidebar draws it (planche A13); Escape leaves the field, so that leaving it later does not give the old name back.
+  check('"Renommer…" types the name on the row of the tab', await waitFor(async () => (await win.webContents.executeJavaScript(`!!document.querySelector('.tab.editing input')`)) === true))
+  await win.webContents.executeJavaScript(`document.querySelector('.tab.editing input')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`)
   browser.dispatch({ type: 'tab/rename', id: menuTab.id, title: 'Mon onglet de test' })
   check('a renamed tab keeps its name when the page changes its title', await waitFor(() => store.get().tabs.find((t) => t.id === menuTab.id)?.customTitle === 'Mon onglet de test'))
   browser.closeOverlay()
@@ -899,7 +901,7 @@ export async function runEngineSmoke(
   // The space menu: every entry does what it says, and a right click on the sidebar itself opens it.
   const spaceMenu = menuItems({ kind: 'space', id: spaceId }, browser, store, win, { headers: true })
   const labels = spaceMenu.filter((item) => item.type !== 'header').map((item) => item.label ?? '')
-  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the theme, and no "Renommer l’espace…"', JSON.stringify(labels.slice(0, 2)) === JSON.stringify(['Personnaliser l’espace…', 'Modifier le thème…']) && !labels.includes('Définir le profil') && !labels.includes('Renommer l’espace…') && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
+  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the theme, and no "Renommer l’espace…"', JSON.stringify(labels.slice(0, 3)) === JSON.stringify(['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…']) && !labels.includes('Définir le profil') && !labels.includes('Renommer l’espace…') && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
   const entry = (label: string) => spaceMenu.find((item) => item.label === label)
   const press = (label: string) => (entry(label)?.click as (() => void) | undefined)?.()
   press('Personnaliser l’espace…')

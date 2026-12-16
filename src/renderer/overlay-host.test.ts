@@ -73,6 +73,15 @@ describe('a panel the main process closed', () => {
   })
 })
 
+describe('« Vues de travail… » of the « + »', () => {
+  it('mounts the list of the work views', async () => {
+    const snapshot = { state: createInitialState({ now: 0, newId: () => 'x' }) } as unknown as UiSnapshot
+    const container = host({ getSnapshot: async () => snapshot })
+    await settle(() => show({ panel: 'workviews' }))
+    expect(container.querySelector('.work-view-sheet')).not.toBeNull()
+  })
+})
+
 describe('the site popover, which folds back before it closes', () => {
   const escape = (): Promise<void> => settle(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
 

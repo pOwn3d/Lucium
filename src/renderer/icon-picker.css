@@ -10,6 +10,7 @@
 .ip-label { margin: var(--sp-1) 0 0; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .ip-help { margin: 0; font-size: var(--t-s); line-height: 1.4; color: var(--text-3); }
 .ip-warn { color: var(--warn-ink); }
+.ip-none { justify-self: start; }
 .ip-keys { margin: 0; font-size: var(--t-xs); color: var(--text-3); }
 .ip-keys .tk-kbd { margin-left: var(--sp-1); }
 
@@ -64,3 +65,7 @@
 }
 /* The same, forced by « Toujours augmenter le contraste » (Réglages › Général), whatever the system asks. */
 :root[data-contrast='more'] .ip-grid button[aria-pressed='true'], :root[data-contrast='more'] .ip-recents button[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* drawings of the planches A10 and A11 (IconDrawings.tsx) */
+.ip-symbols button { display: grid; place-items: center; color: var(--text); }
+.ip-folder-color { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); font-size: var(--t-s); color: var(--text-2); }

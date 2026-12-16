@@ -15,7 +15,7 @@ const KEPT: Record<string, { count: number; why: string }> = {
   'SettingsShortcuts.tsx': { count: 2, why: 'the smile of the empty state (an illustration) and the command key, which the family does not have' },
   'settings-parts.tsx': { count: 3, why: 'the coloured tiles of RowIcon take their drawing as children (a table of pictograms to migrate on their own), the minus sign and the command key have no file' },
   'media-glyphs.tsx': { count: 2, why: 'play and pause are solid by design (a test imposes it)' },
-  'MediaPlayer.tsx': { count: 3, why: 'the speaker, solid and struck out, and the flying note are drawn by hand and animated' },
+  'MediaPlayer.tsx': { count: 4, why: 'the speaker, solid and struck out, the flying note, and the « 10 » in a circling arrow of the two seek buttons' },
   'DownloadStatus.tsx': { count: 1, why: 'the segment of the download icon grows with the progress: drawn from the percentage' },
   'Toolbar.tsx': { count: 1, why: 'the capture mark is a ring with a dot, which the family does not have' },
   'SyncSettings.tsx': { count: 1, why: 'a QR code: data, not an icon' },

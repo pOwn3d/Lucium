@@ -2,11 +2,12 @@
 // reading aloud, and the media of the page (picture in picture, the floating video, the volume, the player's commands). Cut out of
 // electron-page.ts as it was.
 
+import { CALL_ACTION_OF, parseCallSession, type CallControlKind } from '@shared/call-window'
 import { randomUUID } from 'node:crypto'
 import type { WebContents } from 'electron'
 import { COPY_UNBLOCK_CSS } from '@shared/copy-unblock'
-import { MEDIA_BRIDGE, mergeProbes, parseSessionActions, type MediaProbe } from '@shared/media-player'
-import { MEDIA_PAUSE, MEDIA_PLAY, MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, frameRateScript, frameVolumeScript, type PictureInPictureResult } from './media-scripts'
+import { MEDIA_BRIDGE, MEDIA_SEEK_SECONDS, mergeProbes, parseSessionActions, type MediaProbe } from '@shared/media-player'
+import { MEDIA_PAUSE, MEDIA_PLAY, MEDIA_PROBE, PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER, PIP_CAN_ENTER, PIP_ENTER, PIP_EXIT, frameRateScript, frameVolumeScript, mediaSeekScript, type PictureInPictureResult } from './media-scripts'
 import type { FloatingStage, PictureInPictureAsker, PictureInPictureOutcome } from './types'
 import { FLOATING_WORLD, FLOAT_FACTS, FLOAT_FIND, FLOAT_STAGE, FLOAT_UNSTAGE, floatCommandScript } from './floating-video-scripts'
 import { parseFacts, type FloatingVideoFacts, type VideoCommand } from '@shared/floating-video'
@@ -241,16 +242,24 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
     const actions = parseSessionActions(raw)
     if (!actions) return console.warn(`[media] page ${this.id} reported something that is not a list of actions`)
     this.trackActions = actions
-    this.events.update({ trackActions: actions })
+    this.callSession = parseCallSession(raw)
+    this.events.update({ trackActions: actions, callSession: this.callSession })
   }
-  async controlMedia(command: 'play' | 'pause' | 'previous' | 'next'): Promise<boolean> {
+  async controlMedia(command: 'play' | 'pause' | 'previous' | 'next' | 'rewind' | 'forward' | CallControlKind): Promise<boolean> {
     if (this.gone) return false
+    if (command === 'mic' || command === 'camera' || command === 'hangup') {
+      // Only a gesture the site offers, in the call it is in.
+      if (!this.callSession?.commands.some((offered) => offered.kind === command)) return false
+      this.webContents.mainFrame.send(MEDIA_BRIDGE.command, { kind: 'action', name: CALL_ACTION_OF[command] })
+      return true
+    }
     if (command === 'previous' || command === 'next') {
       const known = command === 'previous' ? this.trackActions.previous : this.trackActions.next
       if (!known) return false
       this.webContents.mainFrame.send(MEDIA_BRIDGE.command, { kind: 'action', name: command === 'previous' ? 'previoustrack' : 'nexttrack' })
       return true
     }
+    if (command === 'rewind' || command === 'forward') return (await this.inFrames(mediaSeekScript(command === 'rewind' ? -MEDIA_SEEK_SECONDS : MEDIA_SEEK_SECONDS), true)).some((answer) => answer === true)
     // With a user gesture: a page may refuse to start a media element it has not been touched about.
     return (await this.inFrames(command === 'play' ? MEDIA_PLAY : MEDIA_PAUSE, true)).some((answer) => answer === true)
   }

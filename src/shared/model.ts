@@ -19,7 +19,7 @@ export const STATE_VERSION = 1
 export const STATE_REVISION = 2
 
 /** What stands for a space in the sidebar. */
-export type SpaceIconKind = 'emoji' | 'letter' | 'image'
+export type SpaceIconKind = 'emoji' | 'letter' | 'image' | 'symbol'
 
 export interface Space {
   id: string
@@ -37,6 +37,8 @@ export interface Space {
   iconKind?: SpaceIconKind
   /** The letters (one or two, in capitals) of the coloured-letter icon. */
   iconLetter?: string
+  /** The symbol of Lucium the space wears when `iconKind` is `symbol` (space-icon.ts `PICKER_SYMBOLS`). */
+  iconSymbol?: string
   /** The colour behind the letters: `#rrggbb`. Absent = the first colour of the picker. */
   iconColor?: string
   /** The letter icon is a circle rather than a rounded square. */
@@ -166,6 +168,10 @@ export interface Folder {
    * has always had, so a file saved before the choice existed needs no migration (`cleanFolders` keeps it only when it is exactly one emoji).
    */
   icon?: string
+  /** A symbol of Lucium in place of the folder drawing (space-icon.ts); the emoji (`icon`) and the symbol never stand together. */
+  symbol?: string
+  /** One of the seven colours of a folder (space-icon.ts `FOLDER_COLORS`): the drawing and the symbol take it. */
+  color?: string
 }
 
 /**
@@ -538,7 +544,7 @@ export interface SidebarState {
 /** Volatile per-tab information, never persisted. */
 export interface TabRuntime {
   /** The tab is in « Aperçu mobile »: its page has the room of a phone (shared/phone-preview.ts). For as long as the tab is open; never persisted. Absent otherwise. `zoom` is the zoom of the page: the phone is that many times wider. */
-  phonePreview?: { zoom: number }
+  phonePreview?: { zoom: number; device?: string; landscape?: true }
   loading: boolean
   audible: boolean
   muted: boolean
@@ -580,10 +586,18 @@ export interface TabRuntime {
   /** The page has a media element at all, and a video that can float (false: the player has nothing left to drive). */
   media?: boolean
   video?: boolean
+  /** Of the media the player shows (media-player.ts): where it was at `positionAt` (ms since the epoch) and its length, a picture of its video, and whether it is protected. */
+  position?: number
+  positionAt?: number
+  duration?: number
+  picture?: string
+  protected?: boolean
   /** When the countdown of the automatic reload ends (ms since the epoch); only for a tab that has the setting and a live page. The row counts down by itself between two publications. */
   reloadAt?: number
   /** The page of the tab is in Lucium's floating video window (« Image dans l'image »): its row has a mark, the place of its page says so. Absent otherwise. */
   floating?: true
+  /** The page is in a call (its script holds a live microphone or camera, shared/call-window.ts): since when, and the gestures the site offers. */
+  call?: { since: number; commands: { kind: 'mic' | 'camera' | 'hangup'; on?: boolean }[] }
   /** The whole page of the tab is in the call mini window (shared/call-window.ts); `onTop`: the system holds that window above the others. Absent otherwise. */
   callOut?: { onTop: boolean }
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
@@ -614,6 +628,8 @@ export interface RuntimeState {
   backCloses?: boolean
   /** The tabs that have a media player at the foot of the sidebar, oldest first (the shell's own list; see media-player.ts). */
   media?: string[]
+  /** The tab of this window whose call is not on screen: the line « Appel en cours » at the head of the sidebar. */
+  callElsewhere?: string
   /**
    * The rows a run of « Actualiser tous les onglets » covers (shared/reload-all.ts, `reloadMarks`): to come, under way, or reloaded a moment ago.
    * Absent outside a run. A tab never opened in this session has no entry in `tabs`, so the marks are kept apart.

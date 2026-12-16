@@ -38,8 +38,8 @@ describe('the media player of the sidebar', () => {
 
   it('is written on the roles of the theme: the surface, the text, the accent and the lines, no fixed navy or white', () => {
     expect(valueOf(ruleOf(mediaPlayer, '.media-player'), 'color')).toBe('var(--text-2)')
-    expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-clip'), 'background')).toBe('var(--surface-2)')
-    expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-clip'), 'box-shadow')).toBe('inset 0 0 0 1px var(--line-strong)')
+    expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-clip'), 'background')).toBe('var(--surface)')
+    expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-clip'), 'box-shadow')).toBe('var(--shadow-s), inset 0 0 0 1px var(--line)')
     expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-title'), 'color')).toBe('var(--text)')
     expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-button:hover'), 'background')).toBe('var(--tile-hover)')
     expect(valueOf(ruleOf(mediaPlayer, '.media-player .mp-track'), 'background')).toBe('var(--line-strong)')

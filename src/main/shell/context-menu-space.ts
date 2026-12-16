@@ -20,7 +20,7 @@ import { shareEnvironment } from './share-environment'
 import { getLockService } from '../lock-service'
 import { currentPlatform } from '../platform'
 import { webPanelMenuItems } from './web-panel-menu'
-import { block, entry, template, withMore, type Block, type Item, type MenuContext } from './context-menu-kit'
+import { renameOnRow, block, entry, template, withMore, type Block, type Item, type MenuContext } from './context-menu-kit'
 
 /**
  * The space's own lock (the settings of « Verrouillage »): lock it, or take its lock away (only while it is unlocked). Without a phrase yet the
@@ -95,6 +95,20 @@ export function spaceMenuItems(target: Extract<MenuTarget, { kind: 'space' }>, b
   // The menu of MENUS.md § 1.8: customizing the space and its theme, what it holds, this window's bar, then emptying Today, with « Plus » at the end.
   const first: Block[] = [
     block(t('ctx.bloc-personnaliser'), [
+      // On the header of the space when it is the one shown (planche A13), in the editor otherwise.
+      entry('rename', {
+        label: t('ctx.renommer'),
+        enabled: free,
+        ...whyLocked,
+        click: () => {
+          const sheet = () => {
+            browser.dispatch({ type: 'space/select', id: space.id })
+            browser.openOverlay({ panel: 'space', spaceId: space.id, focus: 'name' })
+          }
+          if (space.id !== store.get().activeSpaceId) return sheet()
+          renameOnRow(win, `.space-header[data-space-id=${JSON.stringify(space.id)}]`, sheet)
+        }
+      }),
       // One panel for the icon, the name, the colour and the profile: it replaces "Changer l’icône de l’espace…", "Modifier la couleur du thème…" and
       // "Définir le profil". The editor is tied to the visible space, so its live preview is the sidebar the user is looking at.
       entry('palette', {

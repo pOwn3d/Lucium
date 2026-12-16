@@ -206,6 +206,7 @@ const GENERATORS: Generators = {
   }),
   'space/select': (g) => ({ type: 'space/select', id: g.spaceId() }),
   'space/delete': (g) => ({ type: 'space/delete', id: g.spaceId() }),
+  'space/duplicate': (g) => ({ type: 'space/duplicate', id: g.spaceId() }),
   'space/update': (g) => ({ type: 'space/update', id: g.spaceId(), patch: { ...(g.chance(0.5) ? { name: g.text() } : {}), ...(g.chance(0.3) ? { emoji: g.pick(['🚀', '', ' ']) } : {}), ...(g.chance(0.5) ? { profileId: g.pick(PROFILES) } : {}), ...(g.chance(0.3) ? { theme: g.theme() } : {}), ...(g.chance(0.15) ? { background: g.pick([{ type: 'video' as const, value: 'v.mp4' }, { type: 'video' as const, value: 'w.webm', position: { x: 20, y: 80 } }, { type: 'image' as const, value: 'p.png' }]) } : {}) } }),
   // Mostly a space that has a video behind it (the run starts with one, and `space/update` above now and then gives or takes one); a value out of range or that is not a number is part of the draw.
   'space/background-position': (g) => {
@@ -339,6 +340,7 @@ const GENERATORS: Generators = {
   'folder/bottom': (g) => ({ type: 'folder/bottom', id: g.folderId(), bottom: g.chance(0.6) }),
   'folder/no-wake': (g) => ({ type: 'folder/no-wake', id: g.folderId(), on: g.chance(0.5) }),
   // An emoji, nothing, or what a hand-edited message could hold: the reducer must keep the state valid whichever it gets.
+  'folder/look': (g) => ({ type: 'folder/look', id: g.folderId(), ...(g.chance(0.6) ? { symbol: g.pick(['book', 'nothing', null]) } : {}), ...(g.chance(0.6) ? { color: g.pick(['#4b6bd6', 'red', null]) } : {}) }),
   'folder/icon': (g) => ({ type: 'folder/icon', id: g.folderId(), icon: g.pick(['📚', '🏳️‍🌈', null, 'x', '', '📚📚']) }),
   'tabs/tidy': (g) => {
     // What the panel sends: groups of the Today tabs of the space on screen (a name now and then that a folder already has, a tab that cannot move, a name that is no text).

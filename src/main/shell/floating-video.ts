@@ -27,6 +27,8 @@ export interface FloatingOwner {
   floatingChanged(tabId: string, floating: boolean): void
   /** The site of the tab (its host), shown at the top of the window. */
   siteOf(tabId: string): string
+  /** The name of the tab, as its row says it (a title the person gave it included). */
+  titleOf?(tabId: string): string
   /** Where the tab's window is: the floating window opens on its screen. */
   windowBounds(): Rect | null
 }
@@ -293,7 +295,8 @@ export class FloatingVideo {
   }
 
   private stateOf(floating: Floating): FloatingVideoState {
-    return { site: floating.owner.siteOf(floating.tabId), pinned: floating.pinned, tabMuted: floating.owner.tabMuted(floating.tabId), facts: floating.facts }
+    const title = floating.owner.titleOf?.(floating.tabId)
+    return { site: floating.owner.siteOf(floating.tabId), ...(title ? { title } : {}), pinned: floating.pinned, tabMuted: floating.owner.tabMuted(floating.tabId), facts: floating.facts }
   }
 
   /** Reads the video again and tells the bar; a video of other proportions (the page put another one in) gives the window its proportions. */

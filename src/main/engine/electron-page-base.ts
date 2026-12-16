@@ -3,6 +3,7 @@
 // as it was: a file per responsibility, one object at run time. The layers, in order: base, navigation, content, media, lifecycle, ElectronPage.
 
 import type { BannerState } from '@shared/cookie-refusal'
+import type { CallSession } from '@shared/call-window'
 import { BrowserWindow, type WebContents, type WebContentsView, type WebFrameMain } from 'electron'
 import { DialogGuard } from '@shared/page-dialog'
 import { LoadingTimer } from './loading-timer'
@@ -71,6 +72,7 @@ export abstract class ElectronPageBase {
   protected rate = 1
   /** The previous / next track handlers the site registered with MediaSession, as its main frame reported them. */
   protected trackActions = { previous: false, next: false }
+  protected callSession: CallSession | null = null
   /** The `prompt()` boxes this document has opened: what lets the user stop a page that keeps asking. A new document starts again. */
   protected readonly dialogGuard = new DialogGuard()
   /** What the page's `beforeunload` handler is answered with (see unload-guard.ts): a sheet of ours for the navigations the shell starts, the system box for the others. */

@@ -70,10 +70,39 @@ export function callWindowBounds(workArea: Rect, remembered: Rect | null): Rect 
 }
 
 /** The place of the page: under the band, and under the warning while it is shown. Nothing is ever laid over the page. */
-export function callPageBounds(width: number, height: number, warning: boolean): Rect {
+export function callPageBounds(width: number, height: number, warning: boolean, controls = false): Rect {
   const top = CALL_BAND_HEIGHT + (warning ? CALL_WARNING_HEIGHT : 0)
-  return { x: 0, y: top, width, height: Math.max(0, height - top) }
+  return { x: 0, y: top, width, height: Math.max(0, height - top - (controls ? CALL_CONTROLS_HEIGHT : 0)) }
 }
+
+/** « Micro », « Caméra », « Raccrocher »: the gestures of a call a site may hand to the browser (Media Session). Sharing the screen has none. */
+export type CallControlKind = 'mic' | 'camera' | 'hangup'
+export const CALL_ACTION_OF: Readonly<Record<CallControlKind, string>> = { mic: 'togglemicrophone', camera: 'togglecamera', hangup: 'hangup' }
+
+export interface CallControl {
+  kind: CallControlKind
+  /** The site said the microphone or the camera is cut (`setMicrophoneActive(false)`). */
+  on?: boolean
+}
+
+/** A call a page is in: its own script holds a live microphone or camera. */
+export interface CallSession {
+  /** Only the gestures the site registered a handler for. */
+  commands: CallControl[]
+}
+
+/**
+ * The call of a page, read from what its media bridge reports: the names of the handlers it registered, with `live` while a microphone or a camera
+ * track is running and `mic:off` / `camera:off` for what the site said is cut. Null without a live track, or when it is not a list of names.
+ */
+export function parseCallSession(raw: unknown): CallSession | null {
+  if (!Array.isArray(raw) || raw.length > 40 || raw.some((name) => typeof name !== 'string' || name.length > 40) || !raw.includes('live')) return null
+  const kinds = (Object.keys(CALL_ACTION_OF) as CallControlKind[]).filter((kind) => raw.includes(CALL_ACTION_OF[kind]))
+  return { commands: kinds.map((kind) => (kind === 'hangup' ? { kind } : { kind, on: raw.includes(`${kind}:off`) })) }
+}
+
+/** The room of the row of the call's commands, under the page. */
+export const CALL_CONTROLS_HEIGHT = 60
 
 /** What the band is sent. */
 export interface CallWindowState {
@@ -81,18 +110,23 @@ export interface CallWindowState {
   site: string
   /** Lucium granted a screen share and « Compris » was not clicked: this window may be seen in it. */
   warning: boolean
+  /** When the call of the page started (ms since the epoch); absent when the page holds no live microphone or camera. */
+  since?: number
+  /** The gestures the site offers. */
+  commands?: CallControl[]
 }
 
 /** `ready`: the band listens, and asks for the state it shows. */
-export type CallWindowCommand = { kind: 'back' } | { kind: 'close' } | { kind: 'dismiss-warning' } | { kind: 'ready' }
+export type CallWindowCommand = { kind: 'back' } | { kind: 'close' } | { kind: 'dismiss-warning' } | { kind: 'ready' } | { kind: 'control'; control: CallControlKind }
 
-const COMMANDS: ReadonlySet<unknown> = new Set<CallWindowCommand['kind']>(['back', 'close', 'dismiss-warning', 'ready'])
+const COMMANDS: ReadonlySet<unknown> = new Set<Exclude<CallWindowCommand['kind'], 'control'>>(['back', 'close', 'dismiss-warning', 'ready'])
 
 /** A message of the band, as the window may act on it, or null: what crosses the channel is checked like anything a renderer sends. */
 export function parseCallCommand(raw: unknown): CallWindowCommand | null {
   if (typeof raw !== 'object' || raw === null) return null
-  const kind = (raw as { kind?: unknown }).kind
-  return COMMANDS.has(kind) ? { kind: kind as CallWindowCommand['kind'] } : null
+  const { kind, control } = raw as { kind?: unknown; control?: unknown }
+  if (kind === 'control') return typeof control === 'string' && Object.hasOwn(CALL_ACTION_OF, control) ? { kind, control: control as CallControlKind } : null
+  return COMMANDS.has(kind) ? { kind: kind as Exclude<CallWindowCommand['kind'], 'control'> } : null
 }
 
 export interface CallKey {

@@ -37,8 +37,8 @@ export const isPrivateSurface = (search: string): boolean => new URLSearchParams
 export const GUEST_QUERY = 'guest'
 export const isGuestSurface = (search: string): boolean => new URLSearchParams(search).has(GUEST_QUERY) && isPrivateSurface(search)
 
-/** What "Personnaliser l'espace" puts the cursor on when it opens (the context menu has an entry for the name and one for the new profile; the icon and the colours are sections of the panel). */
-export const SPACE_EDITOR_FOCUS = ['name', 'icon', 'profile', 'color'] as const
+/** `profile` opens on a new profile to name, `profiles` on the choice among the profiles. What "Personnaliser l'espace" puts the cursor on when it opens (the context menu has an entry for the name and one for the new profile; the icon and the colours are sections of the panel). */
+export const SPACE_EDITOR_FOCUS = ['name', 'icon', 'profile', 'profiles', 'color'] as const
 export type SpaceEditorFocus = (typeof SPACE_EDITOR_FOCUS)[number]
 
 /**
@@ -198,7 +198,8 @@ type OverlayPanelRequest =
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
   | { panel: 'annotate'; id: string; width: number; height: number; private?: true }
   | { panel: 'site'; anchor?: PlusAnchor }
-  | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus }
+  /** With `anchor` (the icon at the head of the sidebar) and `focus: 'icon'`, the picker alone hangs under it. */
+  | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus; anchor?: PlusAnchor }
   /** The name of a favourite (its menu's Renommer…). `anchor` (the favourite's tile) hangs the sheet from it as a bubble; without it the sheet is centred. */
   | { panel: 'favorite'; favoriteId: string; anchor?: PlusAnchor }
   /**
@@ -206,6 +207,8 @@ type OverlayPanelRequest =
    * sites and the layout are the ones on screen); with `viewId`, « Modifier… » of that view; with neither, « Nouvelle vue de travail… » from nothing.
    * `full` opens the whole sheet (sites, order, layout, proportions, where it opens) rather than the name and the icon. `anchor` hangs it from the tile.
    */
+  /** The list of the work views of the space on screen (planche A12). */
+  | { panel: 'workviews' }
   | { panel: 'workview'; splitId?: string; viewId?: string; full?: true; anchor?: PlusAnchor }
   /** The sheet that creates a space in one go: name, icon, profile and theme colour. */
   | { panel: 'spacecreate' }

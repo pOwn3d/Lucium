@@ -2,6 +2,7 @@
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import type { PhonePreview } from '@shared/phone-preview'
 import type { ThemePreview } from '@shared/theme-preview'
 import { ShareQuestions } from './share-picker'
 import type { LittleOrigin } from '@shared/little'
@@ -536,6 +537,8 @@ export abstract class BrowserBase {
   protected readonly volatileZoom = new Map<string, number>()
   /** The tabs in « Aperçu mobile ». The leader's set answers for every window of the group, so a tab moved to another window keeps it. Never persisted. */
   protected readonly phoneTabs = new Set<string>()
+  /** The phone each of those tabs was given in the bar of the preview; the first of the list when none was. */
+  protected readonly phoneChoices = new Map<string, PhonePreview>()
   protected unsubscribeBlocking: (() => void) | null = null
   /** The stylesheet that hides ads and banners: what each page was last given (a new document starts clean) and the generation of its markup scans. */
   protected readonly blockerCss = new BlockerCss({
@@ -561,6 +564,10 @@ export abstract class BrowserBase {
   protected mediaPlayers: readonly string[] = []
   /** The media questions due, by tab: the events of a track change come in bursts and one answer is enough. */
   protected readonly mediaDue = new Map<string, NodeJS.Timeout>()
+  /** Of the players (browser-media.ts): the next look at a media that plays, the end of a card paused too long, and the tabs whose card ended that way. */
+  protected readonly mediaRefresh = new Map<string, NodeJS.Timeout>()
+  protected readonly mediaExpiry = new Map<string, NodeJS.Timeout>()
+  protected readonly mediaExpired = new Set<string>()
   /** The floating windows the automatic Picture in Picture opened, and the sites where the user closed them (shared/auto-pip.ts). Held by the leader, for the whole group. */
   protected readonly autoPip = new AutoPipMemory()
   /** Lucium's floating video window (shell/floating-video.ts): one video floats at a time, for the whole group. Held by the leader; absent in a test. */
@@ -869,7 +876,7 @@ export abstract class BrowserBase {
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
   protected abstract stageRect(): Bounds
   protected abstract pageStage(stage?: Bounds): Bounds
-  protected abstract phoneRoom(tabId: string, pane: Bounds): Bounds
+  protected abstract phoneRoom(tabId: string, pane: Bounds, bar?: boolean): Bounds
   abstract start(): void
   protected abstract startCycle(direction: 1 | -1, accelerator: string): boolean
   protected abstract stepCycle(direction: 1 | -1): boolean
