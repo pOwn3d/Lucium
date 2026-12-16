@@ -39,7 +39,7 @@ describe('PageIndexBook', () => {
     const data = join(root, 'Lucium')
     const copies = join(root, 'lucium-profile-backups')
     const privates = ['page-index-private.json', 'page-index-private.json.corrupt-2026', 'page-index-private.json.tmp', 'page-index-private.json.tmp-async']
-    const others = ['page-index.json', 'page-index-travail.json', 'state.json']
+    const others = ['page-index.json', 'page-index-private-2.json', 'page-index-travail.json', 'state.json']
     const fill = (folder: string, marked: boolean): void => {
       mkdirSync(folder, { recursive: true })
       for (const name of [...privates, ...others]) writeFileSync(join(folder, name), '[]')
@@ -48,12 +48,14 @@ describe('PageIndexBook', () => {
     fill(data, false)
     fill(join(copies, '20261210-100000-1.1.21'), true)
     fill(join(copies, '20261201-100000-1.1.20'), true)
-    fill(join(copies, '20261216-100000-1.1.21.partial'), true)
+    fill(join(copies, '20261216-100000-1.1.21.partial'), false)
+    fill(join(copies, 'notes.partial'), false)
     fill(join(copies, 'kept-by-hand'), false)
     new PageIndexBook(data)
-    for (const name of ['20261210-100000-1.1.21', '20261201-100000-1.1.20', '20261216-100000-1.1.21.partial']) expect(readdirSync(join(copies, name)).sort()).toEqual([PROFILE_COPY_MARKER, ...others].sort())
+    for (const name of ['20261210-100000-1.1.21', '20261201-100000-1.1.20']) expect(readdirSync(join(copies, name)).sort()).toEqual([PROFILE_COPY_MARKER, ...others].sort())
+    expect(readdirSync(join(copies, '20261216-100000-1.1.21.partial')).sort()).toEqual([...others].sort())
     expect(readdirSync(data).sort()).toEqual([...others].sort())
-    expect(readdirSync(join(copies, 'kept-by-hand')).sort()).toEqual([...privates, ...others].sort())
+    for (const name of ['kept-by-hand', 'notes.partial']) expect(readdirSync(join(copies, name)).sort()).toEqual([...privates, ...others].sort())
   })
   // A link may point anywhere: neither a copies folder nor a copy that is one is gone through.
   it.skipIf(process.platform === 'win32')('follows no link to erase', () => {
@@ -64,11 +66,30 @@ describe('PageIndexBook', () => {
     writeFileSync(join(elsewhere, 'page-index-private.json'), '[]')
     mkdirSync(join(root, 'a', 'lucium-profile-backups'), { recursive: true })
     symlinkSync(elsewhere, join(root, 'a', 'lucium-profile-backups', '20261210-100000-1.1.21'))
+    symlinkSync(elsewhere, join(root, 'a', 'lucium-profile-backups', '20261211-100000-1.1.21.partial'))
+    const unfinished = join(root, 'a', 'lucium-profile-backups', '20261212-100000-1.1.21.partial')
+    mkdirSync(unfinished)
+    symlinkSync(join(elsewhere, 'page-index-private.json'), join(unfinished, 'page-index-private.json'))
+    symlinkSync(elsewhere, join(unfinished, 'page-index-private.json.tmp'))
     mkdirSync(join(root, 'b'))
     symlinkSync(root, join(root, 'b', 'lucium-profile-backups'))
     new PageIndexBook(join(root, 'a', 'Lucium'))
     new PageIndexBook(join(root, 'b', 'Lucium'))
+    expect(readdirSync(unfinished)).toEqual([])
     expect(existsSync(join(elsewhere, 'page-index-private.json'))).toBe(true)
+  })
+  it.skipIf(process.platform === 'win32')('takes for a marker a plain file only', () => {
+    const root = dir()
+    const copies = join(root, 'lucium-profile-backups')
+    const asFolder = join(copies, '20261201-100000-1.1.20')
+    const asLink = join(copies, '20261210-100000-1.1.21')
+    mkdirSync(join(asFolder, PROFILE_COPY_MARKER), { recursive: true })
+    mkdirSync(asLink)
+    writeFileSync(join(root, 'marker'), '')
+    symlinkSync(join(root, 'marker'), join(asLink, PROFILE_COPY_MARKER))
+    for (const folder of [asFolder, asLink]) writeFileSync(join(folder, 'page-index-private.json'), '[]')
+    new PageIndexBook(join(root, 'Lucium'))
+    for (const folder of [asFolder, asLink]) expect(existsSync(join(folder, 'page-index-private.json'))).toBe(true)
   })
   it('says a copy it could not clean, and goes on with the others', () => {
     const root = dir()

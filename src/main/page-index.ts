@@ -7,7 +7,7 @@ import { existsSync, lstatSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { PAGE_INDEX_TOTAL_MAX, cleanIndex, excludedFromIndex, indexCharacters, searchIndex, withPage, withoutSite, type IndexExclusions, type IndexedPage, type PageMatch } from '@shared/page-index'
 import { PRIVATE_PROFILE_ID, isProfileId } from '@shared/profiles'
-import { PROFILE_COPIES_DIR, PROFILE_COPY_MARKER, isPrivatePageIndex } from '@shared/profile-copy'
+import { PROFILE_COPIES_DIR, PROFILE_COPY_MARKER, isPartialCopyName, isPrivatePageIndex } from '@shared/profile-copy'
 import { DEFAULT_HISTORY_PROFILE, historyFileName, profileOfHistoryFile } from './history'
 import { DATA_FILE_MAX_BYTES, readJsonBounded, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync } from './persist'
 import { copiesDirBeside } from './profile-copy'
@@ -232,7 +232,8 @@ class ProfileIndex {
 
 /**
  * Removes the index of private windows from the copies of the profile made before an update (profile-copy.ts). Only that file, only in a folder
- * that holds the marker of a copy, and through no link: anything else in the copies folder is the user's.
+ * that holds the marker of a copy or has the strict name of an unfinished one (interrupted before its marker, which is written last), and through no
+ * link: anything else in the copies folder is the user's.
  */
 function erasePrivateIndexCopies(copiesDir: string): void {
   try {
@@ -240,7 +241,8 @@ function erasePrivateIndexCopies(copiesDir: string): void {
     for (const copy of readdirSync(copiesDir)) {
       const folder = join(copiesDir, copy)
       try {
-        if (!lstatSync(folder).isDirectory() || !lstatSync(join(folder, PROFILE_COPY_MARKER)).isFile()) continue
+        if (!lstatSync(folder).isDirectory()) continue
+        if (!isPartialCopyName(copy) && !lstatSync(join(folder, PROFILE_COPY_MARKER)).isFile()) continue
         for (const name of readdirSync(folder)) if (isPrivatePageIndex(name)) rmSync(join(folder, name), { force: true })
       } catch (error) {
         // No marker: not a folder of ours.
