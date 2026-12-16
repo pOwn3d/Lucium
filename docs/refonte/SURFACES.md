@@ -25,7 +25,7 @@ Planches : artifact de la refonte (lecture seule). `AutresEcrans`, `Surfaces`, `
 | Barre d’annotation sur la page | T11, Z01–Z04 | Carte 1827, non touchée | — |
 | Partage d’écran : palette, sélecteur de source | SPEC § 14 | Oui | Planche manquante (seule la SPEC) |
 | Image dans l’image (vidéo flottante) | aucune | Palette fixe d’avant | **Jamais modernisée** |
-| Lecteur multimédia de la barre | aucune | Palette fixe d’avant | **Jamais modernisée** |
+| Lecteur multimédia de la barre | A02 | Redessiné en carte ; barre de progression, −10/+10 s et pochette absentes | — |
 | Coup d’œil | SPEC § 18.5 | En-tête de 36 px fait | **Planche manquante** |
 | Info-bulles | W01 | Oui (cette carte) | — |
 | Bulle d’adresse du lien, avis et bandeaux | P10 | Oui | — |
