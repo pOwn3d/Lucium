@@ -5896,7 +5896,7 @@ export const es: Record<MessageKey, string> = {
   'page-annotate.position-bas': 'Abajo',
   'page-annotate.position-flottante': 'Flotante',
   'page-annotate.astuce': 'Consejo: arrastra el asa para colocar la barra donde quieras',
-  'page-annotate.astuce-ok': 'OK',
+  'page-annotate.astuce-ok': 'Entendido',
   'page-annotate.effacement-auto-desactive': 'Borrado automático: desactivado',
   'page-annotate.effacement-auto-apres.one': 'Borrado automático tras {count} segundo sin actividad',
   'page-annotate.effacement-auto-apres.other': 'Borrado automático tras {count} segundos sin actividad',

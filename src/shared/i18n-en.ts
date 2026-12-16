@@ -5896,7 +5896,7 @@ export const en: Record<MessageKey, string> = {
   'page-annotate.position-bas': 'At the bottom',
   'page-annotate.position-flottante': 'Floating',
   'page-annotate.astuce': 'Tip: drag the grip to put the bar wherever you like',
-  'page-annotate.astuce-ok': 'OK',
+  'page-annotate.astuce-ok': 'Got it',
   'page-annotate.effacement-auto-desactive': 'Automatic clearing: off',
   'page-annotate.effacement-auto-apres.one': 'Automatic clearing after {count} second without activity',
   'page-annotate.effacement-auto-apres.other': 'Automatic clearing after {count} seconds without activity',

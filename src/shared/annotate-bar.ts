@@ -30,10 +30,11 @@ export const MIN_WINDOW_WIDTH = 720
  */
 export const BAR_METRICS = {
   /**
-   * The column: the width of the window, and the height it asks for (a shorter window scrolls it). `head` is the height of the strip of the grip and the Position
-   * button at its top, and `hintHeight` the one of the first-use hint (« Astuce »), which takes room above the strip while it is shown.
+   * The column: the width of the window, and the height it asks for (a shorter window scrolls it). Its buttons are squares of `cell`; `head` is the height of
+   * the Options button and the grip under it at its top, and `hintHeight` the one of the first-use hint (« Astuce »), which takes room above them while it is
+   * shown. The hint and the note of a page that takes no layer are sentences: the column is `wideWidth` while one is shown.
    */
-  column: { width: 84, height: 1000, noteHeight: 84, head: 28, hintHeight: 156 },
+  column: { width: 48, wideWidth: 84, cell: 36, height: 1000, noteHeight: 84, head: 46, hintHeight: 156 },
   /** The height of a button, in both layouts. */
   button: 42,
   row: {
@@ -181,7 +182,7 @@ export function barBudget(reference: ScreenRect, area: ScreenRect): BarSize {
  */
 export function barSize(layout: BarLayout, content: BarContent, budget: BarSize): BarSize {
   const { column, button, row } = BAR_METRICS
-  if (layout === 'column') return { width: column.width, height: Math.max(0, Math.min(column.height + (content.note ? column.noteHeight : 0) + (content.hint ? column.hintHeight : 0), budget.height)) }
+  if (layout === 'column') return { width: content.note || content.hint ? column.wideWidth : column.width, height: Math.max(0, Math.min(column.height + (content.note ? column.noteHeight : 0) + (content.hint ? column.hintHeight : 0), budget.height)) }
   const frame = (row.padX + row.border) * 2
   const lines = wrapGroups(rowGroups(content), row.groupGap, Math.max(0, budget.width - frame))
   const widest = Math.max(...lines.map((line) => lineWidth(line, row.groupGap)))
@@ -311,6 +312,7 @@ export function barMetricVars(): Record<string, string> {
   const { column, button, row } = BAR_METRICS
   return {
     '--pa-column-w': `${column.width}px`,
+    '--pa-cell': `${column.cell}px`,
     '--pa-button-h': `${button}px`,
     '--pa-key-w': `${row.key}px`,
     '--pa-grip-w': `${row.grip}px`,

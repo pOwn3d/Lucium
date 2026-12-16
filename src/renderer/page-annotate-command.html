@@ -37,8 +37,8 @@
             </svg>
           </button>
           <button id="page-annotate-position" type="button" class="page-annotate-position" aria-haspopup="menu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 5h16v14H4z" /><path d="M9.5 5v14" /><path d="M4 5h5.5v14H4z" fill="currentColor" fill-opacity="0.28" stroke="none" />
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
             </svg>
           </button>
         </div>
@@ -67,13 +67,14 @@
     <style>
       /* The sizes of the bar: shared/annotate-bar.ts `barMetricVars` (a test compares them), which sizes the window for them. */
       :root {
-        --pa-column-w: 84px;
+        --pa-column-w: 48px;
+        --pa-cell: 36px;
         --pa-button-h: 42px;
         --pa-key-w: 72px;
         --pa-grip-w: 28px;
         --pa-position-w: 28px;
         --pa-handle-gap: 2px;
-        --pa-head-h: 28px;
+        --pa-head-h: 46px;
         --pa-tool-w: 40px;
         --pa-tool-gap: 2px;
         --pa-swatch: 20px;
@@ -105,7 +106,9 @@
       .page-annotate-bar {
         box-sizing: border-box;
         font: 12px/1.2 -apple-system, system-ui, sans-serif;
-        width: var(--pa-column-w);
+        /* The window is 48 wide, 84 while a sentence is shown (the hint, a note): the bar fills it. */
+        width: 100%;
+        min-width: var(--pa-column-w);
         height: 100vh;
         padding: 10px 5px;
         display: flex;
@@ -387,6 +390,81 @@
       .page-annotate-bar .page-annotate-position:hover {
         background: var(--accent-soft);
         color: var(--accent-text);
+      }
+      /*
+       * The column (design of the refonte, T11): 48 wide, square buttons with their icon alone, the letter of a tool in its corner, the edits as icons (their
+       * words are their names and tooltips). The row below keeps its words.
+       */
+      .page-annotate-bar[data-layout='column'] {
+        padding: 6px 5px;
+        border-radius: 12px;
+      }
+      .page-annotate-bar[data-layout='column'] :is(.page-annotate-key, .page-annotate-tool, .page-annotate-text, .page-annotate-timer) {
+        position: relative;
+        flex: none;
+        width: var(--pa-cell);
+        height: var(--pa-cell);
+        margin: 0;
+        border-radius: 8px;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-edits button + button {
+        margin-top: var(--pa-tool-gap);
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-timer {
+        flex-direction: column;
+        gap: 0;
+        font-size: 9px;
+      }
+      /* The letter of a tool in the corner of its button; the words of the Cursor key stay in its tooltip. */
+      .page-annotate-bar[data-layout='column'] .page-annotate-tool .page-annotate-letter {
+        position: absolute;
+        right: 3px;
+        bottom: 2px;
+      }
+      .page-annotate-bar[data-layout='column'] :is(.page-annotate-key .page-annotate-letter, .page-annotate-label, .page-annotate-style-name) {
+        display: none;
+      }
+      .page-annotate-bar[data-layout='column'] :is(.page-annotate-key, .page-annotate-tool)[aria-pressed='true'] {
+        box-shadow: none;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-colors {
+        gap: 9px;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-swatch {
+        border-radius: 50%;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-swatch[aria-pressed='true'] {
+        border: 1px solid var(--line-strong);
+        box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-styles {
+        grid-template-columns: 22px;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-rule {
+        width: 24px;
+        margin: 4px 0;
+      }
+      /* The head: Options, then the grip under it. */
+      .page-annotate-bar[data-layout='column'] .page-annotate-handle {
+        flex-direction: column-reverse;
+        width: var(--pa-cell);
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-grip {
+        flex: 0 0 16px;
+        background: transparent;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-position {
+        flex: 0 0 var(--pa-position-w);
+        background: transparent;
+      }
+      /* The words of « Annuler » and the others are for the row; the column draws their icons. */
+      .page-annotate-text svg {
+        display: none;
+        width: 18px;
+        height: 18px;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-text svg {
+        display: block;
       }
       /* The first-use hint: a slot above the handle, with the bubble in it, its tail pointing down at the handle. The slot has the model's heights (--pa-hint-col-h,
          --pa-hint-row-h), the tail being in the space under the bubble. In the column the bubble is as wide as a button, with the text above « OK »; in the row

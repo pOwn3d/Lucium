@@ -10,6 +10,7 @@ import { languageFromAddress } from './document-language'
 import { DEFAULT_PAGE_BRUSH, LASER_STYLES, type BarDrag } from '@shared/page-annotate'
 import { BAR_LAYOUTS, barMetricVars } from '@shared/annotate-bar'
 import html from './page-annotate-command.html?raw'
+import script from './page-annotate-command.ts?raw'
 import { autoClearButton, clearTitles, toolButtonText, hiddenSpan, strokedIcon, type ElementMaker, dismissesHint, gripDrag, gripKeyAction, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, cursorKeys } from './page-annotate-command-view'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -390,7 +391,7 @@ describe('the grip as a handle', () => {
     expect(ruleOf('.page-annotate-grip')).toContain('flex: 1 1 auto;')
     expect(ruleOf('.page-annotate-handle')).toContain('height: var(--pa-head-h);')
     expect(ruleOf(".page-annotate-bar[data-layout='row'] .page-annotate-handle")).toContain('height: var(--pa-button-h);')
-    expect(barMetricVars()['--pa-head-h']).toBe('28px')
+    expect(barMetricVars()['--pa-head-h']).toBe('46px')
   })
 })
 
@@ -433,12 +434,12 @@ describe('the hint of the first use', () => {
     expect(ruleOf('.page-annotate-hint[hidden]')).toContain('display: none;')
   })
 
-  it('says to drag the grip, in both languages, with an OK', () => {
+  it('says to drag the grip, in both languages, with a « Compris »', () => {
     expect(t('page-annotate.astuce')).toBe(frenchSpaces('Astuce : glissez la poignée pour placer la barre où vous voulez'))
-    expect(t('page-annotate.astuce-ok')).toBe('OK')
+    expect(t('page-annotate.astuce-ok')).toBe('Compris')
     setLanguage('en')
     expect(t('page-annotate.astuce')).toBe('Tip: drag the grip to put the bar wherever you like')
-    expect(t('page-annotate.astuce-ok')).toBe('OK')
+    expect(t('page-annotate.astuce-ok')).toBe('Got it')
   })
 
   // Guard: only Escape alone dismisses it; Escape with a modifier, and every other key, leave it (a letter, Return, a shortcut of the bar are not « OK »).
@@ -545,5 +546,24 @@ describe('the letters of the keys, in the bar', () => {
     const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')
     expect(script).toContain('toolButtonText(TOOL_LABEL[tool](), TOOL_LETTER[tool], state.letterKeys)')
     expect(script).toContain('clearTitles(state.letterKeys)')
+  })
+})
+
+// ---------- the column of the design (T11) ----------
+
+describe('the column of the bar', () => {
+  const column = (selector: string): string => ruleOf(`.page-annotate-bar[data-layout='column'] ${selector}`)
+
+  it('has square buttons, the letter of a tool in its corner, and the Options button above the grip', () => {
+    expect(column(':is(.page-annotate-key, .page-annotate-tool, .page-annotate-text, .page-annotate-timer)')).toContain('height: var(--pa-cell);')
+    expect(column('.page-annotate-tool .page-annotate-letter')).toContain('position: absolute;')
+    expect(column('.page-annotate-handle')).toContain('flex-direction: column-reverse;')
+  })
+
+  it('draws the edits as icons and hides their words, which the row writes', () => {
+    expect(column(':is(.page-annotate-key .page-annotate-letter, .page-annotate-label, .page-annotate-style-name)')).toContain('display: none;')
+    expect(column('.page-annotate-text svg')).toContain('display: block;')
+    expect(ruleOf('.page-annotate-text svg')).toContain('display: none;')
+    for (const name of ['undo', 'redo', 'clear', 'clearAll', 'stop']) expect(script, name).toMatch(new RegExp(`nameEdit\\(${name}, '${name}', t\\('page-annotate\\.`))
   })
 })

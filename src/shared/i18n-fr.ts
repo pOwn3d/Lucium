@@ -5906,7 +5906,7 @@ export const fr = {
   'page-annotate.position-bas': 'En bas',
   'page-annotate.position-flottante': 'Flottante',
   'page-annotate.astuce': 'Astuce : glissez la poignée pour placer la barre où vous voulez',
-  'page-annotate.astuce-ok': 'OK',
+  'page-annotate.astuce-ok': 'Compris',
   'page-annotate.effacement-auto-desactive': 'Effacement automatique : désactivé',
   'page-annotate.effacement-auto-apres.one': 'Effacement automatique après {count} seconde sans activité',
   'page-annotate.effacement-auto-apres.other': 'Effacement automatique après {count} secondes sans activité',

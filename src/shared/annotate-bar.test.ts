@@ -218,12 +218,16 @@ describe('the edge a drag lands on', () => {
 })
 
 describe('the size of the bar', () => {
-  // Guard: the column is the one it has always been: 84 wide, up to 1000 high, and shorter when the window is.
-  it('is 84 wide and up to 1000 high as a column, less in a shorter window', () => {
-    expect(BAR_METRICS.column).toMatchObject({ width: 84, height: 1000 })
-    expect(barSize('column', none, { width: 800, height: 5000 })).toEqual({ width: 84, height: 1000 })
-    expect(barSize('column', none, { width: 800, height: 476 })).toEqual({ width: 84, height: 476 })
-    expect(barSize('column', none, { width: 800, height: 0 })).toEqual({ width: 84, height: 0 })
+  // Guard: the column is 48 wide (design of the refonte, T11), up to 1000 high, and shorter when the window is.
+  it('is wider while the column shows a sentence, the hint or a note', () => {
+    for (const content of [{ laser: false, note: true }, { laser: false, note: false, hint: true }]) expect(barSize('column', content, { width: 800, height: 5000 }).width).toBe(84)
+  })
+
+  it('is 48 wide and up to 1000 high as a column, less in a shorter window', () => {
+    expect(BAR_METRICS.column).toMatchObject({ width: 48, wideWidth: 84, height: 1000 })
+    expect(barSize('column', none, { width: 800, height: 5000 })).toEqual({ width: 48, height: 1000 })
+    expect(barSize('column', none, { width: 800, height: 476 })).toEqual({ width: 48, height: 476 })
+    expect(barSize('column', none, { width: 800, height: 0 })).toEqual({ width: 48, height: 0 })
   })
 
   it('makes room for the note under the column', () => {
@@ -365,11 +369,11 @@ describe('the size of the bar', () => {
 describe('where the bar goes', () => {
   // Guard: on the left edge, 12 in, centred on the height of the window: the place it has always had.
   it('goes on the left edge, centred on the height of the window', () => {
-    expect(barBounds({ kind: 'edge', edge: 'left' }, none, WINDOW, AREA)).toEqual({ x: 312, y: 40 + (700 - 676) / 2, width: 84, height: 676 })
+    expect(barBounds({ kind: 'edge', edge: 'left' }, none, WINDOW, AREA)).toEqual({ x: 312, y: 40 + (700 - 676) / 2, width: 48, height: 676 })
   })
 
   it('goes on the right edge, 12 in, centred on the height', () => {
-    expect(barBounds({ kind: 'edge', edge: 'right' }, none, WINDOW, AREA)).toEqual({ x: 300 + 900 - 84 - 12, y: 52, width: 84, height: 676 })
+    expect(barBounds({ kind: 'edge', edge: 'right' }, none, WINDOW, AREA)).toEqual({ x: 300 + 900 - 48 - 12, y: 52, width: 48, height: 676 })
   })
 
   // Guard: along the top and bottom edges the bar is centred on the width of the window, and 12 in from the edge.
@@ -395,8 +399,8 @@ describe('where the bar goes', () => {
   // Guard: the bar stays on the screen of the window, whatever the window does at the edge of it.
   it('keeps the bar inside the work area of the screen', () => {
     const hanging = { x: 1400, y: 40, width: 900, height: 700 }
-    expect(barBounds({ kind: 'edge', edge: 'left' }, none, hanging, AREA).x).toBe(AREA.width - 84)
-    expect(barBounds({ kind: 'edge', edge: 'right' }, none, hanging, AREA).x).toBe(AREA.width - 84)
+    expect(barBounds({ kind: 'edge', edge: 'left' }, none, hanging, AREA).x).toBe(AREA.width - 48)
+    expect(barBounds({ kind: 'edge', edge: 'right' }, none, hanging, AREA).x).toBe(AREA.width - 48)
     const high = barBounds({ kind: 'floating', x: 100, y: 100, layout: 'row' }, none, { x: 0, y: -200, width: 900, height: 500 }, AREA)
     expect(high.y).toBeGreaterThanOrEqual(AREA.y)
   })
@@ -422,7 +426,7 @@ describe('where the bar goes', () => {
     })
 
     it('never gives a place before the corner of the window', () => {
-      expect(floatingAt({ x: 100, y: 10, width: 84, height: 100 }, WINDOW, 'column')).toEqual({ kind: 'floating', x: 0, y: 0, layout: 'column' })
+      expect(floatingAt({ x: 100, y: 10, width: 48, height: 100 }, WINDOW, 'column')).toEqual({ kind: 'floating', x: 0, y: 0, layout: 'column' })
     })
   })
 
@@ -442,15 +446,15 @@ describe('where the bar goes', () => {
 
 describe('the drag', () => {
   const window = { x: 200, y: 100, width: 800, height: 500 }
-  const size = { width: 84, height: 476 }
+  const size = { width: 48, height: 476 }
 
   // Guard: the bar follows the pointer by where the hand took it (the grip stays under the pointer), held in the window.
   it('puts the bar where the pointer is, less where it was taken', () => {
-    expect(dragBounds({ x: 500, y: 400 }, { x: 10, y: 20 }, { width: 84, height: 200 }, window, AREA)).toEqual({ x: 490, y: 380, width: 84, height: 200 })
+    expect(dragBounds({ x: 500, y: 400 }, { x: 10, y: 20 }, { width: 48, height: 200 }, window, AREA)).toEqual({ x: 490, y: 380, width: 48, height: 200 })
   })
 
   it('holds the bar inside the window and the screen', () => {
-    expect(dragBounds({ x: 5000, y: 5000 }, { x: 10, y: 20 }, size, window, AREA)).toEqual({ x: 200 + 800 - 84, y: 100 + 500 - 476, ...size })
+    expect(dragBounds({ x: 5000, y: 5000 }, { x: 10, y: 20 }, size, window, AREA)).toEqual({ x: 200 + 800 - 48, y: 100 + 500 - 476, ...size })
     expect(dragBounds({ x: -100, y: -100 }, { x: 10, y: 20 }, size, window, AREA)).toEqual({ x: 200, y: 100, ...size })
   })
 })
@@ -528,7 +532,7 @@ describe('the menu of the positions', () => {
     // Guard: « Flottante » from an edge floats the bar where it stands, in its layout: no jump.
     it('floats the bar where it stands, in the layout of its edge', () => {
       expect(positionForChoice('floating', { kind: 'edge', edge: 'top' }, bounds, WINDOW)).toEqual({ kind: 'floating', x: 112, y: 12, layout: 'row' })
-      expect(positionForChoice('floating', { kind: 'edge', edge: 'left' }, { x: 312, y: 52, width: 84, height: 676 }, WINDOW)).toEqual({ kind: 'floating', x: 12, y: 12, layout: 'column' })
+      expect(positionForChoice('floating', { kind: 'edge', edge: 'left' }, { x: 312, y: 52, width: 48, height: 676 }, WINDOW)).toEqual({ kind: 'floating', x: 12, y: 12, layout: 'column' })
     })
 
     it('keeps a floating bar as it is', () => {
