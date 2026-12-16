@@ -318,14 +318,17 @@ export abstract class BrowserDialogs extends BrowserBase {
 
   /**
    * Shows the sheet « Lucium {version} est disponible » (design handoff § 14) and keeps `answer` for what the person chooses. False when the sheet cannot be shown now
-   * (another panel is open: a panel somebody is typing in is never replaced), and the caller then asks the way it asked before. Closing the sheet without a choice is « Plus tard »:
+   * (another panel is open, and a panel somebody is typing in is never replaced; or the window is locked), and the caller then asks the way it asked before. Closing the sheet without a choice is « Plus tard »:
    * `answer` is not called.
    */
   offerUpdateSheet(sheet: { version: string; current: string; size?: string; points: string[] }, answer: (choice: UpdateChoice) => void): boolean {
     if (this.overlayRequest) return false
     this.updateAnswer = answer
     this.openOverlay({ panel: 'updateoffer', ...sheet })
-    return true
+    // `openOverlay` may refuse (the lock screen): a sheet that is not there must not count as asked.
+    if ((this.overlayRequest as OverlayRequest | null)?.panel === 'updateoffer') return true
+    this.updateAnswer = null
+    return false
   }
 
   /**
