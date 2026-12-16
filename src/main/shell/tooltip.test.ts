@@ -112,11 +112,12 @@ describe('the window of the tooltip', () => {
 describe('the colours of the tooltip', () => {
   const role = (name: string, side: 0 | 1): string => new RegExp(`${name}: light-dark\\((#[0-9A-Fa-f]{6}), (#[0-9A-Fa-f]{6})\\)`).exec(TOOLTIP_PAGE)![side + 1]!
 
-  // The shortcut is written at 72 % of the text: it is 12 px, so it needs the contrast of small text in both schemes.
+  // The shortcut is written fainter than the label: it is 12 px, so it needs the contrast of small text in both schemes.
   it.each([0, 1] as const)('keep the label and the shortcut readable on the inverse surface (scheme %i)', (side) => {
     const ground = parseColor(role('--inverse', side))!
     const ink = parseColor(role('--texte-inverse', side))!
+    const faint = Number(/\.key \{ opacity: ([\d.]+);/.exec(TOOLTIP_PAGE)![1])
     expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(AA_TEXT)
-    expect(contrastRatio(compositeOver({ ...ink, a: 0.72 }, ground), ground)).toBeGreaterThanOrEqual(AA_TEXT)
+    expect(contrastRatio(compositeOver({ ...ink, a: faint }, ground), ground)).toBeGreaterThanOrEqual(AA_TEXT)
   })
 })

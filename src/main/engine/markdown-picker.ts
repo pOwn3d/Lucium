@@ -245,9 +245,13 @@ ${library()}
 /** The roles of the interface the picker is drawn with, copied from tokens.css: the page it lies in has none of them. */
 const PICKER_TOKENS = ['--surface', '--surface-2', '--texte', '--ligne', '--survol', '--presse', '--accent', '--sur-accent', '--accent-doux', '--focus', '--danger', '--sur-danger', '--ombre', '--police', '--r-moyen', '--r-grand'] as const
 
+// Custom properties are inherited through a shadow root: a `var(--theme-accent, …)` of the sheet would read the value of the page visited.
+// Only the fallback is copied, which is the colour of a space without a ready theme.
+const ownToken = (name: (typeof PICKER_TOKENS)[number]): string => tokenDeclaration(uiTokensCss, name).replace(/var\(--theme-[\w-]+,\s*(.*)\);$/, '$1;')
+
 // The tokens are set on the two boxes inside the shadow root, not on its host, where a rule of the page could set them again.
 const PICKER_CSS = [
-  `.boxes,.dock{color-scheme:light dark;${PICKER_TOKENS.map((name) => tokenDeclaration(uiTokensCss, name)).join('')}}`,
+  `.boxes,.dock{color-scheme:light dark;${PICKER_TOKENS.map(ownToken).join('')}}`,
   '*{box-sizing:border-box}',
   '.boxes{position:fixed;inset:0;pointer-events:none}',
   '.box{position:fixed;border-radius:3px;pointer-events:none}',

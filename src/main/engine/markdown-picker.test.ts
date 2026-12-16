@@ -2,6 +2,7 @@ import { Script, createContext, runInContext } from 'node:vm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { WebContents } from 'electron'
 import { getLanguage, setLanguage, tIn } from '@shared/i18n'
+import { AA_TEXT, contrastRatio, parseColor } from '@shared/contrast'
 import { Window } from 'happy-dom'
 import { MarkdownPicker, MARKDOWN_WORLD, pageScript, pickerScript, selectionScript } from './markdown-picker'
 import { SCROLL_WALK_MAX_HEIGHT, SCROLL_WALK_MAX_STEPS, SCROLL_WALK_STEP_MS } from './page-scroll-walk'
@@ -135,6 +136,35 @@ function openPicker(language: 'fr' | 'en'): { reply: Promise<unknown>; bar: Fake
   }
   return { reply, bar, buttons: all.filter((element) => element.localName === 'button'), state: all.find((element) => element.className === 'state')!, click }
 }
+
+describe('the style of the picker', () => {
+  const css = JSON.parse(/style\.textContent = (".*")\n/.exec(pickerScript())![1]!) as string
+
+  // Custom properties are inherited through the shadow root: a page that names its own --theme-surface would paint the picker.
+  it('reads no property the page could set', () => {
+    expect(css).not.toContain('var(--theme-')
+    const declared = new Set([...css.matchAll(/(--[\w-]+):/g)].map((found) => found[1]))
+    for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) expect(declared, name).toContain(name)
+  })
+
+  const rule = (selector: string): string => css.split('}').find((part) => part.startsWith(`${selector}{`))!
+  const colour = (selector: string, property: 'color' | 'background' | 'background-color', side: 0 | 1) => {
+    const name = new RegExp(`[{;]${property}:var\\((--[\\w-]+)\\)`).exec(rule(selector))![1]!
+    return parseColor(new RegExp(`${name}:\\s*light-dark\\((#[0-9A-Fa-f]{6}), (#[0-9A-Fa-f]{6})\\)`).exec(css)![side + 1]!)!
+  }
+
+  it.each([0, 1] as const)('keeps every word of it readable (scheme %i)', (side) => {
+    const pairs = [
+      ['.tag', '.tag', 'background'],
+      ['.out .tag', '.out .tag', 'background'],
+      ['.bar', '.bar', 'background'],
+      ['button', 'button', 'background-color'],
+      ['button', 'button[aria-pressed=true]', 'background-color'],
+      ['button.primary', 'button.primary', 'background-color']
+    ] as const
+    for (const [ink, ground, property] of pairs) expect(contrastRatio(colour(ink, 'color', side), colour(ground, property, side)), ground).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+})
 
 describe('the picker in a page', () => {
   it('opens, its words in the language of the interface (the page has no translator of its own)', async () => {
