@@ -65,7 +65,7 @@ describe('« Effacer une période… » (the history button)', () => {
 describe('« Vider l’archive » (the archive button)', () => {
   const entry = (own: Record<string, unknown> = {}, archived = 0) => menu('archive', own, archived).items.find((item) => item.label === 'Vider l’archive')!
 
-  it('is greyed out while the archive is empty, and in a private window (the confirmation empties the main window’s archive)', () => {
+  it('is greyed out while the archive is empty, and in a private window, as in the menu Page', () => {
     expect(entry().enabled).toBe(false)
     expect(entry({}, 2).enabled).toBe(true)
     expect(entry({ isPrivate: () => true }, 2).enabled).toBe(false)

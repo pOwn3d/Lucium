@@ -1704,7 +1704,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - enabled=false label="Rappels d’onglets" visible=false
     - enabled=false label="Aucun rappel en attente"
   - type="separator"
-  - accelerator=undefined enabled=true label="Vider l’archive" click
+  - accelerator=undefined enabled=false label="Vider l’archive" click
   - accelerator=undefined enabled=false label="Effacer l’historique de navigation…" click
   - enabled=false label="Exporter l’historique…" click
 - label="Outils"

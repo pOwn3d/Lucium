@@ -111,7 +111,7 @@ export function historyMenu({ browser, actions, options, state, acc, kept, facts
       // Optional: the tab reminders (setting `tabReminders`). Visible only while the function is on and not in a private window.
       { label: t('reminder.rappels-en-attente'), visible: remindersOn, enabled: remindersOn, submenu: pendingReminderItems(browser, state()) },
       { type: 'separator' },
-      { label: t('menu.vider-l-archive'), accelerator: acc('clearArchive'), enabled: state().archive.length > 0, click: actions.clearArchive },
+      { label: t('menu.vider-l-archive'), accelerator: acc('clearArchive'), enabled: options.private !== true && state().archive.length > 0, click: actions.clearArchive },
       { label: t('menu.effacer-l-historique-de-navigation'), accelerator: acc('clearHistory'), ...kept, click: actions.clearHistory },
       // Greyed out in a private window, which keeps no history: the person names the file in the save dialog (history-export.ts).
       { label: t('menu.exporter-l-historique'), ...kept, click: actions.exportHistory }

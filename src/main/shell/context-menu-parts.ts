@@ -57,7 +57,7 @@ export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, bro
     case 'archive':
       return [
         { label: t('menu.afficher-l-archive'), click: () => browser.openOverlay({ panel: 'archive' }) },
-        // Not in a private window: the confirmation is the menu bar's, and it empties the archive of the main window.
+        // Greyed out in a private window, which keeps no archive (as in the menu Page).
         { label: t('menu.vider-l-archive'), enabled: !privateWindow && state.archive.length > 0, click: () => startClearArchive() }
       ]
     case 'history':

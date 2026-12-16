@@ -112,10 +112,10 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
   const clearArchive = (): void => {
     const target = windowManager.focused()
     askAndClearArchive({
-      // The count is of what « Vider l'archive » removes: the entries of a locked space stay, and are not counted.
-      count: shownState(store.get(), lock.view()).archive.length,
+      // The archive of the window in front. The count is of what « Vider l'archive » removes: the entries of a locked space stay, and are not counted.
+      count: shownState(target.store.get(), lock.view()).archive.length,
       ask: (options) => dialog.showMessageBoxSync(target.win, options),
-      clear: () => browser.dispatch({ type: 'archive/clear' })
+      clear: () => target.browser.dispatch({ type: 'archive/clear' })
     })
   }
   setClearArchiveStarter(clearArchive)
