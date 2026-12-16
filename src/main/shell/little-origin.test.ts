@@ -36,8 +36,7 @@ function windowOnASecondScreen(tabs: Array<{ id: string; spaceId: string }> = []
     windowBounds: () => FROM,
     searchTemplateFor: shell['searchTemplateFor'],
     submitUrl: shell['submitUrl'],
-    pageEvents: shell['pageEvents'],
-    setTabAddress: shell['setTabAddress']
+    pageEvents: shell['pageEvents']
   })
   return { call: (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args), littleOpener, littleBarOpener, spaceId: state.activeSpaceId, self: fake.self as Record<string, unknown> }
 }

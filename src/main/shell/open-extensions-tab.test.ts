@@ -54,7 +54,6 @@ function window_(options: { isPrivate?: boolean; openFirst?: boolean; livePage?:
     openOverlay: shell['openOverlay'],
     submitUrl: shell['submitUrl'],
     activePage: () => undefined,
-    setTabAddress: shell['setTabAddress']
   })
   return { call: (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args), dispatch, get state() { return state }, dispatched, toasts, loaded }
 }
@@ -157,19 +156,6 @@ describe('Browser.openExtensionsTab', () => {
     // Typed twice, it is the same tab.
     arc.call('submitUrl', 'chrome://extensions', 'new')
     expect(internalTabs(arc.state)).toHaveLength(1)
-  })
-
-  it('is what chrome://extensions typed in the editor of the address of a tab comes to, over the page itself or any other tab', () => {
-    const w = window_({ openFirst: true })
-    const web = w.state.tabs.find((tab) => tab.url === 'https://a.example/')!
-    w.call('setTabAddress', web.id, 'chrome://extensions/shortcuts')
-    expect(internalTabs(w.state)).toHaveLength(1)
-    expect(internalTabs(w.state)[0]?.url).toBe(internalPageUrl({ view: 'shortcuts' }))
-    w.call('setTabAddress', internalTabs(w.state)[0]!.id, 'chrome://extensions')
-    expect(internalTabs(w.state)).toHaveLength(1)
-    expect(internalTabs(w.state)[0]?.url).toBe(PAGE)
-    // The tab of the web stays where it was: it is not sent to a search.
-    expect(w.state.tabs.find((tab) => tab.id === web.id)?.url).toBe('https://a.example/')
   })
 
   it('is not what an address that only looks like the page comes to: it is a search', () => {

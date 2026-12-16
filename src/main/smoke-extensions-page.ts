@@ -133,7 +133,7 @@ export async function smokeExtensionsPage({ browser, store }: SmokeContext, chec
     // What this shows: the state follows the page both ways (a tab sent away is no longer the page, a tab that comes back to it is again), and the document served to the
     // history move is the one of the shell's load: the handler's record says whether the secret came with it (the entry replayed the header) or the engine loaded the page
     // again after a 403 (`internalDocument`), and the page is drawn either way.
-    browser.setTabAddress(tab.id, `http://127.0.0.1:${port}/start`)
+    browser.submitUrl(`http://127.0.0.1:${port}/start`, 'current')
     const left = await waitFor(() => wc.getURL().startsWith(`http://127.0.0.1:${port}`) && !wc.isLoading())
     check('extensions-page: an address typed in the tab sends it to the web, and the state follows it (the tab is no longer the page)', left && !isInternalPageUrl(store.get().tabs.find((item) => item.id === tab.id)?.url ?? ''), store.get().tabs.find((item) => item.id === tab.id)?.url)
     const beforeBack = handled.length

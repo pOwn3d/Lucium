@@ -712,8 +712,6 @@ export const fr = {
   'bounded-file.ce-n-est-pas-un-fichier-ordinaire-un-dossier-un': 'Ce n’est pas un fichier ordinaire (un dossier, un raccourci ou un fichier spécial).',
   'browser.adresse-invalide': 'Cette adresse n’est pas valide : vérifiez-la.',
   'browser.scission-impossible': 'La vue scindée n’a pas pu être créée.',
-  'browser.adresse-non-changee-onglet-non-charge': 'L’adresse n’a pas été changée : cet onglet n’est pas chargé dans cette fenêtre. Ouvrez-le, puis réessayez.',
-  'browser.adresse-non-reconnue': 'Adresse non reconnue.',
   'browser.afficher': 'Afficher',
   'browser.l-adresse-n-a-pas-pu-etre-copiee': 'L’adresse n’a pas pu être copiée.',
   'browser.reglage-par-site-non-enregistre-pour-un-onglet-prive': 'Ce réglage par site n’est pas enregistré pour un onglet privé',

@@ -285,7 +285,6 @@ export interface LuciumApi {
   /** « Dégeler l'onglet » (the button on the row of a frozen tab): its page runs again where it was, without being shown or reloaded. */
   thawTab(tabId: string): void
   /** Loads what is typed (an address or a search) in a tab's page; anything else is refused (the main process checks it again). The interface no longer calls it (the tab editor keeps the name and the icon only): the end-to-end tests do. */
-  setTabAddress(tabId: string, input: string): void
   /** How many requests the blocker cancelled on a tab since it last navigated. */
   blockedCount(tabId: string): Promise<number>
   /** The hosts the blocker cancelled requests for on a tab since it last navigated, the most blocked first; none for a private tab (the detail of the site panel). */

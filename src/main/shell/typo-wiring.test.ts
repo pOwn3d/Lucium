@@ -38,7 +38,6 @@ function window(typoGuard = true, quiet = true, search?: string) {
     searchTemplateFor: shell['searchTemplateFor'],
     expectTypoWarning: shell['expectTypoWarning'],
     submitUrl: shell['submitUrl'],
-    setTabAddress: shell['setTabAddress'],
     requestFilter: shell['requestFilter']
   })
   return { call: (name: string, ...args: unknown[]) => shell[name]!.call(fake.self, ...args), profiles, state }
@@ -52,13 +51,6 @@ describe('a typed address that looks like a site of the person', () => {
       w.call('submitUrl', 'gogle.com', mode)
       expect(typoGate.holds('https://gogle.com/'), mode).toBe(true)
     }
-  })
-
-  it('is announced in the tab editor, with the history of the profile of the tab', () => {
-    const w = window()
-    w.call('setTabAddress', 'tab-1', 'https://gogle.com/')
-    expect(w.profiles.length).toBeGreaterThan(0)
-    expect(typoGate.holds('https://gogle.com/')).toBe(true)
   })
 
   it('is not announced when the guard is off', () => {

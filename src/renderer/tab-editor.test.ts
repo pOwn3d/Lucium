@@ -23,15 +23,15 @@ async function editor() {
   const state = reduce(createInitialState(ctx), { type: 'tab/open', url: PAGE } as Action, ctx)
   const tabId = state.tabs[0]!.id
   const dispatch = vi.fn(async (_action: Action) => undefined)
-  const setTabAddress = vi.fn<(id: string, input: string) => void>()
+  const submitUrl = vi.fn<(input: string, mode: string) => void>()
   const openOverlay = vi.fn<(request: OverlayRequest) => void>()
   const closeOverlay = vi.fn<() => void>()
-  const bridge = { getSnapshot: async () => ({ state, runtime: { tabs: {} } }) as unknown as UiSnapshot, onSnapshot: () => () => undefined, dispatch, setTabAddress, openOverlay, closeOverlay }
+  const bridge = { getSnapshot: async () => ({ state, runtime: { tabs: {} } }) as unknown as UiSnapshot, onSnapshot: () => () => undefined, dispatch, submitUrl, openOverlay, closeOverlay }
   ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = bridge as unknown as Partial<LuciumApi>
   mounted = mount(createElement(TabEditor, { tabId }))
   await settle()
   const fields = [...mounted.container.querySelectorAll<HTMLInputElement>('input.tk-field')]
-  return { container: mounted.container, tabId, fields, name: fields[0]!, dispatch, setTabAddress, closeOverlay }
+  return { container: mounted.container, tabId, fields, name: fields[0]!, dispatch, submitUrl, closeOverlay }
 }
 
 describe('the icon of « Modifier l’onglet »', () => {
@@ -68,6 +68,6 @@ describe('« Enregistrer »', () => {
     expect(e.fields).toHaveLength(1)
     expect(e.container.querySelector(`input[value="${PAGE}"]`)).toBeNull()
     await click(button(e.container, t('templates.enregistrer')))
-    expect(e.setTabAddress).not.toHaveBeenCalled()
+    expect(e.submitUrl).not.toHaveBeenCalled()
   })
 })

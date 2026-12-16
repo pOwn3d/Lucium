@@ -22,7 +22,7 @@ async function editor() {
   const state = reduce(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example.org/page' } as Action, ctx)
   const tabId = state.tabs[0]!.id
   const openOverlay = vi.fn<(request: OverlayRequest) => void>()
-  const bridge = { getSnapshot: async () => ({ state, runtime: { tabs: {} } }) as unknown as UiSnapshot, onSnapshot: () => () => undefined, dispatch: vi.fn(async (_action: Action) => undefined), setTabAddress: vi.fn(), openOverlay, closeOverlay: vi.fn() }
+  const bridge = { getSnapshot: async () => ({ state, runtime: { tabs: {} } }) as unknown as UiSnapshot, onSnapshot: () => () => undefined, dispatch: vi.fn(async (_action: Action) => undefined), openOverlay, closeOverlay: vi.fn() }
   ;(window as unknown as { lucium: Partial<LuciumApi> }).lucium = bridge as unknown as Partial<LuciumApi>
   mounted = mount(createElement(TabEditor, { tabId }))
   await settle()
