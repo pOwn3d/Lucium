@@ -260,9 +260,6 @@ export async function smokePages(
   check('boost: a font cell applies the family to the page and is saved', (await waitFor(() => boosts()[0]?.fontFamily === 'georgia')) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('text')).fontFamily`)).includes('Georgia'))), String(boosts()[0]?.fontFamily))
   check('boost: the chosen cell shows as pressed', (await run<string>(`document.querySelector('.bx-font[title="Georgia"]').getAttribute('aria-pressed')`)) === 'true')
   await click('.bx-font[title="Georgia"]')
-  check('boost: a font cell applies the family to the page and is saved', (await waitFor(() => boosts()[0]?.fontFamily === 'georgia')) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('text')).fontFamily`)).includes('Georgia'))), String(boosts()[0]?.fontFamily))
-  check('boost: the chosen cell shows as pressed', (await run<string>(`document.querySelectorAll('.bx-font')[8].getAttribute('aria-pressed')`)) === 'true')
-  await click('.bx-font[title="Georgia"]')
   check('boost: a second click on the same cell takes the font away', await waitFor(() => boosts()[0]?.fontFamily === undefined))
 
   await click('.bx-tool:nth-child(1)')

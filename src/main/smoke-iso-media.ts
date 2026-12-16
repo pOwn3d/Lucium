@@ -253,6 +253,9 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
 
   // ======== bubbles: after about 1.5 s ========
   await park()
+  // The window of the bubble is made on first use, which costs seconds on a slow machine: made beforehand, so that the delay alone is timed.
+  browser.showTooltip({ text: 'warm-up', x: 0, y: 0 })
+  await waitFor(() => bubble()?.isVisible() === true, 10_000)
   browser.showTooltip(null)
   await sleep(250)
   // The bar is unfolded first: its row of controls goes up as it does, and the button is aimed where it then is.

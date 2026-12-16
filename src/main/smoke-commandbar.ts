@@ -91,7 +91,7 @@ export async function smokeCommandBar(
   let list = await rows()
   check('typing a space name offers "Aller à l’espace <nom>" first, with the emoji of the space in a tile', list[0]?.label === 'Aller à l’espace Smokeland' && list[0]?.tile === '🧪', JSON.stringify(list.slice(0, 3)))
   await keyPress('Return')
-  check('Enter on it makes that space the current one and closes the bar', (await waitFor(() => state().activeSpaceId === smokeland.id)) && browser.currentPanel() === null, `${state().activeSpaceId} panel=${browser.currentPanel()}`)
+  check('Enter on it makes that space the current one and closes the bar', await waitFor(() => state().activeSpaceId === smokeland.id && browser.currentPanel() === null), `${state().activeSpaceId} panel=${browser.currentPanel()}`)
   browser.dispatch({ type: 'space/select', id: home })
   await openBar(homeName.toLowerCase())
   list = await rows()

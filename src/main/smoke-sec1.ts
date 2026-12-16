@@ -472,9 +472,11 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
     // A prompt a failed check left on screen would hold this one in the queue: closing the panel refuses it.
     browser.closeOverlay()
     const answer = async (origin: string, permission: string, detail: string | undefined, allow: boolean, remember: boolean) => {
+      // The popover of the answer before stays a moment in the page: read then, the question asked here has no words yet.
+      await waitFor(() => evaluate<boolean>(overlayView.webContents, `!document.querySelector('.lu-popover')`).catch(() => false), 4000)
       const decision = asker.askPermission(origin, permission, undefined, detail)
       await waitFor(() => asker.overlayRequest?.panel === 'permission', 4000)
-      await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover')`).catch(() => false), 4000)
+      await waitFor(() => evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover')?.innerText`).catch(() => false), 4000)
       const prompt = await evaluate<string>(overlayView.webContents, `document.querySelector('.lu-popover')?.innerText ?? ''`).catch(() => '')
       const hasCheckbox = await evaluate<boolean>(overlayView.webContents, `!!document.querySelector('.lu-popover .lu-check')`).catch(() => false)
       const id = asker.overlayRequest?.request?.id

@@ -569,24 +569,27 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const placed = browser as unknown as { stageRect(): { x: number } }
   browser.slideEnabled = true
   const sample = async (count: number, every: number) => {
-    const out: Array<{ t: number; sidebar: number; card: number }> = []
-    const started = Date.now()
+    // The card is read on a timer of its own: its slide lasts 110 ms in this process, and one round trip to a renderer busy mounting the sidebar can take longer.
+    const cards: number[] = []
+    const sidebars: number[] = []
+    const watch = setInterval(() => cards.push(placed.stageRect().x), every)
     for (let i = 0; i < count; i++) {
-      out.push({ t: Date.now() - started, sidebar: await evaluate<number>(`document.querySelector('.sidebar')?.getBoundingClientRect().right ?? -999`), card: placed.stageRect().x })
+      sidebars.push(await evaluate<number>(`document.querySelector('.sidebar')?.getBoundingClientRect().right ?? -999`))
       await sleep(every)
     }
-    return out
+    clearInterval(watch)
+    return { cards, sidebars }
   }
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
   const hiding = await sample(14, 12)
-  const hiddenAt = hiding.at(-1)!.card
+  const hiddenAt = hiding.cards.at(-1)!
   const gone = await waitFor(() => evaluate<boolean>(`!document.querySelector('.sidebar')`), 800)
-  check('hiding the sidebar moves the page card left, in steps, and it comes to rest', hiding[0]!.card < SIDEBAR_WIDTH && hiddenAt < SIDEBAR_WIDTH && hiding.some((p) => p.card > hiddenAt && p.card < SIDEBAR_WIDTH) && hiding.every((p, i) => i === 0 || p.card <= hiding[i - 1]!.card) && placed.stageRect().x === hiddenAt, hiding.map((p) => p.card).join(','))
-  check('the sidebar slides away to the left and leaves the page', hiding.some((p) => p.sidebar > 0 && p.sidebar < SIDEBAR_WIDTH) && gone, hiding.map((p) => Math.round(p.sidebar)).join(','))
+  check('hiding the sidebar moves the page card left, in steps, and it comes to rest', hiding.cards[0]! < SIDEBAR_WIDTH && hiddenAt < SIDEBAR_WIDTH && hiding.cards.some((x) => x > hiddenAt && x < SIDEBAR_WIDTH) && hiding.cards.every((x, i) => i === 0 || x <= hiding.cards[i - 1]!) && placed.stageRect().x === hiddenAt, hiding.cards.join(','))
+  check('the sidebar slides away to the left and leaves the page', hiding.sidebars.some((x) => x > 0 && x < SIDEBAR_WIDTH) && gone, hiding.sidebars.map((x) => Math.round(x)).join(','))
   check('a strip at the left edge takes its place', await evaluate<boolean>(`!!document.querySelector('.hot-edge')`))
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })
   const showing = await sample(14, 12)
-  check('showing it again moves the card back to the right of the sidebar', showing.at(-1)!.card === SIDEBAR_WIDTH && showing.some((p) => p.card > hiddenAt && p.card < SIDEBAR_WIDTH) && showing.every((p, i) => i === 0 || p.card >= showing[i - 1]!.card), showing.map((p) => p.card).join(','))
+  check('showing it again moves the card back to the right of the sidebar', showing.cards.at(-1) === SIDEBAR_WIDTH && showing.cards.some((x) => x > hiddenAt && x < SIDEBAR_WIDTH) && showing.cards.every((x, i) => i === 0 || x >= showing.cards[i - 1]!), showing.cards.join(','))
   check('and the sidebar comes back in', await waitFor(() => evaluate<boolean>(`document.querySelector('.sidebar')?.getBoundingClientRect().right === ${SIDEBAR_WIDTH}`), 800))
   // The edge of the sidebar dragged: no slide, the card follows at once.
   browser.dispatch({ type: 'settings/update', patch: { sidebarWidth: 380 } })
