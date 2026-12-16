@@ -73,3 +73,20 @@ describe('the clocks of a player', () => {
     expect(own['mediaPlayers']).toEqual(['tab'])
   })
 })
+
+describe('the call that is off screen (planche A03)', () => {
+  const find = (over: { visible?: string[]; private?: boolean; locked?: boolean; callOut?: object; call?: object | undefined }) => {
+    const fake = fakeBrowser({
+      store: { get: () => ({ tabs: [{ id: 'tab', spaceId: 's', private: over.private }] }) },
+      runtime: { tabs: { tab: { call: 'call' in over ? over.call : { since: 1, commands: [] }, callOut: over.callOut } } },
+      visibleIds: () => over.visible ?? [],
+      isTabLocked: () => over.locked === true
+    })
+    return shell['callElsewhere']!.call(fake.self)
+  }
+
+  it('is said for a tab that is not on screen, never a private, locked or lent one', () => {
+    expect(find({})).toBe('tab')
+    for (const over of [{ call: undefined }, { visible: ['tab'] }, { private: true }, { locked: true }, { callOut: { onTop: true } }]) expect(find(over), JSON.stringify(over)).toBeUndefined()
+  })
+})

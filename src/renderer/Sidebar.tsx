@@ -50,6 +50,7 @@ import { themeHue } from '@shared/theme'
 import { spaceIndicator } from '@shared/space-bar'
 import { FooterDownloads } from './DownloadStatus'
 import { FooterResources } from './ResourcePanel'
+import { CallElsewhere } from './CallDrawings'
 import { MediaPlayerButton, MediaPlayers, playerTabs, useFoldedPlayers } from './MediaPlayer'
 import { AppMenuButton } from './AppMenuButton'
 import { SpaceMark } from './SpaceMark'
@@ -727,6 +728,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           </div>
         )}
 
+        <CallElsewhere state={state} tabId={runtime.callElsewhere} onReturn={(id) => void act.dispatch({ type: 'tab/select', id })} />
+
         {(favorites.length > 0 || workViews.length > 0 || draggingTabs) && (
           <div
             className={`favorites ${state.settings.favoriteNames ? 'named' : ''} ${favorites.length === 0 && workViews.length === 0 ? 'empty-drop' : ''} ${favorites.length === 0 ? markClass(mark, 'favorites') : ''}`}
@@ -935,6 +938,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         </div>
 
         <MediaPlayers state={state} runtime={runtime} folded={foldedPlayers} />
+
 
         {/* A video behind the space: Pause / Lire, and whether it goes on behind another window (or stands still for the battery saver). */}
         <BackgroundVideoControls space={shownSpace} reduceMotion={systemReduceMotion || state.settings.forceReduceMotion} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />

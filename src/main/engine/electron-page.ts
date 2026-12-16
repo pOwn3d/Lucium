@@ -324,9 +324,10 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       // What a regular-expression search painted is gone with the old document.
       if (details.isMainFrame && !details.isSameDocument) this.regexFinder?.reset()
       // A new document has registered nothing yet: what the previous one offered (its next track) is gone with it.
-      if (details.isMainFrame && !details.isSameDocument && (this.trackActions.previous || this.trackActions.next)) {
+      if (details.isMainFrame && !details.isSameDocument && (this.trackActions.previous || this.trackActions.next || this.callSession)) {
         this.trackActions = { previous: false, next: false }
-        events.update({ trackActions: this.trackActions })
+        this.callSession = null
+        events.update({ trackActions: this.trackActions, callSession: null })
       }
     })
     wc.on('did-navigate', (_e, url, httpResponseCode) => {

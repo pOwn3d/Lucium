@@ -1,8 +1,10 @@
-// Refonte A03, two drawings that nothing mounts yet: the line « Appel en cours » at the head of the sidebar when the call is in another tab or another
-// space, and the row of the call's own commands (microphone, camera, share, hang up) under the call. Both need what Lucium does not do today (knowing
-// where a call is from the sidebar, passing these commands to the site): only their drawing is here.
+// Refonte A03: the line « Appel en cours » at the head of the sidebar when the call is in another tab or another space, and the row of the call's
+// own commands (microphone, camera, hang up) under the call in the mini window. Sharing the screen is drawn here and offered by no site: the
+// Media Session has no such action.
 
 import { t } from '@shared/i18n'
+import type { SidebarState } from '@shared/model'
+import { hostOf } from '@shared/url'
 import { Icon } from './ui/Icon'
 import './call-drawings.css'
 
@@ -17,6 +19,17 @@ export function CallElsewhereLine({ space, site, onReturn }: { space: string; si
       <button type="button" className="call-return" onClick={onReturn}>
         {t('call-window.revenir')}
       </button>
+    </div>
+  )
+}
+
+/** The line for the call the shell says is off screen (`runtime.callElsewhere`). Nothing when its tab is gone. */
+export function CallElsewhere({ state, tabId, onReturn }: { state: SidebarState; tabId: string | undefined; onReturn: (tabId: string) => void }) {
+  const tab = state.tabs.find((each) => each.id === tabId)
+  if (!tab) return null
+  return (
+    <div className="call-line-place">
+      <CallElsewhereLine space={state.spaces.find((space) => space.id === tab.spaceId)?.name ?? ''} site={hostOf(tab.url) || tab.url} onReturn={() => onReturn(tab.id)} />
     </div>
   )
 }

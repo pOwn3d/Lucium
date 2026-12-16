@@ -5,6 +5,8 @@
 //    the page's `setActionHandler` is wrapped to remember them, and the shell can run them;
 //  - a volume for the whole tab: Chromium has no per-tab level (only mute), so the `volume` of every media element is scaled by a factor.
 //    The page keeps seeing the volume it asked for: the wrapped property answers with its own value and applies value x factor.
+//  - whether the page is in a call: its microphone and camera tracks are followed from `getUserMedia` to their end, and what the site says is
+//    cut (`setMicrophoneActive`, `setCameraActive`) is kept; the gestures of the call are its own MediaSession handlers;
 //  - a playback speed for the whole tab: held on every media element while it is not 1. A speed the page writes meanwhile is remembered and
 //    not applied (so a site that insists does not fight in a loop), and one the engine resets on its own (a new source) is put back.
 // Nothing is added to the page that a script could find, apart from the wrapped functions themselves.
@@ -31,6 +33,52 @@ function mainWorldMedia(report: (names: string[]) => void): MainWorldMedia | nul
   const media = (globalThis as unknown as { HTMLMediaElement?: typeof HTMLMediaElement }).HTMLMediaElement
   const session = (globalThis as unknown as { MediaSession?: { prototype: { setActionHandler: (...args: unknown[]) => unknown } } }).MediaSession
 
+  // The microphone and camera tracks of the page that are running, and what the site says is cut.
+  const live = new Set<object>()
+  const off = new Set<string>()
+  const tell = () => report([...handlers.keys(), ...(live.size > 0 ? ['live'] : []), ...off])
+
+  interface Track {
+    stop(): void
+    addEventListener(type: string, listener: () => void): void
+  }
+  const follow = (track: Track) => {
+    live.add(track)
+    const done = () => {
+      if (live.delete(track)) tell()
+    }
+    track.addEventListener('ended', done)
+    // `stop()` ends a track without any event.
+    const stop = track.stop
+    track.stop = function (this: Track) {
+      stop.call(this)
+      done()
+    }
+    tell()
+  }
+  const devices = (globalThis as unknown as { MediaDevices?: { prototype: { getUserMedia?: (...args: unknown[]) => Promise<{ getTracks(): Track[] }> } } }).MediaDevices
+  const userMedia = devices?.prototype.getUserMedia
+  if (devices && userMedia) {
+    devices.prototype.getUserMedia = function (this: unknown, ...args: unknown[]) {
+      return userMedia.apply(this, args).then((stream) => {
+        stream.getTracks().forEach(follow)
+        return stream
+      })
+    }
+  }
+  const states = session?.prototype as unknown as Record<string, ((active: unknown) => unknown) | undefined> | undefined
+  for (const [method, mark] of [['setMicrophoneActive', 'mic:off'], ['setCameraActive', 'camera:off']] as const) {
+    const original = states?.[method]
+    if (!original) continue
+    states![method] = function (this: unknown, active: unknown) {
+      const result = original.call(this, active)
+      if (active) off.delete(mark)
+      else off.add(mark)
+      tell()
+      return result
+    }
+  }
+
   if (session && typeof session.prototype.setActionHandler === 'function') {
     const original = session.prototype.setActionHandler
     session.prototype.setActionHandler = function (this: unknown, ...args: unknown[]) {
@@ -38,7 +86,7 @@ function mainWorldMedia(report: (names: string[]) => void): MainWorldMedia | nul
       const result = original.apply(this, args)
       if (typeof args[1] === 'function') handlers.set(String(args[0]), args[1])
       else handlers.delete(String(args[0]))
-      report([...handlers.keys()])
+      tell()
       return result
     }
   }

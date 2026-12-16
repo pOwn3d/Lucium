@@ -1,4 +1,5 @@
 /* The two drawings of refonte A03 (CallDrawings.tsx), in the roles of the interface. */
+.call-line-place { flex: none; margin: 0 8px 6px; -webkit-app-region: no-drag; }
 .call-line { display: flex; align-items: center; gap: var(--e-2); padding: 7px 10px; border-radius: var(--r-moyen); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-size: var(--t-s); }
 .call-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 .call-line-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }

@@ -2,10 +2,22 @@
 // under it while Lucium has granted a screen share, the warning. The page of the call is below, placed by the main process: nothing lies over it.
 
 import { useEffect, useState } from 'react'
+import { mediaClock } from '@shared/media-player'
 import { t } from '@shared/i18n'
 import type { CallWindowCommand, CallWindowState } from '@shared/call-window'
 import { api } from './api'
+import { CallControls } from './CallDrawings'
 import { Icon } from './ui/Icon'
+
+/** How long the call has lasted, counted here from when it started. */
+function Duration({ since }: { since: number }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return <span className="cw-duration">{mediaClock((now - since) / 1000)}</span>
+}
 
 export function CallBand({ state, act }: { state: CallWindowState | null; act: (command: CallWindowCommand) => void }) {
   return (
@@ -15,6 +27,7 @@ export function CallBand({ state, act }: { state: CallWindowState | null; act: (
         <span className="cw-name">
           <b>{t('call-window.en-cours')}</b>
           {state?.site && <span className="cw-site">{state.site}</span>}
+          {state?.since !== undefined && <Duration since={state.since} />}
         </span>
         <button type="button" className="cw-back" aria-label={t('floating-video.revenir-a-l-onglet')} title={t('floating-video.revenir-a-l-onglet')} onClick={() => act({ kind: 'back' })}>
           <Icon name="app-window" />
@@ -30,6 +43,11 @@ export function CallBand({ state, act }: { state: CallWindowState | null; act: (
           <button type="button" onClick={() => act({ kind: 'dismiss-warning' })}>
             {t('call-window.compris')}
           </button>
+        </div>
+      )}
+      {state?.commands && state.commands.length > 0 && (
+        <div className="cw-controls">
+          <CallControls commands={state.commands} onCommand={(kind) => kind !== 'share' && act({ kind: 'control', control: kind })} />
         </div>
       )}
     </>

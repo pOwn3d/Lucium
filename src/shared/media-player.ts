@@ -244,7 +244,7 @@ export const MEDIA_BRIDGE = {
 } as const
 
 /** The MediaSession actions the shell can run in a page. */
-export const SESSION_ACTIONS = ['previoustrack', 'nexttrack'] as const
+export const SESSION_ACTIONS = ['previoustrack', 'nexttrack', 'togglemicrophone', 'togglecamera', 'hangup'] as const
 
 /** Which of the previous / next track actions a site registered, from the list of handler names its page reported. Null when it is not a list of names. */
 export function parseSessionActions(raw: unknown): { previous: boolean; next: boolean } | null {

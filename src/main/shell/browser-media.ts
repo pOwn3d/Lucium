@@ -253,6 +253,15 @@ export abstract class BrowserMedia extends BrowserActions {
     return false
   }
 
+  /** The first tab of this window that is in a call and not on screen: never a private one, one a lock hides, or one already in the mini window. */
+  protected callElsewhere(): string | undefined {
+    const visible = new Set(this.visibleIds())
+    return this.store.get().tabs.find((tab) => {
+      const info = this.runtime.tabs[tab.id]
+      return info?.call !== undefined && !info.callOut && !tab.private && !visible.has(tab.id) && !this.isTabLocked(tab)
+    })?.id
+  }
+
   /** The lock changed: a call it hides goes back behind it. */
   releaseLockedCall(): void {
     const lock = getLockService()
@@ -271,6 +280,11 @@ export abstract class BrowserMedia extends BrowserActions {
       showTab: (tabId, focus) => this.floatingOwner().showTab(tabId, focus),
       callChanged: (tabId, out) => this.markCall(tabId, out),
       siteOf: (tabId) => this.floatingOwner().siteOf(tabId),
+      sessionOf: (tabId) => (this.ownerOf(tabId) ?? this).runtime.tabs[tabId]?.call,
+      control: (tabId, control) => {
+        const page = (this.ownerOf(tabId) ?? this).pages.get(tabId)
+        void page?.controlMedia(control).catch((error: unknown) => console.error('[call] the gesture could not be passed to the site:', error instanceof Error ? error.message : String(error)))
+      },
       spaceOf: (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId,
       screenShared: () => [...this.leader.group].some((browser) => [...browser.pages.values()].some((page) => page.sharesScreen?.() === true)),
       windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds())

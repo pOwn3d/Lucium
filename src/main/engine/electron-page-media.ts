@@ -2,6 +2,7 @@
 // reading aloud, and the media of the page (picture in picture, the floating video, the volume, the player's commands). Cut out of
 // electron-page.ts as it was.
 
+import { CALL_ACTION_OF, parseCallSession, type CallControlKind } from '@shared/call-window'
 import { randomUUID } from 'node:crypto'
 import type { WebContents } from 'electron'
 import { COPY_UNBLOCK_CSS } from '@shared/copy-unblock'
@@ -241,10 +242,17 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
     const actions = parseSessionActions(raw)
     if (!actions) return console.warn(`[media] page ${this.id} reported something that is not a list of actions`)
     this.trackActions = actions
-    this.events.update({ trackActions: actions })
+    this.callSession = parseCallSession(raw)
+    this.events.update({ trackActions: actions, callSession: this.callSession })
   }
-  async controlMedia(command: 'play' | 'pause' | 'previous' | 'next' | 'rewind' | 'forward'): Promise<boolean> {
+  async controlMedia(command: 'play' | 'pause' | 'previous' | 'next' | 'rewind' | 'forward' | CallControlKind): Promise<boolean> {
     if (this.gone) return false
+    if (command === 'mic' || command === 'camera' || command === 'hangup') {
+      // Only a gesture the site offers, in the call it is in.
+      if (!this.callSession?.commands.some((offered) => offered.kind === command)) return false
+      this.webContents.mainFrame.send(MEDIA_BRIDGE.command, { kind: 'action', name: CALL_ACTION_OF[command] })
+      return true
+    }
     if (command === 'previous' || command === 'next') {
       const known = command === 'previous' ? this.trackActions.previous : this.trackActions.next
       if (!known) return false

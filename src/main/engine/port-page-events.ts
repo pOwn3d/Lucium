@@ -1,6 +1,7 @@
 // The engine port (types.ts), what a page tells the shell (`PageEvents`, given to `Engine.createPage`) and what it asks of it. Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { CallSession } from '@shared/call-window'
 import type { SummaryLength } from '@shared/summary-prompt'
 import type { FindState } from '@shared/model'
 import type { AuthChallenge, Credentials } from '@shared/http-auth'
@@ -41,6 +42,8 @@ export interface PageUpdate {
   canGoForward?: boolean
   /** Which track actions the site registered with the MediaSession API (the media player greys out the buttons of the others). */
   trackActions?: { previous: boolean; next: boolean }
+  /** The page started, changed or ended a call (shared/call-window.ts); null is no call. */
+  callSession?: CallSession | null
   /** The page may have come over a certificate that was not valid (one was let through for its host in this session): « Non sécurisé », never a padlock. */
   untrustedCertificate?: boolean
   /**
