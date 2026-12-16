@@ -14,6 +14,8 @@ vi.mock('electron', () => {
 })
 vi.mock('../platform', async (original) => (await import('../platform/platform.test-support')).playedPlatform(await original()))
 
+import { APP_MENU_TITLES } from '@shared/app-menu-bar'
+import { t } from '@shared/i18n'
 import { buildMenu } from './menu'
 
 interface Item {
@@ -72,6 +74,8 @@ const leafLabels = (items: Item[] | undefined): string[] => shown(items).flatMap
 describe('the menu bar of MENUS.md § 3', () => {
   it('has the twelve menus, in order: Page and Outils are new, Archive is Historique', () => {
     const labels = bar(stateWith()).map((item) => item.label)
+    // The titles the interface draws where the system's bar is not used (Linux) open the menu at the same place.
+    expect(labels).toEqual(APP_MENU_TITLES.map((title) => t(title)))
     expect(labels).toEqual(['Lucium', 'Fichier', 'Édition', 'Affichage', 'Espaces', 'Onglets', 'Page', 'Historique', 'Outils', 'Extensions', 'Fenêtre', 'Aide'])
     expect(labels).not.toContain('Archive')
   })

@@ -4,7 +4,7 @@
 // window being laid out: its own choice, else the setting (window-sidebar.ts, `sidebarPlacement`). A docked sidebar is a column `DOCK_WIDTH` wide.
 
 import { PANEL_PLACEMENT } from './panel-scale'
-import { FLOATING_INSET, PAGE_MARGIN, PANE_BAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
+import { FLOATING_INSET, MENU_BAR_HEIGHT, PAGE_MARGIN, PANE_BAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, TOOLBAR_BAR_HEIGHT, TOOLBAR_HEIGHT, TRAFFIC_LIGHTS } from './ipc'
 
 export interface Box {
   x: number
@@ -32,8 +32,9 @@ export const DOCK_WIDTH = 52
  * Windows) the strip is there whatever the side of the sidebar: the buttons are always over the card's top right. In a split view (`split`) the row
  * holds the bars of the panes and is exactly as high as them, so that they touch the window's border as they touch their pages.
  */
-export function stageTop(o: { showToolbar: boolean; toolbarLine: boolean; sidebarRight: boolean; docked?: boolean; margin?: number; controls?: boolean; split?: boolean }): number {
-  const margin = o.margin ?? PAGE_MARGIN
+export function stageTop(o: { showToolbar: boolean; toolbarLine: boolean; sidebarRight: boolean; docked?: boolean; margin?: number; controls?: boolean; split?: boolean; menuBar?: boolean }): number {
+  // The menu bar of the window (Linux) takes its row above everything else.
+  const margin = (o.margin ?? PAGE_MARGIN) + (o.menuBar === true ? MENU_BAR_HEIGHT : 0)
   const row = o.split === true ? PANE_BAR_HEIGHT : TOOLBAR_BAR_HEIGHT
   if (o.showToolbar) return margin + (o.toolbarLine ? TOOLBAR_HEIGHT : row)
   return margin + (o.controls === true || o.sidebarRight || o.docked === true ? row : 0)

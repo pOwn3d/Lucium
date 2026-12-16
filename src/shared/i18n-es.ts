@@ -5495,6 +5495,7 @@ export const es: Record<MessageKey, string> = {
   'toolbar.actualiser': 'Recargar',
   'toolbar.actualiser-la-page': 'Recargar esta página',
   'toolbar.afficher-la-barre-laterale': 'Mostrar barra lateral',
+  'toolbar.barre-des-menus': 'Barra de menús',
   'toolbar.menu-de-lucium': 'Menú de Lucium',
   'toolbar.ajouter-une-vue-scindee': 'Añadir vista dividida',
   'toolbar.copier-l-adresse': 'Copiar dirección',

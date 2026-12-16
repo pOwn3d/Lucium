@@ -649,8 +649,9 @@ describe('the texts of the annotation bar', () => {
           ['dots of the grip while it is dragged', '.page-annotate-dragging .page-annotate-grip', AA_CONTROL, [['their strip', on('.page-annotate-dragging .page-annotate-grip')]]],
           ['glyph of the Position button', '.page-annotate-position', AA_CONTROL, [['its strip', on('.page-annotate-position')]]],
           ['glyph of the Position button under the pointer', '.page-annotate-bar .page-annotate-position:hover', AA_CONTROL, [['its strip', on('.page-annotate-bar .page-annotate-position:hover')]]],
-          ['text of the hint', '.page-annotate-bubble', AA_TEXT, [['the hint', on('.page-annotate-bubble')]]],
-          ['« OK » of the hint', '.page-annotate-hint-ok', AA_TEXT, [['its button', on('.page-annotate-hint-ok')], ['its button under the pointer', on('.page-annotate-bar .page-annotate-hint-ok:hover:not(:disabled)')]]]
+          ['title of the hint', '.page-annotate-hint', AA_TEXT, [theBar]],
+          ['sentence of the hint', '.page-annotate-hint-text', AA_TEXT, [theBar]],
+          ['« Compris » of the hint', '.page-annotate-hint-ok', AA_TEXT, [['its button', on('.page-annotate-hint-ok')], ['its button under the pointer', on('.page-annotate-hint-ok:hover')]]]
         ]
         for (const [name, selector, min, grounds] of parts) {
           for (const [ground, colour] of grounds) {

@@ -35,6 +35,8 @@ export const FLOATING_INSET = 5
 
 /** Height of the toolbar bar itself above the page (32 px: y = 10 → 42). */
 export const TOOLBAR_BAR_HEIGHT = 32
+/** Height of the menu bar the window draws above the page where the system's is not used (Linux, refonte T16; renderer/window-menu-bar.css). */
+export const MENU_BAR_HEIGHT = 28
 
 /**
  * Height of the bar of a pane of a split view (design of the refonte, T17): 32 px, the site's icon, its domain and three buttons. In a split view the row the window keeps

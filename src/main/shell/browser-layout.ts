@@ -1,7 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Where everything goes on screen: the sync of the
 // views with the state, the stage, the split view, the overlay, the traffic lights, the sliding sidebar.
 
-import { Menu, screen, type View } from 'electron'
+import { Menu, webContents, screen, type BrowserWindow, type View } from 'electron'
 import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
 import { ZAP_PANEL } from '@shared/boost'
@@ -24,7 +24,7 @@ import { runtimeOfTabs } from '@shared/lock'
 import { withSleepingEntries } from '@shared/sleep'
 import { CYCLE_PANEL, cyclePanelWidth } from '@shared/tab-cycle'
 import { toolbarIsLight } from '@shared/toolbar'
-import { appMenuAnchor, controlsOverlay } from '@shared/window-controls'
+import { appMenuRequest, controlsOverlay } from '@shared/window-controls'
 import { pageMargin } from '@shared/window-look'
 import { activeTab, splitFor } from '@shared/sidebar'
 import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
@@ -32,12 +32,13 @@ import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
 import { currentPlatform } from '../platform'
-import { popupApplicationMenu } from './app-menu-popup'
+import { popupApplicationMenu, type PopupMenu } from './app-menu-popup'
 import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH } from './browser-base'
 import { BrowserPages } from './browser-pages'
 import { FullscreenNotice } from './fullscreen-notice'
 import { scrollMemory } from '../scroll-memory-store'
 import { drawnMenus } from './drawn-menu'
+import { showDrawnTemplate } from './drawn-context-menu'
 
 export abstract class BrowserLayout extends BrowserPages {
   /** The site and Escape, said for a few seconds over a page that took the window in full screen (shared/fullscreen-notice.ts). */
@@ -308,7 +309,7 @@ export abstract class BrowserLayout extends BrowserPages {
       sideInset: this.cardLeft(sidebarVisible, scaled(docked ? DOCK_WIDTH : sidebarVisible ? sidebarWidth : margin, k)),
       sidebarRight,
       panelWidth: dock === null ? null : scaled(dock, k),
-      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split }), k),
+      top: scaled(stageTop({ showToolbar, toolbarLine: showToolbar && this.toolbarLine(), sidebarRight, docked, margin, controls: currentPlatform().facts.controlsOverlay, split, menuBar: currentPlatform().facts.drawnMenuBar }), k),
       margin: scaled(margin, k)
     })
   }
@@ -491,16 +492,24 @@ export abstract class BrowserLayout extends BrowserPages {
   }
 
   /**
-   * The button ☰ of the toolbar: the menu of the application, popped up where the interface says (CSS pixels of the window, read again here: a point outside the
-   * window opens nothing). Answers whether a menu opened.
+   * The button ☰ of the toolbar, or a title of the menu bar drawn in the window: the menu of the application, drawn where the interface says (CSS pixels of
+   * the window, read again here: a point outside the window opens nothing). Answers whether a menu opened.
    */
-  popupAppMenu(anchor: unknown): boolean {
+  popupAppMenu(request: unknown): boolean {
     if (this.win.isDestroyed()) return false
     const bounds = this.win.getContentBounds()
-    const at = appMenuAnchor(anchor, this.toCss({ x: 0, y: 0, width: bounds.width, height: bounds.height }))
-    if (!at) return false
-    const point = this.fromCss({ x: at.x, y: at.y, width: 0, height: 0 })
-    return popupApplicationMenu(Menu.getApplicationMenu(), this.win, { x: Math.round(point.x), y: Math.round(point.y) })
+    const asked = appMenuRequest(request, this.toCss({ x: 0, y: 0, width: bounds.width, height: bounds.height }))
+    if (!asked) return false
+    const point = this.fromCss({ x: asked.x, y: asked.y, width: 0, height: 0 })
+    const at = { x: Math.round(point.x), y: Math.round(point.y) }
+    // The page takes the keyboard back first, unless a field of the interface has it: the menu gives it to whoever had it, and « Copier » acts there.
+    if (!asked.field) this.activePage()?.focus()
+    return popupApplicationMenu(Menu.getApplicationMenu() as PopupMenu<BrowserWindow> | null, this.win, at, {
+      ...(asked.menu === undefined ? {} : { index: asked.menu }),
+      contents: webContents.getFocusedWebContents(),
+      // A menu of the bar has submenus of submenus (MENUS.md § 3): the whole bar under ☰ goes one level further.
+      draw: (template) => showDrawnTemplate(this.win, template, false, at, 4)
+    })
   }
 
   /**

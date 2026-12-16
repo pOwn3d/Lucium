@@ -6,6 +6,7 @@
 //
 // Pure: no Electron, no DOM. The platform layer hands the result to the window (main/platform/index.ts, `syncControlsOverlay`).
 
+import { APP_MENU_TITLES } from './app-menu-bar'
 import { PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
 import type { Settings } from './model'
 import { uiFactor } from './ui-scale'
@@ -89,6 +90,20 @@ export function appMenuAnchor(value: unknown, window: { width: number; height: n
   if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return null
   if (x < 0 || y < 0 || x > window.width || y > window.height) return null
   return { x: Math.round(x), y: Math.round(y) }
+}
+
+/**
+ * What the interface asks of the menu of the application: where (`appMenuAnchor`), which menu of the bar drawn in the window (absent: the whole bar, as
+ * the button ☰ asks) and whether a text field of the interface has the keyboard. Anything that is not that opens nothing.
+ */
+export function appMenuRequest(value: unknown, window: { width: number; height: number }): { x: number; y: number; menu?: number; field: boolean } | null {
+  const at = appMenuAnchor(value, window)
+  if (!at) return null
+  const { menu, field } = value as { menu?: unknown; field?: unknown }
+  if (field !== undefined && typeof field !== 'boolean') return null
+  if (menu === undefined) return { ...at, field: field === true }
+  if (typeof menu !== 'number' || !Number.isInteger(menu) || menu < 0 || menu >= APP_MENU_TITLES.length) return null
+  return { ...at, menu, field: field === true }
 }
 
 /**

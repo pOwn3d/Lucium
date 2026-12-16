@@ -12,7 +12,7 @@ import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 const platform = vi.hoisted(() => ({ given: [] as unknown[], answers: true, controls: true, overlays: [] as unknown[], popups: [] as unknown[], menu: null as unknown }))
 
 // The application menu is what the electron stand-in hands out (`Menu.getApplicationMenu`); everything else it is asked for is an empty object.
-vi.mock('electron', () => new Proxy({ Menu: { getApplicationMenu: () => platform.menu } } as Record<string, unknown>, { get: (target, name: string) => target[name] ?? {} }))
+vi.mock('electron', () => new Proxy({ Menu: { getApplicationMenu: () => platform.menu }, webContents: { getFocusedWebContents: () => null } } as Record<string, unknown>, { get: (target, name: string) => target[name] ?? {} }))
 vi.mock('../platform', () => ({
   currentPlatform: () => ({
     facts: { controlsOverlay: platform.controls },
@@ -223,6 +223,19 @@ describe('the menu of the application opened from the button ☰', () => {
       expect(popupOn({ width: 1360, height: 860 }, bad).answer, JSON.stringify(bad)).toBe(false)
       expect(platform.popups).toEqual([])
     }
+  })
+
+  // « Copier » of the menu acts on who has the keyboard: the page takes it back from the title or the button that was clicked, unless a field had it.
+  it('gives the page the keyboard before it opens, and leaves it to a field of the interface', () => {
+    const focused: string[] = []
+    platform.menu = { popup: () => undefined }
+    const win = { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) }
+    const ident = (b: unknown) => b
+    const host = fakeBrowser({ win, toCss: ident, fromCss: ident, activePage: () => ({ focus: () => focused.push('page') }) }).self
+    shell['popupAppMenu']!.call(host, { x: 1, y: 1, field: true })
+    expect(focused).toEqual([])
+    shell['popupAppMenu']!.call(host, { x: 1, y: 1 })
+    expect(focused).toEqual(['page'])
   })
 
   it('opens nothing when the application has no menu installed', () => {

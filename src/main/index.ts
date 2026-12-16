@@ -313,6 +313,7 @@ async function main(): Promise<void> {
     ...smokeWindowOptions(smoke),
     // Windows: the system's three buttons over the right end of the toolbar (the page draws the rest of the title bar); the layout follows what is behind them.
     ...platform.windowFrame(TRAFFIC_LIGHTS, firstControlsOverlay(sharedStore.get().settings, { dark: nativeTheme.shouldUseDarkColors })),
+    ...platform.browserWindowMenu(),
     webPreferences
   })
   const overlay = new WebContentsView({ webPreferences })

@@ -33,6 +33,7 @@ import './sidebar-right.css'
 import { useSystemDark } from './system-dark'
 import { useSystemLook } from './system-look'
 import { useControlsOverlay } from './window-controls'
+import { WindowMenuBar } from './WindowMenuBar'
 import { sidebarHoldsMenu, stripHoldsMenu, stripUnderControls } from '@shared/window-controls'
 import './window-controls.css'
 
@@ -295,6 +296,8 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   // floating copy of the sidebar, which is a surface of its own.
   const controls = useControlsOverlay(true)
   const lights = PLATFORM_FACTS[platformOf(snapshot.platform)].trafficLights
+  // Linux: the window draws its menu bar above the page, which starts one row lower (shared/frame-layout.ts `stageTop`).
+  const menuBar = PLATFORM_FACTS[platformOf(snapshot.platform)].drawnMenuBar
   const space = state.spaces.find((s) => s.id === state.activeSpaceId) ?? state.spaces[0]!
   const activeId = state.activeTabBySpace[space.id]
   const current = state.tabs.find((t) => t.spaceId === space.id && t.id === activeId)
@@ -360,9 +363,10 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         <SidePanelFrame lights={lights} name={dock.name} width={panelWidth} margin={margin} panelAtLeft={right} onClose={() => act.closeSidePanel()} onWidth={(sidePanelWidth) => void act.dispatch({ type: 'settings/update', patch: { sidePanelWidth } })} />
       )}
       <main
-        className={`stage ${showToolbar || right || docked || controls ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}`}
+        className={`stage ${showToolbar || right || docked || controls ? 'with-toolbar' : ''}${activeSplit ? ' split-view' : ''}${menuBar ? ' has-menu-bar' : ''}`}
         style={right ? { marginLeft: outer, marginRight: inner } : { marginLeft: inner, marginRight: outer }}
       >
+        {menuBar && <WindowMenuBar key={getLanguage()} />}
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (

@@ -3,7 +3,7 @@ import tokensCss from '../renderer/tokens.css?raw'
 import { colorOf, tokenValues, type Scheme } from './design-tokens'
 import { PANE_BAR_HEIGHT, TOOLBAR_BAR_HEIGHT, WEB_APP_HEADER_HEIGHT } from './ipc-layout'
 import { createInitialState } from './sidebar'
-import { CONTROLS_BACKGROUND, CONTROLS_SYMBOL, appMenuAnchor, controlsHeight, controlsOverlay, controlsSymbolColor, firstControlsOverlay, stripHoldsMenu, stripUnderControls, type ControlsBackdrop } from './window-controls'
+import { CONTROLS_BACKGROUND, CONTROLS_SYMBOL, appMenuAnchor, controlsHeight, controlsOverlay, controlsSymbolColor, firstControlsOverlay, stripHoldsMenu, stripUnderControls, type ControlsBackdrop, appMenuRequest } from './window-controls'
 
 const hex = (value: { r: number; g: number; b: number }): string => `#${[value.r, value.g, value.b].map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
 
@@ -117,5 +117,20 @@ describe('the strips of a split view under the buttons of the system', () => {
   it('is neither in a strip of a lower row (a stack or a grid): the buttons are at the window’s top', () => {
     expect([stripHoldsMenu({ x: 0, y: 420, width: 1000 }), stripUnderControls({ x: 0, y: 420, width: 1000 }, stage)]).toEqual([false, false])
     expect([stripHoldsMenu({ x: 0, y: 300, width: 495 }), stripUnderControls({ x: 505, y: 300, width: 495 }, stage)]).toEqual([false, false])
+  })
+})
+
+describe('what the interface asks of the menu of the application', () => {
+  const window = { width: 800, height: 600 }
+  const at = { x: 10, y: 20 }
+
+  it('is the whole bar, or one of its twelve menus, and whether a field has the keyboard', () => {
+    expect(appMenuRequest(at, window)).toEqual({ ...at, field: false })
+    expect(appMenuRequest({ ...at, menu: 11, field: true }, window)).toEqual({ ...at, menu: 11, field: true })
+  })
+
+  // Guard: the interface is not trusted.
+  it('is nothing for a menu that is not one, a field that is not a yes or no, or a point outside the window', () => {
+    for (const bad of [{ ...at, menu: 12 }, { ...at, menu: -1 }, { ...at, menu: 1.5 }, { ...at, menu: '1' }, { ...at, field: 'yes' }, { x: 900, y: 1, menu: 1 }, null]) expect(appMenuRequest(bad, window), JSON.stringify(bad)).toBeNull()
   })
 })

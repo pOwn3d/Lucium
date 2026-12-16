@@ -119,6 +119,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'floating-video.css': {},
   // The view of the menu of a page drawn by Lucium: a transparent cover, the menu's look is ui/ui.css.
   'drawn-menu.css': {},
+  'window-menu-bar.css': {},
   'messages.css': {},
   'call-window.css': {},
   // The place of a page whose call is in the mini window: the empty state of the new interface and the notes under it.
