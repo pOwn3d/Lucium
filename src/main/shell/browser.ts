@@ -11,7 +11,7 @@ import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
 import { activeTab } from '@shared/sidebar'
 import { blockingService } from '../blocking'
-import { knownProfiles, profileDownloadDir, spaceOfProfile } from '@shared/profiles'
+import { activeProfileId, knownProfiles, profileDownloadDir, spaceOfProfile } from '@shared/profiles'
 import { ExtensionActions } from './extension-actions'
 import { followWindowFocus } from './window-focus'
 import { parseDropTarget } from '@shared/dnd'
@@ -93,11 +93,7 @@ export class Browser extends BrowserLayout {
       this.gates.gate('tab-groups-ext', { start: () => shims.mirrorGroups() })
       this.engine.setActionMenuItems((_profileId, extensionId) => this.actionMenuEntries(extensionId))
       this.engine.setExtensionTabHooks({
-        // The tab opens in the window the extension named (Electron's window id), or in this one.
-        createTab: (url, active, windowId, profileId) => {
-          const target = (windowId === undefined ? undefined : [...this.group].find((b) => b.win.id === windowId)) ?? this
-          return target.openTabForExtension(url, active, profileId)
-        },
+        createTab: (url, active, windowId, profileId) => this.windowForExtensionTab(windowId, profileId).openTabForExtension(url, active, profileId),
         createWindow: (details) => {
           if (!this.extensionWindows) return Promise.reject(new Error('chrome.windows.create is not available'))
           return this.extensionWindows.create(details)
@@ -382,6 +378,19 @@ export class Browser extends BrowserLayout {
   openWindowForExtension(url: string, profileId: string): Promise<number> {
     if (!this.extensionWindows) return Promise.reject(new Error('chrome.windows.create is not available'))
     return this.extensionWindows.create({ url, type: 'normal', focused: true, profileId })
+  }
+
+  /**
+   * The window a tab of an extension opens in: the one named (Electron's window id), or this one, when it shows a space of the extension's profile;
+   * else a window that does. The runtime names the window that last had the focus when the extension named none (`runtime.openOptionsPage`): that
+   * one may show another profile, and must not be switched away from it.
+   */
+  windowForExtensionTab(windowId: number | undefined, profileId: string | undefined): Browser {
+    const windows = [...this.group]
+    const named = (windowId === undefined ? undefined : windows.find((b) => b.win.id === windowId)) ?? this
+    const shows = (window: Browser): boolean => activeProfileId(window.store.get()) === profileId
+    if (profileId === undefined || shows(named)) return named
+    return windows.find((b) => !b.win.isDestroyed() && shows(b)) ?? named
   }
 
   async openTabForExtension(url: string | undefined, active: boolean, profileId?: string): Promise<string> {

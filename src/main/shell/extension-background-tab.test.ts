@@ -90,3 +90,21 @@ describe('a tab an extension asks for at an address that does not open in a tab'
     expect(win.tabs()).toEqual([win.onScreen, first, second])
   })
 })
+
+// `runtime.openOptionsPage` names no window: the runtime fills in the one that last had the focus, whatever its profile.
+describe('the window a tab of an extension opens in', () => {
+  const windowOf = (id: number, profileId: string) => ({ win: { id, isDestroyed: () => false }, store: { get: () => ({ activeSpaceId: 's', spaces: [{ id: 's', profileId }] }) } })
+  const home = windowOf(1, 'default')
+  const work = windowOf(2, 'work')
+  const pick = (windowId: number | undefined, profileId: string | undefined, windows = [home, work]) =>
+    shell['windowForExtensionTab']!.call(fakeBrowser({ group: new Set(windows), ...home }).self, windowId, profileId) as unknown
+
+  it('is a window that shows the profile of the extension, not the focused one of another profile', () => {
+    expect(pick(home.win.id, 'work')).toBe(work)
+  })
+
+  it('is the window named when it shows that profile, or when no window does', () => {
+    expect(pick(work.win.id, 'work')).toBe(work)
+    expect(pick(home.win.id, 'other')).toBe(home)
+  })
+})
