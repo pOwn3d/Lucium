@@ -178,7 +178,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     // The space menu gets "Manage Spaces…" in front of the deletion.
     const spaceMenu = menuOf({ kind: 'space', id: spaceId })
     const spaceLabels = labelsOf(spaceMenu)
-    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, theme), Organiser (… Manage Spaces…), Archiver et fermer (Clear Today), the deletion at the end of « Plus »', JSON.stringify(spaceLabels) === JSON.stringify(['Personnaliser', 'Personnaliser l’espace…', 'Modifier le thème…', 'Organiser', 'Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…', 'Archiver et fermer', 'Tout archiver', 'Plus']) && submenuLabels(spaceMenu, 'Plus').at(-1) === 'Supprimer l’espace…', `${spaceLabels.join(' | ')} // ${submenuLabels(spaceMenu, 'Plus').join(' | ')}`)
+    check('space menu, in blocks: Personnaliser (Personnaliser l’espace…, theme), Organiser (… Manage Spaces…), Archiver et fermer (Clear Today), the deletion at the end of « Plus »', JSON.stringify(spaceLabels) === JSON.stringify(['Personnaliser', 'Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…', 'Organiser', 'Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…', 'Archiver et fermer', 'Tout archiver', 'Plus']) && submenuLabels(spaceMenu, 'Plus').at(-1) === 'Supprimer l’espace…', `${spaceLabels.join(' | ')} // ${submenuLabels(spaceMenu, 'Plus').join(' | ')}`)
     press(spaceMenu, 'Gérer les espaces…')
     check('… and "Gérer les espaces…" opens the spaces panel', (browser.currentOverlay() as { panel?: string } | null)?.panel === 'spaces')
     browser.closeOverlay()

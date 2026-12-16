@@ -142,7 +142,7 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
     .filter((item) => item.type !== 'header' && item.type !== 'separator')
     .map((item) => item.label ?? '')
   const plus = submenuLabels(menuOf(a), 'Plus')
-  check('the space menu starts with "Personnaliser l’espace…" and "Modifier le thème…", and gains the theme entries in a block of « Plus »', labels.slice(0, 2).join('|') === 'Personnaliser l’espace…|Modifier le thème…' && plus.slice(0, 3).join('|') === 'Copier le thème|Coller le thème|Appliquer ce thème à tous les espaces', `${labels.join(' | ')} / Plus: ${plus.join(' | ')}`)
+  check('the space menu starts with "Personnaliser l’espace…" and "Modifier le thème…", and gains the theme entries in a block of « Plus »', labels.slice(0, 3).join('|') === 'Renommer…|Personnaliser l’espace…|Modifier le thème…' && plus.slice(0, 3).join('|') === 'Copier le thème|Coller le thème|Appliquer ce thème à tous les espaces', `${labels.join(' | ')} / Plus: ${plus.join(' | ')}`)
   check('and keeps its last ones (Gérer les espaces…, Tout archiver, then « Plus », which ends on the block that erases: Supprimer l’espace…)', labels.at(-1) === 'Plus' && labels.at(-2) === 'Tout archiver' && labels.at(-3) === 'Gérer les espaces…' && plus.at(-1) === 'Supprimer l’espace…' && plus.at(-2) === '——', `${labels.join(' | ')} / Plus: ${plus.join(' | ')}`)
   check('"Coller le thème" is greyed when no clipboard text was given', entry(a, 'Coller le thème')?.enabled === false)
   check('"Appliquer ce thème à tous les espaces" is on with several spaces', entry(a, 'Appliquer ce thème à tous les espaces')?.enabled === true)

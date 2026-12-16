@@ -901,7 +901,7 @@ export async function runEngineSmoke(
   // The space menu: every entry does what it says, and a right click on the sidebar itself opens it.
   const spaceMenu = menuItems({ kind: 'space', id: spaceId }, browser, store, win, { headers: true })
   const labels = spaceMenu.filter((item) => item.type !== 'header').map((item) => item.label ?? '')
-  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the theme, and no "Renommer l’espace…"', JSON.stringify(labels.slice(0, 2)) === JSON.stringify(['Personnaliser l’espace…', 'Modifier le thème…']) && !labels.includes('Définir le profil') && !labels.includes('Renommer l’espace…') && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
+  check('the space menu offers one "Personnaliser l’espace…" (icon, colour, name, profile), then the theme, and no "Renommer l’espace…"', JSON.stringify(labels.slice(0, 3)) === JSON.stringify(['Renommer…', 'Personnaliser l’espace…', 'Modifier le thème…']) && !labels.includes('Définir le profil') && !labels.includes('Renommer l’espace…') && !labels.includes('Changer l’icône de l’espace…') && !labels.includes('Modifier la couleur du thème…'), labels.join(' | '))
   const entry = (label: string) => spaceMenu.find((item) => item.label === label)
   const press = (label: string) => (entry(label)?.click as (() => void) | undefined)?.()
   press('Personnaliser l’espace…')
