@@ -1200,6 +1200,12 @@ describe('the appearance as a file', () => {
     expect(w.log.dispatched).toEqual([])
   })
 
+  it('gives the scheme of the system with the file, for a file that leaves Lucium on « auto »', async () => {
+    const w = environment({ openChoice: PATH, files: { [PATH]: exported() } })
+    const reply = await runThemeFileRequest({ ...w.env, systemScheme: () => 'dark' }, { kind: 'pick-appearance' })
+    expect(reply).toMatchObject({ appearance: { systemScheme: 'dark' } })
+  })
+
   it('refuses a file that holds anything else, with the reason in a dialog', async () => {
     const w = environment({ openChoice: PATH, files: { [PATH]: exported().replace('"format"', '"css": "x", "format"') } })
     const reply = await runThemeFileRequest(w.env, { kind: 'pick-appearance' })

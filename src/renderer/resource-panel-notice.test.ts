@@ -6,7 +6,8 @@ import { createElement } from 'react'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
-import type { LuciumApi } from '@shared/ipc'
+import type { LuciumApi, UiSnapshot } from '@shared/ipc'
+import { createInitialState } from '@shared/sidebar'
 import { RELEASE_MEASURE_MS, RELEASE_UNDO_MS, memoryGauge, resourceActionDone, type ReleaseOutcome, type ResourceAction, type ResourceActionReply, type ResourceReport } from '@shared/resources'
 import { ResourcePanel } from './ResourcePanel'
 import { resetReleaseMemory } from './resource-release-memory'
@@ -45,6 +46,9 @@ let asked: ResourceAction[] = []
 /** Draws the panel again with new figures, as the main process does every 2 s. */
 let push: (report: ResourceReport) => void = () => undefined
 
+/** The main process says which spaces are locked. */
+let lock: (spaceIds: string[]) => void = () => undefined
+
 /** The panel with two rows; each action waits for `answer` or `fail`. */
 function panel(): HTMLElement {
   asked = []
@@ -55,6 +59,11 @@ function panel(): HTMLElement {
       return () => undefined
     },
     resourcePanel: () => undefined,
+    onSnapshot: (listener) => {
+      lock = (lockedSpaces) => act(() => listener({ state: createInitialState({ now: 0, newId: () => 'x' }), platform: 'darwin', lock: { lockedSpaces } } as unknown as UiSnapshot))
+      return () => undefined
+    },
+    getSnapshot: () => new Promise(() => undefined),
     resourceAction: (action) => {
       asked.push(action)
       return new Promise<ResourceActionReply>((resolve, reject) => {
@@ -385,5 +394,21 @@ describe('« Libérer maintenant »', () => {
     push({ ...REPORT, memoryMb: 100 })
     await act(async () => void vi.advanceTimersByTime(RELEASE_MEASURE_MS))
     expect(said(late)).toBe('3 onglets mis en veille')
+  })
+})
+
+describe('a space that locks under the open panel', () => {
+  it('takes every row off, those held under the pointer too, until the next figures', async () => {
+    const container = panel()
+    lock([])
+    push(REPORT)
+    await act(async () => void container.querySelector('[data-row]')!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    lock(['space-1'])
+    expect(container.textContent).not.toContain('Twitch')
+    expect(container.textContent).not.toContain('twitch.example')
+    const perso = [REPORT.tabs[1]!]
+    push({ ...REPORT, tabs: perso, byCpu: { ...REPORT.byCpu, tabs: perso } })
+    expect(container.textContent).toContain('Perso')
+    expect(container.textContent).not.toContain('Twitch')
   })
 })

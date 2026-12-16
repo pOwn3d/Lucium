@@ -94,16 +94,18 @@ export function appMenuAnchor(value: unknown, window: { width: number; height: n
 
 /**
  * What the interface asks of the menu of the application: where (`appMenuAnchor`), which menu of the bar drawn in the window (absent: the whole bar, as
- * the button ☰ asks) and whether a text field of the interface has the keyboard. Anything that is not that opens nothing.
+ * the button ☰ asks), whether a text field of the interface has the keyboard, and whether a title of that bar has it. Anything that is not that opens nothing.
  */
-export function appMenuRequest(value: unknown, window: { width: number; height: number }): { x: number; y: number; menu?: number; field: boolean } | null {
+export function appMenuRequest(value: unknown, window: { width: number; height: number }): { x: number; y: number; menu?: number; field: boolean; title?: true } | null {
   const at = appMenuAnchor(value, window)
   if (!at) return null
-  const { menu, field } = value as { menu?: unknown; field?: unknown }
+  const { menu, field, title } = value as { menu?: unknown; field?: unknown; title?: unknown }
   if (field !== undefined && typeof field !== 'boolean') return null
-  if (menu === undefined) return { ...at, field: field === true }
+  if (title !== undefined && typeof title !== 'boolean') return null
+  const onTitle = title === true ? { title: true as const } : {}
+  if (menu === undefined) return { ...at, field: field === true, ...onTitle }
   if (typeof menu !== 'number' || !Number.isInteger(menu) || menu < 0 || menu >= APP_MENU_TITLES.length) return null
-  return { ...at, menu, field: field === true }
+  return { ...at, menu, field: field === true, ...onTitle }
 }
 
 /**

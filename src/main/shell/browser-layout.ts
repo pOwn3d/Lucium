@@ -509,7 +509,8 @@ export abstract class BrowserLayout extends BrowserPages {
       contents: webContents.getFocusedWebContents(),
       ...(closed ? { closed } : {}),
       // A menu of the bar has submenus of submenus (MENUS.md § 3): the whole bar under ☰ goes one level further.
-      draw: (template) => showDrawnTemplate(this.win, template, false, at, 4, closed)
+      // Opened from a title of the drawn bar with the keyboard: left without a choice (Escape), the interface takes it back, not the page.
+      draw: (template) => showDrawnTemplate(this.win, template, false, at, 4, closed, asked.title ? this.win.webContents : undefined)
     })
   }
 

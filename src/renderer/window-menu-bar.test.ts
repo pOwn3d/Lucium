@@ -116,6 +116,16 @@ describe('the menu bar of the window', () => {
     expect(css).toMatch(/button\[aria-expanded='true'\] \{[^}]*\bbackground:/)
   })
 
+  // So that main gives the keyboard back to the title when the menu is left without a choice.
+  it('says it had the keyboard when pressed from the keyboard, and not after a press with the pointer elsewhere', async () => {
+    titles()[0]!.focus()
+    click(titles()[0]!)
+    await act(async () => holder.close())
+    titles()[0]!.blur()
+    click(titles()[1]!)
+    expect((holder.asked as Array<{ title?: boolean }>).map((request) => request.title)).toEqual([true, undefined])
+  })
+
   it('knows a text field from the rest', () => {
     expect(takesText({ tagName: 'INPUT' })).toBe(true)
     expect(takesText({ tagName: 'TEXTAREA' })).toBe(true)

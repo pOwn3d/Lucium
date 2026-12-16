@@ -42,6 +42,9 @@ export function tileLabel(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot
 /** The bubble takes a short label only (shared/tooltip.ts): a long name is cut, the button keeps it whole. */
 const bubbleText = (label: string, max = TOOLTIP_TEXT_MAX): string => (label.length > max ? `${label.slice(0, max - 1)}…` : label)
 
+/** The name of a tile, said private when its tab is: its badge is hidden from VoiceOver. */
+const tileWords = (tile: Parameters<typeof tileLabel>[0] & Pick<DockTile, 'private'>): string => (tile.private === true ? t('docked.onglet-prive', { name: tileLabel(tile) }) : tileLabel(tile))
+
 /** The words of the marks a tile wears, in the order of the states of a row. */
 function tileStates(tile: Pick<DockTile, 'asleep' | 'frozen' | 'failed'>): string[] {
   const states: TabStateId[] = []
@@ -52,17 +55,17 @@ function tileStates(tile: Pick<DockTile, 'asleep' | 'frozen' | 'failed'>): strin
 }
 
 /** What VoiceOver reads of a tile: its name, its states, and for a tab its place among the tabs of the column (mock-up W14). */
-export function tileName(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'asleep' | 'frozen' | 'failed'>, place?: { index: number; total: number }): string {
-  const name = [tileLabel(tile), ...tileStates(tile)].join(', ')
+export function tileName(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'asleep' | 'frozen' | 'failed' | 'private'>, place?: { index: number; total: number }): string {
+  const name = [tileWords(tile), ...tileStates(tile)].join(', ')
   return place ? t('docked.onglet-position', { name, index: place.index, total: place.total }) : name
 }
 
 /** The bubble of a tile: its name, its states, then the domain of its page (mock-up W01). A long name is cut, never the domain. */
-export function tileBubble(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'asleep' | 'frozen' | 'failed'>): string {
+export function tileBubble(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'asleep' | 'frozen' | 'failed' | 'private'>): string {
   // A page without a title is already named by its address.
   const host = tile.title.trim() ? hostOf(tile.url) : ''
   const rest = [...tileStates(tile), ...(host ? [host] : [])].map((part) => ` · ${part}`).join('')
-  return bubbleText(bubbleText(tileLabel(tile), Math.max(1, TOOLTIP_TEXT_MAX - rest.length)) + rest)
+  return bubbleText(bubbleText(tileWords(tile), Math.max(1, TOOLTIP_TEXT_MAX - rest.length)) + rest)
 }
 
 function Tile({ tile, place, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile; place?: { index: number; total: number }; keys: string[]; side: 'left' | 'right'; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void; onMoveKey?: (event: KeyboardEvent<HTMLButtonElement>) => boolean }) {

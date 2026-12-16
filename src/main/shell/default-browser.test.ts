@@ -161,6 +161,12 @@ describe('the registry reader', () => {
     expect(seen).toEqual([{ file: 'D:\\Win\\System32\\reg.exe', args: ['query', 'HKCU\\Key', '/v', 'ProgId'] }])
   })
 
+  it('asks for another value of the key when told to', async () => {
+    const { run: fake, seen } = run({})
+    await registryReader(fake)('HKCU\\Key', 'AppsUseLightTheme')
+    expect(seen[0]!.args).toEqual(['query', 'HKCU\\Key', '/v', 'AppsUseLightTheme'])
+  })
+
   it('takes exit code 1 (no such key) for an answer: null', async () => {
     const missing = Object.assign(new Error('Command failed'), { code: 1 })
     expect(await registryReader(run({ error: missing }).run)('HKCU\\Key')).toBeNull()

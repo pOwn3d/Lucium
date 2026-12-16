@@ -39,7 +39,7 @@ import {
 } from '@shared/resources'
 import { RELEASE_LEVELS, type ReleaseLevel } from '@shared/sleep'
 import { DEFAULT_SECTIONS, allFolded, setAllSections, toggleDetails, toggleSection, warningShown, type ResourceSection, type ResourceSections } from '@shared/resource-sections'
-import { api } from './api'
+import { api, useSnapshot } from './api'
 import { Button, IconButton, Segmented } from './ui/controls'
 import { dismissRelease, patchRelease, releaseMemory, startRelease, subscribeRelease } from './resource-release-memory'
 import { useSystemReducedMotion } from './reduced-motion'
@@ -178,6 +178,13 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
     held.current = on
     if (!on) acted.current.clear()
   }
+  // A space that locks takes its tabs off the figures, but the rows held under the pointer would keep their names and addresses: the panel is emptied
+  // and waits for the next figures.
+  const lockedSpaces = useSnapshot()?.lock?.lockedSpaces.join('\n') ?? ''
+  useEffect(() => {
+    if (panel.current?.contains(document.activeElement)) panel.current.focus()
+    setReport(null)
+  }, [lockedSpaces])
   useEffect(() => {
     const act = api()
     const off = act.onResources((next) => setReport((shown) => (held.current ? heldReport(shown, next, acted.current) : next)))

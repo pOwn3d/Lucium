@@ -36,10 +36,11 @@ describe('the sidebar without a tab', () => {
     expect(markup).not.toContain('private-note')
   })
 
-  it('says the same in a private window, under the card that says what it does not keep', () => {
+  it('says neither in a private window, where nothing is archived', () => {
     const markup = draw(true)
-    expect(markup).toContain('<div class="today-empty">')
     expect(markup).toContain('Navigation privée</b>')
-    expect(markup.indexOf('private-note')).toBeLessThan(markup.indexOf('today-empty'))
+    expect(markup).not.toContain('today-empty')
+    expect(markup).not.toContain('ouvre l’archive')
+    expect(markup).not.toContain('today-archives')
   })
 })

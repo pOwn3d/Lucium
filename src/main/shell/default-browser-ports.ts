@@ -6,8 +6,11 @@ import { platformOf } from '@shared/platform'
 import { isBuiltApp } from '../runtime'
 import { registryReader, type DefaultBrowserPorts } from './default-browser'
 
+export const systemRegistryReader = (): ReturnType<typeof registryReader> =>
+  registryReader((file, args, done) => void execFile(file, args, { timeout: 5000, windowsHide: true }, (error, stdout) => done(error, stdout)), process.env.SystemRoot)
+
 export function systemDefaultBrowserPorts(): DefaultBrowserPorts {
-  const queryRegistry = registryReader((file, args, done) => void execFile(file, args, { timeout: 5000, windowsHide: true }, (error, stdout) => done(error, stdout)), process.env.SystemRoot)
+  const queryRegistry = systemRegistryReader()
   return {
     platform: platformOf(process.platform),
     built: isBuiltApp(),

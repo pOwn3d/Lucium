@@ -9,10 +9,10 @@ import { createInitialState } from '@shared/sidebar'
 import { CONTROLS_SYMBOL } from '@shared/window-controls'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 
-const platform = vi.hoisted(() => ({ given: [] as unknown[], answers: true, controls: true, overlays: [] as unknown[], popups: [] as unknown[], menu: null as unknown, menuBar: false }))
+const platform = vi.hoisted(() => ({ given: [] as unknown[], answers: true, controls: true, overlays: [] as unknown[], popups: [] as unknown[], menu: null as unknown, menuBar: false, focused: null as unknown }))
 
 // The application menu is what the electron stand-in hands out (`Menu.getApplicationMenu`); everything else it is asked for is an empty object.
-vi.mock('electron', () => new Proxy({ Menu: { getApplicationMenu: () => platform.menu }, webContents: { getFocusedWebContents: () => null }, screen: { getCursorScreenPoint: () => ({ x: 0, y: 0 }) } } as Record<string, unknown>, { get: (target, name: string) => target[name] ?? {} }))
+vi.mock('electron', () => new Proxy({ Menu: { getApplicationMenu: () => platform.menu }, webContents: { getFocusedWebContents: () => platform.focused }, screen: { getCursorScreenPoint: () => ({ x: 0, y: 0 }) } } as Record<string, unknown>, { get: (target, name: string) => target[name] ?? {} }))
 vi.mock('../platform', () => ({
   currentPlatform: () => ({
     facts: { controlsOverlay: platform.controls, drawnMenuBar: platform.menuBar },
@@ -266,6 +266,26 @@ describe('the menu of the application opened from the button ☰', () => {
       expect(shown[0]!.entries[0]!.submenu[0].submenu[0].submenu[0].label).toBe('À droite')
       expect(shown[0]!.closed).toBe(closed)
     } finally {
+      setDrawnMenus(null)
+    }
+  })
+
+  // Escape on a menu opened from a title of the drawn bar: the keyboard goes back to the interface, where the title is, not to the page.
+  it('gives the keyboard back to the interface when a menu opened from a title is left without a choice', () => {
+    platform.menu = { popup: () => undefined, items: [{ label: 'Affichage', submenu: { items: [{ label: 'A', click: () => undefined }] } }] }
+    const focused: string[] = []
+    const shown: Array<{ dismissed: () => void }> = []
+    setDrawnMenus({ show: (_win: unknown, menu: (typeof shown)[number]) => (shown.push(menu), true) } as never)
+    try {
+      const win = { isDestroyed: () => false, getContentBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }), webContents: { focus: () => focused.push('interface') } }
+      const ident = (b: unknown) => b
+      const host = fakeBrowser({ win, toCss: ident, fromCss: ident, activePage: () => ({ focus: () => focused.push('page') }) }).self
+      platform.focused = { isDestroyed: () => false, focus: () => focused.push('page again') }
+      expect(shell['popupAppMenu']!.call(host, { x: 1, y: 1, menu: 0, title: true })).toBe(true)
+      shown[0]!.dismissed()
+      expect(focused).toEqual(['page', 'interface'])
+    } finally {
+      platform.focused = null
       setDrawnMenus(null)
     }
   })

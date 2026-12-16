@@ -8,6 +8,5 @@
 - **Barre repliée** : elle liste désormais les onglets du jour, avec les actualisations et « Tout archiver » en haut, et « Lire plus tard » et la jauge mémoire en bas.
 - **Carte de survol d’un onglet** : elle s’affiche après une demi-seconde, ne couvre plus son onglet, écrit « Épinglé » à côté du nom et garde ses quatre actions ; la légende des marques et l’aide au renommage sont retirées.
 - **Barre de commandes** : la ligne choisie est un fond doux avec sa touche à droite, les filtres sont en pastilles, « Privé » garde son libellé, le bandeau des suggestions tient sur une ligne et ne s’affiche qu’une fois.
-- **Mêmes noms partout** : « Vider les onglets du jour » devient « Tout archiver » dans les menus et la barre de commandes.
 - **Fenêtre vide** : une seule action, Nouvel onglet.
 - **Focus clavier** : l’anneau prend la couleur d’accent.

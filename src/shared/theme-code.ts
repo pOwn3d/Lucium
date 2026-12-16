@@ -19,6 +19,7 @@
 // with every value checked against its own type. What comes out is a `SpaceTheme` built field by field from those checked values and then
 // passed through `cleanTheme`, so nothing of the pasted text itself reaches the state, the reducer or a stylesheet. Nothing is evaluated.
 
+import type { Scheme } from './design-tokens'
 import type { AppearanceFile } from './appearance'
 import { HARMONIES, OVERLAYS, cleanTheme, parseCssColor, withColorAt, type Appearance, type Harmony, type Overlay, type SpaceTheme } from './theme'
 import { t } from './i18n'
@@ -211,7 +212,7 @@ export interface ThemeReply {
   /** A dialog has already told the person (a file refused with its reason): the interface does not say it twice. */
   shown?: boolean
   /** The answer to `pick-appearance`: the file as read and accepted, its name (no folder) and its size in bytes. */
-  appearance?: { name: string; size: number; file: AppearanceFile }
+  appearance?: { name: string; size: number; file: AppearanceFile; systemScheme?: Scheme }
 }
 
 /** Reads a request from the interface; the shell does not trust it, so anything that is not exactly one of the three is refused. */

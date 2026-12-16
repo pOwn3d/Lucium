@@ -723,6 +723,55 @@ describe('what is read of the folder', () => {
   })
 })
 
+describe('the folder changed while a reading is under way', () => {
+  /** Two Macs in the first folder, a third one with another phrase in the second. */
+  const twoFolders = async () => {
+    const first = sharedFolder()
+    const second = sharedFolder()
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main', customTitle: 'Un' }] }, first.folder)
+    const c = new Mac('mac-c', {}, second.folder)
+    await a.join({ create: true })
+    await c.join({ create: true, phrase: OTHER_PHRASE })
+    return { a, second: second.folder, ownInSecond: join(second.folder, folderFileName('mac-a')) }
+  }
+  const expectNotJoined = async (a: Mac, ownInSecond: string): Promise<void> => {
+    expect(await a.read(NOW + 9000)).toMatchObject({ state: 'not-joined', wrote: false })
+    expect(existsSync(ownInSecond)).toBe(false)
+  }
+
+  it('does not write in the new folder on the proof a file of the old one gave', async () => {
+    const { a, second, ownInSecond } = await twoFolders()
+    const b = new Mac('mac-b', {}, a.shared)
+    await b.join({ create: false })
+    const reading = a.read(NOW + 1000)
+    await a.folder.chooseFolder(async () => second)
+    await reading
+    await expectNotJoined(a, ownInSecond)
+  })
+
+  it('does not take its own file of the old folder, being opened, as a proof for the new one', async () => {
+    const { a, second, ownInSecond } = await twoFolders()
+    // The phrase given again forgets what was written: its own file is opened again.
+    a.folder.setPassphrase(PHRASE, { create: false })
+    const reading = a.read(NOW + 1000)
+    await a.folder.chooseFolder(async () => second)
+    await reading
+    await expectNotJoined(a, ownInSecond)
+  })
+
+  it('does not write the file it was sealing for the old folder', async () => {
+    const { a, second, ownInSecond } = await twoFolders()
+    const before = readFileSync(a.file(), 'utf8')
+    a.edit('t1', { customTitle: 'Deux' }, NOW + 1000)
+    let chosen: Promise<boolean> | null = null
+    a.duringSeal = () => void (chosen ??= a.folder.chooseFolder(async () => second))
+    await a.read(NOW + 2000)
+    await chosen
+    expect(readFileSync(a.file(), 'utf8')).toBe(before)
+    await expectNotJoined(a, ownInSecond)
+  })
+})
+
 describe('when it reads (§5.3)', () => {
   it('reads at once when switched on, every minute after, and 30 s after a change of this Mac', async () => {
     const { folder } = sharedFolder()
