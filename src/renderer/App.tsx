@@ -297,7 +297,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
   // floating copy of the sidebar, which is a surface of its own.
   const controls = useControlsOverlay(true)
   const windowWidth = useWindowWidth()
-  const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING)
+  const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING, pageMargin(state.settings))
   const lights = PLATFORM_FACTS[platformOf(snapshot.platform)].trafficLights
   // Linux: the window draws its menu bar above the page, which starts one row lower (shared/frame-layout.ts `stageTop`).
   const menuBar = PLATFORM_FACTS[platformOf(snapshot.platform)].drawnMenuBar

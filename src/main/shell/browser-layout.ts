@@ -303,7 +303,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const dock = this.dockWidth()
     const active = activeTab(this.store.get())
     const split = !!active && !!splitFor(this.store.get(), active.id)
-    const side = docked ? DOCK_WIDTH : sidebarVisible ? drawnSidebarWidth(sidebarWidth, width / k) : margin
+    const side = docked ? DOCK_WIDTH : sidebarVisible ? drawnSidebarWidth(sidebarWidth, width / k, margin) : margin
     return frameLayout({
       width,
       height,
@@ -631,7 +631,7 @@ export abstract class BrowserLayout extends BrowserPages {
       // The panel (inset FLOATING_INSET from the edges) and the transparent margin its shadow needs.
       const window = this.win.getContentBounds()
       const right = this.placement().right
-      const box = floatingBox({ width: window.width, height: window.height, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.width / k), sidebarRight: right })
+      const box = floatingBox({ width: window.width, height: window.height, sidebarWidth: drawnSidebarWidth(settings.sidebarWidth, window.width / k, pageMargin(settings)), sidebarRight: right })
       const w = scaled(box.width, k)
       view.setBounds({ ...box, x: right ? window.width - w : 0, width: w })
       onTop.push(view)

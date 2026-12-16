@@ -22,6 +22,7 @@ import { freshDefaultFolder } from '@shared/new-folder'
 import { CONNECTION_MARKS, addressLabel, connectionState, hostOf } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
 import { drawnSidebarWidth, sidebarLeft } from '@shared/frame-layout'
+import { pageMargin } from '@shared/window-look'
 import { useSidebarWidth } from './window-width'
 import { actionListKey } from '@shared/extension-overflow'
 import { acceleratorKeys, effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
@@ -319,7 +320,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // Mode compact, in the floating sidebar (the real one is hidden then): the address goes up to the head of the sidebar, a field of 28 px under Précédent and
   // Actualiser (spec § 5.7, § 6.3); the tab on screen keeps its title.
   const compact = FLOATING && isCompact(state.settings)
-  const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING)
+  const sidebarWidth = useSidebarWidth(state.settings.sidebarWidth, FLOATING, pageMargin(state.settings))
 
   // The rows on screen, top to bottom: a ⇧-click ranges over these, not over tabs hidden in a collapsed folder.
   const order = visibleTabOrder(state, space.id).map((t) => t.id)
@@ -1101,7 +1102,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
         {hoveredTab && hover.anchor && !drag && (
           <HoverCard key={hoveredTab.id} tab={hoveredTab} anchor={hover.anchor} runtime={runtime.tabs[hoveredTab.id]} onEnter={hover.keep} onLeave={hover.hide} onAction={(action) => cardAction(hoveredTab, action)} sidebarWidth={sidebarWidth} sidebarLeft={sidebarLeft({ width: window.innerWidth, sidebarWidth, sidebarRight: right, floating: FLOATING })} preview={state.settings.hoverCards} resources={state.settings.showTabMemory} badges={state.settings.tabStateBadges} />
         )}
-        {!FLOATING && sidebarVisible && <ResizeHandle right={right} width={sidebarWidth} max={drawnSidebarWidth(SIDEBAR_WIDTH_MAX, window.innerWidth)} />}
+        {!FLOATING && sidebarVisible && <ResizeHandle right={right} width={sidebarWidth} max={drawnSidebarWidth(SIDEBAR_WIDTH_MAX, window.innerWidth, pageMargin(state.settings))} />}
       </aside>
     </SidebarUiContext.Provider>
   )

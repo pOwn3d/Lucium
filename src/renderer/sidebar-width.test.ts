@@ -4,7 +4,7 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
-import { FLOATING_INSET } from '@shared/ipc'
+import { FLOATING_INSET, PAGE_MARGIN } from '@shared/ipc'
 import { FLOAT_SHADOW } from '@shared/frame-layout'
 import { useSidebarWidth } from './window-width'
 
@@ -15,10 +15,10 @@ const resize = (width: number): void => {
   window.dispatchEvent(new Event('resize'))
 }
 
-function drawn(floating: boolean): { read: () => number; done: () => void } {
+function drawn(floating: boolean, margin = PAGE_MARGIN): { read: () => number; done: () => void } {
   let seen = 0
   const Probe = (): null => {
-    seen = useSidebarWidth(420, floating)
+    seen = useSidebarWidth(420, floating, margin)
     return null
   }
   const root = createRoot(document.createElement('div'))
@@ -35,6 +35,13 @@ describe('the width of the sidebar in the interface', () => {
     expect(probe.read()).toBe(300)
     act(() => resize(1024))
     expect(probe.read()).toBe(420)
+    probe.done()
+  })
+
+  it('leaves the window border that is set on both sides of a docked panel', () => {
+    resize(600)
+    const probe = drawn(false, 20)
+    expect(probe.read()).toBe(280)
     probe.done()
   })
 

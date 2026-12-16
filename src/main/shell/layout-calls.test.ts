@@ -212,10 +212,10 @@ describe('a wide sidebar in a narrow window', () => {
   const state = { ...base, settings: { ...base.settings, sidebarWidth: 420 } } as SidebarState
 
   /** The page card of a window `width` points wide with the interface zoomed `k` times, a panel of 360 docked or not. */
-  function stage(width: number, k: number, dock: number | null): { x: number; width: number } {
+  function stage(width: number, k: number, dock: number | null, windowBorder = 10): { x: number; width: number } {
     const fake = fakeBrowser({
       win: { getContentBounds: () => ({ x: 0, y: 0, width, height: 400 * k }) },
-      store: { get: () => state },
+      store: { get: () => ({ ...state, settings: { ...state.settings, windowBorder } }) },
       placement: () => ({ right: false, docked: false }),
       k: () => k,
       dockWidth: () => dock,
@@ -228,6 +228,10 @@ describe('a wide sidebar in a narrow window', () => {
   it('is drawn narrower, so that the toolbar keeps its room beside a docked panel', () => {
     expect(stage(600, 1, 360)).toMatchObject({ x: 300, width: 120 })
     expect(stage(1200, 2, 360)).toMatchObject({ x: 600, width: 240 })
+  })
+
+  it('is narrowed by the window border that is set, not the default one', () => {
+    expect(stage(600, 1, 360, 20)).toMatchObject({ x: 280, width: 120 })
   })
 
   it('keeps its chosen width where the window holds it', () => {
