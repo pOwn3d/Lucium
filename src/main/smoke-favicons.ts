@@ -387,6 +387,17 @@ export async function smokeFavicons(ctx: SmokeContext, check: Check): Promise<vo
   check('asked again, the copy is served without another request to the site', again === 'loaded' && hitsOf('V').filter((h) => h.path === '/v.png').length === iconHits.length, `${again} ${hitsOf('V').filter((h) => h.path === '/v.png').length} vs ${iconHits.length}`)
   browser.dispatch({ type: 'tab/close', id: tabV })
 
+  // W announces two icons, the small one first by its address: Electron tells them sorted by address, and the tab takes the one the sidebar wants.
+  const W = await startSite('W', (req, res) =>
+    req.url === '/page'
+      ? html(res, '<link rel="icon" sizes="32x32" href="/b-32.png"><link rel="icon" sizes="16x16" href="/a-16.png">')
+      : req.url === '/a-16.png' || req.url === '/b-32.png' ? reply(res, 'image/png', solidPng(20, 60, 90)) : notFound(res)
+  )
+  browser.dispatch({ type: 'tab/open', url: `${W.base}/page`, spaceId })
+  const tabW = state().tabs.at(-1)!.id
+  check('a page that announces several icons gives its tab the one of the right size, not the first address', await waitFor(() => iconOfTab(tabW) === `${W.base}/b-32.png`), String(iconOfTab(tabW)))
+  browser.dispatch({ type: 'tab/close', id: tabW })
+
   // ---- the end: everything put back ----
   await service.idle()
   service.allowHostsForTest([])

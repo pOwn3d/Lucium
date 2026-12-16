@@ -36,6 +36,7 @@ import { ColorSchemeEmulation, emulationCommand } from './color-scheme'
 import { ownSessionOf, sharedDebugger } from './own-session'
 import { HttpsUpgrades } from './https-upgrade'
 import type { Page, PageEvents } from './types'
+import { pageIconChooser } from './page-icon'
 import { t } from '@shared/i18n'
 import { isInternalPageUrl, isInternalScheme } from '@shared/internal-page'
 import { SELECTION_PREVIEW_CHARS, HELD_MENU_MAX_MS, HELD_MENU_FALLBACK_MS, VERDICT_FRESH_MS, copyText, isNavigable } from './electron-page-scripts'
@@ -116,10 +117,16 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     })
 
     wc.on('page-title-updated', (_e, title) => events.update({ title }))
-    wc.on('page-favicon-updated', (_e, favicons) => {
-      const [faviconUrl] = favicons
-      if (faviconUrl) events.update({ faviconUrl })
+    const chooseIcon = pageIconChooser({
+      read: async (script) => wc.mainFrame.executeJavaScript(script),
+      show: (faviconUrl) => {
+        if (!this.gone) events.update({ faviconUrl })
+      },
+      warn: (what, error) => {
+        if (!this.gone) warn(what, error)
+      }
     })
+    wc.on('page-favicon-updated', (_e, favicons) => chooseIcon(favicons))
     const visits = new VisitTracker()
     // Whether the document on screen may have come over a certificate let through (« Non sécurisé »): told with each address the page commits.
     const untrusted = () => ({ untrustedCertificate: this.errors.certificateUntrusted() })
