@@ -4,18 +4,6 @@
 import { folderSubtreeIds } from './folders'
 import type { Folder } from './model'
 
-/**
- * Whether « Tout archiver » is a button with an icon (its words kept for the bubble and for a screen reader), from what the header measured (spec § 20.3):
- * it turns into the icon when its words do not fit, not at a fixed width of the sidebar, and comes back as soon as the room is there again.
- * @param iconOnly what the header shows now
- * @param room the width of the header (`clientWidth`)
- * @param content the width its content needs (`scrollWidth`) while the words are shown
- * @param needed the width the header needed the last time the words were shown (0: never)
- */
-export function archiveAllIconOnly(iconOnly: boolean, room: number, content: number, needed: number): boolean {
-  return iconOnly ? room < needed : content > room
-}
-
 export interface TodayCount {
   /** The tabs of Today, the ones in its folders included. */
   total: number

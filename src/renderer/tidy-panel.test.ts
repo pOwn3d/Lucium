@@ -188,10 +188,12 @@ describe('the Today header', () => {
     expect(markup).toContain('Tout archiver')
   })
 
-  it('is as it always was when fewer than two tabs can be put in order: only "Tout archiver"', () => {
+  it('is not there when fewer than two tabs can be put in order: « Tout archiver » and « Archives » alone', () => {
     const one = run(createInitialState(ctx), { type: 'tab/open', url: 'https://a.example/', background: true })
-    // The title, the count (« 1 onglet »: no bubble, nothing is in a folder), then the link, whose words are in a span of their own (they are the icon button's name when narrow).
-    expect(header(sidebar(one))).toMatch(/^<span class="today-title">Aujourd’hui<\/span><span class="today-count">1 onglet<\/span><button class="today-all" title="Vider les onglets du jour · ⇧⌘K"><span class="sb-glyph"[^>]*><span class="lu-icon"[^>]*><svg[\s\S]*<\/svg><\/span><\/span><span class="today-all-label">Tout archiver<\/span><\/button>$/)
+    const markup = header(sidebar(one))
+    expect(markup).not.toContain('today-tidy')
+    expect(markup).toContain('class="today-all"')
+    expect(markup).toContain('class="today-archives"')
   })
 
   it('is not there in a private window, which has no folder to put tabs in', () => {

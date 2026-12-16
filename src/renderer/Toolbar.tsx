@@ -27,10 +27,10 @@ export const FoldSidebarIcon = () => <UiIcon name="sidebar" size={20} />
 export const UnfoldSidebarIcon = () => <UiIcon name="chevron-right" size={20} />
 
 // Reload every tab of every space: it lives in the sidebar header (next to the sidebar button).
-export const ReloadAllIcon = () => <UiIcon name="reload-all" size={20} />
+export const ReloadAllIcon = () => <UiIcon name="reload-all" />
 
-// Reload the tabs of this space only: the bare arrow, where the one above has a second layer behind it.
-export const ReloadSpaceIcon = () => <UiIcon name="reload" size={20} />
+// Reload the tabs of this space only: one arrow around a square, where the one above is two arrows.
+export const ReloadSpaceIcon = () => <UiIcon name="reload-space" />
 
 interface ToolbarProps {
   space: Space

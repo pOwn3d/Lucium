@@ -30,16 +30,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the sidebar without a tab', () => {
-  it('says « Aucun onglet du jour » and where the archived ones are, in a normal window', () => {
+  it('says it in two facts, with the shortcut of the archive', () => {
     const markup = draw(false)
-    expect(markup).toContain('Aucun onglet du jour')
-    expect(markup).toContain('Les onglets archivés restent dans l’archive')
+    expect(markup).toContain('<div class="today-empty"><span>Aucun onglet aujourd’hui.</span><span>⌥⌘A ouvre l’archive.</span></div>')
+    expect(markup).not.toContain('private-note')
   })
 
-  it('says neither in a private window, where nothing is archived', () => {
+  it('says the same in a private window, under the card that says what it does not keep', () => {
     const markup = draw(true)
-    expect(markup).not.toContain('Aucun onglet du jour')
-    expect(markup).not.toContain('archivés restent')
-    expect(markup).not.toContain('today-empty')
+    expect(markup).toContain('<div class="today-empty">')
+    expect(markup).toContain('Navigation privée</b>')
+    expect(markup.indexOf('private-note')).toBeLessThan(markup.indexOf('today-empty'))
   })
 })

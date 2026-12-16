@@ -289,8 +289,15 @@ describe('the full sidebar of a window', () => {
     const { state } = fixture()
     const fold = elements(snapshotOf(state)).find((element) => element.type === 'button' && element.props['aria-label'] === 'Replier la barre')
     expect(fold?.props['className']).toBe('icon sidebar-dock')
-    ;(fold!.props['onClick'] as () => void)()
+    ;(fold!.props['onClick'] as (e: unknown) => void)({ altKey: false })
     expect(holder.calls).toEqual([['windowSidebar', { op: 'dock', docked: true }]])
+  })
+
+  it('hides the sidebar on a ⌥-click on that button', () => {
+    const { state } = fixture()
+    const fold = elements(snapshotOf(state)).find((element) => element.type === 'button' && element.props['aria-label'] === 'Replier la barre')!
+    ;(fold.props['onClick'] as (e: unknown) => void)({ altKey: true })
+    expect(holder.calls).toEqual([['dispatch', { type: 'settings/update', patch: { sidebarVisible: false } }]])
   })
 
   it('opens « Barre de cette fenêtre » before the menu of the space on a right click on itself', () => {

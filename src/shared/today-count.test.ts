@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Folder } from './model'
-import { archiveAllIconOnly, todayCount } from './today-count'
+import { todayCount } from './today-count'
 
 const folder = (id: string, parentId?: string): Folder => ({ id, name: id, spaceId: 's1', collapsed: false, ...(parentId ? { parentId } : {}) }) as Folder
 
@@ -37,17 +37,5 @@ describe('the private tabs', () => {
 
   it('are all counted in a private window, which has no other kind', () => {
     expect(todayCount([{ private: true }, { private: true }], [], [], [], true)).toEqual({ total: 2, inFolders: 0 })
-  })
-})
-
-describe('« Tout archiver » as an icon (spec § 20.3)', () => {
-  it('turns into the icon when its words do not fit, and only then', () => {
-    expect(archiveAllIconOnly(false, 200, 200, 0)).toBe(false)
-    expect(archiveAllIconOnly(false, 200, 201, 0)).toBe(true)
-  })
-
-  it('goes back to its words once the room is as wide as the header was with them', () => {
-    expect(archiveAllIconOnly(true, 239, 100, 240)).toBe(true)
-    expect(archiveAllIconOnly(true, 240, 100, 240)).toBe(false)
   })
 })

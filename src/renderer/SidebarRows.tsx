@@ -13,6 +13,7 @@ import { isDeveloperUrl } from '@shared/developer-mode'
 import { tabStateClasses, tabStateLabel, tabStates } from '@shared/tab-state'
 import { splitCloseActions, tabCloseAction } from '@shared/tab-close'
 import { opensMenu } from '@shared/menu-key'
+import { Icon } from './ui/Icon'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
@@ -674,7 +675,7 @@ function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whos
   )
 }
 
-/** A folder: its row (the state is the icon, no chevron), then its tabs and the folders inside it, 16 px deeper. */
+/** A folder: its row (icon, name, the number of its links while closed, a chevron), then its tabs and the folders inside it, 26 px deeper. */
 export function FolderBlock({ folder, first, side, count, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
@@ -742,14 +743,20 @@ export function FolderBlock({ folder, first, side, count, failure, autoEdit, onA
             </span>
           )}
           {/* The number is drawn small and dimmed; a screen reader hears the sentence (« 3 liens ») after the name, not a bare digit. */}
+          {/* Drawn while the folder is closed only (open, its content is on screen); read either way. */}
           {count !== undefined && count > 0 && (
             <>
-              <span className="folder-count" aria-hidden="true">
-                {count}
-              </span>
+              {folder.collapsed && (
+                <span className="folder-count" aria-hidden="true">
+                  {count}
+                </span>
+              )}
               <span className="folder-count-words">{tp('sidebar.dossier-liens-count', count)}</span>
             </>
           )}
+          <span className="folder-chevron">
+            <Icon name="chevron" />
+          </span>
         </button>
       )}
       <FolderBody open={!folder.collapsed}>{children}</FolderBody>

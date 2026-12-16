@@ -118,14 +118,15 @@ describe('the sheet of the sidebar', () => {
     expect(sidebarCss).not.toMatch(/\.folder-title\.open \.folder-count/)
   })
 
-  it('writes the number of links small, dimmed, with digits of one width, at the end of the row, and never a chevron or a guide line', () => {
+  it('writes the number of links small, dimmed, with digits of one width, at the end of the row, then a chevron, and never a guide line', () => {
     const count = ruleOf(sidebarCss, '.sidebar .folder-count')
-    expect(valueOf(count, 'font-size')).toBe('var(--t-etiquette)')
+    expect(valueOf(count, 'font-size')).toBe('var(--t-aide)')
     expect(valueOf(count, 'color')).toBe('var(--sb-dim)')
     expect(valueOf(count, 'margin-left')).toBe('auto')
     expect(valueOf(count, 'font-variant-numeric')).toBe('tabular-nums')
     expect(valueOf(tokensCss, '--t-xs')).toBe('11px')
-    expect(sidebarCss).not.toMatch(/folder-chevron|folder-guide|\.folder-body::before/)
+    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-chevron'), 'transform')).toBe('rotate(-90deg)')
+    expect(sidebarCss).not.toMatch(/folder-guide|\.folder-body::before/)
   })
 
   it('keeps its words for a screen reader out of sight, and the digit out of the reading', () => {
@@ -133,8 +134,8 @@ describe('the sheet of the sidebar', () => {
     expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-count-words'), 'position')).toBe('absolute')
   })
 
-  it('puts what a folder holds 16 px deeper, as before the redesign (no tinted block to line the icons up in)', () => {
-    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-body'), 'margin-left')).toBe('16px')
+  it('puts what a folder holds 26 px deeper (no tinted block to line the icons up in)', () => {
+    expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-body'), 'margin-left')).toBe('26px')
   })
 
   it('writes the title of the Today group in the ordinary case, 12 px semi-bold: no more spaced capitals (spec § 2 and § 5.1)', () => {
@@ -149,10 +150,10 @@ describe('the sheet of the sidebar', () => {
     expect(valueOf(ruleOf(sidebarCss, '.sidebar .folder-title:focus-visible'), 'outline-offset')).toBe('-2px')
   })
 
-  it('raises every tab on screen, pinned or not: the relief ground, a ring of the secondary text, the small shadow, semi-bold', () => {
+  it('raises every tab on screen, pinned or not: the relief ground, a fine line around it, the small shadow, semi-bold', () => {
     const relief = ruleOf(sidebarCss, '.sidebar .tab.active:not(.private-tab)')
     expect(valueOf(relief, 'background')).toBe('var(--surface-relief)')
-    expect(valueOf(relief, 'box-shadow')).toBe('inset 0 0 0 1px var(--sb-dim), var(--ombre-petite)')
+    expect(valueOf(relief, 'box-shadow')).toBe('inset 0 0 0 1px var(--ligne), var(--ombre-petite)')
     expect(valueOf(relief, 'font-weight')).toBe('var(--g-fort)')
     expect(sidebarCss).not.toContain('.sidebar .tab.pinned.active')
   })

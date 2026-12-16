@@ -71,13 +71,13 @@ describe('from the sidebar', () => {
     return found
   }
 
-  /** The buttons of the reloads in the bar of the sidebar. */
+  /** The buttons of the reloads in the header of Today: the one of the space, then the one of every space. */
   function reloadButtons(shown: boolean, extra?: (spaceId: string) => Record<string, unknown>): ReactElement<Record<string, unknown>>[] {
     return drawn(shown, extra).filter((element) => element.type === 'button' && String(element.props['className']).includes('sidebar-reload-all'))
   }
 
   it('is asked by its own button, beside the one that reloads every space, and both wake the sleeping tabs too', () => {
-    const [all, space] = reloadButtons(true)
+    const [space, all] = reloadButtons(true)
     expect(all?.props['className']).toBe('icon sidebar-reload-all')
     expect(space?.props['className']).toBe('icon sidebar-reload-all sidebar-reload-space')
     ;(space!.props['onClick'] as () => void)()
@@ -95,7 +95,7 @@ describe('from the sidebar', () => {
   })
 
   it('turns while its run goes on, fills its bar and says how far it is and that a click offers to stop it; the other one stays as it is', () => {
-    const [all, space] = reloadButtons(true, () => ({ reloadRun: { done: 27, total: 135, phase: 'sleeping' } }))
+    const [space, all] = reloadButtons(true, () => ({ reloadRun: { done: 27, total: 135, phase: 'sleeping' } }))
     expect(all?.props['className']).toBe('icon sidebar-reload-all busy')
     expect(all?.props['aria-label']).toBe(frenchSpaces('Actualisation en cours : 27 sur 135. Un clic propose de l’arrêter.'))
     expect(all?.props['title']).toBe(all?.props['aria-label'])
@@ -108,7 +108,7 @@ describe('from the sidebar', () => {
   })
 
   it('turns as the button of the space when the run is the one of the space on screen, and says when the run is stopping', () => {
-    const [all, space] = reloadButtons(true, (spaceId) => ({ reloadRun: { done: 3, total: 4, phase: 'awake', spaceId, stopping: true } }))
+    const [space, all] = reloadButtons(true, (spaceId) => ({ reloadRun: { done: 3, total: 4, phase: 'awake', spaceId, stopping: true } }))
     expect(all?.props['className']).toBe('icon sidebar-reload-all')
     expect(space?.props['className']).toBe('icon sidebar-reload-all sidebar-reload-space busy')
     expect(space?.props['aria-label']).toBe('Arrêt de l’actualisation…')
