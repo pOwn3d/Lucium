@@ -98,11 +98,10 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
       return res.end('<title>refus digest</title><body>accès refusé</body>')
     }
     if (url === '/fetches') {
-      // Three requests of the page that each need a login: realm d, realm e, then realm d again. The third has an address of its own: Chromium holds
-      // a second request for an address already in flight until the first one ends, so with the same address only two ever waited together.
+      // Requests of the page that each need a login, started one by one by the check: sent together, they reach the shell in any order.
       return res.end(`<title>fetches</title><body>x<script>
         window.__done = []
-        for (const path of ['/secret-d', '/secret-e', '/secret-d?again']) fetch(path).then((r) => window.__done.push(path + ':' + r.status), () => window.__done.push(path + ':error'))
+        window.__ask = (path) => { fetch(path).then((r) => window.__done.push(path + ':' + r.status), () => window.__done.push(path + ':error')) }
       </script></body>`)
     }
     if (url === '/links') {
@@ -418,6 +417,14 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   check('sign-in: the "Annuler" button cancels too', (await waitFor(() => titleOf(cancelTab) === 'refus 401', 8000)) && browser.currentPanel() === null)
   // One question at a time per page: three requests of one page, for the realms d, e and d again.
   const pageTab = await openSecret('/fetches')
+  await waitFor(() => titleOf(pageTab) === 'fetches', 8000)
+  const asking = allWebContents.getAllWebContents().find((w) => w.getURL() === `${base}/fetches`)
+  // Realm d, realm e, then realm d again. The third has an address of its own: Chromium holds a second request for an address already in flight until
+  // the first one ends, so with the same address only two ever waited together.
+  for (const [at, path] of ['/secret-d', '/secret-e', '/secret-d?again'].entries()) {
+    if (asking) void evaluate(asking, `window.__ask('${path}')`)
+    await waitFor(() => ((browser as unknown as { authPages: Map<string, { pending: number }> }).authPages.get(pageTab)?.pending ?? 0) === at + 1, 8000)
+  }
   await waitFor(() => browser.currentPanel() === 'auth', 8000)
   const first = authRequest()
   // The witness: the three requests of the page have reached the shell, which holds each one behind the one before it (browser-dialogs.ts, `authenticate`).
