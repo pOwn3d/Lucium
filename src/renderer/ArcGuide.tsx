@@ -76,7 +76,9 @@ export function ArcGuide({ imported }: { imported?: ArcImported }) {
       hue={hue}
       onCancel={close}
       cancelLabel={t('templates.fermer')}
-      onSubmit={close}
+      // The import sheet of the menu takes the place of the guide. Not offered to who has just imported.
+      {...(imported ? {} : { primary: { label: t('arc-guide.importer-depuis-arc') } })}
+      onSubmit={imported ? close : () => go('importData')}
       footStart={<span className="muted ag-again">{t('arc-guide.rouvrir')}</span>}
     >
       <p className="muted ag-intro">{t('arc-guide.intro')}</p>

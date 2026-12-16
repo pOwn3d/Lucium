@@ -34,6 +34,10 @@ export interface DockTile {
   shortcut?: string
   /** A private tab of a normal window: its tile wears the badge of its row. */
   private?: boolean
+  /** The marks of the row, on the tile too (mock-up W04): a sleeping tab whatever the setting; frozen and failed with `tabStateBadges` only. */
+  asleep?: boolean
+  frozen?: boolean
+  failed?: boolean
 }
 
 export interface DockColumn {
@@ -51,6 +55,12 @@ export function dockColumn(state: SidebarState, spaceId: string, runtime: Pick<R
     const info = tab ? runtime.tabs[tab.id] : undefined
     return { ...(info?.unread !== undefined ? { unread: info.unread } : {}), dot: badges && info?.changedIcon === true }
   }
+  // As a row reads them (SidebarRows.tsx): a frozen page keeps its document, so it does not sleep, and the tile on screen wears no moon.
+  const states = (tab: TabItem, active: boolean): Pick<DockTile, 'asleep' | 'frozen' | 'failed'> => {
+    const info = runtime.tabs[tab.id]
+    const frozen = badges && info?.frozen === true
+    return { ...(!info?.awake && !frozen && !active ? { asleep: true } : {}), ...(frozen ? { frozen: true } : {}), ...(badges && info?.failed === true ? { failed: true } : {}) }
+  }
   const favorites = favoritesOfSpace(state, spaceId).map((favorite): DockTile => {
     // The page a favourite opened is a tab of the space that carries its id (favorite-scope.ts): its marks are the tile's.
     const page = state.tabs.find((t) => t.spaceId === spaceId && t.favoriteId === favorite.id)
@@ -61,7 +71,9 @@ export function dockColumn(state: SidebarState, spaceId: string, runtime: Pick<R
       url: favorite.url,
       ...(favorite.faviconUrl ? { faviconUrl: favorite.faviconUrl } : {}),
       active: active?.favoriteId === favorite.id,
-      ...marks(page)
+      ...marks(page),
+      // A favourite whose page was never opened is not a sleeping tab.
+      ...(page ? states(page, active?.favoriteId === favorite.id) : {})
     }
   })
   // ⌘n goes to the nth row of the space on screen; the commands `item1` … `item9` exist, a row beyond the ninth has none.
@@ -79,6 +91,7 @@ export function dockColumn(state: SidebarState, spaceId: string, runtime: Pick<R
       ...(tab.image ? { image: tab.image } : {}),
       active: tab.id === activeId,
       ...marks(tab),
+      ...states(tab, tab.id === activeId),
       ...(shortcut ? { shortcut } : {}),
       ...(tab.private === true ? { private: true } : {})
     }

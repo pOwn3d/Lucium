@@ -83,6 +83,8 @@ export interface PageErrorsHost {
   toggleBlockException(url: string): void
   /** Opens an address in a mini window; absent for a page that has no window of the browser to open it from (a popup). */
   openMini?(url: string): void
+  /** What opens « Signaler un problème… » for this page; undefined where there is no such sheet (a private window), and absent for a popup. */
+  problemReporter?(): (() => void) | undefined
   /** The user clicked or typed in our page laid over the tab's (a crash): a press in the page, for its pane (`PageEvents.focused`); absent for a popup. */
   focused?(): void
   /** Whether an address is on a site in Developer Mode (`developerHosts`): its invalid certificate is let through without a question. Absent: none is. */
@@ -332,6 +334,9 @@ export class PageErrors {
       this.endedOnPurposeAt = Date.now()
       this.wc.forcefullyCrashRenderer()
       this.host.reload()
+    } else if (action === 'report' && shown.kind === 'crash' && shown.canReport) {
+      // The page stays under the sheet: the tab is still the crashed one when it closes.
+      this.host.problemReporter?.()?.()
     } else if (action === 'wait' && shown.kind === 'hung') {
       this.dismissCover()
     } else if (action === 'end-focus' && shown.kind === 'focus') {
@@ -393,7 +398,8 @@ export class PageErrors {
 
   private showCrash(reason: string): void {
     this.dismissCover()
-    const model: ErrorPageModel = { kind: 'crash', url: this.wc.getURL(), reason, nonce: randomUUID() }
+    const report = this.host.problemReporter?.() ? { canReport: true as const } : {}
+    const model: ErrorPageModel = { kind: 'crash', url: this.wc.getURL(), reason, nonce: randomUUID(), ...report }
     this.shown = model
     this.coverWith(model)
   }

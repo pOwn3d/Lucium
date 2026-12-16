@@ -65,6 +65,25 @@ describe('the wait of the capsule', () => {
     expect(shown.requests.at(-1)).toBeNull()
   })
 
+  it('is waited for again after a press or Escape put a capsule away: that one does not warm the next', () => {
+    for (const dismiss of [(props: ReturnType<typeof tipProps>) => props.onMouseDown(), () => dismissTooltipOnEscape({ key: 'Escape' })]) {
+      vi.setSystemTime((clock += 60_000))
+      shown.requests.length = 0
+      const props = tipProps('Retour')
+      props.onMouseEnter(move(10))
+      vi.advanceTimersByTime(TOOLTIP.delayMs)
+      dismiss(props)
+      props.onMouseLeave()
+      const next = tipProps('Suivant')
+      next.onMouseEnter(move(14))
+      vi.advanceTimersByTime(TOOLTIP.delayMs - 1)
+      expect(shown.requests).toHaveLength(2)
+      vi.advanceTimersByTime(1)
+      expect(shown.requests.at(-1)).toEqual({ text: 'Suivant', x: 14, y: 10 })
+      next.onMouseLeave()
+    }
+  })
+
   it('a press puts it away, and neither a move inside the control nor the next control gets it back without the wait', () => {
     const props = tipProps('Retour')
     props.onMouseEnter(move(10))

@@ -15,10 +15,12 @@ import { opensMenu } from '@shared/menu-key'
 import { useFavoriteMoveKeys } from './favorite-move'
 import { TOOLTIP_TEXT_MAX } from '@shared/tooltip'
 import { t, tp } from '@shared/i18n'
+import { tabStateLabel, type TabStateId } from '@shared/tab-state'
+import { hostOf } from '@shared/url'
 import { api } from './api'
 import { rectOf } from './anchor'
-import { TabMark } from './TabPicture'
-import { PlusGlyph, PrivateBadge } from './sidebar-icons'
+import { TabIcon } from './SidebarRows'
+import { PlusGlyph } from './sidebar-icons'
 import { ask } from './ResourcePanel'
 import { gaugeTip } from '@shared/resources'
 import { reloadButtonBusy } from '@shared/reload-all'
@@ -38,17 +40,39 @@ export function tileLabel(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot
 }
 
 /** The bubble takes a short label only (shared/tooltip.ts): a long name is cut, the button keeps it whole. */
-const bubbleText = (label: string): string => (label.length > TOOLTIP_TEXT_MAX ? `${label.slice(0, TOOLTIP_TEXT_MAX - 1)}…` : label)
+const bubbleText = (label: string, max = TOOLTIP_TEXT_MAX): string => (label.length > max ? `${label.slice(0, max - 1)}…` : label)
 
-function Tile({ tile, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile; keys: string[]; side: 'left' | 'right'; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void; onMoveKey?: (event: KeyboardEvent<HTMLButtonElement>) => boolean }) {
-  const label = tileLabel(tile)
+/** The words of the marks a tile wears, in the order of the states of a row. */
+function tileStates(tile: Pick<DockTile, 'asleep' | 'frozen' | 'failed'>): string[] {
+  const states: TabStateId[] = []
+  if (tile.asleep) states.push('asleep')
+  if (tile.frozen) states.push('frozen')
+  if (tile.failed) states.push('error')
+  return states.map(tabStateLabel)
+}
+
+/** What VoiceOver reads of a tile: its name, its states, and for a tab its place among the tabs of the column (mock-up W14). */
+export function tileName(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'asleep' | 'frozen' | 'failed'>, place?: { index: number; total: number }): string {
+  const name = [tileLabel(tile), ...tileStates(tile)].join(', ')
+  return place ? t('docked.onglet-position', { name, index: place.index, total: place.total }) : name
+}
+
+/** The bubble of a tile: its name, its states, then the domain of its page (mock-up W01). A long name is cut, never the domain. */
+export function tileBubble(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'asleep' | 'frozen' | 'failed'>): string {
+  // A page without a title is already named by its address.
+  const host = tile.title.trim() ? hostOf(tile.url) : ''
+  const rest = [...tileStates(tile), ...(host ? [host] : [])].map((part) => ` · ${part}`).join('')
+  return bubbleText(bubbleText(tileLabel(tile), Math.max(1, TOOLTIP_TEXT_MAX - rest.length)) + rest)
+}
+
+function Tile({ tile, place, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile; place?: { index: number; total: number }; keys: string[]; side: 'left' | 'right'; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void; onMoveKey?: (event: KeyboardEvent<HTMLButtonElement>) => boolean }) {
   return (
     <button
-      className={`dock-tile ${tile.active ? 'active' : ''}`}
+      className={`dock-tile ${tile.active ? 'active' : ''} ${tile.asleep ? 'asleep' : ''}`}
       data-tile={`${tile.kind}:${tile.id}`}
-      aria-label={label}
+      aria-label={tileName(tile, place)}
       aria-current={tile.active ? 'page' : undefined}
-      {...tipProps(bubbleText(label), keys.length > 0 ? keys : undefined, undefined, side)}
+      {...tipProps(tileBubble(tile), keys.length > 0 ? keys : undefined, undefined, side)}
       onClick={onOpen}
       onContextMenu={onMenu}
       onKeyDown={(event) => {
@@ -56,14 +80,13 @@ function Tile({ tile, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile;
         if (opensMenu(event)) onMenu(event)
       }}
     >
-      <TabMark tab={tile} />
+      <TabIcon tab={tile} developer={false} asleep={tile.asleep} frozen={tile.frozen} failed={tile.failed} quiet />
       {tile.unread !== undefined && (
         <span className="dock-badge" aria-hidden="true">
           {tile.unread}
         </span>
       )}
       {tile.unread === undefined && tile.dot && <span className="dock-dot" aria-hidden="true" />}
-      {tile.private === true && <PrivateBadge />}
     </button>
   )
 }
@@ -85,7 +108,9 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
     event.stopPropagation()
     act.showMenu(tile.kind === 'favorite' ? { kind: 'favorite', id: tile.id, anchor: rectOf(event.currentTarget) } : { kind: 'tab', id: tile.id, anchor: rectOf(event.currentTarget) })
   }
-  const tile = (item: DockTile) => <Tile key={`${item.kind}:${item.id}`} tile={item} keys={keysOf(item.shortcut)} side={side} onOpen={() => open(item)} onMenu={menuOf(item)} onMoveKey={item.kind === 'favorite' ? (event) => moveFavorite(event, item.id) : undefined} />
+  const tabs = [...column.pinned, ...column.today]
+  const placeOf = (item: DockTile) => (item.kind === 'tab' ? { index: tabs.indexOf(item) + 1, total: tabs.length } : undefined)
+  const tile = (item: DockTile) => <Tile key={`${item.kind}:${item.id}`} tile={item} place={placeOf(item)} keys={keysOf(item.shortcut)} side={side} onOpen={() => open(item)} onMenu={menuOf(item)} onMoveKey={item.kind === 'favorite' ? (event) => moveFavorite(event, item.id) : undefined} />
   // The name and the bubble of the ring of the memory are one sentence: what it measures, then what a press does.
   const gaugeName = t('resources.jauge-gestionnaire', { value: bubbleText(gaugeTip(snapshot.memoryGauge)) })
   return (

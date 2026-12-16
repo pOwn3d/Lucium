@@ -3,6 +3,7 @@
 
 
 import type { LittleOrigin } from '@shared/little'
+import { PROBLEM_REPORT_REQUEST } from '@shared/problem-report'
 import type { CertificateReport } from '@shared/certificate-info'
 import { fakeFillPlan, generateIdentity } from '@shared/fake-fill'
 import { clipboard, type WebContentsView } from 'electron'
@@ -552,6 +553,15 @@ export abstract class BrowserCommands extends BrowserOverlay {
     const state = this.store.get()
     const spaceId = state.tabs.find((tab) => tab.id === pageId)?.spaceId ?? state.activeSpaceId
     this.littleOpener?.(url, { spaceId, from: this.windowBounds() })
+  }
+
+  /**
+   * « Signaler un problème… » for the page `pageId`: the sheet of the window that holds it. None in a private window, where the menu entry is greyed
+   * out and the sheet refused (shared/private-window.ts).
+   */
+  problemReporter(pageId: string): (() => void) | undefined {
+    const owner = this.ownerOf(pageId) ?? this
+    return owner.isPrivate() ? undefined : () => owner.openOverlay(PROBLEM_REPORT_REQUEST)
   }
 
   /** The page history of the current tab on one side of the current page, nearest first: what the back or forward long press lists. */

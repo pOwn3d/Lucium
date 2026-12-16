@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import type { UiSnapshot } from '@shared/ipc'
-import type { RuntimeState, SidebarState } from '@shared/model'
+import type { RuntimeState, SidebarState, TabRuntime } from '@shared/model'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import type { WindowSidebar } from '@shared/window-sidebar'
 import { elementsOf, type Element } from './render.test-support'
@@ -27,7 +27,8 @@ vi.mock('./api', () => ({
 }))
 
 import { Sidebar } from './Sidebar'
-import { tileLabel } from './DockedSidebar'
+import { tileBubble, tileLabel } from './DockedSidebar'
+import { TOOLTIP_TEXT_MAX } from '@shared/tooltip'
 import { SidebarUiContext, type SidebarUi } from './SidebarRows'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -57,10 +58,12 @@ function bareFixture() {
   return { state: run(state, { type: 'tab/unpin', id: id('Slack') }, { type: 'tab/unpin', id: id('WhatsApp') }), id }
 }
 
+const AWAKE: TabRuntime = { loading: false, audible: false, muted: false, awake: true }
+
 function snapshotOf(state: SidebarState, windowSidebar?: WindowSidebar, runtime: RuntimeState['tabs'] = {}): UiSnapshot {
   return {
     state,
-    runtime: { tabs: runtime, canGoBack: false, canGoForward: false },
+    runtime: { tabs: { ...Object.fromEntries(state.tabs.map((tab) => [tab.id, AWAKE])), ...runtime }, canGoBack: false, canGoForward: false },
     engine: {},
     extensions: [],
     downloads: [],
@@ -93,19 +96,19 @@ describe('the column of a docked sidebar', () => {
     const markup = markupOf(snapshotOf(state, { docked: true }))
     expect(markup).toContain('class="sidebar docked-sidebar at-left"')
     expect(markup).not.toContain('class="favorite ')
-    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack', 'WhatsApp', 'Drive'])
+    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack, onglet 1 sur 3', 'WhatsApp, onglet 2 sur 3', 'Drive, onglet 3 sur 3'])
     expect(tiles(markup).map((tag) => attr(tag, 'data-tile')!.split(':')[0])).toEqual(['tab', 'tab', 'tab'])
     expect(markup).not.toContain('Mail')
     expect(markup).not.toContain('Agenda')
-    expect(markup.indexOf('role="separator"')).toBeGreaterThan(markup.indexOf('aria-label="WhatsApp"'))
-    expect(markup.indexOf('role="separator"')).toBeLessThan(markup.indexOf('aria-label="Drive"'))
+    expect(markup.indexOf('role="separator"')).toBeGreaterThan(markup.indexOf('aria-label="WhatsApp, onglet 2 sur 3"'))
+    expect(markup.indexOf('role="separator"')).toBeLessThan(markup.indexOf('aria-label="Drive, onglet 3 sur 3"'))
   })
 
   it('has at its head the button that hides the sidebar, the two reloads once their setting is on, and « Tout archiver », which empties Today', () => {
     const { state } = fixture()
     const on = run(state, { type: 'settings/update', patch: { showReloadAllButton: true } })
     const markup = markupOf(snapshotOf(on, { docked: true }))
-    const at = ['Masquer la barre latérale', 'Actualiser les onglets de cet espace seulement', 'Actualiser les onglets de tous les espaces', 'Tout archiver', 'Slack'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
+    const at = ['Masquer la barre latérale', 'Actualiser les onglets de cet espace seulement', 'Actualiser les onglets de tous les espaces', 'Tout archiver', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
     expect(at.every((index) => index > 0), JSON.stringify(at)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(markupOf(snapshotOf(state, { docked: true }))).not.toContain('sidebar-reload-all')
@@ -128,7 +131,7 @@ describe('the column of a docked sidebar', () => {
   it('shows the favourites before the Today tabs, when the space has no pinned tab: they are the column rather than nothing', () => {
     const { state } = bareFixture()
     const markup = markupOf(snapshotOf(state, { docked: true }))
-    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Mail', 'Agenda', 'WhatsApp', 'Slack', 'Drive'])
+    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Mail', 'Agenda', 'WhatsApp, onglet 1 sur 3', 'Slack, onglet 2 sur 3', 'Drive, onglet 3 sur 3'])
     expect(tiles(markup).map((tag) => attr(tag, 'data-tile')!.split(':')[0])).toEqual(['favorite', 'favorite', 'tab', 'tab', 'tab'])
     expect(markup).toContain('role="separator"')
   })
@@ -136,7 +139,7 @@ describe('the column of a docked sidebar', () => {
   it('marks the site on screen, for the eye (a class) and for a screen reader (aria-current)', () => {
     const { state } = fixture()
     const marked = tiles(markupOf(snapshotOf(state, { docked: true }))).map((tag) => [attr(tag, 'aria-label'), / active"|class="dock-tile active/.test(tag), attr(tag, 'aria-current') ?? null])
-    expect(marked).toEqual([['Slack', true, 'page'], ['WhatsApp', false, null], ['Drive', false, null]])
+    expect(marked).toEqual([['Slack, onglet 1 sur 3', true, 'page'], ['WhatsApp, onglet 2 sur 3', false, null], ['Drive, onglet 3 sur 3', false, null]])
     // A favourite is a tile only without pinned tab: the one whose page is on screen is marked.
     const bare = bareFixture()
     const agenda = bare.state.favorites.find((f) => f.title === 'Agenda')!.id
@@ -148,7 +151,7 @@ describe('the column of a docked sidebar', () => {
   it('shows the unread count of a page, and says it in the name of the tile', () => {
     const { state, id } = fixture()
     const markup = markupOf(snapshotOf(state, { docked: true }, { [id('WhatsApp')]: { loading: false, audible: false, muted: false, awake: true, unread: 12 } }))
-    expect(markup).toContain('aria-label="WhatsApp · 12 non lus"')
+    expect(markup).toContain('aria-label="WhatsApp · 12 non lus, onglet 2 sur 3"')
     expect(markup).toMatch(/<span class="dock-badge" aria-hidden="true">12<\/span>/)
     expect(tileLabel({ title: 'Mail', url: 'https://mail.example/', unread: 1, dot: false })).toBe('Mail · 1 non lu')
     expect(tileLabel({ title: 'Slack', url: 'https://slack.example/', dot: true })).toBe('Slack · du nouveau')
@@ -169,7 +172,34 @@ describe('the column of a docked sidebar', () => {
     const { state, id } = fixture()
     const markup = markupOf(snapshotOf(state, { docked: true }, { [id('Slack')]: { loading: false, audible: false, muted: false, awake: true, changedIcon: true } }))
     expect(markup).toContain('<span class="dock-dot" aria-hidden="true"></span>')
-    expect(markup).toContain('aria-label="Slack · du nouveau"')
+    expect(markup).toContain('aria-label="Slack · du nouveau, onglet 1 sur 3"')
+  })
+
+  it('wears the marks of the rows on its tiles, asleep, frozen and failed, and says them in the name of the tile (mock-ups W04 and W14)', () => {
+    const { state, id } = fixture()
+    const badged = run(state, { type: 'settings/update', patch: { tabStateBadges: true } })
+    const runtime: RuntimeState['tabs'] = { [id('WhatsApp')]: { ...AWAKE, awake: false }, [id('Drive')]: { ...AWAKE, awake: false, frozen: true, failed: true } }
+    const markup = markupOf(snapshotOf(badged, { docked: true }, runtime))
+    expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack, onglet 1 sur 3', 'WhatsApp, En veille, onglet 2 sur 3', 'Drive, Gelé, Erreur, onglet 3 sur 3'])
+    expect(tiles(markup).map((tag) => / asleep"/.test(tag))).toEqual([false, true, false])
+    for (const mark of ['tab-moon', 'tab-frozen', 'tab-error-dot']) expect(markup.split(`class="${mark}"`), mark).toHaveLength(2)
+    // The bubble of the tile says the states: the marks have no native one of their own on top of it.
+    expect(markup).not.toMatch(/<span class="tab-(icon|frozen|error-dot)"[^>]*title=/)
+    // With the marks of the rows off, a sleeping tab keeps its moon, as its row does; frozen and failed are not said.
+    const off = run(state, { type: 'settings/update', patch: { tabStateBadges: false } })
+    const plain = markupOf(snapshotOf(off, { docked: true }, runtime))
+    expect(tiles(plain).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack, onglet 1 sur 3', 'WhatsApp, En veille, onglet 2 sur 3', 'Drive, En veille, onglet 3 sur 3'])
+    expect(plain).not.toContain('class="tab-frozen"')
+  })
+
+  it('puts the domain in the bubble of a tile, after its name and states, and never cuts it (mock-up W01)', () => {
+    expect(tileBubble({ title: 'Page d’essai', url: 'http://127.0.0.1:8799/index.html', dot: false })).toBe('Page d’essai · 127.0.0.1:8799')
+    expect(tileBubble({ title: 'Carnet', url: 'https://www.exemple.fr/a', dot: false, asleep: true })).toBe('Carnet · En veille · exemple.fr')
+    const long = tileBubble({ title: 'x'.repeat(200), url: 'https://exemple.fr/', dot: false })
+    expect(long).toHaveLength(TOOLTIP_TEXT_MAX)
+    expect(long.endsWith('… · exemple.fr')).toBe(true)
+    // A page without a title is named by its address already.
+    expect(tileBubble({ title: ' ', url: 'https://exemple.fr/a', dot: false })).toBe('https://exemple.fr/a')
   })
 
   it('has « Nouvel onglet » and « Déplier » at its foot, named for the keyboard and a screen reader', () => {
@@ -218,7 +248,7 @@ describe('the column of a docked sidebar', () => {
     const { state, id } = fixture()
     const all = elements(snapshotOf(state, { docked: true }))
     const button = (label: string) => all.find((element) => element.type === 'button' && element.props['aria-label'] === label)!
-    ;(button('WhatsApp').props['onClick'] as () => void)()
+    ;(button('WhatsApp, onglet 2 sur 3').props['onClick'] as () => void)()
     ;(button('Déplier la barre').props['onClick'] as () => void)()
     expect(holder.calls).toEqual([
       ['dispatch', { type: 'tab/select', id: id('WhatsApp') }],
@@ -241,7 +271,7 @@ describe('the column of a docked sidebar', () => {
     const tile = { getBoundingClientRect: () => ({ x: 8, y: 50, width: 40, height: 40 }) }
     const event = { currentTarget: tile, preventDefault: noop, stopPropagation: noop }
     ;(buttonIn(snapshotOf(bare, { docked: true }))('Mail').props['onContextMenu'] as (e: unknown) => void)(event)
-    ;(buttonIn(snapshotOf(state, { docked: true }))('Slack').props['onContextMenu'] as (e: unknown) => void)(event)
+    ;(buttonIn(snapshotOf(state, { docked: true }))('Slack, onglet 1 sur 3').props['onContextMenu'] as (e: unknown) => void)(event)
     const mail = bare.favorites.find((f) => f.title === 'Mail')!.id
     const anchor = { x: 8, y: 50, width: 40, height: 40 }
     expect(holder.calls).toEqual([
@@ -277,7 +307,7 @@ describe('the column of a docked sidebar', () => {
       const markup = markupOf(snapshotOf(compactOn, { docked: true }))
       expect(markup).toContain('class="sidebar docked-sidebar at-left"')
       expect(markup).not.toContain('hot-edge')
-      expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack', 'WhatsApp', 'Drive'])
+      expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack, onglet 1 sur 3', 'WhatsApp, onglet 2 sur 3', 'Drive, onglet 3 sur 3'])
     }
   })
 

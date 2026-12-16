@@ -113,7 +113,7 @@ describe('the failure page', () => {
     expect(body('ERR_CONNECTION_REFUSED')).toMatch(/ep-pill neutral.*Ce site refuse la connexion/)
     expect(body('ERR_CONNECTION_TIMED_OUT')).toMatch(/ep-pill neutral.*Ce site ne répond pas/)
     expect(body('ERR_NAME_NOT_RESOLVED')).toMatch(/ep-pill neutral.*Ce site est introuvable/)
-    expect(body('ERR_INTERNET_DISCONNECTED')).toMatch(/ep-pill neutral.*Hors ligne.*Pas de connexion à Internet/)
+    expect(body('ERR_INTERNET_DISCONNECTED')).toMatch(/ep-pill neutral.*Hors connexion.*Pas de connexion à Internet/)
     expect(body('ERR_BLOCKED_BY_CLIENT')).toMatch(/ep-pill warn.*Bloqué par Lucium/)
     expect(body('ERR_BLOCKED_BY_RESPONSE')).toMatch(/ep-pill neutral.*Page bloquée/)
     expect(body('ERR_SSL_PROTOCOL_ERROR')).toContain('Impossible d’accéder à ce site')
@@ -273,6 +273,14 @@ describe('the certificate page', () => {
 })
 
 describe('the crash page', () => {
+  it('offers « Signaler un problème… » beside « Actualiser » where the window has that sheet, and nowhere else (mock-up W06)', () => {
+    const model = { kind: 'crash', url: 'https://exemple.fr/', reason: 'oom', nonce: 'cr4sh' } as const
+    const offered = renderErrorPage({ ...model, canReport: true }).body
+    expect(offered).toMatch(/href="lucium-error:reload\?n=cr4sh"[^>]*>Actualiser<\/a><a class="quiet" href="lucium-error:report\?n=cr4sh">Signaler un problème…</)
+    expect(parseErrorAction('lucium-error:report?n=cr4sh')).toEqual({ action: 'report', nonce: 'cr4sh' })
+    expect(renderErrorPage(model).body).not.toContain('lucium-error:report')
+  })
+
   it('says the tab crashed and offers to reload it', () => {
     const page = renderErrorPage({ kind: 'crash', url: 'https://exemple.fr/', reason: 'oom', nonce: 'cr4sh' })
     expect(page.body).toContain('Cette page s’est arrêtée')

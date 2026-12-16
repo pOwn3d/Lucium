@@ -216,6 +216,7 @@ export abstract class ElectronEngineBase {
   protected readonly pageByContents = new Map<number, string>()
   protected readonly blockExceptionHandlers = new Map<string, (url: string) => void>()
   protected miniOpener: ((url: string, pageId: string) => void) | undefined
+  protected problemReporter: ((pageId: string) => (() => void) | undefined) | undefined
   protected popupPolicy: ((url: string) => boolean) | undefined
   protected readonly profiles = new Map<string, Profile>()
   /** WebHID, WebUSB and Web Serial for the profiles' sessions; owns nothing while the setting is off (see web-hardware.ts). */

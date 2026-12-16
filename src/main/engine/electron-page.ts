@@ -91,7 +91,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
      */
     private readonly askAppLink?: (scheme: string, clicked: boolean, asker?: LinkAsker) => Promise<boolean>,
     /** The windows of document Picture-in-Picture (the floating window of a call); none: such a request is refused, without a tab. */
-    private readonly documentPip?: DocumentPipWindows
+    private readonly documentPip?: DocumentPipWindows,
+    /** How « Signaler un problème… » is opened for a page, once the shell has registered it. */
+    private readonly getProblemReporter: () => ((pageId: string) => (() => void) | undefined) | undefined = () => undefined
   ) {
     super(id, view, win, events, relocate, networkSettled, lendHost)
     const wc = view.webContents
@@ -301,6 +303,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       openMini: (url) => {
         if (!events.keptPrivate?.(url)) this.getMiniOpener()?.(url, this.id)
       },
+      problemReporter: () => this.getProblemReporter()?.(this.id),
       // A click in our page over a crashed tab is a click in the tab, for its pane; so is one in the reader.
       focused: () => events.focused(),
       developerSite: (url) => events.developerSite?.(url) === true,

@@ -217,6 +217,11 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     this.miniOpener = opener
   }
 
+  /** Registers how « Signaler un problème… » is opened from the page of a crashed tab; set once by the shell. */
+  setProblemReporter(reporter: (pageId: string) => (() => void) | undefined): void {
+    this.problemReporter = reporter
+  }
+
   /** Register a handler for toggling block exceptions for a page. */
   setBlockExceptionHandler(pageId: string, handler: (url: string) => void): void {
     this.blockExceptionHandlers.set(pageId, handler)

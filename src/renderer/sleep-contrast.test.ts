@@ -45,7 +45,7 @@ describe('the title of a tab that sleeps', () => {
 
   it('says what it means on its icon, in the three languages of the interface, and in the description of its button for a screen reader', () => {
     const rows = readFileSync(new URL('./SidebarRows.tsx', import.meta.url), 'utf8')
-    expect(rows).toContain(`title={asleep ? t('sidebar.en-veille-info-bulle') : undefined}`)
+    expect(rows).toContain(`title={asleep && !quiet ? t('sidebar.en-veille-info-bulle') : undefined}`)
     expect(rows).toContain(`aria-description={moon && !states.includes('asleep') ? t('sidebar.en-veille-info-bulle') : undefined}`)
     // A sleeping row of the list and a sleeping pane of a split view draw it; the tab on screen does not.
     expect(rows).toContain('asleep={moon}')

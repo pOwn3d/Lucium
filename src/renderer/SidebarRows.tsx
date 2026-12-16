@@ -134,9 +134,9 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
  * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css). A frozen page wears a snowflake
  * and a page that did not load a « ! », in the same place (mock-up W04): the shape tells the state, never the colour alone.
  */
-function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false, frozen = false }: { tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean; frozen?: boolean }) {
+export function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false, frozen = false, quiet = false }: { tab: Parameters<typeof TabMark>[0]['tab'] & Pick<TabItem, 'private'>; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean; frozen?: boolean; /** No bubble of its own: the control around the icon says the states (a tile of the folded sidebar). */ quiet?: boolean }) {
   return (
-    <span className="tab-icon" title={asleep ? t('sidebar.en-veille-info-bulle') : undefined}>
+    <span className="tab-icon" title={asleep && !quiet ? t('sidebar.en-veille-info-bulle') : undefined}>
       <TabMark tab={tab} />
       {asleep && (
         <span className="tab-moon" aria-hidden="true">
@@ -144,7 +144,7 @@ function TabIcon({ tab, developer, container, proxy, failed = false, asleep = fa
         </span>
       )}
       {frozen && (
-        <span className="tab-frozen" title={tabStateLabel('frozen')} aria-hidden="true">
+        <span className="tab-frozen" title={quiet ? undefined : tabStateLabel('frozen')} aria-hidden="true">
           <FrozenGlyph />
         </span>
       )}
@@ -154,7 +154,7 @@ function TabIcon({ tab, developer, container, proxy, failed = false, asleep = fa
       {proxy && <ProxyBadge reason={proxy} />}
       {/* The « ! » of a page that did not load. The words are in the label of the row too. */}
       {failed && (
-        <span className="tab-error-dot" title={tabStateLabel('error')} aria-hidden="true">
+        <span className="tab-error-dot" title={quiet ? undefined : tabStateLabel('error')} aria-hidden="true">
           !
         </span>
       )}
