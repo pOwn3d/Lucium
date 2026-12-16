@@ -73,10 +73,11 @@
 :root:not([data-controls='overlay']) .sidebar .toolbar.wraps, .shell:not(.sidebar-right) .sidebar .toolbar.wraps { flex-wrap: wrap; height: auto; min-height: 36px; margin-bottom: -3px; }
 .shell:not(.sidebar-right) .sidebar .toolbar.wraps { padding-left: 9px; }
 .shell:not(.sidebar-right) .sidebar .toolbar.wraps > :first-child { margin-left: var(--lights-room, 68px); }
-/* A button gives up to 8 px of its width before anything takes a further row (at the usual width all of it fits in one), and nothing is squeezed below that. */
-.sidebar .toolbar.wraps > * { flex-shrink: 0; }
-.sidebar .toolbar.wraps > button { flex: 1 0 24px; max-width: 32px; }
-.sidebar .toolbar.wraps browser-action-list { flex-wrap: wrap; max-width: 100%; }
+/* A button gives up to 8 px of its width before anything takes a further row (at the usual width all of it fits in one), and nothing is squeezed below that.
+   Where the toolbar takes further rows only: on the single row of an overlay window these rules would push more buttons out of a narrow sidebar. */
+:root:not([data-controls='overlay']) .sidebar .toolbar.wraps > *, .shell:not(.sidebar-right) .sidebar .toolbar.wraps > * { flex-shrink: 0; }
+:root:not([data-controls='overlay']) .sidebar .toolbar.wraps > button, .shell:not(.sidebar-right) .sidebar .toolbar.wraps > button { flex: 1 0 24px; max-width: 32px; }
+:root:not([data-controls='overlay']) .sidebar .toolbar.wraps browser-action-list, .shell:not(.sidebar-right) .sidebar .toolbar.wraps browser-action-list { flex-wrap: wrap; max-width: 100%; }
 .sidebar .nav-buttons { display: flex; gap: 1px; margin-left: auto; }
 .sidebar .sidebar-toggle { width: 32px; height: 32px; margin-top: 7px; color: var(--sb-glyph); }
 .sidebar .sidebar-toggle:hover:not(:disabled) { color: var(--sb-text); }

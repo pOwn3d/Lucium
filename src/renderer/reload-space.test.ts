@@ -125,6 +125,25 @@ describe('from the sidebar', () => {
     expect(css).toMatch(/\.toolbar\.wraps browser-action-list \{[^}]*flex-wrap: wrap;/)
   })
 
+  it('leaves the single row of an overlay window with the sidebar at the right as it was: no rule of the further rows reaches its buttons', () => {
+    // Every selector of the sheet that speaks of the further rows, matched on the toolbar as each window draws it.
+    const css = readFileSync(new URL('./sidebar.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const selectors = [...css.matchAll(/([^{}]+)\{/g)].flatMap((rule) => rule[1]!.split(',').map((one) => one.trim())).filter((one) => one.includes('.toolbar.wraps'))
+    const reached = (controls: string, side: string): string[] => {
+      const { document } = new Window()
+      document.documentElement.setAttribute('data-controls', controls)
+      document.body.innerHTML = `<div class="shell ${side}"><aside class="sidebar"><div class="toolbar wraps"><button></button><browser-action-list></browser-action-list></div></aside></div>`
+      return selectors.filter((selector) => [...document.querySelectorAll('*')].some((element) => element.matches(selector)))
+    }
+    expect(reached('overlay', 'sidebar-right')).toEqual([])
+    // Everywhere else each of them does: the shrinking, the 24 px and the list of the extensions come with the rows.
+    for (const [controls, side] of [['overlay', 'sidebar-left'], ['lights', 'sidebar-right'], ['lights', 'sidebar-left']] as const) {
+      for (const part of ['.toolbar.wraps > *', '.toolbar.wraps > button', '.toolbar.wraps browser-action-list']) {
+        expect(reached(controls, side).some((selector) => selector.endsWith(part))).toBe(true)
+      }
+    }
+  })
+
   it('has its own drawing, so the two scopes are told apart without hovering', () => {
     const [all, space] = reloadButtons(true).map((button) => renderToStaticMarkup(createElement('span', null, button.props['children'] as ReactNode)))
     expect(all).toContain('<path')
