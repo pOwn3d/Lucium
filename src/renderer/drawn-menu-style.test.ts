@@ -90,6 +90,12 @@ describe('the shape of a menu Lucium draws (refonte, T12 and T15)', () => {
     expect(getComputedStyle(host.querySelector('.lu-menu-sep')!).margin).toBe('5px 10px')
   })
 
+  // Card 1826: at the 320 px of ui.css, French and Spanish lost words (« Déplacer l’onglet vers le … »). The longest of them needs about 400 px.
+  it('is wide enough for the longest names, and never wider than the window', () => {
+    show([{ id: 'a', label: 'Restablecer todas las pestañas fijadas de este espacio' }])
+    expect(getComputedStyle(host.querySelector('.lu-menu')!).maxWidth).toBe(`min(480px, calc(${window.innerWidth}px - 8px))`)
+  })
+
   it('writes an entry that cannot be chosen in the quiet ink, without fading it', () => {
     show([{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Coller', disabled: true }])
     const style = getComputedStyle(row('b'))

@@ -21,7 +21,10 @@ body,
 
 /* Never cut: a menu taller than the window scrolls inside it, under an arrow at the top and one at the bottom (SPEC § 4.5). The entry the keys reach is
    kept clear of the arrows. */
+/* Wider than the 320 px of ui.css: the longest names of the application menu are written whole in French and in Spanish. A name from outside (an
+   extension, a page) still ends in an ellipsis. */
 .drawn-menu-box .lu-menu {
+  max-width: min(480px, calc(100vw - 8px));
   max-height: calc(100vh - 8px);
   scroll-padding-block: 18px;
 }
