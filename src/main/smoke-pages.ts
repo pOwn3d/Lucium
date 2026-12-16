@@ -7,7 +7,7 @@ import { BrowserWindow, clipboard, type WebContentsView } from 'electron'
 import { FIND_PANEL } from '@shared/ipc'
 import { LITTLE_PICKER } from '@shared/little-picker'
 import type { SmokeContext } from './smoke'
-import { sleep, waiterOf, onMac } from './smoke-kit'
+import { sleep, waiterOf, onMac, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 import { UI_MEASURES } from './smoke-measures'
 import { t, tp } from '@shared/i18n'
@@ -241,7 +241,7 @@ export async function smokePages(
   check('boost: Size twice = 120 %', (await size()) === frenchSpaces('120 %') && (await waitFor(() => boosts()[0]?.zoom === 1.2)))
   // Once the Tweak is saved, the strip of the Tweaks of the site comes above: the rows stay in sight with it.
   check('boost: every row is still in sight with the strip of the Tweaks of the site', (await waitFor(() => exists('.bx-sites'))) && (await styleInSight()), await sized('.bx'))
-  const styleHeight = (await rectOf('.bx'))!.height
+  let styleHeight = (await rectOf('.bx'))!.height
 
   const caseButton = (key: 'boost-editor.casse-majuscules' | 'boost-editor.casse-minuscules' | 'boost-editor.casse-initiales') => `.bx-case button[title="${t(key)}"]`
   const pressedCase = () => run<string>(`[...document.querySelectorAll('.bx-case button[aria-pressed="true"]')].map((b) => b.textContent).join('|')`)
@@ -259,6 +259,70 @@ export async function smokePages(
   await click('.bx-font[title="Georgia"]')
   check('boost: a font cell applies the family to the page and is saved', (await waitFor(() => boosts()[0]?.fontFamily === 'georgia')) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('text')).fontFamily`)).includes('Georgia'))), String(boosts()[0]?.fontFamily))
   check('boost: the chosen cell shows as pressed', (await run<string>(`document.querySelector('.bx-font[title="Georgia"]').getAttribute('aria-pressed')`)) === 'true')
+  await click('.bx-font[title="Georgia"]')
+  check('boost: a font cell applies the family to the page and is saved', (await waitFor(() => boosts()[0]?.fontFamily === 'georgia')) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.getElementById('text')).fontFamily`)).includes('Georgia'))), String(boosts()[0]?.fontFamily))
+  check('boost: the chosen cell shows as pressed', (await run<string>(`document.querySelectorAll('.bx-font')[8].getAttribute('aria-pressed')`)) === 'true')
+  await click('.bx-font[title="Georgia"]')
+  check('boost: a second click on the same cell takes the font away', await waitFor(() => boosts()[0]?.fontFamily === undefined))
+
+  await click('.bx-tool:nth-child(1)')
+  check('boost: "Inverser la luminosité" inverts the page and presses its button', (await waitFor(() => boosts()[0]?.invert === true)) && (await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.documentElement).filter`)).includes('invert'))) && (await run<string>(`document.querySelector('.bx-tool').getAttribute('aria-pressed')`)) === 'true')
+  await click('.bx-tool:nth-child(3)')
+  check('boost: "Rétablir les couleurs d\'origine" takes the inversion away and disables itself', (await waitFor(() => boosts()[0]?.invert === undefined)) && (await run<boolean>(`document.querySelectorAll('.bx-tool')[2].disabled`)))
+
+  // The pad: a real drag of the main handle changes hue and saturation, the small one contrast and brightness.
+  const pad = (await rectOf('.bx-pad-in'))!
+  const dragTo = async (fromX: number, fromY: number, toX: number, toY: number) => {
+    await mouseAt(fromX, fromY, 'move')
+    await mouseAt(fromX, fromY, 'down')
+    await mouseAt((fromX + toX) / 2, (fromY + toY) / 2, 'move')
+    await mouseAt(toX, toY, 'move')
+    await mouseAt(toX, toY, 'up')
+    await sleep(120)
+  }
+  const mainThumb = (await rectOf('.bx-thumb.main'))!
+  await dragTo(mainThumb.x + 15, mainThumb.y + 15, pad.x + pad.width * 0.25, pad.y + pad.height * 0.2)
+  const tinted = await waitFor(() => boosts()[0]?.tint.hue !== 0 && boosts()[0]!.tint.saturation > 1)
+  check('boost: dragging the main handle left and up changes the hue and raises the saturation', tinted, JSON.stringify(boosts()[0]?.tint))
+  check('boost: the page gets the colour filter', await waitFor(async () => (await pageEval(boostTab, `getComputedStyle(document.documentElement).filter`)).includes('hue-rotate')))
+  const secondThumb = (await rectOf('.bx-thumb.second'))!
+  await dragTo(secondThumb.x + 9, secondThumb.y + 9, pad.x + pad.width * 0.9, pad.y + pad.height * 0.1)
+  check('boost: dragging the small handle raises contrast and brightness', await waitFor(() => boosts()[0]!.tint.contrast > 1 && boosts()[0]!.tint.brightness > 1), JSON.stringify(boosts()[0]?.tint))
+
+  const tintAfterDrag = JSON.stringify(boosts()[0]?.tint)
+  await click('.bx-undo')
+  check('boost: Undo takes back the whole drag of the small handle in one step', (await waitFor(() => JSON.stringify(boosts()[0]?.tint) !== tintAfterDrag)) && boosts()[0]!.tint.contrast === 1 && boosts()[0]!.tint.brightness === 1, JSON.stringify(boosts()[0]?.tint))
+
+  // Advanced controls
+  await click('.bx-tool:nth-child(2)')
+  check('boost: the advanced popover opens with five sliders (hue, contrast, brightness, saturation, text size)', (await exists('.bx-adv')) && (await count('.bx-adv input[type=range]')) === 5 && (await sized('.bx-adv')).startsWith('216x'), `${await sized('.bx-adv')} viewport ${await run<string>('innerWidth + "x" + innerHeight')}`)
+  await run(`document.querySelector('.bx-adv input[aria-label="Contraste"]').focus()`)
+  await key('Right')
+  await key('Right')
+  check('boost: a slider moves with the arrow keys and the Tweak follows', await waitFor(() => boosts()[0]!.tint.contrast > 1 && boosts()[0]!.tint.contrast < 1.1), JSON.stringify(boosts()[0]?.tint))
+  await click('.bx-title')
+  check('boost: opening the menu puts the popover away', !(await exists('.bx-adv')) && (await exists('.bx-menu')))
+  const items = await run<string[]>(`[...document.querySelectorAll('.bx-menu-item')].map((b) => b.textContent)`)
+  check('boost: the title menu lists rename, shuffle, reset, switch off and delete, then the new Tweak', items.slice(0, 5).join('|') === 'Renommer cette Retouche…|Mélanger|Réinitialiser toutes les modifications|Désactiver cette Retouche|Supprimer cette Retouche' && items.at(-1) === 'Nouvelle Retouche', items.join('|'))
+  await click('.bx-menu-item:nth-child(2)')
+  check('boost: "Mélanger" gives a new look', await waitFor(() => JSON.stringify(boosts()[0]?.tint) !== tintAfterDrag && !!boosts()[0]))
+
+  // Rename
+  await click('.bx-title')
+  await click('.bx-menu-item:nth-child(1)')
+  check('boost: "Renommer" puts a field on the title', await waitFor(() => exists('.bx-rename')))
+  // Another app can take the keyboard focus between the click and the keys (it happens on a busy desktop): take it back.
+  ui.focus()
+  await run(`document.querySelector('.bx-rename')?.focus()`)
+  await key('a', [primaryModifier()])
+  await typeText('Lecture')
+  await key('Return')
+  check('boost: Return names the Tweak', await waitFor(() => boosts()[0]?.name === 'Lecture'), String(boosts()[0]?.name))
+
+  // Code
+  // Read again: the checks above saved and renamed the Tweak, which the height of the Style view follows.
+  styleHeight = (await rectOf('.bx'))!.height
+  await click('.bx-tabs button:nth-child(2)')
   check('boost: "Code" makes the panel taller and keeps it 480 px wide', (await waitFor(async () => ((await rectOf('.bx'))?.height ?? 0) > styleHeight)) && (await rectOf('.bx'))!.width === 480 && (await exists('.bx-text')) && (await sized('.bx-foot')).endsWith('x69'), `${styleHeight} -> ${await sized('.bx')}`)
   const right = (await rectOf('.bx'))!.x + 480
   check('boost: its right edge stays where it was', Math.abs(right - (bx!.x + 480)) < 1, `${right} vs ${bx!.x + 480}`)
