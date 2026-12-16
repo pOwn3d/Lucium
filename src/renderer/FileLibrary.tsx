@@ -10,13 +10,8 @@ import { platformOf, revealLabel } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { ListEmpty, ListGroup, ListPanel, ListRow, activeSpaceHue } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
+import { RowMore } from './ui/RowMore'
 import './file-library.css'
-
-const KIND_LABELS: Record<LibraryKind, () => string> = {
-  download: () => t('file-library.type-telechargement'),
-  capture: () => t('file-library.type-capture'),
-  export: () => t('file-library.type-export')
-}
 
 const FILTER_LABELS: Record<LibraryKind | 'all', () => string> = {
   all: () => t('file-library.tout'),
@@ -25,9 +20,13 @@ const FILTER_LABELS: Record<LibraryKind | 'all', () => string> = {
   export: () => t('file-library.exports')
 }
 
-const RevealGlyph = () => (
-  <UiIcon name="search" />
-)
+/** The icon of a row, by what the file is: a capture, a Markdown page, a document, anything else. */
+export function libraryIcon(entry: Pick<LibraryEntry, 'kind' | 'name'>): string {
+  const extension = fileExtension(entry.name).toLowerCase()
+  if (entry.kind === 'capture') return 'capture'
+  if (extension === 'md') return 'markdown'
+  return ['pdf', 'txt', 'doc', 'docx', 'html'].includes(extension) ? 'document' : 'file'
+}
 
 export function FileLibrary() {
   const snapshot = useSnapshot()
@@ -65,7 +64,7 @@ export function FileLibrary() {
       icon="library"
       count={view ? shown.length : undefined}
       hue={activeSpaceHue(snapshot.state.spaces, snapshot.state.activeSpaceId)}
-      className="filelibrary"
+      className="filelibrary lined"
       search={{ value: query, onChange: setQuery, label: t('file-library.rechercher-un-fichier'), onSubmit: () => shown[0] && open(shown[0]) }}
       filtersRole="radiogroup"
       filtersLabel={t('file-library.filtrer-par-type')}
@@ -74,9 +73,8 @@ export function FileLibrary() {
           {FILTER_LABELS[id]()}
         </button>
       ))}
-      state={failed ? 'error' : view ? 'ready' : 'loading'}
-      statusText={failed ? t('file-library.liste-impossible') : t('templates.chargement')}
-      onRetry={() => void ask({ action: 'list' })}
+      state={view || failed ? 'ready' : 'loading'}
+      statusText={t('templates.chargement')}
       footStart={
         <button type="button" className="tk-btn quiet" onClick={() => void ask({ action: 'captures-folder' })}>
           {t('file-library.ouvrir-le-dossier-des-captures')}
@@ -84,6 +82,20 @@ export function FileLibrary() {
       }
       onDone={() => act.closeOverlay()}
     >
+      {failed && (
+        <div role="alert">
+          <ListEmpty
+            icon={<UiIcon name="warning" size={20} />}
+            title={t('file-library.liste-impossible')}
+            hint={t('file-library.fichiers-pas-touches')}
+            action={
+              <button type="button" className="tk-btn" data-action="retry" onClick={() => void ask({ action: 'list' })}>
+                {t('templates.reessayer')}
+              </button>
+            }
+          />
+        </div>
+      )}
       {notice && (
         <p className="tk-status error" role="alert">
           {notice}
@@ -109,21 +121,31 @@ export function FileLibrary() {
       {shown.length > 0 && (
         <ListGroup>
           {shown.map((entry) => {
-            const subtitle = [KIND_LABELS[entry.kind](), entry.folder, formatWhen(entry.at)].filter(Boolean).join(' · ')
             const size = entry.bytes === null ? undefined : formatBytes(entry.bytes)
+            const subtitle = [FILTER_LABELS[entry.kind](), size, formatWhen(entry.at)].filter(Boolean).join(' · ')
+            const named = t('file-library.action-nom', { action: reveal, name: entry.name })
             return (
               <ListRow
                 key={entry.id}
-                icon={fileExtension(entry.name) || '•'}
+                icon={<UiIcon name={libraryIcon(entry)} />}
                 title={entry.name}
                 subtitle={subtitle}
-                meta={size}
-                hint={[entry.name, subtitle, size].filter(Boolean).join(' · ')}
+                hint={[entry.name, entry.folder, subtitle].filter(Boolean).join(' · ')}
                 onOpen={() => open(entry)}
                 actions={
-                  <button type="button" className="tk-btn quiet filelibrary-reveal" title={t('file-library.action-nom', { action: reveal, name: entry.name })} aria-label={t('file-library.action-nom', { action: reveal, name: entry.name })} onClick={() => void ask({ action: 'reveal', id: entry.id })}>
-                    <RevealGlyph />
-                  </button>
+                  <>
+                    <button type="button" className="lu lu-btn secondary filelibrary-reveal" title={named} aria-label={named} onClick={() => void ask({ action: 'reveal', id: entry.id })}>
+                      {t('file-library.afficher')}
+                    </button>
+                    <RowMore label={t('file-library.actions-de-name', { name: entry.name })}>
+                      <button type="button" className="tk-btn quiet" data-action="open-file" onClick={() => open(entry)}>
+                        {t('file-library.ouvrir')}
+                      </button>
+                      <button type="button" className="tk-btn quiet" data-action="reveal-file" onClick={() => void ask({ action: 'reveal', id: entry.id })}>
+                        {reveal}
+                      </button>
+                    </RowMore>
+                  </>
                 }
               />
             )

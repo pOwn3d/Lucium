@@ -8,6 +8,7 @@ import { useUndoQueue } from './templates/useUndoQueue'
 import { Button, IconButton, SearchField } from './ui/controls'
 import { Icon } from './ui/Icon'
 import { Select } from './ui/Select'
+import { RowMore } from './ui/RowMore'
 import { Sheet, EmptyState, ListRow } from './ui/surfaces'
 import './read-later.css'
 
@@ -18,6 +19,9 @@ function ItemIcon({ item }: { item: ReadLaterItem }) {
   if (source && !failed) return <img className="favicon readlater-icon" src={source} alt="" draggable={false} onError={() => setFailed(true)} />
   return <span className="favicon readlater-icon fallback">{(hostOf(item.url) || item.title || '?').charAt(0).toUpperCase()}</span>
 }
+
+const minutesLabel = (minutes: number | undefined): string | undefined => (minutes === undefined ? undefined : tp('read-later.min-de-lecture', minutes))
+const progressLabel = (progress: number | undefined): string | undefined => (progress === undefined ? undefined : t('read-later.lu-a', { percent: progress }))
 
 /** What a drag of a page carries: its id. A type of ours, so that the surface lets it through (see surface-guard.ts). */
 export const DRAG_READLATER_TYPE = 'application/x-lucium-readlater'
@@ -38,7 +42,18 @@ const CLEARED = '\u0000every-page'
  * list emptied, can be taken back for a few seconds as in the other lists: nothing else keeps a copy of this list. With the setting
  * "Classer « Lire plus tard » dans des dossiers" the pages can be put in named folders, by dragging them or with the menu of a row.
  */
-export function ReadLater() {
+/**
+ * What a row can say about the reading of its page. Lucium measures neither yet (planche C02): no caller gives them, the row only knows how to
+ * say them.
+ */
+export interface ReadingDetails {
+  /** The estimated time to read the page, in minutes. */
+  minutes?: number
+  /** How far the page was read, in percent. */
+  progress?: number
+}
+
+export function ReadLater({ readingOf, onMarkAllRead }: { readingOf?: (id: string) => ReadingDetails | undefined; onMarkAllRead?: () => void } = {}) {
   const snapshot = useSnapshot()
   const [filter, setFilter] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
@@ -149,32 +164,34 @@ export function ReadLater() {
     )
   }
 
-  // The actions of a row are those of the chosen row alone (§ 4.12): the keyboard reaches them by choosing the row, which its main button does when it takes the focus.
+  // « Lire » and « ⋯ » are on every row (planche C02); the other commands of the row are in the card of « ⋯ ».
   const rowActions = (item: ReadLaterItem, group: readonly ReadLaterItem[]) => (
     <span className="readlater-actions">
-      {useFolders && folders.length > 0 && (
-        <Select
-          className="readlater-folder-select"
-          dataField="classify"
-          label={t('read-later.dossier-de-title', { title: item.title })}
-          value={item.folderId ?? ''}
-          onChange={(value) => move(item.id, value === '' ? null : value)}
-          options={[{ value: '', label: t('read-later.sans-dossier') }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
-        />
-      )}
-      {useFolders && !filtering && stepButton(item, group, 'up')}
-      {useFolders && !filtering && stepButton(item, group, 'down')}
-      {copies.has(item.id) && (
-        <Button variant="text" dataAction="read-offline" ariaLabel={t('read-later.lire-hors-ligne-name', { name: item.title })} onClick={() => readOffline(item)}>
-          {t('read-later.lire-hors-ligne')}
+      <Button variant="secondary" dataAction="open" ariaLabel={t('read-later.lire-name', { name: item.title })} onClick={() => open(item.id)}>
+        {t('read-later.lire')}
+      </Button>
+      <RowMore label={t('read-later.actions-de-name', { name: item.title })}>
+        {useFolders && folders.length > 0 && (
+          <Select
+            className="readlater-folder-select"
+            dataField="classify"
+            label={t('read-later.dossier-de-title', { title: item.title })}
+            value={item.folderId ?? ''}
+            onChange={(value) => move(item.id, value === '' ? null : value)}
+            options={[{ value: '', label: t('read-later.sans-dossier') }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+          />
+        )}
+        {useFolders && !filtering && stepButton(item, group, 'up')}
+        {useFolders && !filtering && stepButton(item, group, 'down')}
+        {copies.has(item.id) && (
+          <Button variant="text" dataAction="read-offline" ariaLabel={t('read-later.lire-hors-ligne-name', { name: item.title })} onClick={() => readOffline(item)}>
+            {t('read-later.lire-hors-ligne')}
+          </Button>
+        )}
+        <Button variant="text-danger" dataAction="remove" ariaLabel={t('read-later.supprimer-name', { name: item.title })} onClick={() => undo.remove(item.id, t('read-later.page-retiree-title', { title: item.title }), () => void act.dispatch({ type: 'readlater/remove', id: item.id }))}>
+          {t('read-later.supprimer')}
         </Button>
-      )}
-      <Button variant="secondary" dataAction="open" ariaLabel={t('read-later.ouvrir-name', { name: item.title })} onClick={() => open(item.id)}>
-        {t('read-later.ouvrir')}
-      </Button>
-      <Button variant="text-danger" dataAction="remove" ariaLabel={t('read-later.supprimer-name', { name: item.title })} onClick={() => undo.remove(item.id, t('read-later.page-retiree-title', { title: item.title }), () => void act.dispatch({ type: 'readlater/remove', id: item.id }))}>
-        {t('read-later.supprimer')}
-      </Button>
+      </RowMore>
     </span>
   )
 
@@ -199,7 +216,9 @@ export function ReadLater() {
       <ListRow
         icon={<ItemIcon item={item} />}
         title={item.title}
-        subtitle={`${hostOf(item.url)} · ${readLaterAge(item.savedAt, now)}`}
+        subtitle={[hostOf(item.url), minutesLabel(readingOf?.(item.id)?.minutes)].filter(Boolean).join(' · ')}
+        meta={progressLabel(readingOf?.(item.id)?.progress) ?? t('read-later.ajoute-age', { age: readLaterAge(item.savedAt, now) })}
+        actionAlways
         selected={chosen === item.id}
         onSelect={() => setChosen(item.id)}
         onOpen={() => open(item.id)}
@@ -266,7 +285,7 @@ export function ReadLater() {
             {t('read-later.supprimer')}
           </Button>
         </div>
-        {!folded && items.length > 0 && <ul className="readlater-list inner">{items.map(row)}</ul>}
+        {!folded && items.length > 0 && <ul className="readlater-list inner lu-lined">{items.map(row)}</ul>}
         {!folded && items.length === 0 && !filtering && <p className="readlater-empty folder-empty">{t('read-later.glissez-des-pages-ici')}</p>}
       </li>
     )
@@ -284,7 +303,7 @@ export function ReadLater() {
   // The foot (§ 9): « Tout effacer… » at the left, « Fermer » alone at the right. « Annuler » takes the place « Tout effacer… » had: the second click of a double
   // click lands on it, not on the button that empties the list.
   // An empty list has nothing to clear: the action is left out, not greyed (SPEC § 19.2).
-  const footStart = list.length === 0 ? undefined : confirmClear ? (
+  const clearing = list.length === 0 ? undefined : confirmClear ? (
     <span className="readlater-foot-start">
       <Button variant="text" dataAction="clear-cancel" onClick={() => setConfirmClear(false)}>
         {t('read-later.annuler')}
@@ -305,6 +324,18 @@ export function ReadLater() {
       {t('read-later.tout-effacer')}
     </Button>
   )
+
+  const footStart =
+    onMarkAllRead && list.length > 0 ? (
+      <span className="readlater-foot-start">
+        <Button variant="text" dataAction="mark-all-read" onClick={onMarkAllRead}>
+          {t('read-later.tout-marquer-comme-lu')}
+        </Button>
+        {clearing}
+      </span>
+    ) : (
+      clearing
+    )
 
   return (
     <Sheet
@@ -370,7 +401,7 @@ export function ReadLater() {
         </p>
       )}
       {list.length > 0 && shown.length === 0 && <p className="readlater-empty">{t('manage-panels.aucun-resultat')}</p>}
-      <ul className="readlater-list">
+      <ul className="readlater-list lu-lined">
         {useFolders ? (
           <>
             {visibleFolders.map((g) => folderBlock(g.folder, g.items))}

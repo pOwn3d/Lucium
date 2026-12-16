@@ -44,7 +44,7 @@ describe('the file library', () => {
     holder.api.fileLibrary.mockResolvedValue(reply({ entries: three, total: 3 }))
     await render()
     expect(rows()).toEqual(['rapport.pdf', 'capture-1.png', 'signets.html'])
-    expect([...host.querySelectorAll('.lp-sub')].map((el) => el.textContent?.split(' · ')[0])).toEqual(['Téléchargement', 'Capture', 'Export'])
+    expect([...host.querySelectorAll('.lp-sub')].map((el) => el.textContent?.split(' · ')[0])).toEqual(['Téléchargements', 'Captures', 'Exports'])
     await click(host.querySelector('.lp-main')!)
     await click(button('Afficher dans le Finder : capture-1.png'))
     expect(holder.api.fileLibrary.mock.calls.slice(1)).toEqual([[{ action: 'open', id: 'download:/d/rapport.pdf' }], [{ action: 'reveal', id: 'capture:/d/capture-1.png' }]])
@@ -57,9 +57,10 @@ describe('the file library', () => {
     holder.api.fileLibrary.mockResolvedValue(reply({ entries: [entry('download', 'rapport.pdf'), entry('export', 'signets.html')], total: 2 }))
     await render()
     const [withSize, without] = [...host.querySelectorAll<HTMLElement>('.lp-main')].map((el) => el.title)
-    const [subtitle, meta] = [host.querySelector('.lp-sub')!.textContent, host.querySelector('.lp-meta')!.textContent]
-    expect(withSize).toBe(`rapport.pdf · ${subtitle} · ${meta}`)
-    expect(without).toMatch(/^signets\.html · Export · d · /)
+    // The row says the kind, the size and the date; its tooltip adds the folder.
+    const subtitle = host.querySelector('.lp-sub')!.textContent
+    expect(withSize).toBe(`rapport.pdf · d · ${subtitle}`)
+    expect(without).toMatch(/^signets\.html · d · Exports · /)
   })
 
   it('keeps its note short in every language', () => {

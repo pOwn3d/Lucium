@@ -232,7 +232,8 @@ describe('the Signets panel, a panel of a list', () => {
     expect([...container.querySelectorAll('.bookmark-row .lp-main')].map((main) => [main.tagName, main.getAttribute('aria-label')])).toEqual([1, 2, 3].map((n) => ['BUTTON', t('bookmarks.ouvrir-name', { name: `Page ${n}` })]))
     const filters = container.querySelector('[role="group"]')!
     expect(filters.getAttribute('aria-label')).toBe(t('bookmarks.etiquettes'))
-    expect(filters.querySelector('button')!.getAttribute('aria-pressed')).toBe('false')
+    // « Tous » first, chosen while no tag is.
+    expect([...filters.querySelectorAll('button')].map((chip) => chip.getAttribute('aria-pressed'))).toEqual(['true', ...[...filters.querySelectorAll('button[data-action="chip"]')].map(() => 'false')])
   })
 
   it('opens the bookmark of a row from its main button', async () => {

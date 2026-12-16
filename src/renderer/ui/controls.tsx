@@ -54,14 +54,16 @@ export interface IconButtonProps {
   keys?: string[]
   disabled?: boolean
   pressed?: boolean
+  /** The button shows or hides something: whether it is shown. */
+  expanded?: boolean
   /** A stable name for the action, for the checks that drive the window. */
   dataAction?: string
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
-export function IconButton({ icon, label, keys, disabled, pressed, dataAction, onClick }: IconButtonProps) {
+export function IconButton({ icon, label, keys, disabled, pressed, expanded, dataAction, onClick }: IconButtonProps) {
   return (
-    <button type="button" className="lu lu-icon-btn" aria-label={label} aria-disabled={disabled || undefined} aria-pressed={pressed} data-action={dataAction} {...tipProps(label, keys)} onClick={guard(Boolean(disabled), onClick)}>
+    <button type="button" className="lu lu-icon-btn" aria-label={label} aria-disabled={disabled || undefined} aria-pressed={pressed} aria-expanded={expanded} data-action={dataAction} {...tipProps(label, keys)} onClick={guard(Boolean(disabled), onClick)}>
       <Icon name={icon} />
     </button>
   )

@@ -7,6 +7,7 @@ import { readLaterAge } from '@shared/read-later'
 import { api, useSnapshot } from './api'
 import { ListEmpty, ListGroup, ListPanel, activeSpaceHue, useUndoQueue } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
+import { RowMore } from './ui/RowMore'
 import './bookmarks.css'
 import { t } from '@shared/i18n'
 import { iconSource } from '@shared/site-icon'
@@ -194,31 +195,33 @@ export function Bookmarks() {
             {b.note && <span className="lp-sub bookmark-note">{b.note}</span>}
           </span>
         </button>
-        <span className="lp-actions">
-          <button type="button" className="tk-btn quiet" data-action="edit" aria-label={t('bookmarks.modifier-name', { name: b.title })} onClick={() => beginEdit(b)}>
-            {t('bookmarks.modifier')}
-          </button>
-          <button type="button" className="tk-btn quiet danger" data-action="remove" aria-label={t('bookmarks.supprimer-name', { name: b.title })} onClick={() => remove(b)}>
-            {t('bookmarks.supprimer')}
-          </button>
-        </span>
-        {/* Under the row, not in its main button: each tag is a button of its own. */}
+        {/* Beside the main button, not in it: each tag is a button of its own. */}
         {b.tags.length > 0 && (
           <span className="bookmark-tags">
             {b.tags.map((tag) => (
-              <button type="button" key={tag} className="tk-chip bookmark-tag" data-action="tag" aria-label={t('bookmarks.filtrer-sur-l-etiquette-t', { t: tag })} onClick={() => toggleTag(tag)}>
-                #{tag}
+              <button type="button" key={tag} className="lu-pill bookmark-tag" data-action="tag" aria-label={t('bookmarks.filtrer-sur-l-etiquette-t', { t: tag })} onClick={() => toggleTag(tag)}>
+                {tag}
               </button>
             ))}
           </span>
         )}
+        <span className="lp-actions">
+          <RowMore label={t('bookmarks.actions-de-name', { name: b.title })}>
+            <button type="button" className="tk-btn quiet" data-action="edit" aria-label={t('bookmarks.modifier-name', { name: b.title })} onClick={() => beginEdit(b)}>
+              {t('bookmarks.modifier')}
+            </button>
+            <button type="button" className="tk-btn quiet danger" data-action="remove" aria-label={t('bookmarks.supprimer-name', { name: b.title })} onClick={() => remove(b)}>
+              {t('bookmarks.supprimer')}
+            </button>
+          </RowMore>
+        </span>
       </li>
     )
   }
 
   return (
     <ListPanel
-      className="bookmarks"
+      className="bookmarks lined"
       icon="bookmark"
       width={880}
       title={t('settings.signets')}
@@ -230,22 +233,27 @@ export function Bookmarks() {
         label: t('bookmarks.rechercher-dans-les-signets'),
         onSubmit: () => shown[0] && open(shown[0].id)
       }}
-      action={
-        <button type="button" className="tk-btn" data-action="add-current" disabled={!canAddCurrent} title={t('bookmarks.garde-la-page-de-l-onglet-actif')} onClick={addCurrent}>
+      footOption={
+        <button type="button" className="lu lu-btn secondary" data-action="add-current" disabled={!canAddCurrent} title={t('bookmarks.garde-la-page-de-l-onglet-actif')} onClick={addCurrent}>
           {t('bookmarks.ajouter-la-page-en-cours')}
         </button>
       }
       filters={
-        tags.length > 0
-          ? tags.map((t) => {
+        tags.length > 0 ? (
+          <>
+            <button type="button" className="tk-chip bookmark-chip" data-action="chip-all" aria-pressed={effective.length === 0} onClick={() => (setRenaming(null), setConfirmTagDelete(false), setChosen([]))}>
+              {t('bookmarks.tous')} · <span className="bookmark-chip-count">{list.length}</span>
+            </button>
+            {tags.map((t) => {
               const on = effective.some((c) => foldText(c) === foldText(t.tag))
               return (
                 <button type="button" key={t.tag} className="tk-chip bookmark-chip" data-action="chip" aria-pressed={on} onClick={() => toggleTag(t.tag)}>
-                  #{t.tag} <span className="bookmark-chip-count">{t.count}</span>
+                  {t.tag} · <span className="bookmark-chip-count">{t.count}</span>
                 </button>
               )
-            })
-          : undefined
+            })}
+          </>
+        ) : undefined
       }
       filtersLabel={t('bookmarks.etiquettes')}
       footStart={

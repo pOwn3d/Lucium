@@ -61,6 +61,17 @@
 .lp-row:hover .lp-actions, .lp-row:focus-within .lp-actions, .lp-row.pinned .lp-actions { opacity: 1; }
 @media (hover: none) { .lp-actions { opacity: 1; } }
 
+/* A list of the planches C (signets, bibliothèque): rows edge to edge with a line between two, their actions always there, pills for the filters. */
+.lp.lined .lp-row { margin: 0; padding-right: var(--e-4); border-radius: 0; }
+.lp.lined .lp-list > li + li { border-top: 1px solid var(--ligne); }
+.lp.lined .lp-main { padding-left: var(--e-4); }
+.lp.lined .lp-actions { align-items: center; opacity: 1; }
+.lp.lined .lp-filters .tk-chip { min-height: 26px; padding: 0 var(--e-3); background: var(--surface-2); box-shadow: none; color: var(--texte-2); font-weight: var(--g-fort); }
+.lp.lined .lp-filters .tk-chip[aria-pressed='true'], .lp.lined .lp-filters .tk-chip[aria-checked='true'] { background: var(--accent-doux); color: var(--accent); }
+.lp.lined .lp-foot { flex-wrap: wrap; padding-block: var(--e-2); }
+.lp.lined .lp-foot .tk-btn { color: var(--texte); font-weight: 500; }
+.lp.lined .lp-foot .lu-btn:disabled { background: var(--surface-2); color: var(--texte-3); cursor: default; }
+
 /* The empty state (§ 4.13, § 19.2): an icon in a tile of --surface-2 (the template of primitives.css, no accent), a title, one sentence, an action. */
 .lp .tk-empty { gap: var(--e-2); padding: 56px var(--e-6); color: var(--texte-2); }
 .lp .tk-empty b { font-size: var(--t-dialogue); color: var(--texte); }

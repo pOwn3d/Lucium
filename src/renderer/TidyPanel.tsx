@@ -5,7 +5,10 @@ import { hostOf } from '@shared/url'
 import { proposeTidy, tidyActions, tidyPlan, type TidyChoices } from '@shared/tab-grouping'
 import { t, tp } from '@shared/i18n'
 import { api, useSnapshot } from './api'
-import { FolderGlyph, Sheet } from './templates'
+import { TabMark } from './TabPicture'
+import { Button, IconButton } from './ui/controls'
+import { Sheet } from './ui/surfaces'
+import './ui/rows.css'
 import './tidy-panel.css'
 
 /** The same set without `value` when it was in, with it when it was not. */
@@ -33,6 +36,8 @@ export function TidyPanel({ spaceId, initial }: { spaceId: string; /** What is a
   const [offGroups, setOffGroups] = useState<ReadonlySet<string>>(initial?.offGroups ?? new Set())
   const [offTabs, setOffTabs] = useState<ReadonlySet<string>>(initial?.offTabs ?? new Set())
   const [chosen, setChosen] = useState<'top' | 'bottom' | null>(null)
+  // The folders whose tabs are listed: one line each at first (planche C05).
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
   if (!state || !proposal) return null
 
   const space = state.spaces.find((sp) => sp.id === spaceId)
@@ -48,55 +53,83 @@ export function TidyPanel({ spaceId, initial }: { spaceId: string; /** What is a
     close()
   }
 
+  const nothing = proposal.groups.length === 0
+  const todayCount = state.tabs.filter((tab) => tab.spaceId === spaceId && !tab.pinned && !tab.private && !tab.favoriteId && !tab.folderId).length
+  // The button says what it will do: the folders it makes; folders that only take more tabs are not "created".
+  const submitLabel = plan.created > 0 && plan.extended === 0 ? tp('tidy-panel.creer-les-dossiers', plan.created) : t('tidy-panel.ranger')
+
   return (
     <Sheet
+      width={520}
+      name="tidy"
+      icon="tidy"
       title={t('tidy-panel.ranger-les-onglets')}
-      context={space?.name}
-      glyph={<FolderGlyph />}
+      count={space?.name}
       className="tidy-panel"
       onCancel={close}
-      cancelLabel={proposal.groups.length === 0 ? t('templates.fermer') : undefined}
-      primary={proposal.groups.length === 0 ? undefined : { label: t('tidy-panel.ranger'), disabled: plan.apply.length === 0 }}
       onSubmit={apply}
+      footStart={
+        nothing ? undefined : (
+          <Button variant="text" onClick={close}>
+            {t('confirm-box.annuler')}
+          </Button>
+        )
+      }
+      actions={
+        nothing ? (
+          <Button variant="secondary" onClick={close}>
+            {t('templates.fermer')}
+          </Button>
+        ) : (
+          <Button variant="primary" type="submit" disabled={plan.apply.length === 0}>
+            {submitLabel}
+          </Button>
+        )
+      }
     >
-      {proposal.groups.length === 0 ? (
+      {nothing ? (
         <p className="tp-empty">{t('tidy-panel.rien-a-ranger')}</p>
       ) : (
         <>
-          <p className="sh-help">{t('tidy-panel.rien-ne-bouge-avant-ranger')}</p>
-          <ul className="tp-groups">
-            {plan.rows.map((row) => (
-              <li key={row.key} className={`tp-group ${row.on ? '' : 'off'}`}>
-                <div className="tp-head">
-                  <input type="checkbox" checked={row.on} aria-label={t('tidy-panel.ranger-le-groupe', { name: row.name })} onChange={() => setOffGroups(toggled(offGroups, row.key))} />
-                  <input
-                    className="tk-field tp-name"
-                    value={row.name}
-                    maxLength={NAME_MAX}
-                    aria-label={t('tidy-panel.nom-du-dossier')}
-                    onChange={(e) => setNames(new Map(names).set(row.key, e.target.value))}
-                  />
-                  <span className="tp-count">{tp('tidy-panel.onglets', row.kept.length)}</span>
-                </div>
-                {row.into && <p className="tp-note">{t('tidy-panel.dossier-existant')}</p>}
-                {row.few && <p className="tp-note warn">{t('tidy-panel.au-moins-deux-onglets')}</p>}
-                <ul className="tp-tabs">
-                  {row.tabIds.map((id) => {
-                    const tab = tabsById.get(id)
-                    if (!tab) return null
-                    return (
-                      <li key={id}>
-                        <label className="tp-tab">
-                          <input type="checkbox" checked={!offTabs.has(id)} disabled={!row.on} onChange={() => setOffTabs(toggled(offTabs, id))} />
-                          <span className="tp-tab-title">{tabName(tab)}</span>
-                          <span className="tp-tab-host">{hostOf(tab.url)}</span>
-                        </label>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </li>
-            ))}
+          <p className="tp-intro">{tp('tidy-panel.proposition', todayCount)}</p>
+          <ul className="tp-groups lu-lined">
+            {plan.rows.map((row) => {
+              const open = unfolded.has(row.key)
+              const first = tabsById.get(row.tabIds[0] ?? '')
+              return (
+                <li key={row.key} className={`tp-group ${row.on ? '' : 'off'}`}>
+                  <div className="tp-head">
+                    <input type="checkbox" checked={row.on} aria-label={t('tidy-panel.ranger-le-groupe', { name: row.name })} onChange={() => setOffGroups(toggled(offGroups, row.key))} />
+                    <span className="tp-icon" aria-hidden="true">
+                      {first && <TabMark tab={first} />}
+                    </span>
+                    <span className="tp-label">
+                      <input className="tp-name" value={row.name} maxLength={NAME_MAX} aria-label={t('tidy-panel.nom-du-dossier')} onChange={(e) => setNames(new Map(names).set(row.key, e.target.value))} />
+                      <span className="tp-count">{tp('tidy-panel.onglets', row.kept.length)}</span>
+                    </span>
+                    <span className="tp-outcome">{row.on ? t('tidy-panel.vers-un-dossier') : t('tidy-panel.restent-dans-aujourd-hui')}</span>
+                    <IconButton icon={open ? 'chevron' : 'chevron-right'} label={t('tidy-panel.voir-les-onglets-de-name', { name: row.name })} expanded={open} onClick={() => setUnfolded(toggled(unfolded, row.key))} />
+                  </div>
+                  {row.into && <p className="tp-note">{t('tidy-panel.dossier-existant')}</p>}
+                  {row.few && <p className="tp-note warn">{t('tidy-panel.au-moins-deux-onglets')}</p>}
+                  <ul className="tp-tabs" hidden={!open}>
+                    {row.tabIds.map((id) => {
+                      const tab = tabsById.get(id)
+                      if (!tab) return null
+                      return (
+                        <li key={id}>
+                          <label className="tp-tab">
+                            <input type="checkbox" checked={!offTabs.has(id)} disabled={!row.on} onChange={() => setOffTabs(toggled(offTabs, id))} />
+                            <span className="tp-tab-title">{tabName(tab)}</span>
+                            <span className="tp-tab-host">{hostOf(tab.url)}</span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </li>
+              )
+            })}
           </ul>
           {plan.created > 0 && (
             <div className="tp-place" role="radiogroup" aria-labelledby={`${place}-label`}>
@@ -109,7 +142,7 @@ export function TidyPanel({ spaceId, initial }: { spaceId: string; /** What is a
               ))}
             </div>
           )}
-          <p className="sh-help tp-summary" aria-live="polite">
+          <p className="tp-summary" aria-live="polite">
             {plan.apply.length === 0 ? t('tidy-panel.rien-n-est-coche') : `${tp('tidy-panel.dossiers', plan.created + plan.extended)} · ${tp('tidy-panel.onglets', plan.moved)}`}
           </p>
         </>

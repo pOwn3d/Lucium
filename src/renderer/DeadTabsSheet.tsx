@@ -3,7 +3,8 @@ import { deadTabGroups, deadTabRows, withLaterEntries, type DeadTabEntry, type D
 import { t, tp } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import { TabMark } from './TabPicture'
-import { Button, Tag } from './ui/controls'
+import { Button } from './ui/controls'
+import { RowMore } from './ui/RowMore'
 import { Sheet } from './ui/surfaces'
 import './dead-tabs.css'
 
@@ -23,13 +24,18 @@ const GROUP_TITLES: Record<DeadTabGroupKind, () => string> = {
  * without choosing: nothing is remembered, and the next run offers them again. While a run goes on, the tabs it finds are added at the end of their group
  * (`deadTabs` of the snapshot), the ones already there keeping their place and their tick.
  */
-export function DeadTabsSheet({ entries, initialOff }: { entries: readonly DeadTabEntry[]; /** The rows unticked when it opens (the tests open it so). */ initialOff?: ReadonlySet<string> }) {
+export function DeadTabsSheet({ entries, initialOff, onTry, onTryAll }: {
+  entries: readonly DeadTabEntry[]
+  /** The rows unticked when it opens (the tests open it so). */
+  initialOff?: ReadonlySet<string>
+  /** « Essayer » and « Tout essayer » (planche C06): loading a dead page again from the sheet is not made yet, so no caller gives them. */
+  onTry?: (id: string) => void
+  onTryAll?: (ids: string[]) => void
+}) {
   const snapshot = useSnapshot()
   const act = api()
   const [off, setOff] = useState<ReadonlySet<string>>(initialOff ?? new Set())
   const [shown, setShown] = useState<string | null>(null)
-  // The chosen row: the one whose actions are drawn. The first one at the start, so that the actions are never all hidden from a keyboard.
-  const [chosen, setChosen] = useState<string | null>(null)
   if (!snapshot) return null
 
   const groups = deadTabGroups(deadTabRows(withLaterEntries(entries, snapshot.deadTabs), snapshot.state, Date.now()))
@@ -63,9 +69,8 @@ export function DeadTabsSheet({ entries, initialOff }: { entries: readonly DeadT
   }
   const rowOf = (row: DeadTabRow) => {
     const id = row.tab.id
-    const isChosen = (chosen ?? rows[0]?.tab.id) === id
     return (
-      <li key={id} className={`lu lu-row dt-row${off.has(id) ? ' off' : ''}${isChosen ? ' selected' : ''}`} aria-current={shown === id ? 'true' : undefined} onFocus={() => setChosen(id)} onPointerEnter={() => setChosen(id)}>
+      <li key={id} className={`lu lu-row dt-row${off.has(id) ? ' off' : ''}`} aria-current={shown === id ? 'true' : undefined}>
         <input className="dt-box" type="checkbox" checked={!off.has(id)} aria-label={row.tab.pinned ? t('dead-tabs.retirer-name', { name: row.name }) : t('dead-tabs.fermer-name', { name: row.name })} onChange={() => toggle(id)} />
         <span className="lu-row-icon dt-icon" aria-hidden="true">
           <TabMark tab={row.tab} />
@@ -75,32 +80,34 @@ export function DeadTabsSheet({ entries, initialOff }: { entries: readonly DeadT
             {row.name}
           </span>
           <span className="lu-row-sub dt-address" title={row.tab.url}>
-            {row.address}
-          </span>
-          <span className="dt-why">
-            <Tag tone="danger">{row.reason}</Tag>
-            {row.space && <span className="lu-row-sub dt-space">{row.space}</span>}
-            {shown === id && <span className="lu-row-sub dt-shown">{t('dead-tabs.affiche-derriere')}</span>}
+            {row.address} · <span className="dt-why">{row.reason}</span>
+            {row.space && <span className="dt-space"> · {row.space}</span>}
+            {shown === id && <span className="dt-shown"> · {t('dead-tabs.affiche-derriere')}</span>}
           </span>
         </span>
-        {isChosen && (
-          <span className="dt-actions">
-            <button
-              type="button"
-              className="lu lu-btn secondary dt-show"
-              aria-label={t('dead-tabs.afficher-l-onglet-name', { name: row.name })}
-              onClick={() => {
-                void act.dispatch({ type: 'tab/select', id })
-                setShown(id)
-              }}
-            >
-              {t('dead-tabs.afficher')}
-            </button>
+        <span className="dt-actions">
+          {onTry && (
+            <Button variant="secondary" dataAction="try" ariaLabel={t('dead-tabs.essayer-name', { name: row.name })} onClick={() => onTry(id)}>
+              {t('dead-tabs.essayer')}
+            </Button>
+          )}
+          <button
+            type="button"
+            className="lu lu-btn secondary dt-show"
+            aria-label={t('dead-tabs.afficher-l-onglet-name', { name: row.name })}
+            onClick={() => {
+              void act.dispatch({ type: 'tab/select', id })
+              setShown(id)
+            }}
+          >
+            {t('dead-tabs.afficher')}
+          </button>
+          <RowMore label={t('dead-tabs.actions-de-name', { name: row.name })}>
             <button type="button" className="lu lu-btn text dt-close" aria-label={row.tab.pinned ? t('dead-tabs.retirer-cet-onglet-name', { name: row.name }) : t('dead-tabs.fermer-cet-onglet-name', { name: row.name })} onClick={() => closeOne(row)}>
               {row.tab.pinned ? t('dead-tabs.retirer') : t('dead-tabs.fermer')}
             </button>
-          </span>
-        )}
+          </RowMore>
+        </span>
       </li>
     )
   }
@@ -108,18 +115,31 @@ export function DeadTabsSheet({ entries, initialOff }: { entries: readonly DeadT
   return (
     <Sheet
       width={640}
-      icon="offline"
+      icon="warning"
       title={t('dead-tabs.sites-qui-ne-repondent-plus')}
       count={tp('dead-tabs.onglets', rows.length)}
       footStart={
-        <Button variant="text" onClick={keepAll}>
-          {t('dead-tabs.tout-garder')}
-        </Button>
+        <span className="dt-foot-start">
+          {onTryAll && (
+            <Button variant="text" dataAction="try-all" onClick={() => onTryAll(rows.map((row) => row.tab.id))}>
+              {t('dead-tabs.tout-essayer')}
+            </Button>
+          )}
+          <Button variant="text" onClick={keepAll}>
+            {t('dead-tabs.tout-garder')}
+          </Button>
+        </span>
       }
       actions={
-        <Button variant="primary" type="submit" disabled={ticked.length === 0}>
-          {tp('dead-tabs.archiver-onglets', ticked.length)}
-        </Button>
+        <>
+          <Button variant="secondary" type="submit" disabled={ticked.length === 0}>
+            {tp('dead-tabs.archiver-onglets', ticked.length)}
+          </Button>
+          {/* As Escape: leaves without choosing, the next run offers them again. */}
+          <Button variant="secondary" dataAction="close" onClick={() => act.closeOverlay()}>
+            {t('templates.fermer')}
+          </Button>
+        </>
       }
       // Escape leaves without choosing: « Tout garder » remembers a choice, Escape does not.
       onCancel={() => act.closeOverlay()}
@@ -131,10 +151,10 @@ export function DeadTabsSheet({ entries, initialOff }: { entries: readonly DeadT
         headed ? (
           <section key={group.kind} className="dt-group" aria-label={GROUP_TITLES[group.kind]()}>
             <h3 className="dt-group-title">{GROUP_TITLES[group.kind]()}</h3>
-            <ul className="dt-rows">{group.rows.map(rowOf)}</ul>
+            <ul className="dt-rows lu-lined">{group.rows.map(rowOf)}</ul>
           </section>
         ) : (
-          <ul key={group.kind} className="dt-rows">
+          <ul key={group.kind} className="dt-rows lu-lined">
             {group.rows.map(rowOf)}
           </ul>
         )

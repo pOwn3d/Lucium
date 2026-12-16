@@ -1,22 +1,29 @@
 /*
- * "Ranger les onglets…": the small editor (templates/Sheet) with a list of the folders proposed, each with its tabs. Tokens only; the sheet gives the width,
- * the header, the foot and the scrolling of the body, this draws what is inside.
+ * "Ranger les onglets…" (planche C05): the shared Sheet (ui/surfaces.tsx) with a line for each folder proposed, its tabs under it when asked for.
+ * Tokens only; the sheet gives the width, the header, the foot and the scrolling of the body, this draws what is inside.
  */
-.lu-sheet.sh.tidy-panel, .lu-popover.sh.tidy-panel { width: 460px; }
-.tidy-panel .tp-empty { margin: 0; padding: var(--sp-3) 0; color: var(--text-2); }
-.tidy-panel .tp-groups { list-style: none; display: grid; gap: var(--sp-2); margin: 0; padding: 0; }
-.tidy-panel .tp-group { display: grid; gap: var(--sp-1); padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
-.tidy-panel .tp-group.off .tp-name, .tidy-panel .tp-group.off .tp-tabs { opacity: 0.55; }
-.tidy-panel .tp-head { display: flex; align-items: center; gap: var(--sp-2); }
+.tidy-panel .tp-empty, .tidy-panel .tp-intro, .tidy-panel .tp-summary { margin: 0; padding: var(--e-1) var(--e-4); color: var(--texte-2); }
+.tidy-panel .tp-intro, .tidy-panel .tp-summary { font-size: var(--t-aide); line-height: 1.45; }
+.tidy-panel .tp-group { display: flex; flex-direction: column; padding: var(--e-1) var(--e-4); }
+.tidy-panel .tp-head { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .tidy-panel input[type='checkbox'], .tidy-panel input[type='radio'] { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-.tidy-panel .tp-name { flex: 1; min-width: 0; font-weight: var(--w-semibold); }
-.tidy-panel .tp-count { flex: none; font-size: var(--t-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.tidy-panel .tp-note { margin: 0 0 0 24px; font-size: var(--t-s); line-height: 1.4; color: var(--text-3); }
-.tidy-panel .tp-note.warn { color: var(--warn-ink); }
-.tidy-panel .tp-tabs { list-style: none; display: grid; margin: 0; padding: 0 0 0 24px; }
-.tidy-panel .tp-tab { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--target); font-size: var(--t-m); cursor: pointer; }
+.tidy-panel .tp-icon { display: grid; place-items: center; flex: none; width: 18px; height: 18px; }
+.tidy-panel .tp-icon svg, .tidy-panel .tp-icon .favicon { width: 16px; height: 16px; }
+.tidy-panel .tp-icon .favicon { border-radius: 4px; }
+.tidy-panel .tp-icon .favicon.monogram { display: grid; place-items: center; color: var(--texte-inverse); font-size: 10px; font-weight: var(--g-fort); }
+.tidy-panel .tp-label { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.3; }
+/* The name of the folder reads as the title of the line and is typed in place: its contour shows on the pointer and the focus. */
+.tidy-panel .tp-name { width: 100%; height: 22px; margin: 0 -5px; padding: 0 4px; border: 1px solid transparent; border-radius: var(--r-petit); background: transparent; color: var(--texte); font: inherit; font-weight: var(--g-fort); }
+.tidy-panel .tp-name:hover { border-color: var(--ligne-forte); }
+.tidy-panel .tp-name:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.tidy-panel .tp-count { font-size: var(--t-aide); color: var(--texte-3); font-variant-numeric: tabular-nums; }
+.tidy-panel .tp-outcome { flex: none; font-size: var(--t-aide); color: var(--texte-3); }
+.tidy-panel .tp-group.off .tp-icon, .tidy-panel .tp-group.off .tp-tabs { opacity: 0.55; }
+.tidy-panel .tp-note { margin: 0 0 var(--e-1) 54px; font-size: var(--t-aide); line-height: 1.4; color: var(--texte-3); }
+.tidy-panel .tp-note.warn { color: var(--attention); }
+.tidy-panel .tp-tabs { list-style: none; margin: 0; padding: 0 0 var(--e-1) 26px; }
+.tidy-panel .tp-tab { display: flex; align-items: center; gap: var(--e-2); min-height: var(--cible); cursor: pointer; }
 .tidy-panel .tp-tab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tidy-panel .tp-tab-host { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); color: var(--text-3); }
-.tidy-panel .tp-place { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); font-size: var(--t-s); color: var(--text-2); }
-.tidy-panel .tp-place label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--target); cursor: pointer; }
-.tidy-panel .tp-summary { margin: 0; }
+.tidy-panel .tp-tab-host { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-aide); color: var(--texte-3); }
+.tidy-panel .tp-place { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); padding: var(--e-1) var(--e-4); border-top: 1px solid var(--ligne); font-size: var(--t-aide); color: var(--texte-2); }
+.tidy-panel .tp-place label { display: inline-flex; align-items: center; gap: 6px; min-height: var(--cible); cursor: pointer; }

@@ -737,12 +737,12 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       })()`)
     const rowSel = (n: number) => `.readlater-row[data-id="${idOf(n)}"]`
     await openList()
-    // Only the chosen row draws its actions: one is chosen before « no folder control » is read, or the count would be 0 whatever the panel offers.
+    // A row is chosen first, and its actions are read before « no folder control », or the count would be 0 whatever the panel offers.
     const chooseRow = async (n: number) => {
       await evaluate(ui, `(() => { const main = document.querySelector(${JSON.stringify(`${rowSel(n)} .lu-row-main`)}); main?.focus(); main?.click() })()`)
       return waitFor(async () => (await countOf(ui, `${rowSel(n)} [data-action="remove"]`)) === 1, 3000)
     }
-    check('folders: the chosen row of the list draws its actions (what the folder checks read)', await chooseRow(1))
+    check('folders: the chosen row of the list has its actions (what the folder checks read)', await chooseRow(1))
     check('folders: off, the list is flat as before: three rows, no folder control, rows not draggable, no folder menu', (await countOf(ui, '.readlater-row')) === baseline + 3 && (await countOf(ui, '[data-action="new-folder"]')) === 0 && (await countOf(ui, '.readlater-row[draggable="true"]')) === 0 && (await countOf(ui, '.readlater-folder-select')) === 0)
     browser.dispatch({ type: 'readlater-folder/create', name: 'Refusé' })
     check('folders: off, a request for a folder (from anywhere) changes nothing', state().readLaterFolders.length === 0)
@@ -762,6 +762,8 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     const folderMenu = `${rowSel(2)} .readlater-folder-select [role="combobox"]`
     // The keyboard reaches the menu as a person does: the row is chosen by its focus, then its actions are drawn.
     await chooseRow(2)
+    // The menu is in the card of « ⋯ » of the row (planche C02).
+    await evaluate(ui, `document.querySelector(${JSON.stringify(`${rowSel(2)} [data-action="more"]`)})?.click()`)
     const moved = (await evaluate<string>(ui, chooseInDropDown(folderMenu, folderId))) === 'ok'
     check('folders: the menu of a row (the keyboard way) puts a page in a folder too', moved && (await waitFor(() => state().readLater.find((i) => i.id === idOf(2))?.folderId === folderId, 3000)))
     // The panel draws a moment after the state changes: what follows drops on rows as they are drawn, so wait for the drawing, not only the state.

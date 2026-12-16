@@ -271,11 +271,13 @@ export interface ListRowProps {
   selected?: boolean
   /** Shown on the selected row only; the keyboard reaches it by choosing the row. */
   action?: ReactNode
+  /** The action is on every row, not on the selected one alone (the lists of the planches C). */
+  actionAlways?: boolean
   onSelect: () => void
   onOpen?: () => void
 }
 
-export function ListRow({ icon, title, subtitle, meta, selected, action, onSelect, onOpen }: ListRowProps) {
+export function ListRow({ icon, title, subtitle, meta, selected, action, actionAlways, onSelect, onOpen }: ListRowProps) {
   return (
     <div className={selected ? 'lu lu-row selected' : 'lu lu-row'}>
       <button type="button" className="lu-row-main" aria-current={selected || undefined} onFocus={onSelect} onClick={onSelect} onDoubleClick={onOpen} onKeyDown={(event) => event.key === 'Enter' && onOpen && (event.preventDefault(), onOpen())}>
@@ -286,7 +288,7 @@ export function ListRow({ icon, title, subtitle, meta, selected, action, onSelec
         </span>
         {meta && <span className="lu-row-meta">{meta}</span>}
       </button>
-      {selected && action}
+      {(selected || actionAlways) && action}
     </div>
   )
 }

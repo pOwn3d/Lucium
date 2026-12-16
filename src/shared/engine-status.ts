@@ -45,6 +45,7 @@ export function summarizeLists(lists: readonly Pick<FilterListState, 'installed'
 
 const locale = (): string => (formatLocale('en-GB'))
 export const formatWhen = (at: number): string => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(at)
+export const formatTime = (at: number): string => new Intl.DateTimeFormat(locale(), { timeStyle: 'short' }).format(at)
 export const formatDay = (at: number): string => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(at)
 export const number = (n: number): string => n.toLocaleString(locale())
 

@@ -52,15 +52,17 @@ describe('« Lire plus tard » as a sheet', () => {
     expect(holder.closed).toBe(1)
   })
 
-  it('shows the actions of the chosen row alone, which the keyboard chooses by focusing it', async () => {
+  it('has « Lire » and « ⋯ » on every row, the other commands in the card of « ⋯ »', async () => {
     const container = panel(two)
-    expect(container.querySelector('[data-action="open"]')).toBeNull()
-    await click(container.querySelector('[data-id="a"] .lu-row-main')!)
-    expect(container.querySelectorAll('[data-action="open"]')).toHaveLength(1)
-    expect(container.querySelector('[data-id="a"] [data-action="open"]')).not.toBeNull()
-    await click(container.querySelector('[data-id="b"] .lu-row-main')!)
-    expect(container.querySelector('[data-id="a"] [data-action="open"]')).toBeNull()
-    expect(container.querySelector('[data-id="b"] [data-action="open"]')).not.toBeNull()
+    for (const id of ['a', 'b']) {
+      const row = container.querySelector(`[data-id="${id}"]`)!
+      expect(row.querySelector('[data-action="open"]')!.textContent).toBe('Lire')
+      expect(row.querySelector('.lu-more-card [data-action="remove"]')).not.toBeNull()
+      expect(row.querySelector('.lu-more-card')!.hasAttribute('hidden')).toBe(true)
+    }
+    await click(container.querySelector('[data-id="a"] [data-action="more"]')!)
+    expect(container.querySelector('[data-id="a"] .lu-more-card')!.hasAttribute('hidden')).toBe(false)
+    expect(container.querySelector('[data-id="b"] .lu-more-card')!.hasAttribute('hidden')).toBe(true)
   })
 
   it('says what an empty list is for, and keeps « Tout effacer… » off', () => {

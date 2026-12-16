@@ -1,6 +1,8 @@
 // The rows of the sidebar: tabs, the row of a split view, folders and favourites' icons. They share a small context with the
 // selection, the drag in progress, the insertion mark and the hover card (see Sidebar.tsx, which owns that state).
 
+import { SizedIcon } from './ui/SizedIcon'
+import { formatTime, formatWhen } from '@shared/engine-status'
 import { monogramFor, monogramGround } from '@shared/favicon'
 import { Fragment, createContext, memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { tabName, type Folder, type RuntimeState, type TabItem } from '@shared/model'
@@ -664,7 +666,8 @@ function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whos
           {folder.icon}
         </span>
       ) : (
-        <FolderIcon open={!folder.collapsed} />
+        // A live folder wears the sign of a feed (planche C07), unless the person gave it an icon of its own.
+        folder.live !== undefined ? <SizedIcon name="rss" size={16} /> : <FolderIcon open={!folder.collapsed} />
       )}
       {failed && (
         <span className="folder-error-dot" aria-hidden="true">
@@ -676,7 +679,7 @@ function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whos
 }
 
 /** A folder: its row (icon, name, the number of its links while closed, a chevron), then its tabs and the folders inside it, 26 px deeper. */
-export function FolderBlock({ folder, first, side, count, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
+export function FolderBlock({ folder, first, side, count, updatedAt, failure, autoEdit, onAutoEdited, children }: { folder: Folder; /** When a live folder was last looked at: written beside its name. */ updatedAt?: number; /** A folder just made: its name opens for typing (spec § 20.7). */ autoEdit?: boolean; onAutoEdited?: () => void; first: boolean; /** A root folder at the start of Today or under its tabs (it says so to the drop code, see `RowBox.side`). */ side?: 'today-start' | 'bottom'; /** The links inside the folder (`folderLinkCount`), written at the end of its row, open or closed. Absent: nothing is written. */ count?: number; /** Why the last look of a live folder failed: the row then wears the badge and the word « Erreur », the cause in its tooltip. */ failure?: string; children: ReactNode }) {
   const [editing, setEditing] = useState(false)
   const act = api()
   const ui = useSidebarUi()
@@ -730,6 +733,11 @@ export function FolderBlock({ folder, first, side, count, failure, autoEdit, onA
         >
           <FolderMark folder={folder} failed={failure !== undefined} />
           <span className="folder-name">{folder.name}</span>
+          {updatedAt !== undefined && failure === undefined && !folder.collapsed && (
+            <span className="folder-updated" title={t('live-rows.derniere-mise-a-jour', { when: formatWhen(updatedAt) })}>
+              {formatTime(updatedAt)}
+            </span>
+          )}
           {/* The word and the badge say it together, never colour alone; the cause is the tooltip and the name read by a screen reader. */}
           {failure !== undefined && (
             <span className="folder-error" role="img" title={t('live-rows.lecture-impossible-error', { error: failure })} aria-label={t('live-rows.erreur-cause', { cause: failure })}>
