@@ -147,7 +147,7 @@ function TabIcon({ tab, developer, container, proxy, failed = false, asleep = fa
       {container && <ContainerBadge name={container.name} color={container.color} />}
       {proxy && <ProxyBadge reason={proxy} />}
       {/* A red dot on the icon of a page that did not load. The words are in the label of the row, so the colour is not the only signal. */}
-      {failed && <span className="tab-error-dot" aria-hidden="true" />}
+      {failed && <span className="tab-error-dot" title={tabStateLabel('error')} aria-hidden="true" />}
     </span>
   )
 }
@@ -346,7 +346,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
         </button>
       )}
       {(info?.loading || reloading) && (
-        <span className="spinner" role="img" aria-label={t('sidebar.chargement')}>
+        <span className="spinner" role="img" title={t('sidebar.chargement')} aria-label={t('sidebar.chargement')}>
           <LoadingRing arc />
         </span>
       )}
