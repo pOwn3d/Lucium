@@ -3,6 +3,7 @@
 // shared (the main process leaves it out of the list). Its calls go through `window.luciumShare` (preload/window-share.ts) and nothing else.
 
 import './styles.css'
+import './roles.css'
 import './settings.css'
 import './ui/ui.css'
 import { t } from '@shared/i18n'

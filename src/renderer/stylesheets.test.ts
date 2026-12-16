@@ -15,8 +15,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
     why: 'the sheet that makes a direct shortcut: built on the tokens of the other sheets, with no colour of its own',
   },
   'styles.css': {
-    exempt: [/\.hue-slider/, /body\.little/, /\.capture-box/],
-    why: 'the hue ramp is a picture, the Mini-fenêtre has its own ground, and the selection box of a capture is a fixed pink (the header of the side panel follows the theme since § 14: no exception)'
+    exempt: [/\.hue-slider/, /body\.little/],
+    why: 'the hue ramp is a picture, the Mini-fenêtre has its own ground (the header of the side panel follows the theme since § 14: no exception)'
   },
   'settings.css': { exempt: [/\.pref-icon/, /\.keycap/, /input\[type='checkbox'\]\[role='switch'\]::after/], why: 'the coloured tiles and the two pictures of the panes, and the white thumb of a switch' },
   'annotate.css': { exempt: [/\.annotate-text/], why: 'the text typed over a screenshot is drawn over a picture, not over the interface' },
@@ -150,8 +150,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'forced-colors.css': {}
 }
 
-/** The sheets that are not in the list, each for its reason: the two that define the colours, and the split bar, which is checked on its own below. */
-const OUTSIDE_THE_LIST = ['accent.css', 'palette.css', 'split-bar.css', 'tokens.css']
+/** The sheets that are not in the list, each for its reason: the two that define the colours (roles.css gives the old names the roles), and the split bar, which is checked on its own below. */
+const OUTSIDE_THE_LIST = ['accent.css', 'palette.css', 'roles.css', 'split-bar.css', 'tokens.css']
 
 /** Custom properties that the TypeScript sets on an element (inline), so that no stylesheet declares them. */
 const SET_BY_SCRIPT = new Set(['--veil', '--veil-color', '--toast-ms', '--notice-ms', '--hue', '--plus-room', '--popover-right', '--sb-left', '--hero', '--fr-shadow', '--bg-gradient', '--space-texte', '--space-texte-2', '--window-border', '--window-alpha', '--card-outline', '--grain-image', '--grain-opacity', '--sidebar-width', '--p', '--tree-depth', '--tb-side', '--c', '--w', '--x0', '--y0', '--x1', '--y1', '--bx-top', '--v', '--fb-shadow', '--share', '--reload-progress', '--toast-progress', '--grip-x', '--grip-y', '--card-gap-right', '--phone-width', '--pv-scale', '--pv-border', '--pv-opacity', '--pv-space', '--pv-mark', '--swatch'])
@@ -236,7 +236,7 @@ describe('the sheets that are not migrated yet', () => {
     const legacyNames = /var\(--(?:text|muted|hover|active)\b/
     const users = Object.keys(sheets)
       .map((path) => path.slice(2))
-      .filter((name) => !(name in MIGRATED) && name !== 'tokens.css' && legacyNames.test(code(sheets[`./${name}`]!)))
+      .filter((name) => !(name in MIGRATED) && name !== 'tokens.css' && name !== 'roles.css' && legacyNames.test(code(sheets[`./${name}`]!)))
       .sort()
     // None does today: the sheets of the sidebar and the toolbar left this list when they were moved onto the tokens, then those of the new-space sheet and
     // the theme panel with the spaces, and the split bar with the design of its bubble.

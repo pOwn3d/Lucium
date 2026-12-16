@@ -7,7 +7,7 @@ import { WebContentsView, type BrowserWindow, type View } from 'electron'
 import { escapeHtml } from '@shared/html-escape'
 import { NO_FULLSCREEN_NOTICE, fullscreenNoticeAt, fullscreenNoticeLines, type FullscreenNoticeState } from '@shared/fullscreen-notice'
 import { getLanguage } from '@shared/i18n'
-import tokensCss from '../../renderer/tokens.css?raw'
+import uiTokensCss from '../../renderer/ui/ui-tokens.css?raw'
 import { coverUrl } from '../engine/page-cover'
 import type { Bounds } from '../engine/types'
 import { tokenDeclaration } from './annotate-bar-ghost'
@@ -16,23 +16,23 @@ import { tokenDeclaration } from './annotate-bar-ghost'
 export const NOTICE_TOP = 16
 export const NOTICE_SHADOW = 12
 
-/** The roles of tokens.css the notice is drawn with, copied into its page (it loads no stylesheet): light in light and dark in dark, as the panels are. */
-const NOTICE_TOKENS = ['--surface', '--text', '--text-2', '--line-strong', '--shadow-s', '--font', '--r-l', '--t-m', '--t-s', '--w-semibold', '--sp-1', '--sp-3', '--sp-4'] as const
+/** The roles of the new interface (ui/ui-tokens.css) the notice is drawn with, copied into its page (it loads no stylesheet): light in light and dark in dark, as the panels are. */
+const NOTICE_TOKENS = ['--surface', '--texte', '--texte-2', '--ombre-petite', '--ligne-forte', '--police', '--r-grand', '--t-texte', '--t-aide'] as const
 
 /**
  * The page of the notice: the two lines, written as text, in the language of the interface (a screen reader reads them in it). No script and
  * nothing to load: its policy lets only its own style in.
  */
-export function fullscreenNoticePage(lines: { site: string; exit: string }, css: string = tokensCss): string {
+export function fullscreenNoticePage(lines: { site: string; exit: string }, css: string = uiTokensCss): string {
   const tokens = NOTICE_TOKENS.map((name) => tokenDeclaration(css, name)).join(' ')
   return `<!doctype html><html lang="${getLanguage()}"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>
 :root { color-scheme: light dark; ${tokens} }
 html, body { margin: 0; background: transparent; overflow: hidden; user-select: none; cursor: default; }
-#notice { position: absolute; left: ${NOTICE_SHADOW}px; top: ${NOTICE_SHADOW}px; width: max-content; box-sizing: border-box; padding: var(--sp-3) var(--sp-4);
-  display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); border-radius: var(--r-l); background: var(--surface);
-  border: 1px solid var(--line-strong); box-shadow: var(--shadow-s); font-family: var(--font); white-space: nowrap; text-align: center; }
-#site { font-size: var(--t-m); font-weight: var(--w-semibold); color: var(--text); }
-#exit { font-size: var(--t-s); color: var(--text-2); }
+#notice { position: absolute; left: ${NOTICE_SHADOW}px; top: ${NOTICE_SHADOW}px; width: max-content; box-sizing: border-box; padding: 12px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--r-grand); background: var(--surface);
+  border: 1px solid var(--ligne-forte); box-shadow: var(--ombre-petite); font-family: var(--police); white-space: nowrap; text-align: center; }
+#site { font-size: var(--t-texte); font-weight: 600; color: var(--texte); }
+#exit { font-size: var(--t-aide); color: var(--texte-2); }
 </style><div id="notice" role="status"><div id="site">${escapeHtml(lines.site)}</div><div id="exit">${escapeHtml(lines.exit)}</div></div>`
 }
 

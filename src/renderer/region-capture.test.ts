@@ -40,7 +40,7 @@ describe('the layer where a zone is chosen for a capture', () => {
   it('offers the whole page next to the hint, without taking the pointer for a zone', () => {
     const markup = renderToStaticMarkup(createElement(RegionCapture))
     expect(markup).toContain('Faites glisser pour choisir la zone')
-    expect(markup).toMatch(/<button[^>]*class="capture-full"[^>]*>Page entière<\/button>/)
+    expect(markup).toMatch(/<button[^>]*class="lu lu-btn secondary capture-full"[^>]*>Page entière<\/button>/)
   })
 
   it('asks the main process for the whole page, or for what is on screen, when the button is pressed', () => {
@@ -53,7 +53,7 @@ describe('the layer where a zone is chosen for a capture', () => {
   })
 
   it('does not let a press on the bar reach the layer: it is neither the start of a zone nor the end of one (which would close the layer first)', () => {
-    const bar = layer().find((element) => element.props['className'] === 'capture-hint')
+    const bar = layer().find((element) => element.props['className'] === 'lu capture-hint')
     for (const handler of ['onMouseDown', 'onMouseUp']) {
       const event = { stopPropagation: vi.fn() }
       ;(bar?.props[handler] as (e: typeof event) => void)(event)

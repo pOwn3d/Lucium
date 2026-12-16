@@ -808,12 +808,13 @@ export function RegionCapture() {
       onMouseUp={() => (dragged && dragged.width >= 4 && dragged.height >= 4 ? act.captureRegion(dragged) : act.closeOverlay())}
     >
       {!dragged && (
-        <div className="capture-hint" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
-          <span id={hintId}>{t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
-          <button type="button" className="capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
+        <div className="lu capture-hint" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
+          <UiIcon name="capture-area" />
+          <span id={hintId} className="capture-text">{t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
+          <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
             {t('panels.page-entiere')}
           </button>
-          <button type="button" className="capture-full" title={t('panels.capturer-l-ecran-touche-3')} aria-keyshortcuts="3" onClick={() => act.captureVisible()}>
+          <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-l-ecran-touche-3')} aria-keyshortcuts="3" onClick={() => act.captureVisible()}>
             {t('panels.fenetre-visible')}
           </button>
         </div>

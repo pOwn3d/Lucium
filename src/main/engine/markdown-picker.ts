@@ -9,6 +9,8 @@
 import type { WebContents } from 'electron'
 import { MD_PAGE_CONFIG } from '@shared/markdown-export'
 import { getLanguage, t, type MessageKey, type PluralBase } from '@shared/i18n'
+import { tokenDeclaration } from '@shared/token-declaration'
+import uiTokensCss from '../../renderer/ui/ui-tokens.css?raw'
 import { SCROLL_WALK_MAX_HEIGHT, scrollWalkSource } from './page-scroll-walk'
 
 /** An isolated world of its own. Any number outside the ones Chromium hands to extensions would do (see SLEEP_WORLD and READER_WORLD). */
@@ -240,27 +242,35 @@ ${library()}
   }
 })()`
 
+/** The roles of the interface the picker is drawn with, copied from tokens.css: the page it lies in has none of them. */
+const PICKER_TOKENS = ['--surface', '--surface-2', '--texte', '--ligne', '--survol', '--presse', '--accent', '--sur-accent', '--accent-doux', '--focus', '--danger', '--sur-danger', '--ombre', '--police', '--r-moyen', '--r-grand'] as const
+
+// Custom properties are inherited through a shadow root: a `var(--theme-accent, …)` of the sheet would read the value of the page visited.
+// Only the fallback is copied, which is the colour of a space without a ready theme.
+const ownToken = (name: (typeof PICKER_TOKENS)[number]): string => tokenDeclaration(uiTokensCss, name).replace(/var\(--theme-[\w-]+,\s*(.*)\);$/, '$1;')
+
+// The tokens are set on the two boxes inside the shadow root, not on its host, where a rule of the page could set them again.
 const PICKER_CSS = [
+  `.boxes,.dock{color-scheme:light dark;${PICKER_TOKENS.map(ownToken).join('')}}`,
   '*{box-sizing:border-box}',
   '.boxes{position:fixed;inset:0;pointer-events:none}',
   '.box{position:fixed;border-radius:3px;pointer-events:none}',
-  '.box.hover{border:2px solid #2f39ff;background:rgba(47,57,255,.14)}',
-  '.box.in{border:2px solid #2f39ff;background:rgba(47,57,255,.07)}',
-  '.box.out{border:2px dashed #e5484d;background:rgba(229,72,77,.12)}',
-  '.tag{position:absolute;left:0;top:0;max-width:100%;padding:2px 6px;border-radius:0 0 4px 0;font:500 11px/14px -apple-system,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;background:#2f39ff}',
-  '.out .tag{background:#e5484d}',
+  '.box.hover{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}',
+  '.box.in{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}',
+  '.box.out{border:2px dashed var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}',
+  '.tag{position:absolute;left:0;top:0;max-width:100%;padding:2px 6px;border-radius:0 0 4px 0;font:600 11px/14px var(--police);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sur-accent);background:var(--accent)}',
+  '.out .tag{color:var(--sur-danger);background:var(--danger)}',
   '.dock{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center;pointer-events:none}',
-  '.bar{max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:7px 7px 7px 14px;border-radius:12px;background:rgba(16,18,46,.9);color:#dedfff;font:400 13px/16px -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.28);pointer-events:auto;user-select:none}',
-  '.state{margin-right:6px}',
-  '.modes{display:flex;gap:2px;margin-right:6px}',
-  'button{height:30px;padding:0 12px;border:0;border-radius:8px;background:rgba(237,238,255,.12);color:#edeeff;font:500 13px/1 -apple-system,system-ui,sans-serif;cursor:default}',
-  'button:hover{background:rgba(237,238,255,.22)}',
-  'button[aria-pressed=true]{background:rgba(237,238,255,.3)}',
-  'button:disabled{opacity:.4}',
-  'button.primary{background:#edeeff;color:#2f3033}',
-  'button.primary:hover{background:#fff}',
-  'button.primary:disabled:hover{background:#edeeff}',
-  'button:focus-visible{outline:2px solid #8f95ff;outline-offset:1px}',
+  '.bar{max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 8px 8px 12px;border-radius:var(--r-grand);background:var(--surface);color:var(--texte);font:400 13px/16px var(--police);box-shadow:var(--ombre);pointer-events:auto;user-select:none}',
+  '.state{margin-right:4px}',
+  '.modes{display:flex;gap:2px;margin-right:4px}',
+  'button{height:28px;padding:0 12px;border:0;border-radius:var(--r-moyen);background-color:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ligne);color:var(--texte);font:500 13px/1 var(--police);white-space:nowrap;cursor:default}',
+  'button:hover{background-image:linear-gradient(var(--survol),var(--survol))}',
+  'button:active{background-image:linear-gradient(var(--presse),var(--presse))}',
+  'button[aria-pressed=true]{background-color:var(--accent-doux);box-shadow:inset 0 0 0 1px var(--accent)}',
+  'button.primary{background-color:var(--accent);box-shadow:none;color:var(--sur-accent);font-weight:600}',
+  'button:disabled{opacity:.45;background-image:none}',
+  'button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}',
   '[hidden]{display:none!important}'
 ].join('')
 
