@@ -175,6 +175,42 @@ export interface DialogProps {
   children?: ReactNode
 }
 
+export interface TiledDialogProps {
+  /** A stable name for the checks that drive the window. */
+  name: string
+  /** `destroy`: the tile is red; `question`: the accent. */
+  tone: 'question' | 'destroy'
+  /** An icon of src/renderer/ui/icons. */
+  icon: string
+  title: string
+  /** The foot: the caller draws its buttons, in their order. */
+  foot: ReactNode
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void
+  children?: ReactNode
+}
+
+/** The dialog of a question of Lucium itself: a tile at the left of the title, the text aligned with it, and a foot of the caller's (AskSheet.tsx). */
+export function TiledDialog({ name, tone, icon, title, foot, onKeyDown, children }: TiledDialogProps) {
+  const root = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const textId = useId()
+  useFocusScope(root, { trap: true })
+  return (
+    <div className="lu lu-scrim">
+      <div ref={root} className="lu lu-dialog ask" data-dialog={name} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId} onKeyDown={onKeyDown}>
+        <span className={`ask-tile ${tone}`} aria-hidden="true">
+          <Icon name={icon} />
+        </span>
+        <h2 id={titleId}>{title}</h2>
+        <div id={textId} className="lu-dialog-text">
+          {children}
+        </div>
+        <footer>{foot}</footer>
+      </div>
+    </div>
+  )
+}
+
 /** One question before an action that matters. When it destroys (`danger`), the focus starts on "Cancel". */
 export function Dialog({ gravity, name, title, from, cancelLabel, confirmLabel, focus, onCancel, onConfirm, children }: DialogProps) {
   const root = useRef<HTMLDivElement>(null)

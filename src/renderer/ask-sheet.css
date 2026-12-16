@@ -1,0 +1,12 @@
+/* The dialog of a question of Lucium (AskSheet.tsx), on the frame of ui/ui.css: the tile at the left of the title, the text aligned with the title.
+   Tokens only. */
+.lu-dialog.ask { display: grid; grid-template-columns: 32px 1fr; column-gap: var(--e-3); align-items: center; }
+.ask .ask-tile { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-moyen); background: var(--accent-doux); color: var(--accent); }
+.ask .ask-tile.destroy { background: var(--danger-doux); color: var(--danger); }
+.ask .lu-dialog-text { grid-column: 2; }
+.ask .lu-dialog-text p { margin: 0; }
+.ask .lu-dialog-text p + p { margin-top: var(--e-2); }
+.ask .lu-dialog-text ul { margin: 0; padding-left: var(--e-4); }
+.ask .lu-dialog-text li + li { margin-top: var(--e-2); }
+.ask footer { grid-column: 2; align-items: center; margin-top: var(--e-2); }
+.ask footer .lu-check { margin-right: auto; }

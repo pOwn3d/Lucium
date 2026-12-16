@@ -659,6 +659,10 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[string, unknown]>(Channel.answerLeave, (id, leave) => {
     if (isId(id)) browser.answerLeave(id, leave === true)
   })
+  // A question of Lucium: the button and the tick are checked against the question it waits for (shared/ask-sheet.ts).
+  on<[string, unknown, unknown]>(Channel.answerAsk, (id, response, checked) => {
+    if (isId(id)) browser.answerAsk(id, response, checked)
+  })
   on<[]>(Channel.whatsNewDismiss, () => browser.dismissWhatsNew())
 
   // The tile « Partager » of the site panel: the same system menu as Page › Share…; the page is the one on screen, read here, never from the request.

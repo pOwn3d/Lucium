@@ -13,6 +13,7 @@ import { FindReplace } from './FindReplace'
 import { ImportSheet } from './ImportSheet'
 import { FirstLaunchSheet } from './FirstLaunchSheet'
 import { LeaveSheet } from './LeaveSheet'
+import { AskSheet } from './AskSheet'
 import { SharePicker } from './SharePicker'
 import { WelcomeSheet } from './WelcomeSheet'
 import { WhatsNewSheet } from './WhatsNewSheet'
@@ -307,6 +308,8 @@ export function OverlayHost() {
         return <PromptDialog key={version} request={request.request} />
       case 'leave':
         return <LeaveSheet key={version} request={request.request} />
+      case 'ask':
+        return <AskSheet key={version} request={request.request} />
       case 'share':
         return <SharePicker key={version} request={request.request} />
       case 'welcome':

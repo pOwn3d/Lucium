@@ -8,3 +8,4 @@
 - **Nouvel espace** : l’aperçu tient sur une ligne et la raison du bouton inactif est écrite sous le nom.
 - **Boutons inactifs** : un fond uni et un texte lisible au lieu d’un bouton estompé.
 - **Bibliothèque de fichiers** : ce que contient la liste est écrit dessous, sans bouton d’information.
+- **Quitter et Tout effacer** : les deux questions sont dessinées par Lucium, comme ses menus, avec ce qui sera effacé en liste.

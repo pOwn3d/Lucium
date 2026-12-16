@@ -317,7 +317,7 @@ export const OPEN_WHILE_LOCKED: ReadonlySet<string> = new Set(['lucium:get-snaps
  * a page or an extension asks and that have to be answered (their pages are put to sleep by the lock, so none arises in practice), and ⌃Tab, which is
  * made from the state the interface is given.
  */
-const PANELS_OPEN_WHILE_LOCKED: ReadonlySet<string> = new Set(['dialog', 'leave', 'permission', 'auth', 'extreview', 'passphrase', 'tabcycle'])
+const PANELS_OPEN_WHILE_LOCKED: ReadonlySet<string> = new Set(['ask', 'dialog', 'leave', 'permission', 'auth', 'extreview', 'passphrase', 'tabcycle'])
 
 /** Whether a panel may open while the whole application is locked (`appLocked`); always true when it is not. */
 export function canOpenWhileLocked(panel: string, appLocked: boolean): boolean {

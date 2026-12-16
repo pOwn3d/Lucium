@@ -8,3 +8,4 @@
 - **New Space**: the preview holds on one line and the reason the button is off stands under the name.
 - **Inactive buttons**: a plain ground and a readable text instead of fading.
 - **File library**: what the list holds is written under it, without the information button.
+- **Quit and Clear Everything**: both questions are now drawn by Lucium, like its menus, with what will be erased as a list.

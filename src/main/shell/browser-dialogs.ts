@@ -3,7 +3,7 @@
 
 import { holdsOwnLookups, isPilotOf } from '@shared/extension-proxy'
 import { net } from 'electron'
-import type { FindOptions, PassphraseRequest } from '@shared/ipc'
+import type { FindOptions, OverlayRequest, PassphraseRequest } from '@shared/ipc'
 import type { PermissionRequest } from '@shared/model'
 import { authRequestOf, sameChallenge, type AuthChallenge, type AuthRequest, type Credentials } from '@shared/http-auth'
 import { PROMPT_CANCELLED, type DialogRequest, type PromptAnswer, type PromptRequest } from '@shared/page-dialog'
@@ -22,6 +22,7 @@ import { SearchDiscovery, fetchDescription } from './search-discovery'
 import type { Engine, ExtensionReviewAsk } from '../engine/types'
 import { t } from '@shared/i18n'
 import { leaveRequestOf, type LeaveRequest } from '@shared/leave-sheet'
+import { askSheetAnswer, type AskSheetAnswer, type AskSheetContent, type AskSheetRequest } from '@shared/ask-sheet'
 import { canShareAudio, initialChoice } from '@shared/display-media'
 import type { ShareAnswer, SharePageAsk } from '../engine/port-page-events'
 import { BrowserBase } from './browser-base'
@@ -453,6 +454,56 @@ export abstract class BrowserDialogs extends BrowserBase {
     const current = this.overlayRequest
     if (!fromClose && current?.panel === 'leave' && current.request.id === id) this.closeOverlay()
     pending.resolve(leave)
+  }
+
+  // ---- a question of Lucium itself (⌘Q, « Tout effacer »), drawn as a dialog ----
+
+  /**
+   * Asks in a dialog of this window. Null when it cannot be shown here (the window is out of sight, a panel that must not be lost is open, the layer
+   * refused): the caller then asks with the box of the system. Closing the dialog without answering, or the window going out of sight, is cancelling:
+   * a question nobody sees would hold the quit for good.
+   */
+  askSheet(content: AskSheetContent): Promise<AskSheetAnswer> | null {
+    if (this.askPending || this.win.isDestroyed() || !this.win.isVisible() || this.win.isMinimized()) return null
+    if (this.overlayRequest && this.overlayRequest.panel !== 'commandbar') return null
+    const request: AskSheetRequest = { ...content, id: `ask-${++this.askCounter}` }
+    let settle: (answer: AskSheetAnswer) => void = () => undefined
+    const answered = new Promise<AskSheetAnswer>((resolve) => (settle = resolve))
+    const gone = (): void => this.cancelAsk(request.id)
+    const release = (): void => {
+      this.win.removeListener('hide', gone)
+      this.win.removeListener('minimize', gone)
+      this.win.removeListener('closed', gone)
+    }
+    this.askPending = { request, settle, release }
+    this.openOverlay({ panel: 'ask', request })
+    // (Read again: `openOverlay` may have refused.)
+    if ((this.overlayRequest as OverlayRequest | null)?.panel !== 'ask') {
+      this.askPending = null
+      return null
+    }
+    this.win.on('hide', gone)
+    this.win.on('minimize', gone)
+    this.win.on('closed', gone)
+    this.win.focus()
+    return answered
+  }
+
+  /** The dialog's answer. The interface is not trusted: only the question this window waits for, with a button it offers. */
+  answerAsk(id: string, response: unknown, checked: unknown): void {
+    const pending = this.askPending
+    if (!pending || pending.request.id !== id) return
+    const answer = askSheetAnswer(pending.request, response, checked)
+    if (!answer) return
+    this.askPending = null
+    pending.release()
+    if (this.overlayRequest?.panel === 'ask' && !this.win.isDestroyed()) this.closeOverlay()
+    pending.settle(answer)
+  }
+
+  /** The question is gone without an answer: it is cancelled. */
+  protected cancelAsk(id: string): void {
+    if (this.askPending?.request.id === id) this.answerAsk(id, this.askPending.request.cancelId, false)
   }
 
   // ---- « Partager avec … »: a page asks to share a screen or a window ----

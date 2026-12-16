@@ -14,6 +14,7 @@ import { clearHistoryPrompt } from '@shared/history-scope'
 import type { ClearAllKind } from '@shared/clear-all'
 import { askAndClearArchive, setClearArchiveStarter } from './clear-archive'
 import { askAndClear, setClearEverythingStarter } from './clear-everything'
+import { askSheetOf } from '@shared/ask-sheet'
 import { defaultBrowserNotice, isDefaultBrowserNow, makeDefaultBrowser } from './default-browser'
 import { systemDefaultBrowserPorts } from './default-browser-ports'
 import { loadExtensionFromDialog } from './ipc'
@@ -101,7 +102,11 @@ export function installAppMenus(deps: AppMenuDeps): { refreshMenu: () => void } 
       state: () => target.store.get(),
       // A private window and a guest window keep nothing of a profile: there is nothing to erase.
       isPrivate: () => target.browser.isPrivate() || target.guest === true,
-      ask: async (options) => (await dialog.showMessageBox(target.win, options)).response,
+      // Drawn by Lucium in the window in front; the box of the system when it cannot be shown there.
+      ask: async (options) => {
+        const drawn = target.browser.askSheet(askSheetOf(options, { name: 'clear-all', tone: 'destroy', icon: 'trash', bullets: true }))
+        return (await (drawn ?? dialog.showMessageBox(target.win, options))).response
+      },
       run: (what, scope) => (what === 'identity' ? target.browser.newIdentity(scope) : target.browser.clearEverything(scope)),
       openWindow: () => void windowManager.newWindow({ commandBar: true }),
       notify: (message) => target.browser.showToast(message)
