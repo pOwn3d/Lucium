@@ -1,5 +1,5 @@
 /*
- * The site control center: a card with 20 px corners, 33 px discs for the
+ * The site control center: a bubble with 12 px corners, 33 px discs for the
  * settings and a bump pointing at the toolbar button; it grows out of that button in 0.22 s (2 % past its size) and folds back in 0.15 s. The card
  * is 420 px wide, not 236, 340 nor 360 (no label is cut any more, in French, English and Spanish): the labelled page actions in a grid (the menu « Plus d'actions » holds the
  * same ones), then the settings in foldable sections whose titles say what is inside; the part under the actions scrolls when the sections are open and the window is short.
@@ -24,7 +24,7 @@ body.overlay .scc {
   max-width: calc(100vw - 26px);
   padding: 9px 9px 10px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--r-grand);
   background: var(--scc-fill);
   /* A light card over a white page needs an edge of its own; the dark one does without. */
   box-shadow: 0 0 0 1px light-dark(var(--line-strong), transparent), 0 10px 30px light-dark(var(--line-strong), transparent);
@@ -59,10 +59,12 @@ body.overlay .scc .scc-arrow { position: absolute; top: -9px; right: 38px; width
 /* Every row is as high as the highest: a label that takes two lines ("Rechercher dans la page") no longer makes its row taller than the others. */
 body.overlay .scc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--sp-2); }
 /* A label is never cut: it takes two lines when it does not fit beside its icon, and the tile is high enough for two lines. */
-body.overlay .scc-tiles .scc-tile { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-2); width: auto; height: auto; min-height: 44px; padding: 5px 10px; font-size: var(--t-m); font-weight: var(--w-semibold); line-height: 1.2; text-align: left; }
+body.overlay .scc-tiles .scc-tile { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-2); width: auto; height: auto; min-height: 40px; padding: 4px 10px; border-radius: var(--r-moyen); box-shadow: none; font-size: var(--t-m); font-weight: var(--w-regular); line-height: 1.2; text-align: left; }
 /* An odd count leaves one tile alone on the last row: it takes the whole row instead of leaving a hole beside it. */
 body.overlay .scc-tiles .scc-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-body.overlay .scc-tiles .scc-tile .lu-icon { flex: none; }
+body.overlay .scc-tiles .scc-tile .lu-icon { flex: none; color: var(--text-2); }
+/* « Capturer » opens a submenu: the chevron at the end of its tile says so. */
+body.overlay .scc-tiles .scc-tile .scc-tile-more { margin-left: auto; color: var(--text-3); }
 body.overlay .scc-tiles .scc-tile span { min-width: 0; overflow-wrap: anywhere; }
 body.overlay .scc-tiles .scc-tile:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 body.overlay .scc-tile {
@@ -104,7 +106,9 @@ body.overlay .scc-setting-text span { font-size: 12px; font-weight: 500; color: 
 
 /* A separator, then the state of the connection: the foot holds nothing else (the settings of the site are in the sections above and in Réglages). */
 body.overlay .scc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-2) var(--sp-1); margin: -5px 1px 0; padding-top: 10px; border-top: 1px solid var(--line-strong); }
-body.overlay .scc-secure { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; min-width: 0; padding: 4px 10px 4px 9px; line-height: 1.25; border-radius: 9px; background: var(--tile); font-size: 13px; font-weight: 700; color: var(--text); }
+body.overlay .scc-secure { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; min-width: 0; padding: 4px 10px 4px 9px; line-height: 1.25; border-radius: 999px; background: var(--tile); font-size: 13px; font-weight: 700; color: var(--text); }
+body.overlay .scc-secure.safe { background: var(--succes-doux); }
+body.overlay .scc-secure.safe .lu-icon { color: var(--succes); }
 
 /* « Certificat »: a quiet button at the end of the connection line, which opens the certificate sheet. */
 body.overlay .scc-cert { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-left: auto; padding: 4px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -124,8 +128,11 @@ body.overlay .scc-section-chevron { flex: none; color: var(--text-3); transition
 body.overlay .scc-section.open .scc-section-chevron { transform: rotate(90deg); }
 /* The line at the right of a title: grey text that is readable on the card; the colour is only the dot before it. */
 body.overlay .scc-section-sum { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--text-2); font-size: var(--t-xs); font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
-body.overlay .scc-section-sum.ok::before, body.overlay .scc-section-sum.warn::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
-body.overlay .scc-section-sum.warn::before { background: var(--warn); }
+/* A state is a pill with its icon: the words stay in the ink of the card, the icon and the ground carry the colour. */
+body.overlay .scc-section-sum.ok, body.overlay .scc-section-sum.warn { padding: 2px 8px; border-radius: 999px; background: var(--succes-doux); color: var(--text); font-weight: var(--w-semibold); }
+body.overlay .scc-section-sum.ok .lu-icon { color: var(--succes); }
+body.overlay .scc-section-sum.warn { background: var(--tile-active); }
+body.overlay .scc-section-sum.warn .lu-icon { color: var(--warn); }
 /* Some air under the header: its hover ground and a tooltip under the pointer no longer touch the first line of the body. */
 body.overlay .scc-section-body { padding: calc(var(--sp-3) / 2) 0 6px; }
 body.overlay .scc-section-body > .scc-setting:last-child, body.overlay .scc-section-body > .scc-boost-row:last-child { margin-bottom: 0; }

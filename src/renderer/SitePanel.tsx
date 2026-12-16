@@ -86,7 +86,12 @@ export function SiteSection({ id, open, summary, onToggle, children }: { id: Sit
       <button type="button" className="scc-section-head" aria-expanded={open} aria-controls={open ? body : undefined} onClick={onToggle}>
         <SizedIcon name="chevron-right" size={12} className="scc-section-chevron" />
         <span className="scc-section-title">{title}</span>
-        {summary && <span className={`scc-section-sum ${summary.tone ?? ''}`}>{summary.text}</span>}
+        {summary && (
+          <span className={`scc-section-sum ${summary.tone ?? ''}`}>
+            {summary.tone && <SizedIcon name={summary.tone === 'ok' ? 'check' : 'warning'} size={12} />}
+            {summary.text}
+          </span>
+        )}
       </button>
       {open && (
         <div id={body} className="scc-section-body" role="group" aria-label={title}>
@@ -526,7 +531,7 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
 
       <div className="scc-footer">
         {/* Only http: warns. A page with no connection to judge (a file, about:blank, a page of an extension) says what it is, not that it is unsafe. */}
-        <span className={`scc-secure ${connection === 'insecure' ? 'warning' : ''}`}>
+        <span className={`scc-secure ${connection === 'insecure' ? 'warning' : connection === 'secure' ? 'safe' : ''}`}>
           <SizedIcon name={CONNECTION_GLYPHS[connection]} size={14} />
           {connection === 'secure' ? t('site-panel.securise') : untrusted && connection === 'insecure' ? t('site-panel.non-securise-certificat-accepte') : connection === 'insecure' ? t('site-panel.non-securise') : t('site-panel.page-locale')}
         </span>
