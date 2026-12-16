@@ -20,10 +20,10 @@ Ce que Lucium fait aujourd'hui, ce qui est prévu et ce qui est exclu. Le détai
 - **Variante DRM** pour les vidéos protégées : c'est elle que le mainteneur publie ; voir [`drm.md`](drm.md).
 - **Téléchargement signé et notarisé** : une image disque `.dmg`, signée avec un Developer ID et notarisée par Apple, publiée sur lucium.app.
 - **Mise à jour depuis l'application** (macOS) : Lucium lit le flux de lucium.app, propose la nouvelle version et l'installe après votre clic ; un canal de test est en option (« Recevoir les versions de test »). Voir [`drm.md`](drm.md), section 12.
-- **Clés d'accès (passkeys)** : disponibles (Touch ID, essayé sur un Mac). La fenêtre de macOS s'affiche, et la création puis la connexion réussissent après validation. Reste à mesurer : de vrais comptes sur de vrais sites, l'endroit où la clé est gardée (trousseau iCloud ou ce Mac seul), une clé de sécurité, un téléphone par code QR, d'autres Mac ([`cles-d-acces.md`](cles-d-acces.md)).
 
 ## Prévu
 
+- **Clés d'accès (passkeys)** : Touch ID **ne les sert pas** en 1.1.21 (mesure du 16 décembre 2026). Prévu : la correction est écrite et le profil de l'application existe ; reste à la prouver sur une build ([`cles-d-acces.md`](cles-d-acces.md), section 4).
 - **Essais à la main de Windows et de Linux** : aucune version de la bêta n'a été essayée à la main sur une machine réelle. Restent à faire, sur de vraies machines x64 et sur un bureau Linux ([`plateformes.md`](plateformes.md), §8.2 et §8.3).
 - **Finitions de l'interface** : quelques états restent à finir (dossier épinglé ouvert ou fermé, onglet épinglé actif ou survolé, menus de favori et de dossier, animations, lecteur multimédia, thème clair de la barre de commandes).
 - **Extensions** : couverture plus large des API `chrome.*` ([`extensions-compatibilite.md`](extensions-compatibilite.md) dit ce qui marche aujourd'hui).

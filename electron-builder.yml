@@ -111,6 +111,8 @@ asarUnpack:
   - out/preload/chrome-app.js
   - out/preload/page-guard.js
   - out/preload/password-bridge.js
+  # What keeps a passkey of a private window off Touch ID is a frame preload too (shell/passkeys.ts).
+  - out/preload/private-passkeys.js
   # The guard of a password sent to an http: address is a frame preload too (engine/electron-engine-preloads.ts).
   - out/preload/form-guard.js
   # The runtime of the scripts an extension injects into a tab the user lent it is a frame preload too (engine/electron-engine-preloads.ts, installShims).

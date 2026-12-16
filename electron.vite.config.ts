@@ -64,6 +64,8 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           // `lent-tab` is registered with the shims in the sessions that load an extension, for the pages of the web: it does nothing until the main process asks it, for a tab the user
           // lent to an extension with a click, to give the script the extension injects there its `chrome.runtime` and `chrome.storage` (src/main/engine/lent-tabs.ts).
           'lent-tab': resolve(__dirname, 'src/preload/lent-tab.ts'),
+          // `private-passkeys` runs in the main frame of the pages of the private sessions, only in a build that serves passkeys with Touch ID (src/main/shell/passkeys.ts).
+          'private-passkeys': resolve(__dirname, 'src/preload/private-passkeys.ts'),
           // `user-scripts` is registered in the sessions of the profiles where the person allowed an extension to run user scripts, for the pages of the web (src/main/engine/user-scripts-electron.ts).
           'user-scripts': resolve(__dirname, 'src/preload/user-scripts.ts'),
           // `window-share` runs in the command window of the annotated window share only (docs/design/annotation-partage-fenetre.md).

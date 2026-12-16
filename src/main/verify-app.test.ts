@@ -66,6 +66,7 @@ if (!BUILDER) throw new Error('electron-builder.yml names no appId')
 const ID = BUILDER.identifier
 const TEAM = 'ABCDE12345'
 const KEYCHAIN_ENTITLEMENTS = readFileSync(here('native/vault-keychain/entitlements.plist.in'), 'utf8')
+const WEBAUTHN_ENTITLEMENTS = readFileSync(here('build/entitlements.webauthn.mac.plist.in'), 'utf8')
 // The helper's own Info.plist, as native/system-translate/build.sh copies it into the bundle.
 const TRANSLATE_PLIST = readFileSync(here('native/system-translate/Info.plist'), 'utf8')
 const TRANSLATE_HELPER = translateHelperFacts(TRANSLATE_PLIST) as { identifier: string; protocol: number }
@@ -114,13 +115,16 @@ const headerHashOf = (asar: Buffer): string => createHash('sha256').update(asar.
 
 const xml = (body: string): string => `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n${body}\n</dict>\n</plist>`
 const trueKeys = (keys: string[]): string => xml(keys.map((key) => `<key>${key}</key><true/>`).join('\n'))
-const profileOf = (change: { team?: string; application?: string; groups?: string[]; allDevices?: boolean; expires?: string | null } = {}): Buffer => {
+/** Stand-ins for the DER bytes of two Developer ID certificates. */
+const CERTIFICATE = Buffer.from('certificate of the build')
+const profileOf = (change: { certificates?: Buffer[]; team?: string; application?: string; groups?: string[]; allDevices?: boolean; expires?: string | null } = {}): Buffer => {
   const team = change.team ?? TEAM
   const body = [
     `<key>TeamIdentifier</key>\n<array>\n<string>${team}</string>\n</array>`,
     `<key>Entitlements</key>\n<dict>\n<key>com.apple.application-identifier</key>\n<string>${change.application ?? `${team}.${ID}.keychain`}</string>\n<key>keychain-access-groups</key>\n<array>\n${(change.groups ?? [`${team}.*`]).map((group) => `<string>${group}</string>`).join('\n')}\n</array>\n</dict>`,
     change.expires === null ? '' : `<key>ExpirationDate</key>\n<date>${change.expires ?? '2044-10-29T14:50:54Z'}</date>`,
-    `<key>ProvisionsAllDevices</key>\n<${change.allDevices === false ? 'false' : 'true'}/>`
+    `<key>ProvisionsAllDevices</key>\n<${change.allDevices === false ? 'false' : 'true'}/>`,
+    `<key>DeveloperCertificates</key>\n<array>\n${(change.certificates ?? [CERTIFICATE]).map((der) => `<data>\n\t${der.toString('base64')}\n\t</data>`).join('\n')}\n</array>`
   ].join('\n')
   // A profile is a signed envelope: bytes that are not text, the property list, then the signature.
   return Buffer.concat([Buffer.from([0x30, 0x82, 0x1f, 0x00, 0x06, 0x09]), Buffer.from(xml(body), 'latin1'), Buffer.from([0xa0, 0x82, 0x00, 0xff, 0x00])])
@@ -256,6 +260,11 @@ function fakeApp(change: Fake = {}) {
       if (program === 'spctl') return change.results?.spctl ?? done('', 0, `${app}: accepted\nsource=Notarized Developer ID\norigin=Developer ID Application: Example (${TEAM})\n`)
       if (program === 'xcrun') return change.results?.stapler ?? done(`Processing: ${app}\nThe validate action worked!\n`)
       if (program !== 'codesign') throw new Error(`a program the checks should not run: ${program}`)
+      const extract = args.find((arg) => arg.startsWith('--extract-certificates='))
+      if (extract) {
+        writeFileSync(`${extract.slice('--extract-certificates='.length)}0`, CERTIFICATE)
+        return done()
+      }
       if (args[0] === '--verify') return change.results?.verify ?? done('', 0, `${app}: valid on disk\n${app}: satisfies its Designated Requirement\n`)
       if (args.includes('-r-')) {
         return change.results?.requirement ?? done(change.requirement ?? `designated => identifier "${ID}" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = "${TEAM}"\n`, 0, `Executable=${app}/Contents/MacOS/Lucium\n`)
@@ -310,6 +319,7 @@ function fakeApp(change: Fake = {}) {
     urlSchemes: BUILDER?.urlSchemes ?? [],
     team: TEAM,
     keychainEntitlements: KEYCHAIN_ENTITLEMENTS,
+    webauthnEntitlements: WEBAUTHN_ENTITLEMENTS,
     translateHelper: TRANSLATE_HELPER,
     fuseNames: FUSE_NAMES,
     fuses: FUSES,
@@ -784,8 +794,8 @@ describe('the files left outside app.asar', () => {
   it('a package whose native module was signed after the archive was made passes', async () => {
     const v = await verified({ files: { 'Contents/Resources/app.asar.unpacked/node_modules/@koromix/koffi-darwin-arm64/koffi.node': 'the file, signed since' } })
     expect(v.failed).toEqual([])
-    expect(v.detailOf('unpacked scripts')).toMatch(/^the 12 scripts left outside app\.asar are the ones its header keeps the SHA-256 of/)
-    expect(v.detailOf('preload sizes')).toBe(`the 13 preloads weigh 10 bytes at most (the bound is ${PRELOAD_MAX_BYTES})`)
+    expect(v.detailOf('unpacked scripts')).toMatch(/^the 13 scripts left outside app\.asar are the ones its header keeps the SHA-256 of/)
+    expect(v.detailOf('preload sizes')).toBe(`the 14 preloads weigh 10 bytes at most (the bound is ${PRELOAD_MAX_BYTES})`)
   })
 })
 
@@ -1077,5 +1087,39 @@ describe('--arch: the processor of every binary', () => {
   it('looks at the files that hold code: executables, addons, libraries and the binary of a framework', () => {
     for (const path of ['MacOS/Lucium', 'Frameworks/Lucium Helper.app/Contents/MacOS/Lucium Helper', 'Resources/vault-xpc.node', 'Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib', 'Frameworks/Electron Framework.framework/Versions/A/Electron Framework']) expect(isMachOCandidate(path), path).toBe(true)
     for (const path of ['Info.plist', 'Resources/app.asar', 'Resources/icon.icns', 'Frameworks/Electron Framework.framework/Versions/A/Resources/Info.plist']) expect(isMachOCandidate(path), path).toBe(false)
+  })
+})
+
+describe('verifyApp and passkeys', () => {
+  const GROUP = `${TEAM}.${ID}.webauthn`
+  const rights = WEBAUTHN_ENTITLEMENTS.replaceAll('__TEAM_ID__', TEAM)
+  const right = {
+    files: { 'Contents/embedded.provisionprofile': profileOf({ application: `${TEAM}.${ID}` }) },
+    signed: { '': { entitlements: rights } },
+    asarContent: `${FEED_KEYS.join(' ')} ${GROUP}`
+  }
+
+  it('says nothing of them in a build without the profile', async () => {
+    const plain = await verified()
+    expect(plain.result.checks.map((check) => check.name)).not.toContain('passkeys')
+  })
+
+  it('accepts a build that embeds the profile, signs the app alone with its rights and names the group', async () => {
+    const built = await verified(right)
+    expect(built.names).toEqual([])
+    expect(built.result.checks.map((check) => check.name)).toContain('passkeys')
+  })
+
+  it.each([
+    ['the app claims the rights with no profile', { ...right, files: {} }, /macOS would refuse to start it/],
+    ['the profile is of the keychain service', { ...right, files: { 'Contents/embedded.provisionprofile': profileOf() } }, /the application is ABCDE12345\.app\.lucium\.browser/],
+    ['the profile was made for another certificate', { ...right, files: { 'Contents/embedded.provisionprofile': profileOf({ application: `${TEAM}.${ID}`, certificates: [Buffer.from('an earlier certificate')] }) } }, /not made for the certificate that signs/],
+    ['the app was signed without them', { ...right, signed: {} }, /keychain-access-groups is null/],
+    ['a helper got them', { ...right, signed: { ...right.signed, 'Contents/Frameworks/Lucium Helper.app': { entitlements: rights } } }, /Lucium Helper\.app: keychain-access-groups is/],
+    ['the application was not told the group', { ...right, asarContent: FEED_KEYS.join(' ') }, /app\.asar does not name the keychain access group/]
+  ])('fails when %s', async (_name, change, expected) => {
+    const built = await verified(change)
+    expect(built.names).toContain('passkeys')
+    expect(built.detailOf('passkeys')).toMatch(expected)
   })
 })
