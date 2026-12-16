@@ -6560,6 +6560,7 @@ export const en: Record<MessageKey, string> = {
   'auto-reload-panel.activer': 'Turn On',
   'auto-reload-panel.desactiver': 'Turn Off',
   'auto-reload-panel.aide': 'The page of this tab is reloaded at a regular interval while the tab is awake. Nothing is reloaded while you are typing in a field. Between 5 seconds and 24 hours.',
+  'auto-reload.seulement-si-visible': 'Only while the tab is visible',
   'auto-reload-panel.toutes-les': 'Every',
   'auto-reload-panel.page-non-rechargeable': 'This page cannot be reloaded automatically.',
   'bookmarks.nom': 'Name',

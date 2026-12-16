@@ -6564,6 +6564,7 @@ export const fr = {
   'auto-reload-panel.activer': 'Activer',
   'auto-reload-panel.desactiver': 'Désactiver',
   'auto-reload-panel.aide': 'La page de cet onglet est actualisée à intervalle régulier, tant que l’onglet est éveillé. Rien n’est actualisé pendant que vous saisissez dans un champ. Entre 5 secondes et 24 heures.',
+  'auto-reload.seulement-si-visible': 'Seulement si l’onglet est visible',
   'auto-reload-panel.toutes-les': 'Toutes les',
   'auto-reload-panel.page-non-rechargeable': 'Cette page ne peut pas être actualisée automatiquement.',
   'bookmarks.nom': 'Nom',

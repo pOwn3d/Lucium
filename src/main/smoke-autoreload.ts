@@ -176,7 +176,7 @@ export async function smokeAutoReload(ctx: SmokeContext, check: Check): Promise<
     // ---- the menu: its entries, then the choice of the interval ----
     const items = submenuOf(sel)
     const labels = items.filter((i) => i.type !== 'separator').map((i) => i.label)
-    check('autoreload: the tab menu has "Recharger automatiquement" with Désactivé, the module\'s intervals and Personnalisé…', JSON.stringify(labels) === JSON.stringify(['Désactivé', frenchSpaces('5 s'), frenchSpaces('10 s'), frenchSpaces('30 s'), frenchSpaces('1 min'), frenchSpaces('2 min'), frenchSpaces('5 min'), frenchSpaces('10 min'), 'Personnalisé…']), JSON.stringify(labels))
+    check('autoreload: the tab menu has "Recharger automatiquement" with Désactivé, the module\'s intervals and Personnalisé…', JSON.stringify(labels) === JSON.stringify(['Désactivé', frenchSpaces('5 s'), frenchSpaces('10 s'), frenchSpaces('30 s'), frenchSpaces('1 min'), frenchSpaces('2 min'), frenchSpaces('5 min'), frenchSpaces('10 min'), 'Personnalisé…', 'Seulement si l’onglet est visible']), JSON.stringify(labels))
     check('autoreload: with nothing set, Désactivé is the one checked', items.filter((i) => i.checked === true).map((i) => i.label).join() === 'Désactivé')
     const reloadable = inPlus(menu(sel)).find((i) => i.label === 'Actualiser automatiquement')
     browser.dispatch({ type: 'tab/open', url: 'about:blank' })

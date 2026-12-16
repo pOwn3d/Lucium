@@ -6560,6 +6560,7 @@ export const es: Record<MessageKey, string> = {
   'auto-reload-panel.activer': 'Activar',
   'auto-reload-panel.desactiver': 'Desactivar',
   'auto-reload-panel.aide': 'La página de esta pestaña se vuelve a cargar a intervalos regulares mientras la pestaña está activa. No se recarga nada mientras escribes en un campo. Entre 5 segundos y 24 horas.',
+  'auto-reload.seulement-si-visible': 'Solo si la pestaña está visible',
   'auto-reload-panel.toutes-les': 'Cada',
   'auto-reload-panel.page-non-rechargeable': 'Esta página no se puede recargar automáticamente.',
   'bookmarks.nom': 'Nombre',

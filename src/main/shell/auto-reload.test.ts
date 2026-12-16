@@ -52,6 +52,8 @@ interface FakeTab {
   /** How many times the page was asked. */
   questions: number
   reloadFails?: Error
+  visibleOnly?: boolean
+  shown?: boolean
 }
 
 const tabOf = (id: string, over: Partial<FakeTab> = {}): FakeTab => ({ id, url: `https://${id}.example/`, seconds: 30, page: {}, loading: false, frozen: false, editing: false, reloads: 0, questions: 0, ...over })
@@ -64,7 +66,8 @@ function setup(tabs: FakeTab[]) {
         .filter((t) => t.seconds !== undefined && t.page && !t.frozen)
         .map(
           (t): AutoReloadTarget => ({
-            tab: { id: t.id, spaceId: 's', url: t.url, title: t.id, pinned: false, createdAt: 0, lastActiveAt: 0, autoReload: { seconds: t.seconds! } } satisfies TabItem,
+            tab: { id: t.id, spaceId: 's', url: t.url, title: t.id, pinned: false, createdAt: 0, lastActiveAt: 0, autoReload: { seconds: t.seconds!, ...(t.visibleOnly ? { visibleOnly: true as const } : {}) } } satisfies TabItem,
+            ...(t.shown === undefined ? {} : { shown: t.shown }),
             page: t.page!,
             loading: t.loading,
             reload: () => {
@@ -84,6 +87,20 @@ function setup(tabs: FakeTab[]) {
 }
 
 afterEach(() => vi.restoreAllMocks())
+
+describe('only while the tab is visible (board B10)', () => {
+  it('leaves a hidden tab alone and reloads it once it is on screen; a tab without the option is reloaded hidden', async () => {
+    const only = tabOf('only', { visibleOnly: true, shown: false })
+    const always = tabOf('always', { shown: false })
+    const { clock, reloader } = setup([only, always])
+    reloader.refresh()
+    await clock.advance(30_000)
+    expect([only.reloads, always.reloads]).toEqual([0, 1])
+    only.shown = true
+    await clock.advance(30_000)
+    expect(only.reloads).toBe(1)
+  })
+})
 
 describe('AutoReloader', () => {
   it('reloads a tab once its interval has passed, not before, and goes on at that interval', async () => {

@@ -6,6 +6,7 @@ import { t } from '@shared/i18n'
 import { api, useSnapshot } from './api'
 import { ReloadGlyph, Sheet, SheetField, useSpaceHue } from './templates'
 import { Select } from './ui/Select'
+import { Checkbox } from './ui/controls'
 import './auto-reload.css'
 
 /** Waits for the first snapshot: the field starts from the tab's own interval. */
@@ -27,12 +28,13 @@ function AutoReloadSheet({ tab, anchor }: { tab: TabItem; anchor?: PlusAnchor })
   const start = splitInterval(tab.autoReload?.seconds ?? AUTO_RELOAD_DEFAULT_SECONDS)
   const [text, setText] = useState(start.value)
   const [unit, setUnit] = useState<IntervalUnit>(start.unit)
+  const [visibleOnly, setVisibleOnly] = useState(tab.autoReload?.visibleOnly === true)
   const reloadable = isAutoReloadable(tab.url)
   const parsed = parseAutoReloadInterval(text, unit)
   const error = 'error' in parsed ? parsed.error : null
 
   const apply = () => {
-    if ('seconds' in parsed && reloadable) void act.dispatch({ type: 'tab/auto-reload', id: tab.id, seconds: parsed.seconds })
+    if ('seconds' in parsed && reloadable) void act.dispatch({ type: 'tab/auto-reload', id: tab.id, seconds: parsed.seconds, visibleOnly })
     act.closeOverlay()
   }
   const stop = () => {
@@ -73,6 +75,7 @@ function AutoReloadSheet({ tab, anchor }: { tab: TabItem; anchor?: PlusAnchor })
           </span>
         )}
       </SheetField>
+      <Checkbox label={t('auto-reload.seulement-si-visible')} checked={visibleOnly} onChange={setVisibleOnly} />
     </Sheet>
   )
 }

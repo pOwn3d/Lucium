@@ -58,6 +58,8 @@ export interface WebPanel {
 /** A tab's automatic reload: the page is reloaded every `seconds` (whole seconds, within the bounds of auto-reload.ts). */
 export interface AutoReload {
   seconds: number
+  /** Only while the tab is on screen (board B10): one that is not is looked at again, not reloaded. */
+  visibleOnly?: true
 }
 
 export interface TabItem {

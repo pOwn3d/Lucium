@@ -12,6 +12,7 @@ import { t } from '@shared/i18n'
  */
 export function autoReloadMenuItem(tab: Pick<TabItem, 'id' | 'url' | 'autoReload'> | undefined, browser: Browser, anchor?: PlusAnchor): MenuItemConstructorOptions {
   const seconds = tab?.autoReload?.seconds
+  const visibleOnly = tab?.autoReload?.visibleOnly === true
   const custom = seconds !== undefined && !isPresetInterval(seconds)
   const choose = (value: number | null) => () => {
     if (tab) browser.dispatch({ type: 'tab/auto-reload', id: tab.id, seconds: value })
@@ -30,6 +31,17 @@ export function autoReloadMenuItem(tab: Pick<TabItem, 'id' | 'url' | 'autoReload
         checked: custom,
         click: () => {
           if (tab) browser.openOverlay({ panel: 'autoreload', tabId: tab.id, ...(anchor ? { anchor } : {}) })
+        }
+      },
+      { type: 'separator' },
+      // Says when the interval counts: there is nothing to say while the tab does not reload itself.
+      {
+        label: t('auto-reload.seulement-si-visible'),
+        type: 'checkbox',
+        checked: visibleOnly,
+        enabled: seconds !== undefined,
+        click: () => {
+          if (tab && seconds !== undefined) browser.dispatch({ type: 'tab/auto-reload', id: tab.id, seconds, visibleOnly: !visibleOnly })
         }
       }
     ]

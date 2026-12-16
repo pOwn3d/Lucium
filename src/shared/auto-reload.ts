@@ -34,7 +34,7 @@ export function autoReloadSeconds(value: unknown): number | null {
 export function cleanAutoReload(value: unknown): AutoReload | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
   const seconds = autoReloadSeconds((value as { seconds?: unknown }).seconds)
-  return seconds === null ? undefined : { seconds }
+  return seconds === null ? undefined : { seconds, ...((value as { visibleOnly?: unknown }).visibleOnly === true ? { visibleOnly: true as const } : {}) }
 }
 
 /** Pages the reload can act on: the web and local files. An extension page, a blank page or a source view is not reloaded. */
@@ -108,7 +108,7 @@ export function parseAutoReloadInterval(text: string, unit: IntervalUnit): { sec
 // ---------- when a tab is reloaded ----------
 
 /** Why a tab is left as it is for now. `unchecked`: every other rule let it through, but its page was not asked yet. */
-export type AutoReloadBlocker = 'off' | 'no-page' | 'not-reloadable' | 'loading' | 'not-due' | 'unchecked' | 'unanswered' | 'editing'
+export type AutoReloadBlocker = 'off' | 'no-page' | 'not-reloadable' | 'loading' | 'hidden' | 'not-due' | 'unchecked' | 'unanswered' | 'editing'
 
 export type AutoReloadVerdict = { reload: true } | { reload: false; reason: AutoReloadBlocker }
 
@@ -116,6 +116,8 @@ export interface AutoReloadFacts {
   /** The tab has a live page that is not frozen: a tab asleep is never woken by the countdown. */
   awake: boolean
   loading: boolean
+  /** The tab is on screen; absent reads as on screen. */
+  shown?: boolean
   now: number
   /** When the countdown of the tab ends. */
   dueAt: number
@@ -135,6 +137,7 @@ export function autoReloadVerdict(tab: Pick<TabItem, 'url' | 'autoReload'>, fact
   if (!isAutoReloadable(tab.url)) return no('not-reloadable')
   if (facts.loading) return no('loading')
   if (facts.now < facts.dueAt) return no('not-due')
+  if (tab.autoReload.visibleOnly === true && facts.shown === false) return no('hidden')
   if (facts.editing === undefined) return no('unchecked')
   if (facts.editing === null) return no('unanswered')
   if (facts.editing) return no('editing')
@@ -164,6 +167,7 @@ export function recheckAt(reason: Exclude<AutoReloadBlocker, 'not-due'>, seconds
     case 'no-page':
       return null
     case 'loading':
+    case 'hidden':
     case 'unchecked':
     case 'unanswered':
     case 'editing':
