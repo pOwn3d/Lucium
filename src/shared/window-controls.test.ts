@@ -131,6 +131,6 @@ describe('what the interface asks of the menu of the application', () => {
 
   // Guard: the interface is not trusted.
   it('is nothing for a menu that is not one, a field that is not a yes or no, or a point outside the window', () => {
-    for (const bad of [{ ...at, menu: 12 }, { ...at, menu: -1 }, { ...at, menu: 1.5 }, { ...at, menu: '1' }, { ...at, field: 'yes' }, { x: 900, y: 1, menu: 1 }, null]) expect(appMenuRequest(bad, window), JSON.stringify(bad)).toBeNull()
+    for (const bad of [{ ...at, menu: 12 }, { ...at, menu: -1 }, { ...at, menu: 1.5 }, { ...at, menu: '1' }, { ...at, field: 'yes' }, { ...at, title: 'yes' }, { x: 900, y: 1, menu: 1 }, null]) expect(appMenuRequest(bad, window), JSON.stringify(bad)).toBeNull()
   })
 })

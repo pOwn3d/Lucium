@@ -217,11 +217,11 @@ export interface ImportPlan {
 }
 
 /**
- * A space of the file goes to the space of the same name, the k-th of a name to the k-th of that name. `shown` is the scheme on screen: an « auto »
- * theme is corrected for the one Lucium will have once the file is applied.
+ * A space of the file goes to the space of the same name, the k-th of a name to the k-th of that name. `system` is the system's own scheme: with a file
+ * that leaves Lucium on « auto », an « auto » theme is corrected for that one.
  */
-export function importPlan(state: Pick<AppearanceSource, 'settings'> & { spaces: ReadonlyArray<{ id: string; name: string; theme: SpaceTheme }> }, file: AppearanceFile, lockedSpaces: readonly string[] = [], shown: Scheme = 'light'): ImportPlan {
-  const applied = file.look.interfaceAppearance === 'auto' ? shown : file.look.interfaceAppearance
+export function importPlan(state: Pick<AppearanceSource, 'settings'> & { spaces: ReadonlyArray<{ id: string; name: string; theme: SpaceTheme }> }, file: AppearanceFile, lockedSpaces: readonly string[] = [], system: Scheme = 'light'): ImportPlan {
+  const applied = file.look.interfaceAppearance === 'auto' ? system : file.look.interfaceAppearance
   const taken = new Set<string>()
   const spaces: SpaceChange[] = []
   const missing: string[] = []

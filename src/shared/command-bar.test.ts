@@ -986,3 +986,10 @@ describe('« Tout effacer » and « Nouvelle identité »', () => {
     expect(actionToDispatch('new-identity', state)).toBeNull()
   })
 })
+
+describe('« Personnaliser l’espace » by what it holds', () => {
+  it.each(['nom', 'icône', 'couleur', 'profil'])('is found by « %s »', (query) => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    expect(rankCandidates(query, state).some((c) => c.kind === 'action' && c.action === 'edit-space')).toBe(true)
+  })
+})

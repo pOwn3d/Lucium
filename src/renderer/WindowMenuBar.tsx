@@ -31,9 +31,11 @@ export function WindowMenuBar() {
   }, [])
   const open = (menu: number | 'all') => (event: MouseEvent<HTMLButtonElement>) => {
     const { left, bottom } = event.currentTarget.getBoundingClientRect()
+    // The keyboard was on the title (a press with the pointer leaves it where it was): it comes back there when the menu is left without a choice.
+    const title = document.activeElement === event.currentTarget
     setShown(menu)
     api()
-      .showAppMenu({ x: left, y: bottom, ...(menu === 'all' ? {} : { menu }), field: takesText(document.activeElement as HTMLElement | null) })
+      .showAppMenu({ x: left, y: bottom, ...(menu === 'all' ? {} : { menu }), field: takesText(document.activeElement as HTMLElement | null), ...(title ? { title: true } : {}) })
       .catch((error: unknown) => console.error('[menu] the menu of the bar did not open:', error instanceof Error ? error.message : String(error)))
       .finally(() => setShown((current) => (current === menu ? null : current)))
   }

@@ -874,9 +874,12 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   <button className="today-all" title={tip(t('sidebar.tout-archiver'), key('clearToday'))} aria-label={t('sidebar.tout-archiver')} disabled={today.length === 0} onClick={() => void act.dispatch({ type: 'today/clear' })}>
                     <Icon name="clean" />
                   </button>
-                  <button className="today-archives" title={tip(t('sidebar.bottom.archive'), archiveKeys)} aria-label={t('sidebar.bottom.archive')} onClick={() => act.openOverlay({ panel: 'archive' })}>
-                    <Icon name="archive" />
-                  </button>
+                  {/* A private window keeps no archive: the panel is refused there (shared/private-window.ts). */}
+                  {!snapshot.private && (
+                    <button className="today-archives" title={tip(t('sidebar.bottom.archive'), archiveKeys)} aria-label={t('sidebar.bottom.archive')} onClick={() => act.openOverlay({ panel: 'archive' })}>
+                      <Icon name="archive" />
+                    </button>
+                  )}
                 </div>
               </div>
               <button
@@ -911,7 +914,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               ) : (
                 rowsOf(shownToday)
               )}
-              {today.length === 0 && (
+              {today.length === 0 && !snapshot.private && (
                 <div className="today-empty">
                   <span>{t('sidebar.aucun-onglet-du-jour')}</span>
                   <span>{archiveKeys ? t('sidebar.raccourci-ouvre-l-archive', { keys: hint(archiveKeys) }) : t('sidebar.les-onglets-archives-restent-dans-l-archive')}</span>

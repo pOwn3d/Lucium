@@ -37,6 +37,8 @@ function footer(): HTMLElement {
       return () => undefined
     },
     resourcePanel: () => undefined,
+    onSnapshot: () => () => undefined,
+    getSnapshot: () => new Promise(() => undefined),
     resourceAction: (action) => {
       asked.push(action)
       return new Promise<ResourceActionReply>((resolve) => (answer = resolve))

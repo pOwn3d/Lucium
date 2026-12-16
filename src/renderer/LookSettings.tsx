@@ -215,9 +215,10 @@ const colorChange = (change: SpaceChange, after: string): [string, string] => {
 export function ImportLook({ snapshot, picked, onAnother, onClose }: { snapshot: UiSnapshot; picked: Picked; onAnother: () => void; onClose: () => void }) {
   const apply = useApply()
   const [fix, setFix] = useState(true)
-  const shown = useSystemDark() ? 'dark' : 'light'
+  // What « Automatique » will give: the system's own scheme, not the one on screen, which a forced appearance of Lucium changes.
+  const onScreen = useSystemDark() ? 'dark' : 'light'
   const { state } = snapshot
-  const plan: ImportPlan = importPlan(state, picked.file, snapshot.lock?.lockedSpaces ?? [], shown)
+  const plan: ImportPlan = importPlan(state, picked.file, snapshot.lock?.lockedSpaces ?? [], picked.systemScheme ?? onScreen)
   const low = plan.spaces.filter((change) => !change.readable.ok)
   const unreadable = low.length
   const themes = plan.spaces.map((change) => ({ change, theme: fix ? correctedTheme(change) : change.after })).filter(({ change, theme }) => encodeThemeCode(change.before) !== encodeThemeCode(theme))

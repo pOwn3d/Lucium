@@ -184,6 +184,8 @@ export class MacFolderSync {
   private creating = false
   /** The phrase opened a file of the group at a reading. */
   private proven = false
+  /** Moves with the folder, the phrase and the identity: a reading begun before takes, proves and writes nothing after. */
+  private generation = 0
   /** What each file of another Mac gave, by the hash of its bytes: an unchanged file is not opened again (no scrypt, no loop on a wrong phrase). */
   private readonly known = new Map<string, { hash: string; report: FolderFileReport }>()
   /** The hash of the bytes of the file this Mac wrote last, and of what it held: nothing is written again while neither changed. */
@@ -392,6 +394,7 @@ export class MacFolderSync {
   // ---------- the identity ----------
 
   private forgetFiles(): void {
+    this.generation++
     this.known.clear()
     this.listed.clear()
     this.ownBytesHash = null
@@ -462,6 +465,7 @@ export class MacFolderSync {
     if (passphrase === null) return stop('no-passphrase')
     if (this.ports.host.isAppLocked()) return stop('app-locked')
     const folder = config.path
+    const generation = this.generation
     if (!this.fs.isFolder(folder)) return stop('folder-missing')
     const identity = this.identityOf()
     if (identity.kind === 'no-keychain') return stop('no-keychain')
@@ -489,7 +493,7 @@ export class MacFolderSync {
           console.warn('[mac-folder] a file under the identifier of this Mac is newer than the last one it wrote: another Mac uses this identity; nothing is written')
           return stop('clone')
         }
-        this.proven = true
+        if (generation === this.generation) this.proven = true
       } catch (error) {
         // Another phrase, or not a file of ours: it proves nothing, and it is written over once the phrase is proven by another file.
         console.warn('[mac-folder] the file of this Mac in the folder does not open:', error instanceof MacSyncError ? error.kind : (error as Error).message)
@@ -497,12 +501,12 @@ export class MacFolderSync {
     }
 
     const files: FolderFileReport[] = []
-    for (const id of others) if (this.stillAllowed(passphrase)) files.push(await this.readOne(folder, me, id, passphrase, limits.fileBytes))
+    for (const id of others) if (this.stillAllowed(passphrase, generation)) files.push(await this.readOne(folder, me, id, passphrase, limits.fileBytes, generation))
     const count = (state: FolderFileState): number => files.filter((file) => file.state === state).length
 
     // Written only by a Mac whose phrase opened a file of the group, or that the person made the first of a group in a folder where there is none.
     const groupEmpty = others.length === 0 && own === null
-    const wrote = this.proven || (this.creating && groupEmpty) ? await this.writeOwn(folder, me, passphrase, own) : false
+    const wrote = this.stillAllowed(passphrase, generation) && (this.proven || (this.creating && groupEmpty)) ? await this.writeOwn(folder, me, passphrase, own, generation) : false
     this.last = {
       state: this.proven || (this.creating && groupEmpty) ? 'ok' : 'not-joined',
       read: count('read'),
@@ -516,9 +520,12 @@ export class MacFolderSync {
     return this.status()
   }
 
-  /** The switch is still on, the phrase was not forgotten (a lock, the quit, another phrase) and the application is not locked since the reading began: a scrypt in flight does not carry it past them. */
-  private stillAllowed(passphrase: string): boolean {
-    return this.ports.store.macFolder().enabled && this.passphrase === passphrase && !this.ports.host.isAppLocked()
+  /**
+   * The switch is still on, the phrase was not forgotten (a lock, the quit, another phrase), the folder is the same and the application is not locked since the reading
+   * began: a scrypt in flight does not carry it past them.
+   */
+  private stillAllowed(passphrase: string, generation: number): boolean {
+    return generation === this.generation && this.ports.store.macFolder().enabled && this.passphrase === passphrase && !this.ports.host.isAppLocked()
   }
 
   private idsOf(names: readonly string[]): string[] {
@@ -528,7 +535,8 @@ export class MacFolderSync {
   /** A folder refused as it is still says whose its files are, so that the person knows which one to take off (Lucium removes none). */
   private async refuse(state: FolderStatus['state'], folder: string, ids: readonly string[], passphrase: string, now: number): Promise<FolderStatus> {
     const files: FolderFileReport[] = []
-    for (const id of [...ids].sort().slice(0, MAX_LISTED_FILES)) if (this.stillAllowed(passphrase)) files.push(await this.describe(folder, id, passphrase))
+    const generation = this.generation
+    for (const id of [...ids].sort().slice(0, MAX_LISTED_FILES)) if (this.stillAllowed(passphrase, generation)) files.push(await this.describe(folder, id, passphrase))
     this.last = { ...emptyStatus(state, now), files }
     return this.status()
   }
@@ -556,7 +564,7 @@ export class MacFolderSync {
     return join(folder, folderFileName(id))
   }
 
-  private async readOne(folder: string, me: string, id: string, passphrase: string, maxBytes: number): Promise<FolderFileReport> {
+  private async readOne(folder: string, me: string, id: string, passphrase: string, maxBytes: number, generation: number): Promise<FolderFileReport> {
     const read = this.fs.read(this.pathIn(folder, id), maxBytes)
     if (!read.ok) {
       this.known.delete(id)
@@ -565,7 +573,7 @@ export class MacFolderSync {
     const hash = sha(read.bytes)
     const known = this.known.get(id)
     if (known !== undefined && known.hash === hash) return { ...known.report }
-    const { report, final } = await this.takeOne(me, id, read.bytes, passphrase)
+    const { report, final } = await this.takeOne(me, id, read.bytes, passphrase, generation)
     // What is kept is the answer about these bytes. A file that was not taken for a reason of this Mac (the phrase forgotten meanwhile, the state or the base that could not
     // be written) is tried again at the next reading, without the file having to change.
     if (final) this.known.set(id, { hash, report })
@@ -576,7 +584,7 @@ export class MacFolderSync {
    * Opens the file of another Mac and, when it is newer than the last one taken from it, merges it into this Mac (apply-snapshot.ts). `final`: the state is the answer for
    * these bytes, whoever reads them again; false when the file was not taken because of this Mac (see `readOne`).
    */
-  private async takeOne(me: string, id: string, bytes: Buffer, passphrase: string): Promise<{ report: FolderFileReport; final: boolean }> {
+  private async takeOne(me: string, id: string, bytes: Buffer, passphrase: string, generation: number): Promise<{ report: FolderFileReport; final: boolean }> {
     const now = this.ports.now()
     const base = this.ports.bases.get(id, now)?.snapshot ?? null
     let file: MacSyncRead
@@ -587,7 +595,7 @@ export class MacFolderSync {
       return { report: { id, state: stateOfError(error) }, final: true }
     }
     // The key derivation took a moment: the phrase forgotten meanwhile (by hand), or a lock, stops it before anything of the file is taken.
-    if (!this.stillAllowed(passphrase)) return { report: { id, state: 'unreadable' }, final: false }
+    if (!this.stillAllowed(passphrase, generation)) return { report: { id, state: 'unreadable' }, final: false }
     // A file under one Mac's name and written by another is not taken: the sequence of one would stand for the other.
     if (file.mac.id !== id) {
       console.warn(`[mac-folder] the file of ${id} was written by another Mac`)
@@ -632,7 +640,7 @@ export class MacFolderSync {
   }
 
   /** Writes this Mac's file when what it holds changed, or when the file in the folder is not the one this Mac wrote last. */
-  private async writeOwn(folder: string, me: string, passphrase: string, own: ReturnType<FolderFs['read']> | null): Promise<boolean> {
+  private async writeOwn(folder: string, me: string, passphrase: string, own: ReturnType<FolderFs['read']> | null, generation: number): Promise<boolean> {
     const now = this.ports.now()
     const state = this.ports.host.state()
     const book = this.bookOf(me)
@@ -654,7 +662,7 @@ export class MacFolderSync {
     )
     // The key derivation took a moment: a lock that came meanwhile stops the write, and so does a space that was locked meanwhile (its content is in the file just sealed:
     // the file is not written, and the next reading makes another).
-    if (!this.stillAllowed(passphrase)) return false
+    if (!this.stillAllowed(passphrase, generation)) return false
     const withheldNow = withheldSpaces(this.ports.host.state(), (spaceId) => this.ports.host.isSpaceLocked(spaceId))
     if (withheldNow.join('\n') !== withheld.join('\n')) return false
     this.fs.write(this.pathIn(folder, me), text)

@@ -51,18 +51,22 @@ function tileStates(tile: Pick<DockTile, 'asleep' | 'frozen' | 'failed'>): strin
   return states.map(tabStateLabel)
 }
 
+/** The name a tile is said with: a private tab says so, which replaces what its badge says. */
+const spokenLabel = (tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'private'>): string =>
+  tile.private === true ? t('docked.onglet-prive', { name: tileLabel(tile) }) : tileLabel(tile)
+
 /** What VoiceOver reads of a tile: its name, its states, and for a tab its place among the tabs of the column (mock-up W14). */
-export function tileName(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'asleep' | 'frozen' | 'failed'>, place?: { index: number; total: number }): string {
-  const name = [tileLabel(tile), ...tileStates(tile)].join(', ')
+export function tileName(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'private' | 'asleep' | 'frozen' | 'failed'>, place?: { index: number; total: number }): string {
+  const name = [spokenLabel(tile), ...tileStates(tile)].join(', ')
   return place ? t('docked.onglet-position', { name, index: place.index, total: place.total }) : name
 }
 
 /** The bubble of a tile: its name, its states, then the domain of its page (mock-up W01). A long name is cut, never the domain. */
-export function tileBubble(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'asleep' | 'frozen' | 'failed'>): string {
+export function tileBubble(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot' | 'private' | 'asleep' | 'frozen' | 'failed'>): string {
   // A page without a title is already named by its address.
   const host = tile.title.trim() ? hostOf(tile.url) : ''
   const rest = [...tileStates(tile), ...(host ? [host] : [])].map((part) => ` · ${part}`).join('')
-  return bubbleText(bubbleText(tileLabel(tile), Math.max(1, TOOLTIP_TEXT_MAX - rest.length)) + rest)
+  return bubbleText(bubbleText(spokenLabel(tile), Math.max(1, TOOLTIP_TEXT_MAX - rest.length)) + rest)
 }
 
 function Tile({ tile, place, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile; place?: { index: number; total: number }; keys: string[]; side: 'left' | 'right'; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void; onMoveKey?: (event: KeyboardEvent<HTMLButtonElement>) => boolean }) {

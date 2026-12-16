@@ -38,11 +38,11 @@ export interface DefaultBrowserPorts {
 export type RunProgram = (file: string, args: string[], done: (error: (Error & { code?: unknown }) | null, stdout: string) => void) => void
 
 /** The reader of the registry the main process hands in: `reg.exe` of the system folder, no shell, no console window. */
-export function registryReader(run: RunProgram, systemRoot: string = 'C:\\Windows'): (key: string) => Promise<string | null> {
+export function registryReader(run: RunProgram, systemRoot: string = 'C:\\Windows'): (key: string, value?: string) => Promise<string | null> {
   const reg = win32.join(systemRoot, 'System32', 'reg.exe')
-  return (key) =>
+  return (key, value = 'ProgId') =>
     new Promise((resolve, reject) => {
-      run(reg, ['query', key, '/v', 'ProgId'], (error, stdout) => {
+      run(reg, ['query', key, '/v', value], (error, stdout) => {
         // reg.exe exits with 1 when the key or the value is missing: a user who never chose a browser has no UserChoice, which is an answer, not a failure.
         if (error?.code === 1) return resolve(null)
         if (error) return reject(error)

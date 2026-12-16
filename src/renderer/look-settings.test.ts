@@ -192,6 +192,16 @@ describe('importing an « auto » theme that does not read', () => {
   })
 })
 
+describe('importing « auto » while Lucium is forced to the other scheme than the system', () => {
+  it('judges the theme on the scheme of the system, not on the one on screen', () => {
+    // Lucium forced dark on a light system.
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList)
+    const theme = cleanTheme({ baseColors: ['#2a3b8f'], appearance: 'auto' })
+    const w = open((snapshot) => createElement(ImportLook, { snapshot, picked: { name: 'x', size: 900, systemScheme: 'light', file: { look: { interfaceAppearance: 'auto', accentColor: 'indigo', sidebarRight: false }, spaces: [{ name: snapshot.state.spaces[0]!.name, theme }] } }, onAnother: () => undefined, onClose: () => undefined }))
+    expect(w.container.textContent).not.toContain(t('import-look.pin-dark', { name: w.snapshot.state.spaces[0]!.name }))
+  })
+})
+
 describe('the alert of a colour that does not read', () => {
   it('corrects the colour, says so, and puts it back with « Annuler »', async () => {
     const colors: string[] = []

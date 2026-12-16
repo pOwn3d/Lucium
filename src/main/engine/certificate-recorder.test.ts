@@ -94,8 +94,19 @@ describe('what is kept of a verification', () => {
     verify(request('exemple.test', 0, { data: 'good' }))
     verify(request('exemple.test', -201, { data: 'out of date' }))
     expect(recordedCertificate(session, 'exemple.test')).toEqual({ data: 'good' })
-    verify(request('exemple.test', 0, { data: 'renewed' }))
-    expect(recordedCertificate(session, 'exemple.test')).toEqual({ data: 'renewed' })
+    verify(request('exemple.test', 0, { data: 'good' }))
+    expect(recordedCertificate(session, 'exemple.test')).toEqual({ data: 'good' })
+  })
+
+  it('gives none for a host that answered with two accepted certificates (two ports): which one a page came over is unknown', () => {
+    const { session, verify } = listened()
+    verify(request('exemple.test', 0, { data: 'port 443' }))
+    verify(request('exemple.test', 0, { data: 'port 8443' }))
+    expect(recordedCertificate(session, 'exemple.test')).toBeNull()
+    // It stays unknown, whatever comes after.
+    verify(request('exemple.test', 0, { data: 'port 8443' }))
+    verify(request('exemple.test', -201, { data: 'out of date' }))
+    expect(recordedCertificate(session, 'exemple.test')).toBeNull()
   })
 
   it('keeps each session to itself, and finds an IPv6 address written with its brackets', () => {
