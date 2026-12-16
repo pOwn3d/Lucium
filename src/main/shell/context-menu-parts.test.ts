@@ -10,6 +10,8 @@ import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
 import { sendFrom } from './ipc-fake.test-support'
 
+const locked = vi.hoisted(() => ({ view: undefined as { appLocked: boolean; lockedSpaces: string[] } | undefined }))
+vi.mock('../lock-service', async (original) => ({ ...(await original<object>()), getLockService: () => (locked.view ? { view: () => locked.view } : null) }))
 const captures = vi.hoisted(() => ({ opened: 0, answer: '' }))
 vi.mock('electron', async () => (await import('./ipc-fake.test-support')).fakeElectron())
 vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
@@ -19,6 +21,7 @@ vi.mock('./context-menus', () => ({ showMenu: (target: unknown) => void shown.pu
 const { partMenuItems } = await import('./context-menu-parts')
 const { askAndClearArchive, setClearArchiveStarter } = await import('./clear-archive')
 const { setClearEverythingStarter } = await import('./clear-everything')
+const { isDangerEntry } = await import('./context-menu-kit')
 const { registerIpc } = await import('./ipc')
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -29,7 +32,7 @@ function menu(id: Extract<MenuTarget, { kind: 'part' }>['id'], own: Record<strin
   const toasts: string[] = []
   const state = createInitialState({ now: 1, newId: () => 'id' })
   const browser = fakeBrowser({ isPrivate: () => false, openOverlay: (request: unknown) => void opened.push(request), showToast: (text: string) => void toasts.push(text), ...own }).self
-  if (archived > 0) state.archive = Array.from({ length: archived }, (_, index) => ({ id: `a${index}` }) as never)
+  if (archived > 0) state.archive = Array.from({ length: archived }, (_, index) => ({ id: `a${index}`, spaceId: state.spaces[0]!.id }) as never)
   const items = partMenuItems(part(id), browser as never, { get: () => state } as never)
   const click = (label: string) => items.find((item) => item.label === label)!.click!({} as never, undefined, {} as never)
   return { items, opened, toasts, click, labels: items.map((item) => (item.type === 'separator' ? '—' : item.label)), state }
@@ -39,6 +42,7 @@ beforeEach(() => {
   setLanguage('fr')
   captures.opened = 0
   captures.answer = ''
+  locked.view = undefined
 })
 
 describe('« Changer le délai d’archivage… » (the header « Aujourd’hui »)', () => {
@@ -69,6 +73,11 @@ describe('« Vider l’archive » (the archive button)', () => {
     expect(entry().enabled).toBe(false)
     expect(entry({}, 2).enabled).toBe(true)
     expect(entry({ isPrivate: () => true }, 2).enabled).toBe(false)
+  })
+  it('is greyed out when all it holds belongs to a locked space, as in the menu Page', () => {
+    const id = createInitialState({ now: 1, newId: () => 'id' }).spaces[0]!.id
+    locked.view = { appLocked: false, lockedSpaces: [id] }
+    expect(entry({}, 2).enabled).toBe(false)
   })
   it('starts the confirmation the menu Page installs, and empties nothing by itself', () => {
     const started = vi.fn()
@@ -115,6 +124,14 @@ describe('« Tout effacer… » (the history button)', () => {
   it('is greyed out in a private window, which keeps nothing', () => {
     expect(entry().enabled).toBe(true)
     expect(entry({ isPrivate: () => true }).enabled).toBe(false)
+  })
+})
+
+describe('the destructive entries of the foot (MENUS.md, rule 6)', () => {
+  it('are written in danger, and they alone', () => {
+    const dangers = (id: 'archive' | 'history') => menu(id, {}, 2).items.filter(isDangerEntry).map((item) => item.label)
+    expect(dangers('archive')).toEqual(['Vider l’archive'])
+    expect(dangers('history')).toEqual(['Tout effacer…'])
   })
 })
 

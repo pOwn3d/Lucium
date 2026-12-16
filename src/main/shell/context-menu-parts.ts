@@ -5,10 +5,13 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import type { MenuTarget } from '@shared/ipc'
 import { t } from '@shared/i18n'
+import { getLockService } from '../lock-service'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { startClearArchive } from './clear-archive'
 import { startClearEverything } from './clear-everything'
+import { entry } from './context-menu-kit'
+import { shownState } from './lock-state'
 import { openCapturesFolder } from './file-library-ipc'
 
 type Item = MenuItemConstructorOptions
@@ -58,14 +61,15 @@ export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, bro
       return [
         { label: t('menu.afficher-l-archive'), click: () => browser.openOverlay({ panel: 'archive' }) },
         // Greyed out in a private window, which keeps no archive (as in the menu Page).
-        { label: t('menu.vider-l-archive'), enabled: !privateWindow && state.archive.length > 0, click: () => startClearArchive() }
+        // Read through the lock, as the menu Page is: what a locked space archived is neither counted nor erased.
+        entry('trash', { label: t('menu.vider-l-archive'), enabled: !privateWindow && shownState(state, getLockService()?.view()).archive.length > 0, click: () => startClearArchive() }, true)
       ]
     case 'history':
       return [
         { label: t('menu.afficher-l-historique'), click: () => browser.openOverlay({ panel: 'history' }) },
         // The panel opens with the menu of the spans already open: the choice and its six seconds to undo are the panel's own.
         { label: t('history-days.effacer-une-periode'), click: () => browser.openOverlay({ panel: 'history', clearRange: true }) },
-        { label: t('menu.tout-effacer'), enabled: !privateWindow, click: () => void startClearEverything('everything') }
+        entry('trash', { label: t('menu.tout-effacer'), enabled: !privateWindow, click: () => void startClearEverything('everything') }, true)
       ]
     case 'library':
       return [
