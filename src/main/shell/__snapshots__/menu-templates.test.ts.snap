@@ -11,6 +11,8 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - enabled=true label="Déplacer vers l’espace" icon=move(template)
   - label="🏠 Perso" click
   - label="🎨 Autre" click
+- enabled=false label="Déplacer vers le haut" icon=up(template) click
+- enabled=false label="Déplacer vers le bas" icon=down(template) click
 - label="Personnaliser" type="header"
 - enabled=true label="Renommer…" icon=rename(template) click
 - label="Revenir à l’adresse épinglée" icon=link(template) click
@@ -30,6 +32,8 @@ exports[`the context menus of the sidebar, as built > of a favourite, of the his
 - enabled=true label="Déplacer vers l’espace" icon=move(template)
   - label="🏠 Perso" click
   - label="🎨 Autre" click
+- enabled=false label="Déplacer vers le haut" icon=up(template) click
+- enabled=false label="Déplacer vers le bas" icon=down(template) click
 - label="Personnaliser" type="header"
 - enabled=false label="Renommer…" icon=rename(template) click
 - label="Revenir à l’adresse épinglée" icon=link(template) click

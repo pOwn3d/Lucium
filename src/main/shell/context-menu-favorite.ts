@@ -23,6 +23,9 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
   // Where the page on screen could replace this favourite's address: a page that can be opened and that no other favourite of the profile has.
   const replaceable = !!active && isNavigableUrl(active.url) && active.url !== favorite.url && !favoritesOf(state, favoriteProfile(favorite)).some((f) => f.url === active.url)
   const copyLink = () => writeClipboard(browser, browser.copyable(favorite.url), () => undefined)
+  // Its place among the favourites of its profile, which is the row it is moved in.
+  const mine = favoritesOf(state, favoriteProfile(favorite))
+  const at = mine.indexOf(favorite)
   // The pages this favourite has open (one per space, at most), the sleeping ones left out: they have no sound to cut. A page of a favourite has no row
   // in the sidebar, hence no tab menu: the tile is where it is muted.
   const live = new Set(browser.livePageIds())
@@ -30,7 +33,8 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
   const isMuted = (id: string): boolean => browser.snapshot().runtime.tabs[id]?.muted === true
   const muted = pages.length > 0 && pages.every(isMuted)
   // The menu of a favourite (MENUS.md § 1.7). There is nothing to duplicate (two favourites of a profile never share an address) and no icon to change. Moving a tile
-  // up or down is left to the drag and drop; « Revenir à l'adresse épinglée » and « Remplacer… » are there only while they serve, « Couper le son » while a page plays.
+  // up or down has its two entries
+  // (and ⌥↑ / ⌥↓ on the focused tile, favorite-move.ts); « Revenir à l'adresse épinglée » and « Remplacer… » are there only while they serve, « Couper le son » while a page plays.
   const playing = pages.some((id) => browser.snapshot().runtime.tabs[id]?.audible === true)
   return template(
     [
@@ -67,7 +71,9 @@ export function favoriteMenuItems(target: Extract<MenuTarget, { kind: 'favorite'
               browser.dispatch({ type: 'favorite/remove', id: favorite.id })
             }
           }))
-        })
+        }),
+        entry('up', { label: t('ctx.deplacer-vers-le-haut'), enabled: at > 0, click: act({ type: 'favorite/move', id: favorite.id, direction: -1 }) }),
+        entry('down', { label: t('ctx.deplacer-vers-le-bas'), enabled: at >= 0 && at < mine.length - 1, click: act({ type: 'favorite/move', id: favorite.id, direction: 1 }) })
       ]),
       block(t('ctx.bloc-personnaliser'), [
         entry('rename', { label: t('ctx.renommer'), enabled: !browser.isPrivate(), click: () => browser.openOverlay({ panel: 'favorite', favoriteId: favorite.id, ...(isPlusAnchor(target.anchor) ? { anchor: target.anchor } : {}) }) }),

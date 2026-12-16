@@ -8,6 +8,7 @@ import { folderLinkCount, sideOfFolder } from '@shared/folders'
 import { NO_SELECTION, clickSelection, pruneSelection, selectedInOrder, tabStop, type Selection } from '@shared/selection'
 import { stepSpace, visibleTabOrder } from '@shared/sidebar'
 import { opensMenu } from '@shared/menu-key'
+import { useFavoriteMoveKeys } from './favorite-move'
 import { splitRows, type DrawnList } from '@shared/split-place'
 import { SWIPE_IDLE, swipeStep } from '@shared/space-swipe'
 import { tabStep } from '@shared/tab-step'
@@ -306,6 +307,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const current = tabs.find((t) => t.id === activeId)
   // The favourites of this space's profile: another profile's are not on this row.
   const favorites = favoritesOfSpace(state, space.id)
+  const moveFavorite = useFavoriteMoveKeys(favorites.map((f) => f.id))
   // The work views of this profile: their tiles come after the favourites, in the same grid (none in a private window, whose state keeps none).
   const workViews = shownWorkViews(state, space.id)
   const isFavorite = !!current && favorites.some((f) => f.url === current.url)
@@ -798,7 +800,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   act.showMenu({ kind: 'favorite', id: f.id, anchor: rectOf(e.currentTarget) })
                 }}
                 onKeyDown={(e) => {
-                  if (!opensMenu(e)) return
+                  if (moveFavorite(e, f.id) || !opensMenu(e)) return
                   e.preventDefault()
                   act.showMenu({ kind: 'favorite', id: f.id, anchor: rectOf(e.currentTarget) })
                 }}

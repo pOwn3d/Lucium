@@ -179,7 +179,7 @@ const BEFORE: Record<string, string[]> = {
   ],
   'favorite': [
     'Copier le lien', 'Partager', 'Renommer…', 'Revenir à l’adresse épinglée', 'Remplacer l’adresse épinglée par la page actuelle', 'Ouvrir en vue scindée', 'Ouvrir dans une mini-fenêtre',
-    'Déplacer vers l’espace', '  🏠 Perso', '  🎨 Autre', 'Retirer des favoris'
+    'Déplacer vers l’espace', '  🏠 Perso', '  🎨 Autre', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Retirer des favoris'
   ],
   'folder': [
     'Nouveau sous-dossier', frenchSpaces('Transformer « Dossier » en espace'), 'Copier tous les liens', 'Copier tous les liens en Markdown', 'Changer l’icône…', 'Renommer…', 'Dupliquer',
@@ -336,18 +336,44 @@ describe('the menus follow MENUS.md § 1', () => {
     expect(groups(items)[1]).toEqual(['Nouveau sous-dossier'])
   })
 
-  it('§ 1.7 a favourite: Ouvrir · Copier et partager · Déplacer vers l’espace · Renommer, Revenir, Remplacer · Retirer des favoris, with no « Déplacer vers le haut / le bas » and no submenu to edit the address', () => {
+  it('§ 1.7 a favourite: Ouvrir · Copier et partager · Déplacer vers l’espace, vers le haut, vers le bas · Renommer, Revenir, Remplacer · Retirer des favoris, with no submenu to edit the address', () => {
     const { items } = menu({ kind: 'favorite', id: f.favorite }, f.state)
     expect(groups(items)).toEqual([
       ['Ouvrir en vue scindée', 'Ouvrir dans une mini-fenêtre'],
       ['Copier le lien', 'Partager'],
-      ['Déplacer vers l’espace'],
+      ['Déplacer vers l’espace', 'Déplacer vers le haut', 'Déplacer vers le bas'],
       ['Renommer…', 'Revenir à l’adresse épinglée', 'Remplacer l’adresse épinglée par la page actuelle'],
       ['Retirer des favoris']
     ])
     const labels = flat(items)
-    for (const label of ['Déplacer vers le haut', 'Déplacer vers le bas', 'Modifier la page épinglée', 'Déplacer vers']) expect(labels, label).not.toContain(label)
+    for (const label of ['Modifier la page épinglée', 'Déplacer vers']) expect(labels, label).not.toContain(label)
     expect(find(items, 'Revenir à l’adresse épinglée').submenu).toBeUndefined()
+  })
+
+  it('§ 1.7 « Déplacer vers le haut / le bas » move the tile one place among the favourites of its profile, and are off at its ends', () => {
+    // Another profile's favourite stands last in the list: it counts neither as a neighbour nor as an end.
+    const s = run(
+      f.state,
+      { type: 'favorite/add', url: 'https://two.example.org/', title: 'Deux', spaceId: f.space },
+      { type: 'favorite/add', url: 'https://three.example.org/', title: 'Trois', spaceId: f.space },
+      { type: 'space/create', name: 'Travail', emoji: '💼', hue: 200, profileId: 'work' }
+    )
+    const work = s.spaces.find((x) => x.profileId === 'work')!.id
+    const both = run(s, { type: 'favorite/add', url: 'https://else.example.org/', title: 'Ailleurs', spaceId: work })
+    const elsewhere = both.favorites.at(-1)!.id
+    const [first, middle, last] = both.favorites.map((x) => x.id) as [string, string, string]
+    const at = (id: string) => menu({ kind: 'favorite', id }, both)
+    const enabled = (id: string) => ['Déplacer vers le haut', 'Déplacer vers le bas'].map((label) => find(at(id).items, label).enabled)
+    expect(enabled(first)).toEqual([false, true])
+    expect(enabled(middle)).toEqual([true, true])
+    expect(enabled(last)).toEqual([true, false])
+    const order = (label: string) => {
+      const { items, dispatched } = at(middle)
+      ;(find(items, label).click as () => void)()
+      return run(both, ...dispatched).favorites.map((x) => x.id)
+    }
+    expect(order('Déplacer vers le haut')).toEqual([middle, first, last, elsewhere])
+    expect(order('Déplacer vers le bas')).toEqual([first, last, middle, elsewhere])
   })
 
   it('§ 1.7 « Revenir » and « Remplacer » are there only while they serve: not on the page of the favourite itself', () => {
@@ -959,13 +985,6 @@ describe('the reordering entries of the menus', () => {
     const after = run(f.state, ...built.dispatched)
     const order = after.tabs.filter((t) => t.spaceId === f.space && !t.pinned && t.favoriteId === undefined).map((t) => t.id)
     expect(order.indexOf(second)).toBe(today.indexOf(second) + 1)
-  })
-
-  it('a favourite has no entry to move it up or down: the drag and drop does it (MENUS.md § 1.7)', () => {
-    const f = fixture()
-    const labels = flat(menu({ kind: 'favorite', id: f.favorite }, f.state).items)
-    expect(labels).not.toContain('Déplacer vers le haut')
-    expect(labels).not.toContain('Déplacer vers le bas')
   })
 })
 

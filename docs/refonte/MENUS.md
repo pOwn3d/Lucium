@@ -150,6 +150,8 @@ Copier le lien                    ⇧⌘C
 Partager                          ›
 ──
 Déplacer vers l'espace            ›
+Déplacer vers le haut             [grisé sur le premier favori du profil]
+Déplacer vers le bas              [grisé sur le dernier]
 ──
 Renommer…
 Revenir à l'adresse épinglée      [si l'adresse a changé]
@@ -157,7 +159,7 @@ Couper le son                     [si la page joue du son]
 ──
 Retirer des favoris
 ```
-Changement : « Modifier la page épinglée › » (deux entrées) devient une entrée directe, affichée seulement quand elle sert. « Déplacer vers le haut / le bas » quitte le menu : le glisser-déposer et ⌥⌘⇧↑↓ suffisent pour des tuiles.
+Changement : « Modifier la page épinglée › » (deux entrées) devient une entrée directe, affichée seulement quand elle sert. « Déplacer vers le haut / le bas » reste au menu (1.1.22) ; au clavier, ⌥↑ / ⌥↓ sur la tuile qui a le focus la déplacent aussi, comme une rangée d'onglet.
 
 ### 1.8 Nom de l'espace (barre du bas, piste B) et vide de la barre
 
