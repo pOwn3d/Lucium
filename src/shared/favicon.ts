@@ -317,6 +317,44 @@ export function iconCandidates(html: string, pageUrl: string, usable: (address: 
 /** The one address to prefer for a page, or null when it is not a web page. */
 export const pickIcon = (html: string, pageUrl: string): string | null => iconCandidates(html, pageUrl)[0] ?? null
 
+// ---------- the icons a loaded page declares ----------
+
+// Electron tells the icons of a page as a set sorted by address (`page-favicon-updated`): the order of the page is lost, and its first
+// entry is only the first in the alphabet. So a page that declares several is read back, and one is chosen as a browser chooses.
+
+/** Run in the page: its `rel=icon` links in the order of the document, the last `LINKS_MAX` of them (a page appends the icon it changes to). */
+export const PAGE_ICON_LINKS_SCRIPT = `Array.from(document.querySelectorAll('link[rel]'))
+  .filter((l) => l.rel.toLowerCase().split(/\\s+/).includes('icon'))
+  .slice(-${LINKS_MAX})
+  .map((l) => ({ href: l.href, type: l.type.slice(0, 100), sizes: (l.getAttribute('sizes') || '').slice(0, 200), matches: !l.media || window.matchMedia(l.media).matches }))`
+
+/**
+ * The icon of a page among those Electron announced: a link whose `media` applies before one whose does not, then the declared size nearest to
+ * what the sidebar shows, and between equals the one declared last (the HTML rule). `links` is what `PAGE_ICON_LINKS_SCRIPT` returned, from a
+ * page that is not trusted: it can only choose among `announced`. When nothing matches, the first announced one.
+ */
+export function pickPageIcon(announced: readonly string[], links: unknown): string | undefined {
+  const byAddress = new Map<string, string>()
+  for (const address of announced) if (URL.canParse(address)) byAddress.set(new URL(address).href, address)
+  let best: { address: string; other: number; distance: number } | null = null
+  for (const link of Array.isArray(links) ? links.slice(-LINKS_MAX) : []) {
+    if (typeof link !== 'object' || link === null) continue
+    const { href, type, sizes, matches } = link as Record<string, unknown>
+    if (typeof href !== 'string' || !URL.canParse(href)) continue
+    const url = new URL(href)
+    const address = byAddress.get(url.href)
+    if (address === undefined) continue
+    // An inline picture often says its type in its address only.
+    const inline = url.protocol === 'data:' ? /^[^;,]*/.exec(url.pathname)?.[0] : undefined
+    const format = formatOf((typeof type === 'string' && type) || inline, url)
+    const declared = declaredSizes(typeof sizes === 'string' ? sizes.slice(0, ATTRIBUTE_VALUE_MAX) : undefined)
+    const distance = Math.min(...(declared.length > 0 ? declared : [0]).map((size) => sizeDistance(size, format, 'icon')))
+    const other = matches === false ? 1 : 0
+    if (!best || other < best.other || (other === best.other && distance <= best.distance)) best = { address, other, distance }
+  }
+  return best?.address ?? announced[0]
+}
+
 // ---------- checking what came back ----------
 
 export type SniffedFormat = 'png' | 'ico' | 'gif' | 'jpeg' | 'webp' | 'avif' | 'bmp' | 'svg'

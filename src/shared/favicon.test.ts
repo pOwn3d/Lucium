@@ -1,9 +1,11 @@
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
   FAVICON_CANDIDATES_MAX,
   FAVICON_FILE_MAX,
   FAVICON_HTML_MAX,
   FAVICON_URL_MAX,
+  PAGE_ICON_LINKS_SCRIPT,
   acceptIcon,
   fillIcons,
   hasIcon,
@@ -14,6 +16,7 @@ import {
   isPublicHost,
   parseIconLinks,
   pickIcon,
+  pickPageIcon,
   sniffImage,
   type IconFill
 } from './favicon'
@@ -588,5 +591,48 @@ describe('which items want an icon', () => {
     // Two windows on the same space show the same tabs: each is asked for once.
     expect(iconsWanted([state, state], () => false)).toEqual(iconsWanted([state], () => false))
     expect(iconsWanted([], () => false)).toEqual([])
+  })
+})
+
+describe('the icon chosen among those a loaded page announces', () => {
+  const ICO = 'https://claude.ai/favicon.ico'
+  const SVG = 'https://assets.example/icon.svg'
+  const link = (href: string, more: Record<string, unknown> = {}) => ({ href, type: '', sizes: '', matches: true, ...more })
+
+  it('takes the declared size the sidebar wants, whatever the alphabet says', () => {
+    const small = 'https://site.example/favicon-16.png'
+    const good = 'https://site.example/favicon-32.png'
+    expect(pickPageIcon([small, good], [link(small, { sizes: '16x16' }), link(good, { sizes: '32x32' })])).toBe(good)
+    expect(pickPageIcon([SVG, ICO], [link(SVG, { type: 'image/svg+xml' }), link(ICO)])).toBe(SVG)
+  })
+
+  it('takes the last declared between equals, so an icon the page appends wins', () => {
+    const first = 'https://site.example/a.png'
+    const added = 'https://site.example/b.png'
+    expect(pickPageIcon([first, added], [link(added), link(first)])).toBe(first)
+    expect(pickPageIcon([first, added], [link(first), link(added)])).toBe(added)
+  })
+
+  it('leaves a link whose media does not apply', () => {
+    const dark = 'https://site.example/dark.svg'
+    const light = 'https://site.example/light.svg'
+    expect(pickPageIcon([dark, light], [link(light), link(dark, { matches: false })])).toBe(light)
+  })
+
+  it('knows the type of an inline picture from its address', () => {
+    const inline = 'data:image/svg+xml,%3Csvg%3E%3C/svg%3E'
+    expect(pickPageIcon([inline, ICO], [link(ICO), link(inline)])).toBe(inline)
+  })
+
+  it('only ever answers an announced address', () => {
+    expect(pickPageIcon([SVG, ICO], [link('https://evil.example/x.png', { sizes: '32x32' })])).toBe(SVG)
+    for (const junk of [undefined, 'no', [null, 1, {}, { href: 'not an address' }]]) expect(pickPageIcon([SVG, ICO], junk)).toBe(SVG)
+  })
+
+  it('reads the icon links of a document in their order, not the other links', () => {
+    const element = (rel: string, href: string, more: { type?: string; sizes?: string; media?: string } = {}) => ({ rel, href, type: more.type ?? '', media: more.media ?? '', getAttribute: () => more.sizes ?? null })
+    const elements = [element('Shortcut Icon', ICO), element('apple-touch-icon', 'https://claude.ai/apple.png'), element('stylesheet', 'https://claude.ai/a.css'), element('icon', SVG, { type: 'image/svg+xml', sizes: 'any', media: 'print' })]
+    const read = runInNewContext(PAGE_ICON_LINKS_SCRIPT, { document: { querySelectorAll: () => elements }, window: { matchMedia: () => ({ matches: false }) } })
+    expect(JSON.parse(JSON.stringify(read))).toEqual([link(ICO), link(SVG, { type: 'image/svg+xml', sizes: 'any', matches: false })])
   })
 })
