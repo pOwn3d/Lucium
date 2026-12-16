@@ -396,6 +396,7 @@ export function SpacesPanel() {
             <MenuButton
               className="sm-more"
               variant="secondary"
+              end
               buttonLabel={t('space-manage.actions-de-name', { name: space.name })}
               entries={[
                 { id: 'personalize', label: t('space-manage.menu-personnaliser'), shortcut: '↩' },
