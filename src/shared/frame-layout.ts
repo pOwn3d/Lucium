@@ -58,6 +58,8 @@ export interface FrameInput {
   top: number
   /** The margin around the card (Settings › window border); `PAGE_MARGIN`, the default, when absent. */
   margin?: number
+  /** Height of the strip above the docked panel; `SIDE_PANEL_HEADER_HEIGHT` when absent. */
+  panelHeaderHeight?: number
 }
 
 export interface Frame {
@@ -76,6 +78,7 @@ export interface Frame {
 export function frameLayout(input: FrameInput): Frame {
   const { width, height, sideInset, sidebarRight, panelWidth, top } = input
   const margin = input.margin ?? PAGE_MARGIN
+  const headerHeight = input.panelHeaderHeight ?? SIDE_PANEL_HEADER_HEIGHT
   // What the card gives up on the side away from the sidebar: the margin, or the panel with a margin on each side of it.
   const outer = panelWidth === null ? margin : panelWidth + margin * 2
   const x = sidebarRight ? outer : sideInset
@@ -83,8 +86,8 @@ export function frameLayout(input: FrameInput): Frame {
   const stage: Box = { x, y: top, width: Math.max(0, width - x - right), height: Math.max(0, height - top - margin) }
   if (panelWidth === null) return { stage, panel: null, panelHeader: null }
   const panelX = sidebarRight ? margin : width - margin - panelWidth
-  const header: Box = { x: panelX, y: margin, width: panelWidth, height: SIDE_PANEL_HEADER_HEIGHT }
-  const panel: Box = { x: panelX, y: margin + SIDE_PANEL_HEADER_HEIGHT, width: panelWidth, height: Math.max(0, height - margin * 2 - SIDE_PANEL_HEADER_HEIGHT) }
+  const header: Box = { x: panelX, y: margin, width: panelWidth, height: headerHeight }
+  const panel: Box = { x: panelX, y: margin + headerHeight, width: panelWidth, height: Math.max(0, height - margin * 2 - headerHeight) }
   return { stage, panel, panelHeader: header }
 }
 

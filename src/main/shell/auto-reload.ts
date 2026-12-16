@@ -11,6 +11,8 @@ export interface AutoReloadTarget {
   /** The live page; a different object later means the tab was woken again in between. */
   page: object
   loading: boolean
+  /** The tab is on screen (what « only if visible » asks). */
+  shown?: boolean
   reload(): void
   /** Whether the user is in the middle of a field of the page; null when the page did not say. */
   isEditing(): Promise<boolean | null>
@@ -145,7 +147,7 @@ export class AutoReloader {
     const seconds = countdown.seconds
     // A countdown that has not ended is none of the sweep's business, whatever the page is doing.
     if (this.clock.now() < countdown.at) return false
-    let verdict = autoReloadVerdict(target.tab, { awake: true, loading: target.loading, now: this.clock.now(), dueAt: countdown.at })
+    let verdict = autoReloadVerdict(target.tab, { awake: true, loading: target.loading, shown: target.shown, now: this.clock.now(), dueAt: countdown.at })
     if (!verdict.reload && verdict.reason === 'unchecked') {
       let editing: boolean | null
       try {
@@ -160,7 +162,7 @@ export class AutoReloader {
       const moved = this.countdowns.get(id)
       if (!again || again.page !== target.page || !moved || moved.at !== countdown.at) return false
       target = again
-      verdict = autoReloadVerdict(target.tab, { awake: true, loading: target.loading, now: this.clock.now(), dueAt: countdown.at, editing })
+      verdict = autoReloadVerdict(target.tab, { awake: true, loading: target.loading, shown: target.shown, now: this.clock.now(), dueAt: countdown.at, editing })
     }
     if (verdict.reload) {
       try {

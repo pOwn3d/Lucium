@@ -39,7 +39,7 @@ function layer(): ReactElement<Record<string, unknown>>[] {
 describe('the layer where a zone is chosen for a capture', () => {
   it('offers the whole page next to the hint, without taking the pointer for a zone', () => {
     const markup = renderToStaticMarkup(createElement(RegionCapture))
-    expect(markup).toContain('Faites glisser pour choisir la zone')
+    expect(markup).toContain('Faites glisser pour choisir une zone')
     expect(markup).toMatch(/<button[^>]*class="lu lu-btn secondary capture-full"[^>]*>Page entière<\/button>/)
   })
 

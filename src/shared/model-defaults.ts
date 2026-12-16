@@ -119,7 +119,7 @@ export function defaultSettings(): Settings {
     linkRoutes: [],
     sidebarVisible: true,
     sidebarWidth: SIDEBAR_WIDTH_DEFAULT,
-    sidePanelWidth: 400,
+    sidePanelWidth: 380,
     searchSuggestions: true,
     keyBindings: {},
     allowThemeToSites: false,

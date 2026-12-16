@@ -23,7 +23,6 @@ const KEPT: ReadonlyArray<readonly [file: string, text: string | RegExp, why: st
   ['BoostEditor.tsx', 'Aa', 'the glyph of the typeface button'],
   ['App.tsx', 'Enter', 'the key that opens the proportions of a split view divider, as `aria-keyshortcuts` names it'],
   ['CommandBar.tsx', 'Enter', 'the key of « Ouvrir ici », as `ariaKeyShortcut` reads it for `aria-keyshortcuts`'],
-  ['FindReplace.tsx', 'Aa', 'the glyph of the « match case » button'],
   ['EngineStatus.tsx', /^(Lucium|Electron|Chromium|Widevine)$/, 'names of the application, of the engine and of its parts'],
   ['ExtensionsPage.tsx', 'Meta+F', 'a key'],
   ['FloatingVideoBar.tsx', /^(Meta\+W|Space|ArrowUp ArrowDown|ArrowLeft|ArrowRight)$/, 'the keys of the bar, as `aria-keyshortcuts` names them'],

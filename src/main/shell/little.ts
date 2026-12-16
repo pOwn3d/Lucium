@@ -28,6 +28,8 @@ import { t } from '@shared/i18n'
 const MARGIN = 0
 
 interface LittleWindow {
+  /** The banner of the archiving delay was closed: the page takes its room, for as long as this window lives. */
+  stripHidden?: boolean
   id: string
   win: BrowserWindow
   /** Read at creation: a closed window no longer lets us reach its webContents. */
@@ -468,9 +470,10 @@ export class LittleArc {
     if (little.win.isDestroyed()) return
     if (little.page) {
       const { width, height } = little.win.getContentBounds()
-      // The page starts under the header and the banner of the archiving delay, both drawn by the window's own UI.
-      const top = LITTLE_HEADER_HEIGHT + LITTLE_STRIP_HEIGHT
-      little.page.show({ x: MARGIN, y: top, width: Math.max(0, width - MARGIN * 2), height: Math.max(0, height - top - MARGIN) })
+      // The page sits under the header and over the banner of the archiving delay, both drawn by the window's own UI; once hidden, the banner leaves it its room.
+      const top = LITTLE_HEADER_HEIGHT
+      const bottom = little.stripHidden ? MARGIN : LITTLE_STRIP_HEIGHT
+      little.page.show({ x: MARGIN, y: top, width: Math.max(0, width - MARGIN * 2), height: Math.max(0, height - top - bottom) })
     }
     // Above the page: the tray, then the picker over everything.
     this.layoutTray(little)
@@ -610,6 +613,9 @@ export class LittleArc {
       // The link of the banner: the delay is in Réglages › Liens (the setting window opens, over this one if it has to).
       case 'archive-delay':
         return this.deps.browser.openOverlay({ panel: 'settings', pane: 'navigation', anchor: 'links' })
+      case 'strip-hide':
+        little.stripHidden = true
+        return this.layout(little)
       case 'picker-close':
         return this.closePicker(little, true)
       case 'bubble-close':

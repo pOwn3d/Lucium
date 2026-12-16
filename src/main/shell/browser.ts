@@ -63,6 +63,7 @@ import { annotateToolbarFlag } from '@shared/page-annotate'
 import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
 import { t } from '@shared/i18n'
 import { ACTION_NOTICE_MS } from '@shared/toast'
+import { cardPosition, currentCard } from '@shared/notice-cards'
 import { MAX_DOWNLOADS_KEPT, MEMORY_MAX, SLEEP_SWEEP_MS, type WindowMoves } from './browser-base'
 import { BrowserLayout } from './browser-layout'
 import { safeListsStatus } from '../safe-lists'
@@ -546,7 +547,9 @@ export class Browser extends BrowserLayout {
             ...(this.toast.secondAction ? { secondAction: this.toast.secondAction } : {}),
             ...(this.toast.secondAsCross ? { secondAsCross: true } : {}),
             ...(this.toast.detail !== undefined ? { detail: this.toast.detail } : {}),
-            ...(this.toast.progress ? { progress: { ...this.toast.progress } } : {})
+            ...(this.toast.progress ? { progress: { ...this.toast.progress } } : {}),
+            ...(this.toast.attention ? { attention: true } : {}),
+            ...(currentCard(this.cardRing)?.id === this.toast.id && cardPosition(this.cardRing) ? { waiting: cardPosition(this.cardRing)! } : {})
           }
         : null,
       platform: process.platform,

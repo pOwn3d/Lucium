@@ -331,3 +331,12 @@ describe('the width the sidebar is drawn at', () => {
     expect(floatingSidebarWidth(420, 0)).toBe(420)
   })
 })
+
+describe('a docked panel with a taller header', () => {
+  it('starts its page under the header it is given', () => {
+    const { panel, panelHeader } = frameLayout({ width: 1680, height: 888, sideInset: 323, sidebarRight: false, panelWidth: 380, top: 42, panelHeaderHeight: 68 })
+    expect(panelHeader?.height).toBe(68)
+    expect(panel?.y).toBe(PAGE_MARGIN + 68)
+    expect(panel?.height).toBe(888 - PAGE_MARGIN * 2 - 68)
+  })
+})

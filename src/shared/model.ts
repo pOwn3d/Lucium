@@ -59,6 +59,8 @@ export interface WebPanel {
 /** A tab's automatic reload: the page is reloaded every `seconds` (whole seconds, within the bounds of auto-reload.ts). */
 export interface AutoReload {
   seconds: number
+  /** Only while the tab is on screen (board B10): one that is not is looked at again, not reloaded. */
+  visibleOnly?: true
 }
 
 export interface TabItem {
@@ -591,6 +593,8 @@ export interface TabTranslation {
   state: 'working' | 'translated'
   from: string
   to: string
+  /** Share of the page's texts already in the page, once a first batch is (`working` only). */
+  percent?: number
 }
 
 export interface RuntimeState {
@@ -665,6 +669,10 @@ export interface WebPanelState {
   id: string
   title: string
   url: string
+  /** The address the panel is at now, when it left the one it was opened for or moved inside it. */
+  shownUrl?: string
+  /** The panel has a page to go back to. */
+  canGoBack?: boolean
 }
 
 /** The Glance preview currently open, if any. */

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
+import type { PlatformId } from '@shared/platform'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
-import { commandPress, platformOf, revealLabel } from '@shared/platform'
+import { commandPress, platformOf, revealLabel, ariaKeyShortcut } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent } from '@shared/peek'
 import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findHasNoMatch, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
@@ -37,6 +38,7 @@ import { Banner, Dialog, EmptyState, Popover } from './ui/surfaces'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
 import { settingsPath } from '@shared/settings-path'
 import { zoneKey, type Zone } from '@shared/capture-zone'
+import type { CaptureThen } from '@shared/annotate'
 
 /** The icon of a space in plain text, for a line of meta (nothing for a space that is gone). */
 const spaceGlyphOf = (space: Space | undefined): string => (space ? spaceGlyph(space) : '')
@@ -643,17 +645,16 @@ export function PeekHeader({ rect, stage }: { rect: Rect; stage?: Rect }) {
               <PeekIcon name={copied ? PEEK_ICON.done : PEEK_ICON.copy} />
             </button>
           </div>
-          <button className="pk-btn primary" onClick={() => act.peekAction('open-in-tab')}>
-            {t('peek.ouvrir-en-onglet')}
-            <kbd>{commandPress('↩', platform)}</kbd>
-          </button>
           <button className="pk-btn split" title={t('ctx.ouvrir-en-vue-scindee')} aria-label={t('ctx.ouvrir-en-vue-scindee')} onClick={() => act.peekAction('open-in-split')}>
             <PeekIcon name={PEEK_ICON.split} />
             <span className="pk-btn-label">{t('peek.vue-scindee')}</span>
           </button>
-          <button className="pk-btn quiet" aria-label={t('panels.fermer-l-apercu-echap')} onClick={() => act.peekAction('close')}>
-            {t('peek.fermer')}
-            <kbd>{t('peek.touche-echap')}</kbd>
+          <button className="pk-btn primary" onClick={() => act.peekAction('open-in-tab')}>
+            {t('peek.ouvrir-en-onglet')}
+            <kbd>{commandPress('↩', platform)}</kbd>
+          </button>
+          <button className="pk-btn quiet close" title={t('panels.fermer-l-apercu-echap')} aria-label={t('panels.fermer-l-apercu-echap')} onClick={() => act.peekAction('close')}>
+            <PeekIcon name="close" />
           </button>
           <span className={`pk-progress ${loading ? 'on' : ''}`} aria-hidden="true" />
         </div>
@@ -760,6 +761,26 @@ export { SitePanel } from './SitePanel'
 
 // ---------- Region capture ----------
 
+/** The corners and sides of the zone, by their compass names (the classes of styles.css). */
+const CAPTURE_HANDLES = ['at-nw', 'at-n', 'at-ne', 'at-e', 'at-se', 'at-s', 'at-sw', 'at-w']
+
+/** The keys of the keyboard's way through a capture, as the system writes them, each with what it does. */
+const captureKeys = (platform: PlatformId): Array<[string, string]> => [
+  ['←→↑↓', t('panels.capture-deplacer')],
+  [platform === 'darwin' ? '⇧' : t('platform.maj'), t('panels.capture-taille')],
+  [platform === 'darwin' ? '↩' : t('platform.entree'), t('panels.capture-valider')],
+  [t('peek.touche-echap'), t('panels.capture-annuler')]
+]
+
+/** Where the buttons of a chosen zone go: under it, above it when there is no room, else on the foot of the window; never past a side. */
+export function captureActionsAt(zone: Zone, view: { width: number; height: number }): { left: number; top: number } {
+  const bar = { width: 420, height: 40, gap: 8 }
+  const below = zone.y + zone.height + bar.gap
+  const above = zone.y - bar.gap - bar.height
+  const top = below + bar.height <= view.height ? below : above >= bar.gap ? above : view.height - bar.height - bar.gap
+  return { left: Math.max(bar.gap, Math.min(zone.x, view.width - bar.width - bar.gap)), top }
+}
+
 /**
  * Full-window crosshair: drag to choose what to capture, Escape to cancel. From the keyboard the arrows show a zone in the middle and move it,
  * Shift and the arrows size it, Return takes it (shared/capture-zone.ts); 2 and 3 take the whole page or what is on screen.
@@ -769,12 +790,21 @@ export function RegionCapture() {
   const [end, setEnd] = useState<{ x: number; y: number } | null>(null)
   const [zone, setZone] = useState<Zone | null>(null)
   const hintId = useId()
+  const snapshot = useSnapshot()
+  const platform = platformOf(snapshot?.platform)
+  // « Annoter les captures »: every capture goes to the sheet, a zone as soon as it is drawn.
+  const toSheet = snapshot?.state.settings.annotateCapture === true
   const act = api()
   const dragged =
     start && end
       ? { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y) }
       : null
   const box = dragged ?? zone
+  // The zone is chosen and waits for what to do with it (board B01).
+  const chosen = !dragged && zone ? zone : null
+  const take = (rect: Zone, then: CaptureThen): void => act.captureRegion(rect, then)
+  const validate = (rect: Zone): void => (toSheet ? act.captureRegion(rect) : take(rect, 'copy'))
+  const commandKey = commandPress('C', platform)
   return (
     <div
       className="capture-surface"
@@ -790,8 +820,13 @@ export function RegionCapture() {
         if (e.key === '2') return act.captureFullPage()
         if (e.key === '3') return act.captureVisible()
         if (e.key === 'Enter') {
-          if (zone) act.captureRegion(zone)
+          // On a button, Return presses that button.
+          if (chosen && e.target === e.currentTarget) validate(chosen)
           return
+        }
+        if (chosen && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c') {
+          e.preventDefault()
+          return take(chosen, 'copy')
         }
         // The first arrow shows the zone where it starts; the next ones move or size it.
         const next = zoneKey(zone, e.key, e.shiftKey, { width: window.innerWidth, height: window.innerHeight })
@@ -805,12 +840,26 @@ export function RegionCapture() {
         setEnd({ x: e.clientX, y: e.clientY })
       }}
       onMouseMove={(e) => start && setEnd({ x: e.clientX, y: e.clientY })}
-      onMouseUp={() => (dragged && dragged.width >= 4 && dragged.height >= 4 ? act.captureRegion(dragged) : act.closeOverlay())}
+      onMouseUp={() => {
+        if (!dragged || dragged.width < 4 || dragged.height < 4) return act.closeOverlay()
+        if (toSheet) return act.captureRegion(dragged)
+        setZone(dragged)
+        setStart(null)
+        setEnd(null)
+      }}
     >
       {!dragged && (
         <div className="lu capture-hint" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
           <UiIcon name="capture-area" />
-          <span id={hintId} className="capture-text">{t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
+          {/* The sentence, then each key in a capsule with its verb: the whole of it describes the dialog to a screen reader. */}
+          <span id={hintId} className="capture-text">
+            <span className="capture-lead">{t('panels.faites-glisser-pour-choisir-la-zone-a-capturer')}</span>
+            {captureKeys(platform).map(([key, verb]) => (
+              <span className="capture-key" key={verb}>
+                <kbd>{key}</kbd> {verb}
+              </span>
+            ))}
+          </span>
           <button type="button" className="lu lu-btn secondary capture-full" title={t('panels.capturer-toute-la-page-touche-2')} aria-keyshortcuts="2" onClick={() => act.captureFullPage()}>
             {t('panels.page-entiere')}
           </button>
@@ -819,7 +868,33 @@ export function RegionCapture() {
           </button>
         </div>
       )}
-      {box && <div className="capture-box" style={{ left: box.x, top: box.y, width: box.width, height: box.height }} />}
+      {box && (
+        <div className="capture-box" style={{ left: box.x, top: box.y, width: box.width, height: box.height }}>
+          {/* The size above the zone, on the left, and the eight marks of its corners and sides: drawn only, the zone is set by the drag or the arrows. */}
+          <span className="capture-size" aria-hidden="true">
+            {t('panels.capture-dimensions', { width: Math.round(box.width), height: Math.round(box.height) })}
+          </span>
+          {CAPTURE_HANDLES.map((at) => (
+            <span key={at} className={`capture-handle ${at}`} aria-hidden="true" />
+          ))}
+        </div>
+      )}
+      {chosen && (
+        <div className="lu capture-actions" style={captureActionsAt(chosen, { width: window.innerWidth, height: window.innerHeight })} onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
+          <button type="button" className="lu lu-btn primary" aria-keyshortcuts={ariaKeyShortcut('C', platform)} onClick={() => take(chosen, 'copy')}>
+            <UiIcon name="copy" /> {t('cmd.copier')} <kbd>{commandKey}</kbd>
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => take(chosen, 'annotate')}>
+            <UiIcon name="annotate" /> {t('panels.capture-annoter')}
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => take(chosen, 'save')}>
+            {t('panels.capture-enregistrer')}
+          </button>
+          <button type="button" className="lu lu-btn secondary" onClick={() => act.closeOverlay()}>
+            {t('panels.capture-abandon')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

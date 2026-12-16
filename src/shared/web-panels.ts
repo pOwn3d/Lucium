@@ -34,6 +34,12 @@ export function webPanelHeading(title: string, panelUrl: string, shownUrl: strin
   return shown === '' || shown === hostnameOf(panelUrl) ? title : `${title} · ${shown}`
 }
 
+/** The address written under the tiles of the open panel: the site's name, and the scheme too when the connection is not encrypted. */
+export function webPanelAddress(url: string): string {
+  const host = hostnameOf(url) || url
+  return url.startsWith('http://') ? `http://${host}` : host
+}
+
 /** The name the list shows: the title it was given, else the site's name. */
 export function webPanelTitle(title: unknown, url: string): string {
   const text = typeof title === 'string' ? title.replace(/\p{Cc}/gu, ' ').trim().slice(0, WEB_PANEL_TITLE_MAX).trim() : ''
@@ -98,11 +104,16 @@ export type WebPanelRequest =
   | { op: 'add' }
   /** Puts the open web panel away. */
   | { op: 'close' }
+  /** Back in the open panel's history, its page loaded again, or its page moved to a tab of the space. */
+  | { op: 'back' }
+  | { op: 'reload' }
+  | { op: 'open-tab' }
 
 export function parseWebPanelRequest(raw: unknown): WebPanelRequest | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
   const r = raw as Record<string, unknown>
-  if (r['op'] === 'add' || r['op'] === 'close') return { op: r['op'] }
+  const op = r['op']
+  if (op === 'add' || op === 'close' || op === 'back' || op === 'reload' || op === 'open-tab') return { op }
   if (r['op'] === 'open' && typeof r['panelId'] === 'string' && r['panelId'] !== '' && r['panelId'].length <= 256) return { op: 'open', panelId: r['panelId'] }
   return null
 }

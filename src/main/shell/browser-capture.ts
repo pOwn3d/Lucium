@@ -117,8 +117,8 @@ export abstract class BrowserCapture extends BrowserReload {
    * picture is not one the sheet can take), in which case the capture goes the way it always went. The capture lives in memory until the
    * sheet is closed or another panel replaces it; nothing is written before the user chooses.
    */
-  holdCapture(png: Buffer, suffix: string, isPrivate: boolean): ({ id: string } & PictureSize) | null {
-    return this.shelf.hold(png, suffix, isPrivate)
+  holdCapture(png: Buffer, suffix: string, isPrivate: boolean, asked?: boolean): ({ id: string } & PictureSize) | null {
+    return this.shelf.hold(png, suffix, isPrivate, asked)
   }
 
   /** The held capture, only while the sheet that was opened for it is the panel on screen and `id` is its id. */

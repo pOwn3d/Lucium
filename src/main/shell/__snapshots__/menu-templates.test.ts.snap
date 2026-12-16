@@ -291,6 +291,8 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - type="separator"
   - label="Changer l’icône…" icon=icon(template) click
   - checked=false label="Couper le son de ce site" type="checkbox" click
@@ -347,6 +349,8 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - enabled=true label="Me le rappeler" icon=clock(template)
     - label="Ce soir" click
     - label="Demain matin" click
@@ -412,6 +416,8 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - enabled=true label="Me le rappeler" icon=clock(template)
     - label="Ce soir" click
     - label="Demain matin" click
@@ -486,6 +492,8 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - enabled=true label="Me le rappeler" icon=clock(template)
     - label="Ce soir" click
     - label="Demain matin" click
@@ -560,6 +568,8 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - enabled=true label="Me le rappeler" icon=clock(template)
     - label="Ce soir" click
     - label="Demain matin" click
@@ -641,6 +651,8 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - enabled=true label="Me le rappeler" icon=clock(template)
     - label="Ce soir" click
     - label="Demain matin" click
@@ -896,6 +908,8 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
     - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click
@@ -1217,6 +1231,8 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - checked=false label="10 min" type="radio" click(brings back)
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click(brings back)
+    - type="separator"
+    - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click(brings back)
   - label="Plus d’actualisation"
     - accelerator=undefined enabled=false label="Effacer les cookies et actualiser" click(brings back)
     - accelerator=undefined enabled=false label="Effacer le cache et actualiser" click(brings back)
@@ -1573,6 +1589,8 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
@@ -1918,6 +1936,8 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
@@ -2277,6 +2297,8 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=false label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click
@@ -2635,6 +2657,8 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - checked=false label="10 min" type="radio" click
     - type="separator"
     - checked=false label="Personnalisé…" type="radio" click
+    - type="separator"
+    - checked=false enabled=true label="Seulement si l’onglet est visible" type="checkbox" click
   - label="Plus d’actualisation"
     - accelerator=undefined enabled=true label="Effacer les cookies et actualiser" click
     - accelerator=undefined enabled=true label="Effacer le cache et actualiser" click

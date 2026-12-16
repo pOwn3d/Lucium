@@ -30,7 +30,7 @@ export abstract class BrowserReload extends BrowserSleep {
     return this.store.get().tabs.flatMap((tab): AutoReloadTarget[] => {
       const page = this.pages.get(tab.id)
       if (!tab.autoReload || !page || this.frozen.has(tab.id)) return []
-      return [{ tab, page, loading: this.runtime.tabs[tab.id]?.loading === true, reload: () => page.reload(), isEditing: () => this.pageIsBeingEdited(page) }]
+      return [{ tab, page, loading: this.runtime.tabs[tab.id]?.loading === true, shown: this.isShown(tab.id), reload: () => page.reload(), isEditing: () => this.pageIsBeingEdited(page) }]
     })
   }
 

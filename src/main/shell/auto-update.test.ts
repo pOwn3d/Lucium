@@ -9,6 +9,7 @@ import type { FeedTarget } from '@shared/update-target'
 vi.mock('electron', () => ({ app: { getVersion: () => '0.2.1', isPackaged: false, on: vi.fn(), off: vi.fn() }, autoUpdater: {}, BrowserWindow: {}, dialog: {}, net: {}, shell: {} }))
 
 const { AutoUpdater } = await import('./auto-update')
+const { forgetUpdateLooks, updateState } = await import('./update-look')
 
 // Each launch starts its updater (the focus is listened to from there); its timers are the test's, and never run unless the test says so.
 beforeEach(() => vi.useFakeTimers())
@@ -79,6 +80,12 @@ const installer = (state: Partial<Record<'canInstall' | 'isDownloading' | 'isRea
 })
 
 describe('the background look', () => {
+  it('remembers for the About window that it found nothing newer', async () => {
+    forgetUpdateLooks()
+    await launch(profile(), { answer: () => releaseFile('0.2.1') }).updater.check()
+    expect(updateState(null)).toEqual({ kind: 'current' })
+  })
+
   it('offers nothing from a release file that is for another system than the one it runs on', async () => {
     // The file of macOS, with no `platform`, is for a Mac: a Windows or a Linux copy that was served it (whatever its signature) takes nothing from it.
     for (const target of [{ platform: 'win32', arch: 'x64' }, { platform: 'linux', arch: 'x64' }] as const) {

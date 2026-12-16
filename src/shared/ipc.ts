@@ -27,7 +27,7 @@ import type { VideoPauseReason } from './video-load-pause'
 
 // Moved to modules of their own, still importable from here.
 export { Channel, InternalChannel } from './ipc-channels'
-export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, MENU_BAR_HEIGHT, PANE_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
+export { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, PAGE_MARGIN, FLOAT_LEAVE_MS, TRAFFIC_LIGHTS, FLOATING_INSET, TOOLBAR_BAR_HEIGHT, MENU_BAR_HEIGHT, PANE_BAR_HEIGHT, TOOLBAR_HEIGHT, SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT, PEEK_HEADER_HEIGHT, FIND_PANEL, FIND_PANEL_WIDE, FIND_REPLACE_PANEL, FIND_HIGHLIGHT_CSS, REGEX_HIGHLIGHT_CSS, TOOLTIP } from './ipc-layout'
 export { type InternalPageApi, type LuciumApi, type PageSummaryReply } from './ipc-api'
 
 /** Query parameter that marks the UI surfaces of a private window: the preload and the renderer read it. */
@@ -130,6 +130,8 @@ export type LittleCommand =
   | 'keep:off'
   /** The link of the banner: opens Settings › Liens, where the delay is. */
   | 'archive-delay'
+  /** The × of the banner: this window no longer shows it, and its page takes the room. */
+  | 'strip-hide'
   | `open-in:${string}`
   | `go:${string}`
   /** A row "Onglets ouverts" of the bar: the main window goes to that tab and this window closes. */
@@ -194,7 +196,7 @@ type OverlayPanelRequest =
   | { panel: 'spaces' }
   | { panel: 'capture' }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
-  | { panel: 'annotate'; id: string; width: number; height: number }
+  | { panel: 'annotate'; id: string; width: number; height: number; private?: true }
   | { panel: 'site'; anchor?: PlusAnchor }
   | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus }
   /** The name of a favourite (its menu's Renommer…). `anchor` (the favourite's tile) hangs the sheet from it as a bubble; without it the sheet is centred. */
@@ -235,7 +237,7 @@ type OverlayPanelRequest =
   /** The list of pages kept to be read later (Historique › Liste de lecture…). */
   | { panel: 'readlater' }
   /** The file library: the downloads, captures and exports, read-only (shared/file-library.ts). Never in a private window. */
-  | { panel: 'filelibrary' }
+  | { panel: 'filelibrary'; kind?: 'capture' }
   /** The bookmark library (Outils › Signets…, setting `bookmarkManager`): the list, search, tags, editing, import and export. */
   | { panel: 'bookmarks' }
   /** The sheet of a live folder (setting `liveFolders`): the source of a new one, or, with `folderId`, the source and name of one that exists. */
@@ -306,7 +308,7 @@ type OverlayPanelRequest =
   /** Page › Traduire cette page… (only while the function is on): translates the text of the page on screen on this computer. */
   | { panel: 'translate' }
   /** « Traduire la sélection » (page menu): the bubble at the place of the click. Main-only: it carries the translated text; no `text` and no `error`: under way. */
-  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string }
+  | { panel: 'translateselection'; anchor: PlusAnchor; text?: string; error?: string; from?: string; to?: string }
   /**
    * The popover of the toolbar button « Traduction de la page » (only while the function is on), hung from the button (`anchor`, window coordinates): translate
    * the page on screen or show its original, « Toujours traduire… », « Ne jamais traduire ce site », another language, the full panel.
@@ -499,6 +501,10 @@ export interface ToastState {
   detail?: string
   /** A job that goes on: the bar under the notice says how far it is, in place of the time line. */
   progress?: ToastProgress
+  /** The notice warns: amber, with the sign of a warning. */
+  attention?: boolean
+  /** A card with others behind it: « 1 sur 2 ». */
+  waiting?: { current: number; total: number }
 }
 
 /** How far the job of a notice is: `done` of `total`. */

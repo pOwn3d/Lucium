@@ -18,7 +18,11 @@ vi.mock('electron', () => ({
   BrowserWindow: { getFocusedWindow: () => null }
 }))
 
+// The signature of a feed is proved elsewhere (update-feed tests): here a feed is taken as signed.
+vi.mock('./update-signature', () => ({ feedSignatureCheck: () => (bytes: Uint8Array) => bytes }))
+
 const { checkForUpdates } = await import('./menu-actions')
+const { forgetUpdateLooks, updateState } = await import('./update-look')
 
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!
 const system = (platform: NodeJS.Platform): void => void Object.defineProperty(process, 'platform', { value: platform })
@@ -115,5 +119,16 @@ describe('Rechercher les mises à jour… on macOS, with no update address', () 
     expect(box.detail).toContain('updateFeedUrl')
     expect(box.buttons).toBeUndefined()
     expect(electron.openExternal).not.toHaveBeenCalled()
+  })
+})
+
+describe('what a look asked from the menu leaves for the About window', () => {
+  it('remembers that it found nothing newer', async () => {
+    system('darwin')
+    forgetUpdateLooks()
+    const feed = JSON.stringify({ currentRelease: '1.1.4', releases: [{ version: '1.1.4', updateTo: { url: 'https://feed.example/Lucium.zip', notes: '' } }] })
+    electron.fetch.mockResolvedValue({ ok: true, status: 200, url: 'https://feed.example/latest', arrayBuffer: async () => new TextEncoder().encode(feed).buffer })
+    await checkForUpdates(target(), { ...settings, updateFeedUrl: 'https://feed.example/latest' })
+    expect(updateState(null)).toEqual({ kind: 'current' })
   })
 })

@@ -194,8 +194,11 @@ export function reduceTabs(state: SidebarState, action: Action, ctx: Ctx, again:
       if (action.seconds === null) return tab.autoReload === undefined ? state : replaceTab(state, tab.id, ({ autoReload: _old, ...rest }) => rest)
       // The renderer is not trusted: an interval that is no number, or outside the bounds, changes nothing.
       const seconds = autoReloadSeconds(action.seconds)
-      if (seconds === null || tab.autoReload?.seconds === seconds) return state
-      return replaceTab(state, tab.id, (t) => ({ ...t, autoReload: { seconds } }))
+      if (seconds === null) return state
+      // Left out, « only if visible » stays as it was: the menu of the intervals does not speak of it.
+      const visibleOnly = action.visibleOnly === undefined ? tab.autoReload?.visibleOnly === true : action.visibleOnly === true
+      if (tab.autoReload?.seconds === seconds && (tab.autoReload.visibleOnly === true) === visibleOnly) return state
+      return replaceTab(state, tab.id, (t) => ({ ...t, autoReload: { seconds, ...(visibleOnly ? { visibleOnly: true as const } : {}) } }))
     }
     case 'today/clear': {
       const spaceId = action.spaceId ?? state.activeSpaceId

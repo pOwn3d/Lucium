@@ -84,4 +84,30 @@ describe('the resources button of the sidebar foot', () => {
     expect(asked).toEqual([{ kind: 'sleep-level', level: 'medium' }])
     await settle(() => answer({ released: { level: 'medium', slept: 3, refused: { unsent: 0, confirm: 0, other: 0, slow: 0 } } }))
   })
+
+  it('opens the task manager from the panel, which closes', async () => {
+    const container = footer()
+    await click(ring(container))
+    push(report())
+    await click(container.querySelector<HTMLButtonElement>('[data-action="resources-task-manager"]')!)
+    expect(asked).toEqual([{ kind: 'task-manager' }])
+    expect(container.querySelector('.rp-panel')).toBeNull()
+  })
+
+  it('puts the tabs of the rows to sleep one after the other, and says how many stayed awake (board B11)', async () => {
+    const container = footer()
+    await click(ring(container))
+    const tabs = ['a', 'b'].map((tabId) => ({ tabId, name: tabId, url: `https://${tabId}.example/`, memoryMb: 100, cpu: 1 }))
+    push({ ...report(), tabs })
+    const all = container.querySelector<HTMLButtonElement>('[data-action="resources-sleep-shown"]')!
+    expect(all.textContent).toBe('Mettre en veille ces 2 onglets')
+    await click(all)
+    expect(asked).toEqual([{ kind: 'sleep', tabId: 'a' }])
+    expect(all.getAttribute('aria-disabled')).toBe('true')
+    await settle(() => answer({ done: true }))
+    expect(asked).toEqual([{ kind: 'sleep', tabId: 'a' }, { kind: 'sleep', tabId: 'b' }])
+    await settle(() => answer({ done: false }))
+    expect(container.querySelector('.rp-notice')!.textContent).toBe('1 onglet mis en veille. 1 onglet est resté éveillé.')
+    expect(all.getAttribute('aria-disabled')).toBeNull()
+  })
 })

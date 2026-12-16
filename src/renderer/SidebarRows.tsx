@@ -19,7 +19,7 @@ import { Icon } from './ui/Icon'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
-import { AutoReloadMark } from './AutoReloadMark'
+import { AutoReloadMark, AutoReloadRing } from './AutoReloadMark'
 import { TabMark } from './TabPicture'
 import { ExtensionsFaviconIcon, FaviconIcon } from './components/favicon-icon'
 import { isInternalPageUrl } from '@shared/internal-page'
@@ -136,10 +136,11 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
  * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css). A frozen page wears a snowflake
  * and a page that did not load a « ! », in the same place (mock-up W04): the shape tells the state, never the colour alone.
  */
-export function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false, frozen = false, quiet = false }: { tab: Parameters<typeof TabMark>[0]['tab'] & Pick<TabItem, 'private'>; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean; frozen?: boolean; /** No bubble of its own: the control around the icon says the states (a tile of the folded sidebar). */ quiet?: boolean }) {
+export function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false, frozen = false, quiet = false, reloadAt }: { tab: Parameters<typeof TabMark>[0]['tab'] & Pick<TabItem, 'private' | 'autoReload'>; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean; frozen?: boolean; /** No bubble of its own: the control around the icon says the states (a tile of the folded sidebar). */ quiet?: boolean; reloadAt?: number | undefined }) {
   return (
     <span className="tab-icon" title={asleep && !quiet ? t('sidebar.en-veille-info-bulle') : undefined}>
       <TabMark tab={tab} />
+      {tab.autoReload && <AutoReloadRing autoReload={tab.autoReload} reloadAt={reloadAt} />}
       {asleep && (
         <span className="tab-moon" aria-hidden="true">
           <MoonGlyph size={9} />
@@ -300,7 +301,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   }
   const icon = (
     <>
-      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} frozen={states.includes('frozen')} />
+      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} frozen={states.includes('frozen')} reloadAt={info?.reloadAt} />
       {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}>⫼</span>}
     </>
   )

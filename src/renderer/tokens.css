@@ -101,6 +101,7 @@
   --warn-ink: light-dark(#7a4700, #f7cf86);
   --danger-ink: light-dark(#a3271e, #ffa198);
   --info-ink: light-dark(#1d55ad, #a9c6ff);
+  --syntax-bool: light-dark(#97206a, #ffabdc); /* a boolean of the JSON viewer (json-view.css) */
 
   /* ---- depth ---- */
   --shadow: 0 12px 36px light-dark(rgb(10 14 30 / 0.18), rgb(0 0 0 / 0.5)), 0 1px 2px light-dark(rgb(10 14 30 / 0.12), rgb(0 0 0 / 0.4));

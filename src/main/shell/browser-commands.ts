@@ -37,8 +37,10 @@ import { getPasswordService, type PasswordWindow } from './password-service'
 import { t } from '@shared/i18n'
 import { devToolsTarget, type DevToolsRequest } from '@shared/devtools-request'
 import { TOAST_DONE_MS, toastDurationMs } from '@shared/toast'
+import { isCardNotice } from '@shared/message-queue'
+import { NOTICE_CARDS_MAX, addCard, currentCard, nextCard, removeCard } from '@shared/notice-cards'
 import { readableFollowsSystem } from '@shared/readable-mode'
-import type { ToastMore } from './browser-base'
+import type { ShownToast, ToastMore } from './browser-base'
 import { BrowserOverlay } from './browser-overlay'
 import { windowSidebarCause } from './sidebar-trace'
 import { noteExport } from './file-library'
@@ -148,10 +150,9 @@ export abstract class BrowserCommands extends BrowserOverlay {
    * waits while the pointer or the focus is in it (`holdToast`).
    */
   showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more: ToastMore = {}): void {
-    if (this.toastTimer) clearTimeout(this.toastTimer)
     const done = more.done === true && !action
     const stays = toastDurationMs(action !== undefined, durationMs ?? (done ? TOAST_DONE_MS : undefined))
-    this.toast = {
+    const toast: ShownToast = {
       id: ++this.toastCounter,
       message: this.guestWords(message),
       durationMs: stays,
@@ -159,13 +160,46 @@ export abstract class BrowserCommands extends BrowserOverlay {
       ...(action ? { action: action.label, run: action.run } : {}),
       ...(action?.second ? { secondAction: action.second.label, runSecond: action.second.run, ...(action.second.cross ? { secondAsCross: true } : {}) } : {}),
       ...(more.detail !== undefined ? { detail: this.guestWords(more.detail) } : {}),
-      ...(more.progress ? { progress: { ...more.progress } } : {})
+      ...(more.progress ? { progress: { ...more.progress } } : {}),
+      ...(more.attention === true ? { attention: true } : {})
     }
-    this.noticeLog.record(this.toast.id, Date.now(), this.toast.message, this.toast.detail)
-    this.toastClock.start(stays, Date.now())
-    this.toastTimer = setTimeout(() => this.dismissToast(), stays)
+    this.noticeLog.record(toast.id, Date.now(), toast.message, toast.detail)
+    if (!isCardNotice(toast)) return this.presentToast(toast)
+    const shown = this.toast
+    let ring = addCard(this.cardRing, toast)
+    for (const kept of this.laterCards) if (!ring.cards.some((card) => card.message === kept.message && card.detail === kept.detail)) ring = addCard(ring, kept)
+    this.cardRing = ring
+    this.laterCards = []
+    const card = currentCard(ring)!
+    // The card on screen is not taken away by the next one, which waits its turn: only the count changes.
+    if (card === shown) return this.publish()
+    this.presentToast(card)
+  }
+
+  /** Puts this notice on screen with its whole time ahead of it. */
+  protected presentToast(toast: ShownToast): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer)
+    this.toast = toast
+    this.toastClock.start(toast.durationMs, Date.now())
+    this.toastTimer = setTimeout(() => this.dismissToast(), toast.durationMs)
     this.publish()
     this.layout()
+  }
+
+  /** « Message suivant »: the following card takes the place of this one, which stays in the round. */
+  nextToast(id: number): void {
+    if (this.toast?.id !== id || !isCardNotice(this.toast)) return
+    this.cardRing = nextCard(this.cardRing)
+    const card = currentCard(this.cardRing)
+    if (card && card.id !== id) this.presentToast(card)
+  }
+
+  /** « Plus tard »: the card goes now and comes back with the next one, for as long as the window is open. */
+  laterToast(id: number): void {
+    const toast = this.toast
+    if (toast?.id !== id || !isCardNotice(toast)) return
+    this.laterCards = [...this.laterCards.filter((card) => card.message !== toast.message || card.detail !== toast.detail), toast].slice(-NOTICE_CARDS_MAX)
+    this.dismissToast()
   }
 
   /**
@@ -184,6 +218,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
     }
     const same = next.message === this.toast.message && next.detail === this.toast.detail && next.secondAction === this.toast.secondAction && next.progress?.done === this.toast.progress?.done && next.progress?.total === this.toast.progress?.total
     this.toast = next
+    this.cardRing = { ...this.cardRing, cards: this.cardRing.cards.map((card) => (card.id === id ? next : card)) }
     if (!same) {
       this.noticeLog.revise(id, next.message, next.detail)
       this.publish()
@@ -211,15 +246,21 @@ export abstract class BrowserCommands extends BrowserOverlay {
 
   /** Takes the notice with this id away, if it is still the one showing (the one that replaced it is left alone). */
   dismissToastById(id: number): void {
-    if (this.toast?.id === id) this.dismissToast()
+    if (this.toast?.id === id) return this.dismissToast()
+    this.cardRing = removeCard(this.cardRing, id)
+    this.laterCards = this.laterCards.filter((card) => card.id !== id)
   }
 
   private dismissToast(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer)
     this.toastTimer = null
     if (!this.toast) return
+    this.cardRing = removeCard(this.cardRing, this.toast.id)
     this.toast = null
     this.messagesSize = null
+    // A card waiting its turn, or one a plain notice stood in front of, comes back.
+    const waiting = currentCard(this.cardRing)
+    if (waiting) return this.presentToast(waiting)
     this.publish()
     this.layout()
   }
@@ -511,7 +552,7 @@ export abstract class BrowserCommands extends BrowserOverlay {
   /** The notice of developer tools that did not open: « Réessayer » when the failure can be tried again, and « Copier le message » with the text. */
   protected devToolsNotice(message: string, retry?: () => void): void {
     const copy = { label: t('errpage.copier-le-message'), run: () => clipboard.writeText(message) }
-    this.showToast(message, retry ? { label: t('errpage.reessayer'), run: retry, second: copy } : copy)
+    this.showToast(message, retry ? { label: t('errpage.reessayer'), run: retry, second: copy } : copy, undefined, { attention: true })
   }
 
   /** "Remplir avec de fausses données": one identity, written only into the empty fields of the form under the click. */

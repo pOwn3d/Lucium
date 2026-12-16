@@ -173,7 +173,7 @@ export type Action =
   /** "Never put this tab to sleep" (`keep`), or the delay's rules again. */
   | { type: 'tab/keep-awake'; id: string; keep: boolean }
   /** The tab reloads its page every `seconds` (5 s to 24 h), or no longer does (`null`). */
-  | { type: 'tab/auto-reload'; id: string; seconds: number | null }
+  | { type: 'tab/auto-reload'; id: string; seconds: number | null; visibleOnly?: boolean }
   /** A site (its host and subdomains) the delay never puts to sleep, or no longer leaves alone. */
   | { type: 'sleep/exclude-site'; site: string; excluded: boolean }
   /**

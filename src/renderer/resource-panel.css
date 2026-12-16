@@ -9,7 +9,8 @@
 
 /* The ring: the share of the Mac's memory (--p, 0 to 100) cut out of a disc, in the colour of the glyphs; amber past half, or under pressure. */
 .sidebar .footer .rg-gauge.footer-side { position: static; --rg-fill: var(--sb-glyph); }
-.sidebar .footer .rg-gauge.warn { --rg-fill: var(--attention); }
+.sidebar .footer .rg-gauge.high { --rg-fill: var(--attention); }
+.sidebar .footer .rg-gauge.very-high { --rg-fill: var(--danger); }
 .sidebar .footer .rg-gauge.open { background: var(--tile-hover); color: var(--text-on-space); }
 .sidebar .rg-ring {
   display: block; width: var(--icone); height: var(--icone); border-radius: 50%;
@@ -36,16 +37,16 @@
 }
 :root[data-motion='reduce'] .sidebar .rp-panel { animation: none; }
 
-.sidebar .rp-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-2); margin-bottom: var(--e-2); }
+.sidebar .rp-head { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-2); }
 .sidebar .rp-head b { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
-.sidebar .rp-head span { min-width: 0; overflow: hidden; color: var(--texte-3); font-size: var(--t-aide); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sidebar .rp-head-text { display: grid; min-width: 0; }
+.sidebar .rp-head-text span { color: var(--texte-3); font-size: var(--t-aide); font-variant-numeric: tabular-nums; }
+.sidebar .rp-gauge-ring { flex: none; width: 36px; height: 36px; border-radius: 50%; --rg-fill: var(--accent); background: conic-gradient(var(--rg-fill) calc(var(--p, 0) * 1%), var(--survol) 0); -webkit-mask: radial-gradient(closest-side, transparent 72%, black 74%); mask: radial-gradient(closest-side, transparent 72%, black 74%); }
+.sidebar .rp-gauge-ring.high { --rg-fill: var(--attention); }
+.sidebar .rp-gauge-ring.very-high { --rg-fill: var(--danger); }
+@media (forced-colors: active) { .sidebar .rp-gauge-ring { forced-color-adjust: none; } }
 
 /* The share of the Mac's memory, as the ring has it. */
-.sidebar .rp-memory { display: flex; align-items: center; gap: var(--e-2); margin: 2px 0 var(--e-2); color: var(--texte-2); font-size: var(--t-aide); }
-.sidebar .rp-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--survol); overflow: hidden; }
-.sidebar .rp-bar i { display: block; height: 100%; width: calc(var(--w, 0) * 100%); border-radius: inherit; background: var(--accent); }
-.sidebar .rp-bar i.warn { background: var(--attention); }
-.sidebar .rp-percent { font-variant-numeric: tabular-nums; }
 
 /* The rows: the row itself shows the tab, ☾ and ✕ are buttons of their own. */
 .sidebar .rp-rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }

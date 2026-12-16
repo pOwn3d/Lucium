@@ -7,6 +7,7 @@ import { app, contentTracing, dialog, net, shell, type BrowserWindow } from 'ele
 import { importSource } from '@shared/import-sources'
 import { updatesByHand, type PlatformId } from '@shared/platform'
 import { browserDataDir, type PathEnv } from '../platform/paths'
+import { rememberUpdateLook } from './update-look'
 import { exportBookmarks } from './bookmarks-export'
 import { exportHistory } from './history-export'
 import { restoredState } from '@shared/sidebar'
@@ -117,6 +118,7 @@ export async function checkForUpdates({ win, browser }: FocusedWindow, settings:
   }
   if (answer && !answer.ok && answer.status === 404 && currentUnpublishedWhenMissing(settings, feed)) return offerUnpublishedUpdates(win, current, feed)
   const outcome = updateOutcome(current, feed, answer, currentFeedTarget())
+  rememberUpdateLook(outcome.kind)
   switch (outcome.kind) {
     case 'not-configured':
       if (updatesByHand(process.platform, currentLinuxInstall().packaging)) return offerManualUpdates(win, current)

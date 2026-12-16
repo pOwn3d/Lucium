@@ -30,6 +30,21 @@ function useMsLeft(endsAt: number | undefined): number | null {
   return endsAt === undefined ? null : endsAt - Date.now()
 }
 
+/** How much of the wait has gone, from 0 (just reloaded) to 1 (about to reload). */
+export const autoReloadShare = (msLeft: number, seconds: number): number => Math.min(1, Math.max(0, 1 - msLeft / (seconds * 1000)))
+
+/** The ring that fills round the icon of a tab that reloads itself. Drawn only: the mark at the end of the row says the time left and stops it. */
+export function AutoReloadRing({ autoReload, reloadAt }: { autoReload: AutoReload; reloadAt?: number | undefined }) {
+  const left = useMsLeft(reloadAt)
+  if (left === null || left <= 0) return null
+  return (
+    <svg className="auto-reload-ring" viewBox="0 0 24 24" aria-hidden="true">
+      <circle className="track" cx="12" cy="12" r="10.5" pathLength="100" />
+      <circle className="arc" cx="12" cy="12" r="10.5" pathLength="100" strokeDasharray={`${Math.round(autoReloadShare(left, autoReload.seconds) * 100)} 100`} />
+    </svg>
+  )
+}
+
 /**
  * The mark on the row of a tab that reloads itself: a small circular arrow after the title and the time left ("12 s", "1:05"), dimmed.
  * Under the pointer it becomes the button that stops the reloading. Only tabs that have the setting wear it; the other rows are unchanged.

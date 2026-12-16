@@ -279,7 +279,7 @@ export abstract class BrowserDownloads extends BrowserPanels {
     this.openOverlay(working)
     const result = await translator.translateSelection(page, text)
     if (this.currentOverlay() !== working) return
-    this.openOverlay(result.ok ? { panel: 'translateselection', anchor, text: result.text } : { panel: 'translateselection', anchor, error: result.message })
+    this.openOverlay(result.ok ? { panel: 'translateselection', anchor, text: result.text, from: result.from, to: result.to } : { panel: 'translateselection', anchor, error: result.message })
   }
 
   /** Tab ids that currently own a live web view, in any window. */

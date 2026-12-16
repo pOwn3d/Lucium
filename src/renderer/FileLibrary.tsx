@@ -29,13 +29,13 @@ export function libraryIcon(entry: Pick<LibraryEntry, 'kind' | 'name'>): string 
   return ['pdf', 'txt', 'doc', 'docx', 'html'].includes(extension) ? 'document' : 'file'
 }
 
-export function FileLibrary() {
+export function FileLibrary({ initialKind = 'all' }: { initialKind?: LibraryKind | 'all' }) {
   const snapshot = useSnapshot()
   const act = api()
   const [view, setView] = useState<LibraryView | null>(null)
   const [failed, setFailed] = useState(false)
   const [notice, setNotice] = useState('')
-  const [kind, setKind] = useState<LibraryKind | 'all'>('all')
+  const [kind, setKind] = useState<LibraryKind | 'all'>(initialKind)
   const [query, setQuery] = useState('')
 
   const ask = useCallback(async (request: LibraryRequest) => {

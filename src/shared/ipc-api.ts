@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { AboutUpdateState } from './about'
 import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
 import type { BlockedHost } from './blocked-hosts'
@@ -47,7 +48,7 @@ import type { ScreenView } from './panel-scale'
 import type { ClipboardTextReply } from './clipboard-text'
 import type { DropTarget } from './dnd'
 import type { CycleKey } from './tab-cycle'
-import type { AnnotateDoneRequest, AnnotateReply } from './annotate'
+import type { AnnotateDoneRequest, AnnotateReply, CaptureThen } from './annotate'
 import type { PasswordReply, PasswordRequest } from './passwords'
 import type { ExtensionsReply, ExtensionsRequest } from './extension-page'
 import type { NotesReply, NotesRequest } from './notes'
@@ -149,7 +150,7 @@ export interface LuciumApi {
   /** The colour the current page declares (its theme-color), as hex, or null when it has none. */
   siteColor(): Promise<string | null>
   /** Captures the part of the page under a rectangle drawn by the user (window coordinates). */
-  captureRegion(rect: { x: number; y: number; width: number; height: number }): void
+  captureRegion(rect: { x: number; y: number; width: number; height: number }, then?: CaptureThen): void
   /** The whole page from top to bottom (the button of the selection layer), as the menu's "Capturer la page entière" does. */
   captureFullPage(): void
   /** The tile « Annoter la page » of the site panel (and the « Plus d'actions » entry in the main process): starts or ends the annotation of the page, in this window (on by default; LUCIUM_ANNOTATE=0 turns it off). */
@@ -204,6 +205,8 @@ export interface LuciumApi {
   toastAction(id: number, second?: boolean): void
   /** Closes the notice that is showing (its ✕, Escape); a stale id does nothing. */
   toastDismiss(id: number): void
+  /** A card notice makes way: for the one that waits behind it (`next`), or until the next one comes (`later`). */
+  toastTurn(id: number, turn: 'next' | 'later'): void
   /** The pointer or the focus entered (true) or left (false) the notice: its time stops and goes on. */
   toastHold(id: number, held: boolean): void
   /** The view of the messages: how big its stack is in CSS pixels, its band of shadow included (the main process checks it, shared/message-view.ts). */
@@ -342,6 +345,10 @@ export interface LuciumApi {
   aboutEngine(): Promise<AboutEngine>
   /** "Rechercher les mises à jour" of the About window: the same look as the menu's, its answer a box of the system on that window; resolves when the box is closed. */
   aboutCheckUpdates(): Promise<void>
+  /** What this run already knows of the updates, for the pill of the About window: asks nothing of the network. */
+  aboutUpdateState(): Promise<AboutUpdateState>
+  /** « Redémarrer »: installs the update that waits and starts again; nothing without one. */
+  aboutRestartUpdate(): void
   /**
    * The screens that are connected, for the size of the windows and panels (Settings › Apparence): each with its size, its density and its name, whether it is the
    * one the asking window is on, and where the main window of the application stands on it. Read-only; an empty list when refused.

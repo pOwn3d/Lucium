@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OverlayRequest } from '@shared/ipc'
 
 const pictures = vi.hoisted(() => ({ dir: '', notices: [] as Array<{ title: string; body: string }> }))
+/** What the system's « save as » answers. */
+const saveDialog = vi.hoisted(() => vi.fn(async (_window: unknown, _options: { defaultPath: string }) => ({ canceled: true, filePath: '' })))
 const clipboardWrite = vi.hoisted(() => vi.fn(async (_items: unknown) => undefined))
 vi.mock('electron', () => ({
   app: { getPath: () => pictures.dir },
@@ -18,7 +20,8 @@ vi.mock('electron', () => ({
     on(): void {}
     show(): void {}
   },
-  shell: { showItemInFolder: vi.fn() }
+  shell: { showItemInFolder: vi.fn() },
+  dialog: { showSaveDialog: saveDialog }
 }))
 vi.mock('./portrait', () => ({ renderPortrait: vi.fn() }))
 // The exclusive creation of Windows goes through a link that leads nowhere and makes the file at its target. Played here on demand, so that the
@@ -34,7 +37,7 @@ vi.mock('node:fs', async (original) => {
 })
 
 import { CaptureShelf } from './capture-shelf'
-import { captureActivePage, captureActivePagePortrait, captureSelection, captureSelectionOrTell, deliverCapture, finishAnnotation, saveCapture, type AnnotateHost } from './capture'
+import { captureActivePage, captureActivePagePortrait, captureSelection, captureSelectionOrTell, deliverCapture, finishAnnotation, saveCapture, saveCaptureAs, type AnnotateHost } from './capture'
 import { forgetFileLibrary, handleFileLibrary, type FileLibraryEnv } from './file-library'
 import { renderPortrait } from './portrait'
 import { tempDir } from '../temp-dir'
@@ -43,6 +46,8 @@ beforeEach(() => {
   pictures.dir = tempDir('lucium-pictures-')
   pictures.notices.length = 0
   clipboardWrite.mockClear()
+  saveDialog.mockReset()
+  saveDialog.mockResolvedValue({ canceled: true, filePath: '' })
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-10-24T10:00:00Z'))
 })
@@ -127,7 +132,8 @@ function browser(enabled = true) {
     () => t.panel
   )
   const host: AnnotateHost = {
-    holdCapture: (png, suffix, isPrivate) => shelf.hold(png, suffix, isPrivate),
+    holdCapture: (png, suffix, isPrivate, asked) => shelf.hold(png, suffix, isPrivate, asked),
+    saveAs: (png, taken, isPrivate) => saveCaptureAs({} as never, png, taken, isPrivate),
     openOverlay: (request) => {
       t.calls.push(`open:${request.panel}`)
       if (!t.refuseOverlay) t.panel = request
@@ -208,14 +214,35 @@ describe('finishAnnotation', () => {
     return { ...b, request: { id, action, png } }
   }
 
-  it('saves the picture drawn on, under its own name, without copying, and closes the sheet', async () => {
+  it('saves the picture drawn on where the person says, proposing the title of the capture as its name, and closes the sheet', async () => {
     const o = await opened('save')
+    const chosen = join(pictures.dir, 'choisi.png')
+    saveDialog.mockResolvedValue({ canceled: false, filePath: chosen })
     expect(await finishAnnotation(o.host, o.request)).toEqual({ ok: true })
-    expect(files()).toEqual(['capture-2026-10-24T10-00-00-zone-annote.png'])
+    expect(readFileSync(chosen)).toEqual(pngOf(800, 600))
+    const proposed = saveDialog.mock.calls[0]![1].defaultPath
+    expect(basename(proposed)).toMatch(/^Capture du 24 oct\. à \d\d\.00\.png$/)
+    expect(proposed.startsWith(join(pictures.dir, 'Lucium'))).toBe(true)
     expect(clipboardWrite).not.toHaveBeenCalled()
-    expect(pictures.notices).toHaveLength(1)
+    expect(await listed()).toEqual(['choisi.png'])
     expect(o.t.calls).toEqual(['drop', 'close'])
     expect(o.shelf.holding()).toBe(false)
+  })
+
+  it('keeps the sheet and writes nothing when the dialog is closed without saving', async () => {
+    const o = await opened('save')
+    expect(await finishAnnotation(o.host, o.request)).toEqual({ ok: true })
+    expect(files()).toEqual([])
+    expect(o.t.calls).toEqual([])
+    expect(o.shelf.holding()).toBe(true)
+  })
+
+  it('opens the library on the captures, with the picture saved in it', async () => {
+    const o = await opened('library')
+    expect(await finishAnnotation(o.host, o.request)).toEqual({ ok: true })
+    expect(files()).toHaveLength(1)
+    expect(o.t.calls).toEqual(['drop', 'close', 'open:filelibrary'])
+    expect(o.t.panel).toEqual({ panel: 'filelibrary', kind: 'capture' })
   })
 
   it('drags out the saved picture, with the sheet gone first so that the page under it can take the drop', async () => {
@@ -248,11 +275,12 @@ describe('finishAnnotation', () => {
     expect(() => files()).toThrow()
   })
 
-  it('copies without writing a file, says so in the window and closes the sheet', async () => {
+  it('copies, keeps the copy in the library, says so in the window and closes the sheet', async () => {
     const o = await opened('copy')
     expect(await finishAnnotation(o.host, o.request)).toEqual({ ok: true })
     expect(clipboardWrite).toHaveBeenCalledTimes(1)
-    expect(() => files()).toThrow()
+    expect(files()).toEqual(['capture-2026-10-24T10-00-00-zone-annote.png'])
+    expect(await listed()).toEqual(['capture-2026-10-24T10-00-00-zone-annote.png'])
     expect(o.t.toasts).toEqual(['Capture copiée dans le presse-papiers'])
     expect(o.t.calls).toEqual(['drop', 'close'])
   })
@@ -394,10 +422,23 @@ describe('a capture taken on a private tab', () => {
     expect(await listed()).toEqual([])
   })
 
+  it('writes nothing when a private capture is copied from the sheet, and offers no library for it', async () => {
+    const b = leaving(true)
+    await captureActivePage(b.browser, false)
+    expect(b.t.panel).toMatchObject({ private: true })
+    const id = (b.t.panel as { id: string }).id
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect((await finishAnnotation(b.host, { id, action: 'library', png: pngOf(800, 600) })).ok).toBe(false)
+    expect(await finishAnnotation(b.host, { id, action: 'copy', png: pngOf(800, 600) })).toEqual({ ok: true })
+    expect(clipboardWrite).toHaveBeenCalledTimes(1)
+    expect(() => files()).toThrow()
+  })
+
   it.each(['save', 'open', 'drag', 'share'])('stays private through the sheet: %s after the tab was left', async (action) => {
     const b = leaving(true)
     await captureActivePage(b.browser, false)
     const id = (b.t.panel as { id: string }).id
+    saveDialog.mockResolvedValue({ canceled: false, filePath: join(pictures.dir, 'Lucium', 'choisi.png') })
     expect(await finishAnnotation(b.host, { id, action, png: pngOf(800, 600) })).toEqual({ ok: true })
     expect(files()).toHaveLength(1)
     expect(await listed()).toEqual([])
@@ -410,5 +451,58 @@ describe('a capture taken on a private tab', () => {
     await captureActivePage(b.browser, false)
     expect(files()).toHaveLength(1)
     expect(await listed()).toEqual([])
+  })
+})
+
+describe('the buttons under a chosen zone (board B01)', () => {
+  const RECT = { x: 10, y: 10, width: 100, height: 80 }
+  function zone(onPrivate: boolean, sheet = false) {
+    const made = browser(sheet)
+    const whole = Object.assign(made.host, { capturingPrivately: () => onPrivate, captureRegion: async () => pngOf(800, 600) })
+    return { ...made, browser: whole as unknown as Parameters<typeof captureSelection>[0] }
+  }
+  beforeEach(() => forgetFileLibrary())
+
+  it('« Copier » saves and copies, and the capture is in the library', async () => {
+    const z = zone(false, true)
+    await captureSelection(z.browser, RECT, 'copy')
+    expect(clipboardWrite).toHaveBeenCalledTimes(1)
+    expect(await listed()).toEqual(['capture-2026-10-24T10-00-00-zone.png'])
+    expect(z.t.calls).toEqual([])
+  })
+
+  it('« Copier » writes nothing from a private window, and says it copied', async () => {
+    const z = zone(true)
+    await captureSelection(z.browser, RECT, 'copy')
+    expect(clipboardWrite).toHaveBeenCalledTimes(1)
+    expect(() => files()).toThrow()
+    expect(z.t.toasts).toEqual(['Capture copiée dans le presse-papiers'])
+  })
+
+  it('« Annoter » opens the sheet, even with « Annoter les captures » off', async () => {
+    const z = zone(false, false)
+    await captureSelection(z.browser, RECT, 'annotate')
+    expect(z.t.panel).toMatchObject({ panel: 'annotate' })
+    expect(() => files()).toThrow()
+    expect(clipboardWrite).not.toHaveBeenCalled()
+  })
+
+  it('lists a capture saved under the proposed name in the folder, at the next launch too', async () => {
+    const z = zone(false)
+    saveDialog.mockImplementation(async (_window, options) => ({ canceled: false, filePath: options.defaultPath }))
+    await captureSelection(z.browser, RECT, 'save', {} as never)
+    forgetFileLibrary()
+    expect(await listed()).toEqual(files())
+    expect(files()).toHaveLength(1)
+  })
+
+  it('« Enregistrer… » asks where, and writes there only', async () => {
+    const z = zone(false)
+    const chosen = join(pictures.dir, 'zone.png')
+    saveDialog.mockResolvedValue({ canceled: false, filePath: chosen })
+    await captureSelection(z.browser, RECT, 'save', {} as never)
+    expect(existsSync(chosen)).toBe(true)
+    expect(clipboardWrite).not.toHaveBeenCalled()
+    expect(files()).toEqual([])
   })
 })

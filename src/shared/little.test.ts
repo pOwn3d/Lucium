@@ -44,9 +44,9 @@ describe('the banner of the window', () => {
     expect(littleDelayParts(36)).toEqual({ unit: 'hours', n: 36 })
   })
 
-  it('reads as the design says: "Fermée et archivée après 12 h sans activité"', () => {
-    expect(littleStripText(littleStrip(false, 12))).toBe(frenchSpaces('Fermée et archivée après 12 h sans activité'))
-    expect(littleStripText(littleStrip(false, 168))).toBe(frenchSpaces('Fermée et archivée après 7 j sans activité'))
+  it('reads as the design says: "Archivée après 12 h sans activité"', () => {
+    expect(littleStripText(littleStrip(false, 12))).toBe(frenchSpaces('Archivée après 12 h sans activité'))
+    expect(littleStripText(littleStrip(false, 168))).toBe(frenchSpaces('Archivée après 7 j sans activité'))
     expect(littleStripText(littleStrip(true, 12))).toBe(frenchSpaces('Gardée ouverte : pas d’archivage automatique'))
     expect(littleStripText(littleStrip(false, 0))).toBe('Jamais archivée automatiquement')
   })

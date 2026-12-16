@@ -39,9 +39,9 @@ describe('what the notice says', () => {
 
   it('names the host of the page as the address bar would, and the key that leaves full screen, in the language of the interface', () => {
     setLanguage('fr')
-    expect(fullscreenNoticeLines('https://www.video.example/watch?v=1')).toEqual({ site: 'video.example est en plein écran', exit: 'Appuyez sur Échap pour quitter le plein écran' })
+    expect(fullscreenNoticeLines('https://www.video.example/watch?v=1')).toEqual({ site: 'video.example est en plein écran', exit: 'Appuyez sur Échap pour quitter le plein écran', key: 'Échap' })
     setLanguage('en')
-    expect(fullscreenNoticeLines('https://video.example:8443/')).toEqual({ site: 'video.example:8443 is in full screen', exit: 'Press Esc to leave full screen' })
+    expect(fullscreenNoticeLines('https://video.example:8443/')).toEqual({ site: 'video.example:8443 is in full screen', exit: 'Press Esc to leave full screen', key: 'Esc' })
   })
 
   it('says « this page » for a page without a host, never a text the page chose', () => {

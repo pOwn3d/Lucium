@@ -236,7 +236,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
     trusted,
     createWindow: () => {
       const aw = panelScaling.open(
-        { width: 340, height: 520 },
+        { width: 400, height: 520 },
         (size) =>
           new BrowserWindow({
             ...size,

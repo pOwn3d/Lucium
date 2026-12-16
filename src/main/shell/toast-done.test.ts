@@ -20,6 +20,7 @@ async function shown(action: boolean, done: boolean) {
     guestWords: (words: string) => words,
     publish: () => undefined,
     layout: () => undefined,
+    presentToast: prototype['presentToast'],
     dismissToast: vi.fn()
   }
   prototype['showToast']!.call(self, 'Lien copié', action ? { label: 'Annuler', run: () => undefined } : undefined, undefined, done ? { done: true } : {})

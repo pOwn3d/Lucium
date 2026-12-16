@@ -263,7 +263,7 @@ describe('the mini window over a space: the table of its contrasts', () => {
   })
 
   it('measures what it says: a banner in the fixed grey of the glyphs, and a focus ring of white on white, fail', () => {
-    const grey = littleCss.replace('.la-strip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg);', '.la-strip { box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--fixed-787681);')
+    const grey = littleCss.replace('.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--la-fg);', '.la-strip { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; font-size: 12px; font-weight: 500; color: var(--fixed-787681);')
     expect(grey).not.toBe(littleCss)
     expect(failures(table(littlePairs(grey), littleContext(grey))).some((line) => line.startsWith('mini window · text of the banner'))).toBe(true)
     const white = littleCss.replace('.la-sq:focus-visible { outline: 2px solid var(--accent);', '.la-sq:focus-visible { outline: 2px solid var(--fixed-ffffff-60);')

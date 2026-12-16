@@ -98,6 +98,7 @@ export const Channel = {
   localSiteAction: 'lucium:local-site-action',
   toastAction: 'lucium:toast-action',
   toastDismiss: 'lucium:toast-dismiss',
+  toastTurn: 'lucium:toast-turn',
   toastHold: 'lucium:toast-hold',
   /** The view of the messages (shell/browser-layout.ts) tells how big its stack is, so that the main process lays it no bigger (shared/message-view.ts). */
   messagesSize: 'lucium:messages-size',
@@ -153,6 +154,8 @@ export const Channel = {
   openAbout: 'lucium:open-about',
   aboutEngine: 'lucium:about-engine',
   aboutCheckUpdates: 'lucium:about-check-updates',
+  aboutUpdateState: 'lucium:about-update-state',
+  aboutRestartUpdate: 'lucium:about-restart-update',
   engineStatus: 'lucium:engine-status',
   panelScreens: 'lucium:panel-screens',
   clearErrorLog: 'lucium:clear-error-log',

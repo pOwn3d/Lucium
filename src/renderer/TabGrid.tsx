@@ -66,8 +66,9 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
     act.closeOverlay()
   }
   const close = (row: TabSearchRow, index: number): void => {
-    void act.dispatch({ type: 'tab/close', id: row.id })
-    setSaid(t('tabgrid.onglet-ferme', { title: row.title }))
+    // As ⌘W (board A05): a tab of « Aujourd’hui » goes to the archive; a pinned one is closed back to its address.
+    void act.dispatch({ type: row.pinned ? 'tab/close' : 'tab/archive', id: row.id })
+    setSaid(t(row.pinned ? 'tabgrid.onglet-ferme' : 'tabgrid.onglet-archive', { title: row.title }))
     const next = selectionAfterClose(index, rows.length - 1)
     setSelected(next)
     setFocusCard(rows.length > 1 ? next : null)

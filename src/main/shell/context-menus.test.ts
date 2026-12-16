@@ -225,7 +225,8 @@ describe('the entries of the menus', () => {
   it.each(cases)('%s: every entry it had is still there, and none is new', (name, target) => {
     const { items } = menu(target, f.state, WITH_HEADERS, false, [], loud)
     // « Mettre en veille › » is the one name that is new: the submenu of « Plus » that holds the four entries of the sleep, the first of them with the same name.
-    const wrapper = name.startsWith('tab-') ? ['Mettre en veille'] : []
+    // « Seulement si l’onglet est visible » is the option of the automatic reload (board B10).
+    const wrapper = name.startsWith('tab-') ? ['Mettre en veille', 'Seulement si l’onglet est visible'] : []
     expect(names(items)).toEqual(sorted([...BEFORE[name]!.map((label) => label.trim()), ...wrapper]))
   })
 

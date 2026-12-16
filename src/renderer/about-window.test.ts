@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ABOUT_ROWS } from '@shared/about'
 import { setLanguage } from '@shared/i18n'
 
-vi.mock('./api', () => ({ api: () => ({ aboutVersion: () => new Promise(() => undefined), aboutEngine: () => new Promise(() => undefined) }) }))
+vi.mock('./api', () => ({ api: () => ({ aboutVersion: () => new Promise(() => undefined), aboutEngine: () => new Promise(() => undefined), aboutUpdateState: () => new Promise(() => undefined) }) }))
 
 import { AboutWindow } from './AboutWindow'
 import { frenchSpaces } from '@shared/french-typography'

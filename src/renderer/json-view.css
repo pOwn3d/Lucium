@@ -43,7 +43,7 @@ body.jv-page { margin: 0; background: var(--surface); color: var(--text); font: 
 .k { color: var(--accent-text); }
 .s { color: var(--ok-ink); }
 .n { color: var(--warn-ink); }
-.b { color: var(--info-ink); }
+.b { color: var(--syntax-bool); }
 .z { color: var(--text-2); font-style: italic; }
 .p { color: var(--text-2); }
 .cnt { margin-left: var(--sp-2); font: var(--t-s) var(--font); color: var(--text-2); }

@@ -189,7 +189,19 @@ browser-action-list::part(disabled) { opacity: 0.35; }
   position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px;
   border-radius: 12px 12px 0 0; background: var(--surface); color: var(--texte); box-shadow: inset 0 -1px 0 var(--ligne); -webkit-app-region: no-drag;
 }
+.side-panel-header.two-lines { flex-wrap: wrap; align-content: flex-start; row-gap: 0; padding-top: 4px; }
+.side-panel-header.two-lines .side-panel-sites { margin-right: auto; }
+.side-panel-nav { display: flex; flex: 1 0 100%; align-items: center; gap: 4px; min-width: 0; height: 32px; margin-left: -6px; font-size: var(--t-aide); color: var(--texte-2); }
+.side-panel-address { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-panel-space { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-panel-title.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .side-panel-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-petit); background: var(--accent-doux); color: var(--accent); font-size: var(--t-aide); font-weight: var(--g-fort); }
+.side-panel-sites { display: flex; flex: 0 1 auto; gap: 4px; min-width: 0; overflow: hidden; }
+.side-panel-site { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--r-petit); background: var(--accent-doux); color: var(--texte); font-size: var(--t-aide); font-weight: var(--g-fort); }
+.side-panel-site[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+.side-panel-site.add { background: transparent; color: var(--texte-2); }
+.side-panel-site:disabled { opacity: 0.45; }
+.side-panel-site:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
 .side-panel-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .side-panel-resize { position: absolute; top: 8px; bottom: 8px; width: 8px; cursor: col-resize; z-index: 4; -webkit-app-region: no-drag; }
 .side-panel-resize:hover { background: var(--survol); }
@@ -204,12 +216,19 @@ body.little { background: linear-gradient(155deg, hsl(250 42% 22%), hsl(290 46% 
 .field.wide { width: 240px; }
 
 /* The layer of a screenshot and its bar (card 1834): a floating surface of the handoff (§ 4.7 popover: radius 12, --ombre) with the buttons of § 4.1. */
+.capture-actions { position: absolute; display: flex; gap: var(--e-2); padding: var(--e-1); border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); cursor: default; white-space: nowrap; }
 .capture-surface { position: fixed; inset: 0; cursor: crosshair; outline: none; background: var(--voile); }
 .capture-hint { position: absolute; top: var(--e-4); left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-2); width: max-content; max-width: calc(100% - 2 * var(--e-4)); padding: var(--e-2) var(--e-2) var(--e-2) var(--e-3); border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre); cursor: default; }
 .capture-hint > .lu-icon { color: var(--texte-2); }
-.capture-text { flex: 1 1 260px; }
+.capture-text { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); }
+.capture-key { display: inline-flex; align-items: center; gap: var(--e-1); color: var(--texte-2); white-space: nowrap; }
+.capture-key kbd { min-width: 20px; padding: 0 var(--e-1); border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface-2); color: var(--texte); font: 600 var(--t-aide)/18px var(--police); text-align: center; }
 /* The selection over the page: the accent, with a light hairline outside so that it stands out on a dark picture as on a light one. */
-.capture-box { position: absolute; border: 2px solid var(--accent); background: transparent; box-shadow: 0 0 0 1px var(--sur-accent), 0 0 0 100vmax var(--voile); }
+.capture-box { position: absolute; border: 2px solid var(--sur-accent); background: transparent; box-shadow: 0 0 0 1px var(--accent), 0 0 0 100vmax var(--voile); }
+.capture-size { position: absolute; bottom: calc(100% + var(--e-2)); left: -2px; padding: 0 var(--e-2); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); box-shadow: var(--ombre); font: 600 var(--t-aide)/20px var(--police); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.capture-handle { position: absolute; width: 8px; height: 8px; margin: -5px 0 0 -5px; border: 1px solid var(--accent); border-radius: 50%; background: var(--sur-accent); }
+.capture-handle.at-nw { left: 0; top: 0; } .capture-handle.at-n { left: 50%; top: 0; } .capture-handle.at-ne { left: 100%; top: 0; } .capture-handle.at-e { left: 100%; top: 50%; }
+.capture-handle.at-se { left: 100%; top: 100%; } .capture-handle.at-s { left: 50%; top: 100%; } .capture-handle.at-sw { left: 0; top: 100%; } .capture-handle.at-w { left: 0; top: 50%; }
 
 .shortcut-row { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
 .shortcut-label { flex: 1; }

@@ -614,3 +614,17 @@ describe('« Traduire la sélection » (the bubble of the page menu)', () => {
     expect(t.translated()).toHaveLength(asked)
   })
 })
+
+describe('the share of the page already translated (board B08)', () => {
+  it('is told between the batches, under 100, and not by the last one', async () => {
+    const t = setup()
+    const long = Array.from({ length: 200 }, (_, k) => `${ENGLISH[k % ENGLISH.length]} ${k}`)
+    t.pages.set('en-1', fakePage(el('BODY', long.map((value) => el('P', [textNode(value)]))), ''))
+    await t.controller.handle({ action: 'quick' })
+    const shares = t.changes.flatMap(([, change]) => (change?.state === 'working' && change.percent !== undefined ? [change.percent] : []))
+    expect(shares.length).toBeGreaterThan(0)
+    expect(shares).toEqual([...shares].sort((a, b) => a - b))
+    expect(shares.every((share) => share > 0 && share < 100)).toBe(true)
+    expect(t.changes.at(-1)).toEqual(['en-1', { state: 'translated', from: 'en', to: 'fr' }])
+  })
+})

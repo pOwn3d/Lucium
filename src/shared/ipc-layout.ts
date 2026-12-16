@@ -52,6 +52,8 @@ export const TOOLBAR_HEIGHT = 33
 
 /** Height of the strip above the side panel (extension name and close button), drawn by the sidebar UI: 36 px (design handoff § 14). */
 export const SIDE_PANEL_HEADER_HEIGHT = 36
+/** A web panel has a second line under its tiles: back, reload and the address the panel is at. */
+export const WEB_PANEL_HEADER_HEIGHT = 68
 
 /** Height of the Glance header drawn by the overlay above the previewed page: 36 px (spec 18.6) with the page's icon and title, its address and the named actions. */
 export const PEEK_HEADER_HEIGHT = 36
@@ -66,7 +68,7 @@ export const FIND_PANEL = { width: 300, height: 32, top: 17, right: 10, shadow: 
 export const FIND_PANEL_WIDE = { ...FIND_PANEL, width: 404 } as const
 
 /** Find and Replace: the find panel's width, two fields tall (built from the find panel's cotes). */
-export const FIND_REPLACE_PANEL = { width: 300, height: 70, top: 17, right: 10, shadow: 10 } as const
+export const FIND_REPLACE_PANEL = { width: 300, height: 120, top: 17, right: 10, shadow: 10 } as const
 
 /** Match colours (Chromium's own are brighter): olive for every match, orange for the current one. */
 export const FIND_HIGHLIGHT_CSS = '::search-text { background-color: #a5a623; color: #000 } ::search-text:current { background-color: #ff9633; color: #000 }'

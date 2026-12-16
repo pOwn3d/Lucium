@@ -15,10 +15,12 @@ import type { PlatformId } from '@shared/platform'
 
 const EXPORTS_MAX = 200
 const PRIVATE_PATHS_MAX = 2000
-/** The names `saveCapture` gives (capture.ts): anything else the user put in the folder is not a capture. */
-const CAPTURE_NAME = /^capture-.+\.png$/i
+/** The names `saveCapture` gives, and those « Enregistrer… » proposes from the title of a capture (capture.ts): anything else in the folder is not one. */
+const CAPTURE_NAME = /^(?:capture[- ]|captura ).+\.png$/i
 
 let exportRecords: ExportRecord[] = []
+/** The captures saved under a place or a name the person chose, since the launch: the folder alone would not show them. */
+let chosenCaptures: string[] = []
 const privatePaths = new Set<string>()
 
 function noteOrigin(path: string, isPrivate: boolean): void {
@@ -34,14 +36,18 @@ export function noteExport(path: string, { private: isPrivate = false, now = Dat
   if (!isPrivate) exportRecords = [{ path, at: now }, ...exportRecords].slice(0, EXPORTS_MAX)
 }
 
-/** A capture just saved: only its origin is kept, the captures themselves are read from their folder. */
-export function noteCapture(path: string, { private: isPrivate }: { private: boolean }): void {
+/** A capture just saved. The ones of the folder are read from it; one the person placed elsewhere or renamed (`chosen`) is remembered until Lucium quits. */
+export function noteCapture(path: string, { private: isPrivate, chosen = false }: { private: boolean; chosen?: boolean }): void {
   noteOrigin(path, isPrivate)
+  if (!chosen) return
+  chosenCaptures = chosenCaptures.filter((one) => one !== path)
+  if (!isPrivate) chosenCaptures = [path, ...chosenCaptures].slice(0, EXPORTS_MAX)
 }
 
 /** For the tests: the lists of a new launch. */
 export function forgetFileLibrary(): void {
   exportRecords = []
+  chosenCaptures = []
   privatePaths.clear()
 }
 
@@ -102,9 +108,18 @@ export interface FileLibraryEnv {
   openCapturesFolder(): Promise<string>
 }
 
+/** The row of a capture kept elsewhere; none once its file is gone. */
+function chosenCapture(path: string): CaptureFile[] {
+  if (atPath(path) !== 'file') return []
+  const info = lstatSync(path, { throwIfNoEntry: false })
+  return info ? [{ path, at: Math.round(info.mtimeMs), bytes: info.size }] : []
+}
+
 async function build(env: FileLibraryEnv): Promise<{ all: LibraryEntry[]; view: LibraryView }> {
   const captures = await readCaptures(env.capturesFolder)
-  const all = libraryEntries({ downloads: env.downloads, captures: captures.files, exports: exportRecords, privatePaths })
+  const inFolder = new Set(captures.files.map((file) => file.path))
+  const elsewhere = chosenCaptures.filter((path) => !inFolder.has(path)).flatMap((path) => chosenCapture(path))
+  const all = libraryEntries({ downloads: env.downloads, captures: [...captures.files, ...elsewhere].sort((a, b) => b.at - a.at), exports: exportRecords, privatePaths })
   // A file removed, moved or replaced since it was written is not shown: the list says what can be opened.
   const present = all.filter((entry) => atPath(entry.id.slice(entry.kind.length + 1)) === 'file')
   return { all, view: { entries: present.slice(0, LIBRARY_MAX), total: present.length, capturesUnreadable: captures.unreadable } }

@@ -68,6 +68,7 @@ import { ReopenLedger } from './reopen-ledger'
 import { SleptHistory } from './slept-history'
 import type { HistoryChange } from '../history'
 import { ToastClock } from '@shared/toast'
+import { EMPTY_CARD_RING, type CardRing } from '@shared/notice-cards'
 import type { MessagesSize } from '@shared/message-view'
 import type { Browser } from './browser'
 
@@ -241,14 +242,20 @@ export interface OpenWebPanel {
   url: string
   /** The address the page is at now, once it said so: what the name over the panel is completed with when it left its site. */
   shownUrl?: string
+  canGoBack?: boolean
   page: Page
 }
 
 /** Actions after which a picture of a space may have lost the last thing that referred to it. */
 export const IMAGE_SWEEP_ACTIONS: ReadonlySet<string> = new Set(['space/delete', 'space/image', 'session/delete', 'state/restore', 'backup/restore'])
 
+/** A notice of the shell with what its buttons do. */
+export type ShownToast = ToastState & { run?: () => void; runSecond?: () => void }
+
 /** What a notice may carry besides its words: a second line, and the bar of a job that goes on (in place of its time line). */
 export interface ToastMore {
+  /** The notice warns: amber, with the sign of a warning. */
+  attention?: boolean
   detail?: string
   progress?: ToastProgress
   /** The notice only confirms what was just done (« Lien copié »): a check, no button, TOAST_DONE_MS. */
@@ -493,8 +500,11 @@ export abstract class BrowserBase {
   /** Where the tabs of this window can be sent from their menu (set by the window manager for a normal window); absent in a private window or a test. */
   protected windowMoves: WindowMoves | null = null
   protected systemDark = true
-  protected toast: (ToastState & { run?: () => void; runSecond?: () => void }) | null = null
+  protected toast: ShownToast | null = null
   protected toastCounter = 0
+  /** The card notices waiting their turn, and those « Plus tard » put aside until the next one (shared/notice-cards.ts). */
+  protected cardRing: CardRing<ShownToast> = EMPTY_CARD_RING
+  protected laterCards: ShownToast[] = []
   protected toastTimer: ReturnType<typeof setTimeout> | null = null
   /** The time the notice on screen has left: it stops while the pointer or the focus holds it. */
   protected readonly toastClock = new ToastClock()

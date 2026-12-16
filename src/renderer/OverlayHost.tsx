@@ -273,7 +273,7 @@ export function OverlayHost() {
       case 'capture':
         return <RegionCapture key={version} />
       case 'annotate':
-        return <AnnotateSheet key={version} id={request.id} width={request.width} height={request.height} />
+        return <AnnotateSheet key={version} id={request.id} width={request.width} height={request.height} isPrivate={request.private === true} />
       case 'site':
         return <SitePanel key={version} closing={closing} />
       case 'sitedata':
@@ -283,7 +283,7 @@ export function OverlayHost() {
       case 'sessions':
         return <Sessions key={version} focus={request.focus} tabIds={request.tabIds} />
       case 'filelibrary':
-        return <FileLibrary key={version} />
+        return <FileLibrary key={version} initialKind={request.kind} />
       case 'readlater':
         return <ReadLater key={version} />
       case 'bookmarks':
@@ -346,7 +346,7 @@ export function OverlayHost() {
       case 'translatepop':
         return <TranslatePopover key={version} anchor={request.anchor} />
       case 'translateselection':
-        return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} />
+        return <TranslateSelection key={version} anchor={request.anchor} text={request.text} error={request.error} from={request.from} to={request.to} />
       case 'passwords':
         return <PasswordsPanel key={version} />
       case 'notes':
