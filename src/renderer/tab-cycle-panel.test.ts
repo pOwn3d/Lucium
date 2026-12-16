@@ -8,7 +8,7 @@ import { setLanguage } from '@shared/i18n'
 import { CYCLE_PANEL, type CycleCard } from '@shared/tab-cycle'
 import css from './tab-cycle.css?raw'
 
-vi.mock('./api', () => ({ api: () => ({ onCycleIndex: () => () => undefined }) }))
+vi.mock('./api', () => ({ api: () => ({ onCycleIndex: () => () => undefined }), useSnapshot: () => ({ platform: 'darwin', state: { activeSpaceId: 's', spaces: [{ id: 's', name: 'Maison' }] } }) }))
 
 import { TabCycle } from './TabCycle'
 
@@ -20,24 +20,23 @@ const cards: CycleCard[] = [
 ]
 
 describe('the panel of ⌃Tab', () => {
-  it('says what it is, how many tabs, where the selection is, how to leave, and the site under each title', () => {
+  it('draws a preview per tab, the title, site and space of the selected one, and the keys', () => {
     setLanguage('fr')
-    const html = renderToStaticMarkup(createElement(TabCycle, { cards, index: 1 }))
-    expect(html).toContain('3 onglets')
-    expect(html).toContain('2 / 3')
-    expect(html).toContain('Échap pour annuler')
-    expect(html).toContain('tableau.exemple.fr')
-    expect(html).toContain('galerie.exemple.fr')
-    // A split view is one card with its two titles and the words "Vue scindée" where a single tab has its site.
-    expect(html).toContain('Vue scindée')
-    expect(html).toContain('Notes de réunion')
+    const html = renderToStaticMarkup(createElement(TabCycle, { cards, index: 0 }))
+    expect(html).toContain('<b>Tableau de bord</b><span>tableau.exemple.fr · Maison</span>')
+    expect(html).toContain('⌃⇥')
+    expect(html).toContain('⌃⇧⇥')
+    expect(html).toContain('relâchez ⌃ pour ouvrir')
+    // Each option is named for a screen reader, the selected one or not; a split view says both titles and « Vue scindée ».
+    expect(html).toContain('aria-label="Galerie photo · galerie.exemple.fr · Maison"')
+    expect(html).toContain('aria-label="Documentation du projet · Notes de réunion · Vue scindée · Maison"')
     expect(html.match(/role="option"/g)).toHaveLength(3)
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1)
   })
 
   it('has a stylesheet that adds up to the size the shell gives the layer', () => {
     const { head, foot, padding, gap, card, height } = CYCLE_PANEL
-    expect(css).toContain(`grid-template-rows: ${head}px minmax(0, 1fr) ${foot}px`)
+    expect(css).toContain(`grid-template-rows: ${head}px minmax(0, 1fr) 40px ${foot - 40}px`)
     expect(css).toContain(`.tc-card { flex: none; width: ${card.width}px; height: ${card.height}px;`)
     expect(css).toContain(`gap: ${gap}px; padding: ${padding}px; overflow-x: auto`)
     expect(head + card.height + padding * 2 + foot).toBe(height)

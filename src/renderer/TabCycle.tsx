@@ -1,12 +1,13 @@
-// The panel of ⌃Tab: a head, a card for each tab in the order they were used (the selected one on the accent
-// of the space) and a foot with the position. The order and the keys are not drawn here: the shell has them.
+// The panel of ⌃Tab (refonte A06): a row of previews of the tabs in the order they were used (the selected one ringed with the accent), the title, the
+// site and the space of the selected one under the row, and the reminder of the keys. The order and the keys are not drawn here: the shell has them.
 // The shell moves the selection (`onCycleIndex`) as Tab is pressed and ends the panel when ⌃ is released; this only draws it.
 
 import { useEffect, useRef, useState } from 'react'
 import type { CycleCard, CycleMember } from '@shared/tab-cycle'
-import { api } from './api'
+import { api, useSnapshot } from './api'
 import './tab-cycle.css'
-import { t, tp } from '@shared/i18n'
+import { t } from '@shared/i18n'
+import { formatAcceleratorFor, platformOf } from '@shared/platform'
 import { iconSource } from '@shared/site-icon'
 import { SizedIcon } from './ui/SizedIcon'
 
@@ -41,37 +42,41 @@ export function TabCycle({ cards, index: first }: { cards: CycleCard[]; index: n
   useEffect(() => {
     selected.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
   }, [index])
+  const snapshot = useSnapshot()
+  const platform = platformOf(snapshot?.platform)
+  // ⌃Tab goes through the tabs of the space on screen: its name is theirs.
+  const space = snapshot?.state.spaces.find((each) => each.id === snapshot.state.activeSpaceId)?.name
+  const chosen = cards[index]
+  const titles = (card: CycleCard): string => card.members.map((m) => m.title).join(' · ')
+  const where = (card: CycleCard): string => [card.members.length > 1 ? t('tab-cycle.vue-scindee') : card.members[0]!.host, space].filter(Boolean).join(' · ')
   return (
     <div className="tc-panel" role="group" aria-label={t('tab-cycle.onglets-recents')}>
-      <div className="tc-head">
-        <b>{t('tab-cycle.onglets-recents')}</b>
-        <span className="tc-count">{tp('tab-cycle.tabs', cards.length)}</span>
-      </div>
       <div className="tc-cards" role="listbox" aria-label={t('tab-cycle.onglets-recents')}>
         {cards.map((card, i) => (
-          <div key={card.id} ref={i === index ? selected : undefined} className={`tc-card ${i === index ? 'selected' : ''}`} role="option" aria-selected={i === index}>
+          <div key={card.id} ref={i === index ? selected : undefined} className={`tc-card ${i === index ? 'selected' : ''}`} role="option" aria-selected={i === index} aria-label={`${titles(card)} · ${where(card)}`}>
             <div className={`tc-thumb ${card.members.length > 1 ? `pair ${card.grid ? `grid span-${card.grid.span ?? 'none'}` : (card.orientation ?? 'horizontal')}` : ''}`}>
               {card.members.map((m) => (
                 <Picture key={m.id} member={m} />
               ))}
             </div>
-            <div className="tc-titles">
+            <div className="tc-icons" aria-hidden="true">
               {card.members.map((m) => (
-                <span key={m.id} className="tc-ttl" title={m.title}>
-                  <Icon member={m} />
-                  <span className="tc-title">{m.title}</span>
-                </span>
+                <Icon key={m.id} member={m} />
               ))}
             </div>
-            <div className="tc-meta">{card.members.length > 1 ? t('tab-cycle.vue-scindee') : card.members[0]!.host}</div>
           </div>
         ))}
       </div>
+      {/* Said by a screen reader at each step. */}
+      <div className="tc-chosen" aria-live="polite" aria-atomic="true">
+        <b>{chosen ? titles(chosen) : ''}</b>
+        <span>{chosen ? where(chosen) : ''}</span>
+      </div>
       <div className="tc-bar">
-        <span className="tc-pos">
-          {index + 1} / {cards.length}
-        </span>
-        <span>{t('tab-cycle.relachez-pour-ouvrir-l-onglet-selectionne-echap-annule')}</span>
+        <span><kbd>{formatAcceleratorFor('Ctrl+Tab', platform)}</kbd> {t('tab-cycle.suivant')}</span>
+        <span><kbd>{formatAcceleratorFor('Ctrl+Shift+Tab', platform)}</kbd> {t('tab-cycle.precedent')}</span>
+        <span>{t('tab-cycle.relachez-ctrl', { key: platform === 'darwin' ? '⌃' : 'Ctrl' })}</span>
+        <span><kbd>{t('tab-cycle.echap')}</kbd> {t('tab-cycle.annuler')}</span>
       </div>
     </div>
   )
