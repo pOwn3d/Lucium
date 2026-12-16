@@ -354,10 +354,10 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   await waitFor(() => browser.currentPanel() === null)
   await openBar('article')
   const found = await barRows()
-  const savedRow = found.find((r) => r.detail.startsWith('— Lire plus tard'))
-  check('a saved page is a suggestion when its title is typed, marked "Lire plus tard · <hôte>"', !!savedRow && savedRow.label === 'Article à lire' && savedRow.detail === `— Lire plus tard · ${host}`, JSON.stringify(found))
+  const savedRow = found.find((r) => r.detail.startsWith('Lire plus tard'))
+  check('a saved page is a suggestion when its title is typed, marked "Lire plus tard · <hôte>"', !!savedRow && savedRow.label === 'Article à lire' && savedRow.detail === `Lire plus tard · ${host}`, JSON.stringify(found))
   const tabsNow = state().tabs.length
-  await choose('Article à lire', '— Lire plus tard')
+  await choose('Article à lire', 'Lire plus tard')
   check('choosing it opens the page in a new tab, and it stays in the list', await waitFor(() => state().tabs.length === tabsNow + 1 && state().tabs.at(-1)?.url === `${base}/article`) && state().readLater.length === 1)
   await waitFor(() => browser.currentPanel() === null)
   await openBar('liste de lecture')
