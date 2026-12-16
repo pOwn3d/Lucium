@@ -36,7 +36,7 @@ import { siteActions, type SiteActionId } from '@shared/site-actions'
 const SITE_TILES: Record<SiteActionId, { title: () => string; icon: string }> = {
   find: { title: () => t('cmd.rechercher-dans-la-page'), icon: 'search' },
   translate: { title: () => t('translate.translate'), icon: 'translate' },
-  capture: { title: () => t('menu.capturer'), icon: 'capture' },
+  capture: { title: () => t('toolbar.capturer'), icon: 'capture' },
   annotate: { title: () => t('toolbar.annoter-la-page-titre'), icon: 'annotate' },
   json: { title: () => t('json-panel.titre'), icon: 'json' },
   tweak: { title: () => t('toolbar.retoucher-ce-site'), icon: 'brush' },
@@ -234,7 +234,8 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
   const run = (id: SiteActionId) => {
     // The panels replace this one when they open; the share menu and the annotation act on the page itself, so the panel is put away first.
     if (id === 'find') act.openOverlay({ panel: 'find' })
-    else if (id === 'capture') act.openOverlay({ panel: 'capture' })
+    // The tile opens the same submenu as « Capturer » of the menu ⋯ (area, visible part, whole page): the panel is put away, the menu opens at the pointer.
+    else if (id === 'capture') (act.closeOverlay(), act.showMenu({ kind: 'toolbar', id: 'capture' }))
     else if (id === 'translate') act.openOverlay({ panel: 'translate' })
     else if (id === 'json') act.openOverlay({ panel: 'json' })
     else if (id === 'tweak') act.openOverlay({ panel: 'boost', host })
@@ -250,9 +251,10 @@ export function SitePanel({ closing = false }: { closing?: boolean }) {
       {arrow}
       <div className="scc-tiles">
         {tiles.map((id) => (
-          <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} onClick={() => run(id)}>
+          <button key={id} className="scc-tile" aria-label={SITE_TILES[id].title()} aria-haspopup={id === 'capture' ? 'menu' : undefined} onClick={() => run(id)}>
             <Icon name={SITE_TILES[id].icon} />
             <span>{SITE_TILES[id].title()}</span>
+            {id === 'capture' && <SizedIcon name="chevron-right" size={12} className="scc-tile-more" />}
           </button>
         ))}
       </div>

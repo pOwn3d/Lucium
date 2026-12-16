@@ -92,7 +92,9 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
       { label: t('menu.notifications-recentes'), click: () => browser.openOverlay({ panel: 'notices' }) },
       { type: 'separator' },
       { label: t('menu.actualiser-la-page'), accelerator: acc('reload'), ...onTab, click: () => browser.nav('reload') },
-      { label: t('menu.actualiser-tous-les-onglets'), accelerator: acc('reloadAll'), click: () => void browser.reloadAllTabs().catch(report('reload all tabs')) },
+      // The two reload buttons of the sidebar, under their names: the tabs of the space on screen, then every space (the one with the shortcut).
+      { label: t('menu.actualiser-les-onglets-de-cet-espace'), click: () => void browser.reloadAllTabs(undefined, undefined, true).catch(report('reload the tabs of the space')) },
+      { label: t('menu.actualiser-tous-les-onglets-de-tous-les-espaces'), accelerator: acc('reloadAll'), click: () => void browser.reloadAllTabs().catch(report('reload all tabs')) },
       { label: t('menu.actualisation-forcee'), accelerator: acc('hardReload'), ...onTab, click: () => browser.hardReload() },
       autoReloadMenuItem(tabNow, browser),
       // MENUS.md § 3: the rarer ways of reloading, and stopping, in one submenu.

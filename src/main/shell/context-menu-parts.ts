@@ -32,6 +32,12 @@ function showCapturesFolder(browser: Browser): void {
     })
 }
 
+/** A reload of the header that fails says so, in the log and on screen. */
+const reportReload = (browser: Browser) => (error: unknown): void => {
+  console.error('[menu] cannot reload the tabs:', error instanceof Error ? error.message : String(error))
+  browser.showToast(t('ipc.les-onglets-n-ont-pas-pu-etre-actualises'))
+}
+
 export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, browser: Browser, store: StateStore): Item[] {
   const state = store.get()
   const privateWindow = browser.isPrivate()
@@ -42,6 +48,14 @@ export function partMenuItems(target: Extract<MenuTarget, { kind: 'part' }>, bro
         newTab,
         { label: t('menu.nouveau-dossier-2'), enabled: !privateWindow, click: () => browser.dispatch({ type: 'folder/create', name: t('menu.nouveau-dossier-2') }) },
         SEPARATOR,
+        // The two reload buttons of the header, under the names of the menu Affichage; only while the setting that shows the buttons is on.
+        ...(state.settings.showReloadAllButton
+          ? ([
+              { label: t('menu.actualiser-les-onglets-de-cet-espace'), click: () => void browser.reloadAllTabs(undefined, true, true).catch(reportReload(browser)) },
+              { label: t('menu.actualiser-tous-les-onglets-de-tous-les-espaces'), click: () => void browser.reloadAllTabs(undefined, true).catch(reportReload(browser)) },
+              SEPARATOR
+            ] satisfies Item[])
+          : []),
         { label: t('sidebar.ranger-les-onglets'), click: () => browser.openOverlay({ panel: 'tidy', spaceId: state.activeSpaceId }) },
         { label: t('ctx.archiver-les-onglets-du-jour'), click: () => browser.dispatch({ type: 'today/clear' }) },
         SEPARATOR,

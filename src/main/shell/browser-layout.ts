@@ -485,6 +485,11 @@ export abstract class BrowserLayout extends BrowserPages {
     if (platform.syncControlsOverlay(this.win, overlay)) this.controlsOverlayGiven = key
   }
 
+  /** A rectangle the interface gave (its CSS pixels), in points of the window's content: where a menu that hangs from a button goes. */
+  windowRect(rect: Bounds): Bounds {
+    return this.fromCss(rect)
+  }
+
   /**
    * The button ☰ of the toolbar: the menu of the application, popped up where the interface says (CSS pixels of the window, read again here: a point outside the
    * window opens nothing). Answers whether a menu opened.

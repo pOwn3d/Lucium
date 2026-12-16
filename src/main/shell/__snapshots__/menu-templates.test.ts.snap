@@ -143,7 +143,7 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 - label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
 - label="Archiver et fermer" type="header"
-- accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" registerAccelerator=false icon=red:broom click
+- accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" registerAccelerator=false icon=broom(template) click
 - label="Plus" icon=grid(template)
   - label="Copier le thème" icon=copy(template) click
   - enabled=true label="Coller le thème" icon=import(template) click
@@ -184,7 +184,7 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
   - checked=true label="À droite" type="checkbox" click
   - checked=false label="Comme les nouvelles fenêtres" type="checkbox" click
 - label="Archiver et fermer" type="header"
-- accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" registerAccelerator=false icon=red:broom click
+- accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" registerAccelerator=false icon=broom(template) click
 - label="Plus" icon=grid(template)
   - label="Copier le thème" icon=copy(template) click
   - enabled=false label="Coller le thème" icon=import(template) click
@@ -219,7 +219,7 @@ exports[`the context menus of the sidebar, as built > of a space: on screen with
 - label="Nouvel espace…" icon=space(template) click
 - label="Gérer les espaces…" icon=grid(template) click
 - label="Archiver et fermer" type="header"
-- label="Vider les onglets du jour" icon=red:broom click
+- label="Tout archiver" icon=broom(template) click
 - label="Plus" icon=grid(template)
   - label="Copier le thème" icon=copy(template) click
   - enabled=false label="Coller le thème" toolTip="Cet espace est verrouillé : déverrouillez-le d’abord." icon=import(template) click
@@ -881,7 +881,8 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - label="Notifications récentes" click
   - type="separator"
   - accelerator="CmdOrCtrl+R" enabled=false label="Actualiser la page" click
-  - accelerator=undefined label="Actualiser tous les onglets" click
+  - label="Actualiser les onglets de cet espace" click
+  - accelerator=undefined label="Actualiser tous les onglets de tous les espaces" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=false label="Actualisation forcée" click
   - enabled=false label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click
@@ -979,7 +980,7 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=false label="Partager…" click
@@ -1201,7 +1202,8 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
   - label="Notifications récentes" click(brings back)
   - type="separator"
   - accelerator="CmdOrCtrl+R" enabled=false label="Actualiser la page" click(brings back)
-  - accelerator=undefined label="Actualiser tous les onglets" click(brings back)
+  - label="Actualiser les onglets de cet espace" click(brings back)
+  - accelerator=undefined label="Actualiser tous les onglets de tous les espaces" click(brings back)
   - accelerator="CmdOrCtrl+Shift+R" enabled=false label="Actualisation forcée" click(brings back)
   - enabled=false label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click(brings back)
@@ -1314,7 +1316,7 @@ exports[`the menu bar, as built > for a main window put away, with the space on 
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click(brings back)
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click(brings back)
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click(brings back)
+  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click(brings back)
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click(brings back)
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click(brings back)
@@ -1556,7 +1558,8 @@ exports[`the menu bar, as built > in a private window 1`] = `
   - label="Notifications récentes" click
   - type="separator"
   - accelerator="CmdOrCtrl+R" enabled=true label="Actualiser la page" click
-  - accelerator=undefined label="Actualiser tous les onglets" click
+  - label="Actualiser les onglets de cet espace" click
+  - accelerator=undefined label="Actualiser tous les onglets de tous les espaces" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=true label="Actualisation forcée" click
   - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
@@ -1659,7 +1662,7 @@ exports[`the menu bar, as built > in a private window 1`] = `
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
   - accelerator=undefined enabled=false label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click
@@ -1900,7 +1903,8 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
   - label="Notifications récentes" click
   - type="separator"
   - accelerator="CmdOrCtrl+R" enabled=true label="Actualiser la page" click
-  - accelerator=undefined label="Actualiser tous les onglets" click
+  - label="Actualiser les onglets de cet espace" click
+  - accelerator=undefined label="Actualiser tous les onglets de tous les espaces" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=true label="Actualisation forcée" click
   - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
@@ -2013,7 +2017,7 @@ exports[`the menu bar, as built > with every optional entry, a Today tab on scre
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click
@@ -2258,7 +2262,8 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
   - label="Notifications récentes" click
   - type="separator"
   - accelerator="CmdOrCtrl+R" enabled=true label="Actualiser la page" click
-  - accelerator=undefined label="Actualiser tous les onglets" click
+  - label="Actualiser les onglets de cet espace" click
+  - accelerator=undefined label="Actualiser tous les onglets de tous les espaces" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=true label="Actualisation forcée" click
   - enabled=true label="Actualiser automatiquement"
     - checked=true label="Désactivé" type="radio" click
@@ -2371,7 +2376,7 @@ exports[`the menu bar, as built > with every optional entry, a pinned tab of a f
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click
@@ -2615,7 +2620,8 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - label="Notifications récentes" click
   - type="separator"
   - accelerator="CmdOrCtrl+R" enabled=true label="Actualiser la page" click
-  - accelerator=undefined label="Actualiser tous les onglets" click
+  - label="Actualiser les onglets de cet espace" click
+  - accelerator=undefined label="Actualiser tous les onglets de tous les espaces" click
   - accelerator="CmdOrCtrl+Shift+R" enabled=true label="Actualisation forcée" click
   - enabled=true label="Actualiser automatiquement"
     - checked=false label="Désactivé" type="radio" click
@@ -2716,7 +2722,7 @@ exports[`the menu bar, as built > with every optional setting off and windows th
     - accelerator="CmdOrCtrl+8" label="Aller à l’élément 8 de la barre latérale" click
     - accelerator="CmdOrCtrl+9" label="Aller à l’élément 9 de la barre latérale" click
   - type="separator"
-  - accelerator="CmdOrCtrl+Shift+K" label="Vider les onglets du jour" click
+  - accelerator="CmdOrCtrl+Shift+K" label="Tout archiver" click
   - accelerator=undefined enabled=true label="Réinitialiser tous les onglets épinglés de cet espace" click
 - label="Page"
   - accelerator=undefined enabled=true label="Partager…" click

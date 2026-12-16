@@ -52,8 +52,37 @@ describe('« Changer le délai d’archivage… » (the header « Aujourd’hui 
     click('Changer le délai d’archivage…')
     expect(opened).toEqual([{ panel: 'settings', pane: 'profiles', anchor: 'autoarchive' }])
   })
-  it('also keeps the actions of the header: new tab, new folder, tidy, archive the tabs of the day', () => {
-    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Ranger les onglets…', 'Archiver les onglets du jour', '—', 'Changer le délai d’archivage…'])
+  it('also keeps the actions of the header: new tab, new folder, tidy, archive all', () => {
+    expect(menu('today').labels).toEqual(['Nouvel onglet', 'Nouveau dossier', '—', 'Ranger les onglets…', 'Tout archiver', '—', 'Changer le délai d’archivage…'])
+  })
+})
+
+describe('the reloads of the header « Aujourd’hui » (refonte, T13)', () => {
+  const NAMES = ['Actualiser les onglets de cet espace', 'Actualiser tous les onglets de tous les espaces']
+
+  it('offers the two reloads of the sidebar buttons while the setting that shows them is on, and runs the scope it names', () => {
+    const runs: unknown[][] = []
+    const own = { reloadAllTabs: async (...args: unknown[]) => void runs.push(args) }
+    const off = menu('today', own)
+    expect(off.labels.filter((label) => NAMES.includes(label as string))).toEqual([])
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    state.settings.showReloadAllButton = true
+    const items = partMenuItems(part('today'), fakeBrowser({ isPrivate: () => false, ...own }).self as never, { get: () => state } as never)
+    expect(items.map((item) => item.label).filter((label) => NAMES.includes(label as string))).toEqual(NAMES)
+    for (const name of NAMES) items.find((item) => item.label === name)!.click!({} as never, undefined, {} as never)
+    expect(runs).toEqual([[undefined, true, true], [undefined, true]])
+  })
+  it('says so on screen when a reload fails', async () => {
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    state.settings.showReloadAllButton = true
+    const toasts: string[] = []
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const browser = fakeBrowser({ isPrivate: () => false, reloadAllTabs: () => Promise.reject(new Error('boom')), showToast: (text: string) => void toasts.push(text) }).self
+    const items = partMenuItems(part('today'), browser as never, { get: () => state } as never)
+    items.find((item) => item.label === NAMES[0])!.click!({} as never, undefined, {} as never)
+    await vi.waitFor(() => expect(toasts).toEqual([t('ipc.les-onglets-n-ont-pas-pu-etre-actualises')]))
+    expect(logged).toHaveBeenCalledWith('[menu] cannot reload the tabs:', 'boom')
+    logged.mockRestore()
   })
 })
 

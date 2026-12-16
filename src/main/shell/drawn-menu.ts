@@ -98,7 +98,7 @@ export class DrawnMenus {
     this.shown = { token, ids: choosableIds(menu.entries), win, menu, unwatch }
     // The view may be zoomed with the interface: the place of the pointer is given in its own CSS pixels.
     const zoom = view.webContents.getZoomFactor() || 1
-    this.send({ token, entries: menu.entries, x: menu.at.x / zoom, y: menu.at.y / zoom, label: menu.label })
+    this.send({ token, entries: menu.entries, x: menu.at.x / zoom, y: menu.at.y / zoom, ...(menu.at.align ? { align: menu.at.align } : {}), label: menu.label })
     view.webContents.focus()
     return true
   }

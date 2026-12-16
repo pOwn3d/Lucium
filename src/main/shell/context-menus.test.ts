@@ -134,7 +134,7 @@ const BEFORE: Record<string, string[]> = {
   'space': [
     'Changer l’icône de l’espace…', 'Modifier la couleur du thème…', 'Définir le profil', '  Profil par défaut', '  Nouveau profil…',
     'Copier le thème', 'Coller le thème', 'Appliquer ce thème à tous les espaces', 'Exporter le thème dans un fichier…', 'Importer un thème depuis un fichier…',
-    'Nouveau dossier', 'Afficher l’en-tête de l’espace', 'Aperçu dans la carte de survol', 'Vider les onglets du jour', 'Volets web',
+    'Nouveau dossier', 'Afficher l’en-tête de l’espace', 'Aperçu dans la carte de survol', 'Tout archiver', 'Volets web',
     '  Ajouter la page en volet web', '  Retirer un volet web', '  Fermer le volet web', 'Mettre l’espace de côté…', 'Verrouiller l’espace…', 'Gérer les espaces…',
     'Supprimer l’espace…'
   ],
@@ -382,9 +382,9 @@ describe('the menus follow MENUS.md § 1', () => {
     expect(flat(menu({ kind: 'favorite', id: f.favorite }, onIt).items)).not.toContain('Remplacer l’adresse épinglée par la page actuelle')
   })
 
-  it('§ 1.8 a space: Personnaliser l’espace…, Modifier le thème… · Nouveau dossier, Nouvel espace…, Gérer les espaces… · Vider les onglets du jour, Plus', () => {
+  it('§ 1.8 a space: Personnaliser l’espace…, Modifier le thème… · Nouveau dossier, Nouvel espace…, Gérer les espaces… · Tout archiver, Plus', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
-    expect(groups(items)).toEqual([['Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Vider les onglets du jour', 'Plus']])
+    expect(groups(items)).toEqual([['Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Tout archiver', 'Plus']])
     expect(groups(plusOf(items))).toEqual([
       ['Copier le thème', 'Coller le thème', 'Appliquer ce thème à tous les espaces', 'Exporter le thème dans un fichier…', 'Importer un thème depuis un fichier…'],
       ['Volets web', 'Afficher l’en-tête de l’espace', 'Aperçu dans la carte de survol'],
@@ -393,9 +393,9 @@ describe('the menus follow MENUS.md § 1', () => {
     ])
   })
 
-  it('§ 1.8 « Barre de cette fenêtre › » stands between the groups of the space and « Vider les onglets du jour » when the sidebar itself was clicked', () => {
+  it('§ 1.8 « Barre de cette fenêtre › » stands between the groups of the space and « Tout archiver » when the sidebar itself was clicked', () => {
     const { items } = menu({ kind: 'space', id: f.space, sidebar: true }, f.state)
-    expect(groups(items)).toEqual([['Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Barre de cette fenêtre'], ['Vider les onglets du jour', 'Plus']])
+    expect(groups(items)).toEqual([['Personnaliser l’espace…', 'Modifier le thème…'], ['Nouveau dossier', 'Nouvel espace…', 'Gérer les espaces…'], ['Barre de cette fenêtre'], ['Tout archiver', 'Plus']])
   })
 
   it('every menu keeps its first level to twelve entries, « Plus » not counted, and « Fermer l’onglet » (not red) on it', () => {
@@ -412,7 +412,7 @@ describe('the blocks', () => {
     const { items } = menu({ kind: 'space', id: f.space }, f.state)
     expect(titles(items)).toEqual(['Personnaliser', 'Organiser', 'Archiver et fermer'])
     expect(flat(blockOf(items, 'Personnaliser'))).toEqual(['Personnaliser l’espace…', 'Modifier le thème…'])
-    expect(top(blockOf(items, 'Archiver et fermer'))).toEqual(['Vider les onglets du jour', 'Plus'])
+    expect(top(blockOf(items, 'Archiver et fermer'))).toEqual(['Tout archiver', 'Plus'])
   })
 
   it('the menu of a tab: Ouvrir, Copier et partager, Organiser, Personnaliser, then Archiver et fermer', () => {
@@ -789,7 +789,8 @@ describe('the icons', () => {
   })
 
   it('draws the entries that erase, close or remove in red, as pictures that keep their colour, and the others as template images', () => {
-    const red = new Set(['Vider les onglets du jour', 'Supprimer l’espace…', 'Fermer les autres onglets du jour', 'Retirer des favoris', 'Supprimer le dossier…'])
+    // « Tout archiver » is not among them: what it takes out of Today is kept in the archive (design of the refonte, T13).
+    const red = new Set(['Supprimer l’espace…', 'Fermer les autres onglets du jour', 'Retirer des favoris', 'Supprimer le dossier…'])
     const seen = new Set<string>()
     let closeTabSeen = false
     for (const [, target] of targets) {
@@ -820,7 +821,7 @@ describe('the icons', () => {
       const { items } = menu(target, f.state)
       return top(blockOf(items, titles(items).at(-1)!))
     }
-    expect(lastBlock({ kind: 'space', id: f.space })).toEqual(['Vider les onglets du jour', 'Plus'])
+    expect(lastBlock({ kind: 'space', id: f.space })).toEqual(['Tout archiver', 'Plus'])
     // « Supprimer l’espace… » is the last entry of « Plus », and in red.
     const space = menu({ kind: 'space', id: f.space }, f.state).items
     expect(top(plusOf(space)).at(-1)).toBe('Supprimer l’espace…')
@@ -927,9 +928,9 @@ describe('the shortcuts shown at the right of an entry', () => {
 
   it('on a space: only on the space on screen, except "Gérer les espaces…" which is not about one space', () => {
     const shown = menu({ kind: 'space', id: f.space }, f.state).items
-    expect(find(shown, 'Vider les onglets du jour').accelerator).toBe('CmdOrCtrl+Shift+K')
+    expect(find(shown, 'Tout archiver').accelerator).toBe('CmdOrCtrl+Shift+K')
     const away = menu({ kind: 'space', id: f.other }, f.state).items
-    expect(find(away, 'Vider les onglets du jour').accelerator).toBeUndefined()
+    expect(find(away, 'Tout archiver').accelerator).toBeUndefined()
     expect(find(away, 'Mettre l’espace de côté…').accelerator).toBeUndefined()
     const bound = run(f.state, { type: 'settings/update', patch: { keyBindings: { manageSpaces: 'CmdOrCtrl+Alt+M' } } })
     expect(find(menu({ kind: 'space', id: f.other }, bound).items, 'Gérer les espaces…').accelerator).toBe('CmdOrCtrl+Alt+M')

@@ -20,6 +20,7 @@ vi.mock('./api', () => ({
     closeOverlay: () => holder.asked.push({ call: 'closeOverlay' }),
     shareSite: () => holder.asked.push({ call: 'shareSite' }),
     annotatePage: () => holder.asked.push({ call: 'annotatePage' }),
+    showMenu: (target: unknown) => holder.asked.push({ call: 'showMenu', target } as never),
     dispatch: (action: unknown) => holder.asked.push({ call: 'dispatch', request: action })
   }),
   useSnapshot: () => holder.snapshot
@@ -83,12 +84,12 @@ const tileClick = (label: string, settings: Partial<SidebarState['settings']> = 
 describe('the actions of the site panel', () => {
   it('hold every page action: search, capture, Retoucher, Partager, Annoter, notes and split view', () => {
     const labels = tileLabels(page({ notes: true, notesListButton: true }))
-    for (const label of ['Rechercher dans la page', 'Capturer…', 'Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Ajouter une vue scindée']) expect(labels, label).toContain(label)
+    for (const label of ['Rechercher dans la page', 'Capturer', 'Retoucher ce site', 'Partager', 'Annoter la page', 'Toutes les notes', 'Ajouter une vue scindée']) expect(labels, label).toContain(label)
   })
 
   it('draw them in the order of the menu « Plus d’actions », without its rules, and before the sections', () => {
     const markup = page({ notes: true, notesListButton: true, translateLocal: true, qrCode: true })
-    expect(tileLabels(markup)).toEqual(['Rechercher dans la page', 'Traduire', 'Capturer…', 'Annoter la page', 'Retoucher ce site', 'Partager', 'Toutes les notes', 'Ajouter une vue scindée', 'Code QR de cette page'])
+    expect(tileLabels(markup)).toEqual(['Rechercher dans la page', 'Traduire', 'Capturer', 'Annoter la page', 'Retoucher ce site', 'Partager', 'Toutes les notes', 'Ajouter une vue scindée', 'Code QR de cette page'])
     expect(markup.indexOf('class="scc-tiles"')).toBeGreaterThan(-1)
     expect(markup.indexOf('class="scc-tiles"')).toBeLessThan(markup.indexOf('class="scc-scroll"'))
   })
@@ -125,8 +126,9 @@ describe('the actions of the site panel', () => {
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'find' } }])
     tileClick('Traduire', { translateLocal: true })
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'translate' } }])
-    tileClick('Capturer…')
-    expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'capture' } }])
+    // « Capturer › » opens its submenu (area, visible part, whole page), at the pointer: the panel is put away first.
+    tileClick('Capturer')
+    expect(holder.asked).toEqual([{ call: 'closeOverlay' }, { call: 'showMenu', target: { kind: 'toolbar', id: 'capture' } }])
     tileClick('Retoucher ce site')
     expect(holder.asked).toEqual([{ call: 'openOverlay', request: { panel: 'boost', host: 'exemple.fr' } }])
     tileClick('Partager')

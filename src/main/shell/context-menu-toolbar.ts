@@ -38,7 +38,6 @@ export function navMenuItems(target: Extract<MenuTarget, { kind: 'nav' }>, brows
 // The button « Plus d'actions » (…) of the toolbar: the actions of the page, as a list (SPEC § 19.9); the site panel (the shield) shows the same ones as tiles.
 // The entries come from the main process's own state (the tab on screen), never from the request. The page it acts on is the tab on screen.
 export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, browser: Browser, store: StateStore, win?: BrowserWindow): Item[] {
-  if (target.id !== 'more') return []
   const state = store.get()
   const tab = activeTab(state)
   if (tab === undefined) return []
@@ -57,6 +56,13 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
     annotateEnabled: annotateToolbarFlag(process.env).annotateEnabled === true
   })
   const page = /^https?:/i.test(tab.url) ? tab.url : null
+  const capture: Item[] = [
+      { label: t('cmd.capturer-une-zone'), accelerator: acc('captureRegion'), click: () => browser.openOverlay({ panel: 'capture' }) },
+      { label: t('menu.capturer-la-partie-visible'), accelerator: acc('captureVisible'), click: () => void captureActivePage(browser, false).catch(report('capture')) },
+      { label: t('menu.capturer-la-page-entiere'), accelerator: acc('captureFull'), click: () => void captureActivePage(browser, true).catch(report('full-page capture')) }
+  ]
+  if (target.id === 'capture') return capture
+  if (target.id !== 'more') return []
   const item = (id: SiteActionId): Item => {
     switch (id) {
       case 'find':
@@ -64,15 +70,7 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
       case 'translate':
         return { label: t('translate.translate'), glyph: 'translate', click: () => browser.openOverlay({ panel: 'translate' }) }
       case 'capture':
-        return {
-          label: t('toolbar.capturer'),
-          glyph: 'capture',
-          submenu: [
-            { label: t('cmd.capturer-une-zone'), accelerator: acc('captureRegion'), click: () => browser.openOverlay({ panel: 'capture' }) },
-            { label: t('menu.capturer-la-partie-visible'), accelerator: acc('captureVisible'), click: () => void captureActivePage(browser, false).catch(report('capture')) },
-            { label: t('menu.capturer-la-page-entiere'), accelerator: acc('captureFull'), click: () => void captureActivePage(browser, true).catch(report('full-page capture')) }
-          ]
-        }
+        return { label: t('toolbar.capturer'), glyph: 'capture', submenu: capture }
       case 'annotate':
         return { label: t('toolbar.annoter-la-page-titre'), glyph: 'annotate', click: () => notifyAnnotateRequest(browser.annotationSource()) }
       case 'json':

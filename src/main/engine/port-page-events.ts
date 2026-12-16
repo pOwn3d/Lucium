@@ -76,7 +76,7 @@ export const NO_MENU_OPTIONS: Readonly<PageMenuOptions> = Object.freeze({ qrCode
 export interface DrawnPageMenu {
   entries: DrawnEntry[]
   /** Where the pointer was, in the coordinates of the window's content. */
-  at: { x: number; y: number }
+  at: { x: number; y: number; align?: 'end' }
   /** The name of the menu, for screen readers. */
   label: string
   /** The entry `id` was chosen (the shell checked that the menu has it). */

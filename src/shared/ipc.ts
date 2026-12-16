@@ -385,7 +385,12 @@ export type MenuTarget =
   | { kind: 'nav'; id: 'back' | 'forward' }
   /** The « button of the toolbar: `hidden` are the extensions it holds (the ones that did not fit, and the ones unpinned). */
   /** The button « Plus d'actions » (…) of the toolbar: the capture and the QR code of the page. */
-  | { kind: 'toolbar'; id: 'more' }
+  /**
+   * The menu « ⋯ » of the toolbar; `anchor`: the button, in the CSS pixels of the interface, which the menu hangs under. `capture` is the submenu « Capturer »
+   * alone, opened at the pointer by the tile of the site panel.
+   */
+  | { kind: 'toolbar'; id: 'more'; anchor?: PlusAnchor }
+  | { kind: 'toolbar'; id: 'capture' }
   /** A right click on a part of the sidebar that had no menu (MENUS.md § 1.9 to 1.11): the header « Aujourd'hui », the row « Nouvel onglet », a button of the foot. */
   | { kind: 'part'; id: SidebarPart }
 
