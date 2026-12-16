@@ -9,3 +9,4 @@
 - **Inactive buttons**: a plain ground and a readable text instead of fading.
 - **File library**: what the list holds is written under it, without the information button.
 - **Quit and Clear Everything**: both questions are now drawn by Lucium, like its menus, with what will be erased as a list.
+- **Passphrase**: asked in the same dialog as the other questions; when you choose one, its length is counted under the field.

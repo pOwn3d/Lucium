@@ -178,6 +178,8 @@ export interface DialogProps {
 export interface TiledDialogProps {
   /** A stable name for the checks that drive the window. */
   name: string
+  /** A class of the dialog itself, for what is its own. */
+  className?: string
   /** `destroy`: the tile is red; `question`: the accent. */
   tone: 'question' | 'destroy'
   /** An icon of src/renderer/ui/icons. */
@@ -190,14 +192,14 @@ export interface TiledDialogProps {
 }
 
 /** The dialog of a question of Lucium itself: a tile at the left of the title, the text aligned with it, and a foot of the caller's (AskSheet.tsx). */
-export function TiledDialog({ name, tone, icon, title, foot, onKeyDown, children }: TiledDialogProps) {
+export function TiledDialog({ name, className, tone, icon, title, foot, onKeyDown, children }: TiledDialogProps) {
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const textId = useId()
   useFocusScope(root, { trap: true })
   return (
     <div className="lu lu-scrim">
-      <div ref={root} className="lu lu-dialog ask" data-dialog={name} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId} onKeyDown={onKeyDown}>
+      <div ref={root} className={className ? `lu lu-dialog ask ${className}` : 'lu lu-dialog ask'} data-dialog={name} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId} onKeyDown={onKeyDown}>
         <span className={`ask-tile ${tone}`} aria-hidden="true">
           <Icon name={icon} />
         </span>

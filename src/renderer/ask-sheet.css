@@ -10,3 +10,9 @@
 .ask .lu-dialog-text li + li { margin-top: var(--e-2); }
 .ask footer { grid-column: 2; align-items: center; margin-top: var(--e-2); }
 .ask footer .lu-check { margin-right: auto; }
+/* The dialog of a passphrase (PassphrasePrompt.tsx): the field under the text, the count under the field. */
+.passphrase-prompt .lu-dialog-text { display: flex; flex-direction: column; gap: var(--e-2); }
+.passphrase-prompt .passphrase-field { height: 32px; margin-top: var(--e-1); padding: 0 var(--e-3); border: 1px solid var(--ligne-forte); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; }
+.passphrase-prompt .passphrase-field:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.passphrase-prompt .passphrase-count { font-size: var(--t-aide); color: var(--texte-3); }
+.passphrase-prompt .passphrase-problem { color: var(--danger); }

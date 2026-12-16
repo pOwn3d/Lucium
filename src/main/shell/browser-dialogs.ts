@@ -614,9 +614,9 @@ export abstract class BrowserDialogs extends BrowserBase {
    * Asks the user for a passphrase in a panel and resolves with it, or null when they give up. One question at a time, after what is on
    * screen. The passphrase passes through here and is kept, logged and stored nowhere. A private window cannot ask: it answers null.
    */
-  askPassphrase(title: string, message: string, problem?: string | null, seal = false): Promise<string | null> {
+  askPassphrase(title: string, message: string, problem?: string | null, seal = false, minimum?: number): Promise<string | null> {
     if (this.isPrivate()) return Promise.resolve(null)
-    const request: PassphraseRequest = { id: `pass-${++this.passphraseCounter}`, title, message, ...(problem ? { problem } : {}), ...(seal ? { seal: true } : {}) }
+    const request: PassphraseRequest = { id: `pass-${++this.passphraseCounter}`, title, message, ...(problem ? { problem } : {}), ...(seal ? { seal: true } : {}), ...(minimum === undefined ? {} : { minimum }) }
     return new Promise((resolve) => {
       this.passphraseAnswers.set(request.id, resolve)
       if (this.overlayRequest) this.passphraseQueue.push(request)

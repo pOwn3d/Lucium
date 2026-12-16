@@ -9,3 +9,4 @@
 - **Boutons inactifs** : un fond uni et un texte lisible au lieu d’un bouton estompé.
 - **Bibliothèque de fichiers** : ce que contient la liste est écrit dessous, sans bouton d’information.
 - **Quitter et Tout effacer** : les deux questions sont dessinées par Lucium, comme ses menus, avec ce qui sera effacé en liste.
+- **Phrase secrète** : demandée dans le même dialogue que les autres questions ; quand vous en choisissez une, sa longueur est comptée sous le champ.

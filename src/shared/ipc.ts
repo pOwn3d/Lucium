@@ -350,6 +350,8 @@ export interface PassphraseRequest {
    * phrase, an empty text for the file without encryption, or null to give up.
    */
   seal?: boolean
+  /** The phrase is being chosen: the fewest characters it takes. It is counted under the field, and the answer stays off below it. */
+  minimum?: number
 }
 
 /**

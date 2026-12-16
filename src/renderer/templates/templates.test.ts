@@ -330,25 +330,32 @@ describe('the panels moved onto the templates', () => {
     expect(markup).not.toContain('qr-code')
   })
 
-  it('PassphrasePrompt is an invite with one password field, "Annuler ESC" before "Ouvrir ↩", and the main answer off while the field is empty', () => {
+  it('PassphrasePrompt is a dialog with one password field, "Annuler" before "Ouvrir", no key drawn on them, and the main answer off while the field is empty', () => {
     vi.stubGlobal('window', { lucium: {} })
     const markup = html(createElement(PassphrasePrompt, { request: { id: 'r1', title: 'Phrase secrète', message: 'Cette sauvegarde est chiffrée.' } }))
-    expect(markup).toMatch(/<form class="iv tk-panel passphrase-prompt"[^>]*role="alertdialog"/)
+    expect(markup).toMatch(/<div class="lu lu-dialog ask passphrase-prompt"[^>]*role="alertdialog"/)
     expect(markup).toContain('<h2')
     expect(markup).toContain('Phrase secrète')
     expect(markup).toContain('Cette sauvegarde est chiffrée.')
-    expect(markup).toMatch(/<input class="tk-field" type="password"[^>]*name="passphrase"/)
+    expect(markup).toMatch(/<input class="passphrase-field" type="password"[^>]*name="passphrase"/)
     expect(markup.indexOf('Annuler')).toBeLessThan(markup.indexOf('Ouvrir'))
-    expect(markup).toContain('<kbd class="tk-kbd">ESC</kbd>')
-    expect(markup).toContain('<kbd class="tk-kbd">↩</kbd>')
-    expect(markup).toMatch(/class="tk-btn primary" disabled=""/)
+    expect(markup).not.toContain('<kbd')
+    expect(markup).toMatch(/class="lu lu-btn primary" aria-disabled="true"[^>]*>Ouvrir/)
+    // Nothing is counted when the phrase of a file is typed: any length may be the right one.
+    expect(markup).not.toContain('passphrase-count')
     expect(markup).not.toContain('role="alert"')
+  })
+
+  it('PassphrasePrompt counts the characters under the field when the phrase is being chosen', () => {
+    vi.stubGlobal('window', { lucium: {} })
+    const markup = html(createElement(PassphrasePrompt, { request: { id: 'r1', title: 'Phrase secrète', message: 'Choisissez.', minimum: 12 } }))
+    expect(markup).toContain('<p class="passphrase-count">0 / 12 caractères au moins</p>')
   })
 
   it('PassphrasePrompt says that the phrase was wrong, as an alert, when the main process says so', () => {
     vi.stubGlobal('window', { lucium: {} })
     const markup = html(createElement(PassphrasePrompt, { request: { id: 'r1', title: 'Phrase secrète', message: 'Cette sauvegarde est chiffrée.', problem: 'Phrase incorrecte.' } }))
-    expect(markup).toMatch(/<p class="tk-banner iv-banner warn" role="alert"><span class="lu-icon" data-size="16"><svg[^>]*>.*<\/svg><\/span><span>Phrase incorrecte\.<\/span><\/p>/)
+    expect(markup).toContain('<p class="passphrase-problem" role="alert">Phrase incorrecte.</p>')
   })
 })
 
