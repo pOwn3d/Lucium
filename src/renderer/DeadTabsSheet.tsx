@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { deadTabGroups, deadTabRows, withLaterEntries, type DeadTabEntry, type DeadTabGroupKind, type DeadTabRow } from '@shared/dead-tabs'
 import { t, tp } from '@shared/i18n'
 import { api, useSnapshot } from './api'
@@ -24,21 +24,25 @@ const GROUP_TITLES: Record<DeadTabGroupKind, () => string> = {
  * without choosing: nothing is remembered, and the next run offers them again. While a run goes on, the tabs it finds are added at the end of their group
  * (`deadTabs` of the snapshot), the ones already there keeping their place and their tick.
  */
-export function DeadTabsSheet({ entries, initialOff, onTry, onTryAll }: {
+export function DeadTabsSheet({ entries, initialOff }: {
   entries: readonly DeadTabEntry[]
   /** The rows unticked when it opens (the tests open it so). */
   initialOff?: ReadonlySet<string>
-  /** « Essayer » and « Tout essayer » (planche C06): loading a dead page again from the sheet is not made yet, so no caller gives them. */
-  onTry?: (id: string) => void
-  onTryAll?: (ids: string[]) => void
 }) {
   const snapshot = useSnapshot()
   const act = api()
   const [off, setOff] = useState<ReadonlySet<string>>(initialOff ?? new Set())
   const [shown, setShown] = useState<string | null>(null)
+  // The tabs « Essayer » found answering leave the list; the sheet goes with the last one.
+  const answered = new Set(snapshot?.deadAnswered)
+  const offered = snapshot ? withLaterEntries(entries, snapshot.deadTabs).filter((entry) => !answered.has(entry.id)) : []
+  const allAnswer = snapshot !== null && entries.length > 0 && offered.length === 0
+  useEffect(() => {
+    if (allAnswer) api().closeOverlay()
+  }, [allAnswer])
   if (!snapshot) return null
 
-  const groups = deadTabGroups(deadTabRows(withLaterEntries(entries, snapshot.deadTabs), snapshot.state, Date.now()))
+  const groups = deadTabGroups(deadTabRows(offered, snapshot.state, Date.now()))
   // The rows in the order they are shown: the pinned ones first.
   const rows = groups.flatMap((group) => group.rows)
   // A heading only when it says something: the pinned tabs are named as such, and the tabs of the day only beside them.
@@ -62,6 +66,9 @@ export function DeadTabsSheet({ entries, initialOff, onTry, onTryAll }: {
     void act.dispatch({ type: 'tabs/archive-many', ids: [row.tab.id], ...(row.tab.pinned ? { pinned: true as const } : {}) })
     if (rows.length === 1) act.closeOverlay()
   }
+  // « Essayer » loads the page again where it is (main/shell/browser-reload.ts); not while a run is already under way.
+  const trying = snapshot.reloadRun !== undefined
+  const retry = (ids: string[]) => void act.dispatch({ type: 'tabs/try-dead', ids })
   const toggle = (id: string) => {
     const next = new Set(off)
     if (!next.delete(id)) next.add(id)
@@ -80,17 +87,16 @@ export function DeadTabsSheet({ entries, initialOff, onTry, onTryAll }: {
             {row.name}
           </span>
           <span className="lu-row-sub dt-address" title={row.tab.url}>
-            {row.address} · <span className="dt-why">{row.reason}</span>
-            {row.space && <span className="dt-space"> · {row.space}</span>}
+            {/* What a long address would push out of sight comes before it. */}
+            <span className="dt-why">{row.reason}</span>
             {shown === id && <span className="dt-shown"> · {t('dead-tabs.affiche-derriere')}</span>}
+            {row.space && <span className="dt-space"> · {row.space}</span>} · {row.address}
           </span>
         </span>
         <span className="dt-actions">
-          {onTry && (
-            <Button variant="secondary" dataAction="try" ariaLabel={t('dead-tabs.essayer-name', { name: row.name })} onClick={() => onTry(id)}>
-              {t('dead-tabs.essayer')}
-            </Button>
-          )}
+          <Button variant="secondary" dataAction="try" disabled={trying} ariaLabel={t('dead-tabs.essayer-name', { name: row.name })} onClick={() => retry([id])}>
+            {t('dead-tabs.essayer')}
+          </Button>
           <button
             type="button"
             className="lu lu-btn secondary dt-show"
@@ -120,11 +126,9 @@ export function DeadTabsSheet({ entries, initialOff, onTry, onTryAll }: {
       count={tp('dead-tabs.onglets', rows.length)}
       footStart={
         <span className="dt-foot-start">
-          {onTryAll && (
-            <Button variant="text" dataAction="try-all" onClick={() => onTryAll(rows.map((row) => row.tab.id))}>
-              {t('dead-tabs.tout-essayer')}
-            </Button>
-          )}
+          <Button variant="text" dataAction="try-all" disabled={trying} onClick={() => retry(rows.map((row) => row.tab.id))}>
+            {t('dead-tabs.tout-essayer')}
+          </Button>
           <Button variant="text" onClick={keepAll}>
             {t('dead-tabs.tout-garder')}
           </Button>
@@ -132,7 +136,7 @@ export function DeadTabsSheet({ entries, initialOff, onTry, onTryAll }: {
       }
       actions={
         <>
-          <Button variant="secondary" type="submit" disabled={ticked.length === 0}>
+          <Button variant="secondary" type="submit" autoFocus disabled={ticked.length === 0}>
             {tp('dead-tabs.archiver-onglets', ticked.length)}
           </Button>
           {/* As Escape: leaves without choosing, the next run offers them again. */}

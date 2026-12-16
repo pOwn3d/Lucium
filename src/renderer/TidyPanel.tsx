@@ -54,7 +54,8 @@ export function TidyPanel({ spaceId, initial }: { spaceId: string; /** What is a
   }
 
   const nothing = proposal.groups.length === 0
-  const todayCount = state.tabs.filter((tab) => tab.spaceId === spaceId && !tab.pinned && !tab.private && !tab.favoriteId && !tab.folderId).length
+  // The tabs the proposal is about: not the ones alone on their site.
+  const offered = plan.rows.reduce((sum, row) => sum + row.tabIds.length, 0)
   // The button says what it will do: the folders it makes; folders that only take more tabs are not "created".
   const submitLabel = plan.created > 0 && plan.extended === 0 ? tp('tidy-panel.creer-les-dossiers', plan.created) : t('tidy-panel.ranger')
 
@@ -91,7 +92,7 @@ export function TidyPanel({ spaceId, initial }: { spaceId: string; /** What is a
         <p className="tp-empty">{t('tidy-panel.rien-a-ranger')}</p>
       ) : (
         <>
-          <p className="tp-intro">{tp('tidy-panel.proposition', todayCount)}</p>
+          <p className="tp-intro">{tp('tidy-panel.proposition', offered)}</p>
           <ul className="tp-groups lu-lined">
             {plan.rows.map((row) => {
               const open = unfolded.has(row.key)
@@ -107,7 +108,7 @@ export function TidyPanel({ spaceId, initial }: { spaceId: string; /** What is a
                       <input className="tp-name" value={row.name} maxLength={NAME_MAX} aria-label={t('tidy-panel.nom-du-dossier')} onChange={(e) => setNames(new Map(names).set(row.key, e.target.value))} />
                       <span className="tp-count">{tp('tidy-panel.onglets', row.kept.length)}</span>
                     </span>
-                    <span className="tp-outcome">{row.on ? t('tidy-panel.vers-un-dossier') : t('tidy-panel.restent-dans-aujourd-hui')}</span>
+                    <span className="tp-outcome">{row.applies ? t('tidy-panel.vers-un-dossier') : t('tidy-panel.restent-dans-aujourd-hui')}</span>
                     <IconButton icon={open ? 'chevron' : 'chevron-right'} label={t('tidy-panel.voir-les-onglets-de-name', { name: row.name })} expanded={open} onClick={() => setUnfolded(toggled(unfolded, row.key))} />
                   </div>
                   {row.into && <p className="tp-note">{t('tidy-panel.dossier-existant')}</p>}

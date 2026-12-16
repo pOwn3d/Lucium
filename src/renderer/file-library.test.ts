@@ -57,9 +57,10 @@ describe('the file library', () => {
     holder.api.fileLibrary.mockResolvedValue(reply({ entries: [entry('download', 'rapport.pdf'), entry('export', 'signets.html')], total: 2 }))
     await render()
     const [withSize, without] = [...host.querySelectorAll<HTMLElement>('.lp-main')].map((el) => el.title)
-    // The row says the kind, the size and the date; its tooltip adds the folder.
+    // The row says the kind, the size, the date and then the folder; its tooltip has the same, the folder after the name.
     const subtitle = host.querySelector('.lp-sub')!.textContent
-    expect(withSize).toBe(`rapport.pdf · d · ${subtitle}`)
+    expect(subtitle).toMatch(/ · d$/)
+    expect(withSize).toBe(`rapport.pdf · d · ${subtitle!.replace(/ · d$/, '')}`)
     expect(without).toMatch(/^signets\.html · d · Exports · /)
   })
 

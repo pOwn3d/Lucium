@@ -263,6 +263,7 @@ const GENERATORS: Generators = {
   'tab/archive-group': (g) => ({ type: 'tab/archive-group', id: g.tabId(), scope: g.pick(['above', 'below', 'others'] as const) }),
   'tabs/archive-many': (g) => ({ type: 'tabs/archive-many', ids: g.tabIds() }),
   'tabs/keep-dead': (g) => ({ type: 'tabs/keep-dead', ids: g.tabIds() }),
+  'tabs/try-dead': (g) => ({ type: 'tabs/try-dead', ids: g.tabIds() }),
   'tab/separate': (g) => ({ type: 'tab/separate', id: g.tabWhere((t) => t.pinned && t.anchorUrl !== undefined && t.url !== t.anchorUrl) }),
   'tab/back-to-anchor': (g) => ({ type: 'tab/back-to-anchor', id: g.tabWhere((t) => t.pinned && t.anchorUrl !== undefined && t.url !== t.anchorUrl) }),
   'tab/replace-anchor': (g) => ({ type: 'tab/replace-anchor', id: g.tabId() }),
@@ -775,7 +776,8 @@ export function play(seed: number, steps: number, survey?: (failure: Failure) =>
     const url = gen.state.tabs.find((tab) => tab.id === tabId)?.url
     return url !== undefined && isClosedPageUrl(url) ? { entries: [{ url: 'https://a.example/', title: 'A' }, { url: 'https://b.example/page', title: '' }, { url, title: 'T' }], index: 2 } : undefined
   }
-  const types = ACTION_TYPES
+  // An action of the shell alone is not picked: drawing it would only shift the sequences of the others.
+  const types = ACTION_TYPES.filter((type) => !SHELL_ONLY.has(type))
   // Start from a small populated state, so that the first actions have something to act on, with a random choice of the optional functions on.
   const patch: Record<string, unknown> = Object.fromEntries(FEATURES.filter(([, odds]) => gen.chance(odds)).map(([key]) => [key, true]))
   // The one option that is a delay, not a switch: the sweep of the permissions of unvisited sites does nothing without it.
@@ -869,6 +871,9 @@ const SEED = env['PROP_SEED'] !== undefined ? Number(env['PROP_SEED']) : undefin
 const SEEDS = Number(env['PROP_SEEDS'] ?? 60)
 const STEPS = Number(env['PROP_STEPS'] ?? 300)
 
+/** Actions the shell handles itself: the reducer leaves the state as it is. */
+const SHELL_ONLY: ReadonlySet<string> = new Set(['tabs/try-dead'])
+
 describe('the sidebar reducer, on random sequences of every action', () => {
   it('has a generator for every action of the reducer (the table is typed on the Action union)', () => {
     expect(ACTION_TYPES.length).toBeGreaterThan(100)
@@ -886,7 +891,7 @@ describe('the sidebar reducer, on random sequences of every action', () => {
     }
     expect(failures.join('\n')).toBe('')
     // A generator that never gets its action to change anything tests nothing: every action type must have done something somewhere in the run.
-    if (SEED === undefined && SEEDS >= 40) expect(ACTION_TYPES.filter((type) => !effective.has(type))).toEqual([])
+    if (SEED === undefined && SEEDS >= 40) expect(ACTION_TYPES.filter((type) => !effective.has(type) && !SHELL_ONLY.has(type))).toEqual([])
     // A long run (PROP_SEEDS=2000) takes minutes: the default of the suite is a few seconds.
   }, 600_000)
 

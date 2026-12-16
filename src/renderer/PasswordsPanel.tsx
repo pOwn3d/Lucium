@@ -85,6 +85,7 @@ export function PasswordsPanel() {
   const retrySeconds = useCountdown(retryAt)
   const phraseErrorId = useId()
   const live = useRef(true)
+  const search = useRef<HTMLInputElement>(null)
   /** Touch ID is asked by itself once per opening of the panel, not at every focus. */
   const triedTouchId = useRef(false)
 
@@ -128,6 +129,12 @@ export function PasswordsPanel() {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [ask])
+
+  // The filter appears after the sheet (the vault was locked, or its first answer was not there yet): it takes the focus then.
+  const searchable = view?.enabled === true && view.vault === 'unlocked' && view.entries.length > 0
+  useEffect(() => {
+    if (searchable) search.current?.focus()
+  }, [searchable])
 
   const rows = useMemo(() => {
     const q = filter.trim().toLowerCase()
@@ -256,7 +263,7 @@ export function PasswordsPanel() {
     <PasswordsSheet
       busy={busy}
       count={unlocked ? String(view.entries.length) : undefined}
-      tools={unlocked && view.entries.length > 0 ? <SearchField label={t('passwords-panel.filtrer-les-identifiants')} value={filter} onChange={setFilter} autoFocus /> : undefined}
+      tools={unlocked && view.entries.length > 0 ? <SearchField label={t('passwords-panel.filtrer-les-identifiants')} value={filter} onChange={setFilter} inputRef={search} autoFocus /> : undefined}
       footStart={
         unlocked ? (
           <Button variant="text" dataAction="import-csv" disabled={busy} onClick={() => void ask({ kind: 'import-csv' })}>
@@ -267,7 +274,7 @@ export function PasswordsPanel() {
       actions={
         <>
           {unlocked && (
-            <Button dataAction="new-entry" disabled={busy} onClick={() => setSection(section === 'add' ? null : 'add')}>
+            <Button dataAction="new-entry" expanded={section === 'add'} disabled={busy} onClick={() => setSection(section === 'add' ? null : 'add')}>
               {t('passwords-panel.nouveau')}
             </Button>
           )}
@@ -412,16 +419,19 @@ export function PasswordsPanel() {
                     )}
                     {removing === row.id ? (
                       <>
-                        <button type="button" className="link-button" disabled={busy} onClick={() => setRemoving(null)}>
+                        {/* The safe answer has the focus; the row's « ⋯ » is gone while it is asked. */}
+                        <button key="keep" type="button" className="link-button" autoFocus onClick={() => (setRemoving(null), search.current?.focus())}>
                           {t('passwords-panel.annuler')}
                         </button>
                         <button
+                          key="remove"
                           type="button"
                           className="link-button passwords-danger"
                           disabled={busy}
                           onClick={async () => {
                             await ask({ kind: 'remove', id: row.id })
                             setRemoving(null)
+                            search.current?.focus()
                           }}
                         >
                           {t('passwords-panel.supprimer')}
@@ -528,7 +538,7 @@ export function PasswordsPanel() {
 
           {section === 'add' && (
             <div id={sectionId('add')} role="group" aria-label={sectionLabel('add')} className="passwords-form" onKeyDown={enterRuns(!busy && draft.address.trim() !== '' && draft.password !== '', () => void add())}>
-              <input className="field" spellCheck={false} aria-label={t('passwords-panel.adresse-du-site')} placeholder={t('passwords-panel.adresse-du-site-exemple-fr')} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
+              <input className="field" autoFocus spellCheck={false} aria-label={t('passwords-panel.adresse-du-site')} placeholder={t('passwords-panel.adresse-du-site-exemple-fr')} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
               <input className="field" spellCheck={false} autoComplete="off" aria-label={t('passwords-panel.identifiant')} placeholder={t('passwords-panel.identifiant')} value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} />
               <div className="passwords-secret">
                 <input className="field" type={reveal ? 'text' : 'password'} spellCheck={false} autoComplete="new-password" aria-label={t('panels.mot-de-passe')} placeholder={t('panels.mot-de-passe')} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} />

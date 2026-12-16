@@ -164,6 +164,8 @@ export type Action =
   | { type: 'tabs/archive-many'; ids: string[]; pinned?: true }
   /** « Tout garder » of the tabs whose site no longer answers: each of `ids` is marked kept for the address it has now (shared/dead-tabs.ts). */
   | { type: 'tabs/keep-dead'; ids: string[] }
+  /** « Essayer » of the dead tabs: the shell loads them again; the state does not change. */
+  | { type: 'tabs/try-dead'; ids: string[] }
   | { type: 'tab/separate'; id: string }
   | { type: 'tab/back-to-anchor'; id: string }
   | { type: 'tab/replace-anchor'; id: string }
@@ -244,7 +246,7 @@ export type Action =
       keepOpen?: true
     }
   /** Opens a saved page in a new tab of the current space. The page stays in the list (the Toolkit's list does not remove it either). */
-  | { type: 'readlater/open'; id: string }
+  | { type: 'readlater/open'; id: string; reader?: boolean }
   | { type: 'readlater/remove'; id: string }
   /** chrome.readingList: a page an extension of `profileId` saves, and what it changes of one. */
   | { type: 'readlater/put'; url: string; title: string; read: boolean; profileId: string }

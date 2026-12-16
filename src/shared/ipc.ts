@@ -585,6 +585,8 @@ export interface UiSnapshot {
    * during the run, adds them as they come. Absent when there are none.
    */
   deadTabs?: DeadTabEntry[]
+  /** The tabs « Essayer » loaded again and found answering: the sheet leaves them out. Absent when there are none. */
+  deadAnswered?: string[]
 }
 
 /** Tabs being dragged out of another window (see `TabDragLedger`): `token` tells one drag from the next. */
