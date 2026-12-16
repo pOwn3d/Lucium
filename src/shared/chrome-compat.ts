@@ -57,6 +57,15 @@ export function windowBounds(props: unknown): WindowUpdate['bounds'] {
   return Object.keys(given).length > 0 ? given : null
 }
 
+/**
+ * The content size of a popup an extension asked for (already through `windowBounds`): big enough to be read, and small enough that the window
+ * that holds it stays within the largest one. `frame` is what the window adds round its content (16 px of width on Windows, nothing at the sides
+ * on macOS).
+ */
+export function popupContentSize(asked: { width: number; height: number }, frame: { width: number; height: number }): { width: number; height: number } {
+  return { width: clamp(Math.round(asked.width), 480, MAX_WINDOW_SIZE - frame.width), height: clamp(Math.round(asked.height), 360, MAX_WINDOW_SIZE - frame.height) }
+}
+
 export function windowUpdate(props: unknown): WindowUpdate {
   const record = (typeof props === 'object' && props !== null ? props : {}) as Record<string, unknown>
   return { focus: record['focused'] === true, bounds: windowBounds(props) }

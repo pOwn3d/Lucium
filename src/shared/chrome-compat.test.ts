@@ -2,7 +2,7 @@ import { extensionMenuCommands } from './keybindings'
 import { describe, expect, it } from 'vitest'
 import { DATA_API_METHODS } from './extension-data'
 import type { DownloadInfo } from './model'
-import { hostPatternsOf, isAuthPageUrl, isAuthRedirect, isRelayedEvent, isRequestedDownload, lifecycleEvents, MAX_WINDOW_SIZE, MIN_WINDOW_SIZE, normalizeTabUrl, relayScript, normalizeWindowUrl, parseSuggestedKey, readCommands, redirectUrl, safeDownloadName, searchDownloads, shimAllowed, shimEventAllowed, toChromeDownload, windowBounds, windowUpdate } from './chrome-compat'
+import { hostPatternsOf, isAuthPageUrl, isAuthRedirect, isRelayedEvent, isRequestedDownload, lifecycleEvents, MAX_WINDOW_SIZE, MIN_WINDOW_SIZE, normalizeTabUrl, relayScript, normalizeWindowUrl, parseSuggestedKey, readCommands, redirectUrl, safeDownloadName, searchDownloads, shimAllowed, shimEventAllowed, toChromeDownload, windowBounds, windowUpdate, popupContentSize } from './chrome-compat'
 
 describe('normalizeTabUrl', () => {
   it('turns the new tab page into a blank tab', () => {
@@ -442,5 +442,18 @@ describe('the calls that answer for chrome.management and chrome.action', () => 
       expect(shimAllowed({}, 'action', method)).toBe(false)
     }
     expect(shimAllowed({ action: {} }, 'action', 'setPopup')).toBe(false)
+  })
+})
+
+describe('the content of a popup an extension asks for', () => {
+  it('keeps the whole window, frame included, within the largest one', () => {
+    // Windows: 16 px of border beside the content, so a content of the largest width would make a window wider than it.
+    expect(popupContentSize({ width: MAX_WINDOW_SIZE, height: MAX_WINDOW_SIZE }, { width: 16, height: 39 })).toEqual({ width: MAX_WINDOW_SIZE - 16, height: MAX_WINDOW_SIZE - 39 })
+  })
+  it('is not smaller than a popup can be read in', () => {
+    expect(popupContentSize({ width: 120, height: 120 }, { width: 16, height: 39 })).toEqual({ width: 480, height: 360 })
+  })
+  it('keeps a size that fits as it was asked', () => {
+    expect(popupContentSize({ width: 800, height: 600 }, { width: 0, height: 0 })).toEqual({ width: 800, height: 600 })
   })
 })

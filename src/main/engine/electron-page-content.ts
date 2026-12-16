@@ -281,7 +281,9 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       if (this.webContents.debugger.isAttached()) this.webContents.debugger.detach()
       return Promise.reject(new Error('Cannot access a page the extension may not debug.'))
     }
-    return this.webContents.debugger.sendCommand(method, params as object | undefined)
+    const send = (): Promise<unknown> => this.webContents.debugger.sendCommand(method, params as object | undefined)
+    // An extension may take a picture of a tab that is behind another one (on macOS such a view still draws).
+    return method === 'Page.captureScreenshot' && process.platform !== 'darwin' ? this.whileDrawn(send) : send()
   }
   debugDetach(): void {
     if (this.extensionDebug && !this.gone && this.webContents.debugger.isAttached()) this.webContents.debugger.detach()
