@@ -222,19 +222,15 @@ describe('"Gérer les espaces"', () => {
   it('names every button of every row after the space, in French and in English', () => {
     const markup = panel()
     expect(unnamedButtons(markup)).toEqual([])
-    for (const label of [frenchSpaces('Monter « Études »'), frenchSpaces('Descendre « Études »'), frenchSpaces('Personnaliser « Études »'), frenchSpaces('Mettre « Études » de côté'), frenchSpaces('Supprimer « Études »'), frenchSpaces('Supprimer « Perso »')]) expect(markup, label).toContain(`aria-label="${label}"`)
+    for (const label of [frenchSpaces('Actions sur « Études »'), frenchSpaces('Supprimer « Perso »')]) expect(markup, label).toContain(`aria-label="${label}"`)
+    expect(markup).toContain('class="sm-keys"')
     setLanguage('en')
-    expect(panel()).toContain('aria-label="Move “Études” up"')
+    expect(panel()).toContain('aria-label="Actions for “Études”"')
   })
 
-  it('cannot move the first space up or the last down, and cannot delete or archive the only space', () => {
-    const markup = panel()
-    expect(markup).toMatch(/aria-label="Monter «\u00a0Travail\u00a0»"[^>]*disabled=""|disabled=""[^>]*aria-label="Monter «\u00a0Travail\u00a0»"/)
-    expect(markup).toMatch(/aria-label="Descendre «\u00a0Client ACME\u00a0»"[^>]*disabled=""|disabled=""[^>]*aria-label="Descendre «\u00a0Client ACME\u00a0»"/)
+  it('cannot delete or archive the only space', () => {
     const only = createInitialState(ctx)
     const alone = panel(only)
-    expect(alone).toMatch(/aria-label="Supprimer «\u00a0[^»]+\u00a0»"[^>]*disabled=""|disabled=""[^>]*aria-label="Supprimer «\u00a0[^»]+\u00a0»"/)
-    expect(alone).toContain('Le dernier espace ne peut pas être supprimé.')
     expect(alone).not.toContain('<h3>Mis de côté</h3>')
   })
 

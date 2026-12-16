@@ -43,7 +43,7 @@ function saved(): { state: SidebarState; view: WorkView; split: SplitView } {
 const tabsAt = (state: SidebarState, url: string) => state.tabs.filter((t) => t.url === url)
 
 describe('the line of a view in the list', () => {
-  const view = (count: number, more: Record<string, unknown> = {}) => ({ panes: Array.from({ length: count }, () => ({ url: 'https://exemple.fr/' })), orientation: 'horizontal' as const, ...more })
+  const view = (count: number, more: Record<string, unknown> = {}) => ({ panes: Array.from({ length: count }, () => ({ url: 'https://exemple.fr/', title: 'Exemple' })), orientation: 'horizontal' as const, ...more })
   const spaces = [{ id: 'w', name: 'Travail' }] as never
 
   it('says how the tabs are laid and the space the view always opens in', () => {

@@ -22,6 +22,12 @@ let mounted: Mounted | null = null
 const advance = (ms: number): void => act(() => void vi.advanceTimersByTime(ms))
 const notice = (): HTMLElement | null => mounted!.container.querySelector<HTMLElement>('.lp-undo')
 
+/** Opens the menu of the row of a space and chooses « Mettre de côté ». */
+const setAside = async (root: ParentNode, name: string): Promise<void> => {
+  await click(root.querySelector(`[aria-label="${t('space-manage.actions-de-name', { name })}"]`)!)
+  await click(root.querySelector('[data-entry="aside"]')!)
+}
+
 beforeEach(async () => {
   setLanguage('fr')
   holder.dispatched = []
@@ -36,7 +42,7 @@ beforeEach(async () => {
   holder.before = { state, runtime: { tabs: {} }, extensions: [], downloads: [], spaceTabs: {}, platform: 'darwin' }
   holder.after = { ...(holder.before as object), state: asideState }
   mounted = mount(createElement(SpacesPanel))
-  await click(mounted.container.querySelector(`[aria-label="${t('space-manage.mettre-name-de-cote', { name: 'Perso' })}"]`)!)
+  await setAside(mounted.container, 'Perso')
   await settle()
 })
 afterEach(() => {

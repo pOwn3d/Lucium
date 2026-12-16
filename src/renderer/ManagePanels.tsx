@@ -17,9 +17,11 @@ import { pictureNote } from '@shared/space-customize'
 import { emojiOnlyChoice } from '@shared/space-icon'
 import { IconPicker } from './IconPicker'
 import { useActionNotice } from './notice-hold'
-import { ArchiveGlyph, ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
+import { ListEmpty, ListGroup, ListPanel, ListRow, Sheet, SheetField, TabGlyph, TrashGlyph, activeSpaceHue, useSpaceHue, useUndoQueue } from './templates'
 import { Icon as UiIcon } from './ui/Icon'
 import './manage-panels.css'
+import { effectiveAccelerator, formatAccelerator } from '@shared/keybindings'
+import { platformOf } from '@shared/platform'
 import './space-manage.css'
 import { actionName } from './action-name'
 
@@ -266,6 +268,7 @@ export function SpacesPanel() {
   const archived = archivedSpaces(state).filter((space) => !hidden.has(`session:${space.sessionId}`))
   const counts = manageCounts(state, hidden, snapshot.spaceTabs)
 
+  const platform = platformOf(snapshot.platform)
   const personalize = (id: string) => act.openOverlay({ panel: 'space', spaceId: id })
   const move = (id: string, toIndex: number | null, keepFocus = true) => {
     if (toIndex === null) return
@@ -331,6 +334,7 @@ export function SpacesPanel() {
         </button>
       }
       onDone={() => act.closeOverlay()}
+      doneLabel={t('space-manage.termine')}
       undo={notice}
     >
       <p className="tk-status">{t('space-manage.glissez-une-ligne')}</p>
@@ -384,30 +388,33 @@ export function SpacesPanel() {
                 </span>
               </span>
             </button>
-            <span className="lp-actions">
-              <button type="button" className="tk-btn quiet icon" disabled={index === 0} aria-label={t('space-manage.monter-name', { name: space.name })} title={`${t('space-manage.monter-name', { name: space.name })} (⌥↑)`} onClick={() => move(space.id, stepIndex(state.spaces, space.id, -1), false)}>
-                <ArrowGlyph up />
-              </button>
-              <button type="button" className="tk-btn quiet icon" disabled={index === spaces.length - 1} aria-label={t('space-manage.descendre-name', { name: space.name })} title={`${t('space-manage.descendre-name', { name: space.name })} (⌥↓)`} onClick={() => move(space.id, stepIndex(state.spaces, space.id, 1), false)}>
-                <ArrowGlyph />
-              </button>
-              <button type="button" className="tk-btn quiet icon" aria-label={t('space-manage.personnaliser-name', { name: space.name })} title={`${t('space-manage.personnaliser-name', { name: space.name })} (↩)`} onClick={() => personalize(space.id)}>
-                <EditGlyph />
-              </button>
-              <button
-                type="button"
-                className="tk-btn quiet icon"
-                disabled={archiveRefusal(state, hidden, space.id) !== null}
-                aria-label={t('space-manage.mettre-name-de-cote', { name: space.name })}
-                title={archiveRefusal(state, hidden, space.id) ?? t('space-manage.mettre-name-de-cote', { name: space.name })}
-                onClick={() => archive(space.id, space.name)}
-              >
-                <ArchiveGlyph />
-              </button>
-              <button type="button" className="tk-btn quiet icon danger" disabled={!canDeleteSpace(state, hidden, space.id)} aria-label={t('space-manage.supprimer-name', { name: space.name })} title={!canDeleteSpace(state, hidden, space.id) ? t('space-customize.le-dernier-espace-ne-peut-pas-etre-supprime') : `${t('space-manage.supprimer-name', { name: space.name })} (⌫)`} onClick={() => remove(space.id, space.name, space.tabs)}>
-                <TrashGlyph />
-              </button>
-            </span>
+            {(() => {
+              // The keys that show this space (⌃1 to ⌃9 follow the order of the list).
+              const keys = index < 9 ? effectiveAccelerator(`space${index + 1}`, state.settings.keyBindings, platform) : undefined
+              return keys ? <kbd className="sm-keys">{formatAccelerator(keys, platform)}</kbd> : null
+            })()}
+            <MenuButton
+              className="sm-more"
+              variant="secondary"
+              buttonLabel={t('space-manage.actions-de-name', { name: space.name })}
+              entries={[
+                { id: 'personalize', label: t('space-manage.menu-personnaliser'), shortcut: '↩' },
+                { id: 'up', label: t('space-manage.menu-monter'), shortcut: '⌥↑', disabled: index === 0 },
+                { id: 'down', label: t('space-manage.menu-descendre'), shortcut: '⌥↓', disabled: index === spaces.length - 1 },
+                { id: 'aside', label: t('space-manage.menu-mettre-de-cote'), disabled: archiveRefusal(state, hidden, space.id) !== null },
+                { id: 'separator', type: 'separator' },
+                { id: 'delete', label: t('space-manage.menu-supprimer'), danger: true, shortcut: '⌫', disabled: !canDeleteSpace(state, hidden, space.id) }
+              ]}
+              onChoose={(entry) => {
+                if (entry === 'personalize') personalize(space.id)
+                else if (entry === 'up') move(space.id, stepIndex(state.spaces, space.id, -1), false)
+                else if (entry === 'down') move(space.id, stepIndex(state.spaces, space.id, 1), false)
+                else if (entry === 'aside') archive(space.id, space.name)
+                else if (entry === 'delete') remove(space.id, space.name, space.tabs)
+              }}
+            >
+              ⋯
+            </MenuButton>
           </li>
         ))}
       </ListGroup>
@@ -447,12 +454,6 @@ export function SpacesPanel() {
 
 function GripGlyph() {
   return <UiIcon name="grip" />
-}
-function ArrowGlyph({ up }: { up?: boolean }) {
-  return <UiIcon name={up ? 'arrow-up' : 'arrow-down'} />
-}
-function EditGlyph() {
-  return <UiIcon name="rename" />
 }
 function RestoreGlyph() {
   return <UiIcon name="reload" />

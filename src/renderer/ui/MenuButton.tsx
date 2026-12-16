@@ -12,6 +12,8 @@ export interface MenuButtonProps {
   children: string
   /** The name of the menu when the text of the button is shorter than what the menu does (« Autre langue… » → « Traduire dans une autre langue »). */
   label?: string
+  /** The name of the button itself when its text is a mark (« ⋯ »). */
+  buttonLabel?: string
   /** Extra classes on the root, for the place the screen gives it. */
   className?: string
   entries: readonly MenuEntry[]
@@ -24,7 +26,7 @@ export interface MenuButtonProps {
   openAtStart?: boolean
 }
 
-export function MenuButton({ children, label, className, entries, onChoose, variant = 'secondary', disabled, above, openAtStart = false }: MenuButtonProps) {
+export function MenuButton({ children, label, buttonLabel, className, entries, onChoose, variant = 'secondary', disabled, above, openAtStart = false }: MenuButtonProps) {
   const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(openAtStart)
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -38,13 +40,13 @@ export function MenuButton({ children, label, className, entries, onChoose, vari
   }
   return (
     <div ref={root} className={`lu lu-menu-button${above ? ' above' : ''}${className ? ` ${className}` : ''}`} onKeyDown={onKeyDown} onBlur={onBlur}>
-      <button type="button" className={`lu-btn ${variant}`} aria-haspopup="menu" aria-expanded={open} aria-disabled={disabled || undefined} onClick={() => !disabled && setOpen(!open)}>
+      <button type="button" className={`lu-btn ${variant}`} aria-haspopup="menu" aria-expanded={open} aria-disabled={disabled || undefined} aria-label={buttonLabel} title={buttonLabel} onClick={() => !disabled && setOpen(!open)}>
         {children}
       </button>
       {open && (
         <Menu
           entries={entries}
-          label={label ?? children}
+          label={label ?? buttonLabel ?? children}
           onChoose={(id) => {
             setOpen(false)
             onChoose(id)
