@@ -22,11 +22,18 @@
 .pb-icon .favicon.emoji-icon { display: grid; place-items: center; font-size: 12px; border-radius: 0; }
 .pb-private { display: inline-flex; flex: none; color: var(--texte-2); }
 
+/* The address is a field the person sees (a lined pill), and all of it opens the entry: it is no drag region. Its width is bounded (never grows, 40 % of the
+   bar, 320 px at most): the rest of the bar stays the grip that moves the window, the only one at the top in a split view. */
+.pb-address {
+  display: flex; align-items: center; gap: 6px; flex: 0 1 40%; max-width: 320px; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 4px;
+  border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); -webkit-app-region: no-drag;
+}
+.pb-address:hover { background: var(--survol); }
+.pb-address:hover .pb-domain { color: var(--texte); }
 .pb-domain {
-  min-width: 0; flex: 0 1 auto; height: 22px; padding: 0 4px; border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2);
+  min-width: 0; flex: 1 1 auto; height: 22px; padding: 0 4px; border: 0; border-radius: var(--r-petit); background: transparent; color: var(--texte-2);
   font: inherit; font-size: 12px; font-weight: var(--g-normal); line-height: 22px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default;
 }
-.pb-domain:hover { background: var(--survol); color: var(--texte); }
 
 .pb-actions { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; opacity: 0; transition: opacity var(--duree-courte) var(--courbe); }
 .pane-bar:hover .pb-actions, .pane-bar:focus-within .pb-actions, .pane-bar.focused .pb-actions { opacity: 1; }
