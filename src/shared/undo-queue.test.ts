@@ -1,4 +1,4 @@
-// The deletion that can be taken back for eight seconds, as long as the pointer or the focus is not on its notice: what the panels of list rely on.
+// The deletion that can be taken back for ten seconds, as long as the pointer or the focus is not on its notice: what the panels of list rely on.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ACTION_NOTICE_MS } from './toast'
@@ -8,11 +8,11 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('the undoable deletion', () => {
-  it('waits as long as every notice with an action (eight seconds), hides the row at once, and then deletes', () => {
+  it('waits as long as every notice with an action (ten seconds), hides the row at once, and then deletes', () => {
     const commit = vi.fn()
     const queue = createUndoQueue()
     queue.remove('a', 'Page retirée', commit)
-    expect(ACTION_NOTICE_MS).toBe(8000)
+    expect(ACTION_NOTICE_MS).toBe(10_000)
     expect(queue.pending()).toEqual(['a'])
     vi.advanceTimersByTime(ACTION_NOTICE_MS - 1)
     expect(commit).not.toHaveBeenCalled()
@@ -32,7 +32,7 @@ describe('the undoable deletion', () => {
     expect(commit).not.toHaveBeenCalled()
   })
 
-  it('undoes the last removal first, each with its own eight seconds', () => {
+  it('undoes the last removal first, each with its own ten seconds', () => {
     const [first, second] = [vi.fn(), vi.fn()]
     const queue = createUndoQueue()
     queue.remove('a', 'Un', first)

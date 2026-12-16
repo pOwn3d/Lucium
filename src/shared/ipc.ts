@@ -480,6 +480,8 @@ export interface ToastState {
   secondAction?: string
   /** The second action is the cross of the notice (« Ne plus me le dire » of the graphics notice, § 14): it is drawn as the cross, named by its words, and there is no other. */
   secondAsCross?: boolean
+  /** It only confirms what was done: a check, nothing to press, and a shorter time. */
+  done?: boolean
   /** How long the notice stays, in ms (shared/toast.ts): the time line under it runs this long, and stops while the pointer or the focus is on it. */
   durationMs: number
   /** A second line, under the message (the phase of « Actualiser tous les onglets »). */

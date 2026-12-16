@@ -250,6 +250,8 @@ export const IMAGE_SWEEP_ACTIONS: ReadonlySet<string> = new Set(['space/delete',
 export interface ToastMore {
   detail?: string
   progress?: ToastProgress
+  /** The notice only confirms what was just done (« Lien copié »): a check, no button, TOAST_DONE_MS. */
+  done?: boolean
 }
 
 /** A run of "Actualiser tous les onglets" under way (browser-sleep.ts): how far it is, what ended it, and the notice that tells it. */

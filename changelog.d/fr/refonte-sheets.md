@@ -10,3 +10,4 @@
 - **Bibliothèque de fichiers** : ce que contient la liste est écrit dessous, sans bouton d’information.
 - **Quitter et Tout effacer** : les deux questions sont dessinées par Lucium, comme ses menus, avec ce qui sera effacé en liste.
 - **Phrase secrète** : demandée dans le même dialogue que les autres questions ; quand vous en choisissez une, sa longueur est comptée sous le champ.
+- **Avis** : au milieu du bas de la page, sombres dans les deux thèmes ; une confirmation montre une coche et part après 3 secondes, une action reste 10 secondes.

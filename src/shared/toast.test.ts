@@ -12,8 +12,8 @@ describe('how long a notice stays', () => {
     for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(toastDurationMs(true, bad), String(bad)).toBe(ACTION_NOTICE_MS)
   })
 
-  it('is never under 8 s for a notice with an action, whatever the caller asks', () => {
-    expect(ACTION_NOTICE_MS).toBe(8000)
+  it('is never under 10 s for a notice with an action, whatever the caller asks', () => {
+    expect(ACTION_NOTICE_MS).toBe(10_000)
     expect(toastDurationMs(true, 3000)).toBe(ACTION_NOTICE_MS)
     expect(toastDurationMs(true, ACTION_NOTICE_MS - 1)).toBe(ACTION_NOTICE_MS)
   })

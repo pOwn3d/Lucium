@@ -42,9 +42,9 @@ describe('the stack of messages', () => {
 })
 
 describe('the time of a message', () => {
-  it('is five seconds, eight with an action', () => {
+  it('is five seconds, ten with an action', () => {
     expect(messageDurationMs(say(1))).toBe(5000)
-    expect(messageDurationMs(say(1, 'x', { action: 'Annuler' }))).toBe(8000)
+    expect(messageDurationMs(say(1, 'x', { action: 'Annuler' }))).toBe(10_000)
   })
 })
 

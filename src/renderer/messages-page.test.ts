@@ -78,10 +78,10 @@ describe('the page of the view of the messages', () => {
     expect(page.sizes).toEqual([])
     act(() => void vi.advanceTimersByTime(100))
     resize()
-    expect(page.sizes).toEqual([{ width: 332, height: 72 }])
+    expect(page.sizes).toEqual([{ width: 340, height: 76 }])
     page.snapshot = { toast: null }
     await draw()
     resize()
-    expect(page.sizes).toEqual([{ width: 332, height: 72 }])
+    expect(page.sizes).toEqual([{ width: 340, height: 76 }])
   })
 })

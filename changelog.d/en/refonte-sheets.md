@@ -10,3 +10,4 @@
 - **File library**: what the list holds is written under it, without the information button.
 - **Quit and Clear Everything**: both questions are now drawn by Lucium, like its menus, with what will be erased as a list.
 - **Passphrase**: asked in the same dialog as the other questions; when you choose one, its length is counted under the field.
+- **Notices**: at the middle of the foot of the page, dark in both schemes; a confirmation shows a check and leaves after 3 seconds, an action stays 10 seconds.

@@ -1,5 +1,5 @@
-// The messages of the interface (design handoff § 4.9): a short line at the bottom left of the page area, with an optional action. This is the rule of the queue
-// alone, with no window and no DOM: one line of 60 characters at most, three stacked at most, the newest at the bottom, 5 s (8 s with an action).
+// The messages of the interface (design handoff § 4.9): a short line at the middle of the foot of the page area, with an optional action. This is the rule of the queue
+// alone, with no window and no DOM: one line of 60 characters at most, three stacked at most, the newest at the bottom, 3 s for a confirmation, 5 s else (10 s with an action).
 
 import type { ToastState } from './ipc'
 import { toastDurationMs } from './toast'
@@ -16,6 +16,8 @@ export interface Message {
   action?: string
   /** A failure is announced at once (`role="alert"`), the others politely (`role="status"`). */
   failure?: boolean
+  /** It only confirms what was done: a check before the words, nothing to press, and it goes by itself sooner. */
+  done?: boolean
   /** A second button after the first (« Ouvrir la liste » beside « Annuler »). */
   second?: string
   /** The second action is the cross itself: named by its words, and there is no other (« Ne plus me le dire »). */
@@ -50,7 +52,7 @@ export function dismissMessage(stack: readonly Message[], id: number): Message[]
   return stack.filter((one) => one.id !== id)
 }
 
-/** How long a message stays: 5 s, 8 s with an action. */
+/** How long a message stays: 5 s, 10 s with an action. */
 export function messageDurationMs(message: Pick<Message, 'action'>): number {
   return toastDurationMs(message.action !== undefined)
 }
@@ -66,6 +68,7 @@ export function toastMessage(toast: ToastState): Message {
     ...(toast.action ? { action: toast.action } : {}),
     ...(toast.secondAction ? { second: toast.secondAction } : {}),
     ...(toast.secondAsCross ? { secondAsCross: true } : {}),
+    ...(toast.done ? { done: true } : {}),
     ...(toast.progress ? { progress: { ...toast.progress } } : {})
   }
 }

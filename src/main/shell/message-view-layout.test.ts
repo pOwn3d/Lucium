@@ -37,7 +37,7 @@ describe('the view of the notice, laid over the page', () => {
   it('shrinks to the size its stack reported, which keeps the page clickable around it', () => {
     const w = window({ messagesSize: { width: 292, height: 72 } })
     w.lay()
-    expect(w.view.setBounds).toHaveBeenCalledWith({ x: STAGE.x, y: STAGE.y + STAGE.height - 72, width: 292, height: 72 })
+    expect(w.view.setBounds).toHaveBeenCalledWith({ x: STAGE.x + Math.round((STAGE.width - 292) / 2), y: STAGE.y + STAGE.height - 72, width: 292, height: 72 })
   })
 
   it('is kept off a page in full screen, which has its own notice, and off the window when no notice shows', () => {

@@ -44,14 +44,25 @@ describe('the messages', () => {
     expect(rows()[0]!.textContent).toContain('Onglet archivé')
   })
 
-  it('leave after five seconds, eight with an action', () => {
+  it('leave after five seconds, ten with an action', () => {
     show([{ id: 1, text: 'Copié' }, { id: 2, text: 'Onglet archivé', action: 'Annuler' }])
     wait(4999)
     expect(dismiss).not.toHaveBeenCalled()
     wait(1)
     expect(dismiss.mock.calls).toEqual([[1]])
-    wait(3000)
+    wait(5000)
     expect(dismiss.mock.calls).toEqual([[1], [2]])
+  })
+
+  it('show a confirmation with a check and nothing to press, and keep the cross of a message with a button', () => {
+    show([
+      { id: 1, text: 'Lien copié', done: true },
+      { id: 2, text: 'Onglet archivé', done: true, action: 'Annuler' }
+    ])
+    expect(rows()[0]!.querySelector('.lu-message-done')).not.toBeNull()
+    expect(rows()[0]!.querySelector('button')).toBeNull()
+    expect(rows()[1]!.querySelector('.lu-message-done')).toBeNull()
+    expect(rows()[1]!.querySelector('.lu-message-close')).not.toBeNull()
   })
 
   it('wait while the pointer is on them, and go on with the time they had left', () => {
@@ -172,17 +183,19 @@ describe('the notice of the window, whose clock is the shell\'s', () => {
 describe('the place of the stack', () => {
   const rule = (selector: string): string => new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`).exec(ui.replace(/\/\*[\s\S]*?\*\//g, ''))![1]!
 
-  it('is the bottom left of the page area, 12 px from the edge, never over the sidebar', () => {
+  it('is the middle of the foot of the page area, 16 px from the edge, never over the sidebar', () => {
     const body = rule('.lu-messages')
-    expect(body).toMatch(/left:\s*calc\(var\(--page-l, 0px\) \+ 12px\)/)
-    expect(body).toMatch(/bottom:\s*12px/)
+    expect(body).toMatch(/left:\s*var\(--page-l, 0px\)/)
+    expect(body).toMatch(/right:\s*var\(--page-r, 0px\)/)
+    expect(body).toMatch(/margin:\s*0 auto/)
+    expect(body).toMatch(/bottom:\s*16px/)
   })
 
-  it('is a 40 px line on the inverted ground, which never wraps', () => {
+  it('is a 40 px line on the ground of the notices, which never wraps', () => {
     const body = rule('.lu-message')
     expect(body).toMatch(/height:\s*40px/)
-    expect(body).toMatch(/background:\s*var\(--inverse\)/)
-    expect(body).toMatch(/color:\s*var\(--texte-inverse\)/)
+    expect(body).toMatch(/background:\s*var\(--avis\)/)
+    expect(body).toMatch(/color:\s*var\(--avis-texte\)/)
     expect(rule('.lu-message-text')).toMatch(/white-space:\s*nowrap/)
   })
 })
