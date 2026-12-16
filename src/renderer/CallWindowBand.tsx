@@ -8,15 +8,16 @@ import { api } from './api'
 import { Icon } from './ui/Icon'
 
 export function CallBand({ state, act }: { state: CallWindowState | null; act: (command: CallWindowCommand) => void }) {
-  const title = state?.site ? t('call-window.titre', { site: state.site }) : t('call-window.titre-sans-site')
   return (
     <>
       <div className="cw-band">
-        <span className="cw-grip" aria-hidden="true">⠿</span>
-        <span className="cw-name">{title}</span>
-        <button type="button" className="cw-back" onClick={() => act({ kind: 'back' })}>
-          <Icon name="back" />
-          {t('floating-video.revenir-a-l-onglet')}
+        <span className="cw-mark" aria-hidden="true">{(state?.site[0] ?? '·').toUpperCase()}</span>
+        <span className="cw-name">
+          <b>{t('call-window.en-cours')}</b>
+          {state?.site && <span className="cw-site">{state.site}</span>}
+        </span>
+        <button type="button" className="cw-back" aria-label={t('floating-video.revenir-a-l-onglet')} title={t('floating-video.revenir-a-l-onglet')} onClick={() => act({ kind: 'back' })}>
+          <Icon name="app-window" />
         </button>
         <button type="button" className="cw-close" aria-label={t('call-window.fermer')} title={t('call-window.fermer')} onClick={() => act({ kind: 'close' })}>
           <Icon name="close" />
