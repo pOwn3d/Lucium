@@ -106,9 +106,12 @@ function Chip({ tone, icon, children }: { tone?: 'ok' | 'danger' | 'warn'; icon?
 function NameLine({ row, nameId }: { row: ExtensionRow; nameId: string }) {
   return (
     <div className="xp-name">
-      <span id={nameId}>{row.info.name}</span>
-      <span className="xp-ver">{row.info.version}</span>
-      <Chip tone={row.state === 'enabled' ? 'ok' : row.state === 'failed' ? 'danger' : undefined} {...(row.state === 'enabled' ? { icon: 'check' } : {})}>{stateLabel(row.state)}</Chip>
+      <div className="xp-lead">
+        <span className="xp-called">
+          <span id={nameId}>{row.info.name}</span> <span className="xp-ver">{row.info.version}</span>
+        </span>
+        <Chip tone={row.state === 'enabled' ? 'ok' : row.state === 'failed' ? 'danger' : undefined} {...(row.state === 'enabled' ? { icon: 'check' } : {})}>{stateLabel(row.state)}</Chip>
+      </div>
       {row.errors > 0 && <Chip tone="danger">{tp('extpage.count-erreurs', row.errors)}</Chip>}
       {row.info.source === 'unpacked' && <Chip icon="folder">{t('extpage.non-empaquetee')}</Chip>}
     </div>
