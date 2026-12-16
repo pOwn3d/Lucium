@@ -25,10 +25,11 @@ beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      constructor(measure: () => void) {
-        holder.resized = measure
+      constructor(private readonly measure: () => void) {}
+      // As the browser: a size is told only of what is observed.
+      observe(): void {
+        holder.resized = this.measure
       }
-      observe(): void {}
       disconnect(): void {}
     }
   )
@@ -114,6 +115,8 @@ describe('the menu bar of the window', () => {
   it('draws the marked title as the one under the pointer', () => {
     const css = readFileSync(join(__dirname, 'window-menu-bar.css'), 'utf8')
     expect(css).toMatch(/button\[aria-expanded='true'\] \{[^}]*\bbackground:/)
+    // T16: the title of the open menu is also written heavier.
+    expect(css).toMatch(/\n\.window-menu-bar button\[aria-expanded='true'\] \{\s*font-weight: 600;/)
   })
 
   // So that main gives the keyboard back to the title when the menu is left without a choice.
