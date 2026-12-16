@@ -140,3 +140,17 @@ describe('the menu bar of MENUS.md § 3', () => {
     expect(entries(menu(stateWith(EVERYTHING), 'Affichage'))).not.toContain('Infos et réglages du site')
   })
 })
+
+describe('« Navigation au curseur » (MENUS.md § Affichage)', () => {
+  const caret = (state: SidebarState, label: string) => menu(state, label).find((item) => item.label === 'Navigation au curseur') as (Item & { checked?: boolean; accelerator?: string }) | undefined
+
+  it('left the Edit menu', () => {
+    expect(caret(stateWith(), 'Édition')).toBeUndefined()
+  })
+  it('is in the View menu, right after « Aperçu mobile », a checkbox that follows the setting, with its key', () => {
+    const labels = entries(menu(stateWith(), 'Affichage'))
+    expect(labels[labels.indexOf('Aperçu mobile') + 1]).toBe('Navigation au curseur')
+    expect(caret(stateWith(), 'Affichage')).toMatchObject({ type: 'checkbox', checked: false, accelerator: 'F7' })
+    expect(caret(stateWith({ caretBrowsing: true }), 'Affichage')?.checked).toBe(true)
+  })
+})

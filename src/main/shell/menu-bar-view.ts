@@ -132,6 +132,7 @@ export function viewMenu({ browser, store, actions, options, state, acc, kept, o
       { type: 'separator' },
       { label: t('menu.mode-lecture'), accelerator: acc('readerMode'), enabled: page !== null, click: () => void browser.toggleReader().catch(report('reader mode')) },
       { label: t('menu.apercu-mobile'), type: 'checkbox', checked: facts.phonePreview === true, enabled: page !== null, click: () => browser.togglePhonePreview() },
+      { label: t('menu.navigation-au-curseur'), type: 'checkbox', checked: state().settings.caretBrowsing, accelerator: acc('caretBrowsing'), click: () => browser.toggleCaretBrowsing() },
       { type: 'separator' },
       {
         label: t('menu.developpeur'),
