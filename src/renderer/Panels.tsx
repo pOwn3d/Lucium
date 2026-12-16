@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type HTMLAttributes } from 'react'
 import type { PlatformId } from '@shared/platform'
 import { archiveBuckets } from '@shared/archive'
 import { PEEK_HEADER_HEIGHT, type FindOptions } from '@shared/ipc'
-import { commandPress, platformOf, revealLabel } from '@shared/platform'
+import { commandPress, platformOf, revealLabel, ariaKeyShortcut } from '@shared/platform'
 import { isPeekOpenKey, peekAccent, peekAddress, peekAddressParts, peekOnAccent } from '@shared/peek'
 import { NO_FIND_TOGGLES, REGEX_ERROR_DETAILS, findCounterText, findHasNoMatch, findPanelFor, findRequest, type FindToggle, type FindToggles } from '@shared/regex-find'
 import { pageColorBehind, popoverSurface } from '@shared/command-bar'
@@ -769,7 +769,7 @@ export function RegionCapture() {
   const chosen = !dragged && zone ? zone : null
   const take = (rect: Zone, then: CaptureThen): void => act.captureRegion(rect, then)
   const validate = (rect: Zone): void => (toSheet ? act.captureRegion(rect) : take(rect, 'copy'))
-  const commandKey = platform === 'darwin' ? '⌘C' : 'Ctrl+C'
+  const commandKey = commandPress('C', platform)
   return (
     <div
       className="capture-surface"
@@ -846,7 +846,7 @@ export function RegionCapture() {
       )}
       {chosen && (
         <div className="lu capture-actions" style={captureActionsAt(chosen, { width: window.innerWidth, height: window.innerHeight })} onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()}>
-          <button type="button" className="lu lu-btn primary" aria-keyshortcuts={platform === 'darwin' ? 'Meta+C' : 'Control+C'} onClick={() => take(chosen, 'copy')}>
+          <button type="button" className="lu lu-btn primary" aria-keyshortcuts={ariaKeyShortcut('C', platform)} onClick={() => take(chosen, 'copy')}>
             <UiIcon name="copy" /> {t('cmd.copier')} <kbd>{commandKey}</kbd>
           </button>
           <button type="button" className="lu lu-btn secondary" onClick={() => take(chosen, 'annotate')}>
