@@ -32,7 +32,7 @@ export const DEFAULT_ROLES: Record<Scheme, ThemeRoles> = {
     'fenetre': '#F5F4F8', 'surface': '#FFFFFF', 'surface-2': '#EFEEF4', 'ligne': '#E4E2EA', 'ligne-forte': '#8E8A9C',
     'voile': 'rgba(20,18,40,.32)', 'survol': 'rgba(30,28,60,.07)', 'presse': 'rgba(30,28,60,.12)',
     'texte': '#1B1A24', 'texte-2': '#4A4757', 'texte-3': '#68657A', 'texte-inverse': '#F2F2F6', 'inverse': '#1F1E27',
-    'accent': '#3D2BD0', 'sur-accent': '#FFFFFF', 'accent-doux': '#ECE9FB', 'focus': '#3B2FC9',
+    'accent': '#3D2BD0', 'sur-accent': '#FFFFFF', 'accent-doux': '#ECE9FB', 'focus': '#3D2BD0',
     'danger': '#B3261E', 'sur-danger': '#FFFFFF', 'danger-doux': '#FBE4E2',
     'attention': '#8A5300', 'attention-doux': '#FCEBD2', 'succes': '#17703A', 'succes-doux': '#DDF3E4', 'info': '#1F5E9E', 'info-doux': '#DCEAFB'
   },
@@ -40,7 +40,7 @@ export const DEFAULT_ROLES: Record<Scheme, ThemeRoles> = {
     'fenetre': '#1E1E25', 'surface': '#2A2A33', 'surface-2': '#34343E', 'ligne': '#3A3A44', 'ligne-forte': '#7C7A8C',
     'voile': 'rgba(0,0,0,.50)', 'survol': 'rgba(255,255,255,.08)', 'presse': 'rgba(255,255,255,.14)',
     'texte': '#F2F2F6', 'texte-2': '#CFCDDA', 'texte-3': '#A9A7B7', 'texte-inverse': '#1B1A24', 'inverse': '#F2F2F6',
-    'accent': '#A193F8', 'sur-accent': '#16141F', 'accent-doux': '#2F2B50', 'focus': '#9DB2FF',
+    'accent': '#A193F8', 'sur-accent': '#16141F', 'accent-doux': '#2F2B50', 'focus': '#A193F8',
     'danger': '#FF8F87', 'sur-danger': '#2A0E0B', 'danger-doux': '#4A2A2E',
     'attention': '#F2C14E', 'attention-doux': '#4A3B1E', 'succes': '#6EE7A8', 'succes-doux': '#1E3D2C', 'info': '#8CC2FF', 'info-doux': '#1E3047'
   }
@@ -159,7 +159,8 @@ export function deriveRoles(source: ThemeRoleSource, scheme: Scheme): ThemeRoles
   roles.ligne = atGap(fenetre, scheme, 'ligne')
   roles['ligne-forte'] = atGap(fenetre, scheme, 'ligne-forte')
   if (source.texte) roles.texte = upper(source.texte)
-  roles.focus = source.accent ? accent : base.focus
+  // The ring of the keyboard is the accent (mockup U01): no colour of its own.
+  roles.focus = accent
   for (const [ground, intention] of [['accent-doux', 'accent'], ['danger-doux', 'danger'], ['attention-doux', 'attention'], ['succes-doux', 'succes'], ['info-doux', 'info']] as const) {
     roles[ground] = soft(roles[intention], scheme, ground, fenetre)
   }
@@ -177,7 +178,7 @@ export const rawRolesOf = (theme: SpaceTheme, appearance: Scheme): ThemeRoles =>
 // ---------- the repair ----------
 
 /** The foregrounds repaired, in the order that leaves the grounds they stand on as they are: the grounds are never moved. */
-const REPAIRED: readonly RoleName[] = ['texte', 'texte-2', 'texte-3', 'texte-inverse', 'accent', 'focus', 'ligne-forte', 'danger', 'attention', 'succes', 'info']
+const REPAIRED: readonly RoleName[] = ['texte', 'texte-2', 'texte-3', 'texte-inverse', 'accent', 'ligne-forte', 'danger', 'attention', 'succes', 'info']
 /** The text on a plain colour (a button): the default one where it reads, else plain black or white. Chosen once the colour under it is final. */
 const ON_COLOR: ReadonlyArray<readonly [RoleName, RoleName]> = [['sur-accent', 'accent'], ['sur-danger', 'danger']]
 
@@ -192,6 +193,8 @@ export function fixRoles(raw: ThemeRoles): { roles: ThemeRoles; changed: RoleNam
     const pairs = ROLE_PAIRS.filter((pair) => pair.fg === name)
     roles[name] = upper(adjustUntil(roles[name], pairs.map((pair) => roles[pair.bg]), Math.max(...pairs.map((pair) => pair.min))))
   }
+  // The ring follows the accent as repaired (it reads as text, so it reads as a ring).
+  roles.focus = roles.accent
   for (const [name, ground] of ON_COLOR) {
     const candidates = [roles[name], '#FFFFFF', '#000000']
     roles[name] = candidates.find((candidate) => contrastRatio(candidate, roles[ground]) >= AA_TEXT + MARGIN) ?? '#000000'
