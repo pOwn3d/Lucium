@@ -75,6 +75,8 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
   ['src/shared/tab-grouping.ts', 'COUNTRY_SECOND_LEVEL', 'second-level domains (`ne`, `co`): parts of addresses'],
   ['src/shared/boost.ts', 'BOOST_FONTS', 'font families and their names (Gill Sans, Comic Sans MS): names of typefaces, the same in every language'],
   ['src/shared/reader-pill.ts', 'READER_PILL_STYLE', 'a stylesheet'],
+  ['src/shared/error-page-template.ts', 'FRAME_STYLE', 'a stylesheet'],
+  ['src/shared/error-page-template.ts', 'NEW_TOKENS', 'names of custom properties of the sheets, copied into the page'],
   ['src/shared/i18n.ts', 'LANGUAGE_NAMES', 'each language named in its own words, as the choice of a language must show it'],
   ['src/shared/little-name.ts', 'LITTLE_NAME', 'the noun of the small window, one entry per language: the two catalogues build every sentence that names it from these words (littleForms)'],
   [

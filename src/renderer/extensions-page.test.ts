@@ -23,6 +23,7 @@ const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
 vi.mock('./api', () => ({ api: () => ({}), useSnapshot: () => holder.snapshot }))
 
 import { DetailRows, ExtensionCard, ExtensionsPage } from './ExtensionsPage'
+import css from './extensions-page.css?raw'
 import { dropDown, dropDowns } from './render.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 
@@ -65,14 +66,20 @@ describe('the list', () => {
     for (const name of ['Sonde API', 'Lecteur de flux', 'Dictionnaire']) expect(markup).toContain(frenchSpaces(`aria-label="Activer « ${name} »"`))
     expect(markup.match(/>Détails</g)).toHaveLength(3)
     expect(markup.match(/>Supprimer</g)).toHaveLength(3)
-    expect(markup).toMatch(/xp-chip ok">Activée</)
-    expect(markup).toContain('Non empaquetée')
+    // Each state pill has its word and its icon (mockup T06); the colour alone tells nothing.
+    expect(markup).toMatch(/xp-chip ok">(?:(?!<\/span>).)*<svg(?:(?!xp-chip).)*Activée</)
+    expect(markup).toMatch(/xp-chip ">(?:(?!<\/span>).)*<svg(?:(?!xp-chip).)*Non empaquetée</)
+    expect(markup).toMatch(/<h2 class="xp-label">Installées <span class="xp-count">3</)
+    expect(markup).toMatch(/<span class="xp-label">Développeur<\/span>/)
+    expect(markup.match(/tk-btn quiet xp-remove/g)).toHaveLength(3)
+    expect(css).toContain('.settings-window .xp-acts .xp-remove { color: var(--danger-ink); }')
+    expect(css).toMatch(/\.xp-title \{[^}]*font-size: var\(--t-2xl\)/)
     expect(unnamedButtons(markup)).toEqual([])
   })
 
   it('has the developer’s bar and the id on the cards behind the switch only (on by default: the page showed them all)', () => {
     const on = show(infos)
-    for (const text of ['Charger une extension non empaquetée', 'Empaqueter l’extension', 'Mettre à jour', 'aria-label="Recharger"', `<b>ID</b> ${PROBE}`]) expect(on, text).toContain(text)
+    for (const text of ['Charger une extension non empaquetée…', 'Empaqueter l’extension…', 'Mettre à jour', 'aria-label="Recharger"', `<b>ID</b> ${PROBE}`]) expect(on, text).toContain(text)
     // "Empaqueter l'extension" lists the folders only: a Web Store extension is not packed.
     expect(on).toMatch(/xp-pack[\s\S]*>Lecteur de flux<\/button>/)
     expect(on).not.toMatch(/xp-pack[\s\S]*>Sonde API<\/button>/)

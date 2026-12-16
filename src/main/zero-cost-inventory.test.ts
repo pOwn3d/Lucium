@@ -79,6 +79,7 @@ interface Entry {
 }
 
 const INVENTORY: Entry[] = [
+  { kind: 'recurring timer', file: 'engine/error-pages.ts', count: 1, why: "the watch for the network coming back (every 2 s): only while the page « Hors ligne » is on screen in a tab, stopped when the tab goes elsewhere, is closed or has reloaded; a base of that page, which says it reloads by itself (error-pages-offline.test.ts)" },
   { kind: 'recurring timer', file: 'shell/history-purge.ts', count: 1, why: "gate 'history-purge': no timer while « Garder l'historique » is on « Toujours » (0, the default) (history-purge.test.ts)" },
   { kind: 'recurring timer', file: 'shell/auto-archive.ts', count: 1, why: "gate 'auto-archive': no timer while the general delay and every profile's are 'Jamais' (feature-wiring.test.ts)" },
   { kind: 'subscription to the state', file: 'shell/tab-reminders.ts', count: 1, why: "gate 'tab-reminders': subscribed and armed only while the setting is on, and the timer only while a reminder waits (tab-reminders.test.ts)" },

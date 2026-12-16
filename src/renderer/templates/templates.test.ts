@@ -373,7 +373,7 @@ describe('the demonstration page', () => {
   it('writes each error page as a complete document that follows the system', () => {
     for (const tone of ERROR_TONES) {
       const page = errorPageDemo(tone)
-      expect(page).toContain(`class="ep-icon ${tone}"`)
+      expect(page).toContain(`class="ep-pill ${tone}"`)
       expect(page).toContain('<meta name="color-scheme" content="light dark">')
     }
   })

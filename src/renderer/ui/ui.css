@@ -133,12 +133,13 @@
    The backdrop of the old panels is aligned to the top (`flex-start`, with a margin of 12vh); a sheet or a dialog is centred, as its own scrim centred it. */
 .backdrop:has(> .lu-scrim) { align-items: center; background: var(--voile); padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); }
 .lu-sheet { display: flex; flex-direction: column; max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - var(--e-6)); max-height: 80vh; border-radius: var(--r-feuille); background: var(--surface); box-shadow: var(--ombre); animation: lu-sheet-in var(--duree-longue) var(--courbe); }
-/* 300 for « Traduire la page », 420 for the phrase of the lock, 440 for the first launch (§ 11 to § 13). */
+/* 300 for « Traduire la page », 420 for the phrase of the lock, 440 for the welcome, 520 for a form sheet as the first launch (§ 11 to § 13). */
 .lu-sheet[data-width='300'] { width: 300px; }
 .lu-sheet[data-width='400'] { width: 400px; }
 .lu-sheet[data-width='420'] { width: 420px; }
 .lu-sheet[data-width='440'] { width: 440px; }
 .lu-sheet[data-width='460'] { width: 460px; }
+.lu-sheet[data-width='520'] { width: 520px; }
 .lu-sheet[data-width='560'] { width: 560px; }
 .lu-sheet[data-width='720'] { width: 720px; }
 @keyframes lu-sheet-in { from { opacity: 0; transform: scale(0.98); } }
