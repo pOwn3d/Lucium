@@ -440,7 +440,8 @@ public extension SyncConflicts {
     /// The fields the catalogues name; any other one (a field a newer version added) is shown by its own name.
     static let fieldKeys: [String: String] = [
         "name": "sync-conflict.field-name", "emoji": "sync-conflict.field-emoji", "theme": "sync-conflict.field-theme", "profileId": "sync-conflict.field-profile-id",
-        "hideHeader": "sync-conflict.field-hide-header", "iconKind": "sync-conflict.field-icon-kind", "iconLetter": "sync-conflict.field-icon-letter",
+        "hideHeader": "sync-conflict.field-hide-header", "iconKind": "sync-conflict.field-icon-kind", "iconLetter": "sync-conflict.field-icon-letter", "iconSymbol": "sync-conflict.field-icon-symbol",
+        "symbol": "sync-conflict.field-icon-symbol", "color": "sync-conflict.field-icon-color",
         "iconColor": "sync-conflict.field-icon-color", "iconRound": "sync-conflict.field-icon-round", "spaceId": "sync-conflict.field-space-id",
         "parentId": "sync-conflict.field-parent-id", "atBottom": "sync-conflict.field-at-bottom", "atTodayStart": "sync-conflict.field-at-today-start",
         "noWake": "sync-conflict.field-no-wake", "icon": "sync-conflict.field-icon", "pinned": "sync-conflict.field-pinned", "anchorUrl": "sync-conflict.field-anchor-url",

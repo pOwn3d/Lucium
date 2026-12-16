@@ -1,24 +1,46 @@
-// The two parts of the planches A10 and A11 that stand for functions Lucium does not have yet: the « Symboles » (the icons of Lucium, one colour) and the
-// colour of a folder. Drawings only: nothing mounts them, and they keep nothing; the chosen value and what to do with it belong to who will.
+// The two parts of the planches A10 and A11 the pickers add: the « Symboles » (the icons of Lucium, one colour) and the colour of a folder.
 
 import { t } from '@shared/i18n'
-import { LETTER_COLORS } from '@shared/space-icon'
+import { FOLDER_COLORS, PICKER_SYMBOLS, type PickerSymbol } from '@shared/space-icon'
 import { Icon } from './ui/Icon'
 import './icon-picker.css'
 
-export const PICKER_SYMBOLS = ['home', 'work-view', 'book', 'globe', 'code', 'star', 'bell', 'mail', 'folder', 'tag', 'palette', 'shield', 'calculator', 'bookmark', 'identity', 'video', 'mic', 'rss', 'library', 'key', 'sparkle', 'location', 'coin', 'bug'] as const
+export { FOLDER_COLORS, PICKER_SYMBOLS }
 
-/** The first seven colours of a space, in the order of the planche. */
-export const FOLDER_COLORS = LETTER_COLORS.slice(0, 7)
+const SYMBOL_NAMES: Record<PickerSymbol, () => string> = {
+  home: () => t('icon-picker.symbole-home'),
+  'work-view': () => t('icon-picker.symbole-work-view'),
+  book: () => t('icon-picker.symbole-book'),
+  globe: () => t('icon-picker.symbole-globe'),
+  code: () => t('icon-picker.symbole-code'),
+  star: () => t('icon-picker.symbole-star'),
+  bell: () => t('icon-picker.symbole-bell'),
+  mail: () => t('icon-picker.symbole-mail'),
+  folder: () => t('icon-picker.symbole-folder'),
+  tag: () => t('icon-picker.symbole-tag'),
+  palette: () => t('icon-picker.symbole-palette'),
+  shield: () => t('icon-picker.symbole-shield'),
+  calculator: () => t('icon-picker.symbole-calculator'),
+  bookmark: () => t('icon-picker.symbole-bookmark'),
+  identity: () => t('icon-picker.symbole-identity'),
+  video: () => t('icon-picker.symbole-video'),
+  mic: () => t('icon-picker.symbole-mic'),
+  rss: () => t('icon-picker.symbole-rss'),
+  library: () => t('icon-picker.symbole-library'),
+  key: () => t('icon-picker.symbole-key'),
+  sparkle: () => t('icon-picker.symbole-sparkle'),
+  location: () => t('icon-picker.symbole-location'),
+  coin: () => t('icon-picker.symbole-coin'),
+  bug: () => t('icon-picker.symbole-bug'),
+}
 
 const COLOR_NAMES = [() => t('theme-colors.bleu'), () => t('theme-colors.corail'), () => t('theme-colors.orange'), () => t('theme-colors.vert'), () => t('theme-colors.lavande'), () => t('theme-colors.turquoise'), () => t('theme-colors.rose')]
 
-export function SymbolGrid({ chosen, onChoose }: { chosen: string; onChoose: (name: string) => void }) {
+export function SymbolGrid({ chosen, onChoose }: { chosen: string; onChoose: (name: PickerSymbol) => void }) {
   return (
     <div className="ip-grid ip-symbols" role="group" aria-label={t('icon-picker.symboles')}>
       {PICKER_SYMBOLS.map((name) => (
-        // The name of the drawing is the name of the icon file: a label in the three languages is due with the function.
-        <button key={name} type="button" aria-label={name} title={name} aria-pressed={chosen === name} onClick={() => onChoose(name)}>
+        <button key={name} type="button" aria-label={SYMBOL_NAMES[name]()} title={SYMBOL_NAMES[name]()} aria-pressed={chosen === name} onClick={() => onChoose(name)}>
           <Icon name={name} />
         </button>
       ))}

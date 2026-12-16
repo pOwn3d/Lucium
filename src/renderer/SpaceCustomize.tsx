@@ -377,7 +377,7 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
         </Details>
 
         <Details title={t('space-create.icone')} status={iconSummary(kind)} open={open.icon} onToggle={toggle('icon')}>
-          <IconPicker choice={choice} onChange={changeIcon} onNone={() => changeIcon({ ...choice, kind: 'letter', letter: cleanIconLetter(space.name.slice(0, 1)) ?? choice.letter })} picture={{ ...(space.image ? { name: space.image } : {}), busy, ...(pictureMessage ? { message: pictureMessage } : {}), onPick: pickPicture, onClear: clearPicture }} />
+          <IconPicker symbols choice={choice} onChange={changeIcon} onNone={() => changeIcon({ ...choice, kind: 'letter', letter: cleanIconLetter(space.name.slice(0, 1)) ?? choice.letter })} picture={{ ...(space.image ? { name: space.image } : {}), busy, ...(pictureMessage ? { message: pictureMessage } : {}), onPick: pickPicture, onClear: clearPicture }} />
         </Details>
 
         <Details title={t('space-create.profil')} status={`${profileLabel(state.settings, space.profileId)} · ${tp('space-customize.onglets', tabCount)}`} open={open.profile} onToggle={toggle('profile')}>

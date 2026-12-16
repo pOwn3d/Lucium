@@ -339,6 +339,7 @@ const GENERATORS: Generators = {
   'folder/bottom': (g) => ({ type: 'folder/bottom', id: g.folderId(), bottom: g.chance(0.6) }),
   'folder/no-wake': (g) => ({ type: 'folder/no-wake', id: g.folderId(), on: g.chance(0.5) }),
   // An emoji, nothing, or what a hand-edited message could hold: the reducer must keep the state valid whichever it gets.
+  'folder/look': (g) => ({ type: 'folder/look', id: g.folderId(), ...(g.chance(0.6) ? { symbol: g.pick(['book', 'nothing', null]) } : {}), ...(g.chance(0.6) ? { color: g.pick(['#4b6bd6', 'red', null]) } : {}) }),
   'folder/icon': (g) => ({ type: 'folder/icon', id: g.folderId(), icon: g.pick(['📚', '🏳️‍🌈', null, 'x', '', '📚📚']) }),
   'tabs/tidy': (g) => {
     // What the panel sends: groups of the Today tabs of the space on screen (a name now and then that a folder already has, a tab that cannot move, a name that is no text).

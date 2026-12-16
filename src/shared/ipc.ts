@@ -191,7 +191,8 @@ type OverlayPanelRequest =
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
   | { panel: 'annotate'; id: string; width: number; height: number }
   | { panel: 'site'; anchor?: PlusAnchor }
-  | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus }
+  /** With `anchor` (the icon at the head of the sidebar) and `focus: 'icon'`, the picker alone hangs under it. */
+  | { panel: 'space'; spaceId: string; focus?: SpaceEditorFocus; anchor?: PlusAnchor }
   /** The name of a favourite (its menu's Renommer…). `anchor` (the favourite's tile) hangs the sheet from it as a bubble; without it the sheet is centred. */
   | { panel: 'favorite'; favoriteId: string; anchor?: PlusAnchor }
   /**

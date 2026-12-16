@@ -793,6 +793,12 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                   className="space-header space-header-button"
                   aria-haspopup="menu"
                   onClick={(e) => {
+                    // The icon opens its picker (planche A10); anywhere else on the row, the menu. From the keyboard the menu has « Changer l'icône… ».
+                    const icon = (e.target as Element).closest?.('.space-header-emoji')
+                    if (icon) {
+                      const { x, y, width, height } = icon.getBoundingClientRect()
+                      return act.openOverlay({ panel: 'space', spaceId: space.id, focus: 'icon', anchor: { x, y, width, height } })
+                    }
                     const { x, y, width, height } = e.currentTarget.getBoundingClientRect()
                     act.openOverlay({ panel: 'spacemenu', spaceId: space.id, anchor: { x, y, width, height } })
                   }}

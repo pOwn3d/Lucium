@@ -12,7 +12,7 @@ export const INTERFACE_ACTION_TYPES = [
   'commandbar/forget', 'commandbar/put-back', 'commandbar/used', 'compact/toggle', 'container/create', 'container/delete', 'container/permission',
   'container/rule', 'container/update', 'copyunblock/site', 'developer/site', 'extension/fold-proxy-mark', 'extension/set-enabled', 'favorite/add',
   'favorite/edit', 'favorite/move', 'favorite/open', 'favorite/place', 'favorite/remove', 'filterlist/enable', 'folder/archive', 'folder/bottom',
-  'folder/collapse-all', 'folder/create', 'folder/create-with', 'folder/delete', 'folder/duplicate', 'folder/icon', 'folder/move', 'folder/no-wake',
+  'folder/collapse-all', 'folder/create', 'folder/create-with', 'folder/delete', 'folder/duplicate', 'folder/icon', 'folder/look', 'folder/move', 'folder/no-wake',
   'folder/rename', 'folder/to-space', 'folder/toggle', 'javascript/site', 'livefolder/create', 'livefolder/edit', 'livefolder/refresh', 'mute/site',
   'panel-size/noticed', 'panel-size/set', 'permission/set', 'profile/used', 'readable/site', 'readlater-folder/collapse', 'readlater-folder/create',
   'readlater-folder/delete', 'readlater-folder/rename', 'readlater/add', 'readlater/clear', 'readlater/move', 'readlater/open', 'readlater/remove',

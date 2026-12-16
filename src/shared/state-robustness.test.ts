@@ -84,12 +84,13 @@ function rich(): SidebarState {
     image: '0123456789abcdef01234567.png',
     iconKind: 'letter',
     iconLetter: 'PE',
+    iconSymbol: 'book',
     iconColor: '#2f9e63',
     iconRound: true,
     webPanels: [{ id: 'wp-1', url: 'https://web.whatsapp.com/', title: 'WhatsApp' }, { id: 'wp-2', url: 'https://calendar.example/', title: 'Agenda' }],
     background: { type: 'color', value: '#2f9e63' }
   }
-  const work: Required<Space> = { id: 'sp-work', name: 'Travail', emoji: '💼', theme: themeFromHue(200), profileId: 'work', hideHeader: false, image: 'fedcba9876543210fedcba98.png', iconKind: 'image', iconLetter: 'T', iconColor: '#4b6bd6', iconRound: false, webPanels: [{ id: 'wp-3', url: 'https://chat.example/room', title: 'Discussion' }], background: { type: 'image', value: 'space-work.webp' } }
+  const work: Required<Space> = { id: 'sp-work', name: 'Travail', emoji: '💼', theme: themeFromHue(200), profileId: 'work', hideHeader: false, image: 'fedcba9876543210fedcba98.png', iconKind: 'image', iconLetter: 'T', iconSymbol: 'code', iconColor: '#4b6bd6', iconRound: false, webPanels: [{ id: 'wp-3', url: 'https://chat.example/room', title: 'Discussion' }], background: { type: 'image', value: 'space-work.webp' } }
   const tab = (id: string, spaceId: string, over: Partial<TabItem> = {}): TabItem => ({ id, spaceId, url: `https://${id}.example/`, title: `Titre ${id}`, pinned: false, createdAt: 10, lastActiveAt: 20, ...over })
   // A private tab is the one tab that is never in a file: private-tab.test.ts covers it.
   const full: Required<Omit<TabItem, 'private' | 'openerId' | 'parentId' | 'treeCollapsed' | 'favoriteId' | 'windowKey'>> = {
@@ -114,13 +115,14 @@ function rich(): SidebarState {
   // A root folder under the Today tabs (and, below, one at the start of Today); the folder inside it has no side (only a root folder has one), so the full fixture
   // leaves `atBottom` and `atTodayStart` out.
   const root: Folder = { id: 'f-root', spaceId: home.id, name: 'Racine', collapsed: true, atBottom: true, noWake: true }
-  const sub: Required<Omit<Folder, 'atBottom' | 'atTodayStart' | 'noWake'>> = {
+  const sub: Required<Omit<Folder, 'atBottom' | 'atTodayStart' | 'noWake' | 'symbol'>> = {
     id: 'f-sub',
     spaceId: home.id,
     name: 'Dedans',
     collapsed: false,
     parentId: 'f-root',
     icon: '📚',
+    color: '#1a7f48',
     live: { source: { kind: 'github', repo: 'owner/repo', what: 'releases' }, items: [{ title: 'v1.0', url: 'https://github.com/owner/repo/releases/tag/v1.0', at: 5 }], checkedAt: 9, failure: 'HTTP 500' }
   }
   const favorite: Required<Favorite> = { id: 'fav-1', url: 'https://fav.example/', title: 'Favori', faviconUrl: 'https://fav.example/i.png', profileId: 'default' }
@@ -169,7 +171,7 @@ function rich(): SidebarState {
     invert: true,
     imported: { at: 1_765_800_000_000, author: 'Alice' }
   }
-  const asideSpace: Required<Space> = { id: 'sp-veille', name: 'Veille', emoji: '📰', theme: themeFromHue(120), profileId: 'work', hideHeader: true, image: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', iconKind: 'emoji', iconLetter: 'V', iconColor: '#8a5bd1', iconRound: true, webPanels: [{ id: 'wp-4', url: 'https://feeds.example/', title: 'Flux' }], background: { type: 'video', value: 'veille.mp4', muted: true, loop: true } }
+  const asideSpace: Required<Space> = { id: 'sp-veille', name: 'Veille', emoji: '📰', theme: themeFromHue(120), profileId: 'work', hideHeader: true, image: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', iconKind: 'emoji', iconLetter: 'V', iconSymbol: 'rss', iconColor: '#8a5bd1', iconRound: true, webPanels: [{ id: 'wp-4', url: 'https://feeds.example/', title: 'Flux' }], background: { type: 'video', value: 'veille.mp4', muted: true, loop: true } }
   const asideTab = (id: string, over: Partial<TabItem> = {}): TabItem => tab(id, asideSpace.id, over)
   const aside: AsideSpace = {
     space: asideSpace,
@@ -914,7 +916,7 @@ function problems(state: SidebarState): string[] {
     check(text(space.name) && space.name.trim() !== '' && space.name.length <= 200 && text(space.emoji) && space.emoji.trim() !== '' && space.emoji.length <= 64, `${at}: space name or icon`)
     check(typeof space.profileId === 'string' && (space.profileId === 'default' || PROFILE.test(space.profileId)), `${at}: profile`)
     check(JSON.stringify(cleanTheme(space.theme)) === JSON.stringify(space.theme), `${at}: theme not clean`)
-    check(keysOf(space).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `${at}: space keys`)
+    check(keysOf(space).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `${at}: space keys`)
     checkSpaceExtras(space, at)
     check(Number.isInteger(a.index) && a.index >= 0, `${at}: index ${show(a.index)}`)
     const folders = new Map(a.folders.map((f) => [f.id, f]))
@@ -960,7 +962,7 @@ function problems(state: SidebarState): string[] {
     check(typeof s.profileId === 'string' && (s.profileId === 'default' || PROFILE.test(s.profileId)), `space profile ${show(s.profileId)}`)
     check(JSON.stringify(cleanTheme(s.theme)) === JSON.stringify(s.theme), 'space theme not clean')
     check(s.hideHeader === undefined || bool(s.hideHeader), 'hideHeader')
-    check(keysOf(s).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `space keys ${keysOf(s).join()}`)
+    check(keysOf(s).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `space keys ${keysOf(s).join()}`)
     checkSpaceExtras(s, `space ${s.id}`)
   }
   check(spaceIds.has(state.activeSpaceId), 'activeSpaceId unknown')
@@ -2359,5 +2361,18 @@ describe('the memory gauge, back after 1.1.21 removed it', () => {
 
   it('stays off for a file of 1.1.20 where the person had turned it off', () => {
     expect(normalize(saved({ resourceGauge: false })).settings.resourceGauge).toBe(false)
+  })
+})
+
+describe('the symbol and colour of a folder, read back from a file', () => {
+  const read = (extra: object) => {
+    const state = rich()
+    return restoredState(JSON.parse(JSON.stringify({ ...state, folders: state.folders.map((f) => (f.id === 'f-root' ? { ...f, ...extra } : f)) })))!.folders.find((f) => f.id === 'f-root')!
+  }
+
+  it('keeps a symbol of the list and a colour of the seven, and drops anything else', () => {
+    expect(read({ symbol: 'book', color: '#4b6bd6' })).toMatchObject({ symbol: 'book', color: '#4b6bd6' })
+    const bad = read({ symbol: '../x', color: 'url(x)' })
+    expect([bad.symbol, bad.color]).toEqual([undefined, undefined])
   })
 })

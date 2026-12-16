@@ -897,6 +897,22 @@
         }
       }
     },
+    "conflict.field.icon-symbol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon symbol"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbole de l’icône"
+          }
+        }
+      }
+    },
     "conflict.field.icon-round": {
       "localizations": {
         "en": {

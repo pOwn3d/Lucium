@@ -70,7 +70,7 @@ export type Action =
    * The tabs of « Aujourd'hui » and the private tabs are not copied. The copy lands after the original and is not shown.
    */
   | { type: 'space/duplicate'; id: string }
-  | { type: 'space/update'; id: string; patch: Partial<Pick<Space, 'name' | 'emoji' | 'profileId' | 'iconKind' | 'iconLetter' | 'iconColor' | 'iconRound' | 'background'>> & { theme?: Partial<SpaceTheme> } }
+  | { type: 'space/update'; id: string; patch: Partial<Pick<Space, 'name' | 'emoji' | 'profileId' | 'iconKind' | 'iconLetter' | 'iconSymbol' | 'iconColor' | 'iconRound' | 'background'>> & { theme?: Partial<SpaceTheme> } }
   /**
    * The framing of the video behind a space: the point of the video, in percent of its width (`x`) and height (`y`), that sits at the same point of the
    * sidebar (the frame of the Fond panel, dragged or moved with the arrows). Values are kept between 0 and 100; the centre (50, 50) removes the position.
@@ -334,6 +334,8 @@ export type Action =
   | { type: 'folder/no-wake'; id: string; on: boolean }
   /** Puts one emoji on a folder, in place of the folder drawing of its row (`Folder.icon`); `null` takes it away. Anything that is not one emoji changes nothing. */
   | { type: 'folder/icon'; id: string; icon: string | null }
+  /** The symbol and the colour of a folder (planche A11): a name of `PICKER_SYMBOLS` or null for none, one of `FOLDER_COLORS` or null. A key left out is left as it is. */
+  | { type: 'folder/look'; id: string; symbol?: string | null; color?: string | null }
   /** Archives the tabs of the folder and of the folders inside it, then removes them all. */
   | { type: 'folder/archive'; id: string }
   | { type: 'folder/toggle'; id: string }

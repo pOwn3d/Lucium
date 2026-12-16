@@ -107,7 +107,9 @@ public enum SyncApply {
         case (.space, "theme"): .object
         case (.space, "hideHeader"), (.space, "iconRound"), (.folder, "atBottom"), (.folder, "atTodayStart"), (.folder, "noWake"), (.folder, "collapsed"), (.tab, "pinned"), (.tab, "keepAwake"),
              (.archived, "pinned"): .bool
-        case (.space, "iconKind"): .oneOf(["emoji", "letter", "image"])
+        case (.space, "iconKind"): .oneOf(["emoji", "letter", "image", "symbol"])
+        case (.space, "iconSymbol"), (.folder, "symbol"): .text(16)
+        case (.folder, "color"): .text(32)
         case (.space, "iconLetter"): .text(4)
         case (.space, "iconColor"): .text(32)
         case (.folder, "spaceId"), (.folder, "parentId"), (.tab, "spaceId"), (.tab, "folderId"), (.archived, "spaceId"), (.archived, "folderId"): .identifier

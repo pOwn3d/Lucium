@@ -62,6 +62,7 @@ import { NotesPanel } from './NotesPanel'
 import { ThemeEditor } from './ThemeEditor'
 import { FileLibrary } from './FileLibrary'
 import { ArchivePanel, AuthPrompt, BoostEditor, RegionCapture, DownloadsPanel, FindBar, PeekHeader, PermissionPrompt, PromptDialog, SitePanel } from './Panels'
+import { SpaceIconPopover } from './SpaceIconPopover'
 import { SpaceCustomize } from './SpaceCustomize'
 import { ShortcutSheet } from './ShortcutSheet'
 import { keepPanelFocus, panelIsBusy } from './overlay-focus'
@@ -232,6 +233,7 @@ export function OverlayHost() {
       case 'downloads':
         return <DownloadsPanel key={version} />
       case 'space':
+        if (request.anchor && request.focus === 'icon') return <SpaceIconPopover key={version} spaceId={request.spaceId} anchor={request.anchor} />
         return <SpaceCustomize key={version} spaceId={request.spaceId} focus={request.focus} />
       case 'spacecreate':
         return <SpaceCreate key={version} />

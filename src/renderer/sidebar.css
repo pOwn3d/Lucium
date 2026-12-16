@@ -118,6 +118,7 @@
 
 /* The header: the icon of the space (26 px) and its name, 13 px in the full text colour (the grey it had was 3 : 1 on a light theme). */
 .sidebar .space-header { display: flex; align-items: center; gap: 2px; height: 36px; margin: 0 0 3px; padding: 0 5px; color: var(--sb-text); font-size: 13px; font-weight: 600; line-height: 18px; }
+.sidebar .space-header-emoji .space-symbol svg { width: 20px; height: 20px; vertical-align: middle; }
 .sidebar .space-header-emoji { flex: none; font-size: 20px; line-height: 26px; width: 26px; height: 26px; text-align: center; }
 .sidebar .space-header-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The header is the button of the menu of the space (name, then a chevron); a click opens the menu, the pointer lights it. */
@@ -300,6 +301,8 @@
 .sidebar .folder-chevron { flex: none; display: inline-flex; color: var(--sb-dim); transform: rotate(-90deg); transition: transform var(--duree); }
 .sidebar .folder-title.open .folder-chevron { margin-left: auto; transform: none; }
 .sidebar .folder-count-words { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* The colour of a folder (planche A11), mixed with the text colour: darker on a light ground, lighter on a dark one. No text is laid on it. */
+.sidebar .folder-icon[data-color] { color: color-mix(in srgb, var(--folder-color) 70%, var(--text)); }
 .sidebar .folder-icon { position: relative; flex: none; width: var(--icone); height: var(--icone); display: grid; place-items: center; overflow: visible; }
 /* A live folder whose last look failed (§ 13): the `!` badge of an error on its icon (§ 5.2) and the word « Erreur » at the end of the row, 12/600 in the colour of
    attention. Both sit on `--surface`, the ground the contrast of `--attention` was measured on (the row itself is on the colour of the space). */

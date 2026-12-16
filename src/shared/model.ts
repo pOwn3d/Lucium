@@ -18,7 +18,7 @@ export const STATE_VERSION = 1
 export const STATE_REVISION = 2
 
 /** What stands for a space in the sidebar. */
-export type SpaceIconKind = 'emoji' | 'letter' | 'image'
+export type SpaceIconKind = 'emoji' | 'letter' | 'image' | 'symbol'
 
 export interface Space {
   id: string
@@ -36,6 +36,8 @@ export interface Space {
   iconKind?: SpaceIconKind
   /** The letters (one or two, in capitals) of the coloured-letter icon. */
   iconLetter?: string
+  /** The symbol of Lucium the space wears when `iconKind` is `symbol` (space-icon.ts `PICKER_SYMBOLS`). */
+  iconSymbol?: string
   /** The colour behind the letters: `#rrggbb`. Absent = the first colour of the picker. */
   iconColor?: string
   /** The letter icon is a circle rather than a rounded square. */
@@ -163,6 +165,10 @@ export interface Folder {
    * has always had, so a file saved before the choice existed needs no migration (`cleanFolders` keeps it only when it is exactly one emoji).
    */
   icon?: string
+  /** A symbol of Lucium in place of the folder drawing (space-icon.ts); the emoji (`icon`) and the symbol never stand together. */
+  symbol?: string
+  /** One of the seven colours of a folder (space-icon.ts `FOLDER_COLORS`): the drawing and the symbol take it. */
+  color?: string
 }
 
 /**

@@ -14,6 +14,7 @@ import { tabStateClasses, tabStateLabel, tabStates } from '@shared/tab-state'
 import { splitCloseActions, tabCloseAction } from '@shared/tab-close'
 import { opensMenu } from '@shared/menu-key'
 import { Icon } from './ui/Icon'
+import { isPickerSymbol } from '@shared/space-icon'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
@@ -672,11 +673,14 @@ function FolderField({ name, onCommit }: { name: string; onCommit: (name: string
  */
 function FolderMark({ folder, failed }: { folder: Folder; /** A live folder whose last look failed: the `!` badge of an error (design handoff § 5.2 and § 13). */ failed?: boolean }) {
   return (
-    <span className="folder-icon">
+    // The colour is the person's choice (planche A11): a variable, mixed with the text colour by the sheet so that it holds in light and in dark.
+    <span className="folder-icon" data-color={folder.color} style={folder.color ? ({ '--folder-color': folder.color } as CSSProperties) : undefined}>
       {folder.icon !== undefined ? (
         <span className="folder-emoji" aria-hidden="true">
           {folder.icon}
         </span>
+      ) : isPickerSymbol(folder.symbol) ? (
+        <Icon name={folder.symbol} />
       ) : (
         <FolderIcon open={!folder.collapsed} />
       )}

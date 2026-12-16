@@ -37,6 +37,7 @@ enum SyncConflictTexts {
         "sync-conflict.field-hide-header": "conflict.field.hide-header",
         "sync-conflict.field-icon-kind": "conflict.field.icon-kind",
         "sync-conflict.field-icon-letter": "conflict.field.icon-letter",
+        "sync-conflict.field-icon-symbol": "conflict.field.icon-symbol",
         "sync-conflict.field-icon-color": "conflict.field.icon-color",
         "sync-conflict.field-icon-round": "conflict.field.icon-round",
         "sync-conflict.field-space-id": "conflict.field.space-id",

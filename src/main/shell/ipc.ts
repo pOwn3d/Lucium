@@ -178,7 +178,7 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'tidy':
       return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId)
     case 'space':
-      return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId) && (r.focus === undefined || (SPACE_EDITOR_FOCUS as readonly unknown[]).includes(r.focus))
+      return typeof r.spaceId === 'string' && store.get().spaces.some((s) => s.id === r.spaceId) && (r.focus === undefined || (SPACE_EDITOR_FOCUS as readonly unknown[]).includes(r.focus)) && (r.anchor === undefined || isPlusAnchor(r.anchor))
     case 'favorite':
       return typeof r.favoriteId === 'string' && store.get().favorites.some((f) => f.id === r.favoriteId) && (r.anchor === undefined || isPlusAnchor(r.anchor))
     // The function off, no sheet; one that names a split view or a view names one that exists, and never both (a private window is refused: canOpenInPrivate).
