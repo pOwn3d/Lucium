@@ -162,17 +162,17 @@ function shellContext(sheet: string) {
 }
 
 const splitPairs = (css: string): readonly Pair[] => {
-  const pill = (c: Context): string => declared(css, '.split-bar', 'background')
+  const pill = (): string => declared(css, '.split-bar', 'background')
   const hovered = ".sb-btn:hover:not([aria-pressed='true'])"
   const chosen = ".sb-btn[aria-pressed='true']"
   const surface = 'split bar'
   return [
-    { surface, name: 'text of the bar', min: AA_TEXT, ink: () => declared(css, '.split-bar', 'color'), on: (c) => [pill(c)] },
-    { surface, name: 'share (« 50/50 »…)', min: AA_TEXT, ink: () => declared(css, '.sb-btn', 'color'), on: (c) => [pill(c)] },
-    { surface, name: 'share under the pointer', min: AA_TEXT, ink: () => declared(css, hovered, 'color'), on: (c) => [declared(css, hovered, 'background'), pill(c)] },
-    { surface, name: 'chosen share', min: AA_TEXT, ink: () => declared(css, chosen, 'color'), on: (c) => [declared(css, chosen, 'background'), pill(c)] },
-    { surface, name: 'ring of the chosen share, on the bar', min: AA_CONTROL, ink: () => colorWord(declared(css, chosen, 'box-shadow')), on: (c) => [pill(c)] },
-    { surface, name: 'focus ring, on the bar', min: AA_CONTROL, ink: () => colorWord(declared(css, '.sb-btn:focus-visible', 'outline')), on: (c) => [pill(c)] },
+    { surface, name: 'text of the bar', min: AA_TEXT, ink: () => declared(css, '.split-bar', 'color'), on: () => [pill()] },
+    { surface, name: 'share (« 50/50 »…)', min: AA_TEXT, ink: () => declared(css, '.sb-btn', 'color'), on: () => [pill()] },
+    { surface, name: 'share under the pointer', min: AA_TEXT, ink: () => declared(css, hovered, 'color'), on: () => [declared(css, hovered, 'background'), pill()] },
+    { surface, name: 'chosen share', min: AA_TEXT, ink: () => declared(css, chosen, 'color'), on: () => [declared(css, chosen, 'background'), pill()] },
+    { surface, name: 'ring of the chosen share, on the bar', min: AA_CONTROL, ink: () => colorWord(declared(css, chosen, 'box-shadow')), on: () => [pill()] },
+    { surface, name: 'focus ring, on the bar', min: AA_CONTROL, ink: () => colorWord(declared(css, '.sb-btn:focus-visible', 'outline')), on: () => [pill()] },
     { surface, name: 'edge of the bar, on the space', min: AA_CONTROL, ink: (c) => declared(css, '.split-bar', 'border-color', c.contrast), on: () => [], when: (c) => c.contrast !== false },
     { surface, name: 'bubble « 62 / 38 »', min: AA_TEXT, ink: () => declared(css, '.split-share-bubble', 'color'), on: () => [declared(css, '.split-share-bubble', 'background')] }
   ]
