@@ -204,7 +204,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
 
       check('bookmarks: the panel opens and lists the bookmark', await openPanel({ panel: 'bookmarks' }, '.bookmark-row'))
       check('bookmarks: a real click on "Modifier" opens the form; tags and note are saved', await (async () => {
-        if (!(await clickIn(ui, '[data-action="edit"]'))) return false
+        if (!(await clickIn(ui, '.bookmark-row [data-action="more"]')) || !(await clickIn(ui, '.bookmark-row [data-action="edit"]'))) return false
         await waitFor(async () => (await count(ui, '[data-field="tags"]')) === 1)
         await setField(ui, '[data-field="title"]', 'Mon signet')
         await setField(ui, '[data-field="tags"]', 'Lecture, outils, lecture')
@@ -217,7 +217,7 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
         await waitFor(async () => (await count(ui, '.bookmark-row')) === 2)
         const chips = await text(ui, '.bookmarks .lp-filters')
         await clickIn(ui, '[data-action="chip"]', 'Lecture')
-        return chips.includes('#outils') && (await waitFor(async () => (await count(ui, '.bookmark-row')) === 1))
+        return chips.includes('outils ·') && (await waitFor(async () => (await count(ui, '.bookmark-row')) === 1))
       })())
       check('bookmarks: the search field filters (a word starting with # is a tag)', await (async () => {
         await clickIn(ui, '[data-action="chip"]', 'Lecture')
@@ -240,14 +240,16 @@ export async function smokeLibrary(ctx: SmokeContext, check: Check): Promise<voi
         return ids.length === 2 && first && (await waitFor(async () => (await focusedRow()) === ids[1]))
       })())
       check('bookmarks: "Supprimer" takes the row away at once and offers "Annuler"; ⌘Z brings it back; left without it, the bookmark is deleted', await (async () => {
-        await clickIn(ui, '[data-action="remove"]')
+        await clickIn(ui, '.bookmark-row [data-action="more"]')
+        await clickIn(ui, '.bookmark-row [data-action="remove"]')
         const gone = (await waitFor(async () => (await count(ui, '.bookmark-row')) === 1)) && (await text(ui, '.bookmarks .lp-undo')).includes('Annuler') && state().bookmarks.length === 2
         // ⌘Z, from a row (in the search it takes back what was typed).
         await evaluate(ui, `document.querySelector('.bookmark-row .lp-main')?.focus()`)
         ui.sendInputEvent({ type: 'keyDown', keyCode: 'z', modifiers: [primaryModifier()] })
         ui.sendInputEvent({ type: 'keyUp', keyCode: 'z', modifiers: [primaryModifier()] })
         const back = (await waitFor(async () => (await count(ui, '.bookmark-row')) === 2)) && (await count(ui, '.bookmarks .lp-undo')) === 0 && state().bookmarks.length === 2
-        await clickIn(ui, '[data-action="remove"]')
+        await clickIn(ui, '.bookmark-row [data-action="more"]')
+        await clickIn(ui, '.bookmark-row [data-action="remove"]')
         await waitFor(async () => (await count(ui, '.bookmark-row')) === 1)
         const waiting = state().bookmarks.length === 2
         // Leaving the panel makes the deletion that was waiting.

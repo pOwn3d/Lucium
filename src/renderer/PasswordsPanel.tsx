@@ -11,8 +11,9 @@ import { ipcErrorText } from '@shared/ipc-error'
 import { fieldError } from './field-error'
 import { useCountdown } from './use-countdown'
 import { enterRuns } from './enter-key'
-import { Button } from './ui/controls'
-import { Sheet } from './ui/surfaces'
+import { Button, SearchField } from './ui/controls'
+import { RowMore } from './ui/RowMore'
+import { EmptyState, Sheet } from './ui/surfaces'
 import { settingsPath } from '@shared/settings-path'
 
 /** Rows drawn at once: the filter is there to find the others. */
@@ -49,6 +50,11 @@ export function RevealButton({ shown, onToggle }: { shown: boolean; onToggle: ()
   )
 }
 
+/** What a row is, in a pill (planche C04). `passkey` is a key of the Mac, read only: the vault lists none yet, so no row says it. */
+export function EntryKind({ passkey }: { passkey?: boolean }) {
+  return <span className="lu-pill">{passkey ? t('passwords-panel.cle-d-acces-du-mac') : t('passwords-panel.mot-de-passe')}</span>
+}
+
 export function PasswordsPanel() {
   const [view, setView] = useState<PasswordsView | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -79,6 +85,7 @@ export function PasswordsPanel() {
   const retrySeconds = useCountdown(retryAt)
   const phraseErrorId = useId()
   const live = useRef(true)
+  const search = useRef<HTMLInputElement>(null)
   /** Touch ID is asked by itself once per opening of the panel, not at every focus. */
   const triedTouchId = useRef(false)
 
@@ -122,6 +129,12 @@ export function PasswordsPanel() {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [ask])
+
+  // The filter appears after the sheet (the vault was locked, or its first answer was not there yet): it takes the focus then.
+  const searchable = view?.enabled === true && view.vault === 'unlocked' && view.entries.length > 0
+  useEffect(() => {
+    if (searchable) search.current?.focus()
+  }, [searchable])
 
   const rows = useMemo(() => {
     const q = filter.trim().toLowerCase()
@@ -178,7 +191,11 @@ export function PasswordsPanel() {
   if (view === null) {
     return (
       <PasswordsSheet actions={<Button variant="secondary" onClick={() => api().closeOverlay()}>{t('passwords-panel.fermer')}</Button>}>
-        <p className="muted">{t('passwords-panel.lecture')}</p>
+        <div role="status">
+          <EmptyState icon="fingerprint" title={t('passwords-panel.lecture')}>
+            {t('passwords-panel.un-instant')}
+          </EmptyState>
+        </div>
       </PasswordsSheet>
     )
   }
@@ -236,12 +253,31 @@ export function PasswordsPanel() {
     const reply = await ask({ kind: 'fill', id })
     if (reply?.ok) api().closeOverlay()
   }
+  const fillButton = (row: PasswordsView['entries'][number], here: boolean) => (
+    <button type="button" className="button" disabled={busy || !here} title={here ? t('passwords-panel.remplir-la-page') : t('passwords-panel.l-adresse-de-la-page-n-est-pas-exactement-celle')} aria-label={t('passwords-panel.remplir-username-sur-host', { username: row.username, host: row.host })} onClick={() => void fill(row.id)}>
+      {t('passwords-panel.remplir')}
+    </button>
+  )
 
   return (
     <PasswordsSheet
       busy={busy}
+      count={unlocked ? String(view.entries.length) : undefined}
+      tools={unlocked && view.entries.length > 0 ? <SearchField label={t('passwords-panel.filtrer-les-identifiants')} value={filter} onChange={setFilter} inputRef={search} autoFocus /> : undefined}
+      footStart={
+        unlocked ? (
+          <Button variant="text" dataAction="import-csv" disabled={busy} onClick={() => void ask({ kind: 'import-csv' })}>
+            {t('passwords-panel.importer-un-fichier-csv')}
+          </Button>
+        ) : undefined
+      }
       actions={
         <>
+          {unlocked && (
+            <Button dataAction="new-entry" expanded={section === 'add'} disabled={busy} onClick={() => setSection(section === 'add' ? null : 'add')}>
+              {t('passwords-panel.nouveau')}
+            </Button>
+          )}
           {unlocked && (
             <Button disabled={busy} onClick={() => void ask({ kind: 'lock' })}>
               {t('passwords-panel.verrouiller')}
@@ -299,6 +335,9 @@ export function PasswordsPanel() {
 
       {view.vault === 'locked' && (
         <div className="passwords-form" role="group" aria-label={t('passwords-panel.deverrouiller')} onKeyDown={enterRuns(!busy && !waiting && phrase !== '', () => void unlock())}>
+          <EmptyState icon={touchReady ? 'fingerprint' : 'lock'} title={t('passwords-panel.ouvrir-le-coffre')}>
+            {touchReady ? t('passwords-panel.touch-id-ou-phrase') : t('passwords-panel.saisissez-la-phrase')}
+          </EmptyState>
           <label className="field-label" htmlFor="pw-phrase">
             {t('passwords-panel.phrase-du-coffre')}
           </label>
@@ -345,47 +384,54 @@ export function PasswordsPanel() {
           ) : (
             <p className="muted passwords-page">{view.page?.reason ?? t('pwd.aucune-page-a-remplir')}</p>
           )}
-          <input className="field passwords-filter" autoFocus spellCheck={false} aria-label={t('passwords-panel.filtrer-les-identifiants')} placeholder={t('passwords-panel.filtrer-les-identifiants-2')} value={filter} onChange={(e) => setFilter(e.target.value)} />
           {rows.length === 0 ? (
             <p className="muted">{view.entries.length === 0 ? t('passwords-panel.le-coffre-est-vide') : t('passwords-panel.aucun-identifiant-ne-correspond')}</p>
           ) : (
-            <ul className="passwords-list" aria-label={t('passwords-panel.identifiants')}>
+            <ul className="passwords-list lu-lined" aria-label={t('passwords-panel.identifiants')}>
               {rows.slice(0, ROWS_SHOWN).map((row) => {
                 const here = view.page?.matching.includes(row.id) === true
                 return (
                   <li key={row.id} className={`passwords-row ${here ? 'here' : ''}`}>
+                    <span className="passwords-initial" aria-hidden="true">
+                      {(row.host.replace(/^www\./, '').charAt(0) || '?').toUpperCase()}
+                    </span>
                     <div className="passwords-name">
                       <span className="passwords-host" title={row.origin}>
                         {row.host}
                       </span>
                       <span className="muted">{row.username === '' ? t('passwords-panel.sans-identifiant') : row.username}</span>
-                      {(row.weak || row.reused) && (
-                        <span className="passwords-health">
-                          {row.weak && (
-                            <span className="passwords-flag" title={t('passwords-panel.faible-aide')}>
-                              {t('passwords-panel.faible')}
-                            </span>
-                          )}
-                          {row.reused && (
-                            <span className="passwords-flag" title={t('passwords-panel.reutilise-aide')}>
-                              {t('passwords-panel.reutilise')}
-                            </span>
-                          )}
-                        </span>
-                      )}
                     </div>
+                    {row.weak || row.reused ? (
+                      <span className="passwords-health">
+                        {row.weak && (
+                          <span className="passwords-flag lu-pill attention" title={t('passwords-panel.faible-aide')}>
+                            {t('passwords-panel.faible')}
+                          </span>
+                        )}
+                        {row.reused && (
+                          <span className="passwords-flag lu-pill attention" title={t('passwords-panel.reutilise-aide')}>
+                            {t('passwords-panel.reutilise')}
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <EntryKind />
+                    )}
                     {removing === row.id ? (
                       <>
-                        <button type="button" className="link-button" disabled={busy} onClick={() => setRemoving(null)}>
+                        {/* The safe answer has the focus; the row's « ⋯ » is gone while it is asked. */}
+                        <button key="keep" type="button" className="link-button" autoFocus onClick={() => (setRemoving(null), search.current?.focus())}>
                           {t('passwords-panel.annuler')}
                         </button>
                         <button
+                          key="remove"
                           type="button"
                           className="link-button passwords-danger"
                           disabled={busy}
                           onClick={async () => {
                             await ask({ kind: 'remove', id: row.id })
                             setRemoving(null)
+                            search.current?.focus()
                           }}
                         >
                           {t('passwords-panel.supprimer')}
@@ -393,30 +439,32 @@ export function PasswordsPanel() {
                       </>
                     ) : (
                       <>
-                        <button type="button" className="button" disabled={busy || !here} title={here ? t('passwords-panel.remplir-la-page') : t('passwords-panel.l-adresse-de-la-page-n-est-pas-exactement-celle')} aria-label={t('passwords-panel.remplir-username-sur-host', { username: row.username, host: row.host })} onClick={() => void fill(row.id)}>
-                          {t('passwords-panel.remplir')}
-                        </button>
-                        <button type="button" className="link-button" disabled={busy} aria-label={t('passwords-panel.copier-le-mot-de-passe-de-username-sur-host', { username: row.username, host: row.host })} onClick={() => void ask({ kind: 'copy-password', id: row.id })}>
-                          {t('passwords-panel.copier-mdp')}
-                        </button>
-                        {row.totp ? (
-                          <button type="button" className="link-button" disabled={busy} aria-expanded={shown?.id === row.id} aria-label={t('passwords-panel.totp-code-de-username-sur-host', { username: row.username, host: row.host })} onClick={() => (shown?.id === row.id ? setShown(null) : void showCode(row.id))}>
-                            {shown?.id === row.id ? t('passwords-panel.totp-cacher-le-code') : t('passwords-panel.totp-code')}
+                        {/* « Remplir » stands out on the row of the page's own address; elsewhere it waits, off, in the card of « ⋯ ». */}
+                        {here && fillButton(row, here)}
+                        <RowMore label={t('passwords-panel.actions-de-username-sur-host', { username: row.username, host: row.host })}>
+                          {!here && fillButton(row, here)}
+                          <button type="button" className="link-button" disabled={busy} aria-label={t('passwords-panel.copier-le-mot-de-passe-de-username-sur-host', { username: row.username, host: row.host })} onClick={() => void ask({ kind: 'copy-password', id: row.id })}>
+                            {t('passwords-panel.copier-mdp')}
                           </button>
-                        ) : (
-                          <button type="button" className="link-button" disabled={busy} aria-expanded={totpFor === row.id} aria-label={t('passwords-panel.totp-ajouter-a-username-sur-host', { username: row.username, host: row.host })}
-                            // Opening a closed field starts from what the save, the cancel or the lock left (empty); closing it or going to another row drops what was typed.
-                            onClick={() => {
-                              if (totpFor !== null) setTotpKey('')
-                              setTotpFor(totpFor === row.id ? null : row.id)
-                            }}
-                          >
-                            {t('passwords-panel.totp-ajouter')}
+                          {row.totp ? (
+                            <button type="button" className="link-button" disabled={busy} aria-expanded={shown?.id === row.id} aria-label={t('passwords-panel.totp-code-de-username-sur-host', { username: row.username, host: row.host })} onClick={() => (shown?.id === row.id ? setShown(null) : void showCode(row.id))}>
+                              {shown?.id === row.id ? t('passwords-panel.totp-cacher-le-code') : t('passwords-panel.totp-code')}
+                            </button>
+                          ) : (
+                            <button type="button" className="link-button" disabled={busy} aria-expanded={totpFor === row.id} aria-label={t('passwords-panel.totp-ajouter-a-username-sur-host', { username: row.username, host: row.host })}
+                              // Opening a closed field starts from what the save, the cancel or the lock left (empty); closing it or going to another row drops what was typed.
+                              onClick={() => {
+                                if (totpFor !== null) setTotpKey('')
+                                setTotpFor(totpFor === row.id ? null : row.id)
+                              }}
+                            >
+                              {t('passwords-panel.totp-ajouter')}
+                            </button>
+                          )}
+                          <button type="button" className="link-button passwords-danger" disabled={busy} aria-label={t('passwords-panel.supprimer-username-sur-host', { username: row.username, host: row.host })} onClick={() => setRemoving(row.id)}>
+                            {t('passwords-panel.supprimer')}
                           </button>
-                        )}
-                        <button type="button" className="link-button" disabled={busy} aria-label={t('passwords-panel.supprimer-username-sur-host', { username: row.username, host: row.host })} onClick={() => setRemoving(row.id)}>
-                          {t('passwords-panel.supprimer')}
-                        </button>
+                        </RowMore>
                       </>
                     )}
                     {row.totp && shown?.id === row.id && (
@@ -481,7 +529,7 @@ export function PasswordsPanel() {
           {/* Disclosures, not tabs: none is open at first and a second click closes the open one, which a tab list
               cannot do. Each button says whether its section is shown and names it. */}
           <div className="passwords-tabs" role="group" aria-label={t('passwords-panel.actions-du-coffre')}>
-            {SECTIONS.filter((id) => id !== 'contact' || view.contact !== undefined).map((id) => (
+            {SECTIONS.filter((id) => id !== 'add' && (id !== 'contact' || view.contact !== undefined)).map((id) => (
               <button key={id} type="button" aria-expanded={section === id} aria-controls={section === id ? sectionId(id) : undefined} className={`link-button ${section === id ? 'on' : ''}`} onClick={() => setSection(section === id ? null : id)}>
                 {sectionLabel(id)}
               </button>
@@ -490,7 +538,7 @@ export function PasswordsPanel() {
 
           {section === 'add' && (
             <div id={sectionId('add')} role="group" aria-label={sectionLabel('add')} className="passwords-form" onKeyDown={enterRuns(!busy && draft.address.trim() !== '' && draft.password !== '', () => void add())}>
-              <input className="field" spellCheck={false} aria-label={t('passwords-panel.adresse-du-site')} placeholder={t('passwords-panel.adresse-du-site-exemple-fr')} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
+              <input className="field" autoFocus spellCheck={false} aria-label={t('passwords-panel.adresse-du-site')} placeholder={t('passwords-panel.adresse-du-site-exemple-fr')} value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
               <input className="field" spellCheck={false} autoComplete="off" aria-label={t('passwords-panel.identifiant')} placeholder={t('passwords-panel.identifiant')} value={draft.username} onChange={(e) => setDraft({ ...draft, username: e.target.value })} />
               <div className="passwords-secret">
                 <input className="field" type={reveal ? 'text' : 'password'} spellCheck={false} autoComplete="new-password" aria-label={t('panels.mot-de-passe')} placeholder={t('panels.mot-de-passe')} value={draft.password} onChange={(e) => setDraft({ ...draft, password: e.target.value })} />
@@ -646,9 +694,9 @@ export function PasswordsPanel() {
 }
 
 /** The window of the passwords: the shared Sheet, its body in the layout of the panel. Escape and the layer close it. */
-function PasswordsSheet({ busy, actions, children }: { busy?: boolean; actions: ReactNode; children: ReactNode }) {
+function PasswordsSheet({ busy, count, tools, footStart, actions, children }: { busy?: boolean; count?: string; tools?: ReactNode; footStart?: ReactNode; actions: ReactNode; children: ReactNode }) {
   return (
-    <Sheet width={640} name="passwords" icon="key" title={t('passwords-panel.mots-de-passe')} busy={busy} actions={actions} onCancel={() => api().closeOverlay()}>
+    <Sheet width={520} name="passwords" icon="key" title={t('passwords-panel.mots-de-passe')} count={count} tools={tools} busy={busy} footStart={footStart} actions={actions} onCancel={() => api().closeOverlay()}>
       <div className="sitedata passwords">{children}</div>
     </Sheet>
   )

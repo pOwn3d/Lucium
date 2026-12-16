@@ -32,3 +32,14 @@
 .import .import-details { margin: 0 0 8px; padding: 0 0 0 16px; font-size: 12px; color: var(--muted); user-select: text; overflow-wrap: anywhere; max-height: 160px; overflow-y: auto; }
 .import .import-details li { margin: 2px 0; }
 .import .import-pending { margin: 0 0 8px; font-size: 12px; }
+
+/* The report of an import (planche C08): « Terminé » and where from, then a line for each kind, a tick or a warning. */
+.import .import-done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin: var(--e-1) 0 var(--e-2); font-size: var(--t-aide); color: var(--texte-2); }
+.import .import-done .lu-pill { gap: var(--e-1); }
+.import .import-outcomes { margin: 0 calc(-1 * var(--e-4)) var(--e-2); }
+.import .import-outcomes li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: var(--e-1) var(--e-4); }
+.import .import-outcomes li > .lu-icon { color: var(--succes); }
+.import .import-outcomes li.warn > .lu-icon { color: var(--attention); }
+.import .import-details[hidden] { display: none; }
+
+.import-again { margin: 0; }

@@ -31,6 +31,8 @@ const NEVER_OFF_MAC = new Set([
   'pwd-touch.deja-en-cours', 'pwd-touch.active', 'pwd-touch.activation-phrase-incorrecte', 'pwd-touch.activation-impossible',
   'pwd-touch.desactive', 'pwd-touch.desactivation-impossible', 'pwd-touch.phrase-changee-touch-id-desactive', 'pwd-touch.bouton',
   'pwd-touch.bouton-aria', 'pwd-touch.titre', 'pwd-touch.explication-active', 'pwd-touch.explication-inactive',
+  // The words of the locked vault when a sensor is ready (renderer/PasswordsPanel.tsx shows the other sentence otherwise).
+  'passwords-panel.touch-id-ou-phrase',
   'pwd-touch.phrase-pour-activer', 'pwd-touch.activer', 'pwd-touch.desactiver', 'pwd-touch.pas-maintenant', 'pwd-touch.pas-maintenant-court',
   // Touch ID once it can be turned on or was asked: never offered elsewhere (main/platform/index.ts NO_TOUCH_ID).
   'lock-service.touch-id-n-a-pas-abouti-saisissez-la-phrase', 'lock-service.touch-id-n-est-pas-disponible-saisissez-la-phrase',

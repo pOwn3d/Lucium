@@ -257,6 +257,8 @@ export interface ToastMore {
 
 /** A run of "Actualiser tous les onglets" under way (browser-sleep.ts): how far it is, what ended it, and the notice that tells it. */
 export interface ReloadRun {
+  /** « Essayer » of the dead tabs: the list it was asked from stays as it is until the run has ended. */
+  retry?: boolean
   /** The tabs it covers (awake ones to reload, sleeping ones to wake), and how many it has dealt with. */
   total: number
   done: number
@@ -318,6 +320,8 @@ export abstract class BrowserBase {
   protected reloadEnded: ReloadRun | null = null
   /** The tabs whose site no longer answers that the last run (or the load at launch) found, so far: the list open meanwhile adds them. */
   protected deadFound: DeadTabEntry[] = []
+  /** The tabs « Essayer » found answering, until the next run over every tab. */
+  protected deadAnswered = new Set<string>()
   /** Called when the page of a tab next finishes loading (`untilLoaded`, for the tabs "reload all tabs" woke). */
   protected readonly loadEnds = new Map<string, () => void>()
   /** Running downloads by id, with the tab that started them: such a tab is not put to sleep. Kept by the leader, for the whole group. */

@@ -152,6 +152,7 @@ describe('in the shell', () => {
       reloadRun: null,
       reloadEnded: null,
       deadFound: [],
+      deadAnswered: new Set<string>(),
       toast: null,
       publish: () => undefined,
       publishQueue: { soon: () => undefined },

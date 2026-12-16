@@ -1,8 +1,8 @@
 /* The file library (FileLibrary.tsx): the frame is the list template's (templates/list-panel.css); this is its own. */
 .filelibrary-note { margin: var(--e-1) var(--e-4) var(--e-2); }
-.filelibrary .filelibrary-reveal { display: grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0; }
-/* The extension of the file stands where a favicon would: wide enough for four letters. */
-.filelibrary .lp-ico { width: 34px; font-size: var(--t-xs); }
+/* The icon of what the file is, in a tile. */
+.filelibrary .lp-ico { width: 28px; height: 28px; border-radius: var(--r-moyen); }
+.filelibrary .lp-ico svg { width: 16px; height: 16px; }
 /* A narrow window: the search and the buttons of the foot go to a line of their own. */
 .filelibrary .lp-head, .filelibrary .lp-foot { flex-wrap: wrap; }
 .filelibrary .lp-head .tk-search { min-width: 160px; }
@@ -11,7 +11,7 @@
 @container (max-width: 420px) {
   .filelibrary .lp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--sp-2); }
   .filelibrary .lp-main { grid-area: 1 / 1; min-height: 0; padding-bottom: 0; }
-  .filelibrary .lp-meta { grid-area: 2 / 1; justify-self: start; min-height: 0; padding: 0 0 var(--sp-1) calc(34px + 2 * var(--sp-2)); }
+  .filelibrary .lp-meta { grid-area: 2 / 1; justify-self: start; min-height: 0; padding: 0 0 var(--sp-1) calc(28px + var(--e-4) + var(--e-2)); }
   .filelibrary .lp-actions { grid-area: 1 / 2 / span 2; align-self: center; }
   .filelibrary .lp-title { white-space: normal; overflow-wrap: anywhere; }
   .filelibrary .file-name { display: inline; white-space: normal; }

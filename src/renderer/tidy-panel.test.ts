@@ -81,8 +81,8 @@ describe('the panel "Ranger les onglets"', () => {
     const markup = panel(fixture())
     expect(markup).toMatch(/role="dialog"[^>]*aria-modal="true"/)
     expect(markup).toContain('>Ranger les onglets</h2>')
-    expect(markup).toContain(frenchSpaces('Rien ne bouge avant « Ranger ».'))
-    expect([...markup.matchAll(/class="tk-field tp-name"/g)]).toHaveLength(2)
+    expect(markup).toContain('rien ne bouge avant votre accord')
+    expect([...markup.matchAll(/class="tp-name"/g)]).toHaveLength(2)
     expect(markup).toContain('value="GitHub"')
     expect(markup).toContain('value="Google"')
     expect(markup).toContain('>3 onglets<')
@@ -95,9 +95,9 @@ describe('the panel "Ranger les onglets"', () => {
     expect(markup).toContain('aria-label="Nom du dossier"')
   })
 
-  it('has "Ranger" as its main button, "Annuler" beside it, and says what will happen: the folders and the tabs', () => {
+  it('says what its main button will create, "Annuler" beside it, and says what will happen: the folders and the tabs', () => {
     const markup = panel(fixture())
-    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary">Ranger<\/button>/)
+    expect(markup).toMatch(/<button type="submit" class="lu lu-btn primary">Créer 2 dossiers<\/button>/)
     expect(markup).toContain('>Annuler</button>')
     expect(markup).toContain('2 dossiers · 5 onglets')
     expect(unnamed(markup)).toEqual([])
@@ -135,7 +135,7 @@ describe('the panel "Ranger les onglets"', () => {
     expect([...off.matchAll(/class="tp-group off"/g)]).toHaveLength(2)
     expect([...off.matchAll(/<input type="checkbox"[^>]*disabled=""[^>]*\/>/g)]).toHaveLength(5)
     // One group left ticked: the button is back.
-    expect(panel(fixture(), { offGroups: new Set(['github']) })).toMatch(/<button type="submit" class="lu lu-btn primary">Ranger<\/button>/)
+    expect(panel(fixture(), { offGroups: new Set(['github']) })).toMatch(/<button type="submit" class="lu lu-btn primary">Créer 1 dossier<\/button>/)
   })
 
   it('warns a group that is left with a single tab, which makes no folder, and counts only what applies', () => {
@@ -172,8 +172,8 @@ describe('the panel "Ranger les onglets"', () => {
     setLanguage('en')
     const markup = panel(fixture())
     expect(markup).toContain('>Tidy Tabs</h2>')
-    expect(markup).toContain('Nothing moves until you choose “Tidy”.')
-    expect(markup).toContain('>Tidy</button>')
+    expect(markup).toContain('nothing moves until you agree')
+    expect(markup).toContain('>Create 2 folders</button>')
     expect(markup).toContain('2 folders · 5 tabs')
     expect(markup).toContain('>3 tabs<')
     expect(markup).toContain('Under the tabs')
