@@ -125,6 +125,8 @@
 /* --page-l and --page-r are what the page card leaves of the window at each side: 0 by default, set inline on the root by the overlay layer. A sheet is centred on the page area, not on the window. */
 :root { --page-l: 0px; --page-r: 0px; }
 .lu-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); background: var(--voile); }
+/* The invite (templates/Invite.tsx: the phrase of an encrypted export) is centred on the same area. Here, not in invite.css, which takes tokens only. */
+.iv-scrim { padding: 0 var(--page-r, 0px) 0 var(--page-l, 0px); }
 /* In the overlay layer the host's backdrop already dims the window and closes the panel on a click beside it: the sheet sits straight in it, its own scrim gives way. */
 .backdrop > .lu-scrim { display: contents; }
 /* In the overlay layer, the backdrop (styles.css) already dims and centres: a sheet that brings its own scrim takes that role: the backdrop wears the veil of the sheets (--voile), so the page is dimmed once and by the same veil for every sheet (SPEC § 19.6).
