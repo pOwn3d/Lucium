@@ -104,7 +104,7 @@ export const SETTINGS_KEYS = {
   // Bloqueur · Protections · Historique et cookies · Effacement · Autorisations des sites · Verrouillage des espaces · Gestionnaire de mots de passe
   // · Listes de filtres · DNS chiffré · Proxy
   protection: [
-    'blockAds', 'blockCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
+    'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'blockMode', 'blockCosmetic', 'blockExceptions', 'popupExceptions',
     'httpsUpgrade', 'sendGpc', 'stripTrackingParams', 'stripCopiedLinks', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing', 'safeBrowsingExceptions',
     'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm',
     'blockScriptlets', 'reduceFingerprint', 'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions',
@@ -247,6 +247,8 @@ export const NO_CONTROL_KEYS = {
   spaceImages: 'deprecated: the picture of a space is chosen in "Personnaliser l\'espace" (Émoji / Lettre / Image) whatever this says; the key stays so that an older state file loads',
   siteZoom: 'the zoom commands of the page (⌘+, ⌘-, ⌘0), kept per site',
   suggestionsNoticeSeen: 'a flag: the note under the command bar was read once',
+  cookieRefusalNoticeSeen: 'a flag: the notice of the first refused cookie banner was shown once',
+  cookieBannerBaseline: 'a memory: whether the profile was made before the refusal of cookie banners, which « modified » and « Rétablir » compare that choice with',
   welcomeDone: 'a memory: the old welcome sheet was shown once, so a fresh profile is not mistaken for a new one',
   firstLaunchDone: 'flag: the first-launch guide was shown (Help › First Launch opens it again)',
   arcGuideSeen: 'flag: the guide for people coming from Arc was shown (Help › Coming from Arc? opens it again)',
@@ -266,6 +268,7 @@ export const NO_CONTROL_KEYS = {
   developerHosts: 'the Developer Mode of a site, in the site panel (⌃D): reloads without the cache, and its invalid certificate goes through unasked (« Non sécurisé »)',
   cookieKeepHosts: 'the sites to keep, in the "Cookies par site" panel',
   blockModeSites: 'the blocking mode of a site, in the site panel (its blocking row), kept per site',
+  cookieBannerSites: 'the cookie banner choice of a site, in the site panel and under the three choices in Settings, kept per site',
   siteJavascriptOff: 'the sites whose JavaScript is off, in the site panel (its JavaScript row), kept per site',
   siteCopyUnblock: 'the sites where copy, paste and right click are given back, in the site panel (its copy and paste row), kept per site',
   siteUnreadOff: 'the sites whose tabs show no unread count, in the site panel (its Notifications row), kept per site',
@@ -288,6 +291,7 @@ export const KEPT_ON_RESET = {
   siteReadableMode: 'a list of sites',
   blockExceptions: 'a list of sites',
   blockModeSites: 'a list of sites',
+  cookieBannerSites: 'a list of sites',
   popupExceptions: 'a list of sites',
   fingerprintExceptions: 'a list of sites',
   thirdPartyCookieExceptions: 'a list of sites',
@@ -327,6 +331,7 @@ export const KEPT_ON_RESET = {
   translateModelsDir: 'chosen in the system folder box by the main process',
   retiredProfileIds: 'written by the main process when a profile is deleted, emptied by the next launch',
   protectionBaseline: 'what a reset goes back to for the protection: it is not a choice of the profile, and the interface may not write it',
+  cookieBannerBaseline: 'what a reset goes back to for the cookie banners: it is not a choice of the profile, and the interface may not write it',
   openWithApps: 'the interface may forget one, never name one',
   lockEnabled: 'the lock changes through its own handler, after the passphrase',
   lockApp: 'the lock changes through its own handler, after the passphrase',

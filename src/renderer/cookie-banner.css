@@ -1,0 +1,17 @@
+/* « Bandeaux de cookies »: the dot of the shield, the row of the site panel, the sites of the settings. Roles of tokens.css only. */
+
+.tb-control:has(.tb-cookie-dot) { position: relative; }
+.tb-cookie-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.tb-cookie-dot.refused { background: var(--ok); }
+/* Said to screen readers, not drawn: the panel says it in words. */
+.tb-cookie-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.cookie-panel { margin: 8px 2px 0; font-size: 12px; color: var(--text-2); }
+.cookie-panel p { margin: 4px 0; }
+.cookie-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.cookie-panel-head strong { color: var(--text); }
+.cookie-panel-state.refused { color: var(--ok); }
+.cookie-panel-state.hidden { color: var(--warn); }
+.cookie-panel-site { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin: 6px 0; }
+
+.cookie-site .pref-control { display: flex; align-items: center; gap: 8px; }

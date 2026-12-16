@@ -3,6 +3,7 @@
 // and draws the few groups that had no component of their own. `SETTINGS_KEYS` (shared/settings-catalog.ts) says which setting each page draws;
 // src/renderer/settings-structure.test.ts renders them all and compares.
 
+import { CookieBannerSettings } from './CookieBannerSettings'
 import { ReadyStyles, ShareLook, SpaceColors } from './LookSettings'
 import { systemOffers } from '@shared/settings-platform'
 import { useState } from 'react'
@@ -210,7 +211,6 @@ function KeyboardCategory({ snapshot, update, goTo }: CategoryProps) {
  * page, each setting the level writes with its own switch: four at the top under the level, the others in « Plus de réglages » with the dashboard.
  */
 function BlockerCategory({ snapshot, update }: PaneProps) {
-  const { settings } = snapshot.state
   return (
     <>
       {/* The check of the security heads the page, as a card that says its state. */}
@@ -226,7 +226,9 @@ function BlockerCategory({ snapshot, update }: PaneProps) {
       </Place>
       <Group title={t('settings.bloqueur')} footnote={t('settings.les-listes-de-filtres-se-telechargent-quand')} more={t('settings.le-blocage-s-appuie-sur-les-listes-de', { settingsPath: settingsPath('filterLists') })}>
         <BlockAdsRow snapshot={snapshot} update={update} />
-        <Check settingKey="blockCookieBanners" label={t('settings.bloquer-les-bannieres-de-cookies')} hint={t('settings.bloque-les-plateformes-de-consentement-et')} checked={settings.blockCookieBanners} onChange={(blockCookieBanners) => update({ blockCookieBanners })} />
+      </Group>
+      <Group title={t('cookie-banner.title')} keys={['blockCookieBanners', 'refuseCookieBanners']}>
+        <CookieBannerSettings snapshot={snapshot} update={update} />
       </Group>
       <BlockingSettings snapshot={snapshot} update={update} />
       <PrivacySettings snapshot={snapshot} update={update} />

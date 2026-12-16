@@ -6,7 +6,9 @@
 // once both are off. The only network traffic is a GET of each active list from its own host.
 
 import { BLOCKED_HOSTS_PER_PAGE_MAX, type BlockedHost } from '@shared/blocked-hosts'
-import { adsBlockingOn, blockModeFor, blockedByHosts, consentWallCss, cookieBannerCss, isBlockingExempt, isConsentPage, shouldBlock, toRequestKind, type RequestVerdict } from '@shared/blocker'
+import { adsBlockingOn, blockModeFor, blockedByHosts, consentWallCss, cookieBannerCss, hostIn, isBlockingExempt, isConsentPage, shouldBlock, toRequestKind, type RequestVerdict } from '@shared/blocker'
+import { cookieChoiceFor, type CookieChoice } from '@shared/cookie-choice'
+import { REFUSABLE_CMP_HOSTS, type BannerTask } from '@shared/cookie-refusal'
 import { cleanReviewSummary, isCustomListId, reviewCustomList, type CustomListVerdict, type CustomFilterList, type ReviewSummary } from '@shared/custom-filter-lists'
 import { activeLists, FILTER_LISTS, type BlockingConfig, type BlockingStatus, type FilterListCategory, type FilterListSpec } from '@shared/filter-lists'
 import { cleanCspPolicy } from '@shared/extended-rules'
@@ -37,7 +39,7 @@ export interface BlockingDeps {
  * The settings the service reads on each request or page; the exceptions are read live, so a change needs no reconfiguration.
  * `blockScriptlets` is the switch of the extended rules (scriptlets, stand-in resources, `$removeparam`, `$csp`): absent means off.
  */
-export type BlockingSettings = Pick<Settings, 'blockAds' | 'blockTrackers' | 'blockCookieBanners' | 'blockCosmetic' | 'blockExceptions' | 'blockMode'> & Partial<Pick<Settings, 'blockScriptlets' | 'blockModeSites'>>
+export type BlockingSettings = Pick<Settings, 'blockAds' | 'blockTrackers' | 'blockCookieBanners' | 'blockCosmetic' | 'blockExceptions' | 'blockMode'> & Partial<Pick<Settings, 'blockScriptlets' | 'blockModeSites' | 'refuseCookieBanners' | 'cookieBannerSites'>>
 
 export interface BlockedRequest {
   url: string
@@ -77,6 +79,8 @@ function customSpec(list: CustomFilterList): FilterListSpec {
   return { id: list.id, title: list.title, description: list.sourceName, category: 'ads', url: '', homepage: '', license: '', licenseUrl: '', author: '' }
 }
 
+const hostname = (url: string): string => (URL.canParse(url) ? new URL(url).hostname : '')
+
 export class BlockingService {
   private readonly store: ListStore
   private catalog: readonly FilterListSpec[]
@@ -88,6 +92,8 @@ export class BlockingService {
   /** The hosts behind those counts, page by page: in memory only, emptied when the page navigates, never written anywhere. */
   private readonly hosts = new Map<string, Map<string, number>>()
   private sessionTotal = 0
+  /** The pages where the user asked to see the banner again: the site left alone while the page stays on it, the recorded answer forgotten once. In memory only. */
+  private readonly shownBanners = new Map<string, { site: string; forget: boolean }>()
   /** The session's blocks by what list stopped them: the ad lists (and the built-in ad list), the cookie-banner lists. */
   private sessionByKind = { ads: 0, banners: 0 }
   private readonly listeners = new Set<(event: BlockingEvent) => void>()
@@ -358,8 +364,11 @@ export class BlockingService {
 
   private judge(request: BlockedRequest, settings: BlockingSettings, extraHosts: readonly string[], extended: boolean): RequestVerdict {
     const ads = adsBlockingOn(settings)
-    const banners = settings.blockCookieBanners
+    const choice = this.cookieChoice(request.pageUrl, settings, request.pageId)
+    const banners = choice !== 'leave'
     if (request.resourceType === 'mainFrame') {
+      // The banner the user asked to see is for that site: another one gets the usual choice again.
+      if (request.pageId && this.shownBanners.get(request.pageId)?.site !== hostname(request.url)) this.shownBanners.delete(request.pageId)
       if (request.pageId) {
         this.counts.delete(request.pageId)
         this.hosts.delete(request.pageId)
@@ -372,6 +381,8 @@ export class BlockingService {
     // YouTube's own advertising paths, on a YouTube page only (the rule is about that page, not the request's document).
     if (ads && isYouTubePage(request.pageUrl) && isYouTubeAdRequest(request.url)) return this.applied(request, { action: 'block' }, 'ads')
 
+    // A banner that never loads records no refusal: the platforms Lucium can answer are let through by the banner lists (not by the ad lists).
+    const bannerNetwork = banners && !(choice === 'refuse' && hostIn(hostname(request.url), REFUSABLE_CMP_HOSTS))
     const standard = blockModeFor(settings, request.pageUrl) !== 'strict'
     // The document that makes the request; the tab's page when the session does not say (a request with neither is judged against nothing).
     const source = standard ? (request.documentUrl ?? request.pageUrl) : request.pageUrl
@@ -385,7 +396,7 @@ export class BlockingService {
     const cookieEngine = this.engines.get('cookies')
     if (!blocked) {
       // The short built-in list covers a category until a list of the catalog is compiled for it (lists of the user's alone are an addition, not a replacement).
-      const builtIn = { ads: ads && !adsEngine?.catalog, cookieBanners: banners && !cookieEngine?.catalog }
+      const builtIn = { ads: ads && !adsEngine?.catalog, cookieBanners: bannerNetwork && !cookieEngine?.catalog }
       // The built-in list does not say which of its two categories a request belongs to: it is counted as an ad.
       if ((builtIn.ads || builtIn.cookieBanners) && shouldBlock(request, source, builtIn)) {
         blocked = true
@@ -402,7 +413,7 @@ export class BlockingService {
         answer = this.ask(adsEngine.engine, { ...engineRequest, ownSite }, extended)
         if (answer.action === 'block') kind = 'ads'
       }
-      if (banners && cookieEngine && answer.action !== 'block') {
+      if (bannerNetwork && cookieEngine && answer.action !== 'block') {
         const next = this.ask(cookieEngine.engine, engineRequest, extended)
         if (rank(next) > rank(answer)) {
           answer = next
@@ -464,7 +475,7 @@ export class BlockingService {
     const ads = adsBlockingOn(settings)
     const named: ScriptletCall[] = ads && isYouTubePage(pageUrl) ? [...YOUTUBE_SCRIPTLETS] : []
     if (settings.blockScriptlets !== true) return cleanScriptletCalls(named)
-    for (const [on, category] of [[ads, 'ads'], [settings.blockCookieBanners, 'cookies']] as const) {
+    for (const [on, category] of [[ads, 'ads'], [cookieChoiceFor(settings, pageUrl) !== 'leave', 'cookies']] as const) {
       const engine = on ? this.engines.get(category)?.engine : undefined
       for (const rule of engine?.scriptlets?.(pageUrl) ?? []) {
         const verdict = parseScriptletCall(rule.name, rule.args)
@@ -478,7 +489,7 @@ export class BlockingService {
   cspFor(pageUrl: string, settings: BlockingSettings): string | null {
     if (settings.blockScriptlets !== true || isBlockingExempt(pageUrl, settings.blockExceptions)) return null
     const policies: string[] = []
-    for (const [on, category] of [[adsBlockingOn(settings), 'ads'], [settings.blockCookieBanners, 'cookies']] as const) {
+    for (const [on, category] of [[adsBlockingOn(settings), 'ads'], [cookieChoiceFor(settings, pageUrl) !== 'leave', 'cookies']] as const) {
       const text = on ? this.engines.get(category)?.engine.cspFor?.(pageUrl) : undefined
       const clean = text === undefined ? null : cleanCspPolicy(text)
       if (clean !== null) policies.push(clean)
@@ -490,10 +501,10 @@ export class BlockingService {
    * The stylesheet that hides ads and banners on a page. `dom` (the classes, ids and links found in the page) adds the
    * generic rules that need them. Empty on a site with an exception and when nothing is on; no banner hiding on a consent page.
    */
-  cosmeticCss(pageUrl: string, settings: BlockingSettings, dom?: DomHints): string {
+  cosmeticCss(pageUrl: string, settings: BlockingSettings, dom?: DomHints, pageId?: string): string {
     if (isBlockingExempt(pageUrl, settings.blockExceptions)) return ''
     const parts: string[] = []
-    if (settings.blockCookieBanners && !isConsentPage(pageUrl)) {
+    if (this.cookieChoice(pageUrl, settings, pageId ?? null) !== 'leave' && !isConsentPage(pageUrl)) {
       const engine = this.engines.get('cookies')
       // The lists answer many consent walls with scriptlets, which are not run here: the known containers stay hidden on top of them.
       parts.push(engine ? [engine.engine.cosmeticCss(pageUrl, dom), consentWallCss()].filter((part) => part !== '').join('\n\n') : cookieBannerCss())
@@ -505,6 +516,34 @@ export class BlockingService {
     // The YouTube advertising blocks: hidden with the ads switch, on a YouTube page only, whether or not the lists are compiled.
     if (adsOn && settings.blockCosmetic && isYouTubePage(pageUrl)) parts.push(YOUTUBE_COSMETIC_CSS)
     return parts.filter((part) => part !== '').join('\n\n')
+  }
+
+  // ---------- the cookie banner of one page ----------
+
+  private cookieChoice(pageUrl: string | null, settings: BlockingSettings, pageId: string | null): CookieChoice {
+    if (pageId !== null && pageUrl !== null && this.shownBanners.get(pageId)?.site === hostname(pageUrl)) return 'leave'
+    return cookieChoiceFor(settings, pageUrl)
+  }
+
+  /** What the page guard does with the banner of a document that starts, or null. The answer to forget is asked once. */
+  bannerTask(pageUrl: string, settings: BlockingSettings, pageId: string | null): BannerTask | null {
+    const shown = pageId === null ? undefined : this.shownBanners.get(pageId)
+    if (shown && shown.site === hostname(pageUrl)) {
+      const forget = shown.forget
+      shown.forget = false
+      return forget ? 'forget' : null
+    }
+    const choice = this.cookieChoice(pageUrl, settings, pageId)
+    return choice === 'leave' || isConsentPage(pageUrl) ? null : choice
+  }
+
+  /** « Afficher le bandeau »: the next load of this page leaves the banner alone and forgets the recorded answer. */
+  showBanner(pageId: string, pageUrl: string): void {
+    const site = hostname(pageUrl)
+    if (site === '') return
+    this.shownBanners.delete(pageId)
+    this.shownBanners.set(pageId, { site, forget: true })
+    if (this.shownBanners.size > COUNTERS_MAX) this.shownBanners.delete(this.shownBanners.keys().next().value!)
   }
 
   /** Whether the compiled lists (not only the built-in short one) are in use for what is switched on. */

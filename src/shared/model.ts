@@ -1,5 +1,6 @@
 // Persistent browser state. Pure data: no Electron imports, safe to use in main and renderer.
 
+import type { BannerState } from './cookie-refusal'
 import type { SpaceTheme } from './theme'
 import type { LiveFolder } from './live-folders'
 import type { SpaceBackground } from './space-media'
@@ -536,6 +537,8 @@ export interface TabRuntime {
   frozen?: true
   /** The last load did not come to a page: one of our error pages is on screen (the site does not answer, a refused certificate). Absent otherwise. */
   failed?: true
+  /** The cookie banner of the page on screen: refused for the user, only hidden, or left because the site holds an answer; `at` is when. Gone with the document. */
+  cookieBanner?: { state: BannerState; at: number }
   /**
    * The page may have come over a certificate that was not valid: one was let through for its site in this session (« Continuer quand même », or a
    * site in Developer Mode). The address says « Non sécurisé », never a padlock (`connectionState`). Absent otherwise.

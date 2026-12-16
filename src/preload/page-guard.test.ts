@@ -8,7 +8,7 @@ import { posix } from '../main/windows.test-support'
 
 // The preload runs in Electron's isolated world; here both worlds are plain Node.
 const contextBridge = { executeInMainWorld: vi.fn() }
-const ipcRenderer = { sendSync: vi.fn() }
+const ipcRenderer = { sendSync: vi.fn(), send: vi.fn() }
 vi.mock('electron', () => ({ contextBridge, ipcRenderer }))
 
 const realType = Object.getOwnPropertyDescriptor(process, 'type')
@@ -129,10 +129,101 @@ describe('what the page guard preload is made of', () => {
   }
 
   it('imports nothing but leaf modules, so that the bundle needs no shared chunk', () => {
-    expect(closure(join(sourceDir, 'preload', 'page-guard.ts'))).toEqual(['preload/guard-world.ts', 'preload/page-guard.ts', 'shared/fingerprint-levels.ts', 'shared/page-guard.ts', 'shared/scriptlets.ts'])
+    expect(closure(join(sourceDir, 'preload', 'page-guard.ts'))).toEqual(['preload/guard-world.ts', 'preload/page-guard.ts', 'shared/cookie-refusal.ts', 'shared/fingerprint-levels.ts', 'shared/page-guard.ts', 'shared/scriptlets.ts'])
   })
 
   it('has leaf modules that import nothing at run time', () => {
-    for (const leaf of ['shared/fingerprint-levels.ts', 'shared/scriptlets.ts', 'preload/guard-world.ts']) expect(imports(join(sourceDir, leaf)), leaf).toEqual([])
+    for (const leaf of ['shared/cookie-refusal.ts', 'shared/fingerprint-levels.ts', 'shared/scriptlets.ts', 'preload/guard-world.ts']) expect(imports(join(sourceDir, leaf)), leaf).toEqual([])
+  })
+})
+
+// The cookie banner: dealt with from this isolated world, and only the word of what happened goes back.
+describe('the cookie banner of the document', () => {
+  const button = { textContent: 'Tout refuser', tagName: 'BUTTON', click: vi.fn(), getAttribute: () => null, hasAttribute: () => false, parentElement: null, isConnected: true, closest: () => null }
+  const frame = { isConnected: true, hasAttribute: () => false, parentElement: null, querySelectorAll: (selector: string) => (selector === '#onetrust-reject-all-handler' ? [button] : []) }
+  const written: string[] = []
+  const removed: string[] = []
+  let cookie = ''
+  let present = true
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    ipcRenderer.send.mockReset()
+    button.click.mockReset().mockImplementation(() => (present = false))
+    written.length = 0
+    removed.length = 0
+    cookie = ''
+    present = true
+    vi.stubGlobal('document', {
+      get cookie() {
+        return cookie
+      },
+      set cookie(value: string) {
+        written.push(value)
+      },
+      querySelector: () => null,
+      querySelectorAll: (selector: string) => (!present ? [] : selector === '#onetrust-banner-sdk' ? [frame] : selector === '#onetrust-reject-all-handler' ? [button] : [])
+    })
+    vi.stubGlobal('localStorage', { getItem: () => null, removeItem: (key: string) => void removed.push(key) })
+    ;(globalThis as { location?: unknown }).location = { href: 'https://www.news.test/a', hostname: 'www.news.test' }
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  const given = async (banner: string): Promise<void> => {
+    ipcRenderer.sendSync.mockReturnValue({ scriptlets: [], fingerprint: null, banner })
+    await load()
+    await vi.advanceTimersByTimeAsync(20_000)
+  }
+
+  it('refuses it and tells the main process, with nothing run in the main world', async () => {
+    await given('refuse')
+    expect(button.click).toHaveBeenCalledTimes(1)
+    expect(ipcRenderer.send.mock.calls).toEqual([[PAGE_GUARD.banner, 'refused']])
+    expect(contextBridge.executeInMainWorld).not.toHaveBeenCalled()
+  })
+
+  it('clicks nothing when the banner is only hidden', async () => {
+    await given('hide')
+    expect(button.click).not.toHaveBeenCalled()
+    expect(ipcRenderer.send.mock.calls).toEqual([[PAGE_GUARD.banner, 'hidden']])
+  })
+
+  it('does nothing for a task it does not know', async () => {
+    await given('accept')
+    expect(button.click).not.toHaveBeenCalled()
+    expect(ipcRenderer.send).not.toHaveBeenCalled()
+  })
+
+  it('forgets the recorded answer at once, for the host and its parent domains', async () => {
+    cookie = 'OptanonAlertBoxClosed=1; other=2'
+    ipcRenderer.sendSync.mockReturnValue({ scriptlets: [], fingerprint: null, banner: 'forget' })
+    await load()
+    expect(written).toContain('OptanonAlertBoxClosed=; Max-Age=0; path=/')
+    expect(written).toContain('OptanonAlertBoxClosed=; Max-Age=0; path=/; domain=.news.test')
+    expect(written.some((value) => value.startsWith('other='))).toBe(false)
+    expect(removed).toContain('uc_user_interaction')
+    expect(button.click).not.toHaveBeenCalled()
+  })
+
+  it('says so on the console when the page refuses the look, at once or later', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      removeItem: () => {
+        throw new Error('denied')
+      }
+    })
+    await given('forget')
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('cookie banner'), 'denied')
+    vi.stubGlobal('document', {
+      cookie: '',
+      querySelectorAll: () => {
+        throw new Error('gone')
+      }
+    })
+    await given('refuse')
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('cookie banner'), 'gone')
   })
 })

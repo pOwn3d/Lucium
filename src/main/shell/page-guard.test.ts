@@ -9,7 +9,8 @@ import type { GenericLocaleProvider, InnerGuardProvider, PageGuardProvider, Resp
 import { PageGuard, SiteSeeds } from './page-guard'
 
 function setup(initial: Partial<Settings> = {}) {
-  let settings: Settings = { ...defaultSettings(), ...initial }
+  // The cookie banners are left out of these cases: they arm the guard by themselves (the last cases of this file).
+  let settings: Settings = { ...defaultSettings(), blockCookieBanners: false, ...initial }
   const guards: Array<PageGuardProvider | null> = []
   const policies: Array<ResponsePolicy | null> = []
   const inners: Array<InnerGuardProvider | null> = []
@@ -22,7 +23,7 @@ function setup(initial: Partial<Settings> = {}) {
   const guard = new PageGuard({
     settings: () => settings,
     engine: { setPageGuard: (p) => void guards.push(p), setInnerGuard: (p) => void inners.push(p), setGenericLocale: (p) => void locales.push(p), setResponsePolicy: (p) => void policies.push(p) },
-    blocker: () => ({ scriptletCalls: scriptlets, cspFor }),
+    blocker: () => ({ scriptletCalls: scriptlets, cspFor, bannerTask: () => null }),
     seeds: new SiteSeeds(() => Buffer.alloc(16, 7)),
     pages: () => [...pages].map(([id, value]) => ({ id, ...value }))
   })
@@ -33,6 +34,30 @@ function setup(initial: Partial<Settings> = {}) {
   }
   return { guard, guards, policies, inners, locales, scriptlets, cspFor, page, set: (patch: Partial<Settings>) => void (settings = { ...settings, ...patch }) }
 }
+
+describe('the cookie banner in the page guard', () => {
+  it('arms the guard for the banners alone, and gives a document what the blocker says of its banner', () => {
+    const bannerTask = vi.fn((_url: string, _settings: Settings, _pageId: string | null) => 'refuse' as const)
+    const guards: Array<PageGuardProvider | null> = []
+    let settings: Settings = { ...defaultSettings(), ...adsBlockingPatch(false) }
+    const guard = new PageGuard({
+      settings: () => settings,
+      engine: { setPageGuard: (p) => void guards.push(p), setInnerGuard: () => {}, setGenericLocale: () => {}, setResponsePolicy: () => {} },
+      blocker: () => ({ scriptletCalls: () => [], cspFor: () => null, bannerTask }),
+      seeds: new SiteSeeds(() => Buffer.alloc(16, 7)),
+      pages: () => []
+    })
+    guard.configure()
+    expect(guards[0]!({ pageUrl: 'https://news.test/', pageId: 'tab-1' }).banner).toBe('refuse')
+    expect(bannerTask).toHaveBeenCalledWith('https://news.test/', settings, 'tab-1')
+    settings = { ...settings, blockCookieBanners: false }
+    guard.configure()
+    expect(guards).toEqual([expect.any(Function), null])
+    settings = { ...settings, cookieBannerSites: { 'news.test': 'hide' } }
+    guard.configure()
+    expect(guards).toHaveLength(3)
+  })
+})
 
 const planOf = (provider: PageGuardProvider | null, url: string): GuardPlan => provider!({ pageUrl: url })
 

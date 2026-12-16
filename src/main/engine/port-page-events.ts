@@ -1,6 +1,7 @@
 // The engine port (types.ts), what a page tells the shell (`PageEvents`, given to `Engine.createPage`) and what it asks of it. Re-exported by
 // types.ts, which the rest of Lucium imports.
 
+import type { BannerState } from '@shared/cookie-refusal'
 import type { SummaryLength } from '@shared/summary-prompt'
 import type { FindState } from '@shared/model'
 import type { AuthChallenge, Credentials } from '@shared/http-auth'
@@ -48,6 +49,8 @@ export interface PageUpdate {
    * no longer) one. Sent only when it changes, and only while the language is read ('translate-local' on): a page in the target language sends nothing.
    */
   pageLanguage?: string
+  /** What was done with the cookie banner of the document on screen. */
+  cookieBanner?: BannerState
   /** With `url`: a new document of the page (a navigation, not one within the page): what belonged to the document before it (its translation) is over. */
   newDocument?: true
 }

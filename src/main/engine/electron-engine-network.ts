@@ -11,6 +11,7 @@ import { app, net as electronNet, session, ipcMain, webContents, type Session, t
 import type { EngineInfo } from '@shared/ipc'
 import { cleanMinimumFontSize } from '@shared/min-font-size'
 import type { SiteDataResult } from '@shared/site-data'
+import { isBannerState } from '@shared/cookie-refusal'
 import { NO_PLAN, PAGE_GUARD, guardPageUrl, type GuardPlan } from '@shared/page-guard'
 import { pageOrigin } from '@shared/inner-guard'
 import type { UploadPart } from '@shared/extension-request-body'
@@ -967,8 +968,21 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     const wanted = this.guard !== null || [...this.scopes.values()].some((scope) => scope.guard !== null)
     if (wanted === this.guardListening) return
     this.guardListening = wanted
-    if (wanted) ipcMain.on(PAGE_GUARD.plan, this.onGuardPlan)
-    else ipcMain.removeListener(PAGE_GUARD.plan, this.onGuardPlan)
+    if (wanted) {
+      ipcMain.on(PAGE_GUARD.plan, this.onGuardPlan)
+      ipcMain.on(PAGE_GUARD.banner, this.onBannerReport)
+    } else {
+      ipcMain.removeListener(PAGE_GUARD.plan, this.onGuardPlan)
+      ipcMain.removeListener(PAGE_GUARD.banner, this.onBannerReport)
+    }
+  }
+
+  /** What the page guard did with a cookie banner: heard from the main frame of a tab of ours only, and only one of the known words. */
+  protected readonly onBannerReport = (event: IpcMainEvent, state: unknown): void => this.answerBannerReport(event, state)
+
+  protected answerBannerReport(event: IpcMainEvent, state: unknown): void {
+    if (!isBannerState(state) || !isMainFrameSender(event)) return
+    this.pageOfContents(event.sender)?.noteCookieBanner(state)
   }
 
   /** The preload waits for the answer (the page must not run before it is protected): this always sets `returnValue`, and answers "nothing" for anything that is not a tab of ours. */
@@ -981,7 +995,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
       const popup = this.popups.ownerKeyOf(event.sender) !== undefined
       // The blank window a page writes into has no address of its own: it gets what its opener gets (see `guardPageUrl`).
       const url = isMainFrameSender(event) && (popup || this.pageOfContents(event.sender)) ? guardPageUrl(claimed, event.senderFrame?.url, event.sender.opener?.url) : ''
-      if (provider && url !== '') plan = provider({ pageUrl: url })
+      const id = this.pageOfContents(event.sender)?.id
+      if (provider && url !== '') plan = provider({ pageUrl: url, ...(id !== undefined ? { pageId: id } : {}) })
       // A page that is not a tab (a popup, a preview, a mini window, an application) has no entry in the `PageGuard` of its window: its WebRTC policy is set here.
       if (url !== '') this.syncWebRtc(event.sender, plan.fingerprint !== null)
       // The frames and the workers of this document get what the document gets; a page that is not a web page (no address here) gives them nothing.

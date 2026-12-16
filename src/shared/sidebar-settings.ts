@@ -9,6 +9,7 @@ import { setJavascriptOff } from './site-javascript'
 import { withCopyUnblock } from './copy-unblock'
 import { normalizeBlockHost, setBlockingExempt, withSiteBlockMode } from './blocker'
 import { withSiteAutoplay } from './autoplay'
+import { withSiteCookieChoice } from './cookie-choice'
 import { withSiteUnreadOff } from './unread-sites'
 import { withSiteMuted } from './muted-sites'
 import { withSiteReadable } from './readable-mode'
@@ -45,6 +46,12 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const before = state.settings.blockModeSites
       const next = withSiteBlockMode(before, action.site, action.mode)
       return JSON.stringify(next) === JSON.stringify(before) ? state : { ...state, settings: { ...state.settings, blockModeSites: next } }
+    }
+    case 'cookies/site': {
+      if (fromPrivateTab(state, action.tabId)) return state
+      const before = state.settings.cookieBannerSites
+      const next = withSiteCookieChoice(before, action.site, action.choice)
+      return JSON.stringify(next) === JSON.stringify(before) ? state : { ...state, settings: { ...state.settings, cookieBannerSites: next } }
     }
     case 'autoplay/site': {
       if (fromPrivateTab(state, action.tabId)) return state

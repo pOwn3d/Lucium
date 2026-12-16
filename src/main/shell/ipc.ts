@@ -745,6 +745,9 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[unknown]>(Channel.sleepTab, (tabId) => {
     if (shownTab(tabId)) void browser.sleepNow(tabId)
   })
+  on<[unknown]>(Channel.showCookieBanner, (tabId) => {
+    if (shownTab(tabId)) browser.showCookieBanner(tabId)
+  })
   on<[unknown]>(Channel.thawTab, (tabId) => {
     if (isId(tabId)) void browser.thawTab(tabId)
   })

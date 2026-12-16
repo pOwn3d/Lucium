@@ -490,6 +490,7 @@ describe('the ids the interface names', () => {
     [Channel.tabMute, (id) => [id], 'toggleMute'],
     [Channel.sleepTab, (id) => [id], 'sleepNow'],
     [Channel.thawTab, (id) => [id], 'thawTab'],
+    [Channel.showCookieBanner, (id) => [id], 'showCookieBanner'],
     [Channel.floatingVideoTab, (id) => [id, 'show'], 'floatingVideoTab'],
     [Channel.stopTabCapture, (id) => [id], 'stopTabCapture'],
     [Channel.togglePhonePreview, (id) => [id], 'togglePhonePreview'],

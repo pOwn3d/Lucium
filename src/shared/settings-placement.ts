@@ -26,7 +26,7 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   'searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground',
   // Vie privée et sécurité: Protection · Historique et données · Autorisations des sites · Mots de passe et verrouillage. Protection is the preset
   // « Niveau de protection » (settings-presets.ts), a row of no key, with four of the switches it writes under it; its five others wait in the fold.
-  'blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'passwordManager', 'lockEnabled',
+  'blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'passwordManager', 'lockEnabled',
   // Téléchargements et fichiers: Où enregistrer · Copies et export
   'downloadAskWhere', 'autoBackup',
   // Extensions et outils: Retouches · Traduction

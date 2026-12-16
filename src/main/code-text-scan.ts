@@ -85,6 +85,7 @@ export const KEPT_DECLARATIONS: ReadonlyArray<readonly [file: string, declaratio
     'the instruction sent to the summary model, never shown: one per language of the interface, so that the summary is written in that language'
   ],
   ['src/shared/summary-prompt.ts', 'LENGTH_INSTRUCTION', 'the part of that instruction that says how long the summary is, in each language of the interface'],
+  ['src/shared/cookie-refusal.ts', 'REFUSALS', 'the labels of the refusal buttons of consent platforms, in the languages of the web: compared with the words of a page, never shown'],
   ['src/shared/blank-tabs.ts', 'openedBlankTabsToClose', 'the reason of a closing, written to the journal by blank-tab-watch.ts'],
   ['src/shared/profiles.ts', 'newProfileId', 'the identifier given to a profile whose name has no letter'],
   ['src/shared/containers.ts', 'newContainerId', 'the identifier given to a container whose name has no letter'],

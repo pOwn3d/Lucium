@@ -66,7 +66,8 @@ describe('where the presets are drawn', () => {
     for (const key of ['blockAds', 'blockCookieBanners', 'stripTrackingParams', 'reduceFingerprint']) {
       const own = window.querySelector(`main [data-setting="${key}"]`)!
       expect(folded(own), key).toBe(false)
-      expect(own.querySelector('input[role="switch"]'), key).not.toBeNull()
+      // The cookie banners are a choice of three, the others a switch.
+      expect(own.querySelector(key === 'blockCookieBanners' ? '[role="radiogroup"]' : 'input[role="switch"]'), key).not.toBeNull()
       expect(row.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING, key).toBeTruthy()
     }
     for (const key of ['blockMode', 'blockCosmetic', 'blockScriptlets', 'sendGpc', 'stripCopiedLinks']) {

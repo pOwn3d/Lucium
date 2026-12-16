@@ -305,7 +305,10 @@ export function isConsentPage(pageUrl: string): boolean {
 const BANNER_SELECTORS = [
   '#onetrust-consent-sdk', '#onetrust-banner-sdk', '#CybotCookiebotDialog', '#CybotCookiebotDialogBodyUnderlay', '.qc-cmp2-container',
   '#didomi-host', '#usercentrics-root', '.cc-window', '.cc-banner', '#cookie-law-info-bar', '#cookieChoiceInfo', '.osano-cm-window',
-  '#truste-consent-track', '[id^="sp_message_container"]', '#cmpbox', '#cmpwrapper'
+  '#truste-consent-track', '[id^="sp_message_container"]', '#cmpbox', '#cmpwrapper',
+  // The banners of the platforms Lucium can refuse (cookie-refusal.ts): « Masqué » must be true before the lists are there.
+  '#didomi-popup', '#didomi-notice', '.fc-consent-root', '.osano-cm-dialog', '.cky-consent-container', '.cmplz-cookiebanner', '#tarteaucitronAlertBig',
+  '.klaro .cookie-notice', '.klaro .cookie-modal', '#iubenda-cs-banner', '.cookiefirst-root', '#cookiescript_injected', '#axeptio_overlay'
 ]
 
 /** Classes that Sourcepoint and Didomi put on the page while their consent wall is open, and which lock the scrolling (observed on theguardian.com). */

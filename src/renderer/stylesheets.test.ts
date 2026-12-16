@@ -57,6 +57,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'extensions-page.css': {},
   'insight.css': {},
   'shields.css': {},
+  'cookie-banner.css': {},
   'about.css': {},
   // The sidebar and the toolbar: the shell says light or dark by its class and the sheets read the roles of the tokens.
   'sidebar.css': {},

@@ -421,7 +421,8 @@ const GENERATORS: Generators = {
     const ranked = Object.keys(g.state.commandBarUsage[profileId] ?? {}).map((key) => key.slice('url:'.length))
     return { type: 'commandbar/forget', profileId, urls: g.chance(0.9) ? [g.idFrom(ranked, 'https://never.example/'), g.pick(URLS)] : (7 as unknown as string[]) }
   },
-  'commandbar/put-back': (g) => ({ type: 'commandbar/put-back', profileId: g.pick(['default', 'work', 'gone', '__proto__']), url: `${g.pick(URLS)}${g.int(400)}`, count: g.pick([1, 3, 0, -2, 1.5, Number.NaN, 1e12]) }),
+  // Mostly values the reducer accepts: drawn evenly, so few pass that a change of the list of actions could leave the run without one.
+  'commandbar/put-back': (g) => ({ type: 'commandbar/put-back', profileId: g.chance(0.6) ? 'default' : g.pick(['work', 'gone', '__proto__']), url: `${g.pick(URLS)}${g.int(400)}`, count: g.chance(0.7) ? g.pick([1, 3]) : g.pick([0, -2, 1.5, Number.NaN, 1e12]) }),
   'sidepanel/behavior': (g) => ({ type: 'sidepanel/behavior', extensionId: g.pick(['ext1', 'ext2']), openOnActionClick: g.chance(0.5) }),
   // A visit means something only for a site that holds an answer: the run draws one of them when there is one.
   'permission/visit': (g) => ({ type: 'permission/visit', origin: g.chance(0.8) && Object.keys(g.state.sitePermissions).length > 0 ? g.pick(Object.keys(g.state.sitePermissions)) : `https://o${g.int(30)}.example`, day: g.int(30_000) }),
@@ -543,7 +544,8 @@ const GENERATORS: Generators = {
   'extension/set-user-scripts': (g) => ({ type: 'extension/set-user-scripts', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'extension/set-new-tab': (g) => ({ type: 'extension/set-new-tab', profileId: g.pick(PROFILES), extensionId: 'a'.repeat(32), allowed: g.chance(0.5) }),
   'readlater/put': (g) => ({ type: 'readlater/put', url: g.pick(['https://a.example/', 'https://b.example/', 'file:///x']), title: g.text(), read: g.chance(0.5), profileId: g.pick(PROFILES) }),
-  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) })
+  'readlater/update': (g) => ({ type: 'readlater/update', id: g.idFrom(g.state.readLater.map((i) => i.id)), ...(g.chance(0.5) ? { title: g.text() } : {}), ...(g.chance(0.5) ? { read: g.chance(0.5) } : {}) }),
+  'cookies/site': (g) => ({ type: 'cookies/site', site: g.pick(['a.example', 'b.example']), choice: g.pick(['refuse', 'hide', 'leave', null] as const), ...(g.chance(0.5) ? { tabId: g.tabId() } : {}) })
 }
 
 const ACTION_TYPES = Object.keys(GENERATORS) as Array<Action['type']>
