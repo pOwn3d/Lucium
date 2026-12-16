@@ -80,6 +80,50 @@ describe('chrome.notifications', () => {
     expect(made.at(-1)).toEqual({ id: 'a', options: { title: 'Download', message: '90 %' } })
   })
 
+  /** As Electron is off macOS: `close()` takes the notification down, and the `close` event comes later (`late`) or never. */
+  function lateCloses() {
+    type Shown = { removeAllListeners(event?: string): void; close(): void }
+    const registry = new Map<string, Shown>()
+    const late: Array<() => void> = []
+    const sent: unknown[][] = []
+    const handlers = new Map<string, EceHandler>([
+      ['notifications.create', { callback: async (_event, id) => {
+        const key = `${ID}-${String(id)}`
+        registry.get(key)?.close()
+        let listening = true
+        registry.set(key, {
+          removeAllListeners: () => { listening = false },
+          close: () => void late.push(() => { if (listening) registry.delete(key) })
+        })
+        return id
+      } }],
+      ['notifications.getAll', { callback: () => [...registry.keys()].map((key) => key.slice(ID.length + 1)) }],
+      ['notifications.clear', { callback: (_event, id) => registry.get(`${ID}-${String(id)}`)?.close() }],
+      ['notifications.update', { callback: () => undefined }]
+    ])
+    answerNotifications({ ctx: { router: { handlers, sendEvent: (...args: unknown[]) => void sent.push(args) } }, api: { notifications: { registry } } } as never, () => 'made')
+    const ask = (name: string, ...args: unknown[]) => handlers.get(`notifications.${name}`)!.callback(event, ...args)
+    return { ask, sent, closes: () => late.splice(0).forEach((close) => close()) }
+  }
+
+  it('takes a cleared notification out at once, without the close event of Electron, and tells the extension once', async () => {
+    const { ask, sent, closes } = lateCloses()
+    await ask('create', 'a', { title: 'a' })
+    await expect(ask('clear', 'a')).resolves.toBe(true)
+    await expect(ask('getAll')).resolves.toEqual({})
+    await expect(ask('clear', 'a')).resolves.toBe(false)
+    closes()
+    expect(sent).toEqual([[ID, 'notifications.onClosed', 'a', false]])
+  })
+
+  it('keeps the notification made again under the same id when the old one closes late', async () => {
+    const { ask, closes } = lateCloses()
+    await ask('create', 'a', { title: 'one' })
+    await ask('create', 'a', { title: 'two' })
+    closes()
+    await expect(ask('getAll')).resolves.toEqual({ a: true })
+  })
+
   it('fails loudly when the library keeps its notifications somewhere else', () => {
     expect(() => answerNotifications({} as never, () => 'x')).toThrow('changed its internals')
   })

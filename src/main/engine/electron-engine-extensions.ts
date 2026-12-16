@@ -2,7 +2,7 @@
 // their workers and their console.
 
 import { readFileSync } from 'node:fs'
-import { join, sep } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { app, BrowserWindow, type ServiceWorkerMain, type Session, type WebContents } from 'electron'
 import type { ExtensionInfo } from '@shared/ipc'
 import { AUTH_ERRORS, readCommands } from '@shared/chrome-compat'
@@ -73,8 +73,11 @@ export abstract class ElectronEngineExtensions extends ElectronEngineNetwork {
 
   async loadExtension(profileId: string, path: string): Promise<ExtensionInfo> {
     const profile = this.ensureProfile(profileId)
-    const info = await this.loadInto(profileId, profile.session, path)
-    this.extensionPaths.add(path)
+    // Written the way of the system: Electron keeps the text it is given, and the extension library refuses a file whose joined path (backslashes on
+    // Windows) does not start with it, so `D:/…` cost the extension the icon of its notifications.
+    const folder = resolve(path)
+    const info = await this.loadInto(profileId, profile.session, folder)
+    this.extensionPaths.add(folder)
     return info
   }
 

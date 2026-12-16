@@ -247,7 +247,7 @@ async function run(probeTab, origin, windowId) {
     if (typeof id !== 'number') throw new Error('download() returned ' + typeof id)
     await waitUntil(() => seen.downloads.some((d) => d.id === id && d.state === 'complete'), 8000, 'downloads.onChanged complete')
     const found = await chrome.downloads.search({ id })
-    return { id: typeof id, found: found.length, state: found[0] && found[0].state, filename: found[0] && found[0].filename ? found[0].filename.split('/').pop() : null }
+    return { id: typeof id, found: found.length, state: found[0] && found[0].state, filename: found[0] && found[0].filename ? found[0].filename.split(/[\\/]/).pop() : null }
   })
 
   // identity
@@ -540,6 +540,8 @@ async function run(probeTab, origin, windowId) {
   // debugger: the way an agent sees and drives a page
   await step('debugger', async () => {
     const target = { tabId: probeTab }
+    // Each command has its own limit, so that a command that never answers is named by the failure instead of the step alone.
+    const send = (method, params) => withTimeout(chrome.debugger.sendCommand(target, method, params), 5000, 'debugger ' + method)
     await chrome.debugger.attach(target, '1.3')
     const result = {}
     try {
@@ -549,26 +551,26 @@ async function run(probeTab, origin, windowId) {
       chrome.debugger.onEvent.addListener((source, method) => {
         if (source.tabId === probeTab && method === 'Runtime.consoleAPICalled') evalEvents++
       })
-      await chrome.debugger.sendCommand(target, 'Runtime.enable')
-      result.evaluate = (await chrome.debugger.sendCommand(target, 'Runtime.evaluate', { expression: '6 * 7', returnByValue: true })).result.value
-      await chrome.debugger.sendCommand(target, 'Runtime.evaluate', { expression: 'console.log("probe-event")' })
-      const shot = await chrome.debugger.sendCommand(target, 'Page.captureScreenshot', { format: 'png' })
+      await send('Runtime.enable')
+      result.evaluate = (await send('Runtime.evaluate', { expression: '6 * 7', returnByValue: true })).result.value
+      await send('Runtime.evaluate', { expression: 'console.log("probe-event")' })
+      const shot = await send('Page.captureScreenshot', { format: 'png' })
       result.screenshotBytes = shot.data.length
-      const rect = (await chrome.debugger.sendCommand(target, 'Runtime.evaluate', { expression: 'JSON.stringify(document.getElementById("b").getBoundingClientRect())', returnByValue: true })).result.value
+      const rect = (await send('Runtime.evaluate', { expression: 'JSON.stringify(document.getElementById("b").getBoundingClientRect())', returnByValue: true })).result.value
       const box = JSON.parse(rect)
       const x = Math.round(box.x + box.width / 2)
       const y = Math.round(box.y + box.height / 2)
-      await chrome.debugger.sendCommand(target, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
-      await chrome.debugger.sendCommand(target, 'Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 })
-      await chrome.debugger.sendCommand(target, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 })
-      result.clicks = (await chrome.debugger.sendCommand(target, 'Runtime.evaluate', { expression: 'window.__clicks || 0', returnByValue: true })).result.value
-      await chrome.debugger.sendCommand(target, 'Runtime.evaluate', { expression: 'document.getElementById("i").focus()' })
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 })
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 })
+      result.clicks = (await send('Runtime.evaluate', { expression: 'window.__clicks || 0', returnByValue: true })).result.value
+      await send('Runtime.evaluate', { expression: 'document.getElementById("i").focus()' })
       for (const text of ['o', 'k']) {
-        await chrome.debugger.sendCommand(target, 'Input.dispatchKeyEvent', { type: 'keyDown', text, key: text })
-        await chrome.debugger.sendCommand(target, 'Input.dispatchKeyEvent', { type: 'keyUp', key: text })
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', text, key: text })
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key: text })
       }
-      result.typed = (await chrome.debugger.sendCommand(target, 'Runtime.evaluate', { expression: 'document.getElementById("i").value', returnByValue: true })).result.value
-      result.layout = typeof (await chrome.debugger.sendCommand(target, 'Page.getLayoutMetrics')).cssVisualViewport
+      result.typed = (await send('Runtime.evaluate', { expression: 'document.getElementById("i").value', returnByValue: true })).result.value
+      result.layout = typeof (await send('Page.getLayoutMetrics')).cssVisualViewport
       await waitUntil(() => evalEvents > 0, 3000, 'debugger.onEvent')
       result.events = evalEvents > 0
     } finally {
