@@ -754,14 +754,18 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const fontGrid = await evaluate<{ cells: number; scrolls: boolean; overflow: string; more: string | undefined; hitOnSize: boolean; box: Rect }>(ui, `(() => { const g = document.querySelector('.bx-fonts'); const s = document.querySelector('.bx-size').getBoundingClientRect(); const hit = document.elementFromPoint(s.x + s.width / 2, s.y + s.height / 2); const b = g.getBoundingClientRect(); return { cells: g.querySelectorAll('.bx-font').length, scrolls: g.scrollHeight > g.clientHeight, overflow: getComputedStyle(g).overflowY, more: g.dataset.more, hitOnSize: !!hit && !!hit.closest('.bx-size'), box: { x: b.x, y: b.y, width: b.width, height: b.height } } })()`)
   check('boost editor: thirty fonts in the card: it scrolls, fades while there is more, and nothing of it covers the Size button', fontGrid.cells === 30 && fontGrid.scrolls && fontGrid.overflow === 'auto' && fontGrid.more === 'true' && fontGrid.hitOnSize, JSON.stringify(fontGrid))
   const gridCentre = { x: fontGrid.box.x + fontGrid.box.width / 2, y: fontGrid.box.y + fontGrid.box.height / 2 }
-  ui.sendInputEvent({ type: 'mouseMove', x: Math.round(gridCentre.x), y: Math.round(gridCentre.y) })
-  for (let i = 0; i < 6; i++) {
+  // A wheel event can be dropped by a view that has just opened its panel: turned until the card is at its end, or for eight seconds.
+  const fontsAt = () => evaluate<{ top: number; more: string | undefined; lastInside: boolean }>(ui, `(() => { const g = document.querySelector('.bx-fonts'); const last = g.querySelector('.bx-font:last-child').getBoundingClientRect(); const b = g.getBoundingClientRect(); return { top: g.scrollTop, more: g.dataset.more, lastInside: last.top >= b.top && last.bottom <= b.bottom + 0.5 } })()`)
+  let fontsScrolled = await fontsAt()
+  await waitFor(async () => {
+    ui.sendInputEvent({ type: 'mouseMove', x: Math.round(gridCentre.x), y: Math.round(gridCentre.y) })
     ui.sendInputEvent({ type: 'mouseWheel', x: Math.round(gridCentre.x), y: Math.round(gridCentre.y), deltaX: 0, deltaY: -240 })
     await sleep(60)
-  }
-  await sleep(500)
-  const fontsScrolled = await evaluate<{ top: number; more: string | undefined; lastInside: boolean }>(ui, `(() => { const g = document.querySelector('.bx-fonts'); const last = g.querySelector('.bx-font:last-child').getBoundingClientRect(); const b = g.getBoundingClientRect(); return { top: g.scrollTop, more: g.dataset.more, lastInside: last.top >= b.top && last.bottom <= b.bottom + 0.5 } })()`)
-  check('boost editor: a real wheel over the card brings the last fonts into it, and the fade goes', fontsScrolled.top > 0 && fontsScrolled.more === 'false' && fontsScrolled.lastInside, JSON.stringify(fontsScrolled))
+    fontsScrolled = await fontsAt()
+    return fontsScrolled.more === 'false' && fontsScrolled.lastInside
+  }, 8000)
+  const underWheel = await evaluate<string>(ui, `document.elementFromPoint(${gridCentre.x}, ${gridCentre.y})?.className ?? 'nothing'`)
+  check('boost editor: a real wheel over the card brings the last fonts into it, and the fade goes', fontsScrolled.top > 0 && fontsScrolled.more === 'false' && fontsScrolled.lastInside, JSON.stringify({ ...fontsScrolled, under: underWheel }))
   const lastFont = (await rectOf(ui, '.bx-font:last-child'))!
   const fontName = 'boost editor: a click on the last font (Atkinson Hyperlegible Next) chooses it, and a second click gives the page its own font back'
   // A font the card does not show is not clicked: the click would land on the control drawn there (Case, which turned a Tweak to capitals in a run).

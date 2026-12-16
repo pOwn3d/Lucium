@@ -36,7 +36,7 @@ const KNOWN: Readonly<Record<string, readonly [concluding: number, all: number]>
   'smoke-import2.ts': [0, 2],
   'smoke-iso-media.ts': [5, 38],
   'smoke-iso-menus.ts': [0, 9],
-  'smoke-iso-panels.ts': [1, 52],
+  'smoke-iso-panels.ts': [1, 51],
   'smoke-iso-plus.ts': [1, 22],
   'smoke-iso-settings.ts': [0, 11],
   'smoke-iso-sidebar.ts': [0, 43],
