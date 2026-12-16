@@ -182,6 +182,9 @@ describe('the column of a docked sidebar', () => {
     const markup = markupOf(snapshotOf(badged, { docked: true }, runtime))
     expect(tiles(markup).map((tag) => attr(tag, 'aria-label'))).toEqual(['Slack, onglet 1 sur 3', 'WhatsApp, En veille, onglet 2 sur 3', 'Drive, Gelé, Erreur, onglet 3 sur 3'])
     expect(tiles(markup).map((tag) => / asleep"/.test(tag))).toEqual([false, true, false])
+    // The frozen tile is faded as its row is, the site on screen excepted.
+    expect(tiles(markup).map((tag) => / frozen"/.test(tag))).toEqual([false, false, true])
+    expect(readFileSync(new URL('./docked-sidebar.css', import.meta.url), 'utf8')).toContain('.docked-sidebar .dock-tile.frozen:not(.active) .tab-icon > :not(.tab-frozen) { opacity: 0.55; }')
     for (const mark of ['tab-moon', 'tab-frozen', 'tab-error-dot']) expect(markup.split(`class="${mark}"`), mark).toHaveLength(2)
     // The bubble of the tile says the states: the marks have no native one of their own on top of it.
     expect(markup).not.toMatch(/<span class="tab-(icon|frozen|error-dot)"[^>]*title=/)

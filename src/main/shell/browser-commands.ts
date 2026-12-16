@@ -557,11 +557,12 @@ export abstract class BrowserCommands extends BrowserOverlay {
 
   /**
    * « Signaler un problème… » for the page `pageId`: the sheet of the window that holds it. None in a private window, where the menu entry is greyed
-   * out and the sheet refused (shared/private-window.ts).
+   * out and the sheet refused (shared/private-window.ts). None either for a page no window of the group holds (a mini window, a web app): the sheet
+   * would open over another window than the one of the button.
    */
   problemReporter(pageId: string): (() => void) | undefined {
-    const owner = this.ownerOf(pageId) ?? this
-    return owner.isPrivate() ? undefined : () => owner.openOverlay(PROBLEM_REPORT_REQUEST)
+    const owner = this.ownerOf(pageId)
+    return !owner || owner.isPrivate() ? undefined : () => owner.openOverlay(PROBLEM_REPORT_REQUEST)
   }
 
   /** The page history of the current tab on one side of the current page, nearest first: what the back or forward long press lists. */

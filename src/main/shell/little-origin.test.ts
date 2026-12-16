@@ -56,13 +56,19 @@ describe('« Signaler un problème… » from the page of a crashed tab', () => 
     const { call, self } = windowOnASecondScreen()
     const openOverlay = vi.fn()
     const elsewhere = { isPrivate: () => false, openOverlay: vi.fn() }
-    Object.assign(self, { openOverlay, ownerOf: (pageId: string) => (pageId === 'far' ? elsewhere : undefined) })
+    Object.assign(self, { openOverlay, ownerOf: (pageId: string) => (pageId === 'far' ? elsewhere : pageId === 'here' ? self : undefined) })
     ;(call('problemReporter', 'here') as () => void)()
     expect(openOverlay).toHaveBeenCalledExactlyOnceWith({ panel: 'problemreport' })
     ;(call('problemReporter', 'far') as () => void)()
     expect(elsewhere.openOverlay).toHaveBeenCalledExactlyOnceWith({ panel: 'problemreport' })
     elsewhere.isPrivate = () => true
     expect(call('problemReporter', 'far')).toBeUndefined()
+  })
+
+  it('is not offered for a page no window of the browser holds (a mini window, a web app)', () => {
+    const { call, self } = windowOnASecondScreen()
+    Object.assign(self, { openOverlay: vi.fn(), ownerOf: () => undefined })
+    expect(call('problemReporter', 'little-page')).toBeUndefined()
   })
 })
 

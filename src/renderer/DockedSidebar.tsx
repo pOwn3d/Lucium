@@ -68,7 +68,7 @@ export function tileBubble(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'do
 function Tile({ tile, place, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile; place?: { index: number; total: number }; keys: string[]; side: 'left' | 'right'; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void; onMoveKey?: (event: KeyboardEvent<HTMLButtonElement>) => boolean }) {
   return (
     <button
-      className={`dock-tile ${tile.active ? 'active' : ''} ${tile.asleep ? 'asleep' : ''}`}
+      className={`dock-tile ${tile.active ? 'active' : ''} ${tile.asleep ? 'asleep' : ''}${tile.frozen ? ' frozen' : ''}`}
       data-tile={`${tile.kind}:${tile.id}`}
       aria-label={tileName(tile, place)}
       aria-current={tile.active ? 'page' : undefined}
