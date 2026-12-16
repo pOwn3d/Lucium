@@ -27,7 +27,7 @@ const { installAppMenus } = await import('./app-menu-wiring')
 /** Anything the wiring reaches and this test does not care about: callable, and every property is itself. */
 const anything = (own: Record<string, unknown> = {}): never =>
   new Proxy(Object.assign(function () {}, own) as unknown as Record<string, unknown>, {
-    get: (target, prop) => (prop in own ? own[prop as string] : typeof prop === 'symbol' || prop === 'then' ? undefined : anything()),
+    get: (_, prop) => (prop in own ? own[prop as string] : typeof prop === 'symbol' || prop === 'then' ? undefined : anything()),
     apply: () => anything()
   }) as never
 
