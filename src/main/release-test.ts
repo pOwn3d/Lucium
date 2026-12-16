@@ -17,6 +17,7 @@ export const CONFIG_KEYS = {
   signIdentity: 'LUCIUM_SIGN_IDENTITY',
   notaryProfile: 'LUCIUM_NOTARY_PROFILE',
   keychainProfile: 'LUCIUM_KEYCHAIN_PROFILE',
+  appProfile: 'LUCIUM_APP_PROFILE',
   publishSshKey: 'LUCIUM_PUBLISH_SSH_KEY',
   evsBin: 'LUCIUM_EVS_BIN'
 } as const
@@ -302,6 +303,8 @@ async function steps(options: ReleaseTestOptions, deps: ReleaseTestDeps): Promis
     LUCIUM_SIGN_IDENTITY: config.signIdentity,
     LUCIUM_NOTARY_PROFILE: config.notaryProfile,
     LUCIUM_KEYCHAIN_PROFILE: config.keychainProfile,
+    // Passkeys: optional, and empty is the same as unset to package-drm.mjs.
+    LUCIUM_APP_PROFILE: config.appProfile,
     // package-drm.mjs and build-drm-release.sh find evs-vmp by this variable, not by the PATH.
     LUCIUM_EVS_BIN: config.evsBin,
     PATH: `${config.evsBin}:${deps.env['PATH'] ?? ''}`

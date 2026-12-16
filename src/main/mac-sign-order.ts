@@ -70,6 +70,8 @@ export function signingOrder(app: string, keep: readonly string[] = []): string[
 export const ENTITLEMENTS_APP = 'build/entitlements.mac.plist'
 export const ENTITLEMENTS_HELPER = 'build/entitlements.drm.helper.mac.plist'
 export const ENTITLEMENTS_DRM = 'build/entitlements.drm.mac.plist'
+/** The rights of the main executable when the build embeds the application's provisioning profile (passkeys): a template, `__TEAM_ID__` to fill in. */
+export const ENTITLEMENTS_WEBAUTHN = 'build/entitlements.webauthn.mac.plist.in'
 
 /**
  * The plist of entitlements `piece` (a path returned by `signingOrder`) is signed with, or null for none:
@@ -79,13 +81,16 @@ export const ENTITLEMENTS_DRM = 'build/entitlements.drm.mac.plist'
  * - the renderer and GPU helpers: `ENTITLEMENTS_HELPER` (the JIT only): they keep library validation;
  * - everything else (frameworks, libraries, the native modules, the crash handler, the updater): none. Entitlements are not read from a library, and the
  *   executables among them have no use for any.
+ * With `passkeys` (the build embeds the application's provisioning profile), the application and its executable take `ENTITLEMENTS_WEBAUTHN` instead:
+ * no helper does, none has a profile and macOS would not start it.
  * A helper bundle with a name this does not know throws: a new Electron helper must be given its entitlements on purpose, not the app's by default.
  */
-export function entitlementsFor(app: string, piece: string): string | null {
+export function entitlementsFor(app: string, piece: string, passkeys = false): string | null {
   const parts = relative(app, piece).split(sep)
-  if (parts[0] === '') return ENTITLEMENTS_DRM
+  const main = passkeys ? ENTITLEMENTS_WEBAUTHN : ENTITLEMENTS_DRM
+  if (parts[0] === '') return main
   if (parts[0] !== 'Contents') return null
-  if (parts[1] === 'MacOS') return ENTITLEMENTS_DRM
+  if (parts[1] === 'MacOS') return main
   if (parts[1] !== 'Frameworks' || !parts[2]?.endsWith('.app')) return null
   const variant = /^.+ Helper(?: \((GPU|Renderer|Plugin)\))?\.app$/.exec(parts[2])
   if (!variant) throw new Error(`${parts[2]} is a helper bundle this signer does not know: decide its entitlements in entitlementsFor (src/main/mac-sign-order.ts)`)

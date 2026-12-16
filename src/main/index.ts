@@ -35,6 +35,7 @@ import { registerIpc } from './shell/ipc'
 import { installAppMenus } from './shell/app-menu-wiring'
 import { createOwnWindows } from './shell/own-windows-wiring'
 import { installPasswordVault } from './shell/password-wiring'
+import { installPasskeys } from './shell/passkeys'
 import { installImportService } from './shell/import-wiring'
 import { openDebugPanelSoon } from './shell/dev-aids'
 import { installAnnotation } from './shell/annotate-wiring'
@@ -243,6 +244,17 @@ async function main(): Promise<void> {
   // The engine can give the graphics card up and say nothing, on every system (shell/rendering-watch.ts). Listening before `ready`, so that no news is missed.
   const renderingWatch = new RenderingWatch({ app, log: (line) => console.error(line) }).start()
   setRenderingWatch(renderingWatch)
+  // Passkeys with Touch ID, in a build signed for them (shell/passkeys.ts). Listening before `ready`, so that the first session is followed too.
+  const passkeys = installPasskeys({
+    group: import.meta.env.MAIN_VITE_WEBAUTHN_GROUP ?? '',
+    app,
+    windowOf: (frame) => {
+      const contents = electronModule.webContents.fromFrame(frame)
+      return contents ? BrowserWindow.fromWebContents(contents) : null
+    },
+    showMessageBox: (window, options) => dialog.showMessageBox(window as BrowserWindow, options),
+    log: (message, detail) => console.error(message, detail)
+  })
   await app.whenReady()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
   // such module and nothing happens. A test run contacts nobody.
@@ -515,6 +527,9 @@ async function main(): Promise<void> {
 
   // The menu bar and the menu of the Dock, built from the window that has the focus and rebuilt when what they show changed (shell/app-menu-wiring.ts).
   const { refreshMenu } = installAppMenus({ engine, lock, little, windowManager, store, browser, annotateShare, pageAnnotate, aboutWindow, taskManager, sessionStart, restartWithoutExtensions: () => restartWithoutExtensions() })
+  // Once the menu has applied the language: the sentence of the Touch ID prompt is in it, and follows a change of the setting.
+  passkeys.configure()
+  sharedStore.subscribe(() => passkeys.configure())
   // The lock changed: the menu follows, and a locked application closes the windows that are not part of the locked ones (a window of settings and the task
   // manager show page names) and keeps the links other applications sent for when it is unlocked.
   lock.subscribe(() => {

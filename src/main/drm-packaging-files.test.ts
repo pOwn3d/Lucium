@@ -52,7 +52,7 @@ describe('scripts/package-drm.mjs', () => {
     const signing = script.split('\n').filter((line) => line.includes("spawnSync('codesign', ['--force'"))
     expect(signing).toHaveLength(1)
     expect(signing[0]).toContain("...(plist ? ['--entitlements', plist] : [])")
-    expect(script).toMatch(/const plist = entitlementsFor\(app, target\)\n\s*return spawnSync\('codesign', \['--force'/)
+    expect(script).toMatch(/let plist = entitlementsFor\(app, target, Boolean\(passkeys\)\)\n\s*if \(plist === ENTITLEMENTS_WEBAUTHN\) plist = passkeysRights\n\s*return spawnSync\('codesign', \['--force'/)
     expect(script).not.toMatch(/entitlements[^\n]*\.plist/)
     expect(script).not.toContain('DRM_ENTITLEMENTS')
   })
@@ -60,7 +60,7 @@ describe('scripts/package-drm.mjs', () => {
   it('reads the entitlements of every piece back from the signature, wants exactly the keys of its plist, and stops without exactly one plugin helper', () => {
     const verify = script.indexOf('const keysOf = ')
     expect(verify).toBeGreaterThan(script.indexOf("'--verify', '--deep', '--strict'"))
-    expect(script).toMatch(/for \(const target of pieces\) \{\n\s*const plist = entitlementsFor\(app, target\)\n\s*const wanted = plist \? grantedEntitlements\(readFileSync\(join\(root, plist\), 'utf8'\)\) : \[\]/)
+    expect(script).toMatch(/for \(const target of pieces\) \{\n\s*const plist = entitlementsFor\(app, target, Boolean\(passkeys\)\)\n\s*const wanted = plist \? grantedEntitlements\(readFileSync\(join\(root, plist\), 'utf8'\)\) : \[\]/)
     expect(script).toMatch(/const signed = grantedEntitlements\(shown\.stdout \?\? ''\)/)
     // Exact: a key the plist does not hold fails as a key it holds and the signature lacks.
     expect(script).toMatch(/if \(shown\.status !== 0 \|\| keysOf\(signed\) !== keysOf\(wanted\)\) \{\n\s*fail\(/)

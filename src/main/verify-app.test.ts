@@ -66,6 +66,7 @@ if (!BUILDER) throw new Error('electron-builder.yml names no appId')
 const ID = BUILDER.identifier
 const TEAM = 'ABCDE12345'
 const KEYCHAIN_ENTITLEMENTS = readFileSync(here('native/vault-keychain/entitlements.plist.in'), 'utf8')
+const WEBAUTHN_ENTITLEMENTS = readFileSync(here('build/entitlements.webauthn.mac.plist.in'), 'utf8')
 // The helper's own Info.plist, as native/system-translate/build.sh copies it into the bundle.
 const TRANSLATE_PLIST = readFileSync(here('native/system-translate/Info.plist'), 'utf8')
 const TRANSLATE_HELPER = translateHelperFacts(TRANSLATE_PLIST) as { identifier: string; protocol: number }
@@ -310,6 +311,7 @@ function fakeApp(change: Fake = {}) {
     urlSchemes: BUILDER?.urlSchemes ?? [],
     team: TEAM,
     keychainEntitlements: KEYCHAIN_ENTITLEMENTS,
+    webauthnEntitlements: WEBAUTHN_ENTITLEMENTS,
     translateHelper: TRANSLATE_HELPER,
     fuseNames: FUSE_NAMES,
     fuses: FUSES,
@@ -784,8 +786,8 @@ describe('the files left outside app.asar', () => {
   it('a package whose native module was signed after the archive was made passes', async () => {
     const v = await verified({ files: { 'Contents/Resources/app.asar.unpacked/node_modules/@koromix/koffi-darwin-arm64/koffi.node': 'the file, signed since' } })
     expect(v.failed).toEqual([])
-    expect(v.detailOf('unpacked scripts')).toMatch(/^the 12 scripts left outside app\.asar are the ones its header keeps the SHA-256 of/)
-    expect(v.detailOf('preload sizes')).toBe(`the 13 preloads weigh 10 bytes at most (the bound is ${PRELOAD_MAX_BYTES})`)
+    expect(v.detailOf('unpacked scripts')).toMatch(/^the 13 scripts left outside app\.asar are the ones its header keeps the SHA-256 of/)
+    expect(v.detailOf('preload sizes')).toBe(`the 14 preloads weigh 10 bytes at most (the bound is ${PRELOAD_MAX_BYTES})`)
   })
 })
 
@@ -1077,5 +1079,38 @@ describe('--arch: the processor of every binary', () => {
   it('looks at the files that hold code: executables, addons, libraries and the binary of a framework', () => {
     for (const path of ['MacOS/Lucium', 'Frameworks/Lucium Helper.app/Contents/MacOS/Lucium Helper', 'Resources/vault-xpc.node', 'Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib', 'Frameworks/Electron Framework.framework/Versions/A/Electron Framework']) expect(isMachOCandidate(path), path).toBe(true)
     for (const path of ['Info.plist', 'Resources/app.asar', 'Resources/icon.icns', 'Frameworks/Electron Framework.framework/Versions/A/Resources/Info.plist']) expect(isMachOCandidate(path), path).toBe(false)
+  })
+})
+
+describe('verifyApp and passkeys', () => {
+  const GROUP = `${TEAM}.${ID}.webauthn`
+  const rights = WEBAUTHN_ENTITLEMENTS.replaceAll('__TEAM_ID__', TEAM)
+  const right = {
+    files: { 'Contents/embedded.provisionprofile': profileOf({ application: `${TEAM}.${ID}` }) },
+    signed: { '': { entitlements: rights } },
+    asarContent: `${FEED_KEYS.join(' ')} ${GROUP}`
+  }
+
+  it('says nothing of them in a build without the profile', async () => {
+    const plain = await verified()
+    expect(plain.result.checks.map((check) => check.name)).not.toContain('passkeys')
+  })
+
+  it('accepts a build that embeds the profile, signs the app alone with its rights and names the group', async () => {
+    const built = await verified(right)
+    expect(built.names).toEqual([])
+    expect(built.result.checks.map((check) => check.name)).toContain('passkeys')
+  })
+
+  it.each([
+    ['the app claims the rights with no profile', { ...right, files: {} }, /macOS would refuse to start it/],
+    ['the profile is of the keychain service', { ...right, files: { 'Contents/embedded.provisionprofile': profileOf() } }, /the application is ABCDE12345\.app\.lucium\.browser/],
+    ['the app was signed without them', { ...right, signed: {} }, /keychain-access-groups is null/],
+    ['a helper got them', { ...right, signed: { ...right.signed, 'Contents/Frameworks/Lucium Helper.app': { entitlements: rights } } }, /Lucium Helper\.app: keychain-access-groups is/],
+    ['the application was not told the group', { ...right, asarContent: FEED_KEYS.join(' ') }, /app\.asar does not name the keychain access group/]
+  ])('fails when %s', async (_name, change, expected) => {
+    const built = await verified(change)
+    expect(built.names).toContain('passkeys')
+    expect(built.detailOf('passkeys')).toMatch(expected)
   })
 })

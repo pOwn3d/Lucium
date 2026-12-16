@@ -73,7 +73,7 @@ Once the release commit is merged (step 5), `node scripts/release-test-channel.m
 - Before anything is built, the SSH key of the publication must exist (the one of the settings, else `~/.ssh/id_ed25519`; it is never opened): `publish-update.mjs` looks for it only after the tag is pushed. The server is not reached before the publication itself.
 - It stops at the first thing that fails. Started again, it keeps the build, the disk image and the tag of this commit; it never moves or deletes a tag, and never builds again once the tag exists. Do not merge into `main` in the middle of a release.
 - `--dry-run` runs the checks that only read and prints the rest.
-- It reads `~/.config/lucium/release.json` (names and paths, never a secret; the environment variables `LUCIUM_SIGN_IDENTITY`, `LUCIUM_NOTARY_PROFILE`, `LUCIUM_KEYCHAIN_PROFILE`, `LUCIUM_PUBLISH_SSH_KEY`, `LUCIUM_EVS_BIN` come first):
+- It reads `~/.config/lucium/release.json` (names and paths, never a secret; the environment variables `LUCIUM_SIGN_IDENTITY`, `LUCIUM_NOTARY_PROFILE`, `LUCIUM_KEYCHAIN_PROFILE`, `LUCIUM_APP_PROFILE` (optional: passkeys with Touch ID, [cles-d-acces.md](../cles-d-acces.md), in French), `LUCIUM_PUBLISH_SSH_KEY`, `LUCIUM_EVS_BIN` come first):
 
   ```json
   { "signIdentity": "Developer ID Application: …", "notaryProfile": "…", "keychainProfile": "~/…/….provisionprofile", "publishSshKey": "~/…" }

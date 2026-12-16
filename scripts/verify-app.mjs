@@ -53,7 +53,7 @@ const { builderFacts, parseVerifyArgs, realVerifyDeps, teamChoice, translateHelp
 const { FUSE_NAMES, fuseFileOf, readFuseWire } = await import('../src/main/publish-update.ts')
 const { castlabsReleaseFuses, wireName } = await import('../src/main/drm-fuse-trial.ts')
 const { ENGINE_EXCEPTION_FILE, drmEngineProblem, readEngineException } = await import('../src/main/drm-engine-guard.ts')
-const { entitlementsFor, grantedEntitlements } = await import('../src/main/mac-sign-order.ts')
+const { ENTITLEMENTS_WEBAUTHN, entitlementsFor, grantedEntitlements } = await import('../src/main/mac-sign-order.ts')
 const { shippedNoticeProblems } = createRequire(import.meta.url)('./notices/shipped-notices.cjs')
 const { publicKeyProblems } = await import('../src/main/update-feed-signature.ts')
 const { UPDATE_FEED_PUBLIC_KEYS } = await import('../src/main/update-feed-keys.ts')
@@ -113,6 +113,7 @@ const result = await verifyApp(
     urlSchemes: builder.urlSchemes,
     team,
     keychainEntitlements: readFileSync(join(root, 'native', 'vault-keychain', 'entitlements.plist.in'), 'utf8'),
+    webauthnEntitlements: readFileSync(join(root, ENTITLEMENTS_WEBAUTHN), 'utf8'),
     translateHelper,
     fuseNames: FUSE_NAMES,
     feedKeys: { keys: UPDATE_FEED_PUBLIC_KEYS, problems: publicKeyProblems(UPDATE_FEED_PUBLIC_KEYS) },
