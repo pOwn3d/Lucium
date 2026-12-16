@@ -4800,6 +4800,7 @@ export const fr = {
   'sidebar.menu-de-l-espace-name': 'Menu de l’espace {name}',
   'sidebar.mettre-en-pause-la-video-de-fond': 'Mettre en pause la vidéo de fond',
   'sidebar.mode-developpeur': 'Mode développeur',
+  'sidebar.mode-developpeur-actif-pour-ce-site': 'Mode développeur activé pour ce site',
   'sidebar.nom-de-l-onglet': 'Nom de l’onglet',
   'sidebar.nom-du-dossier': 'Nom du dossier',
   'sidebar.nouveau-2': 'Nouveau',

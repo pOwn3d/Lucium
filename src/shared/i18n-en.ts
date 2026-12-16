@@ -4790,6 +4790,7 @@ export const en: Record<MessageKey, string> = {
   'sidebar.menu-de-l-espace-name': '{name} Space menu',
   'sidebar.mettre-en-pause-la-video-de-fond': 'Pause the background video',
   'sidebar.mode-developpeur': 'Developer mode',
+  'sidebar.mode-developpeur-actif-pour-ce-site': 'Developer mode is on for this site',
   'sidebar.nom-de-l-onglet': 'Tab name',
   'sidebar.nom-du-dossier': 'Folder name',
   'sidebar.nouveau-2': 'New',

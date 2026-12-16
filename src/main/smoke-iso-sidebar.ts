@@ -380,7 +380,7 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const badge = await rectIn(row('Deux avec un titre très long qui doit être tronqué avec des points de suspension'), '.developer-badge')
   const deviconBox = await rectIn(row('Deux avec un titre très long qui doit être tronqué avec des points de suspension'), '.tab-icon')
   check('a tab of a developer site wears a badge on the corner of its icon', !!badge && !!deviconBox && badge.x + badge.w > deviconBox.x + deviconBox.w - 3 && badge.y + badge.h > deviconBox.y + deviconBox.h - 3, `${fmt(badge)} / ${fmt(deviconBox)}`)
-  check('which says "Mode développeur"', (await evaluate<string>(`document.querySelector('.developer-badge')?.getAttribute('aria-label') ?? ''`)) === 'Mode développeur')
+  check('which says the mode is on for the site', (await evaluate<string>(`document.querySelector('.developer-badge')?.getAttribute('aria-label') ?? ''`)) === 'Mode développeur activé pour ce site')
   await shot('developer')
   browser.dispatch({ type: 'settings/update', patch: { developerHosts: [] } })
   check('and loses it when the site stops being one', await waitFor(() => evaluate<boolean>(`!document.querySelector('.developer-badge')`)))
