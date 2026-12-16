@@ -109,7 +109,7 @@ class FakeElement {
 }
 
 /** Opens the picker on a page without a selection; gives back its bar, its promise and a way to click a block of the page. */
-function openPicker(language: 'fr' | 'en'): { reply: Promise<unknown>; bar: FakeElement; buttons: FakeElement[]; state: FakeElement; click(block: FakeElement): void } {
+function openPicker(language: 'fr' | 'en', content: { blocks?: FakeElement[]; around?: FakeElement[] } = {}): { tally: FakeElement; reply: Promise<unknown>; bar: FakeElement; buttons: FakeElement[]; state: FakeElement; click(block: FakeElement): void } {
   const before = getLanguage()
   setLanguage(language)
   const script = pickerScript()
@@ -119,7 +119,12 @@ function openPicker(language: 'fr' | 'en'): { reply: Promise<unknown>; bar: Fake
   const context = createContext({
     window: { addEventListener: (name: string, handler: (event?: unknown) => void) => page.addEventListener(name, handler), removeEventListener: () => undefined },
     getComputedStyle: () => ({ display: 'block' }),
-    document: { createElement: (tag: string) => new FakeElement(tag), documentElement: root, activeElement: null },
+    document: {
+      createElement: (tag: string) => new FakeElement(tag),
+      documentElement: root,
+      activeElement: null,
+      querySelectorAll: (selector: string) => (selector.startsWith('nav') ? (content.around ?? []) : (content.blocks ?? []))
+    },
     HTMLElement: FakeElement,
     Element: FakeElement,
     getSelection: () => null,
@@ -134,7 +139,7 @@ function openPicker(language: 'fr' | 'en'): { reply: Promise<unknown>; bar: Fake
     const event = { isTrusted: true, composedPath: () => [block], preventDefault: () => undefined, stopPropagation: () => undefined }
     for (const handler of page.listeners.get('click') ?? []) handler(event)
   }
-  return { reply, bar, buttons: all.filter((element) => element.localName === 'button'), state: all.find((element) => element.className === 'state')!, click }
+  return { reply, bar, buttons: all.filter((element) => element.localName === 'button'), state: all.find((element) => element.className === 'state')!, tally: all.find((element) => element.className === 'tally')!, click }
 }
 
 describe('the style of the picker', () => {
@@ -195,6 +200,19 @@ describe('the picker in a page', () => {
       click(new FakeElement('p'))
       expect(state.textContent).toBe(tIn(language, 'markdown-picker.page-entiere-sauf-blocs.other').replace('{count}', '2'))
     }
+  })
+
+  it('leaves out the navigation and the advertising from the start, and counts the blocks live (board B06)', () => {
+    const nav = new FakeElement('nav')
+    const blocks = ['h1', 'p', 'p'].map((tag) => new FakeElement(tag))
+    const { state, tally, buttons, click } = openPicker('fr', { blocks, around: [nav, new FakeElement('aside')] })
+    expect(tally.textContent).toBe('5 blocs · 2 exclus')
+    expect(state.textContent).toBe(tIn('fr', 'markdown-picker.page-entiere-sauf-blocs.other').replace('{count}', '2'))
+    click(blocks[1]!)
+    expect(tally.textContent).toBe('5 blocs · 3 exclus')
+    // « Tout prendre » takes them back.
+    buttons[0]!.listeners.get('click')![0]!()
+    expect(tally.textContent).toBe('3 blocs · 0 exclu')
   })
 
   it('reads no translator in the page: every word is handed over as data', () => {

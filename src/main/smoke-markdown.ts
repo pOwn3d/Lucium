@@ -324,8 +324,7 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     await clickOn(web, '#link')
     check('markdown: a click on a link while picking does not follow it and does not reach the page', web.getURL() === addressBefore && (await inPage<number>(web, 'window.clicks')) === 0, `${web.getURL()} ${await inPage<number>(web, 'window.clicks')}`)
     await clickOn(web, '#link') // ...and a second click brings the paragraph back
-    await clickOn(web, '#ad')
-    await clickOn(web, '#nav', [0.9, 0.5])
+    // The advertising column and the navigation are left out from the start (board B06): nothing to click.
     const lastItem = await rectOf(web, '#list > li:last-child')
     await move(web, lastItem.x + 8, lastItem.y + lastItem.h / 2)
     await key(web, 'Up') // from the item to its list (Electron names the arrow keys Up, Down, Left and Right)
@@ -342,7 +341,7 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     check('markdown: the copy starts with the heading of the page (not the title again) and ends with its address', text.startsWith('# Guide du Markdown\n\n') && text.includes(frenchSpaces(`\n\nSource : <${base}/page>\n`)), JSON.stringify(text.slice(0, 80)))
     check('markdown: the headings, the bold, the italic and the link of the page are there', text.includes('# Guide du Markdown') && text.includes('**gras**') && text.includes('*italique*') && text.includes(`[lien utile](${base}/doc?a=1&b=2)`), JSON.stringify(text))
     check('markdown: the numbered list keeps its start, the code its language and indentation, the quote its marker, the table its rows', text.includes('3. trois\n4. quatre') && text.includes('```js\nconst a = 1\nif (a) {\n  console.log(a)\n}\n```') && text.includes('> Une citation.') && text.includes('| Nom | Valeur |\n| --- | --- |\n| x | 1 |'), JSON.stringify(text))
-    check('markdown: the blocks clicked away are gone: the ad, the navigation, the whole list reached with the arrow key', !text.includes('PUBLICITE') && !text.includes('Accueil') && !text.includes('deux') && !text.includes('un-un'), JSON.stringify(text))
+    check('markdown: the ad and the navigation are left out from the start, and the whole list clicked away with the arrow key is gone', !text.includes('PUBLICITE') && !text.includes('Accueil') && !text.includes('deux') && !text.includes('un-un'), JSON.stringify(text))
     check('markdown: hidden text, the iframe and the button are not exported', !text.includes('CACHE-DISPLAY') && !text.includes('CACHE-ARIA') && !text.includes('BOUTON'), JSON.stringify(text))
     check('markdown: the images are references listed after the address', text.includes('![Un chat][image-1]') && text.includes('![Disparu][image-2]') && text.includes(`[image-1]: ${base}/img/cat.png\n[image-2]: ${base}/img/gone.png\n`), JSON.stringify(text))
     check('markdown: an iframe the user kept is reported as not converted', toastNow().startsWith('Markdown copié') && toastNow().includes('iframe'), toastNow())
@@ -392,7 +391,7 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     await pressBarButton(web, BLOCKS.save)
     await saving.finished
     const saved = existsSync(toFile) ? readFileSync(toFile, 'utf8') : ''
-    check('markdown: "Enregistrer…" asks about the images (there are two), then where, and writes the .md', asked.join(',') === 'images:2,save:Cours Markdown.md:md' && saved.includes('# Guide du Markdown') && saved.includes('Accueil') && saved.includes(`[image-1]: ${base}/img/cat.png`), `${asked.join(',')} ${saved.length}`)
+    check('markdown: "Enregistrer…" asks about the images (there are two), then where, and writes the .md', asked.join(',') === 'images:2,save:Cours Markdown.md:md' && saved.includes('# Guide du Markdown') && !saved.includes('Accueil') && saved.includes(`[image-1]: ${base}/img/cat.png`), `${asked.join(',')} ${saved.length}`)
     check('markdown: the file is the text a copy gives', saved.includes('# Guide du Markdown') && saved.endsWith(`[image-2]: ${base}/img/gone.png\n`))
 
     await reset()

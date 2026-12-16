@@ -263,6 +263,7 @@ const PICKER_CSS = [
   '.out .tag{color:var(--texte);background:var(--surface-2)}',
   '.dock{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center;pointer-events:none}',
   '.bar{max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 8px 8px 12px;border-radius:var(--r-grand);background:var(--surface);color:var(--texte);font:400 13px/16px var(--police);box-shadow:var(--ombre);pointer-events:auto;user-select:none}',
+  '.tally{font-variant-numeric:tabular-nums;white-space:nowrap}',
   '.state{margin-right:4px}',
   '.modes{display:flex;gap:2px;margin-right:4px}',
   'button{height:28px;padding:0 12px;border:0;border-radius:var(--r-moyen);background-color:var(--surface-2);box-shadow:inset 0 0 0 1px var(--ligne);color:var(--texte);font:500 13px/1 var(--police);white-space:nowrap;cursor:default}',
@@ -300,6 +301,8 @@ function pickerWords() {
     clickToKeep: t('markdown-picker.cliquez-sur-les-blocs-a-garder'),
     selectedChars: forms('markdown-picker.caracteres-selectionnes'),
     wholePageExcept: forms('markdown-picker.page-entiere-sauf-blocs'),
+    totalBlocks: forms('markdown-picker.blocs-total'),
+    leftBlocks: forms('markdown-picker.blocs-exclus'),
     blocksKept: forms('markdown-picker.blocs-gardes')
   }
 }
@@ -362,7 +365,8 @@ ${library()}
     const saveButton = button('', WORDS.save)
     const blocksButton = button('', WORDS.chooseBlocks)
     const cancelButton = button('', WORDS.cancel)
-    bar.append(state, modes, copyButton, saveButton, blocksButton, cancelButton)
+    const tally = make('span', 'tally')
+    bar.append(state, tally, modes, copyButton, saveButton, blocksButton, cancelButton)
     // The bar sits in a row of the full width: placed with left: 50%, it would be as wide as half of the page at most.
     const dock = make('div', 'dock')
     dock.appendChild(bar)
@@ -371,6 +375,20 @@ ${library()}
     const effective = (element) => {
       for (let at = element; at; at = at.parentElement) if (rules.has(at)) return rules.get(at)
       return keepByDefault
+    }
+    // Board B06: the navigation, the side columns and the advertising are left out from the start; a click, or « Tout prendre », takes them back.
+    for (const element of document.querySelectorAll('nav, aside, [role="navigation"], [role="complementary"], ins.adsbygoogle')) rules.set(element, false)
+    // The count of the bar: the blocks of the page that are not inside one another, plus those a choice was made on.
+    const tallied = () => {
+      const found = new Set(document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,pre,blockquote,ul,ol,table,figure,img'))
+      const units = [...rules.keys()]
+      for (const element of found) {
+        let nested = false
+        for (let at = element.parentElement; at && !nested; at = at.parentElement) nested = found.has(at)
+        const rect = element.getBoundingClientRect()
+        if (!nested && rect.width > 0 && rect.height > 0 && !units.some((other) => other.contains(element) || element.contains(other))) units.push(element)
+      }
+      return { total: units.length, out: units.filter((element) => !effective(element)).length }
     }
     const counts = () => {
       let kept = 0
@@ -400,6 +418,11 @@ ${library()}
       if (mode === 'selection') state.textContent = counted(WORDS.selectedChars, selectedChars)
       else if (keepByDefault) state.textContent = left > 0 ? counted(WORDS.wholePageExcept, left) : WORDS.clickToExclude
       else state.textContent = kept > 0 ? counted(WORDS.blocksKept, kept) : WORDS.clickToKeep
+      tally.hidden = mode !== 'blocks'
+      if (mode === 'blocks') {
+        const { total, out } = tallied()
+        tally.textContent = counted(WORDS.totalBlocks, total) + ' · ' + counted(WORDS.leftBlocks, out)
+      }
       modes.hidden = mode !== 'blocks'
       blocksButton.hidden = mode !== 'selection'
       allButton.setAttribute('aria-pressed', String(keepByDefault))
