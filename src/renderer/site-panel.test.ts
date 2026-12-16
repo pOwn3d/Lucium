@@ -2,6 +2,7 @@
 // footer leaves for the settings about sites. Rendered with the real component and a state with one open page (no window). What a button asks of the
 // bridge is read the way site-permissions.test.ts reads it: the component is called as a function, and the handler it hands to a button is called.
 
+import tileSheet from './site-panel.css?raw'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
@@ -342,5 +343,11 @@ describe('the look of the panel (design of the refonte, T22)', () => {
     const markup = page()
     expect(markup).toMatch(/<span class="scc-section-sum ok"><span class="lu-sized"[^>]*><span class="lu-icon"/)
     expect(markup).toContain('class="scc-secure safe"')
+  })
+})
+
+describe('the colour of the action tiles', () => {
+  it('lays a little of the ink on the fill, so a tile is lighter than a dark card and darker than a light one', () => {
+    for (const rule of ['.scc-tiles .scc-tile { background: color-mix(in srgb, var(--text) 6%, var(--scc-fill)); }', '.scc-tiles .scc-tile:hover { background: color-mix(in srgb, var(--text) 11%, var(--scc-fill)); }']) expect(tileSheet).toContain(rule)
   })
 })
