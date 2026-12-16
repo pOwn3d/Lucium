@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The rows of the downloads popover (design of the refonte, T19): one button for each state, its main action; the rest is in the menu of the row.
 
-import { createElement } from 'react'
+import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DownloadInfo } from '@shared/model'
 import { setLanguage } from '@shared/i18n'
@@ -54,5 +54,31 @@ describe('the button of a row', () => {
     const container = panel(true)
     for (const action of ['reveal', 'resume']) await click(container.querySelector<HTMLButtonElement>(`.dlpop-button[data-action="${action}"]`)!)
     expect(holder.asked.map(([, command]) => command)).toEqual(['reveal', 'resume'])
+  })
+})
+
+describe('the name of a finished file', () => {
+  const name = (container: HTMLElement, id: string): HTMLElement => [...container.querySelectorAll<HTMLElement>('.dlpop-name')].find((el) => el.textContent === `${id}.pdf`)!
+  const fire = (target: HTMLElement, event: Event): void => act(() => void target.dispatchEvent(event))
+
+  it('opens it on a double click, on Enter, and when a screen reader presses it, not on a single click', () => {
+    const container = panel(false)
+    const done = name(container, 'done')
+    expect([done.getAttribute('role'), done.tabIndex]).toEqual(['button', 0])
+    fire(done, new MouseEvent('click', { bubbles: true, detail: 1 }))
+    expect(holder.asked).toEqual([])
+    fire(done, new MouseEvent('dblclick', { bubbles: true, detail: 2 }))
+    fire(done, new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    fire(done, new MouseEvent('click', { bubbles: true, detail: 0 }))
+    expect(holder.asked).toEqual([['done', 'open'], ['done', 'open'], ['done', 'open']])
+  })
+
+  it('does nothing on a file that is not there yet', () => {
+    const container = panel(false)
+    const coming = name(container, 'coming')
+    expect(coming.getAttribute('role')).toBeNull()
+    fire(coming, new MouseEvent('dblclick', { bubbles: true }))
+    fire(coming, new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(holder.asked).toEqual([])
   })
 })

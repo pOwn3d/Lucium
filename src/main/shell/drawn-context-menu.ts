@@ -64,9 +64,9 @@ export function drawnTemplate(template: readonly Template[], deps: SourceDeps, a
 
 /**
  * Shows `template` drawn by Lucium over `win`, at `at` (points of the window's content) or else at the pointer, and answers whether it did; false: no view to draw it in (the caller then shows the system's
- * menu). Choosing an entry, or leaving the menu, gives the keyboard back to the interface of the window.
+ * menu). Choosing an entry, or leaving the menu, gives the keyboard back to the interface of the window; `leftTo` takes it instead when it is left without a choice.
  */
-export function showDrawnTemplate(win: BrowserWindow, template: readonly Template[], cap: boolean, at?: { x: number; y: number; align?: 'end' }, depth?: number, closed?: () => void): boolean {
+export function showDrawnTemplate(win: BrowserWindow, template: readonly Template[], cap: boolean, at?: { x: number; y: number; align?: 'end' }, depth?: number, closed?: () => void, leftTo?: { focus(): void }): boolean {
   const menus = drawnMenus()
   if (!menus || win.isDestroyed()) return false
   const actions = new Map<string, () => void>()
@@ -100,7 +100,7 @@ export function showDrawnTemplate(win: BrowserWindow, template: readonly Templat
       backToInterface()
       run()
     },
-    dismissed: backToInterface,
+    dismissed: leftTo ? () => leftTo.focus() : backToInterface,
     ...(closed ? { closed } : {})
   })
 }

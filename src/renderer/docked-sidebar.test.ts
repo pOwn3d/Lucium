@@ -336,3 +336,12 @@ describe('the full sidebar of a window', () => {
     expect(holder.calls).toEqual([['windowSidebar', { op: 'dock', docked: true }]])
   })
 })
+
+describe('a private tab in the folded column', () => {
+  it('is said private in the name of its tile, which replaces what its badge says', () => {
+    const { state, id } = fixture()
+    const marked = { ...state, tabs: state.tabs.map((tab) => (tab.id === id('Drive') ? { ...tab, private: true } : tab)) }
+    const drive = tiles(markupOf(snapshotOf(marked, { docked: true } as WindowSidebar))).find((tag) => attr(tag, 'data-tile') === `tab:${id('Drive')}`)!
+    expect(attr(drive, 'aria-label')).toBe('Drive, onglet privé')
+  })
+})

@@ -45,22 +45,25 @@ export interface HistoryDay {
   rows: HistoryEntry[]
 }
 
-/** The pages under one heading per day, in the order they came (newest first), so that the index of a row in the list is its index in `rows`. */
+/**
+ * The pages under one heading per day, never two for one day (the key of its section), in the order they came: given newest first, the index of a row in
+ * the list is its index in `rows` (`historyList` sees to it for any order).
+ */
 export function historyDays(rows: readonly HistoryEntry[], now: number): HistoryDay[] {
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)
-  const days: HistoryDay[] = []
+  const days = new Map<string, HistoryDay>()
   for (const entry of rows) {
     const key = dayKey(entry.lastVisitAt)
-    const last = days.at(-1)
-    if (last?.key === key) {
-      last.rows.push(entry)
+    const day = days.get(key)
+    if (day) {
+      day.rows.push(entry)
       continue
     }
     const label = key === dayKey(now) ? t('archive.aujourd-hui') : key === dayKey(yesterday.getTime()) ? t('archive.hier') : new Date(entry.lastVisitAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
-    days.push({ key, label, rows: [entry] })
+    days.set(key, { key, label, rows: [entry] })
   }
-  return days
+  return [...days.values()]
 }
 
 /** The id under which the undo queue hides every page of a span (« Dernière heure », « Tout »…) that was forgotten at once. */
@@ -87,5 +90,8 @@ export interface HistoryList {
 export function historyList(entries: readonly HistoryEntry[], hidden: ReadonlySet<string>, chosen: HistoryFilter | null, searching: boolean, now: number): HistoryList {
   const alive = entries.filter((entry) => !hidden.has(entry.url) && !inHiddenRange(entry, hidden, now))
   const filter = shownFilter(alive.filter((entry) => isToday(entry.lastVisitAt, now)).length, chosen, searching)
-  return { alive, filter, rows: filter === 'all' ? alive : alive.filter((entry) => isToday(entry.lastVisitAt, now)) }
+  const rows = filter === 'all' ? alive : alive.filter((entry) => isToday(entry.lastVisitAt, now))
+  // Just after a search is erased its results, ordered by match, are still there, one day here and there: the rows are put in the order the headings
+  // draw them, since the keys of the panel count the rows on screen.
+  return { alive, filter, rows: searching ? rows : historyDays(rows, now).flatMap((day) => day.rows) }
 }

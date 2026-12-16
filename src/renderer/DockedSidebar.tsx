@@ -41,7 +41,7 @@ export function tileLabel(tile: Pick<DockTile, 'title' | 'url' | 'unread' | 'dot
 const bubbleText = (label: string): string => (label.length > TOOLTIP_TEXT_MAX ? `${label.slice(0, TOOLTIP_TEXT_MAX - 1)}…` : label)
 
 function Tile({ tile, keys, side, onOpen, onMenu, onMoveKey }: { tile: DockTile; keys: string[]; side: 'left' | undefined; onOpen: () => void; onMenu: (event: MouseEvent<HTMLButtonElement> | KeyboardEvent<HTMLButtonElement>) => void; onMoveKey?: (event: KeyboardEvent<HTMLButtonElement>) => boolean }) {
-  const label = tileLabel(tile)
+  const label = tile.private === true ? t('docked.onglet-prive', { name: tileLabel(tile) }) : tileLabel(tile)
   return (
     <button
       className={`dock-tile ${tile.active ? 'active' : ''}`}

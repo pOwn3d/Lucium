@@ -95,7 +95,7 @@ export interface LuciumApi {
    * interface has the keyboard. The main process reads it all again and opens nothing for a point outside the window or a menu that is not one.
    * Answers when the menu closes, or at once when none opened.
    */
-  showAppMenu(anchor: { x: number; y: number; menu?: number; field?: boolean }): Promise<void>
+  showAppMenu(anchor: { x: number; y: number; menu?: number; field?: boolean; title?: boolean }): Promise<void>
   /** A click on the toolbar's button « Contraste de la page »: the page of tab `id` goes dark or light, or back to Original (the main process looks at the page and decides). */
   /** « Aperçu mobile » of tab `id`, on or off: its page takes the room of a phone (shared/phone-preview.ts). */
   togglePhonePreview(id: string): void

@@ -270,9 +270,28 @@ export function DownloadsPanel() {
             >
               <FileTile download={d} {...drag} />
               <div className="dlpop-main" {...drag}>
-                <div className="dlpop-name" title={d.filename}>
-                  {d.filename}
-                </div>
+                {d.state === 'completed' ? (
+                  // « Ouvrir » without the menu of the row: a double click, or Enter (a click without a pointer, `detail` 0, is a screen reader pressing it).
+                  <div
+                    className="dlpop-name"
+                    role="button"
+                    tabIndex={0}
+                    title={t('panels.ouvrir-au-double-clic', { name: d.filename })}
+                    onDoubleClick={() => act.downloadAction(d.id, 'open')}
+                    onClick={(e) => e.detail === 0 && act.downloadAction(d.id, 'open')}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'Enter' || e.repeat) return
+                      e.preventDefault()
+                      act.downloadAction(d.id, 'open')
+                    }}
+                  >
+                    {d.filename}
+                  </div>
+                ) : (
+                  <div className="dlpop-name" title={d.filename}>
+                    {d.filename}
+                  </div>
+                )}
                 <div className="dlpop-status">{left ? `${line} · ${left}` : line}</div>
                 {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: d.filename })} />}
               </div>
