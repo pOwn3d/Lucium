@@ -235,15 +235,20 @@ export function barBounds(position: BarPosition, content: BarContent, reference:
 
 /**
  * Where the first-use hint stands next to the bar at `bar`: beside a column, under or over a row, always on the side of the middle of the window
- * `reference` (where there is room), and inside the screen.
+ * `reference`, on the other side when the screen has no room there (over the bar it would take its clicks), and inside the screen.
  */
 export function hintBounds(bar: ScreenRect, layout: BarLayout, reference: ScreenRect, area: ScreenRect): ScreenRect {
   const { width, height, gap } = HINT_BUBBLE
   const column = layout === 'column'
   const leftHalf = bar.x + bar.width / 2 <= reference.x + reference.width / 2
   const topHalf = bar.y + bar.height / 2 <= reference.y + reference.height / 2
-  const x = !column ? bar.x : leftHalf ? bar.x + bar.width + gap : bar.x - gap - width
-  const y = column ? bar.y : topHalf ? bar.y + bar.height + gap : bar.y - gap - height
+  const after = { x: bar.x + bar.width + gap, y: bar.y + bar.height + gap }
+  const before = { x: bar.x - gap - width, y: bar.y - gap - height }
+  const fitsAfter = column ? after.x + width <= area.x + area.width : after.y + height <= area.y + area.height
+  const fitsBefore = column ? before.x >= area.x : before.y >= area.y
+  const side = (column ? leftHalf : topHalf) ? (fitsAfter || !fitsBefore ? after : before) : fitsBefore || !fitsAfter ? before : after
+  const x = column ? side.x : bar.x
+  const y = column ? bar.y : side.y
   const kept = within({ x, y, width, height }, area)
   return { ...kept, x: Math.round(kept.x), y: Math.round(kept.y) }
 }

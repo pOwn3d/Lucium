@@ -981,15 +981,16 @@ export class PageAnnotate {
       skipTaskbar: true,
       show: false,
       title: t('page-annotate.titre-commande'),
+      // Never takes the focus: a click on « Compris » leaves the keyboard where it was (Escape closes the hint from the page and from the bar).
+      focusable: false,
       acceptFirstMouse: true,
       webPreferences: { preload: this.deps.preload, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
     })
     tip.setAlwaysOnTop(true, 'floating')
     this.tip = tip
     this.tipBounds = ''
-    // Never takes the keyboard from the page: « Compris » takes the first click all the same.
     tip.once('ready-to-show', () => tip.showInactive())
-    // Closed by the system (⌘W in it, or the application quitting): gone for this session, without being remembered as seen, and not opened again.
+    // Closed by the system (the application quitting): gone for this session, without being remembered as seen, and not opened again.
     tip.on('closed', () => {
       if (this.tip !== tip) return
       this.tip = null

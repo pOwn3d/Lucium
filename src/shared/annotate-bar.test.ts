@@ -552,6 +552,18 @@ describe('where the bubble of the first-use hint stands', () => {
     expect(hintBounds(bottom, 'row', window, screen)).toEqual({ x: bottom.x, y: bottom.y - gap - height, width, height })
   })
 
+  // Guard: a window that reaches past the screen leaves no room on its middle side: the bubble goes to the other side, never over the bar (it would take its clicks).
+  it('goes to the other side of the bar when the screen has no room, and never covers it', () => {
+    const column = { x: 1380, y: 100, width: 48, height: 576 }
+    expect(hintBounds(column, 'column', { x: 1300, y: 50, width: 900, height: 700 }, screen)).toEqual({ x: column.x - gap - width, y: column.y, width, height })
+    const onLeft = { x: 12, y: 100, width: 48, height: 576 }
+    expect(hintBounds(onLeft, 'column', { x: -800, y: 50, width: 900, height: 700 }, screen)).toEqual({ x: onLeft.x + onLeft.width + gap, y: onLeft.y, width, height })
+    const row = { x: 300, y: 830, width: 600, height: 56 }
+    expect(hintBounds(row, 'row', { x: 200, y: 750, width: 900, height: 700 }, screen)).toEqual({ x: row.x, y: row.y - gap - height, width, height })
+    const onTop = { x: 300, y: 8, width: 600, height: 56 }
+    expect(hintBounds(onTop, 'row', { x: 200, y: -600, width: 900, height: 700 }, screen)).toEqual({ x: onTop.x, y: onTop.y + onTop.height + gap, width, height })
+  })
+
   it('stays inside the screen', () => {
     const corner = { x: 1380, y: 860, width: 48, height: 40 }
     const at = hintBounds(corner, 'column', { x: 1200, y: 700, width: 240, height: 200 }, screen)

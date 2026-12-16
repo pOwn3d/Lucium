@@ -2149,6 +2149,28 @@ describe('the position of the bar', () => {
       expect(lastState().hint).toBe(false)
     })
 
+    // Guard: the bubble never takes the focus: a click on « Compris » leaves the keyboard where it was. Without `focusable: false`, showing it inactive is not enough.
+    it('is a window that cannot take the focus, so a click in it leaves the keyboard where it was', async () => {
+      await startFirst()
+      expect(tip()!.options).toMatchObject({ focusable: false, acceptFirstMouse: true })
+    })
+
+    it('leaves with the bar when the bar is hidden, and when its window is closed', async () => {
+      await startFirst()
+      const first = tip()!
+      placement = null
+      annotate.sync()
+      await flush()
+      expect(first.destroyed).toBe(true)
+      placement = { window: BIG, area: BIG_AREA }
+      annotate.sync()
+      await flush()
+      const second = tip()!
+      expect(second.destroyed).toBe(false)
+      electron.windows.find((window) => window.webContents.id === commandId())!.close()
+      expect(second.destroyed).toBe(true)
+    })
+
     it('leaves with the bar: when the grip drags it, and when the annotation ends', async () => {
       await startFirst()
       const home = barNow()
