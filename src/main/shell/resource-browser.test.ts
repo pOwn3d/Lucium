@@ -641,8 +641,9 @@ describe('the watch of the group', () => {
   }
 
   it('is made by the gate of its function in the main window only, and read at the beat of the sleep sweep', () => {
-    // The gauge was retired (the designer's answer 3 of card 1790): no window makes a gate for it any more.
-    for (const kind of ['main', 'private', 'secondary'] as const) expect([...started(kind).gates.keys()], kind).not.toContain('resource-gauge')
+    expect([...started('main').gates.keys()]).toContain('resource-gauge')
+    expect([...started('private').gates.keys()]).not.toContain('resource-gauge')
+    expect([...started('secondary').gates.keys()]).not.toContain('resource-gauge')
     // The beat of the sleep sweep reads it, and the gate of the sleep stops the beat.
     vi.useFakeTimers()
     try {
@@ -655,6 +656,30 @@ describe('the watch of the group', () => {
       expect(sweep).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
+    }
+  })
+
+  it('has no timer of its own: its function arms none besides the refresh of an open panel (resource-watch.ts)', () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      const stop = shell['startResourceWatch']!.call(fakeBrowser({ resourceWatch: null, publish: vi.fn(), win: { isDestroyed: () => true } }).self) as () => void
+      expect(vi.getTimerCount()).toBe(0)
+      stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('is dropped with its function, and the windows lose the ring, unless the window is closing', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const closing of [false, true]) {
+      const fields: Record<string, unknown> = { resourceWatch: null, publish: vi.fn(), win: { isDestroyed: () => closing } }
+      const stop = shell['startResourceWatch']!.call(fakeBrowser(fields).self) as () => void
+      expect(fields['resourceWatch'], `closing: ${closing}`).not.toBeNull()
+      stop()
+      expect(fields['resourceWatch']).toBeNull()
+      expect(fields['publish'], `closing: ${closing}`).toHaveBeenCalledTimes(closing ? 0 : 1)
     }
   })
 })

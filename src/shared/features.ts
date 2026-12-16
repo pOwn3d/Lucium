@@ -529,6 +529,15 @@ export const FEATURES = [
     cost: ['none']
   },
   {
+    id: 'resource-gauge',
+    key: 'resourceGauge',
+    get label() { return t('features.jauge-des-ressources-au-pied-de-la-barre') },
+    group: 'interface',
+    get description() { return t('features.un-anneau-montre-la-part-de-la-memoire-du-mac') },
+    // The ring is read at the beat of the sleep sweep (app.getAppMetrics, and sysctl for the pressure of macOS); the 2 s refresh exists only while its panel is open.
+    cost: ['timer', 'process']
+  },
+  {
     id: 'video-load-pause',
     key: 'pauseVideoOnLoad',
     get label() { return t('features.pause-automatique-de-la-video-de-fond') },
@@ -1396,6 +1405,7 @@ const SUMMARIES: Readonly<Partial<Record<FeatureId, MessageKey>>> = {
   applescript: 'features.des-scripts-et-l-application-raccourcis',
   'compact-mode': 'features.une-commande-cache-d-un-coup-la-barre',
   'media-player': 'features.une-barre-au-pied-de-la-barre-laterale',
+  'resource-gauge': 'features.un-anneau-au-pied-de-la-barre-laterale',
   'video-load-pause': 'features.la-video-de-fond-s-arrete-pendant-un-appel',
   'tab-state-badges': 'features.chaque-onglet-montre-s-il-charge-dort-joue',
   'download-status-chip': 'features.l-avancement-d-un-telechargement-s-affiche',

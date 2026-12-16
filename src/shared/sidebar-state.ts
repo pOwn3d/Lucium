@@ -348,8 +348,7 @@ function revisionOf(raw: unknown): number {
  * The forced dark mode (revision 2) became the readable mode: its three settings are read once, in a file of an earlier revision, and then dropped.
  */
 function migrateSettings(settings: Settings, revision: number): Settings {
-  // `resourceGauge` is retired (card 1790: the ring and its setting are gone): read here only to be left out, so it is not written back.
-  const { autoArchiveHoursByProfile, forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions, resourceGauge: _retiredGauge, ...older } = settings as Settings & { autoArchiveHoursByProfile?: unknown; resourceGauge?: unknown } & ForcedDarkSettings
+  const { autoArchiveHoursByProfile, forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions, ...older } = settings as Settings & { autoArchiveHoursByProfile?: unknown } & ForcedDarkSettings
   // A file with none of the three has nothing to carry over: its readable mode is the default, or what the file says.
   const readable = revision < 2 && [forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions].some((value) => value !== undefined) ? readableFromForcedDark({ forceDarkSites, forceDarkOnlyWhenSystemDark, forceDarkExceptions }) : {}
   // The old default width gives way to 323 px; any other width was the user's own, and so is any width saved since the files have a revision.

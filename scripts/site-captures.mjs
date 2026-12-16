@@ -85,7 +85,7 @@ Les images vont dans out-captures/<langue>/<thème>/ : <prise>.png (avec l’omb
   -h, --help            cette aide
 
 Avec --app, les prises qui demandent la build de développement (sélecteur de fichiers, menu, noms génériques des navigateurs) sont laissées de côté.
-Avec --features, --only prend des identifiants de cartes (fn-auto-archive,fn-qr-code), et --themes est sans effet (le site est en clair) ; --app est refusé.
+Avec --features, --only prend des identifiants de cartes (fn-sleep,fn-qr-code), et --themes est sans effet (le site est en clair) ; --app est refusé.
 Code de sortie : 0 toutes les prises faites, 1 une prise a échoué, 2 rien n’a pu être pris (outil manquant, autorisation, ligne de commande).
 Les fenêtres de Lucium s’ouvrent et prennent le focus, et le pointeur est déplacé au bord de l’écran : lancez-le quand personne n’utilise le Mac.
 Le terminal doit avoir l’autorisation d’enregistrer l’écran (Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran et de l’audio système).`
@@ -982,6 +982,28 @@ async function setScene(run, ctx, shot, cleanups) {
     // The pointer of the page (Playwright's, not the system's) leaves the link: no underline, no address of a hovered link.
     await tabPage.mouse.move(1, 1)
     cleanups.push(() => bridge(shell, 'peekAction', 'close'))
+  }
+
+  if (scene.resourcePanel) {
+    const gauge = shell.locator('.rg-gauge')
+    await gauge.waitFor({ timeout: 20_000 })
+    await gauge.click()
+    await shell.locator('.rp-head').waitFor()
+    await until(async () => (await shell.locator('.rp-rows li').count()) > 0, 'les onglets du panneau des ressources', 20_000).catch((error) => ctx.warnings.push(`${shot.id} : ${error.message}`))
+    if (scene.resourcePanel === 'asleep') {
+      // The button waits for a first reading of the tabs; the gauge follows the sleep at the next one (every 2 s).
+      const sleepAll = shell.locator('.rp-sleep-all:not(:disabled)')
+      await sleepAll.waitFor({ timeout: 20_000 })
+      const memory = await shell.locator('.rp-bar').getAttribute('aria-valuenow')
+      await sleepAll.click()
+      await shell.locator('.rp-notice').waitFor({ timeout: 10_000 })
+      await until(async () => (await shell.locator('.rp-bar').getAttribute('aria-valuenow')) !== memory, 'la jauge de mémoire après la mise en veille', 10_000).catch((error) => ctx.warnings.push(`${shot.id} : ${error.message}`))
+    }
+    await shell.mouse.move(1, 1)
+    cleanups.push(async () => {
+      if ((await shell.locator('.rg-gauge.open').count()) > 0) await shell.locator('.rg-gauge').click()
+      await shell.mouse.move(1, 1)
+    })
   }
 
   if (scene.importBookmarks === 'preview') {

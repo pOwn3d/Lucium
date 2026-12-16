@@ -126,9 +126,14 @@ describe('the foot of the sidebar (§ 5.5)', () => {
     expect(footer(withSpaces(10))).toContain('>1 / 10</button>')
   })
 
-  it('draws no ring after « Téléchargements »: the gauge of the memory is gone (card 1790, designer answer 3)', () => {
-    expect(Object.keys(createInitialState(ctx).settings)).not.toContain('resourceGauge')
-    expect(footer(createInitialState(ctx))).not.toContain('rg-ring')
+  it('draws the gauge of the memory right after « Téléchargements » by default, and not once its setting is off', () => {
+    const state = createInitialState(ctx)
+    expect(state.settings.resourceGauge).toBe(true)
+    const markup = footer(state)
+    const at = ['footer-downloads', 'rg-ring', 'footer-new-space'].map((name) => markup.indexOf(name))
+    expect(at[0]).toBeGreaterThan(0)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    expect(footer({ ...state, settings: { ...state.settings, resourceGauge: false } })).not.toContain('rg-ring')
   })
 
   it('has the tools in the order of the spec (§ 19.12: Archives, Historique, Lire plus tard, Bibliothèque, Téléchargements), a free room, then « Nouvel espace » (the square in dotted lines)', () => {

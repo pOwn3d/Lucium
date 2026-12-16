@@ -108,10 +108,10 @@ describe('the plan of a scene', () => {
   })
 
   it('leaves out a missing step the scene says it can do without, and still shows the first image from the start', () => {
-    const plan = planScene(spec(9), 'fr', FORMATS.wide, sources(['settings-privacy']), HOTSPOTS)
+    const plan = planScene(spec(10), 'fr', FORMATS.wide, sources(['settings-privacy']), HOTSPOTS)
     expect(plan.stills).toHaveLength(1)
     expect(plan.stills[0]).toMatchObject({ at: 0, fade: 0, media: { shot: 'settings-privacy', theme: 'dark', kind: 'capture' } })
-    expect(plan.missing).toEqual([{ scene: 9, shot: 'settings-privacy-off', theme: 'dark', outcome: 'skipped' }])
+    expect(plan.missing).toEqual([{ scene: 10, shot: 'settings-privacy-off', theme: 'dark', outcome: 'skipped' }])
   })
 
   it('lets a screen recording take the place of the stills it replaces', () => {
@@ -157,12 +157,12 @@ describe('the plan of a scene', () => {
 
 // « Régler en quelques questions » has one entry, its card at the top of « Pour commencer » (the cards at the head of the other pages are gone): the scene of
 // the guide starts from a shot of that page, and only a shot of that page has a place for the card.
-describe('the scene of the guide (11)', () => {
+describe('the scene of the guide (12)', () => {
   const shotOf = (id: string) => SHOTS.find((shot) => shot.id === id)
   const onHome = (id: string): boolean => shotOf(id)?.scene.settings?.pane === 'home' && shotOf(id)?.scene.settings?.guide === undefined
 
   it('opens the guide from « Pour commencer »: its first image is that page, and the card it rings and the button it clicks are on it', () => {
-    const scene = SCENES.find((one) => one.number === 11)!
+    const scene = SCENES.find((one) => one.number === 12)!
     expect(scene.id).toBe('guide')
     expect(onHome(scene.stills![0]!.shot), scene.stills![0]!.shot).toBe(true)
     const pointed = [...(scene.rings ?? []), ...(scene.cursor ?? [])].filter((mark) => mark.spot === 'guideCard' || mark.spot === 'start')

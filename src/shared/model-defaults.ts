@@ -143,6 +143,8 @@ export function defaultSettings(): Settings {
     tabStateBadges: true,
     downloadStatusChip: true,
     favoriteNames: false,
+    // On, as up to 1.1.20: 1.1.21 removed the ring and it was asked back.
+    resourceGauge: true,
     pauseVideoOnLoad: true,
     suggestionsNoticeSeen: false,
     welcomeDone: false,

@@ -77,7 +77,7 @@ export const SETTINGS_KEYS = {
   appearance: [
     'uiScale', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
     'hoverCards', 'interfaceAppearance', 'showZoomIndicator', 'fullUrlInToolbar',
-    'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'pauseVideoOnLoad',
+    'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
     'websiteAppearance', 'readableMode', 'siteReadableMode', 'allowThemeToSites'
   ],
@@ -212,6 +212,7 @@ export const FEATURE_ONLY_SWITCHES = {
   'compact-mode': 'appearance',
   'media-player': 'appearance',
   'favorite-names': 'appearance',
+  'resource-gauge': 'appearance',
   'video-load-pause': 'appearance',
   'tab-state-badges': 'tabs',
   'download-status-chip': 'files',

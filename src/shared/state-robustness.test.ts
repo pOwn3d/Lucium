@@ -225,6 +225,7 @@ function rich(): SidebarState {
     tabStateBadges: false,
     downloadStatusChip: false,
     favoriteNames: true,
+    resourceGauge: false,
     pauseVideoOnLoad: false,
     showToolbar: false,
     sidebarRight: true,
@@ -566,6 +567,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   tabStateBadges: bool,
   downloadStatusChip: bool,
   favoriteNames: bool,
+  resourceGauge: bool,
   pauseVideoOnLoad: bool,
   showToolbar: bool,
   appIcon: isAppIconId,
@@ -2339,5 +2341,21 @@ describe('the checkers of a loaded state', () => {
       [{ ...state, tabs: 'not a list' } as unknown as SidebarState, /^a collection is not of its kind$/]
     ]
     for (const [broken, message] of cases) expect(problems(broken), String(message)).toContainEqual(expect.stringMatching(message))
+  })
+})
+
+describe('the memory gauge, back after 1.1.21 removed it', () => {
+  const base = createInitialState({ now: 1, newId: () => 'gauge' })
+  const saved = (patch: Record<string, unknown>) => {
+    const { resourceGauge: _dropped, ...settings } = base.settings
+    return { ...base, settings: { ...settings, ...patch } } as unknown as typeof base
+  }
+
+  it('is on for a file written by 1.1.21, which has no setting left', () => {
+    expect(normalize(saved({})).settings.resourceGauge).toBe(true)
+  })
+
+  it('stays off for a file of 1.1.20 where the person had turned it off', () => {
+    expect(normalize(saved({ resourceGauge: false })).settings.resourceGauge).toBe(false)
   })
 })
