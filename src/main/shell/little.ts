@@ -468,9 +468,8 @@ export class LittleArc {
     if (little.win.isDestroyed()) return
     if (little.page) {
       const { width, height } = little.win.getContentBounds()
-      // The page starts under the header and the banner of the archiving delay, both drawn by the window's own UI.
-      const top = LITTLE_HEADER_HEIGHT + LITTLE_STRIP_HEIGHT
-      little.page.show({ x: MARGIN, y: top, width: Math.max(0, width - MARGIN * 2), height: Math.max(0, height - top - MARGIN) })
+      // The page stands between the header and the banner of the archiving delay at the foot, both drawn by the window's own UI.
+      little.page.show({ x: MARGIN, y: LITTLE_HEADER_HEIGHT, width: Math.max(0, width - MARGIN * 2), height: Math.max(0, height - LITTLE_HEADER_HEIGHT - LITTLE_STRIP_HEIGHT - MARGIN) })
     }
     // Above the page: the tray, then the picker over everything.
     this.layoutTray(little)

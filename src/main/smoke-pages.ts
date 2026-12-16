@@ -418,7 +418,7 @@ export async function smokePages(
   const W = littleWin()!.getContentBounds().width
   const lbox = (selector: string) => inLittle<Box | null>(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
   const header = await lbox('.la-header')
-  check('little: the header is 32 px tall (SPEC § 18.6), with a 28 px banner of the archiving delay under it', header?.height === 32 && (await lbox('.la-strip'))?.height === 28 && (await lbox('.la-strip'))?.y === 32, JSON.stringify({ header, strip: await lbox('.la-strip') }))
+  check('little: the header is 32 px tall (SPEC § 18.6), with a 28 px banner of the archiving delay at the foot', header?.height === 32 && (await lbox('.la-strip'))?.height === 28 && ((await lbox('.la-strip'))?.y ?? 0) > 32, JSON.stringify({ header, strip: await lbox('.la-strip') }))
   const field = await lbox('.la-field')
   check('little: the field of the page (icon, title, address) starts at x = 80, 28 px tall, centred in the header (y = 2)', !!field && field.x === onMac(80, 8) && field.height === 28 && field.y === 2, JSON.stringify({ field, W }))
   const pill = await lbox('.la-open')
