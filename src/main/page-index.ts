@@ -3,12 +3,14 @@
 // disk until a search or a page needs it, and nothing is written while the setting `pageContentIndex` is off (the caller never reaches this file then).
 // The text stays on this machine: no network, no log of it. See shared/page-index.ts for what is kept and the bounds.
 
-import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { PAGE_INDEX_TOTAL_MAX, cleanIndex, excludedFromIndex, indexCharacters, searchIndex, withPage, withoutSite, type IndexExclusions, type IndexedPage, type PageMatch } from '@shared/page-index'
 import { PRIVATE_PROFILE_ID, isProfileId } from '@shared/profiles'
+import { PROFILE_COPIES_DIR, PROFILE_COPY_MARKER, isPrivatePageIndex } from '@shared/profile-copy'
 import { DEFAULT_HISTORY_PROFILE, historyFileName, profileOfHistoryFile } from './history'
 import { DATA_FILE_MAX_BYTES, readJsonBounded, setAsideOrHold, writeFileAtomic, writeFileAtomicAsync } from './persist'
+import { copiesDirBeside } from './profile-copy'
 
 /** The write waits this long after a change, so that a run of pages is one write. */
 export const PAGE_INDEX_SAVE_DELAY_MS = 5_000
@@ -228,13 +230,38 @@ class ProfileIndex {
   }
 }
 
+/**
+ * Removes the index of private windows from the copies of the profile made before an update (profile-copy.ts). Only that file, only in a folder
+ * that holds the marker of a copy, and through no link: anything else in the copies folder is the user's.
+ */
+function erasePrivateIndexCopies(copiesDir: string): void {
+  try {
+    if (!lstatSync(copiesDir).isDirectory()) return
+    for (const copy of readdirSync(copiesDir)) {
+      const folder = join(copiesDir, copy)
+      try {
+        if (!lstatSync(folder).isDirectory() || !lstatSync(join(folder, PROFILE_COPY_MARKER)).isFile()) continue
+        for (const name of readdirSync(folder)) if (isPrivatePageIndex(name)) rmSync(join(folder, name), { force: true })
+      } catch (error) {
+        // No marker: not a folder of ours.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`[page-index] the private index could not be removed from the copy ${copy}:`, error)
+      }
+    }
+  } catch (error) {
+    // No copy was ever made: nothing to say.
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`[page-index] cannot list the copies of the profile in ${copiesDir}:`, error)
+  }
+}
+
 export class PageIndexBook {
   private readonly indexes = new Map<string, ProfileIndex>()
 
   constructor(private readonly dir: string) {
     // Versions 1.1.6 to 1.1.21 wrote the text of pages read in private windows: what they left goes at launch, whatever the setting says.
-    // No profile of the user has this id (`takenProfileIds`).
+    // No new profile takes this id (`takenProfileIds`), but an older or imported one may have it (private-window.ts): its index goes too, and
+    // is built again as its pages are read.
     new ProfileIndex(join(dir, pageIndexFileName(PRIVATE_PROFILE_ID))).erase()
+    erasePrivateIndexCopies(copiesDirBeside(dir, PROFILE_COPIES_DIR))
   }
 
   of(profileId: string): ProfileIndex {

@@ -59,7 +59,10 @@ const LEFT_OUT = new Set([
   'LOCK'
 ])
 
-export const isLeftOut = (name: string): boolean => LEFT_OUT.has(name)
+/** The index of the pages of private windows, and the files set aside next to it: versions 1.1.6 to 1.1.21 wrote them (main/page-index.ts). */
+export const isPrivatePageIndex = (name: string): boolean => name.startsWith('page-index-private.json')
+
+export const isLeftOut = (name: string): boolean => LEFT_OUT.has(name) || isPrivatePageIndex(name)
 
 const pad = (value: number, size = 2): string => String(value).padStart(size, '0')
 

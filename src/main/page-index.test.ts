@@ -1,7 +1,8 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { PROFILE_COPY_MARKER } from '@shared/profile-copy'
 import { DATA_FILE_MAX_BYTES } from './persist'
 import { PageIndexBook, followIndexSettings, pageIndexFileName } from './page-index'
 
@@ -30,6 +31,60 @@ describe('PageIndexBook', () => {
     for (const name of ['page-index-private.json', 'page-index-private.json.corrupt-2026', 'page-index-private.json.tmp', 'page-index-private.json.tmp-async', 'page-index.json', 'page-index-travail.json', 'history.json']) writeFileSync(join(d, name), '[]')
     new PageIndexBook(d)
     expect(readdirSync(d).sort()).toEqual(['history.json', 'page-index-travail.json', 'page-index.json'])
+  })
+  // A fake appData: the data folder of Lucium and, beside it, the copies made before an update (profile-copy.ts). 1.1.21 copies the private index
+  // just before it installs the version that erases it.
+  it('erases at launch the private index from the copies of the profile Lucium made, and nothing else there', () => {
+    const root = dir()
+    const data = join(root, 'Lucium')
+    const copies = join(root, 'lucium-profile-backups')
+    const privates = ['page-index-private.json', 'page-index-private.json.corrupt-2026', 'page-index-private.json.tmp', 'page-index-private.json.tmp-async']
+    const others = ['page-index.json', 'page-index-travail.json', 'state.json']
+    const fill = (folder: string, marked: boolean): void => {
+      mkdirSync(folder, { recursive: true })
+      for (const name of [...privates, ...others]) writeFileSync(join(folder, name), '[]')
+      if (marked) writeFileSync(join(folder, PROFILE_COPY_MARKER), '')
+    }
+    fill(data, false)
+    fill(join(copies, '20261210-100000-1.1.21'), true)
+    fill(join(copies, '20261201-100000-1.1.20'), true)
+    fill(join(copies, '20261216-100000-1.1.21.partial'), true)
+    fill(join(copies, 'kept-by-hand'), false)
+    new PageIndexBook(data)
+    for (const name of ['20261210-100000-1.1.21', '20261201-100000-1.1.20', '20261216-100000-1.1.21.partial']) expect(readdirSync(join(copies, name)).sort()).toEqual([PROFILE_COPY_MARKER, ...others].sort())
+    expect(readdirSync(data).sort()).toEqual([...others].sort())
+    expect(readdirSync(join(copies, 'kept-by-hand')).sort()).toEqual([...privates, ...others].sort())
+  })
+  // A link may point anywhere: neither a copies folder nor a copy that is one is gone through.
+  it.skipIf(process.platform === 'win32')('follows no link to erase', () => {
+    const root = dir()
+    const elsewhere = join(root, 'elsewhere')
+    mkdirSync(elsewhere)
+    writeFileSync(join(elsewhere, PROFILE_COPY_MARKER), '')
+    writeFileSync(join(elsewhere, 'page-index-private.json'), '[]')
+    mkdirSync(join(root, 'a', 'lucium-profile-backups'), { recursive: true })
+    symlinkSync(elsewhere, join(root, 'a', 'lucium-profile-backups', '20261210-100000-1.1.21'))
+    mkdirSync(join(root, 'b'))
+    symlinkSync(root, join(root, 'b', 'lucium-profile-backups'))
+    new PageIndexBook(join(root, 'a', 'Lucium'))
+    new PageIndexBook(join(root, 'b', 'Lucium'))
+    expect(existsSync(join(elsewhere, 'page-index-private.json'))).toBe(true)
+  })
+  it('says a copy it could not clean, and goes on with the others', () => {
+    const root = dir()
+    const copies = join(root, 'lucium-profile-backups')
+    // A folder under the name of the index: it cannot be removed as a file.
+    for (const copy of ['20261201-100000-1.1.20', '20261210-100000-1.1.21']) {
+      mkdirSync(join(copies, copy), { recursive: true })
+      writeFileSync(join(copies, copy, PROFILE_COPY_MARKER), '')
+    }
+    mkdirSync(join(copies, '20261201-100000-1.1.20', 'page-index-private.json'))
+    writeFileSync(join(copies, '20261210-100000-1.1.21', 'page-index-private.json'), '[]')
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    new PageIndexBook(join(root, 'Lucium'))
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('20261201-100000-1.1.20'), expect.anything())
+    expect(existsSync(join(copies, '20261210-100000-1.1.21', 'page-index-private.json'))).toBe(false)
+    error.mockRestore()
   })
   it('keeps the profiles apart', () => {
     const book = new PageIndexBook(dir())
