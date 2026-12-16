@@ -6080,6 +6080,7 @@ export const es: Record<MessageKey, string> = {
   'window-share.tout-effacer': 'Borrar todo',
   'windows.les-reglages-ne-sont-pas-disponibles-dans-une': 'Los ajustes no están disponibles en una ventana de invitado.',
   'work-view.vues-de-travail': 'Vistas de trabajo',
+  'work-view.vues-de-travail-menu': 'Vistas de trabajo…',
   'work-view.fermer': 'Cerrar',
   'work-view.ouvrir-la-vue': 'Abrir «{name}»',
   'work-view.actions-de-la-vue': 'Acciones de «{name}»',

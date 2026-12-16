@@ -142,7 +142,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (request.panel === 'livefolder' && !this.store.get().settings.liveFolders) return
     if (request.panel === 'notes' && !this.store.get().settings.notes) return
     // The sheet of a work view: never while the function is off (its menu entries are gone then), nor in a private window, which keeps no view.
-    if (request.panel === 'workview' && (!this.store.get().settings.workViewsEnabled || this.isPrivate())) return
+    if ((request.panel === 'workview' || request.panel === 'workviews') && (!this.store.get().settings.workViewsEnabled || this.isPrivate())) return
     // The notices of this window, read again: the list is this window's own, whatever the request carries.
     if (request.panel === 'notices') request = { panel: 'notices', items: this.noticeLog.list() }
     // The panel of the site hangs from the pane of the tab it is about: opened by ⌘I or the menu in a split view, it takes the place the button of that pane gives it.

@@ -10,7 +10,7 @@ import type { PlatformId } from './platform'
 import { t } from './i18n'
 import { privateEntryButtons } from './private-window'
 
-export type PlusEntryId = 'space' | 'folder' | 'boost' | 'split' | 'workview' | 'privateWindow' | 'privateTab'
+export type PlusEntryId = 'space' | 'folder' | 'boost' | 'split' | 'workview' | 'workviews' | 'privateWindow' | 'privateTab'
 
 export interface PlusEntry {
   id: PlusEntryId
@@ -35,12 +35,15 @@ export const PLUS_GROUPS: ReadonlyArray<readonly PlusEntry[]> = [
 /** « Nouvelle vue de travail… »: a work view made in its sheet, with no split view on screen. Only while the function `workViewsEnabled` is on. */
 const WORK_VIEW_ENTRY: PlusEntry = { id: 'workview', get label() { return t('work-view.nouvelle-vue-de-travail-menu') } }
 
+/** « Vues de travail… »: the list of the views (planche A12), with the same condition. */
+const WORK_VIEW_LIST_ENTRY: PlusEntry = { id: 'workviews', get label() { return t('work-view.vues-de-travail-menu') } }
+
 /** The same two actions as File › Nouvelle fenêtre privée and Nouvel onglet privé, one click from the + (the footer has no room for two more buttons at 200 px). */
 const PRIVATE_WINDOW_ENTRY: PlusEntry = { id: 'privateWindow', get label() { return t('menu.nouvelle-fenetre-privee') }, command: 'privateWindow' }
 const PRIVATE_TAB_ENTRY: PlusEntry = { id: 'privateTab', get label() { return t('menu.nouvel-onglet-prive') }, command: 'newPrivateTab' }
 
 /**
- * The rows the card shows: `PLUS_GROUPS`, with « Nouvelle vue de travail… » just before « Nouvelle vue scindée » while the work views are on (the split view
+ * The rows the card shows: `PLUS_GROUPS`, with « Vues de travail… » and « Nouvelle vue de travail… » just before « Nouvelle vue scindée » while the work views are on (the split view
  * stays the last row, the one preselected), and a group of the private window and the private tab before the split group (see `privateEntryButtons`: none in
  * a private window, no tab while private tabs are off).
  */
@@ -50,7 +53,7 @@ export function plusGroups(context: Pick<PlusContext, 'workViews' | 'privateTabs
   if (context.workViews !== true && privateGroup.length === 0) return PLUS_GROUPS
   return PLUS_GROUPS.flatMap((group): Array<readonly PlusEntry[]> => {
     if (!group.some((entry) => entry.id === 'split')) return [group]
-    const split = context.workViews === true ? [WORK_VIEW_ENTRY, ...group] : group
+    const split = context.workViews === true ? [WORK_VIEW_LIST_ENTRY, WORK_VIEW_ENTRY, ...group] : group
     return privateGroup.length > 0 ? [privateGroup, split] : [split]
   })
 }

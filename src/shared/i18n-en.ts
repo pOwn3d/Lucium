@@ -6080,6 +6080,7 @@ export const en: Record<MessageKey, string> = {
   'window-share.tout-effacer': 'Clear all',
   'windows.les-reglages-ne-sont-pas-disponibles-dans-une': 'Settings are not available in a guest window.',
   'work-view.vues-de-travail': 'Work views',
+  'work-view.vues-de-travail-menu': 'Work views…',
   'work-view.fermer': 'Close',
   'work-view.ouvrir-la-vue': 'Open “{name}”',
   'work-view.actions-de-la-vue': 'Actions for “{name}”',

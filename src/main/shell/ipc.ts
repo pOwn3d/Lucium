@@ -182,6 +182,8 @@ export function validOverlay(request: unknown, store: Pick<StateStore, 'get'>): 
     case 'favorite':
       return typeof r.favoriteId === 'string' && store.get().favorites.some((f) => f.id === r.favoriteId) && (r.anchor === undefined || isPlusAnchor(r.anchor))
     // The function off, no sheet; one that names a split view or a view names one that exists, and never both (a private window is refused: canOpenInPrivate).
+    case 'workviews':
+      return store.get().settings.workViewsEnabled
     case 'workview':
       return (
         store.get().settings.workViewsEnabled &&

@@ -200,6 +200,8 @@ type OverlayPanelRequest =
    * sites and the layout are the ones on screen); with `viewId`, « Modifier… » of that view; with neither, « Nouvelle vue de travail… » from nothing.
    * `full` opens the whole sheet (sites, order, layout, proportions, where it opens) rather than the name and the icon. `anchor` hangs it from the tile.
    */
+  /** The list of the work views of the space on screen (planche A12). */
+  | { panel: 'workviews' }
   | { panel: 'workview'; splitId?: string; viewId?: string; full?: true; anchor?: PlusAnchor }
   /** The sheet that creates a space in one go: name, icon, profile and theme colour. */
   | { panel: 'spacecreate' }

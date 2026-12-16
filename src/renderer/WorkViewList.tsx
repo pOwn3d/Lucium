@@ -1,6 +1,6 @@
 // The list of the work views (refonte A12): one line per view with the drawing of its layout, « Ouvrir », the menu of the view, and at the foot
-// « Enregistrer la disposition actuelle ». This is its drawing only: nothing opens it yet (a list of views is a surface of its own, with an access of
-// its own, still to be decided). Each thing it asks for is one the tiles and the menus already do.
+// « Enregistrer la disposition actuelle ». This is its drawing only: WorkViewListPanel.tsx gives it the views and runs what it asks for, each thing
+// being one the tiles and the menus already do.
 
 import type { SidebarState, WorkView } from '@shared/model'
 import { workViewLine, workViewShape } from '@shared/work-views'

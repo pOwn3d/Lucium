@@ -6090,6 +6090,7 @@ export const fr = {
   'window-share.tout-effacer': 'Tout effacer',
   'windows.les-reglages-ne-sont-pas-disponibles-dans-une': 'Les Réglages ne sont pas disponibles dans une fenêtre invité.',
   'work-view.vues-de-travail': 'Vues de travail',
+  'work-view.vues-de-travail-menu': 'Vues de travail…',
   'work-view.fermer': 'Fermer',
   'work-view.ouvrir-la-vue': 'Ouvrir « {name} »',
   'work-view.actions-de-la-vue': 'Actions sur « {name} »',
