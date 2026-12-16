@@ -45,10 +45,17 @@ describe('a screenshot of a tab that is not on screen, asked by an extension', (
     expect(contentView.removeChildView).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['darwin', 'linux', 'win32'] as const)('has it there while an input event is dispatched too (%s)', async (name) => {
+  it.each(['darwin', 'linux', 'win32'] as const)('has it there while an input event is dispatched too, and not counted as hidden (%s)', async (name) => {
     on(name)
-    const { page, view, contentView } = await attachedPage()
+    const { page, wc, view, contentView } = await attachedPage()
+    let throttled: boolean | undefined
+    wc.debugger.sendCommand = async () => {
+      throttled = wc.getBackgroundThrottling()
+      return {}
+    }
     await page.debugSend('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+    expect(throttled).toBe(false)
+    expect(wc.getBackgroundThrottling()).toBe(true)
     expect(contentView.addChildView).toHaveBeenCalledWith(view, 0)
     expect(contentView.removeChildView).toHaveBeenCalledWith(view)
   })
