@@ -259,9 +259,11 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
     const view = messages()
     return view && win.contentView.children.includes(view) ? view.getBounds() : undefined
   }
-  check('the toast sits at the bottom left of the page area, clear of the sidebar', await waitFor(() => {
+  check('the toast sits at the middle of the foot of the page area, clear of the sidebar', await waitFor(() => {
     const bounds = laidOut()
-    return !!bounds && bounds.width > 0 && bounds.height > 0 && bounds.x >= SIDEBAR_WIDTH - 1 && bounds.x <= SIDEBAR_WIDTH + 24 && bounds.y + bounds.height <= win.getContentBounds().height && bounds.y > win.getContentBounds().height / 2
+    // Centred on the page: its middle is past the middle of what is left of the window beside the sidebar, give or take the frame of the page.
+    const middle = (SIDEBAR_WIDTH + win.getContentBounds().width) / 2
+    return !!bounds && bounds.width > 0 && bounds.height > 0 && bounds.x >= SIDEBAR_WIDTH - 1 && Math.abs(bounds.x + bounds.width / 2 - middle) <= 24 && bounds.y + bounds.height <= win.getContentBounds().height && bounds.y > win.getContentBounds().height / 2
   }), JSON.stringify(laidOut()))
   browser.runToastAction(browser.snapshot().toast!.id)
   await sleep(400)
