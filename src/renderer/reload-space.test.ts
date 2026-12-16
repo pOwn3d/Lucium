@@ -1,7 +1,9 @@
 // Reloading one space only, with buttons whose difference is easy to tell. The buttons are the real
 // sidebar's (drawn with no window, their handlers read from the elements it returns); the reload is the real method of the shell, on a stand-in for the window
 // (browser.ts reaches Electron only when a method runs). The pure parts are measured in shared/reload-all.test.ts.
+import { readFileSync } from 'node:fs'
 import { createElement, isValidElement, type ReactElement, type ReactNode } from 'react'
+import { Window } from 'happy-dom'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
@@ -94,6 +96,33 @@ describe('from the sidebar', () => {
     }
     expect(inside('toolbar').slice(0, 3)).toEqual(['icon sidebar-toggle', 'icon sidebar-reload-all', 'icon sidebar-reload-all sidebar-reload-space'])
     expect(inside('today-head').join(' ')).not.toContain('sidebar-reload-all')
+  })
+
+  it('is where the engine check looks for it: its selectors find the two buttons, every space first', () => {
+    const smoke = readFileSync(new URL('../main/smoke-reloadall.ts', import.meta.url), 'utf8')
+    const buttonSelector = /const buttonSelector = '([^']+)'/.exec(smoke)![1]!
+    const rowSelector = /const rowSelector = '([^']+)'/.exec(smoke)?.[1] ?? ''
+    const state = createInitialState({ now: 1, newId: () => 'id' })
+    const snapshot = { state: { ...state, settings: { ...state.settings, showReloadAllButton: true } }, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false } as unknown as UiSnapshot
+    const { document } = new Window()
+    document.body.innerHTML = renderToStaticMarkup(createElement(Sidebar, { snapshot, space: snapshot.state.spaces[0]! }))
+    expect(document.querySelectorAll(buttonSelector)).toHaveLength(1)
+    expect([...document.querySelectorAll(rowSelector || 'none')].map((button) => button.getAttribute('aria-label'))).toEqual(['Actualiser les onglets de tous les espaces', 'Actualiser les onglets de cet espace seulement'])
+  })
+
+  it('takes further rows in a narrow sidebar when the toolbar is hidden, rather than running out of it', () => {
+    const bar = (showToolbar: boolean): string => {
+      const state = createInitialState({ now: 1, newId: () => 'id' })
+      const snapshot = { state: { ...state, settings: { ...state.settings, showToolbar } }, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false } as unknown as UiSnapshot
+      return /<div class="(toolbar[^"]*)"/.exec(renderToStaticMarkup(createElement(Sidebar, { snapshot, space: snapshot.state.spaces[0]! })))![1]!
+    }
+    expect(bar(false)).toBe('toolbar wraps')
+    expect(bar(true)).toBe('toolbar')
+    const css = readFileSync(new URL('./sidebar.css', import.meta.url), 'utf8')
+    expect(css).toMatch(/\.sidebar \.toolbar\.wraps[^{}]*\{[^}]*flex-wrap: wrap;[^}]*height: auto;/)
+    expect(css).toMatch(/\.toolbar\.wraps > \*[^{}]*\{ flex-shrink: 0; \}/)
+    expect(css).toMatch(/\.toolbar\.wraps > button \{ flex: 1 0 24px; max-width: 32px; \}/)
+    expect(css).toMatch(/\.toolbar\.wraps browser-action-list \{[^}]*flex-wrap: wrap;/)
   })
 
   it('has its own drawing, so the two scopes are told apart without hovering', () => {

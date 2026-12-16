@@ -141,11 +141,11 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
         )}
         {state.settings.showReloadAllButton && (
           <>
-            <ReloadButton className="dock-tool sidebar-reload-all sidebar-reload-space" label={t('sidebar.actualiser-les-onglets-de-cet-espace')} run={reloadButtonBusy(snapshot.reloadRun, space.id) ? snapshot.reloadRun : undefined} onClick={() => act.reloadSpaceTabs()}>
-              <ReloadSpaceIcon />
-            </ReloadButton>
             <ReloadButton className="dock-tool sidebar-reload-all" label={t('sidebar.actualiser-tous-les-onglets-de-tous-les-espaces')} run={reloadButtonBusy(snapshot.reloadRun) ? snapshot.reloadRun : undefined} onClick={() => act.reloadAllTabs(true)}>
               <ReloadAllIcon />
+            </ReloadButton>
+            <ReloadButton className="dock-tool sidebar-reload-all sidebar-reload-space" label={t('sidebar.actualiser-les-onglets-de-cet-espace')} run={reloadButtonBusy(snapshot.reloadRun, space.id) ? snapshot.reloadRun : undefined} onClick={() => act.reloadSpaceTabs()}>
+              <ReloadSpaceIcon />
             </ReloadButton>
           </>
         )}

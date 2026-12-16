@@ -109,7 +109,7 @@ describe('the column of a docked sidebar', () => {
     const { state } = fixture()
     const on = run(state, { type: 'settings/update', patch: { showReloadAllButton: true } })
     const markup = markupOf(snapshotOf(on, { docked: true }))
-    const at = ['Masquer la barre latérale', 'Actualiser les onglets de cet espace seulement', 'Actualiser les onglets de tous les espaces', 'Tout archiver', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
+    const at = ['Masquer la barre latérale', 'Actualiser les onglets de tous les espaces', 'Actualiser les onglets de cet espace seulement', 'Tout archiver', 'Slack, onglet 1 sur 3'].map((label) => markup.indexOf(`aria-label="${frenchSpaces(label)}"`))
     expect(at.every((index) => index > 0), JSON.stringify(at)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(markupOf(snapshotOf(state, { docked: true }))).not.toContain('sidebar-reload-all')
