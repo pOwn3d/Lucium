@@ -11,6 +11,8 @@ import {
   RELEASE_UNDO_MS,
   formatMemory,
   formatPercent,
+  gaugeLevel,
+  gaugeLevelName,
   gaugeTip,
   hasMoreTabs,
   heldReport,
@@ -120,7 +122,7 @@ function ResourceGauge({ gauge, shown, forceReduceMotion }: Omit<FooterResources
       <button
         ref={button}
         type="button"
-        className={`footer-side rg-gauge ${gauge?.warn ? 'warn' : ''} ${open ? 'open' : ''}`}
+        className={`footer-side rg-gauge ${gauge ? gaugeLevel(gauge) : ''} ${open ? 'open' : ''}`}
         data-tip={open ? undefined : tip}
         aria-label={tip}
         aria-haspopup="dialog"
@@ -331,20 +333,23 @@ export interface ResourcePanelBodyProps {
 export function ResourcePanelBody({ report, sort = 'memory', onSort, more = false, onMore, sections = DEFAULT_SECTIONS, onSections, notice, running = null, undoable = false, onDismiss, onShow, onSleep, onClose, onRelease, onUndo, onTaskManager, onHold }: ResourcePanelBodyProps) {
   const view = report ? viewOf(report, sort, more) : null
   const tabs = view?.tabs ?? []
-  const summary = report ? `${formatMemory(report.memoryMb)} · ${t('resources.d-un-coeur', { cpu: formatPercent(report.cpu) })}` : ''
   return (
     <>
-      <div className="rp-head">
-        <b>{t('resources.ressources')}</b>
-        <span>{summary}</span>
-      </div>
-      {report && (
-        <div className="rp-memory">
-          <span>{t('taskmanager.memoire')}</span>
-          <span className="rp-bar" role="meter" aria-label={t('resources.part-de-la-memoire-du-mac')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={report.gauge.percent}>
-            <i className={report.gauge.warn ? 'warn' : ''} style={{ '--w': report.gauge.percent / 100 } as CSSProperties} />
+      {/* The share of the computer's memory as a ring, then in words with its level: the colour is never the only signal (board B11). */}
+      {report ? (
+        <div className="rp-head">
+          <span className={`rp-gauge-ring ${gaugeLevel(report.gauge)}`} role="meter" aria-label={t('resources.part-de-la-memoire-du-mac')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={report.gauge.percent} style={{ '--p': report.gauge.percent } as CSSProperties} />
+          <span className="rp-head-text">
+            <b>{t('resources.utilise', { percent: report.gauge.percent })}</b>
+            <span>
+              {t('resources.sur-total', { memory: formatMemory(report.memoryMb), total: formatMemory(report.gauge.totalMb) })} · {gaugeLevelName(gaugeLevel(report.gauge))}
+            </span>
+            <span>{t('resources.d-un-coeur', { cpu: formatPercent(report.cpu) })}</span>
           </span>
-          <span className="rp-percent">{t('resources.pourcent', { n: report.gauge.percent })}</span>
+        </div>
+      ) : (
+        <div className="rp-head">
+          <b>{t('resources.ressources')}</b>
         </div>
       )}
       {report && onSort && (

@@ -50,6 +50,7 @@
 .pk-btn.quiet:hover { background: var(--pk-tile); color: var(--pk-text); }
 .pk-btn kbd { height: 16px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 4px; background: color-mix(in srgb, currentColor 16%, transparent); color: inherit; font: 600 10px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 .pk-btn.split { padding: 0 8px; }
+.pk-btn.close { width: 28px; padding: 0; justify-content: center; }
 /* A narrow card keeps the icon of "Vue scindée" and the keys of the others off: the names stay (the title and the label of each button). */
 @container (max-width: 700px) { .pk-btn-label { display: none; } }
 @container (max-width: 560px) { .pk-btn kbd { display: none; } }

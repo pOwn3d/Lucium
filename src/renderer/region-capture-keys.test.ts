@@ -4,7 +4,6 @@
 
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { frenchSpaces } from '@shared/french-typography'
 import { setLanguage } from '@shared/i18n'
 import { startZone, ZONE_STEP } from '@shared/capture-zone'
 import { installBridge, mount, type Mounted } from './dom.test-support'
@@ -86,7 +85,7 @@ describe('the layer, for a screen reader', () => {
     const layer = surface()
     expect([layer.getAttribute('role'), layer.getAttribute('aria-modal'), layer.getAttribute('aria-label')]).toEqual(['dialog', 'true', 'Zone à capturer'])
     const help = document.getElementById(layer.getAttribute('aria-describedby')!)
-    expect(help?.textContent).toBe(frenchSpaces('Faites glisser pour choisir la zone, ou utilisez les flèches (⇧ pour la taille) et Entrée · Échap pour annuler'))
+    expect(help?.textContent).toBe('Faites glisser pour choisir une zone←→↑↓ déplacerMaj tailleEntrée validerÉchap annuler')
   })
 
   it('names the keys of the whole page and of the screen on their buttons', () => {

@@ -21,7 +21,11 @@
 .translate-pop { display: grid; gap: var(--sp-2); width: 300px; max-width: 100%; padding: var(--sp-3) var(--sp-4) var(--sp-3); }
 .translate-pop .tp-head { display: flex; align-items: center; gap: 10px; }
 .translate-pop .tp-head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--t-m); font-weight: var(--w-semibold); line-height: 1.35; }
-.translate-pop .tp-main { justify-self: start; }
+.translate-pop .tp-pair { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.translate-pop .tp-lang { padding: 4px 10px; border-radius: var(--r-s); background: var(--tile); font-size: var(--t-s); }
+.translate-pop .tp-main { margin-left: auto; }
+.translate-pop .tp-progress { width: 100%; height: 4px; accent-color: var(--accent); }
+.translate-pop .tp-private { margin: 0; font-size: var(--t-xs); color: var(--text-2); }
 .translate-pop .tp-problem { margin: 0; font-size: var(--t-s); color: var(--text-2); }
 .translate-pop .tp-problem:empty { display: none; }
 .translate-pop .tp-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: var(--target); font-size: var(--t-s); color: var(--text); cursor: pointer; }
@@ -43,6 +47,7 @@
 }
 
 /* « Traduire la sélection »: the translated text, which can be selected and copied; a long one scrolls inside the bubble. */
+.translate-pop .tp-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .tp-selection {
   margin: 0;
   max-height: 40vh;

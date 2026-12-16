@@ -19,11 +19,14 @@ export const NOTICE_SHADOW = 12
 /** The roles of the new interface (ui/ui-tokens.css) the notice is drawn with, copied into its page (it loads no stylesheet): light in light and dark in dark, as the panels are. */
 const NOTICE_TOKENS = ['--surface', '--texte', '--texte-2', '--ombre-petite', '--ligne-forte', '--police', '--r-grand', '--t-texte', '--t-aide'] as const
 
+/** The sentence of the way out with its key in a capsule (both already safe: the sentence is escaped, the key is escaped the same way before it is looked for). */
+const capsule = (sentence: string, key: string | undefined): string => (key ? sentence.replace(escapeHtml(key), (found) => `<kbd>${found}</kbd>`) : sentence)
+
 /**
  * The page of the notice: the two lines, written as text, in the language of the interface (a screen reader reads them in it). No script and
  * nothing to load: its policy lets only its own style in.
  */
-export function fullscreenNoticePage(lines: { site: string; exit: string }, css: string = uiTokensCss): string {
+export function fullscreenNoticePage(lines: { site: string; exit: string; key?: string }, css: string = uiTokensCss): string {
   const tokens = NOTICE_TOKENS.map((name) => tokenDeclaration(css, name)).join(' ')
   return `<!doctype html><html lang="${getLanguage()}"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>
 :root { color-scheme: light dark; ${tokens} }
@@ -33,7 +36,8 @@ html, body { margin: 0; background: transparent; overflow: hidden; user-select: 
   border: 1px solid var(--ligne-forte); box-shadow: var(--ombre-petite); font-family: var(--police); white-space: nowrap; text-align: center; }
 #site { font-size: var(--t-texte); font-weight: 600; color: var(--texte); }
 #exit { font-size: var(--t-aide); color: var(--texte-2); }
-</style><div id="notice" role="status"><div id="site">${escapeHtml(lines.site)}</div><div id="exit">${escapeHtml(lines.exit)}</div></div>`
+kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--ligne-forte); border-radius: 4px; color: var(--texte); font: 600 var(--t-aide)/18px var(--police); }
+</style><div id="notice" role="status"><div id="site">${escapeHtml(lines.site)}</div><div id="exit">${capsule(escapeHtml(lines.exit), lines.key)}</div></div>`
 }
 
 /** What the page of the notice measures of itself once loaded: the size of the notice, in CSS pixels. */

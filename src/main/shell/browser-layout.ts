@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Where everything goes on screen: the sync of the
 // views with the state, the stage, the split view, the overlay, the traffic lights, the sliding sidebar.
 
+import { isCardNotice } from '@shared/message-queue'
 import { Menu, webContents, screen, type BrowserWindow, type View } from 'electron'
 import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest } from '@shared/ipc'
 import type { SplitView } from '@shared/model'
@@ -532,7 +533,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const host = this.messagesView
     if (!host) return
     host.want(this.toast !== null)
-    const bounds = this.toast !== null && allowed ? messagesBounds(stage, this.messagesSize ?? undefined, k) : null
+    const bounds = this.toast !== null && allowed ? messagesBounds(stage, this.messagesSize ?? undefined, k, isCardNotice(this.toast) ? 'middle' : 'foot') : null
     if (bounds) {
       const view = host.ensure()
       view.setBounds(bounds)

@@ -130,6 +130,8 @@ export type LittleCommand =
   | 'keep:off'
   /** The link of the banner: opens Settings › Liens, where the delay is. */
   | 'archive-delay'
+  /** The × of the banner: this window no longer shows it, and its page takes the room. */
+  | 'strip-hide'
   | `open-in:${string}`
   | `go:${string}`
   /** A row "Onglets ouverts" of the bar: the main window goes to that tab and this window closes. */

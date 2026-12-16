@@ -40,3 +40,12 @@ describe('where the view of the messages goes', () => {
     expect(messagesBounds(page, { width: 0, height: 0 })).toBeNull()
   })
 })
+
+describe('where a card goes (board B15)', () => {
+  it('is centred on the page both ways, where a line sits at its foot', () => {
+    const page = { x: 200, y: 40, width: 1000, height: 600 }
+    const size = { width: 400, height: 200 }
+    expect(messagesBounds(page, size, 1, 'middle')).toEqual({ x: 500, y: 240, width: 400, height: 200 })
+    expect(messagesBounds(page, size, 1)).toEqual({ x: 500, y: 440, width: 400, height: 200 })
+  })
+})

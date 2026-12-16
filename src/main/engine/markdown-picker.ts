@@ -243,7 +243,7 @@ ${library()}
 })()`
 
 /** The roles of the interface the picker is drawn with, copied from tokens.css: the page it lies in has none of them. */
-const PICKER_TOKENS = ['--surface', '--surface-2', '--texte', '--ligne', '--survol', '--presse', '--accent', '--sur-accent', '--accent-doux', '--focus', '--danger', '--sur-danger', '--ombre', '--police', '--r-moyen', '--r-grand'] as const
+const PICKER_TOKENS = ['--surface', '--surface-2', '--texte', '--ligne', '--ligne-forte', '--survol', '--presse', '--accent', '--sur-accent', '--accent-doux', '--focus', '--danger', '--sur-danger', '--ombre', '--police', '--r-moyen', '--r-grand'] as const
 
 // Custom properties are inherited through a shadow root: a `var(--theme-accent, …)` of the sheet would read the value of the page visited.
 // Only the fallback is copied, which is the colour of a space without a ready theme.
@@ -257,9 +257,10 @@ const PICKER_CSS = [
   '.box{position:fixed;border-radius:3px;pointer-events:none}',
   '.box.hover{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}',
   '.box.in{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}',
-  '.box.out{border:2px dashed var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}',
+  // Left out: hatched and dashed as well as named, so that it is not told by its colour alone.
+  '.box.out{border:2px dashed var(--ligne-forte);background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ligne-forte) 28%,transparent) 6px 8px)}',
   '.tag{position:absolute;left:0;top:0;max-width:100%;padding:2px 6px;border-radius:0 0 4px 0;font:600 11px/14px var(--police);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sur-accent);background:var(--accent)}',
-  '.out .tag{color:var(--sur-danger);background:var(--danger)}',
+  '.out .tag{color:var(--texte);background:var(--surface-2)}',
   '.dock{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:center;pointer-events:none}',
   '.bar{max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px 8px 8px 12px;border-radius:var(--r-grand);background:var(--surface);color:var(--texte);font:400 13px/16px var(--police);box-shadow:var(--ombre);pointer-events:auto;user-select:none}',
   '.state{margin-right:4px}',

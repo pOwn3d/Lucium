@@ -36,9 +36,10 @@ export const MESSAGES_FIRST_SIZE: MessagesSize = { width: MESSAGE_VIEW.maxWidth 
  * The bounds of the view for a stack of `size` (points: the CSS size times the zoom `k` of the interface) at the foot of `page` (the page area, in points of the
  * window): centred on the page, its bottom edge that of the page area. Never wider or higher than the page, so never over the sidebar. Null while the stack is empty.
  */
-export function messagesBounds(page: BubbleRect, size: MessagesSize = MESSAGES_FIRST_SIZE, k = 1): BubbleRect | null {
+export function messagesBounds(page: BubbleRect, size: MessagesSize = MESSAGES_FIRST_SIZE, k = 1, at: 'foot' | 'middle' = 'foot'): BubbleRect | null {
   if (size.width === 0 || size.height === 0) return null
   const width = Math.max(0, Math.min(Math.round(size.width * k), page.width))
   const height = Math.max(0, Math.min(Math.round(size.height * k), page.height))
-  return { x: page.x + Math.round((page.width - width) / 2), y: page.y + page.height - height, width, height }
+  const below = at === 'middle' ? Math.round((page.height - height) / 2) : 0
+  return { x: page.x + Math.round((page.width - width) / 2), y: page.y + page.height - height - below, width, height }
 }

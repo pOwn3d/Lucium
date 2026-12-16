@@ -48,6 +48,7 @@ function LittleArc() {
   // The theme and the current space belong to the main window: read them at start and whenever this window comes back to the front.
   const [snapshot, setSnapshot] = useState<UiSnapshot | null>(null)
   const [copied, setCopied] = useState(false)
+  const [stripHidden, setStripHidden] = useState(false)
   const act = api()
 
   useEffect(() => {
@@ -161,13 +162,26 @@ function LittleArc() {
         </button>
       </header>
       {/* What becomes of the window if it is forgotten: the delay of the setting, or "kept" while the pin is on. */}
+      {!stripHidden && (
       <div className={`la-strip ${kept ? 'kept' : ''}`} style={{ height: LITTLE_STRIP_HEIGHT }} role="status">
         <SizedIcon name="history" size={14} className="la-strip-icon" />
         <span className="la-strip-text">{strip ?? ''}</span>
         <button className="la-strip-link" onClick={() => act.littleAction(id, 'archive-delay')}>
           {t('littlearc.modifier-le-delai')}
         </button>
+        <button
+          className="la-sq"
+          title={t('littlearc.masquer-l-avis')}
+          aria-label={t('littlearc.masquer-l-avis')}
+          onClick={() => {
+            setStripHidden(true)
+            act.littleAction(id, 'strip-hide')
+          }}
+        >
+          <SizedIcon name="close" size={12} />
+        </button>
       </div>
+      )}
     </div>
   )
 }

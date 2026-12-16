@@ -15,6 +15,20 @@ export const RESOURCE_TABS_MAX = 5
 export const RESOURCE_TABS_MORE_MAX = 10
 /** From this share of the Mac's memory (in %) the ring turns amber. */
 export const GAUGE_WARN_PERCENT = 50
+/** From this share of the computer's memory the gauge says « high »; over GAUGE_WARN_PERCENT, « very high » (board B11). */
+export const GAUGE_HIGH_PERCENT = 25
+export type GaugeLevel = 'normal' | 'high' | 'very-high'
+
+/** The level of the gauge, said in words as well as in the colour of the ring. The pressure the system reports makes it « high » at least. */
+export function gaugeLevel(gauge: Pick<MemoryGauge, 'percent' | 'pressure'>): GaugeLevel {
+  if (gauge.percent > GAUGE_WARN_PERCENT) return 'very-high'
+  return gauge.pressure || gauge.percent >= GAUGE_HIGH_PERCENT ? 'high' : 'normal'
+}
+
+const GAUGE_LEVEL_NAMES = { normal: 'resources.jauge-normal', high: 'resources.jauge-eleve', 'very-high': 'resources.jauge-tres-eleve' } as const satisfies Record<GaugeLevel, MessageKey>
+
+/** « normal », « élevé », « très élevé ». */
+export const gaugeLevelName = (level: GaugeLevel): string => t(GAUGE_LEVEL_NAMES[level])
 /** `kern.memorystatus_vm_pressure_level` says 1 (normal), 2 (warning) or 4 (critical): from 2 the ring turns amber. */
 export const PRESSURE_WARN_LEVEL = 2
 /** How long « Annuler » stays after a run of « Libérer maintenant »: fifteen seconds. */
@@ -327,7 +341,8 @@ export function formatPercent(value: number): string {
 export function gaugeTip(gauge: MemoryGauge | null | undefined): string {
   if (!gauge) return t('resources.ressources-du-navigateur')
   const figures = t('resources.jauge', { memory: formatMemory(gauge.memoryMb), total: formatMemory(gauge.totalMb), percent: gauge.percent })
-  return gauge.pressure ? `${figures} · ${t('resources.pression')}` : figures
+  const said = `${figures} · ${gaugeLevelName(gaugeLevel(gauge))}`
+  return gauge.pressure ? `${said} · ${t('resources.pression')}` : said
 }
 
 // ---------- « Libérer maintenant »: the words ----------

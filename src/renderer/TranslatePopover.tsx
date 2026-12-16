@@ -18,6 +18,7 @@ import { useFocusScope } from './templates/useFocusScope'
 import './templates/primitives.css'
 import './translate.css'
 import { SizedIcon } from './ui/SizedIcon'
+import { IconButton } from './ui/controls'
 
 /** What the popover shows for the window's snapshot: the page's offer, its sentence, the two switches (none where nothing may be written), the other languages. */
 export interface PopoverModel {
@@ -90,12 +91,25 @@ export function TranslatePopover({ anchor }: { anchor: PlusAnchor }) {
             <Glyph />
           </span>
           <h2 id={titleId}>{model.sentence || t('translate.quick-title')}</h2>
+          <IconButton icon="close" label={t('translate.close')} onClick={() => api().closeOverlay()} />
         </header>
         {model.primary && (
-          <button type="button" className="tk-btn primary tp-main" data-autofocus disabled={pending && model.offer?.state === 'offered'} onClick={() => void ask(model.primary!.request)}>
-            {model.primary.label}
-          </button>
+          <div className="tp-pair">
+            {model.offer && (
+              <>
+                <span className="tp-lang">{languageName(model.offer.from)}</span>
+                <span aria-hidden="true">→</span>
+                <span className="tp-lang">{languageName(model.offer.to)}</span>
+              </>
+            )}
+            <button type="button" className="tk-btn primary tp-main" data-autofocus disabled={pending && model.offer?.state === 'offered'} onClick={() => void ask(model.primary!.request)}>
+              {model.primary.label}
+            </button>
+          </div>
         )}
+        {/* The engine runs on this computer: said under the button, with a bar while it works. */}
+        {model.offer?.state === 'working' && <progress className="tp-progress" aria-label={t('translate.selection-working')} />}
+        {model.offer && <p className="tp-private">{t('translate.quick-private')}</p>}
         <p className="tp-problem" role="status">
           {problem}
         </p>

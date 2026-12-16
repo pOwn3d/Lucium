@@ -1,9 +1,10 @@
 // The bubble of « Traduire la sélection » (the page's menu): under way, the translated text, or why there is none. The main process fills it
 // (shell/browser-translate.ts `translateSelection`); it asks for nothing and writes nothing.
 
-import { useId, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { t } from '@shared/i18n'
 import type { PlusAnchor } from '@shared/plus-menu'
+import { api } from './api'
 import { AnchoredBubble } from './templates/AnchoredBubble'
 import { useFocusScope } from './templates/useFocusScope'
 import './templates/primitives.css'
@@ -13,6 +14,26 @@ export function TranslateSelection({ anchor, text, error }: { anchor: PlusAnchor
   const root = useRef<HTMLDivElement>(null)
   const titleId = useId()
   useFocusScope(root, { trap: true })
+  const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')
+  const [pageFailed, setPageFailed] = useState(false)
+  const copy = (): void => {
+    void api()
+      .writeClipboardText(text ?? '')
+      .then((ok) => setCopied(ok ? 'done' : 'failed'))
+      .catch((error: unknown) => {
+        console.warn('[translate] the translated selection could not be copied:', error)
+        setCopied('failed')
+      })
+  }
+  const translatePage = (): void => {
+    void api()
+      .translate({ action: 'quick' })
+      .then((view) => (view === null || view.state === 'error' ? setPageFailed(true) : api().closeOverlay()))
+      .catch((error: unknown) => {
+        console.warn('[translate] the page could not be translated from the selection:', error)
+        setPageFailed(true)
+      })
+  }
   return (
     <AnchoredBubble anchor={anchor} side="bottom" align="start">
       <div ref={root} className="tk-panel translate-pop" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-autofocus>
@@ -20,6 +41,19 @@ export function TranslateSelection({ anchor, text, error }: { anchor: PlusAnchor
           <h2 id={titleId}>{t('translate.selection-title')}</h2>
         </header>
         {text !== undefined ? <p className="tp-selection">{text}</p> : <p className="tp-problem" role="status">{error ?? t('translate.selection-working')}</p>}
+        {text !== undefined && (
+          <div className="tp-actions">
+            <button type="button" className="tk-btn" onClick={copy}>
+              {copied === 'done' ? t('json-panel.copie') : t('cmd.copier')}
+            </button>
+            <button type="button" className="tk-btn" onClick={translatePage}>
+              {t('translate.selection-page')}
+            </button>
+          </div>
+        )}
+        <p className="tp-problem" role="status">
+          {copied === 'failed' || pageFailed ? t('translate.unavailable') : ''}
+        </p>
       </div>
     </AnchoredBubble>
   )

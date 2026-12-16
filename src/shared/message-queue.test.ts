@@ -73,3 +73,13 @@ describe('the message of a notice of the shell', () => {
     expect(pushMessage([], say(8, 'Copié'))[0]!.full).toBeUndefined()
   })
 })
+
+describe('a notice drawn as a card (board B15)', () => {
+  it('has a title, lines and a button; without either, or while a job goes on, it stays a line at the foot', () => {
+    const base = { id: 1, message: 'Titre', durationMs: 5000 }
+    expect(toastMessage({ ...base, detail: 'Deux lignes', action: 'Voir' })).toMatchObject({ text: 'Titre', body: 'Deux lignes' })
+    expect(toastMessage({ ...base, detail: 'Deux lignes' }).body).toBeUndefined()
+    expect(toastMessage({ ...base, action: 'Voir' }).body).toBeUndefined()
+    expect(toastMessage({ ...base, detail: '3 sur 9', action: 'Arrêter', progress: { done: 3, total: 9 } }).body).toBeUndefined()
+  })
+})

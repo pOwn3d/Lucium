@@ -71,15 +71,15 @@ describe('the ring at the foot of the sidebar', () => {
     expect(ring({ enabled: false })).toBe('')
   })
 
-  it('fills with the share of the memory, says the figures in its tooltip, and is amber past half', () => {
+  it('fills with the share of the memory, says the figures in its tooltip, and says its level: very high past half', () => {
     const markup = ring()
     expect(markup).toContain('style="--p:52"')
-    expect(markup).toMatch(/class="footer-side rg-gauge warn /)
-    expect(markup).toContain(frenchSpaces('data-tip="Mémoire du navigateur : 8,3 Go sur 16 Go (52 %)"'))
+    expect(markup).toMatch(/class="footer-side rg-gauge very-high /)
+    expect(markup).toContain(frenchSpaces('data-tip="Lucium utilise 52 % de la mémoire : 8,3 Go sur 16 Go · très élevé"'))
     expect(markup).toContain('aria-haspopup="dialog"')
     expect(markup).toContain('aria-expanded="false"')
-    expect(ring({ gauge: memoryGauge(2 * GB, 16 * GB, 1) })).not.toMatch(/rg-gauge warn/)
-    expect(ring({ gauge: memoryGauge(2 * GB, 16 * GB, 2) })).toMatch(/rg-gauge warn/)
+    expect(ring({ gauge: memoryGauge(2 * GB, 16 * GB, 1) })).toMatch(/rg-gauge normal/)
+    expect(ring({ gauge: memoryGauge(2 * GB, 16 * GB, 2) })).toMatch(/rg-gauge high/)
   })
 
   it('is closed at first: no panel, so nothing asks the main process for figures', () => {
@@ -100,10 +100,12 @@ describe('the ring at the foot of the sidebar', () => {
 describe('the panel', () => {
   it('gives the totals, the share of the Mac’s memory and the heaviest tabs with their figures', () => {
     const markup = body()
-    expect(markup).toContain(frenchSpaces('<b>Ressources</b><span>8,3 Go · 33 % d’un cœur</span>'))
+    // The share in words with its level, then the figures: the ring's colour is never the only signal.
+    expect(markup).toContain(frenchSpaces('<b>Lucium utilise 52 % de la mémoire</b>'))
+    expect(markup).toContain(frenchSpaces('8,3 Go sur les 16 Go de l’ordinateur · très élevé'))
+    expect(markup).toContain(frenchSpaces('33 % d’un cœur'))
     expect(markup).toContain('role="meter"')
     expect(markup).toContain('aria-valuenow="52"')
-    expect(markup).toContain(frenchSpaces('<span class="rp-percent">52 %</span>'))
     expect(markup.match(/class="rp-row"/g)).toHaveLength(3)
     expect(markup).toContain(frenchSpaces('<span>584 Mo</span><span>7,4 %</span>'))
   })

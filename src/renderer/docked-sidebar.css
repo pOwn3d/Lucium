@@ -49,7 +49,8 @@
 .sidebar .dock-head .dock-tool { height: 28px; }
 .sidebar .dock-tool:disabled { opacity: 0.45; }
 .sidebar .dock-tool.rg-gauge { --rg-fill: var(--sb-glyph); }
-.sidebar .dock-tool.rg-gauge.warn { --rg-fill: var(--attention); }
+.sidebar .dock-tool.rg-gauge.high { --rg-fill: var(--attention); }
+.sidebar .dock-tool.rg-gauge.very-high { --rg-fill: var(--danger); }
 .sidebar .dock-player { color: var(--espace-glyphe, var(--sb-text)); }
 /* The tile of the space is the whole button: 24 px in the full colour of the space, with its icon. */
 .sidebar .dock-space .space-tile { width: 24px; height: 24px; }

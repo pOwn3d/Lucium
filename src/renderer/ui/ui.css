@@ -238,6 +238,12 @@
 /* 4.9 Messages: bottom left of the page area (never over the sidebar), 12 px from the edge, one line each, the newest at the bottom. */
 .lu-messages { position: fixed; z-index: 40; left: var(--page-l, 0px); right: var(--page-r, 0px); bottom: 16px; width: fit-content; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: var(--e-2); max-width: calc(100vw - var(--page-l, 0px) - var(--page-r, 0px) - 24px); pointer-events: none; }
 .lu-message { --lu-progress: 0; position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--e-2); height: 40px; max-width: 100%; padding: 0 var(--e-2) 0 var(--e-3); border-radius: 10px; background: var(--avis); color: var(--avis-texte); box-shadow: var(--ombre), inset 0 0 0 1px var(--avis-contour); pointer-events: auto; animation: lu-appear var(--duree) var(--courbe); }
+.lu-message.card { flex-direction: column; gap: var(--e-2); width: min(420px, 100%); height: auto; padding: var(--e-4); background: var(--surface); color: var(--texte); box-shadow: var(--ombre), inset 0 0 0 1px var(--ligne); text-align: center; white-space: normal; }
+.lu-message.card .lu-message-close { position: absolute; top: var(--e-2); right: var(--e-2); color: var(--texte-2); }
+.lu-message-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-moyen); background: var(--accent-doux); color: var(--accent); }
+.lu-message-title { font-weight: 600; }
+.lu-message-body { margin: 0; color: var(--texte-2); display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.lu-message-buttons, .lu-message-waiting { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--e-2); }
 .lu-message-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lu-message-action, .lu-message-close { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 26px; border: 0; border-radius: var(--r-petit); background: transparent; color: inherit; cursor: pointer; white-space: nowrap; }
 .lu-message-action { padding: 0 var(--e-2); color: var(--avis-action); font-weight: var(--g-fort); }

@@ -11,6 +11,12 @@
 .sidebar .auto-reload-mark:is(:hover, :focus-visible) .auto-reload-face { visibility: hidden; }
 .sidebar .auto-reload-mark:is(:hover, :focus-visible) .auto-reload-stop { visibility: visible; }
 
+/* The ring round the icon of the tab: it takes no room of its own, and turns from the top. */
+.sidebar .tab-icon:has(> .auto-reload-ring) { position: relative; }
+.sidebar .auto-reload-ring { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; transform: rotate(-90deg); fill: none; stroke-width: 2; pointer-events: none; }
+.sidebar .auto-reload-ring .track { stroke: var(--sb-dim, var(--muted)); stroke-opacity: 0.35; }
+.sidebar .auto-reload-ring .arc { stroke: var(--sb-glyph, var(--text)); }
+
 .auto-reload .auto-reload-fields { display: flex; gap: 8px; }
 .auto-reload .auto-reload-fields input.tk-field { flex: 1; min-width: 0; }
 .auto-reload .auto-reload-fields .auto-reload-unit { flex: none; width: 120px; }

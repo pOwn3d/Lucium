@@ -17,7 +17,7 @@ import { Icon } from './ui/Icon'
 import { api } from './api'
 import { rectOf } from './anchor'
 import { BackToPinGlyph, CapturedGlyph, ChevronGlyph, CloseGlyph, ContainerBadge, DeveloperBadge, FloatingVideoGlyph, FolderIcon, FrozenGlyph, LoadingRing, MoonGlyph, PrivateBadge, ProxyBadge, ReloadedGlyph, SpeakerGlyph, ThawGlyph } from './sidebar-icons'
-import { AutoReloadMark } from './AutoReloadMark'
+import { AutoReloadMark, AutoReloadRing } from './AutoReloadMark'
 import { TabMark } from './TabPicture'
 import { ExtensionsFaviconIcon, FaviconIcon } from './components/favicon-icon'
 import { isInternalPageUrl } from '@shared/internal-page'
@@ -133,10 +133,11 @@ export function Favicon({ tab }: { tab: Pick<TabItem, 'faviconUrl' | 'url' | 'ti
  * The icon of a tab: its picture or its emoji when the user chose one, else its favicon (TabPicture.tsx); a developer tab wears a badge. A tab that sleeps
  * wears a moon (spec § 5.2) and says on the pointer what that means; its title is not faded, the icon is (sidebar.css).
  */
-function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false }: { tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean }) {
+function TabIcon({ tab, developer, container, proxy, failed = false, asleep = false, reloadAt }: { reloadAt?: number | undefined; tab: TabItem; developer: boolean; container?: Container | undefined; proxy?: ProxyMarkReason | undefined; failed?: boolean; asleep?: boolean }) {
   return (
     <span className="tab-icon" title={asleep ? t('sidebar.en-veille-info-bulle') : undefined}>
       <TabMark tab={tab} />
+      {tab.autoReload && <AutoReloadRing autoReload={tab.autoReload} reloadAt={reloadAt} />}
       {asleep && (
         <span className="tab-moon" aria-hidden="true">
           <MoonGlyph size={9} />
@@ -288,7 +289,7 @@ function TabRowView({ tab, active, inSplit, runtime, tabbable = active, tree }: 
   }
   const icon = (
     <>
-      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} />
+      <TabIcon tab={tab} developer={isDeveloperUrl(tab.url, ui.developerHosts)} container={containerOf(ui, tab)} proxy={ui.proxyMarks?.get(tab.id)} failed={states.includes('error')} asleep={moon} reloadAt={info?.reloadAt} />
       {inSplit && <span className="split-mark" title={t('sidebar.dans-une-vue-scindee')}>⫼</span>}
     </>
   )

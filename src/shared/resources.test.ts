@@ -12,6 +12,7 @@ import {
   cpuOf,
   formatMemory,
   formatPercent,
+  gaugeLevel,
   gaugeTip,
   heaviestTabs,
   isHot,
@@ -83,12 +84,12 @@ describe('the ring at the foot of the sidebar', () => {
   })
 
   it('gives its figures in the tooltip, and what macOS says under pressure', () => {
-    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 1))).toBe(frenchSpaces('Mémoire du navigateur : 8,3 Go sur 16 Go (52 %)'))
-    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 2))).toBe(frenchSpaces('Mémoire du navigateur : 8,3 Go sur 16 Go (52 %) · macOS signale que la mémoire manque'))
+    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 1))).toBe(frenchSpaces('Lucium utilise 52 % de la mémoire : 8,3 Go sur 16 Go · très élevé'))
+    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 2))).toBe(frenchSpaces('Lucium utilise 52 % de la mémoire : 8,3 Go sur 16 Go · très élevé · macOS signale que la mémoire manque'))
     // Before its first reading, its name only.
     expect(gaugeTip(undefined)).toBe('Ressources du navigateur')
     setLanguage('en')
-    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 1))).toBe('Browser memory: 8.3 GB of 16 GB (52%)')
+    expect(gaugeTip(memoryGauge(8.3 * GB, 16 * GB, 1))).toBe('Lucium uses 52% of the memory: 8.3 GB of 16 GB · very high')
   })
 })
 
@@ -417,5 +418,13 @@ describe('the address of a row', () => {
 
   it('is empty for what is not a web page', () => {
     for (const url of ['', 'not an address', 'data:text/html,hi', 'file:///Users/x/page.html']) expect(rowAddress(url), url).toBe('')
+  })
+})
+
+describe('the levels of the gauge (board B11: 25 % and 50 %)', () => {
+  it('is normal under 25, high from 25 to 50, very high over 50, and high at least under pressure', () => {
+    const at = (percent: number, pressure = false) => gaugeLevel({ percent, pressure })
+    expect([at(24), at(25), at(50), at(51)]).toEqual(['normal', 'high', 'high', 'very-high'])
+    expect([at(10, true), at(60, true)]).toEqual(['high', 'very-high'])
   })
 })

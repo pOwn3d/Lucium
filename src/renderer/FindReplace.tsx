@@ -85,19 +85,7 @@ export function FindReplace() {
               if (searching) step(!e.shiftKey)
             }}
           />
-          {searching && <span className="fr-count" aria-live="polite">{`${find?.ordinal ?? 0}/${matches}`}</span>}
-          <button
-            className={`fr-btn fr-case ${matchCase ? 'on' : ''}`}
-            title={t('find-replace.respecter-la-casse')}
-            aria-label={t('find-replace.respecter-la-casse')}
-            aria-pressed={matchCase}
-            onClick={() => {
-              setMatchCase(!matchCase)
-              if (searching) act.find(text, { matchCase: !matchCase })
-            }}
-          >
-            Aa
-          </button>
+          {searching && <span className="fr-count" aria-live="polite">{t('find-replace.position', { current: find?.ordinal ?? 0, total: matches })}</span>}
           <button className="fr-btn" title={t('panels.occurrence-precedente')} aria-label={t('panels.occurrence-precedente')} disabled={matches === 0} onMouseDown={(e) => e.preventDefault()} onClick={() => step(false)}>
             <SizedIcon name="chevron-up" size={11} />
           </button>
@@ -127,12 +115,26 @@ export function FindReplace() {
               {t('find-replace.remplacement-impossible')}
             </span>
           )}
-          <button className="fr-text" disabled={!searching} onClick={() => void replace(false)} title={t('find-replace.remplacer-la-prochaine-occurrence')}>
+          <button className="fr-text" disabled={!searching || matches === 0} onClick={() => void replace(false)} title={t('find-replace.remplacer-la-prochaine-occurrence')}>
             {t('find-replace.remplacer')}
           </button>
-          <button className="fr-text" disabled={!searching} onClick={() => void replace(true)} title={t('find-replace.remplacer-toutes-les-occurrences')} aria-label={t('find-replace.tout-remplacer')}>
-            {t('history-days.tout')}
+          <button className="fr-text" disabled={!searching || matches === 0} onClick={() => void replace(true)} title={t('find-replace.remplacer-toutes-les-occurrences')} aria-label={t('find-replace.tout-remplacer')}>
+            {matches > 0 ? t('find-replace.tout-nombre', { count: matches }) : t('history-days.tout')}
           </button>
+        </div>
+        <div className="fr-line fr-options">
+          <button
+            className={`fr-pill ${matchCase ? 'on' : ''}`}
+            aria-label={t('find-replace.respecter-la-casse')}
+            aria-pressed={matchCase}
+            onClick={() => {
+              setMatchCase(!matchCase)
+              if (searching) act.find(text, { matchCase: !matchCase })
+            }}
+          >
+            {t('find-replace.pastille-casse')}
+          </button>
+          <span className="fr-limit">{t('find-replace.champs-modifiables')}</span>
         </div>
       </div>
     </div>
