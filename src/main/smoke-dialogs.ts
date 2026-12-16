@@ -785,11 +785,13 @@ export async function smokeDialogs(ctx: SmokeContext, check: Check): Promise<voi
     check('dialogs: a private window shows the box too, in its own window and not in the main one', priv.browser.currentPanel() === 'dialog' && browser.currentPanel() === null && request(priv.browser)?.host === host && !!pui, JSON.stringify({ priv: priv.browser.currentPanel(), main: browser.currentPanel() }))
     if (pui) {
       const ready = await shown(priv.browser, pui)
+      // Told with a failure: what held the focus when the field never got it.
+      const focused = await evaluate<string>(pui, `document.activeElement?.outerHTML.slice(0, 160) ?? 'none'`).catch((error: unknown) => String(error))
       await typeText(pui, 'privé')
       await press(pui, 'Enter')
       await waitFor(async () => (await resultOf(privateTab.wc)).after === 'ran')
       const answered = await resultOf(privateTab.wc)
-      check('dialogs: ...and the answer reaches the page of the private window', ready && answered.r === 'privé', JSON.stringify({ ready, ...answered }))
+      check('dialogs: ...and the answer reaches the page of the private window', ready && answered.r === 'privé', JSON.stringify({ ready, focused, ...answered }))
     }
     priv.win.close()
     await waitFor(() => manager.privateWindows().length === 0)

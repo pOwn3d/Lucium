@@ -327,6 +327,8 @@ export async function smokeFeatures(ctx: SmokeContext, check: Check): Promise<vo
     addFavorite(asked, 'Favori avec recherche')
     check('favicons: with the setting on, the site of a favourite without an icon is asked', await waitFor(() => asked.hits.includes('/'), 8000), asked.hits.join())
     check('favicons: …and the favourite that waited while it was off is looked up as soon as it is back', await waitFor(() => notAsked.hits.includes('/'), 8000), notAsked.hits.join())
+    // Both lookups end on /favicon.ico (these sites have no icon): counted before that, their last requests would arrive after the switch is off.
+    await waitFor(() => asked.hits.includes('/favicon.ico') && notAsked.hits.includes('/favicon.ico'), 8000)
     const requestsOn = asked.hits.length
     set({ resolveFavicons: false })
     const more = await startSite()

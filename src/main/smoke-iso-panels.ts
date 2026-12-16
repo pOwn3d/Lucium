@@ -253,10 +253,15 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await press(ui, 'Down', 8)
   const scrolled = await evaluate<{ top: number; list: Rect; row: Rect }>(ui, `(() => { const ul = document.querySelector('.results'); const li = ul.querySelector('li.selected'); const a = ul.getBoundingClientRect(); const b = li.getBoundingClientRect(); return { top: ul.scrollTop, list: { x: a.x, y: a.y, width: a.width, height: a.height }, row: { x: b.x, y: b.y, width: b.width, height: b.height } } })()`)
   check('command bar: the highlight stays inside the five-row window of the list when the arrows go further', scrolled.row.y >= scrolled.list.y - 0.5 && scrolled.row.y + scrolled.row.height <= scrolled.list.y + scrolled.list.height + 0.5, JSON.stringify(scrolled))
-  const startTime = Date.now()
-  await press(ui, 'Escape')
-  const gone = await waitFor(() => browser.currentPanel() === null, 2000)
-  check('command bar: Escape puts it away at once (no closing animation)', gone && Date.now() - startTime < 400, `${Date.now() - startTime} ms`)
+  // The best of three: a closing animation slows every one of them, a busy machine does not.
+  const closings: number[] = []
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await openPanel({ panel: 'commandbar', mode: 'new', initial: '' }, '.palette')
+    const startTime = Date.now()
+    await press(ui, 'Escape')
+    closings.push((await waitFor(() => browser.currentPanel() === null, 2000)) ? Date.now() - startTime : Infinity)
+  }
+  check('command bar: Escape puts it away at once (no closing animation)', closings.every(Number.isFinite) && Math.min(...closings) < 400, `${closings.join(', ')} ms`)
 
   // Few answers: the card shrinks to its rows, down to the field alone.
   await openPanel({ panel: 'commandbar', mode: 'new', initial: '' }, '.palette')
