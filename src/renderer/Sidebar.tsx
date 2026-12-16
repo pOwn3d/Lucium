@@ -47,6 +47,7 @@ import { Icon } from './ui/Icon'
 import { themeHue } from '@shared/theme'
 import { spaceIndicator } from '@shared/space-bar'
 import { FooterDownloads } from './DownloadStatus'
+import { FooterResources } from './ResourcePanel'
 import { MediaPlayerButton, MediaPlayers, playerTabs, useFoldedPlayers } from './MediaPlayer'
 import { AppMenuButton } from './AppMenuButton'
 import { SpaceMark } from './SpaceMark'
@@ -1121,6 +1122,10 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               onOpenPanel={() => act.openOverlay({ panel: 'downloads' })}
               onAction={(id, command) => act.downloadAction(id, command)}
             />
+            {/* The ring of the memory the browser holds; a click slides up the heaviest tabs (a private window has none: its tabs are its own). */}
+            {!snapshot.private && (
+              <FooterResources enabled={state.settings.resourceGauge} gauge={snapshot.memoryGauge} shown={!FLOATING || snapshot.floating === 'in'} forceReduceMotion={state.settings.forceReduceMotion} />
+            )}
             {/* A window too small for the row of the media player (§ 18.4) keeps it here, just before « Nouvel espace »: the same controls in a popover. */}
             {foldedPlayers && <MediaPlayerButton state={state} runtime={runtime} className="footer-side footer-player footer-tail" />}
             {/* « Nouvel espace » is the square in dotted lines (`space-new`). The popover it opens keeps the other things one makes from nothing (a folder, a Tweak, a work view,

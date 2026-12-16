@@ -189,6 +189,8 @@ export const SHOT_PLACEHOLDERS: Readonly<Record<string, string>> = {
   'split-view': 'split2',
   'split-view-4': 'split4',
   peek: 'peek',
+  'resource-panel': 'resource',
+  'resource-panel-asleep': 'resource',
   'little-window': 'little',
   'settings-privacy': 'settings',
   'settings-privacy-off': 'settings',
@@ -222,6 +224,7 @@ export const CLIPS: ReadonlyArray<{ id: string; description: string; seconds: nu
   { id: 'split-four', description: 'Une page qui passe en vue scindée à deux, puis à quatre volets.', seconds: 3 },
   { id: 'peek-open', description: '⇧-clic sur le lien « prévisions de la semaine » du carnet : l’aperçu qui monte.', seconds: 2 },
   { id: 'little-window-open', description: 'Clic sur un lien dans une autre application : la mini-fenêtre qui s’ouvre.', seconds: 2 },
+  { id: 'tabs-sleep', description: 'Panneau des ressources : « Tout mettre en veille sauf l’onglet affiché », les icônes qui pâlissent, la jauge qui descend.', seconds: 3 },
   { id: 'blocker-on', description: 'Réglages › Vie privée en sombre : l’interrupteur du bloqueur qui s’allume.', seconds: 2 },
   { id: 'guide-answer', description: '« Régler en quelques questions » : une réponse cochée, « Suivant », jusqu’au récapitulatif.', seconds: 4 },
   { id: 'import-arrive', description: 'La feuille d’import validée : les espaces et les onglets qui arrivent dans la barre latérale.', seconds: 3 },
@@ -243,6 +246,7 @@ const MAIN_SPOTS: Readonly<Record<string, Spot>> = {
   archiveAll: [0.1389, 0.4389, 0.0694, 0.0189],
   spaceHome: [0.1472, 0.9722],
   spaceProjects: [0.1708, 0.9722],
+  resourceButton: [0.0868, 0.9722],
   peekLink: { fr: [0.752, 0.61], en: [0.673, 0.609] },
   contentLeft: [0.26, 0.15],
   splitLine: [0.6083, 0.5]
@@ -266,6 +270,18 @@ export const HOTSPOTS: Readonly<Record<string, Readonly<Record<string, Spot>>>> 
   'split-view': { ...MAIN_SPOTS, ratios: [0.504, 0.947, 0.204, 0.04] },
   'split-view-4': MAIN_SPOTS,
   peek: { ...MAIN_SPOTS, peekPanel: [0.2708, 0.05, 0.6771, 0.9367] },
+  'resource-panel': {
+    ...MAIN_SPOTS,
+    resourcePanel: [0.0063, 0.57, 0.2125, 0.3733],
+    memoryGauge: [0.0104, 0.6, 0.205, 0.035],
+    sleepAll: [0.1490, 0.9058]
+  },
+  // The panel lists only the tabs still awake: it is shorter, and its gauge is lower in the window.
+  'resource-panel-asleep': {
+    ...MAIN_SPOTS,
+    resourcePanel: [0.0056, 0.7322, 0.2132, 0.21],
+    memoryGauge: [0.0104, 0.7656, 0.205, 0.035]
+  },
   'settings-privacy': {
     blockerRow: [0.0256, 0.5237, 0.9333, 0.0632],
     blockerSection: [0.0256, 0.468, 0.9333, 0.23]
@@ -496,6 +512,42 @@ export const SCENES: readonly SceneSpec[] = [
   },
   {
     number: 9,
+    id: 'resources',
+    description: 'Le panneau des ressources monte ; les onglets s’endorment, la mémoire descend.',
+    duration: 7,
+    kind: 'window',
+    layout: 'panel-left',
+    backdrop: 'white',
+    fit: 'native',
+    transition: { kind: 'zoom', duration: 0.7 },
+    stills: [
+      { shot: 'main-window', at: 0 },
+      { shot: 'resource-panel', at: 1.3, reveal: { spot: 'resourcePanel', motion: 'rise' } },
+      { shot: 'resource-panel-asleep', at: 4.3, ifMissing: 'skip', reveal: { spot: 'resourcePanel', motion: 'fade' } }
+    ],
+    clips: [{ id: 'tabs-sleep', at: 3.9, replaces: ['resource-panel-asleep'] }],
+    camera: [
+      { at: 0, zoom: 1, focus: [0.11, 0.78], to: [0.3, 0.6] },
+      { at: 2.0, zoom: 1.04, focus: [0.11, 0.76], to: [0.3, 0.6] },
+      { at: 7.4, zoom: 1.12, focus: [0.11, 0.76], to: [0.32, 0.6] }
+    ],
+    cursor: [
+      { at: 0.3, spot: 'today' },
+      { at: 1.0, spot: 'resourceButton', click: true },
+      { at: 3.5, spot: 'sleepAll', shot: 'resource-panel' },
+      { at: 4.0, spot: 'sleepAll', shot: 'resource-panel', click: true }
+    ],
+    rings: [
+      { from: 2.0, to: 3.3, spot: 'memoryGauge', shot: 'resource-panel' },
+      { from: 4.6, to: 6.6, spot: 'memoryGauge', shot: 'resource-panel-asleep', veil: true }
+    ],
+    lines: [
+      { at: 0.4, fr: 'Les onglets oubliés s’endorment.', en: 'Forgotten tabs go to sleep.' },
+      { at: 4.4, fr: 'Votre Mac respire.', en: 'Your Mac breathes.' }
+    ]
+  },
+  {
+    number: 10,
     id: 'privacy',
     description: 'Passage en sombre : Réglages › Vie privée, le bloqueur activé ; les mots tombent un par un.',
     duration: 7,
@@ -526,7 +578,7 @@ export const SCENES: readonly SceneSpec[] = [
     ]
   },
   {
-    number: 10,
+    number: 11,
     id: 'mosaic',
     description: 'Montage en mosaïque, une case par seconde : lecture, PDF, traduction, notes, thèmes, mots de passe, extensions.',
     duration: 7,
@@ -548,7 +600,7 @@ export const SCENES: readonly SceneSpec[] = [
     lines: [{ at: 0.2, fr: 'Et tout le reste.', en: 'And everything else.' }]
   },
   {
-    number: 11,
+    number: 12,
     id: 'guide',
     description: '« Régler en quelques questions », depuis sa carte de Réglages › Pour commencer, sa seule entrée : une question, une réponse cochée, le récapitulatif.',
     duration: 6,
@@ -583,7 +635,7 @@ export const SCENES: readonly SceneSpec[] = [
     ]
   },
   {
-    number: 12,
+    number: 13,
     id: 'import',
     description: 'La feuille d’import : des espaces et des onglets qui arrivent dans la barre latérale.',
     duration: 6,
@@ -612,7 +664,7 @@ export const SCENES: readonly SceneSpec[] = [
     ]
   },
   {
-    number: 13,
+    number: 14,
     id: 'community',
     description: 'Le site, page Communauté : une idée, un vote qui s’ajoute.',
     duration: 6,
@@ -642,7 +694,7 @@ export const SCENES: readonly SceneSpec[] = [
     ]
   },
   {
-    number: 14,
+    number: 15,
     id: 'closing',
     description: 'Retour au blanc : l’icône, « Gratuit. Libre. Pour Mac. », puis lucium.app.',
     duration: 8,

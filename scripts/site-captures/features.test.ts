@@ -89,15 +89,15 @@ const settingScenarios = FEATURE_SCENARIOS.filter((s) => s.evidence === 'setting
 
 describe('the table of the features page', () => {
   // 130 since the card of document Picture-in-Picture (`fn-document-pip`), 131 since the one of the work views (`fn-work-views`), 132 since the one of the
-  // capture of the sound of a tab by an extension (`fn-extension-tab-capture`): the features page of the site has yet to show them. 134 since the two
+  // capture of the sound of a tab by an extension (`fn-extension-tab-capture`): the features page of the site has yet to show them; 159 since the memory gauge is back. 134 since the two
   // cards that had no scenario (`fn-extensions-page`, `fn-background-framing`), then 140 since the tab reminders, the full-text search of the pages, the focus mode,
   // the scroll position and the third-party cookies (the cards of the five features added on 21 November 2026), then 147 since the history retention (`fn-history-purge`), the tab overview (`fn-tab-grid`), the bypass of tracking redirects
   // (`fn-bypass-redirects`), safe browsing (`fn-safe-browsing`), the minimum text size (`fn-minimum-font-size`), the tracking pings, the Referer and the
   // HTTPS-only mode (`fn-block-pings`, `fn-trim-referer`, `fn-https-only`), then 151 since the lookalike-address warning, the password-over-http warning, the
   // warning before a file that can run and the forgetting of unused permissions (`fn-typo-guard`, `fn-warn-insecure-form`, `fn-warn-executable-download`, `fn-forget-unused-permissions`), then 152 since the update switch of Windows (`fn-auto-update-windows`), then 153 with the pause of the background video (`fn-video-load-pause`), then 154 with the JSON formatter (`fn-json-formatter`), then 155 with the JSON viewer (`fn-json-viewer`), then 156 with caret browsing (`fn-caret-browsing`), then 157 with the Dock badge (`fn-dock-badge`), then 158 with the discovery marks (`fn-discover-marks`), then 159 with the strip of local sites (`fn-local-site-strip`), then 160 with the offline copy of « Lire plus tard » (`fn-read-later-offline`), then 158 once the memory gauge (`fn-resource-gauge`) and the extensions row of the site panel (`fn-extensions-page`) were removed from the product: the site has yet to show them.
-  it('has one scenario per card, 158 of them, with one name per image, made from the id of the card', () => {
+  it('has one scenario per card, 159 of them, with one name per image, made from the id of the card', () => {
     const cards = FEATURE_SCENARIOS.map((s) => s.card)
-    expect(cards).toHaveLength(158)
+    expect(cards).toHaveLength(159)
     expect(new Set(cards).size).toBe(cards.length)
     const names = FEATURE_SCENARIOS.flatMap((s) => (['fr', 'en'] as const).map((lang) => outputName(s.card, lang)))
     expect(new Set(names).size).toBe(names.length)
@@ -329,7 +329,7 @@ describe('the dry run', () => {
   })
 
   it('names the cards --only asks for that the table does not have', () => {
-    expect(unknownCards(FEATURE_SCENARIOS, ['fn-notes', 'fn-nope'])).toEqual(['fn-nope'])
+    expect(unknownCards(FEATURE_SCENARIOS, ['fn-sleep', 'fn-nope'])).toEqual(['fn-nope'])
   })
 })
 
@@ -372,7 +372,7 @@ describe('the plan of a run', () => {
   })
 
   it('keeps to --only, and with --missing leaves out what is already there, a language at a time', () => {
-    expect(planFeatures(FEATURE_SCENARIOS, { langs: ['fr'], only: ['fn-qr-code', 'fn-notes'] }).flatMap((s) => s.scenarios.map((x) => x.card))).toEqual(['fn-qr-code'])
+    expect(planFeatures(FEATURE_SCENARIOS, { langs: ['fr'], only: ['fn-qr-code', 'fn-sleep'] }).flatMap((s) => s.scenarios.map((x) => x.card))).toEqual(['fn-qr-code'])
     const done = (card: string, lang: string) => lang === 'fr' || card !== 'fn-qr-code'
     const plan = planFeatures(FEATURE_SCENARIOS, { langs: ['fr', 'en'], done })
     expect(plan.map((session) => [session.lang, session.scenarios.map((s) => s.card)])).toEqual([['en', ['fn-qr-code']]])
@@ -448,9 +448,9 @@ describe('the manifest', () => {
     const qr = manifest.cards.find((card) => card.card === 'fn-qr-code')
     expect(qr?.files).toEqual({ fr: { file: 'fn-qr-code-fr-light.webp', width: 960, height: 600 }, en: null })
     expect(qr?.source).toBe('capture')
-    const notes = manifest.cards.find((card) => card.card === 'fn-notes')
-    expect(notes?.source).toBe('site')
-    expect(notes?.files.fr?.file).toBe('quick-notes-fr-light.webp')
+    const sleep = manifest.cards.find((card) => card.card === 'fn-sleep')
+    expect(sleep?.source).toBe('site')
+    expect(sleep?.files.fr?.file).toBe('resource-panel-asleep-fr-light.webp')
     const waiting = manifest.cards.find((card) => card.card === 'fn-videos-protegees')
     expect(waiting?.files).toEqual({ fr: null, en: null })
     expect(waiting?.todo).toBeTruthy()

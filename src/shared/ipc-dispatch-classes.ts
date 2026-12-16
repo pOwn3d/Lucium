@@ -38,7 +38,7 @@ export const INTERFACE_SETTING_KEYS = [
   'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar',
   'suggestionsNoticeSeen', 'welcomeDone', 'firstLaunchDone', 'arcGuideSeen', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'lastSeenVersion',
   'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',
-  'downloadStatusChip', 'favoriteNames', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
+  'downloadStatusChip', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
   'warnBeforeQuitting', 'autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'chromeNativeHosts', 'littleArcShortcut', 'boostsEnabled', 'boostScriptImport',
   'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'blockCosmetic',
   'disabledFilterLists', 'filterUpdateDays', 'blockExceptions', 'popupExceptions', 'blockMode', 'blockModeSites', 'blockScriptlets', 'reduceFingerprint',

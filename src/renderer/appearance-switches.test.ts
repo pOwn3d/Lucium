@@ -1,6 +1,6 @@
 // Three switches of the appearance that only change what the interface draws, drawn with the real components (no window): « Déplacer la fenêtre depuis la barre
 // d'outils » (window-drag: the `draggable` class that the stylesheet turns into a drag region), « Noms des favoris » (favorite-names: the `named` class of the
-// row of favorites); the ring of the resources is gone from the footer.
+// row of favorites) and « Jauge de ressources » (resource-gauge: the ring in the footer, which the setting alone puts there).
 
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -14,6 +14,7 @@ import { elementsOf } from './render.test-support'
 const holder = vi.hoisted(() => ({ snapshot: null as unknown }))
 vi.mock('./api', () => ({ api: () => new Proxy({}, { get: () => () => undefined }), useSnapshot: () => holder.snapshot }))
 
+import { FooterResources } from './ResourcePanel'
 import { Sidebar } from './Sidebar'
 import { SidebarUiContext, type SidebarUi } from './SidebarRows'
 import { Toolbar } from './Toolbar'
@@ -64,5 +65,20 @@ describe('the names of the favorites (favorite-names)', () => {
   it('puts the name under the icons only while the setting is on', () => {
     expect(String(rowOfFavorites({ favoriteNames: true })?.props['className'])).toMatch(/\bnamed\b/)
     expect(String(rowOfFavorites({ favoriteNames: false })?.props['className'])).not.toMatch(/\bnamed\b/)
+  })
+})
+
+describe('the gauge of resources (resource-gauge)', () => {
+  const gaugeOf = (settings: Partial<SidebarState['settings']>) => sidebarElements(settings).find((element) => element.type === FooterResources)
+
+  it('is handed the setting by the footer of the sidebar, on and off', () => {
+    expect(gaugeOf({ resourceGauge: true })?.props['enabled']).toBe(true)
+    expect(gaugeOf({ resourceGauge: false })?.props['enabled']).toBe(false)
+  })
+
+  it('draws no ring while the setting is off, and one with a name for a reader of the screen while it is on', () => {
+    const draw = (enabled: boolean): string => renderToStaticMarkup(createElement(FooterResources, { enabled, gauge: undefined, shown: true, forceReduceMotion: false }))
+    expect(draw(false)).toBe('')
+    expect(draw(true)).toContain('aria-label="Ressources du navigateur"')
   })
 })

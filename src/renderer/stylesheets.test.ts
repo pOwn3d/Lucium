@@ -127,6 +127,8 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'empty-window.css': {},
   'find-peek.css': {},
   'split-drop.css': {},
+  // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).
+  'resource-panel.css': {},
   // Small sheets that never had a colour of the old names to move: listed so that one written in them tomorrow is refused like anywhere else.
   'space-image.css': {},
   'window.css': {},

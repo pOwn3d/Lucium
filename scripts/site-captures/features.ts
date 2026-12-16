@@ -299,8 +299,10 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
       'la build de développement que l’outil pilote n’a pas le module de déchiffrement (seule la variante DRM empaquetée l’installe), et une vidéo protégée ' +
       'demande un service réel et un compte : la démonstration ne montre rien de juste ici'
   },
-  // The demonstration turns sleep off (demo.ts); the row shows the default of the application. The resource panel that used to show it is gone.
-  setting('fn-sleep', 'sleep', t('Mettre en veille les onglets inactifs', 'Put inactive tabs to sleep'), 'tabs', 'sleepAfterMinutes', { patch: { sleepAfterMinutes: 30 }, why: background }),
+  shot('fn-sleep', 'sleep', t('Mettre en veille les onglets inactifs', 'Put inactive tabs to sleep'), 'resource-panel-asleep', t(
+    'Le panneau des ressources juste après « Tout mettre en veille sauf l’onglet affiché » : 18 onglets mis en veille, leurs icônes pâlies, la mémoire plus basse',
+    'The resource panel right after “Put every other tab to sleep”: 18 tabs put to sleep, their icons faded, memory lower'
+  )),
   // The demonstration turns archiving off (demo.ts); the row shows the default of the application.
   setting('fn-auto-archive', 'auto-archive', t('Archiver les onglets du jour inactifs', 'Archive inactive tabs of the day'), 'tabs', 'autoArchiveHours', { label: t('Archiver les onglets du jour inactifs', 'Archive inactive Today tabs'), patch: { autoArchiveHours: 12 }, why: background }),
   // At the foot of the image, the rows of the split view above it: under it comes the group of the extension tab groups, whose row names the API of
@@ -589,6 +591,10 @@ export const FEATURE_SCENARIOS: readonly FeatureScenario[] = [
     'Les favoris en haut de la barre latérale, chacun avec son nom sous son icône',
     'The favorites at the top of the sidebar, each with its name under its icon'
   ), { space: 'work', tab: 'notes', patch: { favoriteNames: true } }, { page: 'shell', selectors: ['.favorites'], minWidth: 720 }),
+  direct('fn-resource-gauge', 'resource-gauge', t('Jauge des ressources au pied de la barre latérale', 'Resource gauge at the foot of the sidebar'), t(
+    'La jauge des ressources au pied de la barre latérale, ouverte : la mémoire et les onglets qui en prennent le plus',
+    'The resource gauge at the foot of the sidebar, open: the memory and the tabs that take the most'
+  ), { space: 'work', tab: 'board', resourcePanel: 'open' }, { page: 'shell', selectors: ['.rp-panel'], minWidth: 760 }),
   setting('fn-video-load-pause', 'video-load-pause', t('Pause automatique du fond des espaces', 'Automatic pause of Space backgrounds'), 'appearance', 'pauseVideoOnLoad', { fold: true, why: 'la pause se déclenche pendant un appel ou sous forte charge, que la démonstration ne provoque pas : l’image montre la ligne' }),
   setting('fn-extension-overflow', 'extension-overflow', t('Menu des icônes d’extensions en trop', 'Extension icons overflow menu'), 'tools', 'extensionOverflow', { fold: true, why: needsExtension }),
   setting('fn-read-later-folders', 'read-later-folders', t('Dossiers dans Lire plus tard', 'Folders in Read Later'), 'files', 'useReadLaterFolders', { fold: true, label: t('Classer « Lire plus tard » dans des dossiers', 'Sort “Read Later” into folders'), patch: { useReadLaterFolders: true }, on: true, why: 'les dossiers se créent à la main dans la liste' }),
@@ -836,6 +842,7 @@ export function shows(scenario: FeatureScenario): string {
   if (scene?.click) parts.push(`clic sur ${scene.click.selector}`)
   if (scene?.patch) parts.push(`${Object.keys(scene.patch).join(', ')} activé`)
   if (scene?.importBookmarks) parts.push(`import ${scene.importBookmarks}`)
+  if (scene?.resourcePanel) parts.push(`panneau des ressources ${scene.resourcePanel}`)
   return `${windowOf(scenario) === 'main' ? 'fenêtre principale' : `fenêtre ${windowOf(scenario)}`}${parts.length > 0 ? ` : ${parts.join(', ')}` : ''}`
 }
 
