@@ -258,7 +258,7 @@ describe('the theme panel', () => {
     const markup = panel(undefined, true)
     expect(markup).toContain('<h3 class="tp-group">Sombres</h3>')
     expect(markup).toContain('<h3 class="tp-group">Clairs</h3>')
-    for (const theme of READY_THEMES) expect(markup, theme.name).toContain(`<span>${theme.name}</span>`)
+    for (const theme of READY_THEMES) expect(markup, theme.name).toMatch(new RegExp(`<span( title="[^"]*")?>${theme.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</span>`))
     expect((markup.match(/class="tp-theme"/g) ?? []).length).toBeGreaterThanOrEqual(READY_THEMES.length)
     expect(markup).not.toMatch(/preset-arrow|ready-arrow|‹|›/)
     expect(markup).not.toContain('class="ready-theme')

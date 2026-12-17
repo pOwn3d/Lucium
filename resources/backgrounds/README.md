@@ -41,7 +41,7 @@ Image fixe : GPT Image 2.6 « Sunburst » (qualité High, 2K). Animation : Kling
 
 ## Les huit du 17 décembre 2026
 
-Quatre fonds « jeux » (aucun nom de jeu, de marque ni de personnage) et quatre fonds nature, choisis parmi douze essais (carte LUC-745) ; quatre autres essais, presque immobiles ou hors lot, ont été laissés de côté. Même format que les cinq de décembre (H.264, 720×1276, 24 i/s, 121 images, 0,6 à 2,9 Mio, sans piste audio). Copiés tels quels depuis `~/Movies/Lucium/fonds-jeux/` et `fonds-nature/` : ni réencodés, ni coupés, ni fondus ; un test fige l'empreinte de chaque fichier. Ils portent les deux mêmes manifestes C2PA (Kling AI, puis Higgsfield AI) ; la version du modèle n'est pas écrite dans les fichiers, le tableau la déduit du format.
+Quatre fonds « jeux » (aucun nom de jeu, de marque ni de personnage) et quatre fonds nature, choisis parmi douze essais ; quatre autres essais, presque immobiles ou hors lot, ont été laissés de côté. Même format que les cinq de décembre (H.264, 720×1276, 24 i/s, 121 images, 0,6 à 2,9 Mio, sans piste audio). Copiés tels quels depuis `~/Movies/Lucium/fonds-jeux/` et `fonds-nature/` : ni réencodés, ni coupés, ni fondus ; un test fige l'empreinte de chaque fichier. Ils portent les deux mêmes manifestes C2PA (Kling AI, puis Higgsfield AI) ; la version du modèle n'est pas écrite dans les fichiers, le tableau la déduit du format.
 
 ## Origine
 

@@ -127,7 +127,8 @@ describe('1.7 the « Thème de l’espace » panel', () => {
     expect(body).not.toContain('anywhere')
     expect(body).toContain('-webkit-line-clamp: 2')
     expect(body).toContain('font-size: var(--t-xs)')
-    expect(themeEditorSource).toContain('title={choice.name}')
+    // The tooltip sits on the name, only for a name long enough to be cut: tooltip-repeats.test.ts refuses one that repeats a label written whole.
+    expect(themeEditorSource).toContain('title={choice.name.length > THEME_NAME_TIP_MIN ? choice.name : undefined}')
     expect(rule(tokensCss, ':root')).toContain('--t-xs: 11px')
   })
 

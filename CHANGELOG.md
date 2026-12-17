@@ -26,7 +26,7 @@ Windows and Linux stay an unsigned beta, with no stable automatic update: downlo
 
 ### Fixed
 
-- **Engine checks that failed now and then**: the check of the locked windows looked for the Settings window and the task manager by their title, which changes while they load; it now finds them by the page they show. The bubble check of the media player times its delay from the moment the page saw the pointer, and the check of the private Markdown export waits for the bar to hold the keyboard before pressing a key.
+- **Engine checks that failed now and then**: the checks of the locked windows, of the media player bubble and of the private Markdown export now wait for the real state of the window (the page it shows, the moment the pointer was seen, the keyboard held by the bar) instead of its title or a fixed delay.
 - **Text in small windows**: the Settings, About, call, floating video and mini windows lower their text by up to 3 px when they are made smaller than their opening size (never under 11 px); at their opening size nothing changes.
 - **Annotation timer**: the delay of the automatic clearing is now a badge at the bottom right of the timer icon.
 - **Theme panel**: it is put away when an annotation starts, instead of staying over the page.

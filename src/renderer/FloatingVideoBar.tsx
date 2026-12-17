@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent } from 'react'
 import { hasDecimalComma, t } from '@shared/i18n'
 import { api } from './api'
-import { nextPlaybackRate } from '@shared/media-player'
+import { FULL_SCREEN_KEYS, FULL_SCREEN_KEYS_OUT, nextPlaybackRate } from '@shared/media-player'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
 import { SizedIcon } from './ui/SizedIcon'
 import {
@@ -105,7 +105,7 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
             className="fv-icon fv-glass"
             aria-label={full ? t('floating-video.quitter-le-plein-ecran') : t('floating-video.plein-ecran')}
             title={full ? t('floating-video.quitter-le-plein-ecran-echap') : t('floating-video.plein-ecran-f')}
-            aria-keyshortcuts={full ? 'Escape F' : 'F'}
+            aria-keyshortcuts={full ? FULL_SCREEN_KEYS_OUT : FULL_SCREEN_KEYS}
             aria-pressed={full}
             disabled={state === null}
             onClick={() => act({ kind: 'fullscreen', on: !full })}

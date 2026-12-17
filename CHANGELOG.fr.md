@@ -20,7 +20,7 @@ Windows et Linux restent une bêta non signée, sans mise à jour automatique st
 
 ### Corrections
 
-- **Contrôles du moteur qui échouaient par moments** : le contrôle des fenêtres verrouillées cherchait la fenêtre des Réglages et le gestionnaire de tâches par leur titre, qui change pendant leur chargement ; il les trouve maintenant par la page qu’elles montrent. Le contrôle de la bulle du lecteur média mesure son délai depuis l’instant où la page a vu le pointeur, et celui de l’export Markdown d’une fenêtre privée attend que la barre tienne le clavier avant d’appuyer sur une touche.
+- **Contrôles du moteur qui échouaient par moments** : les contrôles des fenêtres verrouillées, de la bulle du lecteur média et de l’export Markdown privé attendent maintenant l’état réel de la fenêtre (la page montrée, l’instant où le pointeur est vu, le clavier tenu par la barre) au lieu de son titre ou d’un délai fixe.
 - **Texte dans les petites fenêtres** : les fenêtres Réglages, À propos, d’appel, vidéo flottante et mini-fenêtre réduisent leur texte jusqu’à 3 px quand on les rend plus petites que leur taille d’ouverture (jamais sous 11 px) ; à leur taille d’ouverture, rien ne change.
 - **Minuterie d’annotation** : la durée de l’effacement automatique est maintenant un badge en bas à droite de l’icône de la minuterie.
 - **Panneau Thème** : il se range quand une annotation commence, au lieu de rester sur la page.

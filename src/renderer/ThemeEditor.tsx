@@ -38,6 +38,8 @@ const APPEARANCES: readonly Appearance[] = ['auto', 'light', 'dark']
 const SHORT_APPEARANCE: Record<Appearance, () => string> = { auto: () => t('theme-panel.auto'), light: () => t('menu.clair'), dark: () => t('menu.sombre') }
 
 const PAD_SIZE = 340
+/** A name longer than this may be cut by its 60 px pill (two lines of 11 px text); shorter ones show whole, so their tooltip would only repeat them. */
+const THEME_NAME_TIP_MIN = 9
 const COPIED_MS = 1500
 
 /**
@@ -361,7 +363,6 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
       key={choice.id}
       type="button"
       className="tp-theme"
-      title={choice.name}
       aria-pressed={current?.id === choice.id}
       tabIndex={choice.id === rovingId ? 0 : -1}
       onMouseEnter={() => preview(choice.theme)}
@@ -372,7 +373,7 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
       onClick={() => choose(choice)}
     >
       <i style={swatchStyle(choice)} aria-hidden="true" />
-      <span>{choice.name}</span>
+      <span title={choice.name.length > THEME_NAME_TIP_MIN ? choice.name : undefined}>{choice.name}</span>
       {withAppearance && <small>{choice.appearance === 'auto' ? t('menu.automatique') : choice.appearance === 'dark' ? t('menu.sombre') : t('menu.clair')}</small>}
     </button>
   )
