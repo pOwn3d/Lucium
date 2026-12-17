@@ -53,11 +53,14 @@ describe('the picture of a page for its hover card', () => {
   })
 })
 
+// The mock of `executeJavaScriptInIsolatedWorld` is typed without arguments by makePage; these tests read the script it is given.
+const isolated = (hook: (world: number, sources: Array<{ code: string }>) => Promise<unknown>) => hook as unknown as () => Promise<unknown>
+
 // « Page entière »: the page sets its own size. It is taken whole, in strips Chromium can draw (16 384 device px at most), and joined; only a safety bound cuts it.
 describe('the capture of a whole page', () => {
   const shoot = async (size: { width: number; height: number }, onCut?: (max: number) => void, scale = 1) => {
     const { page, wc } = await makePage()
-    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? scale : undefined))
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(isolated(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? scale : undefined)))
     const sent: Array<{ method: string; params?: unknown }> = []
     wc.debugger.sendCommand = async (method: string, params?: unknown) => {
       sent.push({ method, params })
@@ -133,7 +136,7 @@ describe('the capture of a page that scrolls inside', () => {
     const { page, wc } = await makePage()
     const sent: Array<{ method: string; params?: Record<string, unknown> }> = []
     let tall = 800
-    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : walked))
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(isolated(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : walked)))
     wc.debugger.sendCommand = async (method: string, params?: unknown) => {
       sent.push({ method, params: params as Record<string, unknown> })
       if (method === 'Emulation.setDeviceMetricsOverride') tall = (params as { height: number }).height
@@ -175,7 +178,7 @@ describe('the capture of a page that scrolls inside', () => {
   it('gives the window back and lets the debugger go when the shot fails', async () => {
     const { page, wc } = await makePage()
     const sent: string[] = []
-    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : { width: 1280, height: 4200, inner: true }))
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(isolated(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : { width: 1280, height: 4200, inner: true })))
     wc.debugger.sendCommand = async (method: string) => {
       sent.push(method)
       if (method === 'Page.captureScreenshot') throw new Error('shot failed')
