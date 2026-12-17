@@ -275,8 +275,8 @@ describe('the rows under the pointer', () => {
 })
 
 describe('a row', () => {
-  const row = (t: ResourceTab, tabs: ResourceTab[] = [t, tab('Big', 1200, 50)]): string =>
-    renderToStaticMarkup(createElement('ul', null, createElement(ResourceRow, { tab: t, row: 0, tabs, onShow: () => undefined, onSleep: () => undefined, onClose: () => undefined })))
+  const row = (t: ResourceTab): string =>
+    renderToStaticMarkup(createElement('ul', null, createElement(ResourceRow, { tab: t, row: 0, onShow: () => undefined, onSleep: () => undefined, onClose: () => undefined })))
 
   it('names its three buttons: show the tab, put it to sleep, close it', () => {
     const markup = row(tab('Twitch', 584, 7.4, { where: 'Fenêtre 2' }))

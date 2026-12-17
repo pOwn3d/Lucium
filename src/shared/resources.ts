@@ -43,9 +43,6 @@ export const RELEASE_TAB_MS = 9000
 export const RELEASE_PARALLEL = 4
 /** How long after a run the panel measures what was really freed: the processes need a moment to go. */
 export const RELEASE_MEASURE_MS = 3000
-/** The meter of a row is hot from this memory (MB) or this processor (% of one core). */
-export const HOT_TAB_MB = 1024
-export const HOT_TAB_CPU = 30
 
 /** What the ring at the foot of the sidebar shows. Rounded to what it says, so that a smaller change publishes nothing. */
 export interface MemoryGauge {
