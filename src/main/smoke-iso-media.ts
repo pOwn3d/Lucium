@@ -270,13 +270,19 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
     if (request && askedAfter < 0) askedAfter = Date.now() - restAt
     showTooltip(request)
   }
+  // The delay is the interface's: it starts when the page sees the pointer enter the button, not when the move was sent (on a loaded runner the
+  // move reaches the page late, and the bubble then comes late by the same amount). The page notes that instant, and the check times from it.
+  await evaluate(`(() => { window.__enteredAt = 0; const note = (event) => { if (!window.__enteredAt && event.target instanceof Element && event.target.closest('${bar(musicTab)} .mp-next')) { window.__enteredAt = Date.now(); document.removeEventListener('mouseover', note, true) } }; document.addEventListener('mouseover', note, true) })()`)
   mouse('mouseMove', centre(nextBox).x, centre(nextBox).y)
-  // A fixed wait, for want of a witness: the delay of the bubble is what is checked.
-  await sleep(1300)
+  const entered = await waitFor(async () => (await evaluate<number>('window.__enteredAt')) > 0, 5000)
+  const enteredAt = entered ? await evaluate<number>('window.__enteredAt') : restAt
+  check('media: the page saw the pointer enter the next button', entered, `${enteredAt - restAt} ms after the move was sent`)
+  // The wait that follows is up to the instant of entry, which the page told: no bubble may be there before 1.3 s have passed since.
+  await sleep(Math.max(0, enteredAt + 1300 - Date.now()))
   check('media: no bubble yet after 1.3 s on a button', bubble()?.isVisible() !== true)
   const bubbleShown = await waitFor(() => bubble()?.isVisible() === true, 3000)
-  const waited = Date.now() - restAt
-  check('media: the bubble comes after about 1.5 s', bubbleShown && waited > 1350 && waited < 2300, `${waited} ms, asked for after ${askedAfter} ms`)
+  const waited = Date.now() - enteredAt
+  check('media: the bubble comes after about 1.5 s', bubbleShown && waited > 1350 && waited < 2300, `${waited} ms from the entry, asked for after ${askedAfter < 0 ? askedAfter : askedAfter - (enteredAt - restAt)} ms from it, the entry seen ${enteredAt - restAt} ms after the move was sent`)
   browser.showTooltip = showTooltip
   if (bubbleShown) {
     check('media: it says what the button does, in French', (await bubbleText()) === MEDIA_TEXT.next, await bubbleText())

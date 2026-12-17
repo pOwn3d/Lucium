@@ -57,6 +57,8 @@ import {
   checkWhere,
   menuEntriesOn,
   onMac,
+  windowOfPage,
+  keyboardIn
 } from './smoke-kit'
 
 beforeEach(() => vi.useFakeTimers())
@@ -1080,5 +1082,60 @@ describe('the cookie database a locked file of the profile is', () => {
     expect(['Network/Cookies', 'Network\\Cookies-journal', 'Partitions\\work%20one\\Network\\Cookies'].map(cookiePartitionOf)).toEqual(['', '', 'work one'])
     // Any other locked file has no session to be read through: the check that looks for a secret on disk must fail on it.
     for (const other of ['Local Storage/leveldb/LOCK', 'state.json', 'Network/Cookies.bak', 'Cookies', 'x/Network/Cookies']) expect(cookiePartitionOf(other), other).toBeNull()
+  })
+})
+
+describe('windowOfPage', () => {
+  const windowShowing = (url: string, destroyed = false) => ({ isDestroyed: () => destroyed, webContents: { getURL: () => url }, title: 'Lucium' })
+
+  it('finds a small window by the page it shows, whatever its title is at that moment', () => {
+    // The window of the task manager is named « Lucium » (the page's own title) between the load and the first snapshot: a search by title loses it.
+    const task = windowShowing('file:///app/out/renderer/taskmanager.html')
+    const settings = windowShowing('file:///app/out/renderer/settings.html?x=1#pane')
+    const others = [windowShowing('http://localhost:5173/index.html'), windowShowing('')]
+    expect(windowOfPage([...others, task, settings], 'taskmanager')).toBe(task)
+    expect(windowOfPage([...others, task, settings], 'settings')).toBe(settings)
+    expect(windowOfPage([...others, task], 'settings')).toBeUndefined()
+  })
+
+  it('takes the page at its address, not a page that only ends alike, and skips a destroyed window', () => {
+    expect(windowOfPage([windowShowing('file:///app/out/renderer/not-taskmanager.html')], 'taskmanager')).toBeUndefined()
+    expect(windowOfPage([windowShowing('file:///app/out/renderer/taskmanager.html', true)], 'taskmanager')).toBeUndefined()
+  })
+})
+
+describe('keyboardIn', () => {
+  it('waits until the keyboard is where the keys are going, and says no when it never gets there', async () => {
+    const places = ['INPUT#field', 'INPUT#field', 'bar']
+    let looks = 0
+    const arrived = keyboardIn(async () => places[Math.min(looks++, places.length - 1)]!, 'bar', waiterOf(1000, 5))
+    await vi.advanceTimersByTimeAsync(30)
+    expect(await arrived).toBe(true)
+    expect(looks).toBe(3)
+    const never = keyboardIn(async () => 'BODY', 'bar', waiterOf(20, 5), 20)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(await never).toBe(false)
+  })
+})
+
+describe('the checks that wait for a window or a bubble', () => {
+  const source = (name: string) => readFileSync(join(__dirname, name), 'utf8')
+
+  it('the surface check finds the Settings window and the task manager by their page, never by a title that changes while they load', () => {
+    const sec1 = source('smoke-sec1.ts')
+    expect(sec1).toContain("windowOfPage(BrowserWindow.getAllWindows(), 'taskmanager')")
+    expect(sec1).toContain("windowOfPage(BrowserWindow.getAllWindows(), 'settings')")
+    expect(sec1).not.toMatch(/getTitle\(\) === '(Gestionnaire de tâches|Réglages)'/)
+  })
+
+  it('the bubble delay is timed from the instant the page saw the pointer enter, not from the move that was sent', () => {
+    const media = source('smoke-iso-media.ts')
+    expect(media).toContain('window.__enteredAt')
+    expect(media).toContain('const waited = Date.now() - enteredAt')
+    expect(media).not.toContain('const waited = Date.now() - restAt')
+  })
+
+  it('the private window of the Markdown check waits for the bar to hold the keyboard before it presses a key', () => {
+    expect(source('smoke-markdown.ts')).toContain("keyboardIn(() => focusInfo(privateTab), 'bar', waitFor)")
   })
 })

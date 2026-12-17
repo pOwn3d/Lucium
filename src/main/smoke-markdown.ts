@@ -14,7 +14,7 @@ import type { SmokeContext } from './smoke'
 import { MARKDOWN_WORLD } from './engine/markdown-picker'
 import { setMarkdownUi, type MarkdownUi } from './shell/markdown-export'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, noteCheck, recorderOf, sleep, waiterOf, testArchive, readArchiveEntry } from './smoke-kit'
+import { closeLeftoverPanels, keyboardIn, noteCheck, recorderOf, sleep, waiterOf, testArchive, readArchiveEntry } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -442,11 +442,22 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     answer = { images: 'zip', path: privateZip }
     const privateRun = opened.browser.exportMarkdown()
     await waitFor(() => picking(privateTab), 5000)
+    // The picker is up, but a window that has just been opened gives the keyboard to the bar a moment later: the keys wait for it, as they
+    // would for a person who sees the bar. The page of the new window is given the keyboard first: keys sent to a page that does not hold it
+    // are not the ones a person would type.
+    if (!privateTab.isFocused()) privateTab.focus()
+    const privateKeyboard = await keyboardIn(() => focusInfo(privateTab), 'bar', waitFor)
     await sleep(120)
+    const askedBefore = asked.length
     await pressBarButton(privateTab, BLOCKS.save)
     // Like every export started directly: one that never ends (the keys did not reach the picker of the new window) must not hold the suite to its own time limit.
     await withinLimit(privateRun)
-    check('markdown: a private window can save, and its images go with its own session, not the cookies of the profile', existsSync(privateZip) && imageRequests.some((r) => r.path === '/img/cat.png' && !r.cookie.includes('sid=')), JSON.stringify(imageRequests.find((r) => r.path === '/img/cat.png')))
+    check(
+      'markdown: a private window can save, and its images go with its own session, not the cookies of the profile',
+      existsSync(privateZip) && imageRequests.some((r) => r.path === '/img/cat.png' && !r.cookie.includes('sid=')),
+      // Said when it fails: where the keyboard was, what the keys did, and what the export asked.
+      JSON.stringify({ cat: imageRequests.find((r) => r.path === '/img/cat.png'), requests: imageRequests.map((r) => r.path), zip: existsSync(privateZip), keyboardInBar: privateKeyboard, windowFocused: opened.win.isFocused(), keys: focusTrace.slice(-4), asked: asked.slice(askedBefore) })
+    )
     opened.win.close()
     await waitFor(() => manager.privateWindows().length === 0, 8000)
 
