@@ -223,12 +223,14 @@ export class FloatingVideo {
         break
       }
       case 'seek':
+      case 'seekTo':
         // A live stream and a protected video are not moved in time from here (`canSeek`), whatever the bar asked.
         if (!canSeek(floating.facts)) return
         await page.floatingVideoCommand?.(command)
         break
       case 'toggle':
       case 'volume':
+      case 'rate':
       case 'live':
         await page.floatingVideoCommand?.(command)
         break

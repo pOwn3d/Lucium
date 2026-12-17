@@ -2408,6 +2408,8 @@ export const fr = {
   'floating-video.titre': 'Image dans l’image — {site}',
   'floating-video.titre-sans-site': 'Image dans l’image',
   'floating-video.volume': 'Volume',
+  'floating-video.position': 'Position dans la vidéo',
+  'floating-video.vitesse': 'Vitesse de lecture : {rate}× (cliquer pour changer)',
   'floating-video.volume-fleches': 'Volume · flèches haut et bas',
   'fullscreen-notice.site-en-plein-ecran': '{host} est en plein écran',
   'fullscreen-notice.page-en-plein-ecran': 'Cette page est en plein écran',

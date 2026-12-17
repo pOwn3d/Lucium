@@ -2,6 +2,7 @@
 // brought to fill it in place, with a bar of controls over it (shell/floating-video.ts, engine/floating-video-scripts.ts). What the bar shows, what its
 // keys do, what a message of the bar may ask, and where the window goes, as functions of what they read, for the window and its tests.
 
+import { parsePlaybackRate } from './media-player'
 import type { Rect } from './window-layout'
 
 /** The bar hides this long after the last movement of the pointer (or the last key) over the window. */
@@ -29,6 +30,8 @@ export interface FloatingVideoFacts {
   /** The video's own `muted` (the site's), not the tab's sound. */
   muted: boolean
   volume: number
+  /** The playback speed of the video (1 is normal). */
+  rate: number
   currentTime: number
   /** Seconds; null when it is not known yet, and for a live stream. */
   duration: number | null
@@ -62,6 +65,9 @@ export type FloatingVideoCommand =
   | { kind: 'mute' }
   | { kind: 'volume'; value: number }
   | { kind: 'seek'; seconds: number }
+  /** A click or a key on the progress bar: where to go, as a share of the duration (0 to 1). */
+  | { kind: 'seekTo'; fraction: number }
+  | { kind: 'rate'; value: number }
   | { kind: 'live' }
   | { kind: 'back' }
   | { kind: 'close' }
@@ -83,6 +89,8 @@ export type VideoCommand =
   | { kind: 'unmute' }
   | { kind: 'volume'; value: number }
   | { kind: 'seek'; seconds: number }
+  | { kind: 'seekTo'; fraction: number }
+  | { kind: 'rate'; value: number }
   | { kind: 'live' }
 
 const SIMPLE = new Set(['toggle', 'mute', 'live', 'back', 'close', 'pin'])
@@ -103,6 +111,14 @@ export function parseFloatingCommand(raw: unknown): FloatingVideoCommand | null 
   if (kind === 'seek') {
     const seconds = (raw as { seconds?: unknown }).seconds
     return seconds === FLOATING_SEEK_SECONDS || seconds === -FLOATING_SEEK_SECONDS ? { kind, seconds } : null
+  }
+  if (kind === 'seekTo') {
+    const fraction = (raw as { fraction?: unknown }).fraction
+    return typeof fraction === 'number' && Number.isFinite(fraction) && fraction >= 0 && fraction <= 1 ? { kind, fraction } : null
+  }
+  if (kind === 'rate') {
+    const value = parsePlaybackRate((raw as { value?: unknown }).value)
+    return value === null ? null : { kind, value }
   }
   if (kind === 'watch') {
     const on = (raw as { on?: unknown }).on
@@ -140,6 +156,8 @@ export function parseFacts(raw: unknown): FloatingVideoFacts | null {
     ended: r['ended'] as boolean,
     muted: r['muted'] as boolean,
     volume: Math.min(1, Math.max(0, r['volume'] as number)),
+    // A page that lends an odd speed (or none) is read as the normal one.
+    rate: finite(r['rate']) && (r['rate'] as number) > 0 ? (r['rate'] as number) : 1,
     currentTime: Math.max(0, r['currentTime'] as number),
     duration: r['live'] === true ? null : duration,
     live: r['live'] as boolean,

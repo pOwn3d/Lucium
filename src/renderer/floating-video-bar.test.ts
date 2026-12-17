@@ -14,7 +14,7 @@ vi.mock('./api', () => ({ api: () => ({ onFloatingVideoState: () => () => undefi
 
 const { FloatingVideoView } = await import('./FloatingVideoBar')
 
-const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 0.6, currentTime: 125, duration: 2470, live: false, behindLive: false, protected: false, width: 1920, height: 1080, ...over })
+const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 0.6, rate: 1, currentTime: 125, duration: 2470, live: false, behindLive: false, protected: false, width: 1920, height: 1080, ...over })
 const state = (facts: FloatingVideoFacts | null, over: Partial<FloatingVideoState> = {}): FloatingVideoState => ({ site: 'twitch.tv', pinned: true, tabMuted: false, facts, ...over })
 const live = (over: Partial<FloatingVideoFacts> = {}) => recorded({ live: true, duration: null, ...over })
 
@@ -41,6 +41,21 @@ describe('the bar of a recorded video', () => {
     expect(markup).not.toContain('EN DIRECT')
     expect(markup.indexOf('class="fv-head"')).toBeLessThan(markup.indexOf('class="fv-middle"'))
     expect(markup.indexOf('class="fv-middle"')).toBeLessThan(markup.indexOf('class="fv-foot"'))
+  })
+
+  it('has a progress bar that goes where it is set, a speed button that goes to the next speed, and no bar for a live stream or a protected video', () => {
+    const { button, act, markup } = draw(state(recorded()))
+    expect(markup).toContain('aria-valuetext="2:05 / 41:10"')
+    ;(button('Position dans la vidéo')!.props['onChange'] as (event: unknown) => void)({ currentTarget: { value: '0.25' } })
+    expect(act).toHaveBeenLastCalledWith({ kind: 'seekTo', fraction: 0.25 })
+    const rate = draw(state(recorded({ rate: 1.25 })))
+    const speed = rate.button(frenchSpaces('Vitesse de lecture : 1,25× (cliquer pour changer)'))!
+    ;(speed.props['onClick'] as () => void)()
+    expect(rate.act).toHaveBeenLastCalledWith({ kind: 'rate', value: 1.5 })
+    for (const facts of [live(), recorded({ protected: true })]) {
+      expect(draw(state(facts)).button('Position dans la vidéo')).toBeUndefined()
+    }
+    expect(draw(state(live())).markup).not.toContain('fv-rate')
   })
 
   it('says whether the window is pinned, and asks to pin and to close it', () => {

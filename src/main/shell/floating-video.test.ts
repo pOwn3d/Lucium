@@ -66,7 +66,7 @@ class FakeWindow extends EventEmitter {
   }
 }
 
-const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 1, currentTime: 10, duration: 600, live: false, behindLive: false, protected: false, width: 1280, height: 720, ...over })
+const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 1, rate: 1, currentTime: 10, duration: 600, live: false, behindLive: false, protected: false, width: 1280, height: 720, ...over })
 
 function fakePage(options: { where?: 'page' | 'frame' | 'none'; stage?: FloatingStage; facts?: FloatingVideoFacts | null; lends?: boolean } = {}) {
   let ended: ((why: 'gone' | 'crashed' | 'navigated') => void) | null = null

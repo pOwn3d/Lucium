@@ -2404,6 +2404,8 @@ export const en: Record<MessageKey, string> = {
   'floating-video.titre': 'Picture in Picture — {site}',
   'floating-video.titre-sans-site': 'Picture in Picture',
   'floating-video.volume': 'Volume',
+  'floating-video.position': 'Position in the video',
+  'floating-video.vitesse': 'Playback speed: {rate}× (click to change)',
   'floating-video.volume-fleches': 'Volume · up and down arrows',
   'fullscreen-notice.site-en-plein-ecran': '{host} is in full screen',
   'fullscreen-notice.page-en-plein-ecran': 'This page is in full screen',

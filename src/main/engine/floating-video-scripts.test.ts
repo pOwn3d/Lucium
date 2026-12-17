@@ -117,6 +117,7 @@ class FakeVideo extends FakeElement {
   readyState = 4
   muted = false
   volume = 1
+  playbackRate = 1
   currentTime = 120
   duration = 600
   mediaKeys: object | null = null
@@ -376,6 +377,17 @@ describe('bringing the video to fill the page', () => {
     expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true })
   })
 
+  it('tells a live stream whose finite duration is absurd and whose range starts at 0 (a long Twitch live), and offers no jump in it', () => {
+    const stream = new FakeVideo()
+    stream.duration = 1_073_741_824
+    stream.currentTime = 19_551
+    stream.seekable = { length: 1, start: () => 0, end: () => 19_551 }
+    const { world } = page(stream)
+    expect(run(FLOAT_STAGE, world)).toMatchObject({ live: true })
+    expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true })
+    expect(run(floatCommandScript({ kind: 'seek', seconds: -10 }), world)).toBe(false)
+  })
+
   it('keeps the video staged even when the top layer refuses it, and says so in the log', () => {
     const video = new FakeVideo()
     video.refusesPopover = true
@@ -534,7 +546,7 @@ describe('what the bar reads', () => {
     video.volume = 0.4
     const { world } = page(video)
     run(FLOAT_STAGE, world)
-    expect(run(FLOAT_FACTS, world)).toEqual({ paused: false, ended: false, muted: false, volume: 0.4, currentTime: 120, duration: 600, live: false, behindLive: false, protected: false, width: 1280, height: 720 })
+    expect(run(FLOAT_FACTS, world)).toEqual({ paused: false, ended: false, muted: false, volume: 0.4, rate: 1, currentTime: 120, duration: 600, live: false, behindLive: false, protected: false, width: 1280, height: 720 })
   })
 
   it('says a live stream, and whether it is played behind its live edge', () => {
@@ -606,6 +618,28 @@ describe('the commands', () => {
     video.mediaKeys = {}
     expect(command({ kind: 'seek', seconds: -10 })).toBe(false)
     expect(video.currentTime).toBe(120)
+  })
+
+  it('go to a share of a recorded video, never past its ends, and never in a live stream or a protected video', () => {
+    const { video, command } = staged()
+    expect(command({ kind: 'seekTo', fraction: 0.5 })).toBe(true)
+    expect(video.currentTime).toBe(300)
+    command({ kind: 'seekTo', fraction: 1 })
+    expect(video.currentTime).toBe(600)
+    video.currentTime = 120
+    video.mediaKeys = {}
+    expect(command({ kind: 'seekTo', fraction: 0.5 })).toBe(false)
+    video.mediaKeys = null
+    video.duration = 4000
+    video.seekable = { length: 1, start: () => 3400, end: () => 4000 }
+    expect(command({ kind: 'seekTo', fraction: 0.5 })).toBe(false)
+    expect(video.currentTime).toBe(120)
+  })
+
+  it('set the playback speed of the video', () => {
+    const { video, command } = staged()
+    expect(command({ kind: 'rate', value: 1.5 })).toBe(true)
+    expect(video.playbackRate).toBe(1.5)
   })
 
   it('never jumps in a live stream with a finite duration', () => {
