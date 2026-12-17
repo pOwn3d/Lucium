@@ -113,8 +113,9 @@
   background: var(--accent-doux); color: var(--accent); text-align: left;
 }
 .sidebar .rp-level:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
-/* Nothing to free: the card stays readable (a fainter text was 2.2:1). It reads as off by having no hover and the plain cursor, not by losing its contrast. */
-.sidebar .rp-level:disabled { background: var(--surface-2); color: var(--texte); cursor: default; }
+/* Nothing to free: the card stays readable (a fainter text was 2.2:1). It reads as off by having no hover and the plain cursor, not by losing its contrast.
+   opacity: 1 is needed: the global `button:disabled { opacity: 0.35 }` of styles.css would otherwise fade it (2.3:1 and 2.8:1 in the dark scheme). */
+.sidebar .rp-level:disabled { background: var(--surface-2); color: var(--texte); opacity: 1; cursor: default; }
 .sidebar .rp-level:disabled .rp-level-text span, .sidebar .rp-level:disabled .rp-level-figures { color: var(--texte-2); }
 .sidebar .rp-level[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 .sidebar .rp-level.running { opacity: 1; box-shadow: inset 0 0 0 1px var(--accent); }
