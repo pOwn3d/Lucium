@@ -46,6 +46,10 @@ Windows et Linux restent une bêta non signée, sans mise à jour automatique st
 - **Gestionnaire de tâches dans une petite fenêtre** : le texte suit la largeur de la fenêtre au lieu de rester grand, le filtre et les boutons du pied ne se chevauchent plus, et les colonnes « Espace » et « ID du processus » s’effacent quand la fenêtre est étroite.
 - **Panneau des ressources** : les cartes « Libérer maintenant » restent lisibles quand il n’y a rien à libérer, le panneau fait jusqu’à 320 px sans jamais dépasser la barre latérale, avec son titre sur une ligne, le nom de l’onglet l’emporte sur son lieu et son adresse, et « Tout replier » a l’allure d’un lien discret.
 - **Capture de la page entière** : une page de plus de 16 000 px est désormais capturée en entier, par bandes assemblées dans une seule image, y compris sur un écran Retina (les bandes sont découpées selon l'échelle de l'écran) ; seule une très large borne de sécurité (100 000 pixels d'écran de haut, 250 millions de pixels) la coupe encore, et le dit.
+- **Capture de la page entière sur un PDF** : « Capturer la page entière » est désormais grisée sur un PDF ouvert depuis une adresse web, et non plus seulement sur l’adresse propre du visionneur.
+- **Image dans l’image, commandes lisibles sur toute vidéo** : dans la fenêtre vidéo flottante, chaque commande (−10 s, pause, +10 s, son, boutons du haut) a son propre fond sombre, et le temps, le titre, la vitesse et la barre de progression reposent sur un panneau sombre : tout se lit sur une vidéo blanche, jaune ou noire.
+- **Image dans l’image** : le bandeau « Recherche de la vidéo… » ne s’affiche plus par-dessus une vidéo déjà en lecture dans la fenêtre flottante ; il n’apparaît que tant qu’aucune vidéo n’a été trouvée.
+- **Panneau des ressources** : les cartes « Libérer maintenant » sans rien à libérer ne sont plus estompées en thème sombre ; leur texte atteint au moins 4,5:1 dans les deux thèmes.
 
 ### Limites connues
 
