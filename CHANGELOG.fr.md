@@ -2,6 +2,49 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.23] - 2026-12-17
+
+La fenêtre flottante d’une vidéo gagne un bouton plein écran, une vraie barre de progression et un bouton de vitesse, et un long direct Twitch redevient un direct. Huit nouvelles vidéos de Lucium peuvent servir de fond à un espace. Le menu « Plus » d’un onglet ouvre la mise en veille, l’actualisation automatique et le rappel en sous-menus, et les deux boutons d’une demande de permission ont le même poids. De nombreuses petites corrections de lisibilité issues de la revue du graphiste sur la 1.1.22, et des contrôles du moteur qui n’échouent plus par moments.
+
+Windows et Linux restent une bêta non signée, sans mise à jour automatique stable : téléchargez la nouvelle version à la main. Ce que cette version ajoute n’a pas été essayé sur une vraie machine Windows ou Linux. Les Mac Intel (x64) restent une bêta, jamais essayée sur un Mac Intel.
+
+### Ajouts
+
+- **Image dans l’image, un bouton plein écran** : la fenêtre flottante d’une vidéo a un bouton (et la touche F) qui remplit la zone utile de l’écran ; le même bouton, F ou Échap lui rend sa place et sa taille.
+- **Huit nouvelles vidéos de Lucium pour le fond d’un espace** : quatre dans l’esprit des salles de jeux et quatre de nature (dunes, cerisiers, lavande, cascade), chacune avec son voile et la couleur de son texte.
+
+### Changements
+
+- **Menu d’un onglet, « Plus »** : « Mettre en veille », « Actualiser automatiquement » et « Me le rappeler » s’ouvrent en sous-menus au lieu d’étaler leurs choix dans la liste ; rien n’est retiré.
+- **Demande de permission d’un site** : « Autoriser » et « Refuser » ont le même poids (deux boutons secondaires), aucune des deux réponses n’est mise en avant.
+
+### Corrections
+
+- **Contrôles du moteur qui échouaient par moments** : le contrôle des fenêtres verrouillées cherchait la fenêtre des Réglages et le gestionnaire de tâches par leur titre, qui change pendant leur chargement ; il les trouve maintenant par la page qu’elles montrent. Le contrôle de la bulle du lecteur média mesure son délai depuis l’instant où la page a vu le pointeur, et celui de l’export Markdown d’une fenêtre privée attend que la barre tienne le clavier avant d’appuyer sur une touche.
+- **Texte dans les petites fenêtres** : les fenêtres Réglages, À propos, d’appel, vidéo flottante et mini-fenêtre réduisent leur texte jusqu’à 3 px quand on les rend plus petites que leur taille d’ouverture (jamais sous 11 px) ; à leur taille d’ouverture, rien ne change.
+- **Minuterie d’annotation** : la durée de l’effacement automatique est maintenant un badge en bas à droite de l’icône de la minuterie.
+- **Panneau Thème** : il se range quand une annotation commence, au lieu de rester sur la page.
+- **Aperçu vidéo du panneau Thème** : une vidéo fournie avec Lucium (la route synthwave, par exemple) montre son image jusqu’à ce que sa première image soit dessinée, au lieu d’une boîte vide.
+- **Menu Fenêtre** : « Minimize » et « Bring All to Front » sont maintenant écrits dans la langue de l’interface.
+- **Avertissement au lancement** : le journal ne signale plus 11 écouteurs de la fermeture (MaxListenersExceededWarning) ; ils étaient attendus, pas une fuite.
+- **Pied de la barre latérale sur une image ou une vidéo** : le nom de l’espace et les boutons du bas se posent maintenant sur l’image, comme le reste de la barre, et se lisent aussi bien en clair qu’en sombre.
+- **Pied des Réglages** : « Aucun réglage modifié » et « Rien n’a été modifié dans cette catégorie » sont écrits en texte secondaire, plus dans un gris presque invisible.
+- **Infobulles des boutons du bas de la barre latérale** : elles se placent au-dessus du nom de l’espace sans le cacher, et ne dépassent plus la largeur de la barre.
+- **Page d’erreur** : survoler « Réessayer » n’affiche plus d’adresse interne dans la bulle de lien.
+- **Contrôles à segments en thème sombre** : le segment choisi est maintenant le plus clair, avec un bord, et non le plus sombre.
+- **Panneau Téléchargements** : l’en-tête tient sur une ligne, « Tout effacer » et « Bibliothèque de fichiers » côte à côte.
+- **Panneau Thème de l’espace** : les noms de thèmes ne sont plus coupés au milieu d’un mot (deux lignes au plus, nom entier en infobulle), et « Teinte » et « Texture » se lisent mieux.
+- **Barre d’annotation de page** : elle se place à 12 px à l’intérieur de la page, du côté choisi dans « Position de la barre », et ne recouvre plus la barre latérale.
+- **Image dans l’image, une vraie barre de progression et la vitesse** : dans la fenêtre flottante d’une vidéo, la barre de progression du bas se clique, se glisse et se règle aux flèches du clavier pour aller à n’importe quel point d’une vidéo enregistrée, et un bouton de vitesse (de 0,5× à 2×) rejoint le temps. Un direct garde « En direct » et n’a pas de barre de progression.
+- **Image dans l’image, un long direct Twitch redevient un direct** : un direct dont le lecteur annonce une durée finie absurde (un direct en cours depuis des heures sur Twitch) est reconnu comme direct : plus de ±10 s, plus de temps restant inventé, plus de barre de progression, « En direct » à la place.
+- **Boutons à droite d’une rangée sur une vidéo de Lucium** : chacun reçoit un fond sombre à lui, de 0 à 40 % selon la vidéo, pour que son icône se lise sur une image claire.
+- **Gestionnaire de tâches dans une petite fenêtre** : le texte suit la largeur de la fenêtre au lieu de rester grand, le filtre et les boutons du pied ne se chevauchent plus, et les colonnes « Espace » et « ID du processus » s’effacent quand la fenêtre est étroite.
+- **Infobulles de la barre d'outils sous Windows et Linux** : les infobulles de la barre d'outils affichent leurs touches (par exemple « Ctrl R ») en capsules, comme sur macOS. Rien ne change sur Mac.
+
+### Limites connues
+
+- **Icône de l’application dans le sélecteur ⌘Tab** : l’icône choisie dans les Réglages s’affiche dans le Dock, le Finder et le Launchpad, mais le sélecteur d’applications ⌘Tab garde l’icône d’origine (macOS la lit dans le paquet signé, que Lucium ne modifie pas) ; les Réglages le disent désormais.
+
 ## [1.1.22] - 2026-12-16
 
 La nouvelle interface gagne le reste de la fenêtre : barre latérale, feuilles, menus, vue scindée, captures et fenêtres flottantes. Aussi : retrouver une page par le texte qu’elle contenait (désactivé d’usine), des styles prêts et des couleurs d’accent dans « Mon Lucium », la synchronisation entre vos Mac par un dossier que vous choisissez (désactivée d’usine), et le retour de la jauge mémoire. Sécurité : avec la recherche dans le contenu des pages activée, les versions 1.1.6 à 1.1.21 écrivaient sur le disque le texte lu en fenêtre privée ; cette version l’efface au lancement.
