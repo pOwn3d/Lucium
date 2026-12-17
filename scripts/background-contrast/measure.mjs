@@ -35,6 +35,7 @@ const TOP_SHARE = 0.1
 const ROWS = 10
 const rowName = (row) => (row === 0 ? 'name' : row === 1 ? 'today' : row === 9 ? 'bottom' : 'tabs')
 // [name, kind, left, right] in shares of the width of the box.
+/** @type {[string, string, number, number][]} */
 const COLUMNS = [
   ['text-a', 'text', 0.04, 0.24],
   ['text-b', 'text', 0.24, 0.44],
@@ -61,7 +62,7 @@ function shown(aspect, position) {
   return [0, (H - height) * (position / 100), W, height]
 }
 
-function topMean(pixels, rgb, x0, y0, x1, y1) {
+function topMean(pixels, x0, y0, x1, y1) {
   const lumas = []
   for (let y = Math.floor(y0); y < Math.ceil(y1) && y < H; y++) {
     for (let x = Math.floor(x0); x < Math.ceil(x1) && x < W; x++) {
@@ -84,7 +85,7 @@ function measure(id) {
       frames.forEach((pixels, index) => {
         for (let row = 0; row < ROWS; row++) {
           for (const [column, , left, right] of COLUMNS) {
-            const luma = topMean(pixels, null, bx + bw * left, by + (bh * row) / ROWS, bx + bw * right, by + (bh * (row + 1)) / ROWS)
+            const luma = topMean(pixels, bx + bw * left, by + (bh * row) / ROWS, bx + bw * right, by + (bh * (row + 1)) / ROWS)
             const key = `${rowName(row)}.${row}.${column}`
             if (!cells[key] || luma > cells[key].luma) cells[key] = { luma: +luma.toFixed(4), aspect, position, second: SECONDS[index] }
           }
