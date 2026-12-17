@@ -18,7 +18,7 @@ Ce fichier remplace la liste « Toutes les actions et tous les menus » du docum
 5. **Les raccourcis** sont affichés à droite, en `--texte-3`, 12 px. Sous Windows et Linux : `Ctrl`, `Maj`, `Alt` en toutes lettres.
 6. **Les entrées destructrices** (Supprimer, Effacer) sont en `--danger`, en fin de leur groupe, et ouvrent un dialogue de niveau « destruction » quand l'action ne peut pas être annulée. Quand elle peut l'être, pas de dialogue : un message avec « Annuler ».
 7. **Les menus dessinés par Lucium sont opaques** (`--surface`, ombre `--ombre`, rayon `--r-grand`) et servent aussi pour la page, les liens, les images et les champs, sur les trois systèmes.
-8. **Un sous-menu** s'ouvre après 150 ms de survol ou avec → ; il garde son parent ouvert. Profondeur maximale : 2.
+8. **Un sous-menu** s'ouvre après 150 ms de survol ou avec → ; il garde son parent ouvert. Profondeur maximale : 2. Seule exception : « Mettre en veille › », « Actualiser automatiquement › » et « Me le rappeler › » gardent leur sous-menu dans « Plus » du clic droit sur un onglet (décision du 17/12/2026) ; tout autre sous-menu de « Plus » est mis à plat.
 9. **Clavier** : ↑ ↓ parcourent, → ouvre un sous-menu, ← le ferme, Entrée valide, Échap ferme, une lettre saute à la première entrée qui commence par elle.
 
 Légende : **[si]** = affiché seulement si la condition est vraie.

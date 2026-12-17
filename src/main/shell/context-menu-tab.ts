@@ -31,7 +31,7 @@ import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
-import { renameOnRow, block, entry, firstLevel, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
+import { renameOnRow, block, entry, firstLevel, keepSubmenu, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
 import { dispositionItem, saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
 import { hasShareMenu } from './share-menu'
@@ -299,10 +299,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   // « Plus » (MENUS.md § 1.1): sleeping and reloading, the icon and the sound of the site, the containers, windows and application, the tree, the archive and the data of the site.
   const more: Block[] = [
     block('', [
-      entry('sleep', { label: t('ctx.mettre-en-veille'), submenu: sleepItems }),
-      entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined)),
+      keepSubmenu(entry('sleep', { label: t('ctx.mettre-en-veille'), submenu: sleepItems })),
+      keepSubmenu(entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined))),
       // Remind me: the tab leaves the column and comes back at the chosen time (setting `tabReminders`); a private window keeps none.
-      ...(!browser.isPrivate() && state.settings.tabReminders ? [entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) })] : []),
+      ...(!browser.isPrivate() && state.settings.tabReminders ? [keepSubmenu(entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) }))] : []),
       // Read later: keeps the page in the read-later list and closes the tab (a pinned tab stays). A private window keeps no list.
       ...(browser.isPrivate() ? [] : [entry('clock', { label: t('menu.lire-plus-tard'), enabled: isReadLaterUrl(tab.url), ...key('readLater'), click: act({ type: 'readlater/add', tabId: tab.id }) })]),
       // Optional: only while the function is on (a setting), and never in a private window, which keeps no bookmark and has no application windows.

@@ -6,7 +6,7 @@ import { screen, webContents, type BrowserWindow, type MenuItem, type MenuItemCo
 import { capEntries, limitDepth, MENU_DEPTH_MAX, toDrawnEntries, type DrawnEntry, type MenuSource } from '@shared/page-menu'
 import { formatAcceleratorFor, platformOf, type PlatformId } from '@shared/platform'
 import { t } from '@shared/i18n'
-import { isDangerEntry, isFirstLevelEntry } from './context-menu-kit'
+import { isDangerEntry, isFirstLevelEntry, isKeepSubmenuEntry } from './context-menu-kit'
 import { drawnMenus } from './drawn-menu'
 import { popupShareMenu } from './share-menu'
 
@@ -43,6 +43,7 @@ export function templateSource(item: Template, deps: SourceDeps): MenuSource | n
   if (accelerator) source.shortcut = formatAcceleratorFor(accelerator, deps.platform)
   if (isDangerEntry(item as MenuItemConstructorOptions)) source.danger = true
   if (isFirstLevelEntry(item as MenuItemConstructorOptions)) source.firstLevel = true
+  if (isKeepSubmenuEntry(item as MenuItemConstructorOptions)) source.keepSubmenu = true
   if (children) source.submenu = children.flatMap((child) => templateSource(child, deps) ?? [])
   else if (run) source.run = run
   return source

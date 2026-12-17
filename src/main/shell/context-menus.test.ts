@@ -569,13 +569,29 @@ describe('the menus as they are drawn', () => {
   const drawn = (target: Parameters<typeof menuItems>[0]): DrawnEntry[] => drawnTemplate(menu(target, f.state).items, { platform: 'darwin', share: () => undefined }, new Map(), true)
   const everyLabel = (entries: readonly DrawnEntry[]): string[] => entries.flatMap((one) => (one.type === 'separator' || !one.label ? [] : [one.label, ...everyLabel(one.submenu ?? [])]))
 
-  it.each(targets)('%s: twelve entries on the first level at most, one « Plus », and no submenu inside it', (_name, target) => {
+  it.each(targets)('%s: twelve entries on the first level at most, one « Plus », and only the two chosen submenus inside it', (_name, target) => {
     const entries = drawn(target)
     const first = entries.filter((one) => one.type !== 'separator' && one.label !== 'Plus')
     expect(first.length).toBeLessThanOrEqual(PAGE_MENU_LIMIT)
     const plus = entries.filter((one) => one.label === 'Plus')
     expect(plus.length).toBeLessThanOrEqual(1)
-    expect(plus.flatMap((one) => one.submenu ?? []).some((one) => one.submenu !== undefined)).toBe(false)
+    // Only « Mettre en veille › » and « Me le rappeler › » keep their submenu in « Plus » (the others are set inline: MENUS.md, rule 8).
+    const nested = plus.flatMap((one) => one.submenu ?? []).filter((one) => one.submenu !== undefined)
+    expect(nested.every((one) => one.keepSubmenu === true && ['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler'].includes(one.label ?? ''))).toBe(true)
+  })
+
+  it('tab: « Plus › Mettre en veille › » is a submenu of the drawn menu, with its entries and its actions', () => {
+    const plus = drawn({ kind: 'tab', id: f.a }).find((one) => one.label === 'Plus')!
+    const sleep = plus.submenu!.find((one) => one.label === 'Mettre en veille')!
+    expect(sleep.submenu!.map((one) => one.label)).toEqual(expect.arrayContaining(['Mettre en veille', 'Geler (garde la page en mémoire)']))
+    expect(plus.submenu!.some((one) => one.label === 'Geler (garde la page en mémoire)')).toBe(false)
+  })
+
+  it('tab: « Actualiser automatiquement › » is one submenu of « Plus », its durations not spread into it', () => {
+    const plus = drawn({ kind: 'tab', id: f.a }).find((one) => one.label === 'Plus')!
+    const reload = plus.submenu!.find((one) => one.label === 'Actualiser automatiquement')!
+    expect(reload.submenu!.map((one) => one.label)).toEqual(expect.arrayContaining(['Désactivé', 'Personnalisé…']))
+    expect(plus.submenu!.some((one) => one.label === 'Désactivé')).toBe(false)
   })
 
   it.each(targets)('%s: nothing is lost between the system’s menu and the drawn one', (_name, target) => {

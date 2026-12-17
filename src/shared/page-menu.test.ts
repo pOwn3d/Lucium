@@ -125,6 +125,17 @@ describe('limitDepth', () => {
     expect(limited[1]!.submenu!.some((entry) => entry.submenu)).toBe(false)
   })
 
+  it('keeps the submenu of an entry marked for it inside « Plus », and cuts the level below it as before', () => {
+    const deep: DrawnEntry[] = [
+      { id: 'more', label: 'Plus', submenu: [item(2), { id: 'sleep', label: 'Mettre en veille', keepSubmenu: true, submenu: [item(3), { id: 'nest', label: 'Nid', submenu: [item(4)] }] }, { id: 'other', label: 'Autre', submenu: [item(5)] }] }
+    ]
+    const more = limitDepth(deep)[0]!.submenu!
+    expect(more.find((entry) => entry.id === 'sleep')!.submenu!.map((entry) => entry.id)).toEqual(['i3', 'nest-before', 'i4'])
+    // An entry that is not marked keeps the old rule: its submenu is set inline.
+    expect(more.some((entry) => entry.id === 'other')).toBe(false)
+    expect(labels(more)).toEqual(['Entry 2', 'Mettre en veille', '──', 'Entry 5'])
+  })
+
   it('leaves a menu of two levels as it is', () => {
     const two: DrawnEntry[] = [item(1), { id: 'p', label: 'Parent', submenu: [item(2)] }]
     expect(limitDepth(two)).toEqual(two)
