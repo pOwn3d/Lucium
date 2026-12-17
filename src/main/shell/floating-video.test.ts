@@ -341,6 +341,27 @@ describe('the bar', () => {
     expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ pinned: false }))
   })
 
+  it('keeps showing the video it read last when a reading comes back empty, and says nothing is found only before the first one', async () => {
+    const { floating, send, flush, bars } = setup()
+    const page = fakePage({ facts: null })
+    await floating.float(fakeOwner(), 't', page as never)
+    send({ kind: 'watch', on: true })
+    await flush()
+    // Nothing read yet: the bar searches (facts null).
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ facts: null }))
+    page.facts = recorded({ currentTime: 42 })
+    send({ kind: 'watch', on: false })
+    send({ kind: 'watch', on: true })
+    await flush()
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ facts: recorded({ currentTime: 42 }) }))
+    // The player swaps its element, or the page is too busy to answer for a moment: the picture is still playing, so the bar keeps its controls.
+    page.facts = null
+    send({ kind: 'watch', on: false })
+    send({ kind: 'watch', on: true })
+    await flush()
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ facts: recorded({ currentTime: 42 }) }))
+  })
+
   it('fills the usable area of the screen on the bar’s asking and gives the window back as it was: its place, its size and its proportions', async () => {
     const { floating, created, bars, send, flush } = setup()
     await floating.float(fakeOwner(), 't', fakePage() as never)

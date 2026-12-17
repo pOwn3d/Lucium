@@ -331,8 +331,11 @@ export class FloatingVideo {
 
   /** Reads the video again and tells the bar; a video of other proportions (the page put another one in) gives the window its proportions. */
   private async refresh(floating: Floating): Promise<void> {
-    const facts = (await floating.page.floatingVideoFacts?.()) ?? null
+    const read = (await floating.page.floatingVideoFacts?.()) ?? null
     if (floating.over) return
+    // An empty reading (the player swapping its element, a page too busy to answer, a tab asleep) does not take back what the bar knows of a video
+    // already floating: only before the first reading does the bar say that it searches.
+    const facts = read ?? floating.facts
     floating.facts = facts
     if (facts && facts.width > 0 && facts.height > 0) {
       const aspect = aspectOf(facts.width, facts.height)
