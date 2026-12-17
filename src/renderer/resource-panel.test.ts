@@ -443,3 +443,28 @@ describe('the blocks that fold away', () => {
     expect(panelCss).toMatch(/\.rp-release \[hidden\] \{ display: none; \}/)
   })
 })
+
+describe('the readability of the panel (graphic designer, 17 Dec)', () => {
+  const rule = (selector: string): string => new RegExp(`${selector.replace(/[.[\]()]/g, '\\$&')} \\{[^}]*\\}`).exec(panelCss)?.[0] ?? ''
+
+  it('keeps the text of a card with nothing to free at full strength, on a plain ground', () => {
+    const disabled = rule('.sidebar .rp-level:disabled')
+    expect(disabled).not.toMatch(/opacity/)
+    expect(disabled).toMatch(/background: var\(--surface-2\)/)
+    expect(disabled).toMatch(/color: var\(--texte\)/)
+    expect(rule('.sidebar .rp-level:disabled .rp-level-text span, .sidebar .rp-level:disabled .rp-level-figures')).toMatch(/color: var\(--texte-2\)/)
+  })
+
+  it('is at least 320 px wide, with a title and an address on one line', () => {
+    expect(rule('.sidebar .rp-panel')).toMatch(/width: max\(320px,/)
+    expect(rule('.sidebar .rp-head b')).toMatch(/white-space: nowrap/)
+    expect(rule('.sidebar .rp-address')).toMatch(/white-space: nowrap/)
+    expect(rule('.sidebar .rp-address')).not.toMatch(/line-clamp/)
+  })
+
+  it('gives the name of the tab priority over its place, and « Tout replier » the look of a quiet link on the right', () => {
+    expect(rule('.sidebar .rp-where')).toMatch(/flex: 0 100 auto/)
+    expect(rule('.sidebar .rp-foldall')).toMatch(/color: var\(--accent-text\)/)
+    expect(rule('.sidebar .rp-foldall')).toMatch(/margin-left: auto/)
+  })
+})
