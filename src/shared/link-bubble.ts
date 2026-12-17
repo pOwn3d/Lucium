@@ -29,6 +29,8 @@ export function linkBubbleText(url: unknown): string | null {
   if (typeof url !== 'string') return null
   const line = url.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, '').trim()
   if (line === '') return null
+  // The internal addresses (lucium:, lucium-error:, lucium-ui:…) are the shell's own: a person has nothing to check in them (graphiste 1.4).
+  if (/^lucium(?:-[a-z]+)?:/i.test(line)) return null
   return line.length > LINK_BUBBLE.chars ? `${line.slice(0, LINK_BUBBLE.chars - 1)}…` : line
 }
 

@@ -360,3 +360,8 @@ export function paneOnScreen(content: ScreenRect, stage: ScreenRect, panes: read
   const pane = panes[index]
   return pane ? { x: content.x + stage.x + pane.x, y: content.y + stage.y + pane.y, width: pane.width, height: pane.height } : null
 }
+
+/** The page area (the stage of the window, inside its content area) placed on the screen: the reference of the annotation bar when the page is not split. */
+export function pageAreaOnScreen(content: ScreenRect, stage: ScreenRect): ScreenRect {
+  return { x: content.x + stage.x, y: content.y + stage.y, width: stage.width, height: stage.height }
+}

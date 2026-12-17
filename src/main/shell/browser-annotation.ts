@@ -11,7 +11,7 @@ import type { PrivateWindowLock } from './private-lock'
 import type { Bounds, Page } from '../engine/types'
 import { getLockService } from '../lock-service'
 import { notifyOwnWindowShare } from './page-annotate'
-import { paneOnScreen, sharesOwnWindow } from '@shared/page-annotate'
+import { pageAreaOnScreen, paneOnScreen, sharesOwnWindow } from '@shared/page-annotate'
 import { BrowserDownloads } from './browser-downloads'
 
 export abstract class BrowserAnnotation extends BrowserDownloads {
@@ -85,11 +85,13 @@ export abstract class BrowserAnnotation extends BrowserDownloads {
     // The reference of the bar is the window, or the pane of the page that has the focus when that page is in a split view (the bar then goes on the
     // left edge of the page it annotates, and not of the whole stage). The work area is the one of the screen the window is on.
     const windowBounds = this.win.getBounds()
-    let reference = windowBounds
+    // Without a split view the reference is the page area (the stage), not the whole window: the bar stands 12 px in from the edge of the page, on the side
+    // the setting says, and never over the sidebar at that side (graphiste 1.8).
+    const content = this.win.getContentBounds()
+    const stage = this.stageRect()
+    let reference = pageAreaOnScreen(content, stage)
     const split = splitFor(state, tab.id)
     if (split) {
-      const content = this.win.getContentBounds()
-      const stage = this.stageRect()
       const pane = paneOnScreen(content, stage, this.splitPanes(stage, split), split.tabIds.indexOf(tab.id))
       if (pane) reference = pane
     }
