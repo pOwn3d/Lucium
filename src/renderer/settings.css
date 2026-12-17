@@ -133,7 +133,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* « Réglages modifiés »: under the categories, with the count of what moved */
 .settings-changed-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font-size: var(--t-s); text-align: left; cursor: pointer; }
 .settings-changed-link:hover:not(:disabled) { background: var(--tile); color: var(--text); }
-.settings-changed-link:disabled { color: var(--text-3); cursor: default; }
+/* Information, not a disabled control: the global `button:disabled` fade (opacity .35) would take it to 1.4:1 (graphiste 1.2). */
+.settings-changed-link:disabled { color: var(--text-2); opacity: 1; cursor: default; }
 .settings-changed-link[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text-settings); font-weight: var(--w-semibold); }
 .settings-changed-link[aria-current='page'] .settings-changed-count { color: inherit; }
 .settings-changed-link:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
@@ -155,7 +156,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 ::highlight(settings-hit) { background: var(--accent-doux); color: inherit; }
 
 /* "Rétablir" of the category, under its rows */
-.reset-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--text-3); }
+.reset-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--text-2); }
 .settings-toast {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 6px 6px 6px 12px;
   border-radius: var(--r-m); background: var(--overlay); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(16px); font-size: var(--t-s);
@@ -573,10 +574,10 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .sitedata-anim:disabled { opacity: 0.55; }
 .sitedata-anim:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 
-.panel-seg { display: flex; flex: 1; gap: 2px; padding: 2px; border-radius: var(--r-s); background: var(--surface-3); }
-.panel-seg-item { flex: 1 1 0; min-width: 0; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: var(--t-s); cursor: pointer; }
+.panel-seg { display: flex; flex: 1; gap: 2px; padding: 2px; border-radius: var(--r-s); background: transparent; }
+.panel-seg-item { flex: 1 1 0; min-width: 0; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); cursor: pointer; }
 .panel-seg-item:hover:not(:disabled):not([aria-pressed='true']) { background: var(--tile-hover); }
-.panel-seg-item[aria-pressed='true'] { background: var(--surface); box-shadow: var(--shadow-s); font-weight: var(--w-semibold); }
+.panel-seg-item[aria-pressed='true'] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-weight: var(--w-semibold); }
 .panel-seg-item:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .panel-seg-item:disabled { opacity: 0.5; cursor: default; }
 .panel-preview { flex-direction: column; align-items: stretch; gap: 8px; padding-top: 10px; padding-bottom: 10px; }

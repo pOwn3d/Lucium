@@ -361,6 +361,7 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
       key={choice.id}
       type="button"
       className="tp-theme"
+      title={choice.name}
       aria-pressed={current?.id === choice.id}
       tabIndex={choice.id === rovingId ? 0 : -1}
       onMouseEnter={() => preview(choice.theme)}
