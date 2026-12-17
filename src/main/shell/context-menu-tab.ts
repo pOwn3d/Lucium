@@ -243,10 +243,19 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   const archiveItems: Item[] = tab.pinned
     ? []
     : [
-        ...(hasOthers ? [entry('archive', { label: t('ctx.archiver-les-autres-onglets'), click: archive('others') })] : []),
         entry('archive', { label: t('ctx.archiver-les-onglets-en-dessous'), enabled: hasTabsBelow, click: archive('below') }),
-        ...(hasTabsAbove ? [entry('archive', { label: t('ctx.archiver-les-onglets-au-dessus'), click: archive('above') })] : [])
+        ...(hasTabsAbove ? [entry('archive', { label: t('ctx.archiver-les-onglets-au-dessus'), click: archive('above') })] : []),
+        ...(hasOthers ? [entry('archive', { label: t('ctx.archiver-les-autres-onglets'), click: archive('others') })] : [])
       ]
+  // « Archiver › » of « Plus »: below, above, the others, then the tab's own branch (a pinned tab has none of them).
+  const archiveSubmenu: Item[] = [...archiveItems, ...archiveBranch]
+  // « Ouvrir dans › » of « Plus »: another browser, an application window, the containers; each only where it applies.
+  const openInItems: Item[] = [
+    ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })]),
+    ...(!browser.isPrivate() && state.settings.webAppWindows ? [entry('app', { label: t('menu.ouvrir-comme-application'), enabled: isBookmarkUrl(tab.url), ...key('openAsApp'), click: () => browser.openAsApp(tab.id) })] : []),
+    // Optional: the container entries come only with the function on (nothing at all otherwise).
+    ...containerMenuItems(browser, state, tab).map((item) => entry('container', item))
+  ]
   // The site's data goes when its last tab closes. A private window has nothing to erase (its session is thrown away whole), and a private tab leaves no site in the settings.
   const eraseAtClose: Item[] =
     browser.isPrivate() || tab.private === true || clearHostOfUrl(tab.url) === null
@@ -323,13 +332,11 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       ...callMenuItems(browser, tab.id)
     ]),
     block('', [
+      // « Ouvrir dans › »: another browser, an application window, the containers (MENUS.md § 1.1). Nothing when none of them applies.
+      ...(openInItems.length > 0 ? [keepSubmenu(entry('share', { label: t('ctx.ouvrir-dans'), submenu: openInItems }))] : []),
       // Moving to another window (a drag of the row does it too): the other windows, by the names the Window menu gives them, and a new one. A tab of a
       // split view goes with the other panes, as a drag of its row takes them. Never in a private window: its tabs do not leave it.
-      ...(browser.isPrivate() ? [] : [entry('move', { label: t('ctx.deplacer-vers-la-fenetre'), submenu: windowMoveItems(browser, tab.id) })]),
-      ...(!browser.isPrivate() && state.settings.webAppWindows ? [entry('app', { label: t('menu.ouvrir-comme-application'), enabled: isBookmarkUrl(tab.url), ...key('openAsApp'), click: () => browser.openAsApp(tab.id) })] : []),
-      ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })]),
-      // Optional: the container entries come only with the function on (nothing at all otherwise).
-      ...containerMenuItems(browser, state, tab).map((item) => entry('container', item))
+      ...(browser.isPrivate() ? [] : [keepSubmenu(entry('move', { label: t('ctx.deplacer-vers-la-fenetre'), submenu: windowMoveItems(browser, tab.id) }))])
     ]),
     block('', [
       ...treeItems,
@@ -343,7 +350,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       entry('up', { label: t('ctx.deplacer-vers-le-haut'), enabled: upStep !== null, ...key('moveTabUp'), click: () => { if (upStep) browser.dispatch({ type: 'tab/move', id: tab.id, ...upStep }) } }),
       entry('down', { label: t('ctx.deplacer-vers-le-bas'), enabled: downStep !== null, ...key('moveTabDown'), click: () => { if (downStep) browser.dispatch({ type: 'tab/move', id: tab.id, ...downStep }) } })
     ]),
-    block('', [...archiveItems, ...archiveBranch, ...eraseAtClose])
+    block('', [...(archiveSubmenu.length > 0 ? [keepSubmenu(entry('archive', { label: t('ctx.archiver'), submenu: archiveSubmenu }))] : []), ...eraseAtClose])
   ]
   // Over twelve, the entries of the split view that are not in its group, then the sound and « Fermer les autres onglets du jour », go into « Plus » first.
   return template(withMore(first, more, [...(split ? [splitAdd, duplicate] : []), ...(tab.pinned ? [] : [closeOthers]), ...captured, ...soundEntry]), context)
