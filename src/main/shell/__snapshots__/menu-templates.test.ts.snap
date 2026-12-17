@@ -1067,7 +1067,11 @@ exports[`the menu bar, as built > for a first launch: one space, no tab, every o
   - enabled=true label="Ouvrir le Chrome Web Store" click
   - accelerator=undefined enabled=true label="Ajouter une extension…" click
   - accelerator=undefined enabled=true label="Gérer les extensions…" click
-- label="Fenêtre" role="windowMenu"
+- label="Fenêtre" role="window"
+  - label="Réduire" role="minimize"
+  - label="Zoom" role="zoom"
+  - type="separator"
+  - label="Tout ramener au premier plan" role="front"
 - label="Aide" role="help"
   - label="Premiers pas" click
   - enabled=true label="Découvrir Lucium" click
@@ -2822,7 +2826,11 @@ exports[`the menu bar, as built > with every optional setting off and windows th
   - enabled=true label="Ouvrir le Chrome Web Store" click
   - accelerator=undefined enabled=true label="Ajouter une extension…" click
   - accelerator=undefined enabled=true label="Gérer les extensions…" click
-- label="Fenêtre" role="windowMenu"
+- label="Fenêtre" role="window"
+  - label="Réduire" role="minimize"
+  - label="Zoom" role="zoom"
+  - type="separator"
+  - label="Tout ramener au premier plan" role="front"
 - label="Aide" role="help"
   - label="Premiers pas" click
   - enabled=true label="Découvrir Lucium" click

@@ -27,7 +27,13 @@ describe('the menu bar of a locked application', () => {
 
   it('keeps quitting, hiding, editing (the phrase is typed and pasted) and the Window menu (⌘M, ⌘W)', () => {
     const roles = flat(template).map((item) => item.role)
-    for (const role of ['quit', 'hide', 'paste', 'selectAll', 'windowMenu']) expect(roles).toContain(role)
+    for (const role of ['quit', 'hide', 'paste', 'selectAll', 'window', 'minimize']) expect(roles).toContain(role)
+  })
+
+  it('names the entries of the Window menu itself: « Minimize » and « Bring All to Front » stay English when the role alone fills them in', () => {
+    const windowMenu = template.find((item) => item.role === 'window')!
+    expect(windowMenu.label).toBe('Fenêtre')
+    expect((windowMenu.submenu ?? []).filter((item) => item.type !== 'separator').map((item) => item.label)).toEqual(['Réduire', 'Zoom', 'Tout ramener au premier plan'])
   })
 
   it('offers no tab, no history, no space, no settings and no new window', () => {

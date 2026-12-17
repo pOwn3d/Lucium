@@ -56,6 +56,11 @@ export function installAnnotation({ sharedStore, load, preloadDir, windowManager
         placement: (window) => annotatedBrowser(window)?.annotationPlacement() ?? null,
         hue: (window) => annotatedBrowser(window)?.annotationHue() ?? null,
         locked: (window) => annotatedBrowser(window)?.isShownSpaceLocked() === true,
+        // The theme editor stays open beside the page while the user works (it shows the theme live), but it covers the page the user is about to draw on.
+        beforeStart: (window) => {
+          const browser = annotatedBrowser(window)
+          if (browser?.currentOverlay()?.panel === 'theme') browser.closeOverlay()
+        },
         // Where the bar stands is a setting (annotateBar): the settings clean it and keep it across restarts, and this module keeps no copy.
         position: () => sharedStore.get().settings.annotateBar,
         setPosition: (position) => sharedStore.dispatch({ type: 'settings/update', patch: { annotateBar: position } }),

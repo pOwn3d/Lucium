@@ -2566,6 +2566,23 @@ describe('the position of the bar', () => {
   })
 })
 
+describe('what is open beside the page when the annotation starts', () => {
+  it('asks to put it away before the bar opens, and not when a lock refuses the annotation', async () => {
+    const order: string[] = []
+    let locked = true
+    annotate.dispose()
+    annotate = new PageAnnotate({ ...deps, locked: () => locked, beforeStart: () => void order.push(annotate.isOn() ? 'on' : 'before') })
+    target = asTarget(fakePage('a'))
+    annotate.start()
+    await flush()
+    expect(order).toEqual([])
+    locked = false
+    annotate.start()
+    await flush()
+    expect(order).toEqual(['before'])
+  })
+})
+
 describe('the lock of the space of the annotated window', () => {
   // Guard: the bar floats above its window: left there, it would stay over the lock screen of a space locked alone.
   it('ends the annotation of a window the lock covers, and starts none there', async () => {

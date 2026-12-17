@@ -109,6 +109,8 @@ import { openedCommunityFile } from './shell/community-open'
 // ones that weaken TLS or the keychain: runtime.ts): the launch says which one and ends here, before the instance lock and before anything is read.
 // It ends at once, except for an AppImage whose AppRun added `--no-sandbox` on a screen: a person who double-clicked it has no terminal to read the line
 // in, and Electron opens no box before `ready`, so the end waits for a box of the system (launch-refusal.ts) and nothing else of the launch runs.
+/** How many `will-quit` handlers the application may hold (about fifteen today; room for the next ones, but a leak made at each call still shows). */
+const WILL_QUIT_LISTENERS_MAX = 24
 const refused = refusedSwitches(process.argv)
 if (refused.length > 0) {
   console.error(refusalMessage(refused))
@@ -237,6 +239,9 @@ function messageView(webPreferences: WebPreferences, query?: Record<string, stri
 }
 
 async function main(): Promise<void> {
+  // Each piece of main() that owns something to close at the quit has its own `will-quit` handler (the order of the quit flow depends on it): more than the 10 that Node
+  // tolerates, which logged a MaxListenersExceededWarning at every launch. These are not a leak (they are installed once), so the limit says how many are expected.
+  app.setMaxListeners(WILL_QUIT_LISTENERS_MAX)
   // The last error lines stay in memory for Settings › Général › État de Lucium (the console still writes as before).
   installErrorLog()
   // The keys named inside the sentences (menus, dialogs) are those of the system this process runs on (shared/key-words.ts).
