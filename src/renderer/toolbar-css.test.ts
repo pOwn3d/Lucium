@@ -50,6 +50,14 @@ describe('the address between the two groups', () => {
     expect(address).toMatch(/overflow:\s*hidden/)
   })
 
+  it('lets the text control take all the room between the padlock and the link button, text left', () => {
+    const url = rule('.tb-url')
+    // flex-basis 0 with a grow of 1: a `0 1 auto` would shrink the clickable zone to the length of the text.
+    expect(url).toMatch(/flex:\s*1 1 0/)
+    expect(url).toMatch(/min-width:\s*0/)
+    expect(url).toMatch(/justify-content:\s*flex-start/)
+  })
+
   it('keeps a margin on each side, so that it never touches a button', () => {
     expect(rule('.tb-address')).toMatch(/margin:\s*0 var\(--e-2\)/)
   })

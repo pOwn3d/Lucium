@@ -84,7 +84,7 @@ html.private .tb-chip, .tb-chip.on { display: inline-flex; }
 .tb-conn.warning { color: var(--danger); }
 /* « Non sécurisé »: a page shown over a certificate let through although it was not valid, or without encryption. Danger ink on a soft ground, never colour alone. */
 .tb-insecure { display: inline-flex; flex: none; align-items: center; height: 20px; padding: 0 var(--e-2); border-radius: var(--r-petit); background: var(--danger-doux); color: var(--danger); font-size: var(--t-etiquette); font-weight: var(--g-fort); white-space: nowrap; }
-.tb-url { display: flex; align-items: center; justify-content: flex-start; flex: 0 1 auto; min-width: 0; height: 24px; font-size: var(--t-texte); line-height: 16px; color: var(--texte); border-radius: var(--r-petit); }
+.tb-url { display: flex; align-items: center; justify-content: flex-start; flex: 1 1 0; text-align: left; min-width: 0; height: 24px; font-size: var(--t-texte); line-height: 16px; color: var(--texte); border-radius: var(--r-petit); }
 .tb-url:hover { background: var(--survol); }
 .tb-host { font-weight: var(--g-fort); color: var(--texte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tb-rest { font-weight: var(--g-normal); color: var(--texte-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex-shrink: 100; }
