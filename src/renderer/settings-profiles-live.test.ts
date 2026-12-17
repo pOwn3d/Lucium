@@ -203,6 +203,8 @@ describe('the icon of the application', () => {
     await settle()
     expect(mounted.container.querySelector('.pref-callout')?.textContent).toBe(t('settings.icone-paquet-non-modifiable'))
     expect(mounted.container.textContent).toContain(t('settings.icone-gardee-a-la-fermeture'))
+    // macOS reads the ⌘Tab icon from the signed bundle, which Lucium never edits: the pane says so (card 1860).
+    expect(mounted.container.textContent).toContain('⌘Tab')
     mounted.unmount()
     bridge({ appIconIssue: () => Promise.resolve({ reason: 'missing-picture' }) })
     mounted = mount(createElement(IconSettings, { snapshot: snapshotWith({ appIcon: 'sepia-or' }), update: () => undefined }))
