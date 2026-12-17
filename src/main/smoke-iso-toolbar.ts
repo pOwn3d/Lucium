@@ -134,6 +134,11 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   // An entry is looked for wherever the menu puts it: on its first level or in « Plus » (MENUS.md § 1).
   const press = (items: MenuItemConstructorOptions[] | undefined, label: string) => (findMenuEntry(items ?? [], label)?.click as (() => void) | undefined)?.()
   const itemOf = (items: MenuItemConstructorOptions[], label: string) => findMenuEntry(items, label)
+  // « Plus » holds submenus of its own (« Ouvrir dans › », « Archiver ›, ... »): the labels of one of them, two levels down.
+  const underPlus = (items: MenuItemConstructorOptions[], label: string): string[] => {
+    const plus = items.find((i) => i.label === 'Plus')?.submenu
+    return Array.isArray(plus) ? submenuLabels(plus as MenuItemConstructorOptions[], label) : []
+  }
 
   async function smokeMenus(): Promise<void> {
     const previousSpace = store.get().activeSpaceId
@@ -149,7 +154,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     const sharing = FACTS.shareSheet ? ['Partager'] : []
     const firstLevel = ['Ouvrir', 'Ajouter une vue scindée', 'Dupliquer', 'Copier et partager', 'Copier le lien', ...sharing, 'Organiser', 'Épingler', 'Ajouter aux favoris', 'Déplacer vers l’espace', 'Personnaliser', 'Renommer…', 'Archiver et fermer', 'Archiver l’onglet', 'Fermer l’onglet', 'Fermer les autres onglets du jour', 'Plus']
     // Five blocks (MENUS.md § 1.1), twelve entries on the first level; the sleep, the archive of the rows around and the rest are in « Plus ».
-    check('tab menu, one tab: the blocks Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer; "Archive Tabs Below" greyed out', JSON.stringify(alone.filter((i) => i.type === 'header').map((i) => i.label)) === JSON.stringify(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer']) && JSON.stringify(labelsOf(alone)) === JSON.stringify(firstLevel) && submenuLabels(alone, 'Plus').includes('Ouvrir dans un autre navigateur…') && itemOf(alone, 'Archiver les onglets en dessous')?.enabled === false, `${labelsOf(alone).join(' | ')} // ${submenuLabels(alone, 'Plus').join(' | ')}`)
+    check('tab menu, one tab: the blocks Ouvrir, Copier et partager, Organiser, Personnaliser, Archiver et fermer; "Archive Tabs Below" greyed out', JSON.stringify(alone.filter((i) => i.type === 'header').map((i) => i.label)) === JSON.stringify(['Ouvrir', 'Copier et partager', 'Organiser', 'Personnaliser', 'Archiver et fermer']) && JSON.stringify(labelsOf(alone)) === JSON.stringify(firstLevel) && underPlus(alone, 'Ouvrir dans').includes('Ouvrir dans un autre navigateur…') && !submenuLabels(alone, 'Plus').includes('Ouvrir dans un autre navigateur…') && underPlus(alone, 'Archiver').join('|') === 'Archiver les onglets en dessous' && itemOf(alone, 'Archiver les onglets en dessous')?.enabled === false, `${labelsOf(alone).join(' | ')} // ${submenuLabels(alone, 'Plus').join(' | ')} // ${underPlus(alone, 'Ouvrir dans').join(' | ')} // ${underPlus(alone, 'Archiver').join(' | ')}`)
     check('… with no "Archive Other Tabs" and no "Archive Tabs Above" while there is nothing to archive', !itemOf(alone, 'Archiver les autres onglets') && !itemOf(alone, 'Archiver les onglets au-dessus'))
     // A page that is loaded and silent: Mute is greyed out; once the tab is muted, the entry offers to give the sound back.
     browser.dispatch({ type: 'tab/open', url: `${base}/live`, spaceId })
@@ -172,9 +177,12 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     const firstMenu = menuOf({ kind: 'tab', id: first!.id })
     const middleMenu = menuOf({ kind: 'tab', id: middle!.id })
     const lastMenu = menuOf({ kind: 'tab', id: last!.id })
-    const archiveGroup = (menu: MenuItemConstructorOptions[]): string => JSON.stringify(submenuLabels(menu, 'Plus').filter((label) => label.startsWith('Archiver les')))
-    const others = ['Archiver les autres onglets', 'Archiver les onglets en dessous']
-    check('tab menu, several tabs: the archive group is "tab, others, below, above" with only what applies (first: no "above"; last: "below" greyed out)', [firstMenu, middleMenu].every((menu) => labelsOf(menu).includes('Archiver l’onglet')) && archiveGroup(firstMenu) === JSON.stringify(others) && archiveGroup(middleMenu) === JSON.stringify([...others, 'Archiver les onglets au-dessus']) && itemOf(lastMenu, 'Archiver les onglets en dessous')?.enabled === false && itemOf(lastMenu, 'Archiver les onglets au-dessus')?.enabled !== false, `${submenuLabels(firstMenu, 'Plus').join(' | ')} // ${submenuLabels(lastMenu, 'Plus').join(' | ')}`)
+    const archiveGroup = (menu: MenuItemConstructorOptions[]): string => JSON.stringify(underPlus(menu, 'Archiver').filter((label) => label.startsWith('Archiver les')))
+    // « Archiver › » of « Plus »: below first, then above (only where there is a tab above), then the others.
+    const below = 'Archiver les onglets en dessous'
+    const above = 'Archiver les onglets au-dessus'
+    const others = 'Archiver les autres onglets'
+    check('tab menu, several tabs: the archive group is "tab, others, below, above" with only what applies (first: no "above"; last: "below" greyed out)', [firstMenu, middleMenu].every((menu) => labelsOf(menu).includes('Archiver l’onglet')) && archiveGroup(firstMenu) === JSON.stringify([below, others]) && archiveGroup(middleMenu) === JSON.stringify([below, above, others]) && itemOf(lastMenu, 'Archiver les onglets en dessous')?.enabled === false && itemOf(lastMenu, 'Archiver les onglets au-dessus')?.enabled !== false, `${underPlus(firstMenu, 'Archiver').join(' | ')} // ${underPlus(lastMenu, 'Archiver').join(' | ')}`)
 
     // The space menu gets "Manage Spaces…" in front of the deletion.
     const spaceMenu = menuOf({ kind: 'space', id: spaceId })

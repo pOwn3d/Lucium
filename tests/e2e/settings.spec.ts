@@ -67,6 +67,8 @@ test('every menu button of the Settings shows its whole value', async () => {
  */
 const WHOLE_PAGE = `
   html, body, #root { height: auto !important; }
+  /* The body is a size container (fluid-panel): that stops its overflow from reaching the window, which would then draw a 15 px scroll bar in this tall page and narrow the picture. The real window has none. */
+  html { overflow: hidden !important; }
   .settings-shell { height: auto !important; min-height: 100vh; grid-template-rows: 52px auto !important; }
   .settings-body { grid-template-rows: auto !important; }
   .settings-content, .settings-nav { overflow: visible !important; }
