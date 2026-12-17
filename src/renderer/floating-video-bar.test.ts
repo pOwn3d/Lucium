@@ -187,6 +187,43 @@ describe('the sheet of the window', () => {
   })
 })
 
+describe('the contrast of the controls over any video', () => {
+  const css = readFileSync(new URL('./floating-video.css', import.meta.url), 'utf8')
+  const palette = readFileSync(new URL('./palette.css', import.meta.url), 'utf8')
+  const rule = (selector: string) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, s, body]) => ({ s: s!.replace(/\/\*[\s\S]*?\*\//g, '').trim(), body: body! })).find((r) => r.s === selector)?.body ?? ''
+  // The alpha of a palette token such as --fixed-000000-75 (1 when it has no opacity).
+  const alpha = (token: string): number => {
+    const found = new RegExp(`${token}:\\s*rgb\\(\\s*0 0 0 / ([0-9.]+)\\)`).exec(palette)
+    return found ? Number(found[1]) : 0
+  }
+  const luminance = (rgb: number[]) => {
+    const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  const ratio = (a: number[], b: number[]) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi! + 0.05) / (lo! + 0.05) }
+  const over = (layer: number[], a: number, ground: number[]) => layer.map((v, i) => v * a + ground[i]! * (1 - a))
+  const videos: Record<string, number[]> = { white: [255, 255, 255], yellow: [255, 255, 0], black: [0, 0, 0] }
+
+  it('puts a dark ground of at least 70 % behind every command, the foot and the sound', () => {
+    for (const selector of ['.fv-icon', '.fv-foot', '.fv-sound']) {
+      const token = /var\((--fixed-000000-\d+)\)/.exec(rule(selector))?.[1]
+      expect(token, selector).toBeDefined()
+      expect(alpha(token!), selector).toBeGreaterThanOrEqual(0.7)
+    }
+    expect(rule('.fv-shade')).not.toContain('--fixed-000000-60')
+  })
+
+  it('keeps text and icons at 4.5:1 and the track of the progress at 3:1 over a white, a yellow and a black video', () => {
+    const ground = alpha(/var\((--fixed-000000-\d+)\)/.exec(rule('.fv-foot'))?.[1] ?? '--none')
+    for (const [name, video] of Object.entries(videos)) {
+      const pill = over([0, 0, 0], ground, video)
+      expect(ratio([255, 255, 255], pill), `text over ${name}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(over([255, 255, 255], 0.4, pill), pill), `unplayed track over ${name}`).toBeGreaterThanOrEqual(3)
+      expect(ratio([255, 255, 255], over([255, 255, 255], 0.2, pill)), `pressed button over ${name}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})
+
 describe('the bar of a live stream', () => {
   it('says « En direct » in place of the time, with no −10 s nor +10 s and no « EN DIRECT » over the picture', () => {
     const { markup, button } = draw(state(live()))
