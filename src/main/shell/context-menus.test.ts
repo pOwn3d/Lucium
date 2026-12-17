@@ -232,7 +232,8 @@ describe('the entries of the menus', () => {
     const { items } = menu(target, f.state, WITH_HEADERS, false, [], loud)
     // « Mettre en veille › » is the one name that is new: the submenu of « Plus » that holds the four entries of the sleep, the first of them with the same name.
     // « Seulement si l’onglet est visible » is the option of the automatic reload (board B10).
-    const wrapper = name.startsWith('tab-') ? ['Mettre en veille', 'Seulement si l’onglet est visible'] : []
+    // « Ouvrir dans › » and « Archiver › » are new submenu names too (« Archiver › » only where there is something to archive: not on a pinned tab).
+    const wrapper = name.startsWith('tab-') ? ['Mettre en veille', 'Seulement si l’onglet est visible', 'Ouvrir dans', ...(name === 'tab-pinned' ? [] : ['Archiver'])] : []
     expect(names(items)).toEqual(sorted([...BEFORE[name]!.map((label) => label.trim()), ...wrapper]))
   })
 
@@ -280,10 +281,14 @@ describe('the menus follow MENUS.md § 1', () => {
     expect(groups(plusOf(items))).toEqual([
       ['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Lire plus tard', 'Ajouter aux signets'],
       ['Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site'],
-      ['Déplacer vers la fenêtre', 'Ouvrir comme application', 'Ouvrir dans un autre navigateur…', 'Ouvrir dans un conteneur', 'Toujours ouvrir a.example.org dans'],
+      ['Ouvrir dans', 'Déplacer vers la fenêtre'],
       ['Replier les onglets enfants', 'Déplacer vers le haut', 'Déplacer vers le bas'],
-      ['Archiver les autres onglets', 'Archiver les onglets en dessous', 'Archiver l’onglet et ses onglets enfants', 'Effacer les données du site à la fermeture']
+      ['Archiver', 'Effacer les données du site à la fermeture']
     ])
+    // « Archiver › » and « Ouvrir dans › » hold what « Plus » listed flat before, with the same names (MENUS.md § 1.1: 22 lines become 14).
+    expect(flat(find(plusOf(items), 'Archiver').submenu as Item[])).toEqual(['Archiver les onglets en dessous', 'Archiver les autres onglets', 'Archiver l’onglet et ses onglets enfants'])
+    expect(top(find(plusOf(items), 'Ouvrir dans').submenu as Item[])).toEqual(['Ouvrir dans un autre navigateur…', 'Ouvrir comme application', 'Ouvrir dans un conteneur', 'Toujours ouvrir a.example.org dans'])
+    expect(top(find(plusOf(items), 'Déplacer vers la fenêtre').submenu as Item[])).toContain('Nouvelle fenêtre')
     expect(flat((find(plusOf(items), 'Mettre en veille').submenu as Item[]))).toEqual(['Mettre en veille', 'Geler (garde la page en mémoire)', 'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé'])
   })
 
@@ -566,18 +571,19 @@ describe('the menus as they are drawn', () => {
     ['space', { kind: 'space', id: f.space }],
     ['sidebar', { kind: 'space', id: f.space, sidebar: true }]
   ]
+  const KEPT_IN_PLUS = ['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Archiver', 'Ouvrir dans', 'Déplacer vers la fenêtre']
   const drawn = (target: Parameters<typeof menuItems>[0]): DrawnEntry[] => drawnTemplate(menu(target, f.state).items, { platform: 'darwin', share: () => undefined }, new Map(), true)
   const everyLabel = (entries: readonly DrawnEntry[]): string[] => entries.flatMap((one) => (one.type === 'separator' || !one.label ? [] : [one.label, ...everyLabel(one.submenu ?? [])]))
 
-  it.each(targets)('%s: twelve entries on the first level at most, one « Plus », and only the two chosen submenus inside it', (_name, target) => {
+  it.each(targets)('%s: twelve entries on the first level at most, one « Plus », and only the chosen submenus inside it', (_name, target) => {
     const entries = drawn(target)
     const first = entries.filter((one) => one.type !== 'separator' && one.label !== 'Plus')
     expect(first.length).toBeLessThanOrEqual(PAGE_MENU_LIMIT)
     const plus = entries.filter((one) => one.label === 'Plus')
     expect(plus.length).toBeLessThanOrEqual(1)
-    // Only « Mettre en veille › » and « Me le rappeler › » keep their submenu in « Plus » (the others are set inline: MENUS.md, rule 8).
+    // Only these submenus keep theirs in « Plus » (the others are set inline: MENUS.md, rule 8).
     const nested = plus.flatMap((one) => one.submenu ?? []).filter((one) => one.submenu !== undefined)
-    expect(nested.every((one) => one.keepSubmenu === true && ['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler'].includes(one.label ?? ''))).toBe(true)
+    expect(nested.every((one) => one.keepSubmenu === true && KEPT_IN_PLUS.includes(one.label ?? ''))).toBe(true)
   })
 
   it('tab: « Plus › Mettre en veille › » is a submenu of the drawn menu, with its entries and its actions', () => {
@@ -590,17 +596,38 @@ describe('the menus as they are drawn', () => {
   // The structure of the designer's Annexe B (retour-graphiste-complet-17-12): groups, order and separators of « Plus » on a tab.
   const ruled = (entries: readonly DrawnEntry[]): string[] => entries.map((one) => (one.type === 'separator' ? '—' : (one.label ?? '')))
 
-  it('tab: « Plus » follows the designer’s order, « Lire plus tard » right after the three submenus', () => {
+  it('tab: « Plus » is 14 lines: the three submenus, « Lire plus tard », then « Archiver › » and « Ouvrir dans › » in place of the entries they hold', () => {
     const plus = drawn({ kind: 'tab', id: f.a }).find((one) => one.label === 'Plus')!
     const rows = ruled(plus.submenu!)
-    expect(rows.slice(0, 4)).toEqual(['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Lire plus tard'])
+    expect(rows.slice(0, 5)).toEqual(['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Lire plus tard', 'Ajouter aux signets'])
     const at = (label: string) => rows.indexOf(label)
-    const order = ['Lire plus tard', 'Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site', 'Nouvelle fenêtre', 'Ouvrir dans un autre navigateur…', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Archiver les onglets en dessous', 'Effacer les données du site à la fermeture']
+    const order = ['Lire plus tard', 'Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site', 'Ouvrir dans', 'Déplacer vers la fenêtre', 'Replier les onglets enfants', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Archiver', 'Effacer les données du site à la fermeture']
     expect(order.map(at).every((n) => n >= 0)).toBe(true)
     expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b))
-    // One separator between the groups: icon and site, windows, order, archive.
-    for (const first of ['Changer l’icône…', 'Nouvelle fenêtre', 'Replier les onglets enfants']) expect(rows[at(first) - 1]).toBe('—')
-    expect(rows[at('Archiver les autres onglets') - 1]).toBe('—')
+    // One separator between the groups: icon and site, opening and windows, the tree and the order, archive.
+    for (const first of ['Changer l’icône…', 'Ouvrir dans', 'Replier les onglets enfants', 'Archiver']) expect(rows[at(first) - 1]).toBe('—')
+    // What the two new submenus hold was flat in « Plus » before: it is not there any more, and it is one level down.
+    for (const gone of ['Ouvrir dans un autre navigateur…', 'Ouvrir comme application', 'Nouvelle fenêtre', 'Archiver les onglets en dessous', 'Archiver les autres onglets']) expect(rows, gone).not.toContain(gone)
+    expect(ruled(plus.submenu!.find((one) => one.label === 'Archiver')!.submenu!)).toEqual(['Archiver les onglets en dessous', 'Archiver les autres onglets', 'Archiver l’onglet et ses onglets enfants'])
+    expect(ruled(plus.submenu!.find((one) => one.label === 'Déplacer vers la fenêtre')!.submenu!)).toContain('Nouvelle fenêtre')
+    const openIn = ruled(plus.submenu!.find((one) => one.label === 'Ouvrir dans')!.submenu!)
+    expect(openIn.slice(0, 2)).toEqual(['Ouvrir dans un autre navigateur…', 'Ouvrir comme application'])
+  })
+
+  it('tab: the conditional entries of « Plus » are there only where they apply (children, a pinned address, the call), and a pinned tab has no « Archiver › »', () => {
+    const rowsOf = (id: string): string[] => ruled(drawn({ kind: 'tab', id }).find((one) => one.label === 'Plus')!.submenu!)
+    expect(rowsOf(f.a)).toContain('Replier les onglets enfants')
+    expect(rowsOf(f.b)).not.toContain('Replier les onglets enfants')
+    expect(rowsOf(f.d)).not.toContain('Archiver')
+    expect(rowsOf(f.d)).toContain('Séparer de l’onglet épinglé')
+    expect(rowsOf(f.a)).not.toContain('Séparer de l’onglet épinglé')
+    expect(rowsOf(f.a)).not.toContain('Mettre l’appel en mini-fenêtre')
+  })
+
+  it('tab: « Mettre l’appel en mini-fenêtre » joins the second group of « Plus » only while the tab is in a call', () => {
+    const inCall = menu({ kind: 'tab', id: f.a }, f.state, WITH_HEADERS, false, [], { callEntry: () => 'move' }).items
+    expect(groups(plusOf(inCall))[1]).toEqual(['Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site', 'Mettre l’appel en mini-fenêtre'])
+    expect(flat(menu({ kind: 'tab', id: f.a }, f.state).items)).not.toContain('Mettre l’appel en mini-fenêtre')
   })
 
   it('tab: « Plus › Mettre en veille › » has a separator between « Geler » and the two « garder éveillé » marks', () => {
