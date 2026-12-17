@@ -21,7 +21,9 @@ import { PAGE_ANNOTATE_WORLD } from '@shared/page-annotate-layer'
 import type { PageColorScheme } from './color-scheme'
 import { innerGuardOf } from './inner-guard'
 import type { Bounds } from './types'
-import { CAPTURE_MAX_HEIGHT, CAPTURE_MEASURE_SCRIPT, CAPTURE_WORLD, PICK_ELEMENT, RELEASE_CAPTURE_SCRIPT, fullPageClip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
+import { CAPTURE_MAX_HEIGHT, CAPTURE_MEASURE_SCRIPT, CAPTURE_WORLD, PICK_ELEMENT, RELEASE_CAPTURE_SCRIPT, decodeStrip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
+import { planCapture } from '@shared/capture-bands'
+import { stitchPngs } from './png-stitch'
 import { fitCaptureWindow, readCaptureBlock, type CaptureBlock } from './capture-fit'
 import { ElectronPageNavigation } from './electron-page-navigation'
 
@@ -156,10 +158,15 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       }
       const metrics = (await dbg.sendCommand('Page.getLayoutMetrics')) as { cssContentSize?: { width: number; height: number }; contentSize: { width: number; height: number } }
       const size = metrics.cssContentSize ?? metrics.contentSize
-      const clip = fullPageClip(size)
-      if (cut || blockHeight > CAPTURE_MAX_HEIGHT || size.height > CAPTURE_MAX_HEIGHT) onCut?.(CAPTURE_MAX_HEIGHT)
-      const shot = (await dbg.sendCommand('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip })) as { data: string }
-      return Buffer.from(shot.data, 'base64')
+      const plan = planCapture(size)
+      // The page is taken whole, strip by strip (Chromium draws no more than 16 384 px at once) and the strips are joined; only a safety bound cuts it.
+      if (cut || plan.cutAt !== null || blockHeight > CAPTURE_MAX_HEIGHT) onCut?.(plan.cutAt ?? CAPTURE_MAX_HEIGHT)
+      const strips: Buffer[] = []
+      for (const strip of plan.strips) {
+        const shot = (await dbg.sendCommand('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: strip.y, width: plan.width, height: strip.height, scale: 1 } })) as { data: string }
+        strips.push(Buffer.from(shot.data, 'base64'))
+      }
+      return strips.length === 1 ? strips[0]! : await stitchPngs(strips, decodeStrip)
     } finally {
       if (resized && dbg.isAttached()) await dbg.sendCommand('Emulation.clearDeviceMetricsOverride').catch((error: unknown) => console.warn(`[capture] page ${this.id} kept the window of the capture:`, error instanceof Error ? error.message : error))
       // After the window is given back: in the taller one the block has no such place to go to.

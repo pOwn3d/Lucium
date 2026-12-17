@@ -1,7 +1,7 @@
 // What the page of the engine (electron-page.ts and its layers) runs in a document, with the worlds its scripts live in, its bounds of
 // time and of size, and the small helpers its layers share. Moved out of electron-page.ts as it was.
 
-import { clipboard } from 'electron'
+import { clipboard, nativeImage } from 'electron'
 import { isInternalPageUrl } from '@shared/internal-page'
 import { isViewSourceUrl } from '@shared/url'
 import { AUTOSCROLL_SCRIPTS } from '@shared/autoscroll'
@@ -12,7 +12,8 @@ import type { PageToolName, ToolScripts } from '@shared/page-tools'
 import { SCROLL_SYNC_SCRIPTS } from '@shared/scroll-sync'
 import { SCROLL_MEMORY_SCRIPTS } from '@shared/scroll-memory'
 import { VIM_KEY_SCRIPTS } from '@shared/vim-keys'
-import { SCROLL_WALK_MAX_HEIGHT, scrollWalkSource } from './page-scroll-walk'
+import { scrollWalkSource } from './page-scroll-walk'
+import type { DecodedStrip } from './png-stitch'
 
 /** A frame that does not answer a media question within this long is left out of it (a hung or frozen page must not hold the player). */
 export const MEDIA_SCRIPT_TIMEOUT_MS = 3000
@@ -60,16 +61,20 @@ export function isShellNavigable(url: string): boolean {
   return isNavigable(url) || isViewSourceUrl(url) || isInternalPageUrl(url)
 }
 
-// Pages taller than this are cut: a 100 000 px screenshot would exhaust memory.
-export const CAPTURE_MAX_HEIGHT = SCROLL_WALK_MAX_HEIGHT
-// Pages wider than this too: a page sets its own width as freely as its height.
-export const CAPTURE_MAX_WIDTH = 16_000
+// How tall and wide a full-page capture may be, and how it is cut into strips: src/shared/capture-bands.ts.
+export { CAPTURE_MAX_HEIGHT, CAPTURE_MAX_WIDTH } from '@shared/capture-bands'
 
-/** The part of a page a full-page capture takes: from the top left corner, at most `CAPTURE_MAX_WIDTH` by `CAPTURE_MAX_HEIGHT`, at least one pixel each way. */
-export function fullPageClip(size: { width: number; height: number }): { x: 0; y: 0; width: number; height: number; scale: 1 } {
-  const side = (value: number, max: number): number => (Number.isFinite(value) ? Math.min(Math.max(Math.ceil(value), 1), max) : 1)
-  return { x: 0, y: 0, width: side(size.width, CAPTURE_MAX_WIDTH), height: side(size.height, CAPTURE_MAX_HEIGHT), scale: 1 }
+/** One strip of a full-page capture, decoded for `stitchPngs`: null when the bytes are not an image. */
+export function decodeStrip(png: Buffer): DecodedStrip {
+  const image = nativeImage.createFromBuffer(png)
+  if (image.isEmpty()) return null
+  const { width, height } = image.getSize()
+  return { width, height, bgra: image.toBitmap() }
 }
+
+/** Steps of the walk before a capture: the page is taken whole, so an endless page ends at the height bound rather than at 80 windows. */
+export const CAPTURE_WALK_MAX_STEPS = 400
+
 /**
  * Run in the page before a full-page capture. A page often scrolls in a container of its own (the document is as tall as the window): the
  * size of the document says nothing then. This finds the main scroller (the document, or the widest and tallest element that scrolls
@@ -80,7 +85,7 @@ export function fullPageClip(size: { width: number; height: number }): { x: 0; y
  */
 export function prepareFullCaptureScript(maxHeight: number): string {
   return `(async () => {
-    const walk = await ${scrollWalkSource(maxHeight)}
+    const walk = await ${scrollWalkSource(maxHeight, CAPTURE_WALK_MAX_STEPS)}
     const height = walk.view.height + walk.extra()
     if (walk.inner) {
       walk.jump(0)

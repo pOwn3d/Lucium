@@ -6,6 +6,7 @@ import { makePage } from './electron-page.test-support'
 import { CAPTURE_MAX_HEIGHT } from './electron-page-scripts'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
+vi.mock('./png-stitch', () => ({ stitchPngs: async (strips: Buffer[]) => Buffer.concat(strips) }))
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 
 const WIDTH = 1000
@@ -144,13 +145,13 @@ describe('the full-page capture of a page that scrolls in a block', () => {
   })
 
   it('says it was cut when the block only gets past the maximum by growing', async () => {
-    const { shot, cuts } = await capture({ content: (_height, tallest) => (tallest > 2000 ? 20_000 : 3000) })
+    const { shot, cuts } = await capture({ content: (_height, tallest) => (tallest > 2000 ? 200_000 : 3000) })
     expect(shot.height).toBe(CAPTURE_MAX_HEIGHT)
     expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])
   })
 
   it('cuts the bottom, not the top, of a block longer than the maximum, and says so', async () => {
-    const { shot, cuts } = await capture({ content: () => 30_000, at: 900 })
+    const { shot, cuts } = await capture({ content: () => 300_000, at: 900 })
     expect(shot).toMatchObject({ height: CAPTURE_MAX_HEIGHT, blockTop: 0 })
     expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])
   })
