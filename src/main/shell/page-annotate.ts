@@ -131,6 +131,8 @@ export interface PageAnnotateDeps {
   hue?(window: string | null): number | null
   /** Whether the lock is over the window with this media source id (null: the focused one): the annotation does not run there. */
   locked?(window: string | null): boolean
+  /** Called when an annotation starts in the window with this media source id (null: the focused one): what is open beside the page there (the theme editor) is put away. */
+  beforeStart?(window: string | null): void
   /**
    * The automatic clearing as the settings hold it (shared/annotate-auto-clear.ts `autoClearOf`): 0 while it is off, else its delay in seconds. Read each
    * time a layer is told its config and the bar its state, so that the settings stay the one place it is kept in. Absent: off.
@@ -424,6 +426,7 @@ export class PageAnnotate {
   private begin(source: string | null): void {
     // Nothing is drawn over a lock screen, and no bar opens above it.
     if (this.deps.locked?.(source)) return
+    this.deps.beforeStart?.(source)
     this.on = true
     this.window = source
     this.autoClearTold = this.autoClearKey()

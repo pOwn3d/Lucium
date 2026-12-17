@@ -4,7 +4,7 @@ import { t } from '@shared/i18n'
 import type { Space } from '@shared/model'
 import type { MediaBytes, SpaceBackgroundMediaReply } from '@shared/space-background-media'
 import { toggledVideoPause, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
-import { BUILTIN_BACKGROUND_IDS, builtinPosterFile, builtinVideoFile, drawnBackground, shipsBuiltinBackgrounds, type BuiltinBackgroundId } from '@shared/builtin-backgrounds'
+import { BUILTIN_BACKGROUND_IDS, builtinPosterFile, builtinVideoFile, drawnBackground, isBuiltinBackgroundFile, shipsBuiltinBackgrounds, type BuiltinBackgroundId } from '@shared/builtin-backgrounds'
 import type { PlatformId } from '@shared/platform'
 import { keepsHandLook, type AutoVeilLook } from '@shared/auto-veil'
 import { measureBackground, type MeasuredLook } from './background-probe'
@@ -33,6 +33,8 @@ interface SpaceMediaPanelProps {
 interface Preview {
   url: string
   video: boolean
+  /** The picture of a video Lucium comes with, shown until the video has drawn its first frame (a dark one, like the synthwave road, showed an empty box). */
+  poster?: string
 }
 
 function previewOf(data: MediaBytes, mimeType: string): Preview {
@@ -55,6 +57,18 @@ const BUILTIN_LABELS: Record<BuiltinBackgroundId, () => string> = {
   'route-synthwave': () => t('space-media.route-synthwave'),
   'chambre-pluie': () => t('space-media.chambre-sous-la-pluie'),
   'bateau-pirate': () => t('space-media.voilier-au-couchant')
+}
+
+/** The picture of a video Lucium comes with (its `.jpg` next to its `.mp4`), as a blob URL; none when it cannot be read (the preview then has no poster). */
+async function readPoster(video: string): Promise<string | null> {
+  try {
+    const reply = (await window.lucium.spaceBackgroundMedia({ op: 'read', filename: video.replace(/\.mp4$/, '.jpg') })) as SpaceBackgroundMediaReply
+    if (!reply.ok || !reply.data || !reply.mimeType) return null
+    return URL.createObjectURL(new Blob([reply.data], { type: reply.mimeType }))
+  } catch (err) {
+    console.warn('[space media] cannot read the picture of the video:', err)
+    return null
+  }
 }
 
 /** The small pictures of the videos Lucium comes with, as blob URLs (read once the panel is open, released when it goes). Missing ones stay out. */
@@ -128,7 +142,10 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
 
   useEffect(() => {
     if (!preview) return
-    return () => URL.revokeObjectURL(preview.url)
+    return () => {
+      URL.revokeObjectURL(preview.url)
+      if (preview.poster) URL.revokeObjectURL(preview.poster)
+    }
   }, [preview])
 
   // Load preview when space.background changes
@@ -155,8 +172,19 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
           setError(t('space-media.read-error'))
           return
         }
-        if (reply.data && reply.mimeType) setPreview(previewOf(reply.data, reply.mimeType))
-        else setPreview(null)
+        if (reply.data && reply.mimeType) {
+          const next = previewOf(reply.data, reply.mimeType)
+          if (next.video && isBuiltinBackgroundFile(background.value)) {
+            const poster = await readPoster(background.value)
+            if (!live) {
+              URL.revokeObjectURL(next.url)
+              if (poster) URL.revokeObjectURL(poster)
+              return
+            }
+            if (poster) next.poster = poster
+          }
+          setPreview(next)
+        } else setPreview(null)
       } catch (err) {
         console.warn('[space media] cannot read the background:', err)
         if (live) setError(t('space-media.read-error'))
@@ -304,7 +332,7 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
         <div className="media-preview">
           {preview.video ? (
             // The preview starts by itself only when the background plays: a paused one, or reduced motion, leaves it on its first frame (its own controls play it).
-            <video key={videoPaused ? 'still' : 'playing'} src={preview.url} controls autoPlay={!videoPaused} muted loop style={{ maxWidth: '100%', borderRadius: '8px' }} />
+            <video key={videoPaused ? 'still' : 'playing'} src={preview.url} poster={preview.poster} controls autoPlay={!videoPaused} muted loop style={{ maxWidth: '100%', borderRadius: '8px' }} />
           ) : (
             <img src={preview.url} alt={t('space-media.apercu')} style={{ maxWidth: '100%', borderRadius: '8px' }} />
           )}

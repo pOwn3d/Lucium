@@ -627,3 +627,15 @@ describe('the notes and the chosen entry of the popovers', () => {
     expect(read('./page-annotate-command.html')).toMatch(/\.page-annotate-item\[aria-pressed='true'\] \{\s*background: var\(--accent\);\s*color: var\(--on-accent\);/)
   })
 })
+
+describe('the badge of the timer of the bar', () => {
+  it('draws the delay as a badge at the bottom right of the icon, in the accent, and keeps the corner of the menu out of its way', () => {
+    const rule = /\.page-annotate-timer-delay \{([^}]*)\}/.exec(html)?.[1] ?? ''
+    expect(rule).toMatch(/position:\s*absolute/)
+    expect(rule).toMatch(/right:/)
+    expect(rule).toMatch(/bottom:/)
+    expect(rule).toMatch(/background:\s*var\(--accent-soft\)/)
+    expect(rule).toMatch(/color:\s*var\(--accent-text\)/)
+    expect(html).toMatch(/\.page-annotate-timer::after \{\s*display: none;/)
+  })
+})
