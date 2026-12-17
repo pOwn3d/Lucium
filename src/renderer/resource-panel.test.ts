@@ -8,7 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { DEFAULT_SECTIONS, warningShown, type ResourceSections } from '@shared/resource-sections'
 import { memoryGauge, type ReleasePreview, type ResourceReport, type ResourceTab } from '@shared/resources'
+import { contrastRatio } from '@shared/contrast'
 import panelCss from './resource-panel.css?raw'
+import stylesCss from './styles.css?raw'
+import tokensCss from './tokens.css?raw'
 import sidebarSource from './Sidebar.tsx?raw'
 
 const holder = vi.hoisted(() => ({ calls: [] as unknown[], fails: false }))
@@ -450,10 +453,28 @@ describe('the readability of the panel (graphic designer, 17 Dec)', () => {
 
   it('keeps the text of a card with nothing to free at full strength, on a plain ground', () => {
     const disabled = rule('.sidebar .rp-level:disabled')
-    expect(disabled).not.toMatch(/opacity/)
+    // styles.css fades every disabled button (opacity 0.35): the card has to say 1 itself, or its text drops to 2.3:1 and 2.8:1 in the dark scheme.
+    expect(stylesCss).toMatch(/button:disabled \{[^}]*opacity: 0\.35/)
+    expect(disabled).toMatch(/opacity: 1;/)
     expect(disabled).toMatch(/background: var\(--surface-2\)/)
     expect(disabled).toMatch(/color: var\(--texte\)/)
     expect(rule('.sidebar .rp-level:disabled .rp-level-text span, .sidebar .rp-level:disabled .rp-level-figures')).toMatch(/color: var\(--texte-2\)/)
+  })
+
+  it('measures at least 4.5:1 for the text of a card with nothing to free, in both schemes, on the tokens it takes', () => {
+    const tokens = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    const hue = /--hue: (\d+);/.exec(tokens)?.[1] ?? ''
+    // A token is `light-dark(<light>, <dark>)`; the one colour that depends on the hue is worked out with the default hue.
+    const pair = (name: string): [string, string] => {
+      const value = new RegExp(`--${name}: light-dark\\((.+)\\);`).exec(tokens)?.[1]?.replace(/var\(--hue\)/g, hue) ?? ''
+      const cut = value.lastIndexOf(', ')
+      return [value.slice(0, cut), value.slice(cut + 2)]
+    }
+    const ground = pair('surface-2')
+    for (const [name, minimum] of [['texte', 4.5], ['texte-2', 4.5]] as const) {
+      const ink = pair(name)
+      for (const scheme of [0, 1]) expect(contrastRatio(ink[scheme]!, ground[scheme]!), `${name} ${scheme ? 'dark' : 'light'}`).toBeGreaterThanOrEqual(minimum)
+    }
   })
 
   it('is up to 320 px wide but never wider than the sidebar that holds it, with a title and an address on one line', () => {
