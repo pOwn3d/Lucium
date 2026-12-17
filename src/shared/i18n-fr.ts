@@ -6530,7 +6530,7 @@ export const fr = {
   'notes.la-demande-a-echoue': 'La demande a échoué.',
   'notes.note-supprimee-title': 'Note supprimée : {title}',
   'notes.note-abandonnee-title': 'Note non enregistrée abandonnée : {title}',
-  'settings.icone-gardee-a-la-fermeture': 'L’icône choisie reste dans le Dock, le Finder et le Launchpad une fois Lucium fermé : pour cela, Lucium la pose sur le fichier de l’application, qui est donc modifié.',
+  'settings.icone-gardee-a-la-fermeture': 'L’icône choisie reste dans le Dock, le Finder et le Launchpad une fois Lucium fermé : pour cela, Lucium la pose sur le fichier de l’application, qui est donc modifié. Le sélecteur d’applications (⌘Tab) garde l’icône d’origine de l’application : macOS la lit dans le paquet signé, que Lucium ne modifie pas.',
   'settings.icone-gardee-a-la-fermeture.hors-mac': 'Le choix de l’icône n’a d’effet que sous macOS : sur ce système, Lucium garde son icône.',
   'settings.l-icone-reste-dans-le-dock-une-fois-lucium': 'L’icône reste dans le Dock une fois Lucium fermé ; le fichier de l’application est modifié.',
   'settings.l-icone-reste-dans-le-dock-une-fois-lucium.hors-mac': 'Sans effet sur ce système (macOS seulement).',

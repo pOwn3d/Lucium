@@ -6520,7 +6520,7 @@ export const es: Record<MessageKey, string> = {
   'notes.la-demande-a-echoue': 'La solicitud falló.',
   'notes.note-supprimee-title': 'Nota eliminada: {title}',
   'notes.note-abandonnee-title': 'Nota sin guardar descartada: {title}',
-  'settings.icone-gardee-a-la-fermeture': 'El icono elegido permanece en el Dock, el Finder y Launchpad después de cerrar Lucium: para ello, Lucium lo asigna al archivo de la app, que por tanto se modifica.',
+  'settings.icone-gardee-a-la-fermeture': 'El icono elegido permanece en el Dock, el Finder y Launchpad después de cerrar Lucium: para ello, Lucium lo asigna al archivo de la app, que por tanto se modifica. El selector de apps (⌘Tab) conserva el icono original de la app: macOS lo lee del paquete firmado, que Lucium no modifica.',
   'settings.icone-gardee-a-la-fermeture.hors-mac': 'Elegir un icono solo tiene efecto en macOS: en este sistema, Lucium conserva su icono.',
   'settings.l-icone-reste-dans-le-dock-une-fois-lucium': 'El icono permanece en el Dock una vez cerrado Lucium; el archivo de la app se modifica.',
   'settings.l-icone-reste-dans-le-dock-une-fois-lucium.hors-mac': 'Sin efecto en este sistema (solo macOS).',
