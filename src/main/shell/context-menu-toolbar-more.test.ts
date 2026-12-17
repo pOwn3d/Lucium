@@ -138,6 +138,15 @@ describe('the capture menu (design K01, K02)', () => {
     expect(items.find((item) => item.label === 'Capturer la page entière')).toMatchObject({ enabled: false, help: 'Indisponible sur cette page (PDF).' })
     expect(items.filter((item) => item.glyph?.startsWith('capture-') && item.enabled === false)).toHaveLength(1)
   })
+
+  it('greys out the full page when the viewer is a frame of a tab that keeps the address of the document', () => {
+    const asked: string[] = []
+    const items = rows([tab({ id: 'pdf', url: 'https://exemple.fr/doc.pdf' })], { showsPdf: (id: string) => (asked.push(id), true) })
+    expect(items.find((item) => item.label === 'Capturer la page entière')).toMatchObject({ enabled: false, help: 'Indisponible sur cette page (PDF).' })
+    expect(asked).toEqual(['pdf'])
+    // An ordinary page whose address ends in .pdf but which the viewer does not draw stays capturable.
+    expect(rows([tab({ url: 'https://exemple.fr/doc.pdf' })], { showsPdf: () => false }).find((item) => item.label === 'Capturer la page entière')?.enabled).not.toBe(false)
+  })
 })
 
 describe('the request for that menu, at the door of the main process (ipc.ts)', () => {
