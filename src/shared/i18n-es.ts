@@ -5511,7 +5511,7 @@ export const es: Record<MessageKey, string> = {
   'resources.jauge': 'Lucium usa el {percent} % de la memoria: {memory} de {total}',
   'resources.jauge-gestionnaire': '{value}, abrir el administrador de tareas',
   'resources.sur-total': '{memory} de los {total} del ordenador',
-  'resources.utilise': 'Lucium usa el {percent} % de la memoria',
+  'resources.utilise': 'Lucium: {percent} % de la memoria',
   'resources.jauge-tres-eleve': 'muy alto',
   'resources.jauge-eleve': 'alto',
   'resources.jauge-normal': 'normal',

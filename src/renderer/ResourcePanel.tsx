@@ -16,9 +16,7 @@ import {
   gaugeTip,
   hasMoreTabs,
   heldReport,
-  isHot,
   measuredGain,
-  meterShare,
   othersGpuLine,
   othersHint,
   releaseFigures,
@@ -388,9 +386,7 @@ export function ResourcePanelBody({ report, sort = 'memory', onSort, more = fals
         <div className="rp-sortbar">
           <SortToggle sort={sort} onSort={onSort} />
           {onSections && (
-            <button type="button" className="rp-foldall" onClick={() => onSections((now) => setAllSections(now, allFolded(now)))}>
-              {allFolded(sections) ? t('resources.tout-deplier') : t('resources.tout-replier')}
-            </button>
+            <FoldAllButton folded={allFolded(sections)} onClick={() => onSections((now) => setAllSections(now, allFolded(now)))} />
           )}
         </div>
       )}
@@ -414,7 +410,7 @@ export function ResourcePanelBody({ report, sort = 'memory', onSort, more = fals
                 ) : (
                   <ul id={ROWS_ID} className="rp-rows" aria-label={sort === 'cpu' ? t('resources.onglets-qui-utilisent-le-plus-le-processeur') : t('resources.onglets-qui-consomment-le-plus')} onPointerEnter={() => onHold?.(true)} onPointerLeave={() => onHold?.(false)}>
                     {tabs.map((tab, row) => (
-                      <ResourceRow key={tab.tabId} tab={tab} row={row} tabs={tabs} by={sort} onShow={() => onShow(tab)} onSleep={() => onSleep(tab, row)} onClose={() => onClose(tab, row)} />
+                      <ResourceRow key={tab.tabId} tab={tab} row={row} onShow={() => onShow(tab)} onSleep={() => onSleep(tab, row)} onClose={() => onClose(tab, row)} />
                     ))}
                   </ul>
                 )}
@@ -606,11 +602,25 @@ export function ReleaseLevels({ levels, running, onRelease, open = true, details
   )
 }
 
-/** One tab: its icon, its name and where it is, a meter against the heaviest of the list, its figures, then ☾ and ✕. */
-export function ResourceRow({ tab, row, tabs, by = 'memory', onShow, onSleep, onClose }: { tab: ResourceTab; row: number; tabs: readonly ResourceTab[]; by?: ResourceSort; onShow(): void; onSleep(): void; onClose(): void }) {
+/** The quiet button of the sort line: two chevrons that close in (fold all) or open out (unfold all); the words are its name and its tooltip. */
+function FoldAllButton({ folded, onClick }: { folded: boolean; onClick(): void }) {
+  const label = folded ? t('resources.tout-deplier') : t('resources.tout-replier')
+  return (
+    <button type="button" className="rp-foldall" aria-label={label} title={label} onClick={onClick}>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {folded ? <path d="m4 3.5 4 3.5 4-3.5M4 9l4 3.5L12 9" /> : <path d="m4 7 4-3.5L12 7M4 12.5 8 9l4 3.5" />}
+      </svg>
+    </button>
+  )
+}
+
+/** One tab: its icon, its name, its host under it (and where it is, when it is elsewhere), its figures, then ☾ and ✕ that show on hover or focus. */
+export function ResourceRow({ tab, row, onShow, onSleep, onClose }: { tab: ResourceTab; row: number; onShow(): void; onSleep(): void; onClose(): void }) {
   const memory = formatMemory(tab.memoryMb)
   const cpu = formatPercent(tab.cpu)
   const address = rowAddress(tab.url)
+  // The host alone under the name; the whole address (site and path, never the query) is in the tooltip.
+  const host = address.split('/')[0]
   const named = [t('resources.afficher-name', { name: tab.name }), memory, cpu, ...(tab.where ? [tab.where] : []), ...(address ? [address] : [])].join(' · ')
   return (
     <li className="rp-row" data-row={row}>
@@ -621,14 +631,11 @@ export function ResourceRow({ tab, row, tabs, by = 'memory', onShow, onSleep, on
             <span className="rp-name">{tab.name}</span>
             {tab.where && <span className="rp-where">{tab.where}</span>}
           </span>
-          {address && (
+          {host && (
             <span className="rp-address" title={address}>
-              {address}
+              {host}
             </span>
           )}
-          <span className="rp-meter" aria-hidden="true">
-            <i className={isHot(tab) ? 'hot' : ''} style={{ '--w': meterShare(tab, tabs, by) } as CSSProperties} />
-          </span>
         </span>
         <span className="rp-num" aria-hidden="true">
           <span>{memory}</span>
