@@ -27,6 +27,8 @@ import { stitchPngs } from './png-stitch'
 import { fitCaptureWindow, readCaptureBlock, type CaptureBlock } from './capture-fit'
 import { ElectronPageNavigation } from './electron-page-navigation'
 
+const FALLBACK_CAPTURE_SCALE = 3
+
 export abstract class ElectronPageContent extends ElectronPageNavigation {
   async evaluate(js: string): Promise<unknown> {
     if (this.gone) return undefined
@@ -122,6 +124,18 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
         return null
       }
     }
+    // What Chromium draws is in device pixels: a strip of CSS px is that much taller on a Retina screen. When the scale cannot be read, assume a high one (3):
+    // strips come out lower, never too tall for the texture.
+    const readScale = async (): Promise<number> => {
+      try {
+        const scale = await inCapture('window.devicePixelRatio')
+        if (typeof scale === 'number' && Number.isFinite(scale) && scale > 0) return scale
+        console.warn(`[capture] page ${this.id} gave no screen scale for the full-page capture (${String(scale)}): strips are cut for a scale of ${FALLBACK_CAPTURE_SCALE}`)
+      } catch (error) {
+        console.warn(`[capture] page ${this.id} screen scale could not be read for the full-page capture:`, error instanceof Error ? error.message : error)
+      }
+      return FALLBACK_CAPTURE_SCALE
+    }
     try {
       // The page may scroll in a container of its own, which the size of the document does not tell: walk it (it loads the lazy images), then make the
       // window as tall as the page needs, so that it draws whole and a fixed header shows once. The window is given back at the end.
@@ -158,7 +172,7 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       }
       const metrics = (await dbg.sendCommand('Page.getLayoutMetrics')) as { cssContentSize?: { width: number; height: number }; contentSize: { width: number; height: number } }
       const size = metrics.cssContentSize ?? metrics.contentSize
-      const plan = planCapture(size)
+      const plan = planCapture(size, await readScale())
       // The page is taken whole, strip by strip (Chromium draws no more than 16 384 px at once) and the strips are joined; only a safety bound cuts it.
       if (cut || plan.cutAt !== null || blockHeight > CAPTURE_MAX_HEIGHT) onCut?.(plan.cutAt ?? CAPTURE_MAX_HEIGHT)
       const strips: Buffer[] = []

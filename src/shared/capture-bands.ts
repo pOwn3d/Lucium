@@ -1,15 +1,15 @@
 // How a full-page capture is cut into strips. Chromium refuses a picture taller than 16 384 px in one go, and a page sets its own size: the capture
 // takes the page strip by strip and the strips are joined into one picture (src/main/engine/png-stitch.ts). Pure: sizes in, strips out.
 
-/** The tallest strip asked of Chromium at once, under what it can draw (16 384). */
-export const CAPTURE_BAND_MAX_HEIGHT = 16_000
-/** The most pixels one strip holds: a strip is decoded whole in memory (4 bytes a pixel), so a very wide page gets lower strips. */
+/** The tallest picture Chromium draws in one go, in device pixels (the size of its texture). */
+export const CAPTURE_TEXTURE_MAX = 16_384
+/** The most device pixels one strip holds: a strip is decoded whole in memory (4 bytes a pixel), so a very wide page gets lower strips. */
 export const CAPTURE_BAND_MAX_PIXELS = 24_000_000
-/** Pages wider than this are cut: a page sets its own width as freely as its height. */
+/** Pages wider than this many device pixels are cut: a page sets its own width as freely as its height. */
 export const CAPTURE_MAX_WIDTH = 16_000
-/** Safety bound, far above any real page: a page without an end (an endless feed) must not grow the picture until the memory runs out. */
+/** Safety bound in device pixels, far above any real page: a page without an end (an endless feed) must not grow the picture until the memory runs out. */
 export const CAPTURE_MAX_HEIGHT = 100_000
-/** The other safety bound, on the whole picture (a wide page reaches it before the height above); it is also what a canvas of the browser can still show. */
+/** The other safety bound, in device pixels, on the whole picture (a wide page reaches it before the height above); it is also what a canvas of the browser can still show. */
 export const CAPTURE_MAX_PIXELS = 250_000_000
 
 export interface CaptureStrip {
@@ -26,19 +26,35 @@ export interface CapturePlan {
 }
 
 const side = (value: number): number => (Number.isFinite(value) ? Math.max(Math.ceil(value), 1) : 1)
+// A scale under 1 (a zoomed-out page) or unreadable is read as 1: a higher scale only makes strips lower, which is the safe side.
+const scaleOf = (scale: number): number => (Number.isFinite(scale) && scale > 1 ? scale : 1)
 
-/** The tallest picture of this width the safety bounds allow, at least one pixel. */
-export function captureMaxHeight(width: number): number {
-  return Math.max(1, Math.min(CAPTURE_MAX_HEIGHT, Math.floor(CAPTURE_MAX_PIXELS / Math.max(1, width))))
+/** The tallest strip, in CSS px, that stays under the texture of Chromium once drawn at this screen scale: floor(16 384 / scale). */
+export function captureBandMaxHeight(scale: number): number {
+  return Math.max(1, Math.floor(CAPTURE_TEXTURE_MAX / scaleOf(scale)))
 }
 
-/** The strips that cover a page of this size from its top left corner, at least one pixel each way; whole page unless a safety bound is passed. */
-export function planCapture(size: { width: number; height: number }): CapturePlan {
-  const width = Math.min(side(size.width), CAPTURE_MAX_WIDTH)
+/** The tallest page of this width (CSS px), at this screen scale, the safety bounds allow: they count device pixels. At least one pixel. */
+export function captureMaxHeight(width: number, scale: number): number {
+  const s = scaleOf(scale)
+  const deviceWidth = Math.max(1, Math.ceil(width * s))
+  const device = Math.min(CAPTURE_MAX_HEIGHT, Math.floor(CAPTURE_MAX_PIXELS / deviceWidth))
+  return Math.max(1, Math.floor(device / s))
+}
+
+/**
+ * The strips that cover a page of this size (CSS px) from its top left corner, at least one pixel each way; whole page unless a safety bound is
+ * passed. `scale` is the screen scale of the page (2 on a Retina screen): a strip is drawn at that scale, so it is cut lower for the texture.
+ */
+export function planCapture(size: { width: number; height: number }, scale: number): CapturePlan {
+  const s = scaleOf(scale)
+  const width = Math.min(side(size.width), Math.max(1, Math.floor(CAPTURE_MAX_WIDTH / s)))
   const wanted = side(size.height)
-  const max = captureMaxHeight(width)
+  const max = captureMaxHeight(width, s)
   const height = Math.min(wanted, max)
-  const stripHeight = Math.max(1, Math.min(CAPTURE_BAND_MAX_HEIGHT, Math.floor(CAPTURE_BAND_MAX_PIXELS / width)))
+  const deviceWidth = Math.max(1, Math.ceil(width * s))
+  const byMemory = Math.max(1, Math.floor(Math.floor(CAPTURE_BAND_MAX_PIXELS / deviceWidth) / s))
+  const stripHeight = Math.max(1, Math.min(captureBandMaxHeight(s), byMemory))
   const strips: CaptureStrip[] = []
   for (let y = 0; y < height; y += stripHeight) strips.push({ y, height: Math.min(stripHeight, height - y) })
   return { width, height, strips, cutAt: wanted > max ? max : null }

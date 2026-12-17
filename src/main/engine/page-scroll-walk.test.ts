@@ -73,7 +73,7 @@ function fakePage({ content, block = (height) => height - BAR, overflow = 0, pla
 async function capture(layout: Layout) {
   const fake = fakePage(layout)
   const { page, wc } = await makePage()
-  wc.executeJavaScriptInIsolatedWorld.mockImplementation((async (_world: number, sources: Array<{ code: string }>) => fake.run(sources[0]!.code)) as never)
+  wc.executeJavaScriptInIsolatedWorld.mockImplementation((async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : fake.run(sources[0]!.code))) as never)
   const shots: Array<{ height: number; blockTop: number; blockHeight: number; hidden: number; painted: number }> = []
   const resizes: number[] = []
   wc.debugger.sendCommand = async (method: string, params?: unknown) => {
