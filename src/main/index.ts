@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as electronModule from 'electron'
@@ -96,6 +96,8 @@ import { installPrepareBeforeQuit, installUpdateQuitCheck } from './shell/update
 import { currentUpdateSources } from './shell/update-source'
 import { dropDevelopmentEnv, isBuiltApp, isSmokeRun, readDevelopmentEnv, refusalMessage, refusedSwitches, smokeWindowOptions } from './runtime'
 import { refuseLaunch } from './launch-refusal'
+import { DEMO_HOST_RULES, demoLaunchOf, demoOverlayRequest, demoSettingsPatch, demoUpdateOffer } from '@shared/demo-state'
+import { startDemo } from './shell/demo-answers'
 import { formatMarker } from '@shared/perf-core'
 import { readState, StateStore, WindowView } from './store'
 import { QUIT_CLEAR_MARKER, launchReplayDeps, replayQuitClear } from './shell/quit-clear'
@@ -118,6 +120,24 @@ if (refused.length > 0) {
 }
 // The engine test: from the sources only (runtime.ts).
 const smoke = isSmokeRun(process.argv)
+// The demonstration of the captures (`--demo-state=<zone>:<state>`, docs/demo-state.md): made-up data in a temporary profile, outside the engine test. A flag that is badly
+// written, or a data folder that is not a temporary one, ends the launch before anything is read or written; no flag leaves the run exactly as it was.
+const realPathOf = (path: string): string => {
+  try {
+    return realpathSync(path)
+  } catch {
+    return path
+  }
+}
+const demoLaunch = refused.length === 0 ? demoLaunchOf({ argv: process.argv, smoke, userData: realPathOf(app.getPath('userData')), tempRoot: realPathOf(tmpdir()), windows: process.platform === 'win32' }) : ({ kind: 'absent' } as const)
+const demo = demoLaunch.kind === 'ready' ? demoLaunch.selection : null
+if (demoLaunch.kind === 'refused') console.error(`[demo] refused: ${demoLaunch.reason}`)
+if (demo) {
+  startDemo(demo)
+  // No question to the keychain of the Mac (a system dialog nobody could answer), and no name that resolves: nothing leaves the machine, whatever asks.
+  app.commandLine.appendSwitch('use-mock-keychain')
+  app.commandLine.appendSwitch('host-resolver-rules', DEMO_HOST_RULES)
+}
 // The built application ignores LUCIUM_ANNOTATE, LUCIUM_UPDATE_FEED and the variables of the tests: they are taken out of the environment before anything reads them.
 dropDevelopmentEnv()
 const platform = currentPlatform()
@@ -188,10 +208,11 @@ app.on('open-file', (event, path) => {
 // One running Lucium per profile directory: a second launch hands its links to the first, and starts nothing (see the end of this file).
 // The engine test needs a data folder of its own (--user-data-dir=): without one it is refused, and ends with code 1.
 // A refused launch asks for no lock: it must not take the place of the application, nor hand anything to the one that runs.
-const primaryInstance = refused.length === 0 && isPrimaryInstance(smoke, () => app.requestSingleInstanceLock(), process.argv)
+// The demonstration runs in a data folder of its own, beside the application of the person, as the engine test does: it asks for no lock.
+const primaryInstance = refused.length === 0 && demoLaunch.kind !== 'refused' && (demo ? true : isPrimaryInstance(smoke, () => app.requestSingleInstanceLock(), process.argv))
 if (!primaryInstance) {
   // A refused launch is already on its way out (`refuseLaunch`, above, which may be waiting for its box): it is neither ended twice nor quit as a second instance.
-  if (smoke) app.exit(1)
+  if (smoke || demoLaunch.kind === 'refused') app.exit(1)
   else if (refused.length === 0) app.quit()
 }
 
@@ -263,18 +284,20 @@ async function main(): Promise<void> {
   await app.whenReady()
   // On the castLabs build of Electron (docs/drm.md) the Widevine module is installed from here, without holding the start back; on the Electron of the project there is no
   // such module and nothing happens. A test run contacts nobody.
-  if (!smoke) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
+  if (!smoke && !demo) void installWidevine(componentsOf(electronModule), { log: (line) => console.log(line), notify: (notice) => void (showSystemNotice(notice) || console.error(`[widevine] could not tell the user: ${notice.body}`)) })
   // Quitting is confirmed once (setting "Warn before quitting"). Closing the main window outside macOS is a quit like any other (window-lifecycle.ts).
   let quitConfirmed = smoke
 
   // The engine test must never write into the real Downloads folder.
-  if (smoke) app.setPath('downloads', join(app.getPath('userData'), 'downloads'))
+  if (smoke || demo) app.setPath('downloads', join(app.getPath('userData'), 'downloads'))
   
   const statePath = join(app.getPath('userData'), 'state.json')
   // The version is given to both: the file says which version wrote it, and the first launch of another version keeps a copy of it before anything
   // is written (store.ts, `keepStateOfOtherVersion`).
   const loadedState = readState(statePath, app.getVersion())
   const sharedStore = new StateStore(loadedState.state, statePath, undefined, { appVersion: app.getVersion() })
+  // The demonstration needs a few settings of its own (the vault on, protections off for the security check): written in the temporary profile, never in another.
+  if (demo) sharedStore.dispatch({ type: 'settings/update', patch: { ...demoSettingsPatch(demo), welcomeDone: true } })
   // The sign of a clean exit (shell/clean-exit.ts): still there from the last run means that run ended abnormally. The engine test runs in a data folder of its own (and opens no launch sheet).
   const lastRun = noteLaunch(app.getPath('userData'))
   // What the state no longer names is deleted at this launch only when the state was read, was not written by a later version (which may name what
@@ -490,7 +513,7 @@ async function main(): Promise<void> {
   // Settings › General › "Rechercher les mises à jour automatiquement": a background look for a newer version at the address built into the build,
   // said in a notice of the sidebar. The notice shows only in the normal window the user works in, while it has the focus: never in a private
   // window, during a share of a window, or behind the lock (it waits for the next focus).
-  if (!smoke || measuring)
+  if ((!smoke || measuring) && !demo)
     gateAutoUpdate(
       gates,
       createAutoUpdater({
@@ -722,8 +745,15 @@ async function main(): Promise<void> {
     // A file that could not be read or written at start-up (or since) is told in a dialog on this window; the engine test has no one to answer it.
     // The state of a more recent version is told in a sheet of the layer of the panels (§ 14), shown once that layer has drawn its first page.
     if (!smoke) announcePersistenceNotices(win, () => newestCopyAt(backups.list()), { whenReady: (show) => scheduleLaunchSheet({ windowGone: () => win.isDestroyed() || overlay.webContents.isDestroyed(), whenLayerLoaded: whenOverlayLoaded }, show), open: (request) => (browser.openOverlay(request), browser.currentPanel() === request.panel) })
+    // The demonstration opens its own screen in place of the welcome, once the layer of the panels has drawn: the update is the sheet of the main process, the others a panel.
+    if (demo)
+      scheduleLaunchSheet({ windowGone: () => win.isDestroyed() || overlay.webContents.isDestroyed(), whenLayerLoaded: whenOverlayLoaded }, () => {
+        const request = demoOverlayRequest(demo)
+        if (request) browser.openOverlay(request)
+        else browser.offerUpdateSheet({ ...demoUpdateOffer(app.getVersion()) }, () => {})
+      })
     // The welcome of the first launch, or the news of an update, once the overlay has drawn its first page: it listens for requests by then (renderer/overlay-requests.ts).
-    if (!smoke) {
+    if (!smoke && !demo) {
       scheduleLaunchSheet(
         {
           windowGone: () => win.isDestroyed() || overlay.webContents.isDestroyed(),

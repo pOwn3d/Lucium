@@ -8561,5 +8561,10 @@ export const es: Record<MessageKey, string> = {
   'read-later.lu': 'Leído',
   'live-rows.non-lu-title': 'Sin leer: {title}',
   'live-rows.nouveaux-articles.one': '{count} artículo nuevo',
-  'live-rows.nouveaux-articles.other': '{count} artículos nuevos'
+  'live-rows.nouveaux-articles.other': '{count} artículos nuevos',
+  'demo.read-only': 'Modo de demostración: esta acción no está disponible.',
+  'demo.update-point-1': 'Un ejemplo de novedad para la captura.',
+  'demo.update-point-2': 'Un segundo punto, más corto.',
+  'demo.update-point-3': 'Un tercer punto, para ver la lista completa.',
+  'demo.import-profile': 'Perfil de demostración'
 } as const

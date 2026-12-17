@@ -45,22 +45,23 @@ import { parseSpaceBackgroundMediaRequest } from '@shared/space-background-media
 import { runSpaceBackgroundMediaRequest } from './space-background-media-service'
 import { getLockService } from '../lock-service'
 import { t } from '@shared/i18n'
+import { demoImportAnswer, demoImportSourcesAnswer } from './demo-answers'
 
 export function registerFeatureIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, store: StateStore, win: BrowserWindow): void {
   registerTranslateIpc(ipcMain, guard, browser, store, win)
   registerNotesIpc(ipcMain, guard, browser, store)
   // The messages of the import sheet: what they do is in importers/requests.ts (private window, request checked, profile of the history), where it is tested.
   const importEnv = (): ImportEnv => ({ service: getImportService(), isPrivate: browser.isPrivate(), historyProfile: activeProfileId(store.get()) })
-  ipcMain.handle(Channel.importSources, (e) => (guard(e.sender, Channel.importSources) ? listImportSources(importEnv()) : []))
+  ipcMain.handle(Channel.importSources, (e) => (guard(e.sender, Channel.importSources) ? (demoImportSourcesAnswer() ?? listImportSources(importEnv())) : []))
   // `importRun` has no caller in the product (the sheet previews, then commits): it is kept for the engine suites of the import (smoke-history, smoke-import, smoke-import2), which drive the whole run in one request. The guard and the request checks are the same as the sheet's.
-  ipcMain.handle(Channel.importRun, async (e, raw: unknown) => (guard(e.sender, Channel.importRun) ? importRequest(importEnv(), 'run', raw) : noReport(t('feature.demande-refusee'))))
-  ipcMain.handle(Channel.importPreview, async (e, raw: unknown) => (guard(e.sender, Channel.importPreview) ? importRequest(importEnv(), 'preview', raw) : noReport(t('feature.demande-refusee'))))
-  ipcMain.handle(Channel.importCommit, (e, raw: unknown) => (guard(e.sender, Channel.importCommit) ? confirmImport(importEnv(), raw) : noReport(t('feature.demande-refusee'))))
-  ipcMain.handle(Channel.importUndo, (e, raw: unknown) => (guard(e.sender, Channel.importUndo) ? undoImport(importEnv(), raw) : noReport(t('feature.demande-refusee'))))
+  ipcMain.handle(Channel.importRun, async (e, raw: unknown) => (guard(e.sender, Channel.importRun) ? (demoImportAnswer('refuse', raw) ?? (await importRequest(importEnv(), 'run', raw))) : noReport(t('feature.demande-refusee'))))
+  ipcMain.handle(Channel.importPreview, async (e, raw: unknown) => (guard(e.sender, Channel.importPreview) ? (demoImportAnswer('preview', raw) ?? (await importRequest(importEnv(), 'preview', raw))) : noReport(t('feature.demande-refusee'))))
+  ipcMain.handle(Channel.importCommit, (e, raw: unknown) => (guard(e.sender, Channel.importCommit) ? (demoImportAnswer('commit', raw) ?? confirmImport(importEnv(), raw)) : noReport(t('feature.demande-refusee'))))
+  ipcMain.handle(Channel.importUndo, (e, raw: unknown) => (guard(e.sender, Channel.importUndo) ? (demoImportAnswer('undo', raw) ?? undoImport(importEnv(), raw)) : noReport(t('feature.demande-refusee'))))
 
   // First-launch guide: preview and confirm the import it offers (the sources come from importSources, as for the import sheet).
-  ipcMain.handle(Channel.firstLaunchPreview, async (e, raw: unknown) => (guard(e.sender, Channel.firstLaunchPreview) ? importRequest(importEnv(), 'preview', raw) : noReport(t('feature.demande-refusee'))))
-  ipcMain.handle(Channel.firstLaunchConfirm, (e, raw: unknown) => (guard(e.sender, Channel.firstLaunchConfirm) ? confirmImport(importEnv(), raw) : noReport(t('feature.demande-refusee'))))
+  ipcMain.handle(Channel.firstLaunchPreview, async (e, raw: unknown) => (guard(e.sender, Channel.firstLaunchPreview) ? (demoImportAnswer('refuse', raw) ?? (await importRequest(importEnv(), 'preview', raw))) : noReport(t('feature.demande-refusee'))))
+  ipcMain.handle(Channel.firstLaunchConfirm, (e, raw: unknown) => (guard(e.sender, Channel.firstLaunchConfirm) ? (demoImportAnswer('refuse', raw) ?? confirmImport(importEnv(), raw)) : noReport(t('feature.demande-refusee'))))
 
   // The user's own filter lists: the file dialog is the main process', so the interface never names a path; the text it pastes is checked again.
   ipcMain.handle(Channel.addFilterListFile, async (e) => {

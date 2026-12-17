@@ -8565,5 +8565,10 @@ export const fr = {
   'read-later.lu': 'Lu',
   'live-rows.non-lu-title': 'Non lu : {title}',
   'live-rows.nouveaux-articles.one': '{count} nouvel article',
-  'live-rows.nouveaux-articles.other': '{count} nouveaux articles'
+  'live-rows.nouveaux-articles.other': '{count} nouveaux articles',
+  'demo.read-only': 'Mode démonstration : cette action n’est pas disponible.',
+  'demo.update-point-1': 'Un exemple de nouveauté pour la capture.',
+  'demo.update-point-2': 'Un deuxième point, plus court.',
+  'demo.update-point-3': 'Un troisième point, pour voir la liste complète.',
+  'demo.import-profile': 'Profil de démonstration'
 } as const
