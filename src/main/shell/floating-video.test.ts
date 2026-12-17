@@ -297,6 +297,40 @@ describe('the bar', () => {
     expect(page.floatingVideoCommand).toHaveBeenCalledWith({ kind: 'seek', seconds: -10 })
   })
 
+  it('passes a click on the progress bar (seekTo) and a speed (rate) to the page, and refuses a value out of bounds or not finite', async () => {
+    const { floating, send, flush } = setup()
+    const page = fakePage()
+    await floating.float(fakeOwner(), 't', page as never)
+    send({ kind: 'watch', on: true })
+    await flush()
+    send({ kind: 'seekTo', fraction: 0.25 })
+    await flush()
+    expect(page.floatingVideoCommand).toHaveBeenLastCalledWith({ kind: 'seekTo', fraction: 0.25 })
+    send({ kind: 'rate', value: 1.5 })
+    await flush()
+    expect(page.floatingVideoCommand).toHaveBeenLastCalledWith({ kind: 'rate', value: 1.5 })
+    page.floatingVideoCommand.mockClear()
+    for (const raw of [{ kind: 'seekTo', fraction: 1.5 }, { kind: 'seekTo', fraction: -0.1 }, { kind: 'seekTo', fraction: Number.NaN }, { kind: 'seekTo', fraction: Number.POSITIVE_INFINITY }, { kind: 'seekTo', fraction: '0.5' }, { kind: 'rate', value: 0.1 }, { kind: 'rate', value: 3 }, { kind: 'rate', value: Number.NaN }, { kind: 'rate', value: Number.POSITIVE_INFINITY }, { kind: 'rate', value: '1' }]) {
+      send(raw)
+      await flush()
+    }
+    expect(page.floatingVideoCommand).not.toHaveBeenCalled()
+  })
+
+  it('does not jump to a point (seekTo) of a live stream, but still changes its speed', async () => {
+    const { floating, send, flush } = setup()
+    const page = fakePage({ facts: recorded({ live: true, duration: null }) })
+    await floating.float(fakeOwner(), 't', page as never)
+    send({ kind: 'watch', on: true })
+    await flush()
+    send({ kind: 'seekTo', fraction: 0.5 })
+    await flush()
+    expect(page.floatingVideoCommand).not.toHaveBeenCalled()
+    send({ kind: 'rate', value: 2 })
+    await flush()
+    expect(page.floatingVideoCommand).toHaveBeenCalledWith({ kind: 'rate', value: 2 })
+  })
+
   it('is sent what it shows: the site, the pin, the tab’s sound and the video', async () => {
     const { floating, send, flush, bars } = setup()
     await floating.float(fakeOwner(true), 't', fakePage() as never)
