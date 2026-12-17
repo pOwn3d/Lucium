@@ -306,18 +306,6 @@ export function resourceReport(raw: readonly RawProcess[], tabs: readonly Resour
   return { memoryMb: Math.round(memoryOf(raw)), cpu: cpuOf(raw), gauge, ...view('memory', RESOURCE_TABS_MAX), byCpu: view('cpu', RESOURCE_TABS_MAX), more: view('memory', RESOURCE_TABS_MORE_MAX), byCpuMore: view('cpu', RESOURCE_TABS_MORE_MAX), levels }
 }
 
-/** How full the meter of a row is, from 0 to 1: its memory (or its processor) against the heaviest tab of the list. */
-export function meterShare(tab: Pick<ResourceTab, 'memoryMb' | 'cpu'>, tabs: readonly Pick<ResourceTab, 'memoryMb' | 'cpu'>[], by: ResourceSort = 'memory'): number {
-  const value = (one: Pick<ResourceTab, 'memoryMb' | 'cpu'>): number => (by === 'cpu' ? one.cpu : one.memoryMb)
-  const heaviest = tabs.reduce((max, other) => Math.max(max, value(other)), 0)
-  return heaviest > 0 ? Math.min(1, Math.max(0, value(tab) / heaviest)) : 0
-}
-
-/** Whether the meter of a row is drawn hot: a tab that holds a lot of memory, or keeps a core busy. */
-export function isHot(tab: Pick<ResourceTab, 'memoryMb' | 'cpu'>): boolean {
-  return tab.memoryMb >= HOT_TAB_MB || tab.cpu >= HOT_TAB_CPU
-}
-
 /** A number with the decimal mark of the language of the interface; `whole` drops a decimal that is nought ("16" rather than "16,0"). */
 function decimal(value: number, digits: number, whole = false): string {
   const fixed = value.toFixed(digits)

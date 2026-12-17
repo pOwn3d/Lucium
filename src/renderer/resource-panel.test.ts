@@ -101,7 +101,7 @@ describe('the panel', () => {
   it('gives the totals, the share of the Mac’s memory and the heaviest tabs with their figures', () => {
     const markup = body()
     // The share in words with its level, then the figures: the ring's colour is never the only signal.
-    expect(markup).toContain(frenchSpaces('<b>Lucium utilise 52 % de la mémoire</b>'))
+    expect(markup).toContain(frenchSpaces('<b>Lucium : 52 % de la mémoire</b>'))
     expect(markup).toContain(frenchSpaces('8,3 Go sur les 16 Go de l’ordinateur · très élevé'))
     expect(markup).toContain(frenchSpaces('33 % d’un cœur'))
     expect(markup).toContain('role="meter"')
@@ -282,6 +282,7 @@ describe('a row', () => {
     const markup = row(tab('Twitch', 584, 7.4, { where: 'Fenêtre 2' }))
     expect(markup).toContain(frenchSpaces('aria-label="Afficher « Twitch » · 584 Mo · 7,4 % · Fenêtre 2 · twitch.example"'))
     expect(markup).toContain('<span class="rp-address" title="twitch.example">twitch.example</span>')
+    expect(row(tab('Page', 10, 0, { url: 'https://www.example.com/a/b?token=1' }))).toContain('<span class="rp-address" title="example.com/a/b">example.com</span>')
     expect(markup).toContain(frenchSpaces('aria-label="Mettre en veille « Twitch »"'))
     expect(markup).toContain(frenchSpaces('aria-label="Archiver « Twitch »"'))
     expect(markup).toContain('<span class="rp-where">Fenêtre 2</span>')
@@ -294,9 +295,9 @@ describe('a row', () => {
     expect(row(tab('Pin', 100, 0, { pinned: true }))).toContain(frenchSpaces('aria-label="Fermer « Pin » et le garder épinglé" title="Fermer « Pin » et le garder épinglé"'))
   })
 
-  it('draws its meter against the heaviest tab, hot for a heavy or busy one', () => {
-    expect(row(tab('Half', 600, 0))).toMatch(/<i class="" style="--w:0\.5"/)
-    expect(row(tab('Heavy', 1200, 0))).toMatch(/<i class="hot" style="--w:1"/)
+  it('draws no meter under a row: the figure in MB says the same', () => {
+    expect(row(tab('Heavy', 1200, 0))).not.toContain('rp-meter')
+    expect(panelCss).not.toContain('rp-meter')
   })
 
   it('shows the emoji the user gave the tab in place of its favicon, and says a shared process', () => {
@@ -428,11 +429,11 @@ describe('the blocks that fold away', () => {
   })
 
   it('folds or unfolds everything with one button, labelled by what it will do', () => {
-    expect(body({ onSort: () => undefined, onSections: () => undefined })).toContain('class="rp-foldall">Tout replier</button>')
-    expect(body({ onSort: () => undefined, onSections: () => undefined, sections: folded({ tabs: false, others: false, release: false }) })).toContain('class="rp-foldall">Tout déplier</button>')
+    expect(body({ onSort: () => undefined, onSections: () => undefined })).toContain('class="rp-foldall" aria-label="Tout replier" title="Tout replier"')
+    expect(body({ onSort: () => undefined, onSections: () => undefined, sections: folded({ tabs: false, others: false, release: false }) })).toContain('class="rp-foldall" aria-label="Tout déplier" title="Tout déplier"')
     expect(body({ onSort: () => undefined })).not.toContain('rp-foldall')
     setLanguage('en')
-    expect(body({ onSort: () => undefined, onSections: () => undefined })).toContain('Collapse all')
+    expect(body({ onSort: () => undefined, onSections: () => undefined })).toContain('aria-label="Collapse all"')
   })
 
   it('gives its buttons the focus ring and the hover of the other buttons, with tokens only', () => {
@@ -466,9 +467,25 @@ describe('the readability of the panel (graphic designer, 17 Dec)', () => {
     expect(rule('.sidebar .rp-address')).not.toMatch(/line-clamp/)
   })
 
-  it('gives the name of the tab priority over its place, and « Tout replier » the look of a quiet link on the right', () => {
+  it('gives the name of the tab priority over its place, and « Tout replier » the look of a quiet icon button on the right', () => {
     expect(rule('.sidebar .rp-where')).toMatch(/flex: 0 100 auto/)
     expect(rule('.sidebar .rp-foldall')).toMatch(/color: var\(--accent-text\)/)
     expect(rule('.sidebar .rp-foldall')).toMatch(/margin-left: auto/)
+    expect(rule('.sidebar .rp-foldall')).toMatch(/width: 28px/)
+  })
+
+  it('shows sleep and close only under the pointer or the focus, and keeps them reachable by keyboard', () => {
+    expect(panelCss).toMatch(/\.sidebar \.rp-act \{ opacity: 0; \}/)
+    expect(panelCss).toMatch(/\.rp-row:hover \.rp-act, \.sidebar \.rp-row:focus-within \.rp-act \{ opacity: 1; \}/)
+    expect(panelCss).not.toMatch(/\.rp-act[^{]*\{[^}]*(display: none|visibility: hidden)/)
+  })
+
+  it('titles the panel on one line, « Lucium : 52 % de la mémoire », in the three languages', () => {
+    const title = (): string => /<b>(Lucium[^<]*)<\/b>/.exec(body())?.[1]?.replace(/[\u00a0\u202f]/g, ' ') ?? ''
+    expect(title()).toBe('Lucium : 52 % de la mémoire')
+    setLanguage('en')
+    expect(title()).toBe('Lucium: 52% of memory')
+    setLanguage('es')
+    expect(title()).toBe('Lucium: 52 % de la memoria')
   })
 })

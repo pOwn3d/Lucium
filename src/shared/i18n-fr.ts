@@ -5521,7 +5521,7 @@ export const fr = {
   'resources.jauge': 'Lucium utilise {percent} % de la mémoire : {memory} sur {total}',
   'resources.jauge-gestionnaire': '{value}, ouvrir le gestionnaire de tâches',
   'resources.sur-total': '{memory} sur les {total} de l’ordinateur',
-  'resources.utilise': 'Lucium utilise {percent} % de la mémoire',
+  'resources.utilise': 'Lucium : {percent} % de la mémoire',
   'resources.jauge-tres-eleve': 'très élevé',
   'resources.jauge-eleve': 'élevé',
   'resources.jauge-normal': 'normal',
