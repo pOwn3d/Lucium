@@ -280,7 +280,7 @@ describe('the menus follow MENUS.md § 1', () => {
     expect(groups(plusOf(items))).toEqual([
       ['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Lire plus tard', 'Ajouter aux signets'],
       ['Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site'],
-      ['Ouvrir dans un conteneur', 'Toujours ouvrir a.example.org dans', 'Déplacer vers la fenêtre', 'Ouvrir comme application', 'Ouvrir dans un autre navigateur…'],
+      ['Déplacer vers la fenêtre', 'Ouvrir comme application', 'Ouvrir dans un autre navigateur…', 'Ouvrir dans un conteneur', 'Toujours ouvrir a.example.org dans'],
       ['Replier les onglets enfants', 'Déplacer vers le haut', 'Déplacer vers le bas'],
       ['Archiver les autres onglets', 'Archiver les onglets en dessous', 'Archiver l’onglet et ses onglets enfants', 'Effacer les données du site à la fermeture']
     ])
@@ -585,6 +585,36 @@ describe('the menus as they are drawn', () => {
     const sleep = plus.submenu!.find((one) => one.label === 'Mettre en veille')!
     expect(sleep.submenu!.map((one) => one.label)).toEqual(expect.arrayContaining(['Mettre en veille', 'Geler (garde la page en mémoire)']))
     expect(plus.submenu!.some((one) => one.label === 'Geler (garde la page en mémoire)')).toBe(false)
+  })
+
+  // The structure of the designer's Annexe B (retour-graphiste-complet-17-12): groups, order and separators of « Plus » on a tab.
+  const ruled = (entries: readonly DrawnEntry[]): string[] => entries.map((one) => (one.type === 'separator' ? '—' : (one.label ?? '')))
+
+  it('tab: « Plus » follows the designer’s order, « Lire plus tard » right after the three submenus', () => {
+    const plus = drawn({ kind: 'tab', id: f.a }).find((one) => one.label === 'Plus')!
+    const rows = ruled(plus.submenu!)
+    expect(rows.slice(0, 4)).toEqual(['Mettre en veille', 'Actualiser automatiquement', 'Me le rappeler', 'Lire plus tard'])
+    const at = (label: string) => rows.indexOf(label)
+    const order = ['Lire plus tard', 'Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site', 'Nouvelle fenêtre', 'Ouvrir dans un autre navigateur…', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Archiver les onglets en dessous', 'Effacer les données du site à la fermeture']
+    expect(order.map(at).every((n) => n >= 0)).toBe(true)
+    expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b))
+    // One separator between the groups: icon and site, windows, order, archive.
+    for (const first of ['Changer l’icône…', 'Nouvelle fenêtre', 'Replier les onglets enfants']) expect(rows[at(first) - 1]).toBe('—')
+    expect(rows[at('Archiver les autres onglets') - 1]).toBe('—')
+  })
+
+  it('tab: « Plus › Mettre en veille › » has a separator between « Geler » and the two « garder éveillé » marks', () => {
+    const plus = drawn({ kind: 'tab', id: f.a }).find((one) => one.label === 'Plus')!
+    const sleep = plus.submenu!.find((one) => one.label === 'Mettre en veille')!
+    expect(ruled(sleep.submenu!)).toEqual(['Mettre en veille', 'Geler (garde la page en mémoire)', '—', 'Ne jamais mettre cet onglet en veille', 'Garder un onglet de ce site éveillé'])
+  })
+
+  it('tab: in « Actualiser automatiquement › », « Désactivé » is checked and « Seulement si l’onglet est visible » greyed out until a duration is chosen', () => {
+    const plus = drawn({ kind: 'tab', id: f.a }).find((one) => one.label === 'Plus')!
+    const reload = plus.submenu!.find((one) => one.label === 'Actualiser automatiquement')!.submenu!
+    expect(reload.find((one) => one.label === 'Désactivé')!.checked).toBe(true)
+    expect(reload.find((one) => one.label === 'Seulement si l’onglet est visible')!.disabled).toBe(true)
+    expect(ruled(reload).map((row) => row.replace(/\s/g, ' '))).toEqual(['Désactivé', '—', '5 s', '10 s', '30 s', '1 min', '2 min', '5 min', '10 min', '—', 'Personnalisé…', '—', 'Seulement si l’onglet est visible'])
   })
 
   it('tab: « Actualiser automatiquement › » is one submenu of « Plus », its durations not spread into it', () => {
