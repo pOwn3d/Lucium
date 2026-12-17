@@ -15,7 +15,7 @@ vi.mock('./api', () => ({ api: () => ({ onFloatingVideoState: () => () => undefi
 const { FloatingVideoView } = await import('./FloatingVideoBar')
 
 const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 0.6, rate: 1, currentTime: 125, duration: 2470, live: false, behindLive: false, protected: false, width: 1920, height: 1080, ...over })
-const state = (facts: FloatingVideoFacts | null, over: Partial<FloatingVideoState> = {}): FloatingVideoState => ({ site: 'twitch.tv', pinned: true, tabMuted: false, facts, ...over })
+const state = (facts: FloatingVideoFacts | null, over: Partial<FloatingVideoState> = {}): FloatingVideoState => ({ site: 'twitch.tv', pinned: true, fullscreen: false, tabMuted: false, facts, ...over })
 const live = (over: Partial<FloatingVideoFacts> = {}) => recorded({ live: true, duration: null, ...over })
 
 const draw = (value: FloatingVideoState | null, width = 640, visible = true) => {
@@ -56,6 +56,26 @@ describe('the bar of a recorded video', () => {
       expect(draw(state(facts)).button('Position dans la vidéo')).toBeUndefined()
     }
     expect(draw(state(live())).markup).not.toContain('fv-rate')
+  })
+
+  it('has a full-screen button that says what it will do, in both states, and asks the window for it', () => {
+    const window = draw(state(recorded()))
+    expect(window.button('Plein écran')!.props['aria-pressed']).toBe(false)
+    expect(window.button('Plein écran')!.props['title']).toBe(frenchSpaces('Plein écran · F'))
+    window.click('Plein écran')
+    expect(window.act).toHaveBeenLastCalledWith({ kind: 'fullscreen', on: true })
+    const full = draw(state(recorded(), { fullscreen: true }))
+    expect(full.button('Plein écran')).toBeUndefined()
+    expect(full.button('Quitter le plein écran')!.props['aria-pressed']).toBe(true)
+    expect(full.button('Quitter le plein écran')!.props['title']).toBe(frenchSpaces('Quitter le plein écran · Échap'))
+    full.click('Quitter le plein écran')
+    expect(full.act).toHaveBeenLastCalledWith({ kind: 'fullscreen', on: false })
+    setLanguage('en')
+    expect(draw(state(recorded())).button('Full screen')).toBeDefined()
+    expect(draw(state(recorded(), { fullscreen: true })).button('Leave full screen')).toBeDefined()
+    setLanguage('es')
+    expect(draw(state(recorded())).button('Pantalla completa')).toBeDefined()
+    expect(draw(state(live(), { fullscreen: true })).button('Salir de pantalla completa')).toBeDefined()
   })
 
   it('says whether the window is pinned, and asks to pin and to close it', () => {

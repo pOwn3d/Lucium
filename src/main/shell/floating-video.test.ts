@@ -37,6 +37,12 @@ class FakeWindow extends EventEmitter {
   setPosition = vi.fn((x: number, y: number) => {
     this.bounds = { ...this.bounds, x, y }
   })
+  /** Electron tells the window's own listeners about a new size and a new place, as the user's drag does. */
+  setBounds = vi.fn((bounds: { x: number; y: number; width: number; height: number }) => {
+    this.bounds = bounds
+    this.emit('resize')
+    this.emit('move')
+  })
   setAlwaysOnTop = vi.fn()
   setVisibleOnAllWorkspaces = vi.fn()
   showInactive = vi.fn()
@@ -296,9 +302,57 @@ describe('the bar', () => {
     await floating.float(fakeOwner(true), 't', fakePage() as never)
     send({ kind: 'watch', on: true })
     await flush()
-    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, { site: 'twitch.tv', pinned: true, tabMuted: true, facts: recorded() })
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, { site: 'twitch.tv', pinned: true, fullscreen: false, tabMuted: true, facts: recorded() })
     send({ kind: 'pin' })
     expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ pinned: false }))
+  })
+
+  it('fills the usable area of the screen on the bar’s asking and gives the window back as it was: its place, its size and its proportions', async () => {
+    const { floating, created, bars, send, flush } = setup()
+    await floating.float(fakeOwner(), 't', fakePage() as never)
+    const win = created[0]!
+    const before = { ...win.bounds }
+    send({ kind: 'fullscreen', on: true })
+    expect(win.bounds).toEqual({ x: 0, y: 25, width: 1512, height: 920 })
+    // The proportions are let go of while it fills the screen (a locked ratio would shrink it), and the view and the bar follow it.
+    expect(win.setAspectRatio).toHaveBeenLastCalledWith(0)
+    expect(bars[0]!.setBounds).toHaveBeenLastCalledWith({ x: 0, y: 0, width: 1512, height: 920 })
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ fullscreen: true }))
+    send({ kind: 'fullscreen', on: false })
+    expect(win.bounds).toEqual(before)
+    expect(win.setAspectRatio).toHaveBeenLastCalledWith(1280 / 720)
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ fullscreen: false }))
+    await flush()
+  })
+
+  it('does not remember the screen-sized window for the next one, does not move it, and asks nothing twice', async () => {
+    const { floating, created, send } = setup()
+    await floating.float(fakeOwner(), 'a', fakePage() as never)
+    const win = created[0]!
+    const before = { ...win.bounds }
+    send({ kind: 'fullscreen', on: true })
+    send({ kind: 'fullscreen', on: true })
+    expect(win.setBounds).toHaveBeenCalledTimes(1)
+    send({ kind: 'drag', phase: 'start', x: 500, y: 400 })
+    send({ kind: 'drag', phase: 'move', x: 460, y: 430 })
+    expect(win.setPosition).not.toHaveBeenCalled()
+    send({ kind: 'close' })
+    await floating.float(fakeOwner(), 'a', fakePage() as never)
+    expect(created[1]!.bounds).toEqual(before)
+  })
+
+  it('keeps the window’s own proportions for after when the page puts a video of other proportions in while it fills the screen', async () => {
+    const { floating, created, send, flush } = setup()
+    const page = fakePage()
+    await floating.float(fakeOwner(), 't', page as never)
+    const win = created[0]!
+    send({ kind: 'fullscreen', on: true })
+    page.facts = recorded({ width: 1000, height: 1000 })
+    send({ kind: 'watch', on: true })
+    await flush()
+    expect(win.setAspectRatio).toHaveBeenCalledTimes(2)
+    send({ kind: 'fullscreen', on: false })
+    expect(win.setAspectRatio).toHaveBeenLastCalledWith(1)
   })
 
   it('moves the window with the pointer while the video is held, from where the window was, and never reads or drives the video for it', async () => {

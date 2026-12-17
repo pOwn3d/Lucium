@@ -59,6 +59,7 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
   const live = facts?.live === true
   const playing = facts !== null && !facts.paused && !facts.ended
   const cut = state !== null && soundCut(state)
+  const full = state?.fullscreen === true
   const share = facts ? playedShare(facts) : null
   const left = facts ? remainingText(facts) : null
   const keyboard = (inside: boolean) => (event: FocusEvent<HTMLElement>) => {
@@ -99,6 +100,18 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
               <SizedIcon name="pin" size={16} />
             </button>
           )}
+          <button
+            type="button"
+            className="fv-icon fv-glass"
+            aria-label={full ? t('floating-video.quitter-le-plein-ecran') : t('floating-video.plein-ecran')}
+            title={full ? t('floating-video.quitter-le-plein-ecran-echap') : t('floating-video.plein-ecran-f')}
+            aria-keyshortcuts={full ? 'Escape F' : 'F'}
+            aria-pressed={full}
+            disabled={state === null}
+            onClick={() => act({ kind: 'fullscreen', on: !full })}
+          >
+            <SizedIcon name={full ? 'compact' : 'expand'} size={16} />
+          </button>
           <span className="fv-spacer" />
           <span className="fv-sound">
             <button
@@ -242,7 +255,7 @@ export function FloatingVideoBar({ act }: { act: (command: FloatingVideoCommand)
     const key = (event: KeyboardEvent) => {
       visibility.moved()
       const target = event.target as HTMLElement | null
-      const command = floatingKeyCommand({ key: event.key, meta: event.metaKey, ctrl: event.ctrlKey, alt: event.altKey, onSlider: target instanceof HTMLInputElement && target.type === 'range', onButton: keyboardOnButton(target) }, latest.current?.facts ?? null)
+      const command = floatingKeyCommand({ key: event.key, meta: event.metaKey, ctrl: event.ctrlKey, alt: event.altKey, onSlider: target instanceof HTMLInputElement && target.type === 'range', onButton: keyboardOnButton(target), fullscreen: latest.current?.fullscreen === true }, latest.current?.facts ?? null)
       if (!command) return
       // The key is the bar's: the page behind must not scroll or act on it. (Space on a button gives no command: it presses the button.)
       event.preventDefault()
