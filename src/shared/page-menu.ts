@@ -20,6 +20,8 @@ export interface DrawnEntry {
   icon?: string
   /** Stays on the first level when the menu is cut to twelve (« Fermer l'onglet », MENUS.md and SPEC § 17). */
   firstLevel?: boolean
+  /** Keeps its submenu when it sits in « Plus », which would otherwise set it inline (`limitDepth`): « Mettre en veille › », « Me le rappeler › ». */
+  keepSubmenu?: boolean
   submenu?: DrawnEntry[]
 }
 
@@ -61,6 +63,8 @@ export interface MenuSource {
   heading?: boolean
   /** See `DrawnEntry.firstLevel`. */
   firstLevel?: boolean
+  /** See `DrawnEntry.keepSubmenu`. */
+  keepSubmenu?: boolean
   submenu?: readonly MenuSource[]
   run?: () => void
 }
@@ -129,6 +133,7 @@ export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => str
     if (iconUrl) entry.iconUrl = iconUrl
     if (MENU_GLYPHS.some((glyph) => glyph === source.glyph)) entry.icon = source.glyph
     if (source.firstLevel) entry.firstLevel = true
+    if (source.keepSubmenu) entry.keepSubmenu = true
     if (source.submenu) {
       const submenu = tidySeparators(toDrawnEntries(source.submenu, nextId, actions))
       if (submenu.length === 0) continue
@@ -175,12 +180,16 @@ export function capEntries(entries: readonly DrawnEntry[], moreLabel: string, li
 /** The deepest a menu goes: its first level and one level of submenus (MENUS.md, rule 8). */
 export const MENU_DEPTH_MAX = 2
 
-/** `entries` with no submenu deeper than `max` levels: a submenu that would open a third level has its entries set in its place, between separators. */
+/**
+ * `entries` with no submenu deeper than `max` levels: a submenu that would open a third level has its entries set in its place, between separators.
+ * The one exception is an entry marked `keepSubmenu`: it keeps its own submenu (one more level, the entries of which are cut as before).
+ */
 export function limitDepth(entries: readonly DrawnEntry[], max = MENU_DEPTH_MAX, level = 1): DrawnEntry[] {
   const out: DrawnEntry[] = []
   for (const entry of entries) {
     if (!entry.submenu) out.push(entry)
     else if (level < max) out.push({ ...entry, submenu: limitDepth(entry.submenu, max, level + 1) })
+    else if (entry.keepSubmenu) out.push({ ...entry, submenu: limitDepth(entry.submenu, level + 1, level + 1) })
     else out.push({ id: `${entry.id}-before`, type: 'separator' }, ...limitDepth(entry.submenu, max, level), { id: `${entry.id}-after`, type: 'separator' })
   }
   return tidySeparators(out)
