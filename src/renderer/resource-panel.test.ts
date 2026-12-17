@@ -455,8 +455,12 @@ describe('the readability of the panel (graphic designer, 17 Dec)', () => {
     expect(rule('.sidebar .rp-level:disabled .rp-level-text span, .sidebar .rp-level:disabled .rp-level-figures')).toMatch(/color: var\(--texte-2\)/)
   })
 
-  it('is at least 320 px wide, with a title and an address on one line', () => {
-    expect(rule('.sidebar .rp-panel')).toMatch(/width: max\(320px,/)
+  it('is up to 320 px wide but never wider than the sidebar that holds it, with a title and an address on one line', () => {
+    // The panel hangs from .sidebar, which is 200 to 280 px wide and clips what leaves it (floating sidebar, native views over the page):
+    // a floor of 320 px would be cut off, so the width is capped by the room the sidebar leaves.
+    const width = rule('.sidebar .rp-panel').match(/width: ([^;]+);/)?.[1] ?? ''
+    expect(width).toBe('min(320px, calc(100% - 2 * var(--e-2)))')
+    expect(width).not.toMatch(/max\(/)
     expect(rule('.sidebar .rp-head b')).toMatch(/white-space: nowrap/)
     expect(rule('.sidebar .rp-address')).toMatch(/white-space: nowrap/)
     expect(rule('.sidebar .rp-address')).not.toMatch(/line-clamp/)
