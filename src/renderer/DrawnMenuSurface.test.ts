@@ -53,6 +53,37 @@ describe('the drawn menu in its view', () => {
     expect([row('p2').querySelector('.lu-menu-mark svg') !== null, row('p2').querySelector('.lu-menu-tick')]).toEqual([true, null])
   })
 
+  it('draws an action with its icon, its help line and each key apart, and the foot as text that takes no focus (the capture menu, K01)', () => {
+    const entries = [
+      { id: 'a0', label: 'Capturer une zone', help: 'Choisissez un rectangle à la souris.', icon: 'capture-area', shortcut: '⇧⌘2' },
+      { id: 'a1', label: 'Capturer la page entière', help: 'Indisponible sur cette page (PDF).', icon: 'capture-page', shortcut: '⌥⇧⌘S', disabled: true },
+      { id: 'a2', type: 'separator' as const },
+      { id: 'a3', label: 'Ouvrir le dossier des captures', icon: 'folder' },
+      { id: 'a4', type: 'foot' as const, label: 'Ensuite : copier, annoter ou enregistrer.' }
+    ]
+    act(() => root.render(createElement(DrawnMenuSurface, { menu: { ...MENU, entries }, choose: vi.fn(), close: vi.fn() })))
+    const menu = host.querySelector<HTMLElement>('[role="menu"]')!
+    expect(menu.classList.contains('actions')).toBe(true)
+    const zone = host.querySelector<HTMLElement>('[data-entry="a0"]')!
+    expect([zone.querySelector('.lu-menu-label')!.textContent, zone.querySelector('.lu-menu-help')!.textContent]).toEqual(['Capturer une zone', 'Choisissez un rectangle à la souris.'])
+    expect([...zone.querySelectorAll('.lu-menu-key')].map((key) => key.textContent)).toEqual(['⇧', '⌘', '2'])
+    expect(zone.querySelector('.lu-menu-keys')!.getAttribute('aria-label')).toBe('⇧⌘2')
+    expect(zone.querySelector('.lu-menu-badge svg')).not.toBeNull()
+    // The help line describes the action for screen readers.
+    expect(document.getElementById(zone.getAttribute('aria-describedby')!)!.textContent).toBe('Choisissez un rectangle à la souris.')
+    // The greyed-out action keeps its reason on screen and takes no focus; the foot is text.
+    const pdf = host.querySelector<HTMLElement>('[data-entry="a1"]')!
+    expect([pdf.getAttribute('aria-disabled'), pdf.querySelector('.lu-menu-help')!.textContent]).toEqual(['true', 'Indisponible sur cette page (PDF).'])
+    expect(menu.querySelector('.lu-menu-foot')!.textContent).toBe('Ensuite : copier, annoter ou enregistrer.')
+    expect(menu.querySelector('.lu-menu-foot')!.hasAttribute('data-entry')).toBe(false)
+    // The keys go from the first action to the folder, over the greyed-out one and the foot.
+    const key = (name: string) => act(() => void (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true })))
+    key('ArrowDown')
+    expect((document.activeElement as HTMLElement).dataset.entry).toBe('a3')
+    key('ArrowDown')
+    expect((document.activeElement as HTMLElement).dataset.entry).toBe('a0')
+  })
+
   it('answers the id of the entry chosen', () => {
     const { choose, close } = mount()
     act(() => host.querySelector<HTMLElement>('[data-entry="e2"]')!.click())

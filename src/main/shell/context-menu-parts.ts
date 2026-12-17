@@ -19,7 +19,7 @@ type Item = MenuItemConstructorOptions
 const SEPARATOR: Item = { type: 'separator' }
 
 /** « Ouvrir le dossier des captures »: what the button at the foot of the library does, with the same notice when the folder cannot be opened. */
-function showCapturesFolder(browser: Browser): void {
+export function showCapturesFolder(browser: Browser): void {
   void openCapturesFolder()
     .then((failure) => {
       if (!failure) return
