@@ -16,6 +16,8 @@ import { getWindowManager } from './shell/windows'
 import { loadState } from './store'
 import { inPlus, noteCheck, sleep, waiterOf } from './smoke-kit'
 import { iconSource } from '@shared/site-icon'
+import { t } from '@shared/i18n'
+import { MEASURE_LIMIT_MS } from './shell/offline-copy-taker'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -60,12 +62,21 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
     }
     return found
   }
-  const fileEntry = (label: string) => menuItem(label === 'Liste de lecture…' ? 'Historique' : 'Page', label)
+  const addLabel = t('menu.lire-plus-tard')
+  const listLabel = t('menu.liste-de-lecture')
+  const fileEntry = (label: string) => menuItem(label === listLabel ? t('menu.historique') : t('menu.page'), label)
   // « Lire plus tard » is in « Plus › » of the tab menu (MENUS.md § 1.1), the closing entries on its first level.
   const tabMenuEntry = (id: string, label: string) => inPlus(menuItems({ kind: 'tab', id }, browser, store, win)).find((i) => i.label === label)
   const chooseTabMenu = (id: string, label: string) => (tabMenuEntry(id, label)?.click as (() => void) | undefined)?.()
   const toast = () => browser.snapshot().toast
   const tabOf = (url: string) => state().tabs.find((t) => t.url === url)
+  const noticeId = () => toast()?.id ?? 0
+  /**
+   * Saving a live page reads it first, for its reading time (offline-copy-taker.ts): the entry is made at once, the tab closes and the notice comes
+   * once the page has answered, MEASURE_LIMIT_MS at the latest.
+   */
+  const savingDone = (tabId: string | undefined, noticeBefore: number): Promise<boolean> =>
+    waitFor(() => tabId !== undefined && !state().tabs.some((t) => t.id === tabId) && !browser.livePageIds().includes(tabId) && noticeId() > noticeBefore, MEASURE_LIMIT_MS + 4000)
   const mouse = async (type: 'mouseMove' | 'mouseDown' | 'mouseUp', x: number, y: number) => {
     ui.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 } as Electron.MouseInputEvent)
     await sleep(30)
@@ -169,19 +180,20 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   }
 
   // ---- 1. a real tab is saved through Page › Lire plus tard ----
-  const entry = fileEntry('Lire plus tard')
+  const entry = fileEntry(addLabel)
   check('the run starts from an empty list (a fresh profile)', savedBefore === 0, String(savedBefore))
-  check('Page has "Lire plus tard" and Historique has "Liste de lecture…", with no shortcut of their own (Arc has none)', !!entry && !!fileEntry('Liste de lecture…') && !entry.accelerator && !fileEntry('Liste de lecture…')?.accelerator, `${entry?.label} / ${fileEntry('Liste de lecture…')?.label}`)
+  check('Page has "Lire plus tard" and Historique has "Liste de lecture…", with no shortcut of their own (Arc has none)', !!entry && !!fileEntry(listLabel) && !entry.accelerator && !fileEntry(listLabel)?.accelerator, `${entry?.label} / ${fileEntry(listLabel)?.label}`)
   const article = await openTab('/article', 'Article à lire')
   check('a real tab loaded its title and its icon', !!article && (await waitFor(() => tabOf(`${base}/article`)?.faviconUrl === `${base}/icon.png`)), JSON.stringify(article))
   const articleId = article?.id ?? ''
-  await waitFor(() => fileEntry('Lire plus tard')?.enabled === true)
-  check('the entry is available for a web page on screen', fileEntry('Lire plus tard')?.enabled === true && state().activeTabBySpace[spaceId] === articleId)
+  await waitFor(() => fileEntry(addLabel)?.enabled === true)
+  check('the entry is available for a web page on screen', fileEntry(addLabel)?.enabled === true && state().activeTabBySpace[spaceId] === articleId)
   const before = Date.now()
-  fileEntry('Lire plus tard')?.click()
+  const noticeSaved = noticeId()
+  fileEntry(addLabel)?.click()
   check('choosing it keeps the page: address, title as the page gave it, icon, date', state().readLater.length === savedBefore + 1 && state().readLater[0]?.url === `${base}/article` && state().readLater[0]?.title === 'Article à lire' && state().readLater[0]?.faviconUrl === `${base}/icon.png` && (state().readLater[0]?.savedAt ?? 0) >= before && (state().readLater[0]?.savedAt ?? Infinity) <= Date.now(), JSON.stringify(state().readLater[0]).slice(0, 240))
-  check('…and closes the tab: gone from the state and its page destroyed', !state().tabs.some((t) => t.id === articleId) && (await waitFor(() => !browser.livePageIds().includes(articleId))))
-  check('a notice says so, with a way to undo', toast()?.message === readLaterNotice('saved') && toast()?.action === 'Annuler' && toast()?.secondAction === 'Ouvrir la liste', JSON.stringify(toast()))
+  check('…and closes the tab: gone from the state and its page destroyed', await savingDone(article?.id, noticeSaved))
+  check('a notice says so, with a way to undo', toast()?.message === readLaterNotice('saved') && toast()?.action === t('menu.annuler') && toast()?.secondAction === t('read-later.ouvrir-la-liste'), JSON.stringify(toast()))
 
   // ---- 2. the state is read back from the disk ----
   check('the state is written', store.flush())
@@ -193,25 +205,29 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   const firstId = state().readLater[0]!.id
   const firstDate = state().readLater[0]!.savedAt
   const again = await openTab('/article', 'Article à lire')
-  await waitFor(() => fileEntry('Lire plus tard')?.enabled === true)
-  fileEntry('Lire plus tard')?.click()
+  await waitFor(() => fileEntry(addLabel)?.enabled === true)
+  const noticeAgain = noticeId()
+  fileEntry(addLabel)?.click()
   check('saving the same address again adds nothing and keeps the first entry as it was', state().readLater.length === savedBefore + 1 && state().readLater[0]?.id === firstId && state().readLater[0]?.savedAt === firstDate)
-  check('…the tab closes all the same, and the notice says it was already there', !!again && !state().tabs.some((t) => t.id === again.id) && toast()?.message === readLaterNotice('already') && toast()?.action === 'Ouvrir la liste' && toast()?.secondAction === undefined, JSON.stringify(toast()))
+  const closedAgain = await savingDone(again?.id, noticeAgain)
+  check('…the tab closes all the same, and the notice says it was already there', closedAgain && toast()?.message === readLaterNotice('already') && toast()?.action === t('read-later.ouvrir-la-liste') && toast()?.secondAction === undefined, JSON.stringify(toast()))
 
   // ---- 4. a second page, from the menu of its tab: no icon, newest first ----
   const second = await openTab('/second', 'Second article')
   await sleep(500)
-  const secondEntry = second ? tabMenuEntry(second.id, 'Lire plus tard') : undefined
-  check('the menu of a tab has "Lire plus tard" for a web page, in « Plus », the entries that close it staying on the first level', secondEntry?.enabled === true && (() => { const labels = menuItems({ kind: 'tab', id: second?.id ?? '' }, browser, store, win).map((i) => i.label); return !labels.includes('Lire plus tard') && labels.includes('Archiver l’onglet') && labels.includes('Fermer l’onglet') })())
-  if (second) chooseTabMenu(second.id, 'Lire plus tard')
-  check('choosing it saves the page at the top of the list and closes its tab', state().readLater[0]?.url === `${base}/second` && state().readLater[0]?.title === 'Second article' && state().readLater.length === savedBefore + 2 && !state().tabs.some((t) => t.id === second?.id))
+  const secondEntry = second ? tabMenuEntry(second.id, addLabel) : undefined
+  check('the menu of a tab has "Lire plus tard" for a web page, in « Plus », the entries that close it staying on the first level', secondEntry?.enabled === true && (() => { const labels = menuItems({ kind: 'tab', id: second?.id ?? '' }, browser, store, win).map((i) => i.label); return !labels.includes(addLabel) && labels.includes(t('menu.archiver-l-onglet')) && labels.includes(t('ctx.fermer-l-onglet')) })())
+  const noticeSecond = noticeId()
+  if (second) chooseTabMenu(second.id, addLabel)
+  const secondClosed = await savingDone(second?.id, noticeSecond)
+  check('choosing it saves the page at the top of the list and closes its tab', secondClosed && state().readLater[0]?.url === `${base}/second` && state().readLater[0]?.title === 'Second article' && state().readLater.length === savedBefore + 2)
   check('a page that declares no icon keeps the default address the engine reports for it (the panel falls back to a letter)', state().readLater[0]?.faviconUrl === `${base}/favicon.ico`, JSON.stringify(state().readLater[0]).slice(0, 200))
 
   // ---- 5. what cannot be saved ----
   browser.dispatch({ type: 'tab/open', url: 'about:blank', spaceId })
   const blank = tabOf('about:blank')
-  await waitFor(() => fileEntry('Lire plus tard')?.enabled === false)
-  check('a page that is not on the web cannot be saved: the menu entries are greyed out', !!blank && fileEntry('Lire plus tard')?.enabled === false && tabMenuEntry(blank.id, 'Lire plus tard')?.enabled === false)
+  await waitFor(() => fileEntry(addLabel)?.enabled === false)
+  check('a page that is not on the web cannot be saved: the menu entries are greyed out', !!blank && fileEntry(addLabel)?.enabled === false && tabMenuEntry(blank.id, addLabel)?.enabled === false)
   const listBefore = JSON.stringify(state().readLater)
   browser.dispatch({ type: 'readlater/add', tabId: blank?.id ?? '' })
   check('…and asking all the same changes nothing: the tab stays, the list is the same, the notice says why', JSON.stringify(state().readLater) === listBefore && tabOf('about:blank') !== undefined && toast()?.message === readLaterNotice('unsupported'), JSON.stringify(toast()))
@@ -250,14 +266,14 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('a state file with a javascript:, file: or data: address and an icon that is a local file or not an image loads without them', JSON.stringify(loaded.readLater.map((r) => [r.url, 'faviconUrl' in r])) === JSON.stringify([['https://bon.example/', false], ['https://bon2.example/', false]]), JSON.stringify(loaded.readLater))
 
   // ---- 7. the list, opened from the menu bar and drawn in the overlay ----
-  fileEntry('Liste de lecture…')?.click()
+  fileEntry(listLabel)?.click()
   check('Historique › Liste de lecture… opens the panel', await waitFor(() => browser.currentPanel() === 'readlater'))
   browser.closeOverlay()
   check('the panel is also asked for by the interface itself, through the validated channel', await openPanel(true))
   await waitFor(async () => (await rows())[0]?.icon === 'letter')
   let list = await rows()
   check('it lists the saved pages, newest first, one row each', list.length === state().readLater.length && list[0]?.title === 'Second article' && list[1]?.title === 'Article à lire', JSON.stringify(list.map((r) => r.title)))
-  check('each row says the site and how long ago: "<hôte> · Ajouté à l’instant"', list[0]?.meta === `${host} · Ajouté à l’instant`, list[0]?.meta)
+  check('each row says the site and how long ago: "<hôte> · Ajouté à l’instant"', list[0]?.meta === `${host} · ${t('read-later.ajoute-age', { age: t('sessions.a-l-instant') })}`, list[0]?.meta)
   check('the page whose icon loads shows it, the one whose icon is missing (404) falls back to the initial of its site', list[1]?.icon === 'img' && list[1]?.iconSrc === iconSource(`${base}/icon.png`) && list[1].loaded && list[0]?.icon === 'letter' && list[0].iconSrc === '1', JSON.stringify([list[0], list[1]]))
   check('the title shows the number of pages', (await evaluate<string>(ui, `document.querySelector('.lu-sheet-head .lu-counter')?.textContent ?? ''`)) === String(state().readLater.length))
   // Only the chosen row shows its buttons (design handoff § 4.12): the others have none until they are chosen.
@@ -268,17 +284,21 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   list = await rows()
   check('typing in the filter narrows the list (title or address)', list.length === 1 && list[0]?.title === 'Second article' && (await evaluate<string>(ui, `document.querySelector('.lu-sheet-head .lu-counter')?.textContent ?? ''`)) === `1 / ${state().readLater.length}`, JSON.stringify(list.map((r) => r.title)))
   await typeText('zzz')
-  check('a filter that matches nothing says so', (await rows()).length === 0 && (await panelText()).includes('Aucun résultat'))
+  check('a filter that matches nothing says so', (await rows()).length === 0 && (await panelText()).includes(t('manage-panels.aucun-resultat')))
   await keyPress('Backspace', 'secondzzz'.length)
   check('emptying the filter brings the whole list back', (await rows()).length === state().readLater.length)
 
   // ---- 9. open from the list: a new tab in the current space, the page stays in the list ----
   const countBefore = state().readLater.length
-  const tabsBefore = state().tabs.length
+  const idsBefore = new Set(state().tabs.map((t) => t.id))
+  const added = () => state().tabs.filter((t) => !idsBefore.has(t.id))
   browser.dispatch({ type: 'space/select', id: spaceId })
   check('a real click on the "Ouvrir" of the older page', await clickRow('Article à lire', 'open'))
-  const opened = state().tabs.at(-1)
-  check('it opens the page in a new tab of the space on screen, selected, and closes the panel', state().tabs.length === tabsBefore + 1 && opened?.spaceId === spaceId && opened.url === `${base}/article` && state().activeTabBySpace[spaceId] === opened.id && (await waitFor(() => browser.currentPanel() === null)), JSON.stringify(opened))
+  // An extension probe of the run may start its worker here: it opens empty tabs of its own and removes them at once (compat/api-probe). One that
+  // stays is counted.
+  await waitFor(() => added().length > 0 && added().every((t) => t.url !== 'about:blank'))
+  const opened = added()[0]
+  check('it opens the page in a new tab of the space on screen, selected, and closes the panel', added().length === 1 && opened?.spaceId === spaceId && opened.url === `${base}/article` && state().activeTabBySpace[spaceId] === opened.id && (await waitFor(() => browser.currentPanel() === null)), JSON.stringify(added()))
   check('…and the page is still in the list (the Toolkit’s list does not remove it either)', state().readLater.length === countBefore && state().readLater.some((r) => r.url === `${base}/article`))
   check('the page really loads in that tab', await waitFor(() => state().tabs.find((t) => t.id === opened?.id)?.title === 'Article à lire'))
 
@@ -290,7 +310,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('the panel shows the row of the page to remove', removedId !== undefined && (await waitFor(async () => (await rows()).some((r) => r.id === removedId))), JSON.stringify(await rows()))
   // A deleted page leaves the panel at once and the list ACTION_NOTICE_MS later (more while the pointer or the focus is on the notice): until then the notice takes it back.
   await clickRow('Second article', 'remove')
-  check('"Supprimer" takes that page out of the panel, which stays open, and deletes nothing yet', (await waitFor(async () => (await rows()).length === countBefore - 1)) && state().readLater.length === countBefore && browser.currentPanel() === 'readlater' && (await panelText()).includes('Page retirée de la liste'))
+  check('"Supprimer" takes that page out of the panel, which stays open, and deletes nothing yet', (await waitFor(async () => (await rows()).length === countBefore - 1)) && state().readLater.length === countBefore && browser.currentPanel() === 'readlater' && (await panelText()).includes(t('read-later.page-retiree-title', { title: 'Second article' })))
   await clickIn('[data-action="undo"]')
   check('"Annuler" of the notice brings the page back', (await waitFor(async () => (await rows()).some((r) => r.id === removedId))) && state().readLater.length === countBefore)
   await clickRow('Second article', 'remove')
@@ -303,7 +323,7 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('"Annuler" keeps the list and brings the first button back', state().readLater.length === countBefore - 1 && (await evaluate<boolean>(ui, `!!document.querySelector('[data-action="clear"]') && !document.querySelector('[data-action="clear-confirm"]')`)))
   await clickIn('[data-action="clear"]')
   await clickIn('[data-action="clear-confirm"]')
-  check('the second click empties the panel, which then says it is empty, and the list can still be taken back', (await waitFor(async () => (await rows()).length === 0)) && (await panelText()).includes('Rien à lire plus tard') && state().readLater.length === countBefore - 1 && (await evaluate<boolean>(ui, `!!document.querySelector('[data-action="undo"]')`)))
+  check('the second click empties the panel, which then says it is empty, and the list can still be taken back', (await waitFor(async () => (await rows()).length === 0)) && (await panelText()).includes(t('read-later.rien-a-lire-plus-tard')) && state().readLater.length === countBefore - 1 && (await evaluate<boolean>(ui, `!!document.querySelector('[data-action="undo"]')`)))
   await leaveNotice()
   check('the list is emptied once the delay has passed', await waitFor(() => state().readLater.length === 0, ACTION_NOTICE_MS + 4000))
   await keyPress('Escape')
@@ -311,10 +331,12 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
 
   // ---- 11. the toast's "Annuler" takes the page back out and brings the tab back ----
   const undoTab = await openTab('/third', 'page /third')
-  await waitFor(() => fileEntry('Lire plus tard')?.enabled === true)
-  fileEntry('Lire plus tard')?.click()
+  await waitFor(() => fileEntry(addLabel)?.enabled === true)
+  const noticeUndo = noticeId()
+  fileEntry(addLabel)?.click()
+  const undoSaved = await savingDone(undoTab?.id, noticeUndo)
   const undoToast = toast()
-  check('saving a page leaves a toast with "Annuler"', state().readLater.length === 1 && undoToast?.action === 'Annuler' && !state().tabs.some((t) => t.id === undoTab?.id))
+  check('saving a page leaves a toast with "Annuler"', undoSaved && state().readLater.length === 1 && undoToast?.action === t('menu.annuler'), JSON.stringify(undoToast))
   browser.runToastAction(undoToast?.id ?? -1)
   check('"Annuler" removes the page from the list and opens its tab again in the same space', state().readLater.length === 0 && state().tabs.some((t) => t.url === `${base}/third` && t.spaceId === spaceId))
   for (const tab of state().tabs.filter((t) => t.spaceId === spaceId)) browser.dispatch({ type: 'tab/close', id: tab.id })
@@ -323,12 +345,14 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   const filler: ReadLaterItem[] = Array.from({ length: READ_LATER_LIMIT - 1 }, (_, i) => ({ id: `filler${i}`, url: `https://filler${i}.example/`, title: `Page ${i}`, savedAt: i }))
   browser.dispatch({ type: 'state/restore', state: { ...state(), readLater: filler } })
   const last = await openTab('/fourth', 'page /fourth')
-  await waitFor(() => fileEntry('Lire plus tard')?.enabled === true)
-  fileEntry('Lire plus tard')?.click()
-  check('the page that fills the list is accepted', state().readLater.length === READ_LATER_LIMIT && state().readLater[0]?.url === `${base}/fourth` && !state().tabs.some((t) => t.id === last?.id))
+  await waitFor(() => fileEntry(addLabel)?.enabled === true)
+  const noticeLast = noticeId()
+  fileEntry(addLabel)?.click()
+  const lastClosed = await savingDone(last?.id, noticeLast)
+  check('the page that fills the list is accepted', lastClosed && state().readLater.length === READ_LATER_LIMIT && state().readLater[0]?.url === `${base}/fourth`)
   const over = await openTab('/fifth', 'page /fifth')
-  await waitFor(() => fileEntry('Lire plus tard')?.enabled === true)
-  fileEntry('Lire plus tard')?.click()
+  await waitFor(() => fileEntry(addLabel)?.enabled === true)
+  fileEntry(addLabel)?.click()
   check('the next one is refused: nothing is pushed out of the list and the tab stays open, with a notice', state().readLater.length === READ_LATER_LIMIT && !state().readLater.some((r) => r.url === `${base}/fifth`) && state().readLater.at(-1)?.id === `filler${READ_LATER_LIMIT - 2}` && tabOf(`${base}/fifth`)?.id === over?.id && toast()?.message === readLaterNotice('full'), JSON.stringify(toast()))
   if (over) browser.dispatch({ type: 'tab/close', id: over.id })
   browser.dispatch({ type: 'readlater/clear' })
@@ -356,20 +380,21 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   browser.dispatch({ type: 'settings/update', patch: { searchSuggestions: false } })
   await openBar('lire plus')
   const actions = await barRows()
-  check('typing “lire plus” offers the action "Lire plus tard" (not on an empty bar)', actions.some((r) => r.label === 'Lire plus tard'), JSON.stringify(actions.map((r) => r.label)))
-  await choose('Lire plus tard')
+  const addCommand = t('cmd.lire-plus-tard')
+  check('typing “lire plus” offers the action "Lire plus tard" (not on an empty bar)', actions.some((r) => r.label === addCommand), JSON.stringify(actions.map((r) => r.label)))
+  await choose(addCommand)
   check('choosing it saves the page on screen and closes its tab', await waitFor(() => state().readLater.length === 1 && state().readLater[0]?.url === `${base}/article` && !state().tabs.some((t) => t.id === barTab?.id)))
   await waitFor(() => browser.currentPanel() === null)
   await openBar('article')
   const found = await barRows()
-  const savedRow = found.find((r) => r.detail.startsWith('Lire plus tard'))
-  check('a saved page is a suggestion when its title is typed, marked "Lire plus tard · <hôte>"', !!savedRow && savedRow.label === 'Article à lire' && savedRow.detail === `Lire plus tard · ${host}`, JSON.stringify(found))
+  const savedRow = found.find((r) => r.detail.startsWith(addCommand))
+  check('a saved page is a suggestion when its title is typed, marked "Lire plus tard · <hôte>"', !!savedRow && savedRow.label === 'Article à lire' && savedRow.detail === t('cmd.read-later-host', { host }), JSON.stringify(found))
   const tabsNow = state().tabs.length
-  await choose('Article à lire', 'Lire plus tard')
+  await choose('Article à lire', addCommand)
   check('choosing it opens the page in a new tab, and it stays in the list', await waitFor(() => state().tabs.length === tabsNow + 1 && state().tabs.at(-1)?.url === `${base}/article`) && state().readLater.length === 1)
   await waitFor(() => browser.currentPanel() === null)
   await openBar('liste de lecture')
-  await choose('Ouvrir la liste de lecture')
+  await choose(t('cmd.ouvrir-la-liste-de-lecture'))
   check('“liste de lecture” offers "Ouvrir la liste de lecture", which opens the panel', await waitFor(() => browser.currentPanel() === 'readlater'))
   browser.closeOverlay()
   browser.dispatch({ type: 'settings/update', patch: { searchSuggestions: suggestionsBefore } })
@@ -384,16 +409,16 @@ export async function smokeReadLater(ctx: SmokeContext, check: Check): Promise<v
   check('the private window refuses to save: the tab stays, the list stays empty', priv.store.get().readLater.length === 0 && priv.store.get().tabs.some((t) => t.id === privTab?.id))
   priv.browser.openOverlay({ panel: 'readlater' })
   check('…and does not open the list', priv.browser.currentPanel() === null)
-  check('the menu of a tab of the private window has no "Lire plus tard"', !!privTab && (() => { const items = menuItems({ kind: 'tab', id: privTab.id }, priv.browser, priv.store, priv.win); return items.length > 0 && [...items, ...inPlus(items)].every((i) => i.label !== 'Lire plus tard') })())
+  check('the menu of a tab of the private window has no "Lire plus tard"', !!privTab && (() => { const items = menuItems({ kind: 'tab', id: privTab.id }, priv.browser, priv.store, priv.win); return items.length > 0 && [...items, ...inPlus(items)].every((i) => i.label !== addLabel) })())
   priv.win.emit('focus')
-  await waitFor(() => fileEntry('Lire plus tard')?.enabled === false)
-  check('with the private window in front, both Page entries are greyed out', fileEntry('Lire plus tard')?.enabled === false && fileEntry('Liste de lecture…')?.enabled === false)
+  await waitFor(() => fileEntry(addLabel)?.enabled === false)
+  check('with the private window in front, both Page entries are greyed out', fileEntry(addLabel)?.enabled === false && fileEntry(listLabel)?.enabled === false)
   priv.win.close()
   await waitFor(() => manager.privateWindows().length === 0)
   await manager.settled()
   win.emit('focus')
-  await waitFor(() => fileEntry('Liste de lecture…')?.enabled === true)
-  check('with the main window back in front, they are available again', fileEntry('Liste de lecture…')?.enabled === true)
+  await waitFor(() => fileEntry(listLabel)?.enabled === true)
+  check('with the main window back in front, they are available again', fileEntry(listLabel)?.enabled === true)
 
   // ---- leave the state as it was found ----
   browser.dispatch({ type: 'readlater/clear' })

@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Menu, app, type MenuItem, type WebContents } from 'electron'
 import type { Session, SidebarState, TabItem } from '@shared/model'
-import { SESSIONS_MAX, SESSION_TABS_MAX } from '@shared/sessions'
+import { SESSIONS_MAX, SESSION_TABS_MAX, autoSessionName, sessionAge, tabsLabel } from '@shared/sessions'
 import { sidebarOrder } from '@shared/sidebar'
 import { buildMenu, type MenuActions } from './shell/menu'
 import { menuItems } from './shell/context-menus'
@@ -20,8 +20,7 @@ import { getWindowManager } from './shell/windows'
 import { loadState, type StateStore } from './store'
 import type { SmokeContext } from './smoke'
 import { noteCheck, sleep, waiterOf, primaryModifier } from './smoke-kit'
-import { frenchSpaces } from '@shared/french-typography'
-import { anySpace } from './smoke-kit'
+import { t, tp } from '@shared/i18n'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -110,6 +109,12 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   }
   const urlsOf = (spaceId: string) => sidebarOrder(state(), spaceId).map((t) => t.url)
   const sessionNames = () => state().sessions.map((s) => s.name)
+  const saveOff = () => run<boolean>(ui, `document.querySelector('.sessions:not([data-stale]) [data-action="save"]')?.disabled === true`)
+  // The automatic name with any date and time: what the panel pre-fills when it is opened to save.
+  const automaticName = new RegExp(`^${autoSessionName(0).replace(/\d+/g, '\\d+')}$`)
+  const fileMenu = t('menu.fichier')
+  const listEntry = t('menu.sessions')
+  const saveEntry = t('menu.enregistrer-la-session')
 
   const startSpace = state().activeSpaceId
   const startSessions = state().sessions.map((s) => s.id)
@@ -135,20 +140,23 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   check('the test space holds the four pages the session will keep, in the sidebar order', JSON.stringify(urlsOf(source)) === JSON.stringify(expectedPages), JSON.stringify(urlsOf(source)))
 
   // ======================= the menu entries =======================
-  const file = itemsOf('Fichier').map((i) => i.label || '——')
-  const at = (label: string) => file.indexOf(label)
+  const file = itemsOf(fileMenu).map((i) => i.label || '——')
+  const at = file.indexOf(listEntry)
   check(
     'File has "Sessions…" and "Enregistrer la session…" together, after the reopen entries and before the separator that precedes "Nouveau profil…"',
-    at('Sessions…') >= 0 && file[at('Sessions…') + 1] === 'Enregistrer la session…' && file[at('Sessions…') + 2] === '——' && file[at('Sessions…') + 3] === 'Nouveau profil…' && file[at('Sessions…') - 1] === 'Rouvrir la dernière fenêtre fermée',
+    at >= 0 && file[at + 1] === saveEntry && file[at + 2] === '——' && file[at + 3] === t('menu.nouveau-profil') && file[at - 1] === t('menu.rouvrir-la-derniere-fenetre-fermee'),
     file.join(' | ')
   )
-  check('both entries are on and have no shortcut of their own (Arc has none)', ['Sessions…', 'Enregistrer la session…'].every((label) => { const item = itemsOf('Fichier').find((i) => i.label === label); return item?.enabled === true && !item.accelerator }))
+  check('both entries are on and have no shortcut of their own (Arc has none)', [listEntry, saveEntry].every((label) => { const item = itemsOf(fileMenu).find((i) => i.label === label); return item?.enabled === true && !item.accelerator }))
 
   // ======================= saving =======================
-  check('"Enregistrer la session…" opens the panel', await open(() => choose('Fichier', 'Enregistrer la session…')) && browser.currentPanel() === 'sessions')
+  check('"Enregistrer la session…" opens the panel', await open(() => choose(t('menu.fichier'), t('menu.enregistrer-la-session'))) && browser.currentPanel() === 'sessions')
   const field = await fieldState()
-  check('the name field has the focus, starts with the automatic name and has it selected, so that typing replaces it', field.focused && /^Session du \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(field.value) && field.selected === field.value.length, JSON.stringify(field))
-  check('the panel says what will be saved: the four tabs of the space', anySpace(/4 onglets de l’espace « Sessions ISO » seront enregistrés/).test((await panelText('[data-role="hint"]')) ?? ''), String(await panelText('[data-role="hint"]')))
+  check('the name field has the focus, starts with the automatic name and has it selected, so that typing replaces it', field.focused && automaticName.test(field.value) && field.selected === field.value.length, JSON.stringify(field))
+  // The Space is named by the label of the field, the count is under it.
+  const label = await panelText('label[for="sessions-name"]')
+  const hint = await panelText('[data-role="hint"]')
+  check('the panel says what will be saved: the four tabs of the space', label === t('sessions.enregistrer-les-onglets-de', { name: 'Sessions ISO' }) && hint === tp('sessions.onglets-seront-enregistres', 4), `${label} | ${hint}`)
   await typeText('Projet X')
   check('typing replaces the automatic name', (await fieldState()).value === 'Projet X', JSON.stringify(await fieldState()))
   await key('Return')
@@ -166,16 +174,22 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
     JSON.stringify(projet?.tabs)
   )
   check('saving closes nothing and moves nothing', JSON.stringify(urlsOf(source)) === JSON.stringify(expectedPages))
-  check('the list shows the session with its count and "à l’instant"', await waitFor(async () => (await rowsOnScreen()).some((r) => r.name === 'Projet X' && /^4 onglets · à l’instant$/.test(r.meta))), JSON.stringify(await rowsOnScreen()))
-  check('and a confirmation under the field', /Session enregistrée \(4 onglets\)/.test((await panelText('[data-role="saved"]')) ?? ''))
+  const justSaved = `${tabsLabel(4)} · ${sessionAge(Date.now(), Date.now())}`
+  check('the list shows the session with its count and "à l’instant"', await waitFor(async () => (await rowsOnScreen()).some((r) => r.name === 'Projet X' && r.meta === justSaved)), JSON.stringify(await rowsOnScreen()))
+  check('and a confirmation under the field', (await panelText('[data-role="saved"]')) === t('sessions.session-enregistree', { tabs: tabsLabel(4) }), String(await panelText('[data-role="saved"]')))
   check('the field is empty again', (await fieldState()).value === '')
 
-  // A blank name: the automatic one (the Toolkit's "Session du …"), by Return alone.
-  check('"Sessions…" opens the same panel', await open(() => choose('Fichier', 'Sessions…')) && browser.currentPanel() === 'sessions')
+  // A blank name saves nothing: « Enregistrer » waits for one.
+  check('"Sessions…" opens the same panel', await open(() => choose(t('menu.fichier'), t('menu.sessions'))) && browser.currentPanel() === 'sessions')
   const empty = await fieldState()
   check('opened that way the field is empty and has the focus', empty.focused && empty.value === '', JSON.stringify(empty))
   await key('Return')
-  check('Return on a blank field saves under the automatic name', await waitFor(() => state().sessions.length === startSessions.length + 2) && /^Session du \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(sessionNames()[0] ?? ''), sessionNames().join(' | '))
+  check('with a blank field « Enregistrer » is off and Return saves nothing', (await saveOff()) && state().sessions.length === startSessions.length + 1, sessionNames().join(' | '))
+  // Opened to save, the field holds the automatic name: Return alone saves under it.
+  browser.closeOverlay()
+  const prefilled = (await open(() => choose(t('menu.fichier'), t('menu.enregistrer-la-session')))) && (await waitFor(async () => { const f = await fieldState(); return f.focused && automaticName.test(f.value) }))
+  await key('Return')
+  check('Return on the pre-filled field saves under the automatic name', prefilled && (await waitFor(() => state().sessions.length === startSessions.length + 2)) && automaticName.test(sessionNames()[0] ?? ''), sessionNames().join(' | '))
   created.push(state().sessions[0]!.id)
 
   // ======================= renaming =======================
@@ -228,7 +242,7 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
     JSON.stringify(restored.map((t) => [t.url, t.pinned, t.folderId])))
   check('the titles come back with the pages', restored.map((t) => t.title).join('|') === 'sessions /pin|sessions /doc|sessions /a|sessions /b', restored.map((t) => t.title).join('|'))
   check('the first page is shown, since the space had none', state().activeTabBySpace[target] === restored[0]!.id)
-  check('the notice says how many tabs came back', await waitFor(() => browser.snapshot().toast?.message === frenchSpaces('Session restaurée : 4 onglets')), String(browser.snapshot().toast?.message))
+  check('the notice says how many tabs came back', await waitFor(() => browser.snapshot().toast?.message === tp('browser.session-restauree', 4)), String(browser.snapshot().toast?.message))
   check('the other space did not change', JSON.stringify(urlsOf(source)) === JSON.stringify(expectedPages))
   check('the session itself is still there', state().sessions.some((s) => s.id === projet.id))
   const restoredB = restored.find((t) => t.url === `${base}/b`) as TabItem
@@ -278,15 +292,17 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   browser.dispatch({ type: 'settings/update', patch: { searchSuggestions: false } })
   await openBar('projet')
   const projetRows = await barRows()
-  check('typing a session name offers "Restaurer la session <nom>"', projetRows.some((r) => r.label === 'Restaurer la session Projet X'), JSON.stringify(projetRows))
+  const restoreProjet = t('cmd.restore-session', { name: 'Projet X' })
+  check('typing a session name offers "Restaurer la session <nom>"', projetRows.some((r) => r.label === restoreProjet), JSON.stringify(projetRows))
   const beforeBar = urlsOf(target).length
-  check('Return on it restores the pages in the current space', (await chooseRow('Restaurer la session Projet X')) && (await waitFor(() => urlsOf(target).length === beforeBar + 4)), String(urlsOf(target).length))
+  check('Return on it restores the pages in the current space', (await chooseRow(restoreProjet)) && (await waitFor(() => urlsOf(target).length === beforeBar + 4)), String(urlsOf(target).length))
   check('without deduplicating: the pages already open are opened a second time, as the Toolkit does', urlsOf(target).filter((u) => u === `${base}/a`).length === 2)
   check('the bar closed', await waitFor(() => browser.currentPanel() === null))
   await openBar('enregistrer la session')
-  check('typing "enregistrer la session" offers the command', (await barRows()).some((r) => r.label === 'Enregistrer la session'), JSON.stringify(await barRows()))
-  await chooseRow('Enregistrer la session')
-  check('which opens the panel with the automatic name', (await waitFor(() => browser.currentPanel() === 'sessions')) && (await waitFor(async () => /^Session du /.test((await fieldState()).value))))
+  const saveCommand = t('cmd.enregistrer-la-session')
+  check('typing "enregistrer la session" offers the command', (await barRows()).some((r) => r.label === saveCommand), JSON.stringify(await barRows()))
+  await chooseRow(saveCommand)
+  check('which opens the panel with the automatic name', (await waitFor(() => browser.currentPanel() === 'sessions')) && (await waitFor(async () => automaticName.test((await fieldState()).value))))
   browser.closeOverlay()
   browser.dispatch({ type: 'settings/update', patch: { searchSuggestions: noSuggestions } })
 
@@ -305,7 +321,7 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   await key('Up')
   check('↓ goes from the name field to the first session, then to the next, and ↑ comes back', onScreen.length >= 2 && first === onScreen[0] && second === onScreen[1] && (await focusedRow()) === onScreen[0], `${first} ${second} ${JSON.stringify(onScreen)}`)
   await click(`.sessions-row[data-id="${autoId}"] [data-action="delete"]`)
-  check('"Supprimer" takes the row away at once and offers "Annuler"; nothing is deleted yet', (await waitFor(async () => !(await rowsOnScreen()).some((r) => r.id === autoId))) && /Annuler/.test((await noticeText()) ?? '') && state().sessions.length === count, String(await noticeText()))
+  check('"Supprimer" takes the row away at once and offers "Annuler"; nothing is deleted yet', (await waitFor(async () => !(await rowsOnScreen()).some((r) => r.id === autoId))) && ((await noticeText()) ?? '').includes(t('templates.annuler')) && state().sessions.length === count, String(await noticeText()))
   // ⌘Z, from a row (in the name field it takes back what was typed).
   await run(ui, `document.querySelector('.sessions:not([data-stale]) .sessions-row .lp-main')?.focus()`)
   ui.sendInputEvent({ type: 'keyDown', keyCode: 'z', modifiers: [primaryModifier()] })
@@ -360,9 +376,15 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   check(`${SESSIONS_MAX} sessions can be kept`, state().sessions.length === SESSIONS_MAX, String(state().sessions.length))
   browser.dispatch({ type: 'session/save', name: 'de trop' })
   check('the next one is refused, and none of the saved ones is pushed out', state().sessions.length === SESSIONS_MAX && !sessionNames().includes('de trop') && state().sessions.some((s) => s.id === projet.id))
-  check('the panel says so and its button is off', (await open(() => browser.openOverlay({ panel: 'sessions' }))) && /Limite de 100 sessions atteinte/.test((await panelText('[data-role="hint"]')) ?? '') && (await run<boolean>(ui, `document.querySelector('.sessions:not([data-stale]) [data-action="save"]').disabled`)))
-  await click('#sessions-name')
-  await typeText('encore')
+  // A name is typed before each "it stays off": a blank field alone turns the button off.
+  const openAndName = async (name: string): Promise<boolean> => {
+    if (!(await open(() => browser.openOverlay({ panel: 'sessions' })))) return false
+    await click('#sessions-name')
+    await typeText(name)
+    return (await fieldState()).value === name
+  }
+  const fullNamed = await openAndName('encore')
+  check('the panel says so and its button is off', fullNamed && (await panelText('[data-role="hint"]')) === t('sessions.limite-de-sessions-max-sessions-atteinte', { SESSIONS_MAX }) && (await saveOff()), String(await panelText('[data-role="hint"]')))
   await key('Return')
   check('and Return in the field saves nothing, and claims nothing', state().sessions.length === SESSIONS_MAX && !sessionNames().includes('encore') && (await panelText('[data-role="saved"]')) === null)
   browser.closeOverlay()
@@ -372,8 +394,8 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   browser.dispatch({ type: 'space/create', name: 'Sessions vide', emoji: '⬜', hue: 10 })
   created.push(state().activeSpaceId)
   const kept0 = state().sessions.length
-  check('a space with no tab: the panel says there is nothing to keep and its button is off', (await open(() => browser.openOverlay({ panel: 'sessions' }))) && /Aucun onglet à enregistrer/.test((await panelText('[data-role="hint"]')) ?? '') && (await run<boolean>(ui, `document.querySelector('.sessions:not([data-stale]) [data-action="save"]').disabled`)))
-  await click('#sessions-name')
+  const emptyNamed = await openAndName('rien')
+  check('a space with no tab: the panel says there is nothing to keep and its button is off', emptyNamed && (await panelText('[data-role="hint"]')) === t('sessions.aucun-onglet-a-enregistrer') && (await saveOff()), String(await panelText('[data-role="hint"]')))
   await key('Return')
   check('and Return saves nothing there, and claims nothing', state().sessions.length === kept0 && (await panelText('[data-role="saved"]')) === null)
   browser.closeOverlay()
@@ -383,9 +405,11 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   created.push(big)
   const bulk: TabItem[] = Array.from({ length: SESSION_TABS_MAX + 25 }, (_, i) => ({ id: `smoke-bulk-${i}`, spaceId: big, url: `${base}/bulk/${i}`, title: `Page ${i}`, pinned: false, createdAt: 1, lastActiveAt: 1 }))
   shared.replace({ ...state(), tabs: [...state().tabs, ...bulk] })
-  check('a space of more than 500 tabs: the panel says only the first 500 are kept', (await open(() => browser.openOverlay({ panel: 'sessions' }))) && new RegExp(`Seuls les ${SESSION_TABS_MAX} premiers sont gardés`).test((await panelText('[data-role="hint"]')) ?? ''), String(await panelText('[data-role="hint"]')))
+  const bigNamed = await openAndName('Gros')
+  const bigHint = `${tp('sessions.onglets-seront-enregistres', SESSION_TABS_MAX)} ${t('sessions.seuls-les-premiers-sont-gardes', { max: SESSION_TABS_MAX })}`
+  check('a space of more than 500 tabs: the panel says only the first 500 are kept', bigNamed && (await panelText('[data-role="hint"]')) === bigHint, String(await panelText('[data-role="hint"]')))
   await click('[data-action="save"]')
-  check('and the session keeps exactly 500, the first ones', await waitFor(() => state().sessions[0]?.tabs.length === SESSION_TABS_MAX), String(state().sessions[0]?.tabs.length))
+  check('and the session keeps exactly 500, the first ones', await waitFor(() => state().sessions[0]?.name === 'Gros' && state().sessions[0]?.tabs.length === SESSION_TABS_MAX), `${state().sessions[0]?.name} ${state().sessions[0]?.tabs.length}`)
   const kept = state().sessions[0]!
   check('the 500 are the first 500 of the sidebar', kept.tabs[0]!.url === `${base}/bulk/0` && kept.tabs.at(-1)!.url === `${base}/bulk/${SESSION_TABS_MAX - 1}`)
   created.push(kept.id)
@@ -394,7 +418,7 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   // ======================= a multiple selection =======================
   browser.dispatch({ type: 'space/select', id: source })
   const group = [tabB, tabA]
-  check('the panel opened for a selection says so', (await open(() => browser.openOverlay({ panel: 'sessions', focus: 'save', tabIds: group }))) && /2 onglets sélectionnés seront enregistrés/.test((await panelText('[data-role="hint"]')) ?? ''), String(await panelText('[data-role="hint"]')))
+  check('the panel opened for a selection says so', (await open(() => browser.openOverlay({ panel: 'sessions', focus: 'save', tabIds: group }))) && (await panelText('[data-role="hint"]')) === tp('sessions.onglets-selectionnes-enregistres', 2) && (await panelText('label[for="sessions-name"]')) === t('sessions.enregistrer-les-onglets-selectionnes'), String(await panelText('[data-role="hint"]')))
   await typeText('Sélection')
   await key('Return')
   const selected = await waitFor(() => state().sessions[0]?.name === 'Sélection')
@@ -402,7 +426,7 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
   created.push(state().sessions[0]!.id)
   browser.closeOverlay()
   const groupMenu = menuItems({ kind: 'tab', id: tabA, selection: group }, browser, store, ctx.win).map((i) => i.label ?? '——')
-  check('the menu of a multiple selection offers "Enregistrer comme session…"', groupMenu.includes('Enregistrer comme session…'), groupMenu.join(' | '))
+  check('the menu of a multiple selection offers "Enregistrer comme session…"', groupMenu.includes(t('ctx.enregistrer-comme-session')), groupMenu.join(' | '))
 
   // ======================= the panel's request is checked =======================
   const bad = async (request: string) => {
@@ -436,11 +460,11 @@ export async function smokeSessions(ctx: SmokeContext, check: Check): Promise<vo
     check('the panel does not open there', opened.browser.currentPanel() === null)
     const [privateA, privateB] = opened.store.get().tabs.map((t) => t.id)
     const privateMenu = menuItems({ kind: 'tab', id: privateA!, selection: [privateA!, privateB!] }, opened.browser, opened.store, opened.win).map((i) => i.label ?? '——')
-    check('the menu of a selection of two tabs there does not offer to save a session (it does offer the other group entries)', privateMenu.includes('Copier les liens en Markdown') && !privateMenu.includes('Enregistrer comme session…'), privateMenu.join(' | '))
+    check('the menu of a selection of two tabs there does not offer to save a session (it does offer the other group entries)', privateMenu.includes(t('selection.copier-les-liens-en-markdown')) && !privateMenu.includes(t('ctx.enregistrer-comme-session')), privateMenu.join(' | '))
     const stub = new Proxy({} as MenuActions, { get: (_target, name) => (name === 'sessionStart' ? 0 : name === 'extensions' ? () => [] : () => false) })
     const privateBar = buildMenu(opened.browser, opened.store, stub, { private: true })
-    const privateFile = privateBar.items.find((m) => m.label === 'Fichier')!.submenu!.items
-    check('and the File entries are greyed out', ['Sessions…', 'Enregistrer la session…'].every((label) => privateFile.find((i) => i.label === label)?.enabled === false))
+    const privateFile = privateBar.items.find((m) => m.label === fileMenu)!.submenu!.items
+    check('and the File entries are greyed out', [listEntry, saveEntry].every((label) => privateFile.find((i) => i.label === label)?.enabled === false))
   } finally {
     opened.win.close()
     await waitFor(() => manager.privateWindows().length === 0)

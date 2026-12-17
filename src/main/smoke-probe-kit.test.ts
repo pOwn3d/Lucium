@@ -15,6 +15,7 @@ import { StrictTransportStore } from './engine/strict-transport-store'
 import type { SmokeContext } from './smoke'
 import { beginLedger, recorderOf, runReportOf, runSuite, type CheckRecord } from './smoke-kit'
 import {
+  isSandboxedProcess,
   blockObservation,
   BOUND_PROBE,
   BOUND_SITES,
@@ -99,6 +100,22 @@ const manifestOf = (folder: string): Record<string, any> => JSON.parse(compat(fo
 
 // The suite loads Electron for what it does once its probes are in; a stand-in is enough to see what it does when they are not.
 vi.mock('electron', async () => (await import('./engine/electron-page.test-support')).electronStub({ app: { getAppPath: () => '/repo' } }))
+
+describe('the sandbox of a process', () => {
+  const status = (mode: number) => () => `Name:\telectron\nNoNewPrivs:\t1\nSeccomp:\t${mode}\nSeccomp_filters:\t1\n`
+  it('is what the kernel says on Linux, where Electron says nothing', () => {
+    expect(isSandboxedProcess('linux', undefined, status(2))).toBe(true)
+    expect(isSandboxedProcess('linux', undefined, status(0))).toBe(false)
+  })
+
+  it('is what Electron says on macOS and Windows, whatever else is there to read', () => {
+    for (const platform of ['darwin', 'win32']) {
+      expect(isSandboxedProcess(platform, true, status(0))).toBe(true)
+      expect(isSandboxedProcess(platform, false, status(2))).toBe(false)
+      expect(isSandboxedProcess(platform, undefined, status(2))).toBe(false)
+    }
+  })
+})
 
 describe('what a page read (the checks of a local page)', () => {
   it('a page that shows the text read it: the check is red, with the text and how often the server was asked', () => {

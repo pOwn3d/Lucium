@@ -4,6 +4,7 @@
 
 import { app, BrowserWindow, nativeTheme, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { t } from '@shared/i18n'
+import { popupContentSize } from '@shared/chrome-compat'
 import { PRIVATE_BACKGROUND } from '@shared/private-window'
 import { guestLabel } from '@shared/guest-window'
 import { GUEST_QUERY, PRIVATE_QUERY, TRAFFIC_LIGHTS } from '@shared/ipc'
@@ -84,7 +85,11 @@ export function openExtensionWindows({ browser, windows, little, windowManager }
       if (details.type === 'popup') {
         const popup = windows.get(little.open(details.url ?? 'about:blank', details.profileId))
         if (!popup) throw new Error('The window was not created')
-        if (details.width !== undefined && details.height !== undefined) popup.setContentSize(Math.max(480, Math.round(details.width)), Math.max(360, Math.round(details.height)))
+        if (details.width !== undefined && details.height !== undefined) {
+          const [outer, inner] = [popup.getSize(), popup.getContentSize()]
+          const size = popupContentSize({ width: details.width, height: details.height }, { width: outer[0]! - inner[0]!, height: outer[1]! - inner[1]! })
+          popup.setContentSize(size.width, size.height)
+        }
         return popup.id
       }
       // The main window put away (macOS) comes back for it rather than a window beside a hidden one.

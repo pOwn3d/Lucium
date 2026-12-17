@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PORTRAIT_CANVAS, PORTRAIT_MARGIN, portraitHtml, portraitLayout } from './portrait'
+import { PORTRAIT_CANVAS, PORTRAIT_MARGIN, portraitScript, portraitLayout } from './portrait'
 
 describe('portraitLayout', () => {
   it('fits a wide capture to the width the margins leave, centred', () => {
@@ -22,20 +22,48 @@ describe('portraitLayout', () => {
   })
 })
 
-describe('portraitHtml', () => {
+describe('portraitScript', () => {
   const layout = { x: 1, y: 2, width: 3, height: 4 }
-  it('paints the site’s colour, or a neutral one when the page declares none or something that is not a colour', () => {
-    expect(portraitHtml('data:image/png;base64,AA==', layout, '#3366cc')).toContain('#3366cc')
-    for (const bad of [null, 'red', 'url(javascript:1)', '#12']) expect(portraitHtml('data:image/png;base64,AA==', layout, bad)).toContain('#26262e')
+
+  /** Runs the script on a canvas that writes down what is asked of it. */
+  async function draw(color: string | null): Promise<{ canvas: { width: number; height: number }; calls: unknown[][]; stops: unknown[]; out: unknown }> {
+    const calls: unknown[][] = []
+    const stops: unknown[] = []
+    const context = new Proxy({} as Record<string, unknown>, {
+      get: (_target, name) => (name === 'createRadialGradient' ? () => ({ addColorStop: (_at: number, stop: string) => stops.push(stop) }) : (...args: unknown[]) => void calls.push([name, ...args])),
+      set: () => true
+    })
+    const canvas = { width: 0, height: 0, getContext: () => context, toDataURL: (type: string) => `data:${type};base64,AA==` }
+    class Image {
+      onload: () => void = () => undefined
+      set src(_value: string) {
+        queueMicrotask(() => this.onload())
+      }
+    }
+    const run = new Function('document', 'Image', `return ${portraitScript('data:image/png;base64,AA==', layout, color)}`) as (document: unknown, image: unknown) => Promise<unknown>
+    const out = await run({ createElement: () => canvas }, Image)
+    return { canvas, calls, stops, out }
+  }
+
+  it('draws on a canvas of the portrait’s size, the capture where the layout puts it, and answers a PNG', async () => {
+    const drawn = await draw('#3366cc')
+    expect([drawn.canvas.width, drawn.canvas.height]).toEqual([PORTRAIT_CANVAS.width, PORTRAIT_CANVAS.height])
+    expect(drawn.calls.find(([name]) => name === 'drawImage')?.slice(2)).toEqual([1, 2, 3, 4])
+    expect(drawn.out).toBe('data:image/png;base64,AA==')
   })
 
-  // The colour is the page's own (its theme-color) and is written into a style sheet: a value that only starts or ends like a colour would carry
-  // the rest of the page's text into that sheet.
+  it('paints the site’s colour, or a neutral one when the page declares none or something that is not a colour', async () => {
+    expect((await draw('#3366cc')).stops).toEqual(['#3366cc', '#1c3870'])
+    for (const bad of [null, 'red', 'url(javascript:1)', '#12']) expect((await draw(bad)).stops[0], String(bad)).toBe('#26262e')
+  })
+
+  // The colour is the page's own (its theme-color) and is written into a script: a value that only starts or ends like a colour would carry
+  // the rest of the page's text into it.
   it('takes a colour only when it is one from end to end, and writes nothing of a value that is not', () => {
-    for (const bad of ['#3366cc;}body{background:url(https://evil.example/)}', 'x#3366cc', '#3366ccff']) {
-      const html = portraitHtml('data:image/png;base64,AA==', layout, bad)
-      expect(html, bad).toContain('#26262e')
-      expect(html, bad).not.toContain(bad)
+    for (const bad of ["#3366cc');alert(1);('", 'x#3366cc', '#3366ccff']) {
+      const script = portraitScript('data:image/png;base64,AA==', layout, bad)
+      expect(script, bad).toContain('#26262e')
+      expect(script, bad).not.toContain(bad)
     }
   })
 })

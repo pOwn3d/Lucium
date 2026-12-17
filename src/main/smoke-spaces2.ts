@@ -16,7 +16,8 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { app, BrowserWindow as ElectronWindow, Menu, nativeImage, screen, type WebContents, type WebContentsView } from 'electron'
 import { LOCAL_STRIP_GAP, LOCAL_STRIP_HEIGHT } from '@shared/local-site'
-import { FLOATING_INSET, PAGE_MARGIN, TRAFFIC_LIGHTS } from '@shared/ipc'
+import { FLOATING_INSET, PAGE_MARGIN, TRAFFIC_LIGHTS, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
+import { t } from '@shared/i18n'
 import { FLOAT_SHADOW, LIGHTS_CLEARANCE } from '@shared/frame-layout'
 import { imageHeader, SPACE_IMAGE_FILE_MAX, SPACE_IMAGE_SIZE, spaceImageUnreadable } from '@shared/space-image'
 import { webPanelsOff } from '@shared/web-panels'
@@ -120,8 +121,6 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
   const workArea = screen.getPrimaryDisplay().workArea
   win.setBounds({ x: workArea.x, y: workArea.y, width: 1200, height: 800 })
   await sleep(600)
-  // What the button ☰ of the toolbar takes before « Précédent » where there is no menu bar of the system (32 px and its gap).
-  const menuRoom = onMac(0, 37)
   /** How wide the buttons of the system are over the window, as the page reads it (window-controls.css, `--controls-w`); 0 where there are none. */
   const controlsRoom = () =>
     FACTS.controlsOverlay
@@ -218,9 +217,15 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const strip = await rectOf(chrome, '.local-strip')
     check('defaults: the strip of the local site is drawn in that room, as wide as the page', !!strip && near(strip.y, card.y + card.height + LOCAL_STRIP_GAP, 1) && near(strip.height, LOCAL_STRIP_HEIGHT, 1) && near(strip.width, card.width, 1), show(strip))
     const toggle = await rectOf(chrome, '.sidebar .sidebar-toggle')
-    check('defaults: the sidebar button is after the traffic lights (x = 77), at the left', !!toggle && near(toggle.x, onMac(77, 9), 0.6), show(toggle))
+    // Where the system lays its buttons over the window there is no menu bar: the button ☰ starts this row while the sidebar is on screen (SPEC § 14), and the
+    // toggle follows it. Nowhere else, and never in the pages' toolbar at the same time.
+    const menu = await rectOf(chrome, '.sidebar .sidebar-menu')
+    const menuButtons = await evaluate<number>(chrome, `document.querySelectorAll('.app-menu-button').length`)
+    const menuPlaced = FACTS.controlsOverlay ? menuButtons === 1 && near(menu?.x, 9, 0.6) : menuButtons === 0
+    const toggleAt = FACTS.controlsOverlay ? (menu?.x ?? Number.NaN) + (menu?.width ?? Number.NaN) + 2 : onMac(77, 9)
+    check('defaults: the sidebar button is after the traffic lights (x = 77), at the left', menuPlaced && !!toggle && near(toggle.x, toggleAt, 0.6), `${show(toggle)} | menu ${show(menu)} (${menuButtons})`)
     const back = await rectOf(chrome, 'button[aria-label="Précédent"]')
-    check('defaults: the toolbar starts at the sidebar\'s edge and its first button is 5 px in (nothing is kept for the traffic lights)', !!back && near(back.x, 323 + 5 + menuRoom, 0.6), show(back))
+    check('defaults: the toolbar starts at the sidebar\'s edge and its first button is 5 px in (nothing is kept for the traffic lights)', !!back && near(back.x, 323 + 5, 0.6), show(back))
     if (darwin) check('defaults: the traffic lights are at Arc\'s place and shown with the sidebar', browser.trafficLights().visible && browser.trafficLights().position.x === TRAFFIC_LIGHTS.x && browser.trafficLights().position.y === TRAFFIC_LIGHTS.y)
     // The header of a space is hidden until it is asked for (space menu › Plus): it is shown for this space, whose icon the checks of section 3 read there.
     const hiddenHeader = (await rectOf(chrome, '.sidebar .space-header')) === null
@@ -398,7 +403,9 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const headerBox = await rectOf(chrome, '.space-header-emoji')
     const footerBox = await rectOf(chrome, '.sidebar .space-button .space-tile')
     check('picture: the header shows it inside the emoji\'s own 26 x 26 box, as a circle', !!headerImage && !!headerBox && headerImage.width <= 26 && headerImage.height <= 26 && near(headerBox.width, 26, 0.6) && near(headerBox.height, 26, 0.6) && (await evaluate<string>(chrome, `getComputedStyle(document.querySelector('.space-header-emoji img')).borderRadius`)) === '50%', `${show(headerImage)} in ${show(headerBox)}`)
-    check('picture: the footer shows it in the 24 x 24 tile of the emoji, unchanged', !!footerImage && !!footerBox && footerImage.width <= 24 && footerImage.height <= 24 && near(footerBox.width, 24, 0.6) && near(footerBox.height, 24, 0.6), `${show(footerImage)} in ${show(footerBox)}`)
+    // The padding is read too: a class the footer styles, put on the picture, leaves its box in place and draws it in a sliver.
+    const footerPadding = await evaluate<string>(chrome, `getComputedStyle(document.querySelector('.sidebar .space-button img.space-image')).padding`)
+    check('picture: the footer shows it in the 22 x 22 tile of the emoji, unchanged: a 20 x 20 picture in the middle, with no padding', !!footerImage && !!footerBox && near(footerBox.width, 22, 0.6) && near(footerBox.height, 22, 0.6) && near(footerImage.width, 20, 0.6) && near(footerImage.height, 20, 0.6) && near(centre(footerImage).x, centre(footerBox).x, 0.6) && near(centre(footerImage).y, centre(footerBox).y, 0.6) && footerPadding === '0px', `${show(footerImage)} in ${show(footerBox)} | padding ${footerPadding}`)
     check('picture: the header row keeps its 36 px', near((await rectOf(chrome, '.space-header'))?.height, 36, 0.6))
     const natural = await evaluate<number>(chrome, `document.querySelector('.space-header-emoji img').naturalWidth`)
     check('picture: the interface loaded the 128 px copy', natural === SPACE_IMAGE_SIZE, String(natural))
@@ -554,10 +561,15 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     check('mirror: the page card is at the left (x = 10), ends where the sidebar starts, 10 px from the top margin and bottom', card2.x === PAGE_MARGIN && near(card2.x + card2.width, W - 323, 0) && near(card2.y, before.card.y, 0) && near(card2.height, before.card.height, 0), JSON.stringify(card2))
     check('mirror: the card is the mirror image of Arc\'s (same width and height)', card2.width === before.card.width && card2.height === before.card.height, `${card2.width}x${card2.height} vs ${before.card.width}x${before.card.height}`)
     const toggle2 = await rectOf(chrome, '.sidebar .sidebar-toggle')
-    check('mirror: the sidebar button is at the right end of the sidebar\'s top row (the traffic lights are not in it)', !!toggle2 && near(toggle2.x + toggle2.width, W - 9 - (await controlsRoom()), 1), show(toggle2))
+    // The row is mirrored: what starts it (☰, where there is one) is at its right end, short of the system's buttons, and the toggle comes next.
+    const menu2 = await rectOf(chrome, '.sidebar .sidebar-menu')
+    const rowEnd = W - 9 - (await controlsRoom())
+    const menu2Placed = !FACTS.controlsOverlay || (!!menu2 && near(menu2.x + menu2.width, rowEnd, 1))
+    const toggle2End = FACTS.controlsOverlay ? (menu2?.x ?? Number.NaN) - 2 : rowEnd
+    check('mirror: the sidebar button is at the right end of the sidebar\'s top row (the traffic lights are not in it)', menu2Placed && !!toggle2 && near(toggle2.x + toggle2.width, toggle2End, 1), `${show(toggle2)} | menu ${show(menu2)} | row end ${rowEnd}`)
     const bar = await rectOf(chrome, '.page-toolbar')
     const back2 = await rectOf(chrome, 'button[aria-label="Précédent"]')
-    check('mirror: the toolbar spans the card, its first button starts after the traffic lights\' room', !!bar && near(bar.x, PAGE_MARGIN, 0.6) && near(bar.width, card2.width, 1) && !!back2 && onMac(back2.x >= LIGHTS_CLEARANCE - 1, near(back2.x, PAGE_MARGIN + 5 + menuRoom, 0.6)), `${show(bar)} | ${show(back2)}`)
+    check('mirror: the toolbar spans the card, its first button starts after the traffic lights\' room', !!bar && near(bar.x, PAGE_MARGIN, 0.6) && near(bar.width, card2.width, 1) && !!back2 && onMac(back2.x >= LIGHTS_CLEARANCE - 1, near(back2.x, PAGE_MARGIN + 5, 0.6)), `${show(bar)} | ${show(back2)}`)
     if (darwin) check('mirror: the traffic lights stay at the window\'s left edge, shown', browser.trafficLights().visible && browser.trafficLights().position.x === TRAFFIC_LIGHTS.x && browser.trafficLights().position.y === TRAFFIC_LIGHTS.y)
     const icon = await evaluate<string>(chrome, `getComputedStyle(document.querySelector('.sidebar .sidebar-toggle svg')).transform`)
     check('mirror: the sidebar glyph is flipped to point to the right', icon === 'matrix(-1, 0, 0, 1, 0, 0)', icon)
@@ -671,7 +683,7 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     await sleep(600)
     const back3 = { aside: await rectOf(chrome, 'aside.sidebar'), card: tabViewOf(mirrorTab.id)!.getBounds(), toggle: await rectOf(chrome, '.sidebar .sidebar-toggle') }
     check('mirror: switched off, the sidebar and the page card are back where they were', JSON.stringify(back3.card) === JSON.stringify(before.card) && show(back3.aside) === show(before.aside) && show(back3.toggle) === show(before.toggle), `${JSON.stringify(back3.card)} ${show(back3.aside)} ${show(back3.toggle)}`)
-    check('mirror: ...and so is the toolbar (first button 5 px after the sidebar)', near((await rectOf(chrome, 'button[aria-label="Précédent"]'))?.x, 323 + 5 + menuRoom, 0.6))
+    check('mirror: ...and so is the toolbar (first button 5 px after the sidebar)', near((await rectOf(chrome, 'button[aria-label="Précédent"]'))?.x, 323 + 5, 0.6))
 
     // =========================================================================================================
     // 5. Web panels
@@ -732,11 +744,11 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     const pv = panelView()
     check('panels: the site is loaded in a view of its own, not in a tab', !!pv && pv.webContents.getURL() === `${base}/wp-a`, pv?.webContents.getURL())
     const pb = pv?.getBounds()
-    check('panels: the view is docked at the right: 10 px from the window edge, 400 px wide, under the 36 px header, down to the bottom margin', !!pb && pb.x === W - PAGE_MARGIN - 400 && pb.width === 400 && pb.y === PAGE_MARGIN + 36 && pb.y + pb.height === H - PAGE_MARGIN, JSON.stringify(pb))
+    check(`panels: the view is docked at the right: 10 px from the window edge, 400 px wide, under the header of ${WEB_PANEL_HEADER_HEIGHT} px, down to the bottom margin`, !!pb && pb.x === W - PAGE_MARGIN - 400 && pb.width === 400 && pb.y === PAGE_MARGIN + WEB_PANEL_HEADER_HEIGHT && pb.y + pb.height === H - PAGE_MARGIN, JSON.stringify(pb))
     const activeView = tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds()
     check('panels: the page card gave up 400 px and a margin on each side of the panel', !!activeView && activeView.x === 323 && activeView.x + activeView.width === W - 400 - 2 * PAGE_MARGIN, JSON.stringify(activeView))
     const headerStrip = await rectOf(chrome, '.side-panel-header')
-    check('panels: the header strip is drawn above it with the site\'s title', !!headerStrip && near(headerStrip.width, 400, 0.6) && near(headerStrip.height, 36, 0.6) && (await textOf(chrome, '.side-panel-title')) === 'Volet A', show(headerStrip))
+    check('panels: the header strip is drawn above it with the site\'s title', !!headerStrip && near(headerStrip.width, 400, 0.6) && near(headerStrip.height, WEB_PANEL_HEADER_HEIGHT, 0.6) && (await textOf(chrome, '.side-panel-title')) === 'Volet A', show(headerStrip))
 
     // The session of the space's profile: its cookie is the panel's.
     const cookieSession = (browser.pageFor(tabCookie.id) as unknown as { webContents: WebContents }).webContents.session
@@ -864,7 +876,8 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     // Closing: the header's cross, with a real click.
     browser.openWebPanel(panelA.id)
     await sleep(700)
-    const cross = await rectOf(chrome, '.side-panel-header button')
+    // By its name: the tiles of the sites are buttons of the header too, and come first.
+    const cross = await rectOf(chrome, `.side-panel-header button[aria-label="${t('app.fermer-le-panneau')}"]`)
     if (cross) await clickRect(chrome, cross)
     check('panels: the header\'s ✕ closes the panel, destroys its view and gives the room back', (await waitFor(() => browser.snapshot().webPanel === undefined, 3000)) && !panelView() && (await rectOf(chrome, '.side-panel-header')) === null && tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds().width === W - 323 - PAGE_MARGIN)
     // Opening the open one again puts it away; another space, the function off: also.
@@ -897,12 +910,13 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
     browser.openWebPanel(panelA.id)
     await sleep(900)
     const pbm = panelView()?.getBounds()
-    check('mirror + panels: the panel is docked at the left (x = 10), 400 px wide, under the header', !!pbm && pbm.x === PAGE_MARGIN && pbm.width === 400 && pbm.y === PAGE_MARGIN + 36, JSON.stringify(pbm))
+    check('mirror + panels: the panel is docked at the left (x = 10), 400 px wide, under the header', !!pbm && pbm.x === PAGE_MARGIN && pbm.width === 400 && pbm.y === PAGE_MARGIN + WEB_PANEL_HEADER_HEIGHT, JSON.stringify(pbm))
     const cardM = tabViewOf(store.get().activeTabBySpace[mirrorSpace]!)?.getBounds()
     check('mirror + panels: the page card sits between the panel and the sidebar', !!cardM && cardM.x === PAGE_MARGIN + 400 + PAGE_MARGIN && cardM.x + cardM.width === W - 323, JSON.stringify(cardM))
     const headerM = await rectOf(chrome, '.side-panel-header')
-    const titleM = await rectOf(chrome, '.side-panel-title')
-    check('mirror + panels: the header is above the panel and its title starts after the traffic lights\' room', !!headerM && near(headerM.x, 8, 2) && !!titleM && onMac(titleM.x >= LIGHTS_CLEARANCE - 1, near(titleM.x, headerM.x + 14, 1)), `${show(headerM)} | ${show(titleM)}`)
+    // The row of the sites is what a web panel's header shows first (its name is said to a screen reader only).
+    const sitesM = await rectOf(chrome, '.side-panel-sites')
+    check('mirror + panels: the header is above the panel and its tiles start after the traffic lights\' room', !!headerM && near(headerM.x, 8, 2) && !!sitesM && onMac(sitesM.x >= LIGHTS_CLEARANCE - 1, near(sitesM.x, headerM.x + 14, 1)), `${show(headerM)} | ${show(sitesM)}`)
     const gripM = await rectOf(chrome, '.side-panel-resize')
     check('mirror + panels: the resize handle is on the panel\'s right edge', !!gripM && near(gripM.x, PAGE_MARGIN + 400, 9), show(gripM))
     if (gripM) {

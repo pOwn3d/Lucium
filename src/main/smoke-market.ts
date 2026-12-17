@@ -199,7 +199,7 @@ async function smokeErrorPages(ctx: SmokeContext, check: Check): Promise<void> {
     await blank.wc.debugger.sendCommand('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
     blank.wc.loadURL(`http://127.0.0.1:${port}/hors-ligne`).catch(() => undefined)
     const offlineShown = await showsError(blank.wc)
-    check('without a connection the page says so', offlineShown && (await bodyText(blank.wc)).includes('pas connecté à Internet') && (await bodyText(blank.wc)).includes('ERR_INTERNET_DISCONNECTED'), (await bodyText(blank.wc)).slice(0, 200))
+    check('without a connection the page says so', offlineShown && (await bodyText(blank.wc)).includes(t('errpage.pas-de-connexion-a-internet')) && (await evaluate<string>(blank.wc, `document.querySelector('details .code')?.textContent ?? ''`)) === 'ERR_INTERNET_DISCONNECTED', (await bodyText(blank.wc)).slice(0, 200))
     blank.wc.debugger.detach()
 
     // ---- what is not a failure ----

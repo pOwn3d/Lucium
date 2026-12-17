@@ -2,7 +2,7 @@ import { spawn as nodeSpawn, type ChildProcessWithoutNullStreams } from 'node:ch
 import { randomUUID } from 'node:crypto'
 import { realpath, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { checkHostManifest, encodeFrame, FrameDecoder, hostEnvironment, isValidHostName, NATIVE_ERRORS } from '@shared/native-messaging'
+import { checkHostManifest, encodeFrame, FrameDecoder, hostCommand, hostEnvironment, isValidHostName, NATIVE_ERRORS } from '@shared/native-messaging'
 import type { PlatformId } from '@shared/platform'
 import { readBoundedText } from './bounded-file'
 
@@ -193,7 +193,14 @@ export class NativeHosts {
     if (port.closed) return
     if (!host.ok) return this.close(port, host.error)
     // The host is started with the origin of the extension as its only argument, as the protocol says.
-    const child = this.spawnProcess(host.path, [`chrome-extension://${port.extensionId}/`], { shell: false, stdio: ['pipe', 'pipe', 'pipe'], env: hostEnvironment(this.options.env?.() ?? process.env, this.options.platform) })
+    const env = hostEnvironment(this.options.env?.() ?? process.env, this.options.platform)
+    const comspec = Object.entries(env).find(([name]) => name.toUpperCase() === 'COMSPEC')?.[1]
+    const command = hostCommand(host.path, `chrome-extension://${port.extensionId}/`, this.options.platform ?? 'darwin', comspec)
+    if (!command) {
+      console.warn(`[native] ${hostName} is a batch file whose path the command interpreter would rewrite, so it is not started: ${host.path}`)
+      return this.close(port, NATIVE_ERRORS.startFailed)
+    }
+    const child = this.spawnProcess(command.file, command.args, { shell: false, stdio: ['pipe', 'pipe', 'pipe'], env, ...(command.verbatim ? { windowsVerbatimArguments: true } : {}) })
     port.child = child
     const decoder = new FrameDecoder()
     child.stdout.on('data', (chunk: Buffer) => {

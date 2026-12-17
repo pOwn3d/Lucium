@@ -8,12 +8,13 @@ import { createServer } from 'node:http'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import type { AddressInfo } from 'node:net'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { getWindowManager } from './shell/windows'
-import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, shell, webContents as allWebContents, type WebContents } from 'electron'
+import { app, BrowserWindow as ElectronWindow, clipboard, nativeTheme, screen, session, shell, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { clickThePageGets, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
+import { clickThePageGets, cookiePartitionOf, noteCheck, sleep, waiterOf, FACTS, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
+import { t } from '@shared/i18n'
 import { siteActions, type SiteActionId } from '@shared/site-actions'
 import { ZAP_PANEL } from '@shared/boost'
 
@@ -97,11 +98,10 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
       return res.end('<title>refus digest</title><body>accès refusé</body>')
     }
     if (url === '/fetches') {
-      // Three requests of the page that each need a login: realm d, realm e, then realm d again. The third has an address of its own: Chromium holds
-      // a second request for an address already in flight until the first one ends, so with the same address only two ever waited together.
+      // Requests of the page that each need a login, started one by one by the check: sent together, they reach the shell in any order.
       return res.end(`<title>fetches</title><body>x<script>
         window.__done = []
-        for (const path of ['/secret-d', '/secret-e', '/secret-d?again']) fetch(path).then((r) => window.__done.push(path + ':' + r.status), () => window.__done.push(path + ':error'))
+        window.__ask = (path) => { fetch(path).then((r) => window.__done.push(path + ':' + r.status), () => window.__done.push(path + ':error')) }
       </script></body>`)
     }
     if (url === '/links') {
@@ -253,10 +253,15 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await press(ui, 'Down', 8)
   const scrolled = await evaluate<{ top: number; list: Rect; row: Rect }>(ui, `(() => { const ul = document.querySelector('.results'); const li = ul.querySelector('li.selected'); const a = ul.getBoundingClientRect(); const b = li.getBoundingClientRect(); return { top: ul.scrollTop, list: { x: a.x, y: a.y, width: a.width, height: a.height }, row: { x: b.x, y: b.y, width: b.width, height: b.height } } })()`)
   check('command bar: the highlight stays inside the five-row window of the list when the arrows go further', scrolled.row.y >= scrolled.list.y - 0.5 && scrolled.row.y + scrolled.row.height <= scrolled.list.y + scrolled.list.height + 0.5, JSON.stringify(scrolled))
-  const startTime = Date.now()
-  await press(ui, 'Escape')
-  const gone = await waitFor(() => browser.currentPanel() === null, 2000)
-  check('command bar: Escape puts it away at once (no closing animation)', gone && Date.now() - startTime < 400, `${Date.now() - startTime} ms`)
+  // The best of three: a closing animation slows every one of them, a busy machine does not.
+  const closings: number[] = []
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await openPanel({ panel: 'commandbar', mode: 'new', initial: '' }, '.palette')
+    const startTime = Date.now()
+    await press(ui, 'Escape')
+    closings.push((await waitFor(() => browser.currentPanel() === null, 2000)) ? Date.now() - startTime : Infinity)
+  }
+  check('command bar: Escape puts it away at once (no closing animation)', closings.every(Number.isFinite) && Math.min(...closings) < 400, `${closings.join(', ')} ms`)
 
   // Few answers: the card shrinks to its rows, down to the field alone.
   await openPanel({ panel: 'commandbar', mode: 'new', initial: '' }, '.palette')
@@ -288,7 +293,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   // The page actions as `siteActions` lists them for this page (the same pure function the panel and the menu « Plus d'actions » draw from), in that order, without the rules of the menu.
   const tileTitles = await evaluate<string[]>(ui, `[...document.querySelectorAll('.scc-tiles .scc-tile')].map((el) => el.getAttribute('aria-label'))`)
   const tabNow = state().tabs.find((tab) => tab.id === white)!
-  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: 'Capturer…', translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
+  const tileLabels: Record<SiteActionId, string> = { find: 'Rechercher dans la page', capture: t('toolbar.capturer'), translate: 'Traduire', json: 'Formateur JSON', tweak: 'Retoucher ce site', share: 'Partager', annotate: 'Annoter la page', notes: 'Toutes les notes', split: 'Ajouter une vue scindée', qr: 'Code QR de cette page' }
   const wantedTiles = siteActions({ url: tabNow.url, host: new URL(tabNow.url).hostname, privateTab: tabNow.private === true, privateWindow: browser.snapshot().private === true, settings: state().settings, shareSheet: FACTS.shareSheet, annotateEnabled: browser.snapshot().annotateEnabled === true }).filter((entry): entry is SiteActionId => entry !== 'separator').map((id) => tileLabels[id])
   check('site panel: the tiles are the page actions of `siteActions` for this page, in its order', JSON.stringify(tileTitles) === JSON.stringify(wantedTiles), JSON.stringify({ tileTitles, wantedTiles }))
   // The panel is made of sections that fold, in the order of the panel: the blocker first; those of the permissions and of the Tweaks only when the site has some.
@@ -417,6 +422,14 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   check('sign-in: the "Annuler" button cancels too', (await waitFor(() => titleOf(cancelTab) === 'refus 401', 8000)) && browser.currentPanel() === null)
   // One question at a time per page: three requests of one page, for the realms d, e and d again.
   const pageTab = await openSecret('/fetches')
+  await waitFor(() => titleOf(pageTab) === 'fetches', 8000)
+  const asking = allWebContents.getAllWebContents().find((w) => w.getURL() === `${base}/fetches`)
+  // Realm d, realm e, then realm d again. The third has an address of its own: Chromium holds a second request for an address already in flight until
+  // the first one ends, so with the same address only two ever waited together.
+  for (const [at, path] of ['/secret-d', '/secret-e', '/secret-d?again'].entries()) {
+    if (asking) void evaluate(asking, `window.__ask('${path}')`)
+    await waitFor(() => ((browser as unknown as { authPages: Map<string, { pending: number }> }).authPages.get(pageTab)?.pending ?? 0) === at + 1, 8000)
+  }
   await waitFor(() => browser.currentPanel() === 'auth', 8000)
   const first = authRequest()
   // The witness: the three requests of the page have reached the shell, which holds each one behind the one before it (browser-dialogs.ts, `authenticate`).
@@ -451,6 +464,7 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   store.flush()
   const userData = app.getPath('userData')
   const onDisk: string[] = []
+  const locked: string[] = []
   const scan = (dir: string) => {
     for (const name of readdirSync(dir)) {
       const path = join(dir, name)
@@ -462,10 +476,23 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
       }
       if (info.isDirectory()) scan(path)
       // An empty file holds nothing, and Windows refuses to read the empty LOCK files LevelDB holds (EBUSY).
-      else if (info.size > 0 && info.size < 64 * 1024 * 1024 && readFileSync(path).includes(LOGIN.password)) onDisk.push(path)
+      else if (info.size > 0 && info.size < 64 * 1024 * 1024) {
+        try {
+          if (readFileSync(path).includes(LOGIN.password)) onDisk.push(path)
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EBUSY') throw error
+          locked.push(path)
+        }
+      }
     }
   }
   scan(userData)
+  // A file Windows holds: a cookie database is read through its session; any other one was not looked at, and fails the check.
+  for (const path of locked) {
+    const partition = cookiePartitionOf(relative(userData, path))
+    if (partition === null) onDisk.push(`not read: ${path}`)
+    else if (JSON.stringify(await (partition ? session.fromPartition(`persist:${partition}`) : session.defaultSession).cookies.get({})).includes(LOGIN.password)) onDisk.push(path)
+  }
   check('sign-in: the password is in no log, no state, no file of the profile', !logged.some((line) => line.includes(LOGIN.password)) && !JSON.stringify(state()).includes(LOGIN.password) && onDisk.length === 0, JSON.stringify({ onDisk, logged: logged.filter((l) => l.includes(LOGIN.password)).length }))
   check('sign-in: the address of the tab does not carry the login', state().tabs.find((t) => t.id === basicTab)?.url === `${base}/secret`)
 
@@ -727,14 +754,18 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   const fontGrid = await evaluate<{ cells: number; scrolls: boolean; overflow: string; more: string | undefined; hitOnSize: boolean; box: Rect }>(ui, `(() => { const g = document.querySelector('.bx-fonts'); const s = document.querySelector('.bx-size').getBoundingClientRect(); const hit = document.elementFromPoint(s.x + s.width / 2, s.y + s.height / 2); const b = g.getBoundingClientRect(); return { cells: g.querySelectorAll('.bx-font').length, scrolls: g.scrollHeight > g.clientHeight, overflow: getComputedStyle(g).overflowY, more: g.dataset.more, hitOnSize: !!hit && !!hit.closest('.bx-size'), box: { x: b.x, y: b.y, width: b.width, height: b.height } } })()`)
   check('boost editor: thirty fonts in the card: it scrolls, fades while there is more, and nothing of it covers the Size button', fontGrid.cells === 30 && fontGrid.scrolls && fontGrid.overflow === 'auto' && fontGrid.more === 'true' && fontGrid.hitOnSize, JSON.stringify(fontGrid))
   const gridCentre = { x: fontGrid.box.x + fontGrid.box.width / 2, y: fontGrid.box.y + fontGrid.box.height / 2 }
-  ui.sendInputEvent({ type: 'mouseMove', x: Math.round(gridCentre.x), y: Math.round(gridCentre.y) })
-  for (let i = 0; i < 6; i++) {
+  // A wheel event can be dropped by a view that has just opened its panel: turned until the card is at its end, or for eight seconds.
+  const fontsAt = () => evaluate<{ top: number; more: string | undefined; lastInside: boolean }>(ui, `(() => { const g = document.querySelector('.bx-fonts'); const last = g.querySelector('.bx-font:last-child').getBoundingClientRect(); const b = g.getBoundingClientRect(); return { top: g.scrollTop, more: g.dataset.more, lastInside: last.top >= b.top && last.bottom <= b.bottom + 0.5 } })()`)
+  let fontsScrolled = await fontsAt()
+  await waitFor(async () => {
+    ui.sendInputEvent({ type: 'mouseMove', x: Math.round(gridCentre.x), y: Math.round(gridCentre.y) })
     ui.sendInputEvent({ type: 'mouseWheel', x: Math.round(gridCentre.x), y: Math.round(gridCentre.y), deltaX: 0, deltaY: -240 })
     await sleep(60)
-  }
-  await sleep(500)
-  const fontsScrolled = await evaluate<{ top: number; more: string | undefined; lastInside: boolean }>(ui, `(() => { const g = document.querySelector('.bx-fonts'); const last = g.querySelector('.bx-font:last-child').getBoundingClientRect(); const b = g.getBoundingClientRect(); return { top: g.scrollTop, more: g.dataset.more, lastInside: last.top >= b.top && last.bottom <= b.bottom + 0.5 } })()`)
-  check('boost editor: a real wheel over the card brings the last fonts into it, and the fade goes', fontsScrolled.top > 0 && fontsScrolled.more === 'false' && fontsScrolled.lastInside, JSON.stringify(fontsScrolled))
+    fontsScrolled = await fontsAt()
+    return fontsScrolled.more === 'false' && fontsScrolled.lastInside
+  }, 8000)
+  const underWheel = await evaluate<string>(ui, `document.elementFromPoint(${gridCentre.x}, ${gridCentre.y})?.className ?? 'nothing'`)
+  check('boost editor: a real wheel over the card brings the last fonts into it, and the fade goes', fontsScrolled.top > 0 && fontsScrolled.more === 'false' && fontsScrolled.lastInside, JSON.stringify({ ...fontsScrolled, under: underWheel }))
   const lastFont = (await rectOf(ui, '.bx-font:last-child'))!
   const fontName = 'boost editor: a click on the last font (Atkinson Hyperlegible Next) chooses it, and a second click gives the page its own font back'
   // A font the card does not show is not clicked: the click would land on the control drawn there (Case, which turned a Tweak to capitals in a run).
@@ -903,16 +934,16 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   await waitFor(async () => (await rectOf(ui, '.pk-card')) !== null, 6000)
   await sleep(500)
   const pk = (await rectOf(ui, '.pk-card'))!
-  // The actions are written out in the header of the card, at its right: « Ouvrir en onglet ⌘↩ » (the accent), « Vue scindée », « Fermer Échap ».
-  const pkButtons = await evaluate<Array<Rect & { kind: string; label: string }>>(ui, `[...document.querySelectorAll('.pk-card .pk-head .pk-btn')].map((el) => { const r = el.getBoundingClientRect(); return { kind: ['primary', 'split', 'quiet'].find((k) => el.classList.contains(k)) ?? '', label: el.textContent, x: r.x, y: r.y, width: r.width, height: r.height } })`)
+  // The actions are written out in the header of the card, at its right: « Ouvrir à côté », « Ouvrir dans un onglet ⌘↩ » (the accent), then the cross that closes.
+  const pkButtons = await evaluate<Array<Rect & { kind: string; label: string }>>(ui, `[...document.querySelectorAll('.pk-card .pk-head .pk-btn')].map((el) => { const r = el.getBoundingClientRect(); return { kind: ['primary', 'split', 'quiet'].find((k) => el.classList.contains(k)) ?? '', label: el.textContent || el.getAttribute('aria-label'), x: r.x, y: r.y, width: r.width, height: r.height } })`)
   const pkHead = (await rectOf(ui, '.pk-card .pk-head'))
   const pkTitle = (await rectOf(ui, '.pk-card .pk-id'))
   const inside = (b: Rect) => b.x >= pk.x && b.x + b.width <= pk.x + pk.width && b.y >= pk.y && b.y + b.height <= pk.y + pk.height
   check(
-    'peek: the card is inside the page card; its header holds the three actions written out (open in a tab, split view, close), in that order, at the right of the title',
+    'peek: the card is inside the page card; its header holds the three actions written out (split view, open in a tab, close), in that order, at the right of the title',
     pk.x >= chromeStage.x && pk.x + pk.width <= chromeStage.x + chromeStage.width && pk.y >= chromeStage.y && pk.y + pk.height <= chromeStage.y + chromeStage.height &&
-      !!pkHead && !!pkTitle && pkButtons.map((b) => b.kind).join(',') === 'primary,split,quiet' && pkButtons.every(inside) &&
-      pkButtons[0]!.label.startsWith('Ouvrir en onglet') && pkButtons[1]!.label === 'Vue scindée' && pkButtons[2]!.label.startsWith('Fermer') &&
+      !!pkHead && !!pkTitle && pkButtons.map((b) => b.kind).join(',') === 'split,primary,quiet' && pkButtons.every(inside) &&
+      pkButtons[0]!.label === t('peek.vue-scindee') && pkButtons[1]!.label.startsWith(t('peek.ouvrir-en-onglet')) && pkButtons[2]!.label === t('panels.fermer-l-apercu-echap') &&
       pkButtons.every((b, i) => b.x >= pkTitle.x + pkTitle.width - 0.5 && b.y >= pkHead.y && b.y + b.height <= pkHead.y + pkHead.height + 0.5 && b.x + b.width <= pk.x + pk.width && (i === 0 || b.x >= pkButtons[i - 1]!.x + pkButtons[i - 1]!.width)),
     JSON.stringify({ pk, pkHead, pkTitle, pkButtons, chromeStage })
   )

@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { clipboard, dialog, Menu } from 'electron'
 import { FOLDER_MAX_DEPTH } from '@shared/folders'
+import { UI_MEASURES } from './smoke-measures'
 import { activeTab } from '@shared/sidebar'
 import { menuItems } from './shell/context-menus'
 import type { SmokeContext } from './smoke'
@@ -214,7 +215,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   check('"Nouveau sous-dossier" creates a folder inside it', !!child && child.spaceId === spaceId)
   check('the new sub-folder opens its name for typing too', await closeFolderField())
   const indents = await evaluate<{ parent: number; child: number } | null>(`(() => { const titles = [...document.querySelectorAll('.folder-title')]; return titles.length >= 2 ? { parent: titles[0].getBoundingClientRect().left, child: titles[1].getBoundingClientRect().left } : null })()`)
-  check('the sub-folder is indented by 16 px', !!indents && Math.round(indents.child - indents.parent) === 16, JSON.stringify(indents))
+  check(`the sub-folder is indented by ${UI_MEASURES.folderIndent} px`, !!indents && Math.round(indents.child - indents.parent) === UI_MEASURES.folderIndent, JSON.stringify(indents))
   await shot('nested-folders')
   const arrow = await evaluate<boolean>(`!!document.querySelector('.folder-title .folder-arrow')`)
   check('a folder has no fold arrow: Arc shows its state with the icon', !arrow && (await evaluate<boolean>(`!!document.querySelector('.folder-title .folder-glyph')`)))
@@ -241,7 +242,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   let flow = await dragFlow(rowEl('Alpha'), rowEl('Foxtrot'), 0.8, { drop: false, shotName: 'drop-between-rows' })
   check('dragging over the lower half of a row marks the gap after it', flow.mark === 'drop-after:Foxtrot', flow.mark)
   check('and the drop is accepted there', flow.prevented)
-  const markGeometry = await evaluate<{ top: number; height: number } | null>(`(async () => {
+  const markGeometry = await evaluate<{ top: number; height: number; line: string } | null>(`(async () => {
     const source = ${rowEl('Alpha')}; const target = ${rowEl('Bravo')}; const data = new DataTransfer()
     source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: data }))
     await new Promise((r) => setTimeout(r, 80))
@@ -249,11 +250,12 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
     target.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data, clientX: rect.left + 20, clientY: rect.top + 4 }))
     await new Promise((r) => setTimeout(r, 80))
     const style = getComputedStyle(target, '::before')
-    const out = style.content === 'none' ? null : { top: parseFloat(style.top), height: parseFloat(style.height) }
+    const out = style.content === 'none' ? null : { top: parseFloat(style.top), height: parseFloat(style.height), line: style.backgroundSize }
     source.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: data }))
     return out
   })()`)
-  check('the insertion mark is a 2 px line in the gap between two rows', !!markGeometry && markGeometry.height === 2 && markGeometry.top < 0, JSON.stringify(markGeometry))
+  // Mock-up W09: the line, with a dot at its start, is painted in a taller box centred on the gap.
+  check(`the insertion mark is a ${UI_MEASURES.dropMarkLine} px line in the gap between two rows`, !!markGeometry && markGeometry.height === UI_MEASURES.dropMarkBox && markGeometry.line.includes(`100% ${UI_MEASURES.dropMarkLine}px`) && markGeometry.top < 0, JSON.stringify(markGeometry))
   check('dragging changes nothing until the drop', today().join() === 'Alpha,Bravo,Foxtrot', today().join())
   await dragFlow(rowEl('Alpha'), rowEl('Foxtrot'), 0.8, { drop: true })
   check('dropping Alpha on the lower half of Foxtrot puts it after Foxtrot', today().join() === 'Bravo,Foxtrot,Alpha', today().join())
@@ -272,7 +274,10 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
 
   // A dragged tab resting on a collapsed folder opens it (dragover repeats while the pointer stays, as it does in a real drag).
   browser.dispatch({ type: 'folder/toggle', id: newFolder!.id })
-  check('the folder is collapsed for this check', store.get().folders.find((f) => f.id === newFolder!.id)?.collapsed === true && (await waitFor(async () => (await titles('.folder-body .tab')).length === 0)))
+  // A closed folder that holds the tab on screen keeps that one row in sight, and no other.
+  const onScreen = store.get().tabs.find((t) => t.id === store.get().activeTabBySpace[spaceId])
+  const held = onScreen?.folderId === newFolder!.id ? [onScreen.customTitle] : []
+  check('the folder is collapsed for this check', store.get().folders.find((f) => f.id === newFolder!.id)?.collapsed === true && (await waitFor(async () => (await titles('.folder-body .tab')).join() === held.join())), `${(await titles('.folder-body .tab')).join()} / held ${held.join()}`)
   await evaluate(`(async () => {
     const source = ${rowEl('Foxtrot')}; const target = document.querySelector('.folder-title'); const data = new DataTransfer()
     source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: data }))

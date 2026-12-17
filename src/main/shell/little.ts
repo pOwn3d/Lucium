@@ -52,6 +52,8 @@ interface LittleWindow {
 }
 
 const SWEEP_MS = 60_000
+/** How long after its window loses the focus the space picker is closed, when the focus has not come back. */
+const PICKER_BLUR_MS = 150
 
 const appLocked = (): boolean => getLockService()?.isAppLocked() === true
 
@@ -330,8 +332,9 @@ export class LittleArc {
       little.activeAt = Date.now()
     })
     win.on('closed', () => this.cleanup(little, true))
-    // Like every popover, the picker goes away when the window is left.
-    win.on('blur', () => this.closePicker(little, false))
+    // Like every popover, the picker goes away when the window is left. Looked at a moment later: on Linux the window can lose the focus and have it
+    // back as the picker opens, which closed it before it was drawn.
+    win.on('blur', () => setTimeout(() => !win.isDestroyed() && !win.isFocused() && this.closePicker(little, false), PICKER_BLUR_MS))
     // Keys of the header are the window's shortcuts too, before the menu bar can take them for the main window.
     win.webContents.on('before-input-event', (event, input) => {
       if (input.type === 'keyDown' && this.shortcut(little, input)) event.preventDefault()

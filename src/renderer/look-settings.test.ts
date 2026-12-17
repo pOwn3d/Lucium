@@ -344,6 +344,16 @@ describe('a ready theme under the pointer, in the theme panel', () => {
     expect(w.written()).toEqual([])
   })
 
+  // What smoke-themes.ts does in a real window.
+  it('is looked at under the focus too, and the look ends when the focus leaves the row', async () => {
+    const w = await panel()
+    await settle(async () => (w.pill as HTMLElement).focus())
+    expect(w.looks).toEqual([SECOND])
+    await settle(async () => (w.pill as HTMLElement).blur())
+    expect(w.looks).toEqual([SECOND, null])
+    expect(w.written()).toEqual([])
+  })
+
   it('stops being looked at when the panel goes', async () => {
     const w = await panel()
     pointerOver(w.pill)

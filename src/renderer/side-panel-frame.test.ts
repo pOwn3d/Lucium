@@ -69,8 +69,14 @@ describe('the buttons of a web panel (board B13)', () => {
   it('go back, reload and open the page in a tab', async () => {
     installBridge({ tooltip: () => undefined })
     const nav = { address: 'agenda.example', space: 'Perso', canGoBack: true, onBack: vi.fn(), onReload: vi.fn(), onOpenInTab: vi.fn() }
-    const mounted = mount(createElement(SidePanelFrame, { name: 'Agenda', width: 380, margin: 8, panelAtLeft: false, onClose: noop, onWidth: noop, nav }))
+    const onClose = vi.fn()
+    const mounted = mount(createElement(SidePanelFrame, { name: 'Agenda', width: 380, margin: 8, panelAtLeft: false, onClose, onWidth: noop, sites: { items: [{ id: 'a', title: 'Agenda' }], openId: 'a', onOpen: noop }, nav }))
     const press = (key: 'app.reculer-dans-le-panneau' | 'app.actualiser-le-panneau' | 'app.ouvrir-le-panneau-dans-un-onglet') => click(mounted.container.querySelector(`[aria-label="${t(key)}"]`)!)
+    // The ✕ is found by its name, as smoke-spaces2.ts finds it: the first button of the header is the tile of a site.
+    const header = mounted.container.querySelector('.side-panel-header')!
+    expect(header.querySelector('button')!.getAttribute('aria-label')).toBe('Agenda')
+    await click(header.querySelector(`button[aria-label="${t('app.fermer-le-panneau')}"]`)!)
+    expect(onClose).toHaveBeenCalledOnce()
     await press('app.reculer-dans-le-panneau')
     expect(nav.onBack).toHaveBeenCalledOnce()
     await press('app.actualiser-le-panneau')

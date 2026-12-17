@@ -187,7 +187,7 @@ export function DockedSidebar({ snapshot, space, right }: { snapshot: UiSnapshot
           >
             <span className="space-tile">
               <span className="space-mark">
-                <SpaceMark space={space} className="footer" />
+                <SpaceMark space={space} className="in-footer" />
               </span>
             </span>
           </button>

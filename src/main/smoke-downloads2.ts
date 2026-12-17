@@ -22,7 +22,7 @@ import { menuItems } from './shell/context-menus'
 import { setDownloadUi } from './shell/download-ui'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { chooseInDropDown, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf } from './smoke-kit'
+import { chooseInDropDown, noteCheck, OPEN_MORE_SETTINGS, skippedBecause, sleep, waiterOf, applicationOf, onMac } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -173,11 +173,14 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 
   // ---- what the engine test replaces: the boxes of the system and the opening of files ----
-  const calls = { save: [] as SaveRequest[], warn: [] as ExecutableRequest[], chooseApp: [] as string[], openFile: [] as string[], openWith: [] as Array<[string, string]>, drag: [] as string[] }
+  const calls = { save: [] as SaveRequest[], warn: [] as ExecutableRequest[], chooseApp: [] as string[], openFile: [] as string[], openWith: [] as Array<[string, string]>, drag: [] as string[], refusal: [] as string[] }
   /** What the person answers to the warning before a file that can run is saved (true: « Enregistrer »; false: « Annuler »). */
   let warnAnswer = false
   let saveAnswer: (request: SaveRequest) => string | null | Promise<string | null> = () => null
   let chosenApplication: string | null = applicationOf('Preview')
+  // The applications this suite plays as installed: none of them is on the runner's disk, and off macOS an application that is not there is refused before
+  // it is remembered (the real answer is open-with.test.ts's).
+  const installed = new Set([applicationOf('Preview'), applicationOf('Skim')])
   const restoreUi = setDownloadUi({
     chooseSave: async (_win, request) => {
       calls.save.push(request)
@@ -190,6 +193,10 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     chooseApplication: async (_win, name) => {
       calls.chooseApp.push(name)
       return chosenApplication
+    },
+    applicationRefusal: (appPath) => {
+      calls.refusal.push(appPath)
+      return installed.has(appPath) ? null : `${appPath} is not an application`
     },
     openFile: async (path) => {
       calls.openFile.push(path)
@@ -836,6 +843,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
     )
     check('settings: the remembered applications are listed by type, with their name', (await textOf(settingsWc, '.pref-section')).length > 0 && (await evaluate<string>(settingsWc, `document.body.innerText`)).includes('.pdf · Preview') && (await evaluate<string>(settingsWc, `document.body.innerText`)).includes('.txt · TextEdit'))
     calls.chooseApp.length = 0
+    calls.refusal.length = 0
     chosenApplication = applicationOf('Skim')
     const changed = await evaluate<boolean>(settingsWc, `(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('.pdf · Preview')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent === 'Changer…'); if (!b) return false; b.scrollIntoView({ block: 'center' }); return true })()`)
     const changeRect = await evaluate<Rect | null>(settingsWc, `(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('.pdf · Preview')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent === 'Changer…'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
@@ -845,7 +853,7 @@ export async function smokeDownloads2(ctx: SmokeContext, check: Check): Promise<
       mouse(settingsWc, 'mouseDown', changeRect.x + changeRect.width / 2, changeRect.y + changeRect.height / 2)
       mouse(settingsWc, 'mouseUp', changeRect.x + changeRect.width / 2, changeRect.y + changeRect.height / 2)
     }
-    check('settings: "Changer…" opens the system’s box and replaces the application of the type', changed && (await waitFor(() => settingsNow().openWithApps['pdf'] === applicationOf('Skim'), 4000)) && calls.chooseApp.includes('.pdf'), JSON.stringify({ apps: settingsNow().openWithApps, asked: calls.chooseApp }))
+    check('settings: "Changer…" opens the system’s box and replaces the application of the type', changed && (await waitFor(() => settingsNow().openWithApps['pdf'] === applicationOf('Skim'), 4000)) && calls.chooseApp.includes('.pdf') && onMac(calls.refusal.length === 0, calls.refusal.join() === applicationOf('Skim')), JSON.stringify({ apps: settingsNow().openWithApps, asked: calls.chooseApp, judged: calls.refusal }))
     const forgetRect = await evaluate<Rect | null>(settingsWc, `(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('.txt · TextEdit')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent === 'Retirer'); if (!b) return null; b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
     await sleep(250)
     const forgetRect2 = await evaluate<Rect | null>(settingsWc, `(() => { const row = [...document.querySelectorAll('.pref-row')].find((r) => r.textContent.includes('.txt · TextEdit')); const b = row && [...row.querySelectorAll('button')].find((x) => x.textContent === 'Retirer'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)

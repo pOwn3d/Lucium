@@ -57,3 +57,24 @@ describe('closing a panel', () => {
     expect(w.told()).toEqual([null, { panel: 'permission', request }])
   })
 })
+
+describe('a panel asked before the page of the layer had loaded', () => {
+  function layer(overlayRequest: OverlayRequest | null) {
+    let loaded: () => void = () => undefined
+    const send = vi.fn()
+    shell['resendOverlayOnLoad']!.call({ overlayRequest, overlay: { webContents: { on: (name: string, listener: () => void) => void (name === 'did-finish-load' && (loaded = listener)), send } } })
+    return { send, load: () => loaded() }
+  }
+
+  it('is told to it again once it has loaded: without that it was never drawn', () => {
+    const l = layer({ panel: 'history' })
+    l.load()
+    expect(l.send).toHaveBeenCalledWith(Channel.showOverlay, { panel: 'history' })
+  })
+
+  it('tells nothing when no panel is open', () => {
+    const l = layer(null)
+    l.load()
+    expect(l.send).not.toHaveBeenCalled()
+  })
+})

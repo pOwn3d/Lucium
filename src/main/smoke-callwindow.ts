@@ -123,7 +123,8 @@ async function smokeCallWindow({ browser, store, engine, win }: SmokeContext, ch
     if (panel()?.panel === 'dialog') browser.answerDialog(panel()!.request.id, PROMPT_CANCELLED)
     check('chosen in its window, the tab says where its call is', await waitFor(() => says(win.webContents, '.floating-away .call-away-fine')))
     await shoot('window-place-of-the-page', win.webContents)
-    await again.executeJavaScript(`document.querySelector('.cw-back').click()`, true)
+    // Clicked after the script has answered: the click closes the window that runs it, and a result still on its way is then lost ("Render frame was disposed").
+    await again.executeJavaScript(`setTimeout(() => document.querySelector('.cw-back').click(), 0); 0`, true)
     check('« Revenir à l’onglet » closes the mini window and selects the tab', (await waitFor(() => callWindow.tab() === null)) && browser.snapshot().state.tabs.some((t) => t.id === id) && (await call()).born === born)
 
     browser.openCall(id)

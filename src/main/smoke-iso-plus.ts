@@ -273,7 +273,9 @@ export async function smokeIsoPlus(ctx: SmokeContext, check: Check): Promise<voi
   // ---- 8. from the floating sidebar (the sidebar hidden): the button is further in, and the popover follows it ----
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
   await sleep(700)
-  chrome.sendInputEvent({ type: 'mouseMove', x: 1, y: 300 })
+  // Told to the window as its edge strip does (App.tsx, onMouseEnter): on a Linux runner a synthetic pointer move never raised it. What is looked at here is
+  // where the popover hangs.
+  browser.hotEdge(true)
   const floatShown = await waitFor(() => browser.isFloatingSidebarShown(), 3000)
   await sleep(500)
   const floatView = win.contentView.children.map((v) => v as Electron.WebContentsView).find((v) => v.webContents.getURL().includes('#float'))

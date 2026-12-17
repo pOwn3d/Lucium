@@ -874,7 +874,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
                 </button>
             ))}
             {/* The private window says what it does not keep, in three facts (the last one reassures: the downloads stay). */}
-            {snapshot.private && (
+            {snapshot.private && !snapshot.guest && (
               <div className="private-note" role="note" aria-label={t('sidebar.ce-que-cette-fenetre-ne-garde-pas')}>
                 <b>
                   <Icon name="mask" />
@@ -1023,7 +1023,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
               >
                 <span className="space-tile">
                   <span className="space-mark">
-                    <SpaceMark space={space} className="footer" />
+                    <SpaceMark space={space} className="in-footer" />
                   </span>
                 </span>
                 <span className="space-button-name">{space.name}</span>
@@ -1128,7 +1128,8 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             )}
             {/* A window too small for the row of the media player (§ 18.4) keeps it here, just before « Nouvel espace »: the same controls in a popover. */}
             {foldedPlayers && <MediaPlayerButton state={state} runtime={runtime} className="footer-side footer-player footer-tail" />}
-            {snapshot.private && <span className="footer-private footer-tail">{t('sidebar.fenetre-privee')}</span>}
+            {/* A guest window is private underneath and is not a private window: it says its own name, « Invité ». */}
+            {snapshot.private && <span className="footer-private footer-tail">{snapshot.guest ? space.name : t('sidebar.fenetre-privee')}</span>}
             {/* « Nouvel espace » is the square in dotted lines (`space-new`). The popover it opens keeps the other things one makes from nothing (a folder, a Tweak, a work view,
                 a private tab or window, a split view), which have no other button. A private window has no popover: the plus opens the command bar. */}
             <button

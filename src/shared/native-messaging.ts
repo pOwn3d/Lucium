@@ -134,6 +134,24 @@ export function checkHostManifest(text: string, hostName: string, extensionId: s
   return { ok: true, manifest: { name: hostName, path: data['path'], allowedOrigins: origins } }
 }
 
+export interface HostCommand {
+  file: string
+  args: string[]
+  /** The arguments are one command line already, to be handed over as written (`windowsVerbatimArguments`). */
+  verbatim: boolean
+}
+
+/**
+ * How a host program is started. Windows runs a batch file through the command interpreter only (Node refuses to spawn one by itself), and hosts are
+ * registered as `.bat` there, as Chrome's own sample is. Null when the path cannot go on that command line: cmd expands `%…%` even between quotes.
+ */
+export function hostCommand(path: string, origin: string, platform: PlatformId, comspec: string | undefined): HostCommand | null {
+  if (platform !== 'win32' || !/\.(?:bat|cmd)$/i.test(path)) return { file: path, args: [origin], verbatim: false }
+  if (/["%]/.test(path) || !/^chrome-extension:\/\/[a-p]{32}\/$/.test(origin)) return null
+  // `/s` takes off the outer quotes only, so both words keep theirs; `/v:off` keeps a `!` of the path as it is.
+  return { file: comspec || 'cmd.exe', args: ['/d', '/v:off', '/s', '/c', `""${path}" "${origin}""`], verbatim: true }
+}
+
 /** What a host needs to find its programs and its files, and nothing that holds a secret or changes how a program loads. */
 const HOST_ENV_UNIX = ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'LANGUAGE', 'TMPDIR', 'TZ', '__CF_USER_TEXT_ENCODING', 'XDG_RUNTIME_DIR', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME', 'DISPLAY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS']
 const HOST_ENV_WINDOWS = ['PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'USERPROFILE', 'USERNAME', 'USERDOMAIN', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'TEMP', 'TMP', 'COMPUTERNAME', 'OS', 'PROCESSOR_ARCHITECTURE', 'NUMBER_OF_PROCESSORS']

@@ -182,7 +182,10 @@ export function answerNotifications(extensions: ElectronChromeExtensions, newId:
       const named = typeof args[0] === 'string' && args[0] !== ''
       const id = named ? (args[0] as string) : newId()
       const wanted = typeof args[0] === 'string' ? args[1] : args[0]
+      const replaced = shown.get(keyOf(event, id))
       const made = await original(event, id, wanted)
+      // The `close` of the one this replaces can come later, and its listener would take the new one out of the library's list.
+      replaced?.removeAllListeners('close')
       if (isRecord(wanted)) options.set(keyOf(event, id), wanted)
       return made
     }
@@ -192,10 +195,17 @@ export function answerNotifications(extensions: ElectronChromeExtensions, newId:
     return Array.isArray(ids) ? Object.fromEntries(ids.map((id) => [String(id), true])) : ids
   })
   wrapHandler(router, 'notifications.clear', (original) => async (event, ...args) => {
-    const there = shown.has(keyOf(event, args[0]))
+    const key = keyOf(event, args[0])
+    const current = shown.get(key)
+    options.delete(key)
+    if (!current) return false
+    // The library forgets a notification on its `close` event, which Electron does not guarantee and which comes late or never off macOS: what is cleared
+    // is taken out here, and the extension is told here (`byUser` false, as Chrome says it for a clear).
+    current.removeAllListeners('close')
     await original(event, ...args)
-    options.delete(keyOf(event, args[0]))
-    return there
+    shown.delete(key)
+    router.sendEvent(event.extension?.id, 'notifications.onClosed', args[0], false)
+    return true
   })
   wrapHandler(router, 'notifications.update', () => async (event, ...args) => {
     const [id, changes] = args

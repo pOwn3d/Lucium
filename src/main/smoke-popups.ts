@@ -311,8 +311,13 @@ export async function smokePopups(ctx: SmokeContext, check: Check): Promise<void
     const [shrunkWidth, shrunkHeight] = popup.win.getContentSize()
     const area = screen.getDisplayMatching(popup.win.getBounds()).workArea
     const placed = popup.win.getBounds()
-    check('a page cannot shrink its popup out of sight (resizeTo(1, 1)): the window keeps the minimum size', shrunkWidth === POPUP_MIN_SIZE.width && (shrunkHeight ?? 0) >= POPUP_MIN_SIZE.height && (shrunkHeight ?? 0) <= POPUP_MIN_SIZE.height + POPUP_FRAME_HEIGHT, `${shrunkWidth}x${shrunkHeight} (the window holds the page and its header strip)`)
-    check('...nor push it off the screen (moveTo(-5000, -5000)): the whole window stays in the work area of its display', placed.x >= area.x && placed.y >= area.y && placed.x + placed.width <= area.x + area.width && placed.y + placed.height <= area.y + area.height, JSON.stringify({ placed, area }))
+    // Windows: a window has a resize border nobody sees at its sides and its foot (8 px at most here), and Electron adds the frame to a content minimum a
+    // second time, so that the content may stop up to one frame above it.
+    const windows = process.platform === 'win32'
+    const frameWidth = windows ? Math.max(0, placed.width - (shrunkWidth ?? 0)) : 0
+    const unseen = windows ? Math.min(8, Math.ceil(frameWidth / 2)) : 0
+    check('a page cannot shrink its popup out of sight (resizeTo(1, 1)): the window keeps the minimum size', (shrunkWidth ?? 0) >= POPUP_MIN_SIZE.width && (shrunkWidth ?? 0) <= POPUP_MIN_SIZE.width + Math.min(16, frameWidth) && (shrunkHeight ?? 0) >= POPUP_MIN_SIZE.height && (shrunkHeight ?? 0) <= POPUP_MIN_SIZE.height + POPUP_FRAME_HEIGHT, `${shrunkWidth}x${shrunkHeight} (the window holds the page and its header strip)`)
+    check('...nor push it off the screen (moveTo(-5000, -5000)): the whole window stays in the work area of its display', placed.x + unseen >= area.x && placed.y >= area.y && placed.x + placed.width - unseen <= area.x + area.width && placed.y + placed.height - unseen <= area.y + area.height, JSON.stringify({ placed, area }))
 
     // The popup closes itself: the window goes, the page that asked sees it closed.
     await evaluate(popup.wc, 'window.close(); 0', true).catch((error: unknown) => console.log(`[popups] close() ended the script: ${String(error).slice(0, 80)}`))

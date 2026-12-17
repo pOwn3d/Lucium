@@ -297,6 +297,42 @@ export abstract class ElectronPageBase {
     }
   }
 
+  /** The work going on that needs a page which is not on screen to draw (see `whileDrawn`). */
+  private drawing = 0
+  private throttledBefore = true
+
+  /**
+   * Runs `work` with the page able to draw a frame. Off macOS a view taken out of its window draws none, and what waits for one (the protocol's
+   * screenshot) never answers: the view is put back under everything the window shows, unseen, and taken out again after.
+   */
+  protected async whileDrawn<T>(work: () => Promise<T>): Promise<T> {
+    if (this.attached || this.loan || this.win.isDestroyed()) return work()
+    if (this.drawing++ === 0) {
+      this.win.contentView.addChildView(this.view, 0)
+      // Wholly covered, a view can still count as hidden and draw nothing: not throttled, the page is told it is on screen.
+      if (!this.webContents.isDestroyed()) {
+        this.throttledBefore = this.webContents.getBackgroundThrottling()
+        this.webContents.setBackgroundThrottling(false)
+      }
+      // A tab opened behind was never laid out.
+      const { width, height } = this.view.getBounds()
+      if (width === 0 || height === 0) {
+        const content = this.win.getContentBounds()
+        this.view.setBounds({ x: 0, y: 0, width: content.width, height: content.height })
+      }
+      if (!this.webContents.isDestroyed()) this.webContents.invalidate()
+    }
+    try {
+      return await work()
+    } finally {
+      // Shown meanwhile: it is on screen for good, and stays.
+      if (--this.drawing === 0) {
+        if (!this.webContents.isDestroyed()) this.webContents.setBackgroundThrottling(this.throttledBefore)
+        if (!this.attached && !this.loan && !this.win.isDestroyed()) this.win.contentView.removeChildView(this.view)
+      }
+    }
+  }
+
   hide(): void {
     if (this.loan || !this.attached) return
     this.attached = false

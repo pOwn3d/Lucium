@@ -246,7 +246,8 @@ export async function smokeClearData2(ctx: SmokeContext, check: Check): Promise<
     check('“Tout” ticks every type again', (await ticked()).length === SITE_DATA_TYPES.length && (await problemShown()) === '', JSON.stringify(await ticked()))
 
     await click('.sd-cta')
-    check('Effacer answers with one card per site, in the order of the tags', await waitFor(async () => (await cards()).length === 2), JSON.stringify(await cards()))
+    // What is checked is the answer, not how long it takes: the first erasing of a run was seen past the usual 10 s on the Windows runner.
+    check('Effacer answers with one card per site, in the order of the tags', await waitFor(async () => (await cards()).length === 2, 45_000), JSON.stringify(await cards()))
     const answered = await cards()
     check('each card names its site and scores every operation (9/9: the eight types and the licences of protected video)', answered.map((c) => c.host).join() === [A, B].join() && answered.every((c) => c.score === `${SITE_DATA_TYPES.length + 1}/${SITE_DATA_TYPES.length + 1}`), JSON.stringify(answered.map((c) => [c.host, c.score])))
     check('and has one successful line per type, and one for the licences', answered.every((c) => c.lines.length === SITE_DATA_TYPES.length + 1 && c.lines.every((l) => l.startsWith('true:')) && c.lines.at(-1) === 'true:Licences de vidéo protégée'), JSON.stringify(answered[0]?.lines))

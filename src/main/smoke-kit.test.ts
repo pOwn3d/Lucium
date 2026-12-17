@@ -7,7 +7,9 @@ import { resolveLanguage } from '@shared/i18n'
 import { defaultSettings } from '@shared/model'
 import {
   opensslCommand,
-  unzipCommand,
+  cookiePartitionOf,
+  testArchive,
+  readArchiveEntry,
   primaryModifier,
   focusForMenu,
   checkPrivateFile,
@@ -944,11 +946,26 @@ describe('the openssl of the throw-away certificates', () => {
 })
 
 describe('the unzip the suites read an archive with', () => {
-  it('is the one of Git on Windows, and the one of the PATH elsewhere', () => {
-    const ofGit = 'C:\\Program Files\\Git\\usr\\bin\\unzip.exe'
-    expect(unzipCommand('win32', {}, (path) => path === ofGit)).toBe(ofGit)
-    expect(unzipCommand('linux', {}, () => true)).toBe('unzip')
-    expect(readFileSync(join(__dirname, 'smoke-markdown.ts'), 'utf8')).not.toContain("execFileSync('unzip'")
+  const played = (report = 'No errors detected in compressed data of a.zip.') => {
+    const calls: string[] = []
+    return { calls, run: (command: string, args: string[]) => (calls.push([command, ...args].join(' ')), Buffer.from(report)) }
+  }
+
+  it('is unzip outside Windows, and an archive it finds fault with is refused', () => {
+    const sound = played()
+    testArchive('a.zip', sound.run, 'linux', {})
+    readArchiveEntry('a.zip', 'page.md', sound.run, 'darwin', {})
+    expect(sound.calls).toEqual(['unzip -t a.zip', 'unzip -p a.zip page.md'])
+    expect(() => testArchive('a.zip', played('At least one error was detected in a.zip.').run, 'linux', {})).toThrow('At least one error')
+  })
+
+  it('is the tar of Windows there, which reads every entry whole before the names are listed', () => {
+    const sound = played('page.md\n')
+    const tar = 'D:\\Windows\\System32\\tar.exe'
+    expect(testArchive('a.zip', sound.run, 'win32', { SystemRoot: 'D:\\Windows' })).toBe('page.md\n')
+    readArchiveEntry('a.zip', 'page.md', sound.run, 'win32', { SystemRoot: 'D:\\Windows' })
+    expect(sound.calls).toEqual([`${tar} -xOf a.zip`, `${tar} -tf a.zip`, `${tar} -xOf a.zip page.md`])
+    expect(readFileSync(join(__dirname, 'smoke-markdown.ts'), 'utf8')).not.toContain('unzip\'')
   })
 })
 
@@ -1055,5 +1072,13 @@ describe('what the engine suites expect of each system', () => {
       expect(applicationName(path)).toBe('Preview')
     }
     expect(applicationOf('Preview', 'darwin')).toBe('/Applications/Preview.app')
+  })
+})
+
+describe('the cookie database a locked file of the profile is', () => {
+  it('names the session of a cookie database, with either separator, and nothing else', () => {
+    expect(['Network/Cookies', 'Network\\Cookies-journal', 'Partitions\\work%20one\\Network\\Cookies'].map(cookiePartitionOf)).toEqual(['', '', 'work one'])
+    // Any other locked file has no session to be read through: the check that looks for a secret on disk must fail on it.
+    for (const other of ['Local Storage/leveldb/LOCK', 'state.json', 'Network/Cookies.bak', 'Cookies', 'x/Network/Cookies']) expect(cookiePartitionOf(other), other).toBeNull()
   })
 })

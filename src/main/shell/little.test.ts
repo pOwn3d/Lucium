@@ -46,6 +46,8 @@ class FakeWindow extends EventEmitter {
   contentView = { addChildView: vi.fn(), removeChildView: vi.fn() }
   setWindowButtonVisibility = vi.fn()
   show = vi.fn()
+  focused = true
+  isFocused = () => this.focused
   setAlwaysOnTop = vi.fn()
   setResizable = vi.fn()
   setMinimumSize = vi.fn()
@@ -65,7 +67,7 @@ class FakeWindow extends EventEmitter {
   }
 }
 
-const fakeView = () => ({ webContents: { id: ++webContentsIds, send: vi.fn(), isDestroyed: () => false, on: vi.fn(), once: vi.fn(), close: vi.fn() }, setBounds: vi.fn() })
+const fakeView = () => ({ webContents: { id: ++webContentsIds, focus: vi.fn(), send: vi.fn(), isDestroyed: () => false, on: vi.fn(), once: vi.fn(), close: vi.fn() }, setBounds: vi.fn() })
 
 const fakePage = () => ({ loadURL: vi.fn(), show: vi.fn(), destroy: vi.fn(), focus: vi.fn(), goBack: vi.fn(), goForward: vi.fn(), reload: vi.fn(), showsError: vi.fn(() => false) })
 
@@ -820,6 +822,44 @@ describe('the action bubble of the downloads tray', () => {
     t.download(t.id, download())
     const sent = t.trays.at(-1)!.webContents.send.mock.calls.at(-1)![1] as { bubble?: string }
     expect(sent.bubble).toBe('d1')
+  })
+})
+
+describe('the space picker of a mini window', () => {
+  function withPicker() {
+    const t = setup()
+    const id = t.little.open('https://a.example/')
+    const listener = vi.mocked(ipcMain.on).mock.calls.findLast(([channel]) => channel === Channel.littleAction)![1] as unknown as (event: unknown, id: unknown, command: unknown) => void
+    const win = t.created.at(-1)!
+    const mainFrame = {}
+    listener({ sender: { id: win.webContents.id, mainFrame }, senderFrame: mainFrame }, id, 'move-menu')
+    expect(win.contentView.addChildView).toHaveBeenCalledTimes(1)
+    return win
+  }
+
+  it('stays when the window loses the focus and has it back, as it can on Linux while the picker opens', () => {
+    const win = withPicker()
+    win.emit('blur')
+    vi.advanceTimersByTime(1000)
+    expect(win.contentView.removeChildView).not.toHaveBeenCalled()
+  })
+
+  it('goes when the window is left', () => {
+    const win = withPicker()
+    win.focused = false
+    win.emit('blur')
+    vi.advanceTimersByTime(1000)
+    expect(win.contentView.removeChildView).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing more when the window is closed before the focus is looked at', () => {
+    const win = withPicker()
+    win.focused = false
+    win.emit('blur')
+    win.close()
+    const removed = win.contentView.removeChildView.mock.calls.length
+    expect(() => vi.advanceTimersByTime(1000)).not.toThrow()
+    expect(win.contentView.removeChildView).toHaveBeenCalledTimes(removed)
   })
 })
 

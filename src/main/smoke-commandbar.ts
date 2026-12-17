@@ -11,7 +11,7 @@ import { skippedBecause, sleep, waiterOf } from './smoke-kit'
 const waitFor = waiterOf(8000, 100)
 
 export async function smokeCommandBar(
-  { browser, store, engine, overlayView }: SmokeContext,
+  { browser, store, engine, overlayView, win }: SmokeContext,
   check: (name: string, ok: boolean, detail?: string) => void
 ): Promise<void> {
   const ui = overlayView.webContents
@@ -91,7 +91,7 @@ export async function smokeCommandBar(
   let list = await rows()
   check('typing a space name offers "Aller à l’espace <nom>" first, with the emoji of the space in a tile', list[0]?.label === 'Aller à l’espace Smokeland' && list[0]?.tile === '🧪', JSON.stringify(list.slice(0, 3)))
   await keyPress('Return')
-  check('Enter on it makes that space the current one and closes the bar', (await waitFor(() => state().activeSpaceId === smokeland.id)) && browser.currentPanel() === null, `${state().activeSpaceId} panel=${browser.currentPanel()}`)
+  check('Enter on it makes that space the current one and closes the bar', await waitFor(() => state().activeSpaceId === smokeland.id && browser.currentPanel() === null), `${state().activeSpaceId} panel=${browser.currentPanel()}`)
   browser.dispatch({ type: 'space/select', id: home })
   await openBar(homeName.toLowerCase())
   list = await rows()
@@ -146,6 +146,7 @@ export async function smokeCommandBar(
     cleanup.push(extensionHost)
     let opened = false
     let tried = ''
+    const openWindows = new Set(BrowserWindow.getAllWindows().map((w) => w.id))
     for (const extension of extensions) {
       const before = engine.extensionPopupCount()
       // The first word is enough to find it, and spares the keyboard events from punctuation.
@@ -162,14 +163,15 @@ export async function smokeCommandBar(
       }
     }
     check('choosing a loaded extension in the bar opens its popup (the first one that has one)', opened && browser.currentPanel() !== 'commandbar', `tried: ${tried}`)
+    // The popup is closed here: left open, the next click on its button would only close it. A Linux window manager does not always take the focus from it,
+    // which is what closes it elsewhere.
+    for (const popup of BrowserWindow.getAllWindows()) if (!openWindows.has(popup.id) && popup.getParentWindow()?.id === win.id) popup.close()
   } else check('choosing a loaded extension in the bar opens its popup (the first one that has one)', true, skippedBecause('no extension is loaded in this run'))
   // The renderer is not trusted: an id that is no loaded extension never reaches the browser.
   const activated: string[] = []
   const realActivate = browser.activateExtension.bind(browser)
-  browser.activateExtension = (id: string) => {
-    activated.push(id)
-    return realActivate(id)
-  }
+  // Only what reaches the browser is watched: really activating it here left its popup open, and the next click on its button only closed it.
+  browser.activateExtension = async (id: string) => void activated.push(id)
   await ui.executeJavaScript(`window.lucium.activateExtension('f'.repeat(32))`)
   // The witness: the request is a message without an answer; a question asked after it on the same channel is answered only once the main
   // process has handled it.
@@ -193,10 +195,10 @@ export async function smokeCommandBar(
   const splitRows = list.filter((r) => r.label.startsWith('cbsplit '))
   check('both tabs of a split view give one line, which says "Aller à la vue scindée"', splitRows.length === 1 && splitRows[0]?.hint === 'Aller à la vue scindée' && splitRows[0]?.selected === true, JSON.stringify(splitRows))
   const style = (await ui.executeJavaScript(
-    `(() => { const li = document.querySelector('.results li.selected'); const c = (s) => getComputedStyle(li.querySelector(s)); return { hint: c('.hint').color, keycap: c('.keycap').backgroundColor, frame: c('.keycap').boxShadow } })()`
-  )) as { hint: string; keycap: string; frame: string }
+    `(() => { const li = document.querySelector('.results li.selected'); const c = (s) => getComputedStyle(li.querySelector(s)); const probe = document.createElement('i'); probe.style.color = 'var(--text)'; probe.style.backgroundColor = 'var(--surface-2)'; li.append(probe); const token = getComputedStyle(probe); const wanted = { text: token.color, card: token.backgroundColor }; probe.remove(); return { hint: c('.hint').color, keycap: c('.keycap').backgroundColor, frame: c('.keycap').boxShadow, ...wanted } })()`
+  )) as { hint: string; keycap: string; frame: string; text: string; card: string }
   // The line is a tint of the accent with a bar; its legend reads in the text colour of the dark card (--text) and its key is a bordered square (--surface-2), never white on the accent.
-  check('on the active line the legend reads in the text colour and its key is a square of the card, not white on the accent', style.hint === 'rgb(241, 242, 246)' && style.keycap === 'rgb(52, 52, 62)' && style.frame === 'none', JSON.stringify(style))
+  check('on the active line the legend reads in the text colour and its key is a square of the card, not white on the accent', style.hint === style.text && style.keycap === style.card && style.card !== 'rgba(0, 0, 0, 0)' && style.hint !== 'rgb(255, 255, 255)' && style.frame === 'none', JSON.stringify(style))
   await keyPress('Return')
   check('Enter goes to the split view', await waitFor(() => [splitA, splitB].includes(state().activeTabBySpace[state().activeSpaceId] ?? '')), String(state().activeTabBySpace[state().activeSpaceId]))
 

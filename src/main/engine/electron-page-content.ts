@@ -281,7 +281,11 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       if (this.webContents.debugger.isAttached()) this.webContents.debugger.detach()
       return Promise.reject(new Error('Cannot access a page the extension may not debug.'))
     }
-    return this.webContents.debugger.sendCommand(method, params as object | undefined)
+    const send = (): Promise<unknown> => this.webContents.debugger.sendCommand(method, params as object | undefined)
+    // An extension may drive a tab that is behind another one. A view that draws no frame answers no input event (pointer moves are handled with the
+    // frames), and off macOS no screenshot either.
+    const needsFrame = method.startsWith('Input.') || (method === 'Page.captureScreenshot' && process.platform !== 'darwin')
+    return needsFrame ? this.whileDrawn(send) : send()
   }
   debugDetach(): void {
     if (this.extensionDebug && !this.gone && this.webContents.debugger.isAttached()) this.webContents.debugger.detach()

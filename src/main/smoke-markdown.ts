@@ -4,7 +4,6 @@
 // mouse moves and clicks on the blocks, real keys for the bar (the bar is in a closed shadow root, so the keyboard reaches its buttons).
 // Run alone with `LUCIUM_SMOKE_ONLY=markdown`. The clipboard is put back as it was found; the files go to a throw-away folder.
 
-import { execFileSync } from 'node:child_process'
 import { createServer, type IncomingMessage } from 'node:http'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
@@ -15,7 +14,7 @@ import type { SmokeContext } from './smoke'
 import { MARKDOWN_WORLD } from './engine/markdown-picker'
 import { setMarkdownUi, type MarkdownUi } from './shell/markdown-export'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, noteCheck, recorderOf, sleep, waiterOf, unzipCommand } from './smoke-kit'
+import { closeLeftoverPanels, noteCheck, recorderOf, sleep, waiterOf, testArchive, readArchiveEntry } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -413,16 +412,19 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     await archiving.finished
     const zipOk = existsSync(zipPath)
     let listing = ''
+    // An archive with an entry that cannot be read back is a failure, whatever names the report of the fault holds.
+    let whole = false
     let pageMd = ''
     let bilan = ''
     try {
-      listing = execFileSync(unzipCommand(), ['-t', zipPath]).toString()
-      pageMd = execFileSync(unzipCommand(), ['-p', zipPath, 'page.md']).toString()
-      bilan = execFileSync(unzipCommand(), ['-p', zipPath, 'bilan.txt']).toString()
+      listing = testArchive(zipPath)
+      whole = true
+      pageMd = readArchiveEntry(zipPath, 'page.md')
+      bilan = readArchiveEntry(zipPath, 'bilan.txt')
     } catch (error) {
       listing = String((error as Error).message)
     }
-    check('markdown: the archive is a valid ZIP (unzip -t) holding page.md, the image and the report', zipOk && /No errors detected/.test(listing) && listing.includes('page.md') && listing.includes('images/image-001.png') && listing.includes('bilan.txt'), listing.slice(0, 300))
+    check('markdown: the archive is a valid ZIP (every entry read back by unzip, or by tar on Windows) holding page.md, the image and the report', zipOk && whole && listing.includes('page.md') && listing.includes('images/image-001.png') && listing.includes('bilan.txt'), listing.slice(0, 300))
     check('markdown: the image that came is a local file in the archive, the others stay links', pageMd.includes('[image-1]: images/image-001.png') && pageMd.includes(`[image-2]: ${base}/img/gone.png`) && pageMd.includes(`${base}/img/fake.png`), pageMd.slice(-400))
     check('markdown: the report says why the other images stayed links (404, not an image, too big, redirected away)', bilan.includes(frenchSpaces('gone.png : HTTP 404')) && bilan.includes(frenchSpaces('fake.png : la réponse n’est pas une image prise en charge')) && bilan.includes(frenchSpaces('big.png : image trop volumineuse')) && bilan.includes('redir.png'), bilan)
     check('markdown: the images were asked for with the cookies of the tab’s profile and the page as referrer', imageRequests.some((r) => r.path === '/img/cat.png' && r.cookie.includes('sid=main-profile') && r.referer === `${base}/images`), JSON.stringify(imageRequests.find((r) => r.path === '/img/cat.png')))

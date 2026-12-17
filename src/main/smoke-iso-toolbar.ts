@@ -11,6 +11,7 @@ import type { AddressInfo } from 'node:net'
 import { clipboard, Menu, type MenuItemConstructorOptions, type WebContentsView } from 'electron'
 import { menuItems } from './shell/context-menus'
 import { FLOATING_INSET, PANE_BAR_HEIGHT, TRAFFIC_LIGHTS } from '@shared/ipc'
+import { UI_MEASURES } from './smoke-measures'
 import { SPLIT_GAP, SPLIT_RING } from '@shared/split'
 import type { SmokeContext } from './smoke'
 import { noteCheck, sleep, waiterOf, checkWhere, FACTS, onMac, findMenuEntry, requestOf, submenuLabels } from './smoke-kit'
@@ -208,8 +209,8 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
     browser.dispatch({ type: 'space/select', id: spaceId })
     browser.dispatch({ type: 'tab/select', id: last!.id })
     const favMenu = menuOf({ kind: 'favorite', id: favorite.id })
-    // No page of the favourite is playing: the sound is left out, and moving the tile up or down is left to the drag (MENUS.md § 1.7).
-    check('favourite menu, in blocks: open (beside, mini window), copy and share, organise (to a space), customise (rename, the pinned address), remove from the favourites', JSON.stringify(labelsOf(favMenu)) === JSON.stringify(['Ouvrir', 'Ouvrir en vue scindée', 'Ouvrir dans une mini-fenêtre', 'Copier et partager', 'Copier le lien', ...sharing, 'Organiser', 'Déplacer vers l’espace', 'Personnaliser', 'Renommer…', 'Revenir à l’adresse épinglée', 'Remplacer l’adresse épinglée par la page actuelle', 'Retirer', 'Retirer des favoris']), labelsOf(favMenu).join(' | '))
+    // No page of the favourite is playing: the sound is left out; the tile moves up and down from the menu too (MENUS.md § 1.7).
+    check('favourite menu, in blocks: open (beside, mini window), copy and share, organise (to a space), customise (rename, the pinned address), remove from the favourites', JSON.stringify(labelsOf(favMenu)) === JSON.stringify(['Ouvrir', 'Ouvrir en vue scindée', 'Ouvrir dans une mini-fenêtre', 'Copier et partager', 'Copier le lien', ...sharing, 'Organiser', 'Déplacer vers l’espace', 'Déplacer vers le haut', 'Déplacer vers le bas', 'Personnaliser', 'Renommer…', 'Revenir à l’adresse épinglée', 'Remplacer l’adresse épinglée par la page actuelle', 'Retirer', 'Retirer des favoris']), labelsOf(favMenu).join(' | '))
     check('favourite menu: "Edit the pinned page" offers going back to the pinned address and replacing it with the current page', !!itemOf(favMenu, 'Revenir à l’adresse épinglée') && !!itemOf(favMenu, 'Remplacer l’adresse épinglée par la page actuelle'), labelsOf(favMenu).join(' | '))
     press(favMenu, 'Remplacer l’adresse épinglée par la page actuelle')
     check('… "Remplacer l’adresse épinglée par la page actuelle" gives the favourite the address of the page on screen', store.get().favorites.find((f) => f.id === favorite.id)?.url === last!.url, JSON.stringify(store.get().favorites.map((f) => f.url)))
@@ -493,7 +494,7 @@ export async function smokeIsoToolbar(ctx: SmokeContext, check: Check): Promise<
   const otherStrip = focusedStrip === 0 ? 1 : 0
   check('split view: each bar has the domain, Agrandir, Plus and Fermer, and nothing more', strips.length === 2 && strips.every((labels) => labels.length === 4 && labels[0]!.startsWith('Modifier l’adresse') && labels.slice(1).join('|') === 'Agrandir ce volet|Plus d’actions|Fermer ce volet'), JSON.stringify(strips))
   const buttonBoxes = await rectsOf('.pane-bar .pb-button')
-  check('split view: the buttons of a bar are 22 px', buttonBoxes.length === 6 && buttonBoxes.every((r) => r.width === 22 && r.height === 22), JSON.stringify(buttonBoxes))
+  check(`split view: the buttons of a bar are ${UI_MEASURES.paneBarButton} px`, buttonBoxes.length === 6 && buttonBoxes.every((r) => r.width === UI_MEASURES.paneBarButton && r.height === UI_MEASURES.paneBarButton), JSON.stringify(buttonBoxes))
 
   // Stacked instead of side by side: each pane has its bar right above its own page.
   const splitId = store.get().splits[0]!.id

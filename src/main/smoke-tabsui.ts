@@ -15,6 +15,7 @@ import type { AddressInfo } from 'node:net'
 import { Menu, type MenuItem, type WebContents } from 'electron'
 import { compactAddress } from '@shared/compact'
 import { tabName } from '@shared/model'
+import { t } from '@shared/i18n'
 import { TREE_INDENT } from '@shared/tab-tree'
 import type { SmokeContext } from './smoke'
 import { noteCheck, recorderOf, sleep, waiterOf, FACTS } from './smoke-kit'
@@ -177,25 +178,28 @@ export async function smokeTabsUi(ctx: SmokeContext, check: Check): Promise<void
     check('tabs-ui: tree: the child row carries its level, and the parent and the flat row do not', (await rowClass('Enfant', 'tree-child')) && !(await rowClass('Origine', 'tree-child')) && !(await rowClass('Autre', 'tree-child')))
     check('tabs-ui: tree: the parent and the flat row have not moved', sameBox(await rowBox('Origine'), baseline), show(await rowBox('Origine')))
 
-    // Fold with a real click on the chevron
+    // Fold with a real click on the chevron. The tab on screen is the child: a folded branch keeps its row, under the parent, which wears its mark.
     await hover('Origine')
     const toggle = await rectIn(chrome, '.tab:has(.tree-toggle) .tree-toggle')
     if (toggle) await click(chrome, toggle)
-    check('tabs-ui: tree: a click on the chevron folds the branch: the child row goes, the parent says how many tabs it hides', await waitFor(async () => byName('Origine')?.treeCollapsed === true && !(await titles()).includes('Enfant')), (await titles()).join('|'))
+    check('tabs-ui: tree: a click on the chevron folds the branch: the tab on screen keeps its row, and the parent wears its mark', (await waitFor(async () => byName('Origine')?.treeCollapsed === true && (await rowClass('Origine', 'holds-active')))) && state().activeTabBySpace[state().activeSpaceId] === child && (await titles()).join('|') === 'Origine|Enfant|Autre', (await titles()).join('|'))
+    // With another tab on screen, the branch hides the child and the mark goes.
+    browser.dispatch({ type: 'tab/select', id: other })
+    check('tabs-ui: tree: with another tab on screen the child row goes, and the mark of the parent with it', await waitFor(async () => !(await titles()).includes('Enfant') && !(await rowClass('Origine', 'holds-active'))), (await titles()).join('|'))
     const folded = await evaluate<{ count: string; label: string | null } | null>(chrome, `(() => { const b = document.querySelector('.tree-toggle.folded'); return b ? { count: b.querySelector('.tree-count')?.textContent ?? '', label: b.getAttribute('aria-label') } : null })()`)
-    check('tabs-ui: tree: a folded branch keeps its chevron visible, with the number of tabs it hides and an accessible name', folded?.count === '1' && /Déplier/.test(folded.label ?? ''), JSON.stringify(folded))
+    check('tabs-ui: tree: a folded branch keeps its chevron visible, with the number of tabs it hides and an accessible name', folded?.count === '1' && folded.label === t('sidebar-rows.deplier-les-onglets-enfants-below', { below: 1 }), JSON.stringify(folded))
 
     // Unfold with the menu entry (Onglets › Déplier les onglets enfants)
     browser.dispatch({ type: 'tab/select', id: a })
-    await waitFor(() => findMenuItem('Déplier les onglets enfants')?.visible === true)
-    const unfold = findMenuItem('Déplier les onglets enfants')
+    await waitFor(() => findMenuItem(t('ctx.deplier-les-onglets-enfants'))?.visible === true)
+    const unfold = findMenuItem(t('ctx.deplier-les-onglets-enfants'))
     check('tabs-ui: tree: the menu entry is there, enabled for the parent on screen, and has no shortcut by default', unfold?.visible === true && unfold.enabled === true && !unfold.accelerator, JSON.stringify({ visible: unfold?.visible, enabled: unfold?.enabled, accelerator: unfold?.accelerator }))
     unfold?.click()
     check('tabs-ui: tree: the entry opens the branch again', await waitFor(async () => byName('Origine')?.treeCollapsed === undefined && (await titles()).includes('Enfant')))
     check('tabs-ui: tree: the entry is greyed out for a tab with no children', await (async () => {
       browser.dispatch({ type: 'tab/select', id: child })
-      await waitFor(() => findMenuItem('Replier les onglets enfants')?.enabled === false)
-      return findMenuItem('Replier les onglets enfants')?.enabled === false && findMenuItem('Sortir l’onglet de son parent')?.enabled === true
+      await waitFor(() => findMenuItem(t('ctx.replier-les-onglets-enfants'))?.enabled === false)
+      return findMenuItem(t('ctx.replier-les-onglets-enfants'))?.enabled === false && findMenuItem(t('menu.sortir-l-onglet-de-son-parent'))?.enabled === true
     })())
 
     // A drop on the middle of a row makes the dragged tab its last child

@@ -71,6 +71,18 @@ export async function runEngineSmoke(
     }
   }
 
+  // A Linux runner has shown this window at its smallest size (720 x 480) in one run and not in the next, and the checks that need room then fail: its
+  // size is written at the start and at each change, so that the log of a run says which step did it.
+  const logSize = () => console.log(`[smoke] the main window: ${JSON.stringify(win.getBounds())}`)
+  logSize()
+  win.on('resize', logSize)
+  // A panel left docked takes 400 px from every later measure: who docks one is written too.
+  const realDock = browser.openSidePanel.bind(browser)
+  browser.openSidePanel = (extensionId: string, tabKey: string | undefined) => {
+    console.log(`[smoke] a side panel is asked for: ${extensionId}, tab ${tabKey ?? 'on screen'} ${new Error().stack?.split('\n').slice(2, 4).join(' ')}`)
+    return realDock(extensionId, tabKey)
+  }
+
   let cookieLoads = 0
   let thirdPartyHits = 0
   let firstPartyHits = 0
@@ -450,7 +462,9 @@ export async function runEngineSmoke(
   browser.dispatch({ type: 'tab/open', url: `${base}/download` })
   check('a profile saves its downloads in its own folder', await waitFor(() => existsSync(join(profileFolder, 'smoke.bin')), 6000), profileFolder)
   browser.dispatch({ type: 'settings/update', patch: { profiles: {} } })
-  rmSync(profileFolder, { recursive: true, force: true })
+  // The file is there as soon as it starts: on Windows its folder cannot go while it is being written or marked.
+  await waitFor(() => browser.snapshot().downloads.every((d) => d.filename !== 'smoke.bin' || d.state !== 'progressing'))
+  rmSync(profileFolder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   const searchBefore = store.get().settings.searchUrlTemplate
   browser.dispatch({ type: 'settings/update', patch: { searchUrlTemplate: `${base}/search?q=%s` } })
   const tabsBeforeSearch = store.get().tabs.length
@@ -1007,6 +1021,8 @@ export async function runEngineSmoke(
     ;(engine as unknown as { lastUserInput: number }).lastUserInput = Date.now()
     browser.dispatch({ type: 'tab/open', url: `${base}/panel` })
     await waitFor(() => browser.snapshot().sidePanel?.extensionId === probe.id, 8000)
+    // The stand-in gesture is taken back: it lasts ten seconds, in which a page of the probe that finishes loading late docks the panel again.
+    ;(engine as unknown as { lastUserInput: number }).lastUserInput = 0
     check('chrome.sidePanel.open docks the extension panel', browser.snapshot().sidePanel?.extensionId === probe.id, said('OPEN_ERROR'))
     check('the panel page runs with extension APIs and talks to the worker', await waitFor(() => !!said('MESSAGE')) && /SIDEPANEL_PROBE_MESSAGE panel/.test(said('MESSAGE') ?? ''), said('MESSAGE'))
     browser.closeSidePanel()

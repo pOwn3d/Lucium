@@ -10,6 +10,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { screen, type WebContents } from 'electron'
 import { AUTO_PIP_MIN_PLAYED_SECONDS } from '@shared/auto-pip'
+import { tp } from '@shared/i18n'
 import { MEDIA_TEXT } from '@shared/media-player'
 import { PIP_AUTO_CAN_ENTER, PIP_AUTO_ENTER } from './engine/media-scripts'
 import { silentWav } from './smoke-engine-facts-kit'
@@ -252,6 +253,9 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
 
   // ======== bubbles: after about 1.5 s ========
   await park()
+  // The window of the bubble is made on first use, which costs seconds on a slow machine: made beforehand, so that the delay alone is timed.
+  browser.showTooltip({ text: 'warm-up', x: 0, y: 0 })
+  await waitFor(() => bubble()?.isVisible() === true, 10_000)
   browser.showTooltip(null)
   await sleep(250)
   // The bar is unfolded first: its row of controls goes up as it does, and the button is aimed where it then is.
@@ -259,13 +263,21 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await waitFor(async () => (await rect(`${bar(musicTab)} .mp-header`))?.h === 32)
   const nextBox = (await button(musicTab, 'mp-next'))!
   const restAt = Date.now()
+  // Told with a failure: when the interface asked for the bubble, apart from when its window showed.
+  const showTooltip = browser.showTooltip.bind(browser)
+  let askedAfter = -1
+  browser.showTooltip = (request) => {
+    if (request && askedAfter < 0) askedAfter = Date.now() - restAt
+    showTooltip(request)
+  }
   mouse('mouseMove', centre(nextBox).x, centre(nextBox).y)
   // A fixed wait, for want of a witness: the delay of the bubble is what is checked.
   await sleep(1300)
   check('media: no bubble yet after 1.3 s on a button', bubble()?.isVisible() !== true)
   const bubbleShown = await waitFor(() => bubble()?.isVisible() === true, 3000)
   const waited = Date.now() - restAt
-  check('media: the bubble comes after about 1.5 s', bubbleShown && waited > 1350 && waited < 2300, `${waited} ms`)
+  check('media: the bubble comes after about 1.5 s', bubbleShown && waited > 1350 && waited < 2300, `${waited} ms, asked for after ${askedAfter} ms`)
+  browser.showTooltip = showTooltip
   if (bubbleShown) {
     check('media: it says what the button does, in French', (await bubbleText()) === MEDIA_TEXT.next, await bubbleText())
   }
@@ -385,12 +397,15 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await sleep(300)
 
   // ======== the title: a long one ends with an ellipsis and never pushes the buttons ========
+  const pipBefore = await button(musicTab, 'mp-pip')
   browser.dispatch({ type: 'tab/rename', id: musicTab, title: 'Un titre de morceau vraiment très long qui ne peut pas tenir sur une seule ligne de la barre latérale' })
   await sleep(300)
   await hoverOn((await button(musicTab, 'mp-toggle'))!)
   await sleep(350)
-  const longTitle = await evaluate<{ clipped: boolean; ellipsis: string; right: number; pipLeft: number }>(`(() => { const p = document.querySelector('${bar(musicTab)}'); const t = p.querySelector('.mp-title'); return { clipped: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow, right: t.getBoundingClientRect().right, pipLeft: p.querySelector('.mp-pip').getBoundingClientRect().left } })()`)
-  check('media: a long title ends with an ellipsis and stops before the buttons', longTitle.clipped && longTitle.ellipsis === 'ellipsis' && longTitle.right <= longTitle.pipLeft, JSON.stringify(longTitle))
+  // The title has a row of its own above the commands (planche A02): it stops before the chevron, and the commands stay where they were.
+  const longTitle = await evaluate<{ clipped: boolean; ellipsis: string; right: number; goLeft: number; bottom: number; commandsTop: number }>(`(() => { const p = document.querySelector('${bar(musicTab)}'); const t = p.querySelector('.mp-title'); const box = (s) => p.querySelector(s).getBoundingClientRect(); return { clipped: t.scrollWidth > t.clientWidth, ellipsis: getComputedStyle(t).textOverflow, right: t.getBoundingClientRect().right, goLeft: box('.mp-go').left, bottom: t.getBoundingClientRect().bottom, commandsTop: box('.mp-commands').top } })()`)
+  const pipAfter = await button(musicTab, 'mp-pip')
+  check('media: a long title ends with an ellipsis and stops before the buttons', longTitle.clipped && longTitle.ellipsis === 'ellipsis' && longTitle.right <= longTitle.goLeft && longTitle.bottom <= longTitle.commandsTop && !!pipBefore && !!pipAfter && Math.abs(pipAfter.x - pipBefore.x) <= 0.5, `${JSON.stringify(longTitle)} / ${fmt(pipBefore)} -> ${fmt(pipAfter)}`)
   browser.dispatch({ type: 'tab/rename', id: musicTab, title: 'Ma musique' })
   await park()
 
@@ -419,7 +434,11 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await park()
   browser.showTooltip(null)
 
-  // ======== two players stack, 8 px apart ========
+  // ======== two players stack ========
+  // A paused player that is not the newest waits behind a line, which shows it (planche A02).
+  const line = await rect('.media-players .mp-others')
+  check('media: the older, paused player waits behind the line of the others', (await playerOf(musicTab)) === null && !!line && (await evaluate<string>(`document.querySelector('.mp-others').textContent`)).includes(tp('media-player.autres-en-pause', 1)), fmt(line))
+  if (line) await clickOn(line, 500)
   const first = await playerOf(musicTab)
   const second = await playerOf(plainTab)
   check('media: two players stack without overlapping, the newer one lowest', !!first && !!second && second.y >= first.y + first.h - 0.5, `${fmt(first)} / ${fmt(second)}`)

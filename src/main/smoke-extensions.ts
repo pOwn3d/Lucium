@@ -4,8 +4,7 @@
 // with a stand-in host (`compat/native-host-probe/host.cjs`) registered in a throwaway manifest folder: the real hosts of other browsers
 // or of any app are never started.
 
-import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { dirname, join, basename } from 'node:path'
@@ -14,6 +13,7 @@ import type { SmokeContext } from './smoke'
 import { platformOf, splitPathList } from '@shared/platform'
 import { noteCheck, recorderOf, requireProbes, sleep, waiterOf } from './smoke-kit'
 import { ruleCheck } from './smoke-probe-kit'
+import { writeStandInHost } from './smoke-native-host-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -53,24 +53,16 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
     else warnings.push(`${entry.level}: ${entry.message.slice(0, 300)}`)
   })
 
+  // In the chain an earlier suite may have left a mini window behind (one that threw before closing its own): only those opened from here on are the probe's.
+  const miniWindowsBefore = new Set(little.states().map((window) => window.id))
+
   // The stand-in host and its manifests, in the folder Lucium reads (never another browser's).
   const hostScript = findHostScript()
   check('the stand-in native host is found next to the probe', hostScript !== null)
   if (hostScript) {
     const dir = join(app.getPath('userData'), 'NativeMessagingHosts')
     mkdirSync(dir, { recursive: true })
-    const wrapper = join(dir, 'probe-host.sh')
-    // The packaged application has the RunAsNode fuse off (electron-builder.yml), so it cannot play the interpreter: use the Node of the machine when there is one.
-    const nodeOnPath = (() => {
-      try {
-        return execFileSync('/bin/sh', ['-c', 'command -v node'], { encoding: 'utf8' }).trim()
-      } catch {
-        return ''
-      }
-    })()
-    const runner = nodeOnPath ? `exec '${nodeOnPath}'` : `ELECTRON_RUN_AS_NODE=1 exec '${process.execPath}'`
-    writeFileSync(wrapper, `#!/bin/sh\n${runner} '${hostScript}' "$@"\n`)
-    chmodSync(wrapper, 0o755)
+    const wrapper = writeStandInHost(dir, 'probe-host', hostScript)
     const manifest = (name: string, origins: string[]) =>
       JSON.stringify({ name, description: 'Lucium test host', path: wrapper, type: 'stdio', allowed_origins: origins })
     writeFileSync(join(dir, 'com.lucium.probe_host.json'), manifest('com.lucium.probe_host', [`chrome-extension://${probe.id}/`]))
@@ -225,7 +217,8 @@ export async function smokeSurface({ browser, store, engine, little, win }: Smok
   step('tabs.duplicate, webNavigation, chrome.action and chrome.notifications answer as the platform does', 'answers', (v) => v.duplicated === 'number' && v.noPlaceholder === true && v.action.badge === '1' && JSON.stringify(v.action.color) === '[204,51,0,255]' && v.action.popup === '' && v.action.enabled === true && JSON.stringify(v.notifications) === '{"listed":true,"updated":true,"still":true,"cleared":true,"again":false}')
   step('tabs.goBack and goForward move through the history of a tab', 'tabs.history', (v) => v === 'back and forward')
   step('tabs.update answers with the tab while its page is still loading, and the load it ends is no error of the extension', 'tabs.updateWhileLoading', (v) => v.answered === true)
-  check('and the popup window is gone', await waitFor(() => little.count() === 0, 4000), String(little.count()))
+  const popupsLeft = () => little.states().filter((window) => !miniWindowsBefore.has(window.id))
+  check('and the popup window is gone', await waitFor(() => popupsLeft().length === 0, 4000), JSON.stringify(popupsLeft().map((window) => window.url)))
   step('runtime.openOptionsPage opens the options page in a tab', 'runtime.openOptionsPage', (v) => v === 'opened')
   step('chrome.debugger evaluates, takes a screenshot, clicks and types like a user, and reports events', 'debugger', (v) => v.listed && v.evaluate === 42 && v.screenshotBytes > 1000 && v.clicks === 1 && v.typed === 'ok' && v.events === true)
   step('the docked panel is a side panel context for runtime.getContexts', 'sidePanel', (v) => Array.isArray(v) && v.length === 1 && v[0] === 'SIDE_PANEL')

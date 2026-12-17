@@ -18,7 +18,7 @@ import { LITTLE_TRAY } from '@shared/little-tray'
 import { runningGates } from './shell/feature-gate'
 import { getWindowManager } from './shell/windows'
 import type { SmokeContext } from './smoke'
-import { clickUntilReceived, HAS_PAINTED, noteCheck, recorderOf, sleep, waiterOf, primaryModifier } from './smoke-kit'
+import { clickUntilReceived, HAS_PAINTED, noteCheck, recorderOf, sleep, SYSTEM, waiterOf, primaryModifier } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -307,7 +307,9 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     await waitFor(() => evaluate<boolean>(trayView()!.webContents, `!!document.querySelector('.lt-bubble')`), 3000)
     check('bubble: the tray grows by the bubble (two rows + 50 px), upwards from its place', near(trayView()?.getBounds().height, tallest) && little.bubbleTimerCount() === 1, JSON.stringify({ tray: trayView()?.getBounds(), timers: little.bubbleTimerCount(), pointer }))
     const bubbleDom = await evaluate<{ text: string; buttons: string[] } | null>(trayView()!.webContents, `(() => { const b = document.querySelector('.lt-bubble'); return b ? { text: b.querySelector('.lt-bubble-text').textContent, buttons: [...b.querySelectorAll('button')].map((x) => x.textContent || x.getAttribute('aria-label')) } : null })()`)
-    check('bubble: it says "Téléchargé" with "Ouvrir", "Afficher dans le Finder" and a close button', bubbleDom?.text === 'Téléchargé' && bubbleDom.buttons[0] === 'Ouvrir' && bubbleDom.buttons[1] === 'Afficher dans le Finder' && bubbleDom.buttons.length === 3, JSON.stringify(bubbleDom))
+    // The short name of the file manager off macOS: the whole name does not fit on the button (shared/platform.ts, `bubbleRevealLabel`).
+    const revealButton = SYSTEM === 'darwin' ? t('panels.afficher-dans-le-finder') : t(SYSTEM === 'win32' ? 'platform.dans-l-explorateur' : 'platform.dans-le-dossier')
+    check('bubble: it says "Téléchargé" with "Ouvrir", "Afficher dans le Finder" and a close button', bubbleDom?.text === 'Téléchargé' && bubbleDom.buttons[0] === 'Ouvrir' && bubbleDom.buttons[1] === revealButton && bubbleDom.buttons.length === 3, JSON.stringify(bubbleDom))
 
     // the pointer on the bubble keeps it up
     const bubbleBox = await evaluate<{ x: number; y: number; width: number; height: number }>(trayView()!.webContents, `(() => { const r = document.querySelector('.lt-bubble').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })()`)
@@ -361,10 +363,10 @@ export async function smokeLittleArc(ctx: SmokeContext, check: Check): Promise<v
     check('guest: its interface loads', await waitFor(() => evaluate<boolean>(guestUi, '!!window.lucium').catch(() => false)))
     check('guest: the window is called "Invité" and the Window menu says "Fenêtre invité"', guest.win.getTitle() === 'Invité' && manager.entries().some((entry) => entry.id === guest.id && entry.guest === true && windowEntryLabel(entry) === 'Fenêtre invité'), guest.win.getTitle())
     // The interface has an API before it has drawn the snapshot: the name of the space is read once it is there.
-    // The name of the space is at the foot of the sidebar (§ 5.5); its header above the tabs is off by default.
-    await waitFor(() => evaluate<boolean>(guestUi, `!!document.querySelector('.footer .space-button-name')?.textContent`).catch(() => false), 10_000)
-    const look = await evaluate<{ guest: boolean; private: boolean; space: string }>(guestUi, `({ guest: document.documentElement.classList.contains('guest'), private: document.documentElement.classList.contains('private'), space: document.querySelector('.footer .space-button-name')?.textContent ?? '' })`)
-    check('guest: the interface wears the guest’s class and none of the private window’s, and names its space "Invité"', look.guest && !look.private && look.space === 'Invité', JSON.stringify(look))
+    // A guest window is private underneath: one space and no row of spaces (§ 5.5), so its name stands at the foot, where a private window says it is private.
+    await waitFor(() => evaluate<boolean>(guestUi, `!!document.querySelector('.footer .footer-private')?.textContent`).catch(() => false), 10_000)
+    const look = await evaluate<{ guest: boolean; private: boolean; space: string; note: boolean }>(guestUi, `({ guest: document.documentElement.classList.contains('guest'), private: document.documentElement.classList.contains('private'), space: document.querySelector('.footer .footer-private')?.textContent ?? '', note: !!document.querySelector('.sidebar .private-note') })`)
+    check('guest: the interface wears the guest’s class and none of the private window’s, names its space "Invité" and says nothing of private browsing', look.guest && !look.private && look.space === t('guest-window.invite') && !look.note, JSON.stringify(look))
     const toolbarBg = await evaluate<string>(guestUi, `getComputedStyle(document.querySelector('.shell') || document.body).getPropertyValue('--toolbar-bg').trim()`)
     check('guest: the toolbar is not the private window’s blue-striped one', toolbarBg !== 'var(--fixed-24203f)', toolbarBg)
     const snapshot = await evaluate<{ private?: boolean; guest?: boolean; state: { spaces: Array<{ name: string }>; tabs: unknown[]; favorites: unknown[]; archive: unknown[]; settings: Settings } }>(guestUi, 'window.lucium.getSnapshot()')

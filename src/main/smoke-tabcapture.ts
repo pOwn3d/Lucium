@@ -23,6 +23,7 @@
 // window with no click behind it is given a stream by getDisplayMedia, that MediaStreamTrackProcessor is there in the helper page, that the first chunk comes within three
 // seconds for a tab that plays nothing yet, and that the track of the offscreen document gives the tone.
 
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
@@ -33,6 +34,7 @@ import { TAB_CAPTURE_ERRORS } from '@shared/tab-capture'
 import type { TabCaptureEvent } from './engine/types'
 import type { SmokeContext } from './smoke'
 import { noteCheck, recorderOf, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
+import { isSandboxedProcess } from './smoke-probe-kit'
 
 const PROBE = 'Lucium Tab Capture Probe'
 const PROBE_FOLDER = 'tab-capture-probe'
@@ -183,7 +185,8 @@ export async function smokeTabCapture(ctx: SmokeContext, check: CheckFn): Promis
       // What the page itself can reach: none of Node, none of the interface's bridges, no extension API.
       const reach = JSON.parse((await helperWc.executeJavaScript(`JSON.stringify({ require: typeof require, process: typeof process, shim: typeof __luciumShim, lucium: typeof window.lucium, chromeRuntime: typeof (window.chrome && window.chrome.runtime), chromeStorage: typeof (window.chrome && window.chrome.storage), bridge: Object.keys(window.luciumCapture || {}).join(), secure: isSecureContext, origin: location.origin, href: location.href, display: typeof navigator.mediaDevices?.getDisplayMedia, processor: typeof MediaStreamTrackProcessor })`, true)) as string) as Record<string, string | boolean>
       const metric = app.getAppMetrics().find((entry) => entry.pid === helperWc.getOSProcessId())
-      check('tabcapture: the helper page reaches no Node, no bridge of the interface, no extension API (window.chrome of any page has no runtime or storage), and one function only of Lucium (luciumCapture.send), and its process is sandboxed', reach['require'] === 'undefined' && reach['process'] === 'undefined' && reach['shim'] === 'undefined' && reach['lucium'] === 'undefined' && reach['chromeRuntime'] === 'undefined' && reach['chromeStorage'] === 'undefined' && reach['bridge'] === 'send' && metric?.sandboxed === true, `${JSON.stringify(reach)}; process ${helperWc.getOSProcessId()} sandboxed ${String(metric?.sandboxed)}`)
+      const sandboxed = isSandboxedProcess(process.platform, metric?.sandboxed, () => readFileSync(`/proc/${helperWc.getOSProcessId()}/status`, 'utf8'))
+      check('tabcapture: the helper page reaches no Node, no bridge of the interface, no extension API (window.chrome of any page has no runtime or storage), and one function only of Lucium (luciumCapture.send), and its process is sandboxed', reach['require'] === 'undefined' && reach['process'] === 'undefined' && reach['shim'] === 'undefined' && reach['lucium'] === 'undefined' && reach['chromeRuntime'] === 'undefined' && reach['chromeStorage'] === 'undefined' && reach['bridge'] === 'send' && sandboxed, `${JSON.stringify(reach)}; process ${helperWc.getOSProcessId()} sandboxed ${String(sandboxed)} (Electron says ${String(metric?.sandboxed)})`)
       check('tabcapture: ...and its address is a secure context where it may ask for the screen and read the samples of a track (isSecureContext, origin of the helper, getDisplayMedia and MediaStreamTrackProcessor present)', reach['secure'] === true && reach['origin'] === CAPTURE_HELPER_URL.slice(0, -1) && reach['href'] === CAPTURE_HELPER_URL && reach['display'] === 'function' && reach['processor'] === 'function', JSON.stringify(reach))
       check('tabcapture: the helper page is in the session of the tab it listens to (the profile of the extension)', helperWc.session === targetWc.session, `helper partition ${helperWc.session.storagePath ?? 'memory'}, tab partition ${targetWc.session.storagePath ?? 'memory'}`)
       // A navigation of its own is stopped before it begins, or comes to nothing: the page stays where it is. Seeing the attempt is not asked for (Chromium may not tell it).

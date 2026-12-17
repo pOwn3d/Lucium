@@ -269,7 +269,7 @@ Rayon 10, rembourrage 10 px 12 px, texte 13 px `--texte`. Les trois niveaux sont
 | Rembourrage | 10 px en haut, 8 px sur les côtés |
 | Tuiles de favoris | 4 par rangée, 36 px de haut, écart 6 px, rayon 8, fond `--surface-2` |
 | Ligne d'onglet | 32 px (28 en mode compact), rayon 8, rembourrage 0 4 px 0 8 px, icône du site 16 px, écart 8 px, texte 13 px |
-| Dossier ouvert | aucun bloc : la ligne et son contenu sur le fond de la barre (retour d'avant la refonte, carte 1729), enfants décalés de 16 px |
+| Dossier ouvert | aucun bloc : la ligne et son contenu sur le fond de la barre (retour d'avant la refonte, carte 1729), enfants décalés de 26 px |
 | Séparateur épinglés / Aujourd'hui | 1 px `--ligne`, marge 10 px 4px 6px |
 | En-tête « Aujourd'hui » | 28 px : titre 12/600, compteur 12/400 `--texte-2`, lien « Tout archiver » 12 px à droite |
 | Barre du bas | filet en haut, rembourrage 6 px 8 px, deux rangées de 32 px, écart 4 px (76 px en tout) |
@@ -381,7 +381,7 @@ Ces règles s'appliquent mécaniquement aux 11 pages et aux sections « Plus de 
 
 | Élément actuel | Devient |
 |---|---|
-| « Voir l'effet » sur une ligne | supprimé ; la page qui contient des réglages visuels (Apparence, Onglets et fenêtres, Pour commencer, Navigation, où se règlent la taille, la forme et la largeur de la barre de commandes) gagne en tête une carte « Aperçu en direct » (vignette de la fenêtre, 168 × 96, détail § 18.9) qui change avec chaque réglage |
+| « Voir l'effet » sur une ligne | supprimé ; la page « Mon Lucium » (l'apparence) gagne en tête une carte « Aperçu en direct » (vignette de la fenêtre, 168 × 96, détail § 18.9), qui reste en haut pendant le défilement et change avec les réglages qu'elle dessine ; les autres pages n'en ont pas |
 | « En savoir plus » | bouton ⓘ 20 px à droite du libellé ; ouvre l'aide dans un popover (300 px) avec un lien vers la documentation |
 | Point bleu + « Rétablir » | étiquette « Modifié » (`--accent-doux`/`--accent`) + bouton texte « Rétablir », visibles sans survol |
 | `profil « Profil par défaut »` sous un libellé | une seule mention en tête de page : « Pour le profil « {profil} » » avec un menu pour en changer |
@@ -578,7 +578,7 @@ Aplat `--espace`. Le dégradé est retiré : avec deux couleurs, le contraste do
 |---|---|
 | Mini-fenêtre | barre 32 px `--surface`, boutons 24 px, rayon 10, `--ombre-grande` ; « Ouvrir dans la fenêtre » en bouton principal |
 | Coup d'œil | gabarit de feuille (§ 4.6) sur `--voile`, rayon 12, barre 36 px : domaine, « Ouvrir en onglet » (principal), Fermer ; Échap ferme |
-| Recherche dans la page (⌘F) | barre flottante en haut à droite de la page, `--surface` + `--ombre`, rayon 8 ; champ § 4.2 28 px, compteur « 3 sur 12 » 12 `--texte-2`, boutons ↑ ↓ ×. Aucune correspondance : contour `--danger` + « Aucun résultat » (annoncé par VoiceOver) |
+| Recherche dans la page (⌘F) | barre flottante en haut à droite de la page, `--surface` + `--ombre`, rayon 12 (`--r-grand`) ; champ § 4.2 28 px, compteur « 3 sur 12 » 12 `--texte-2`, boutons ↑ ↓ ×. Aucune correspondance : contour `--danger` + « Aucun résultat » (annoncé par VoiceOver) |
 | Vue d'ensemble des onglets | cartes rayon 10 sur `--fenetre`, titre 12/600 sous la vignette ; carte choisie : fond `--accent-doux` + contour 2 px `--accent` ; clavier : flèches + contour `--focus` |
 | Carte de survol | popover § 4.7, 280 px, délai 500 ms, fermée à la sortie ; jamais seule porteuse d'une action |
 | Barre latérale flottante | même rendu que la barre (§ 5), opaque, à 8 px du bord, rayon 10, `--ombre-grande` |

@@ -133,6 +133,9 @@ export class FakePageContents extends EventEmitter {
   readonly removeInsertedCSS = vi.fn(async (_key: string): Promise<void> => undefined)
   /** The whole page drawn again, asked as a page that loaded out of sight comes on screen (ElectronPage.show). */
   readonly invalidate = vi.fn()
+  private throttled = true
+  getBackgroundThrottling = (): boolean => this.throttled
+  setBackgroundThrottling = (allowed: boolean): void => void (this.throttled = allowed)
   readonly loadURL = vi.fn(async (_url: string) => undefined)
   readonly downloadURL = vi.fn()
   /** `close(opts)`: what the page asked of Electron; the test emits `destroyed` or `will-prevent-unload` as Chromium would answer. */

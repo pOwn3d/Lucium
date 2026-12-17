@@ -86,8 +86,19 @@ describe('the Tweak editor', () => {
   })
 
   it('has a stylesheet with the width and the height the shell gives the zap layer', () => {
-    expect(css).toContain(`width: ${ZAP_PANEL.width}px; height: ${ZAP_PANEL.height}px;`)
+    expect(css).toContain(`width: ${ZAP_PANEL.width}px;`)
     expect(css).toContain(`max-height: ${ZAP_PANEL.height}px; max-width: none;`)
+  })
+
+  // Measured in Chromium: the colours, the fonts, the two rows and the foot need 470 px, 513 px with the strip of the Tweaks of the site. At a fixed
+  // 460 px the row of the Eraser sat under the foot, out of sight, as soon as the site had a Tweak.
+  it('takes the height of its content in the Style view, so that no row is left under the foot', () => {
+    const rule = (selector: string): string => new RegExp(`\\n${selector.replace(/[.]/g, '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+    expect(rule('.bx')).not.toMatch(/(^|;)\s*height:/)
+    expect(rule('.bx')).toMatch(/display: flex; flex-direction: column/)
+    expect(rule('.bx-card')).toMatch(/flex: 1; min-height: 0/)
+    expect(rule('.bx-card')).not.toMatch(/(^|;)\s*height:/)
+    expect(ZAP_PANEL.height).toBeGreaterThanOrEqual(520)
   })
 })
 

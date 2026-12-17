@@ -81,6 +81,8 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const previousSpace = store.get().activeSpaceId
   const previousSettings = { sidebarVisible: store.get().settings.sidebarVisible, sidebarWidth: store.get().settings.sidebarWidth, hoverCards: store.get().settings.hoverCards, developerHosts: store.get().settings.developerHosts }
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true, sidebarWidth: SIDEBAR_WIDTH, hoverCards: false } })
+  // The places measured here are those of a window with no panel docked at its right.
+  browser.closeSidePanel()
   browser.dispatch({ type: 'space/create', name: 'Barre ISO', emoji: '🧭', hue: 220 })
   const spaceId = store.get().activeSpaceId
   const colours = ['#e5484d', '#f5a524', '#30a46c', '#0091ff', '#8e4ec6', '#12a594', '#e93d82', '#889096']
@@ -185,7 +187,8 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('a long title ends with an ellipsis', longTitle.clipped && longTitle.ellipsis === 'ellipsis', JSON.stringify(longTitle))
 
   const loose = await rowRect('Épinglé libre')
-  check('a pinned tab is indented deeper than a Today tab', !!loose && loose.x > todayRows[0]!.x && within(loose, sidebar), fmt(loose))
+  // The redesign took the indent of the pinned rows away (§ 5.1): the line under them is what sets them apart.
+  check('a pinned tab lines up with a Today tab, above it', !!loose && near(loose.x, todayRows[0]!.x) && near(loose.w, todayRows[0]!.w) && loose.y < todayRows[0]!.y && within(loose, sidebar), `${fmt(loose)} / ${fmt(todayRows[0] ?? null)}`)
   const folderRows = await evaluate<Box[]>(`[...document.querySelectorAll('.folder-title')].map((el) => { const r = el.getBoundingClientRect(); return { x: +r.x.toFixed(2), y: +r.y.toFixed(2), w: +r.width.toFixed(2), h: +r.height.toFixed(2) } })`)
   check('a folder and the folder inside it are rows of the list, the inner one indented deeper', folderRows.length === 2 && within(folderRows[0], sidebar) && within(folderRows[1], sidebar) && folderRows[1]!.x > folderRows[0]!.x, folderRows.map(fmt).join(' | '))
   const inside = await rowRect('Dans le dossier')
@@ -227,13 +230,15 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   check('an active row remains more prominent than a hovered one', alphaOf(activeFill) > alphaOf(hoverFill), `${activeFill} / ${hoverFill}; active tab ${activeTitle}; row Un: ${unClasses}`)
   check('a row the pointer is not on has no background', (await background('Quatre')) === 'rgba(0, 0, 0, 0)', await background('Quatre'))
   await shot('dark-hover')
-  const hoveredTile = await evaluate<string>(`getComputedStyle(document.querySelector('.favorite')).backgroundColor`)
+  // A tile keeps its ground and takes the wash of a row (--survol) as a layer over it.
+  const tileLayer = () => evaluate<string>(`getComputedStyle(document.querySelector('.favorite')).backgroundImage`)
+  const hoveredTile = await tileLayer()
   const tilePoint = tiles[0]!
   mouse('mouseMove', tilePoint.x + 30, tilePoint.y + 20)
   await sleep(150)
-  const hoveredTileAfter = await evaluate<string>(`getComputedStyle(document.querySelector('.favorite')).backgroundColor`)
-  const tileWash = await evaluate<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--tile-hover)'; document.querySelector('.favorite').appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })()`)
-  check('a favourite takes the wash of a row under the pointer', hoveredTile !== hoveredTileAfter && hoveredTileAfter === tileWash, `${hoveredTile} / ${hoveredTileAfter}, wash ${tileWash}`)
+  const hoveredTileAfter = await tileLayer()
+  const tileWash = await evaluate<string>(`(() => { const probe = document.createElement('div'); probe.style.background = 'var(--survol)'; document.querySelector('.favorite').appendChild(probe); const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour })()`)
+  check('a favourite takes the wash of a row under the pointer', hoveredTile === 'none' && hoveredTileAfter === `linear-gradient(${tileWash}, ${tileWash})`, `${hoveredTile} / ${hoveredTileAfter}, wash ${tileWash}`)
   mouse('mouseMove', newTab!.x + 100, newTab!.y + 18)
   check('the new-tab row shows a hover highlight without changing the label colour', (await waitFor(async () => (await style('.new-tab', ['backgroundColor']))?.backgroundColor !== 'rgba(0, 0, 0, 0)')) && (await style('.new-tab', ['color']))?.color !== 'rgba(0, 0, 0, 0)')
   await park()
@@ -566,24 +571,27 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   const placed = browser as unknown as { stageRect(): { x: number } }
   browser.slideEnabled = true
   const sample = async (count: number, every: number) => {
-    const out: Array<{ t: number; sidebar: number; card: number }> = []
-    const started = Date.now()
+    // The card is read on a timer of its own: its slide lasts 110 ms in this process, and one round trip to a renderer busy mounting the sidebar can take longer.
+    const cards: number[] = []
+    const sidebars: number[] = []
+    const watch = setInterval(() => cards.push(placed.stageRect().x), every)
     for (let i = 0; i < count; i++) {
-      out.push({ t: Date.now() - started, sidebar: await evaluate<number>(`document.querySelector('.sidebar')?.getBoundingClientRect().right ?? -999`), card: placed.stageRect().x })
+      sidebars.push(await evaluate<number>(`document.querySelector('.sidebar')?.getBoundingClientRect().right ?? -999`))
       await sleep(every)
     }
-    return out
+    clearInterval(watch)
+    return { cards, sidebars }
   }
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: false } })
   const hiding = await sample(14, 12)
-  const hiddenAt = hiding.at(-1)!.card
+  const hiddenAt = hiding.cards.at(-1)!
   const gone = await waitFor(() => evaluate<boolean>(`!document.querySelector('.sidebar')`), 800)
-  check('hiding the sidebar moves the page card left, in steps, and it comes to rest', hiding[0]!.card < SIDEBAR_WIDTH && hiddenAt < SIDEBAR_WIDTH && hiding.some((p) => p.card > hiddenAt && p.card < SIDEBAR_WIDTH) && hiding.every((p, i) => i === 0 || p.card <= hiding[i - 1]!.card) && placed.stageRect().x === hiddenAt, hiding.map((p) => p.card).join(','))
-  check('the sidebar slides away to the left and leaves the page', hiding.some((p) => p.sidebar > 0 && p.sidebar < SIDEBAR_WIDTH) && gone, hiding.map((p) => Math.round(p.sidebar)).join(','))
+  check('hiding the sidebar moves the page card left, in steps, and it comes to rest', hiding.cards[0]! < SIDEBAR_WIDTH && hiddenAt < SIDEBAR_WIDTH && hiding.cards.some((x) => x > hiddenAt && x < SIDEBAR_WIDTH) && hiding.cards.every((x, i) => i === 0 || x <= hiding.cards[i - 1]!) && placed.stageRect().x === hiddenAt, hiding.cards.join(','))
+  check('the sidebar slides away to the left and leaves the page', hiding.sidebars.some((x) => x > 0 && x < SIDEBAR_WIDTH) && gone, hiding.sidebars.map((x) => Math.round(x)).join(','))
   check('a strip at the left edge takes its place', await evaluate<boolean>(`!!document.querySelector('.hot-edge')`))
   browser.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })
   const showing = await sample(14, 12)
-  check('showing it again moves the card back to the right of the sidebar', showing.at(-1)!.card === SIDEBAR_WIDTH && showing.some((p) => p.card > hiddenAt && p.card < SIDEBAR_WIDTH) && showing.every((p, i) => i === 0 || p.card >= showing[i - 1]!.card), showing.map((p) => p.card).join(','))
+  check('showing it again moves the card back to the right of the sidebar', showing.cards.at(-1) === SIDEBAR_WIDTH && showing.cards.some((x) => x > hiddenAt && x < SIDEBAR_WIDTH) && showing.cards.every((x, i) => i === 0 || x >= showing.cards[i - 1]!), showing.cards.join(','))
   check('and the sidebar comes back in', await waitFor(() => evaluate<boolean>(`document.querySelector('.sidebar')?.getBoundingClientRect().right === ${SIDEBAR_WIDTH}`), 800))
   // The edge of the sidebar dragged: no slide, the card follows at once.
   browser.dispatch({ type: 'settings/update', patch: { sidebarWidth: 380 } })

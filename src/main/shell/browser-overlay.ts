@@ -107,6 +107,16 @@ export abstract class BrowserOverlay extends BrowserSite {
     return true
   }
 
+  /**
+   * The page of the layer listens once it has loaded: a panel asked before that (the alert of a page, in a window that has just opened) was told to
+   * nobody, never drawn, and left its page blocked. It is told again when the page has loaded.
+   */
+  protected resendOverlayOnLoad(): void {
+    this.overlay.webContents.on('did-finish-load', () => {
+      if (this.overlayRequest) this.overlay.webContents.send(Channel.showOverlay, this.overlayRequest)
+    })
+  }
+
   openOverlay(request: OverlayRequest): void {
     this.tooltipWindow.hide()
     // "New Mini Window" asks for the bar in `little` mode: it shows in a window of its own, not over this one.
