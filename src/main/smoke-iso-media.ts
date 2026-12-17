@@ -263,13 +263,21 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await waitFor(async () => (await rect(`${bar(musicTab)} .mp-header`))?.h === 32)
   const nextBox = (await button(musicTab, 'mp-next'))!
   const restAt = Date.now()
+  // Told with a failure: when the interface asked for the bubble, apart from when its window showed.
+  const showTooltip = browser.showTooltip.bind(browser)
+  let askedAfter = -1
+  browser.showTooltip = (request) => {
+    if (request && askedAfter < 0) askedAfter = Date.now() - restAt
+    showTooltip(request)
+  }
   mouse('mouseMove', centre(nextBox).x, centre(nextBox).y)
   // A fixed wait, for want of a witness: the delay of the bubble is what is checked.
   await sleep(1300)
   check('media: no bubble yet after 1.3 s on a button', bubble()?.isVisible() !== true)
   const bubbleShown = await waitFor(() => bubble()?.isVisible() === true, 3000)
   const waited = Date.now() - restAt
-  check('media: the bubble comes after about 1.5 s', bubbleShown && waited > 1350 && waited < 2300, `${waited} ms`)
+  check('media: the bubble comes after about 1.5 s', bubbleShown && waited > 1350 && waited < 2300, `${waited} ms, asked for after ${askedAfter} ms`)
+  browser.showTooltip = showTooltip
   if (bubbleShown) {
     check('media: it says what the button does, in French', (await bubbleText()) === MEDIA_TEXT.next, await bubbleText())
   }
