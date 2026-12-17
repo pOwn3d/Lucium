@@ -50,6 +50,7 @@ Windows et Linux restent une bêta non signée, sans mise à jour automatique st
 - **Image dans l’image, commandes lisibles sur toute vidéo** : dans la fenêtre vidéo flottante, chaque commande (−10 s, pause, +10 s, son, boutons du haut) a son propre fond sombre, et le temps, le titre, la vitesse et la barre de progression reposent sur un panneau sombre : tout se lit sur une vidéo blanche, jaune ou noire.
 - **Image dans l’image** : le bandeau « Recherche de la vidéo… » ne s’affiche plus par-dessus une vidéo déjà en lecture dans la fenêtre flottante ; il n’apparaît que tant qu’aucune vidéo n’a été trouvée.
 - **Panneau des ressources** : les cartes « Libérer maintenant » sans rien à libérer ne sont plus estompées en thème sombre ; leur texte atteint au moins 4,5:1 dans les deux thèmes.
+- **Largeur du champ d’adresse** : le champ d’adresse remplit toute la barre entre le cadenas et le bouton lien ; un clic n’importe où dedans ouvre la saisie.
 
 ### Limites connues
 

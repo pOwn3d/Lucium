@@ -56,6 +56,7 @@ Windows and Linux stay an unsigned beta, with no stable automatic update: downlo
 - **Picture in Picture, readable controls over any video**: in the floating video window, each command (−10 s, pause, +10 s, sound, buttons at the top) has its own dark ground, and the time, the title, the speed and the progress bar sit on a dark panel, so they read over a white, a yellow or a black video.
 - **Picture in picture**: the « Looking for the video… » banner no longer shows over a video that is already playing in the floating window; it only shows while no video has been found yet.
 - **Resources panel**: the "Free now" cards with nothing to free are no longer faded in the dark scheme; their text is at least 4.5:1 in both schemes.
+- **Address field width**: the address field now fills the whole bar between the padlock and the link button, so a click anywhere in it opens the entry.
 
 ### Known limitations
 
