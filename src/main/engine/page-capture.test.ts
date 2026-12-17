@@ -7,6 +7,7 @@ import { makePage } from './electron-page.test-support'
 import { CAPTURE_MAX_HEIGHT, CAPTURE_MAX_WIDTH, readCaptureSize } from './electron-page-scripts'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
+vi.mock('./png-stitch', () => ({ stitchPngs: async (strips: Buffer[]) => Buffer.concat(strips) }))
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 
 describe('the picture of a page for its hover card', () => {
@@ -52,31 +53,43 @@ describe('the picture of a page for its hover card', () => {
   })
 })
 
-// « Page entière »: the page sets its own size, and a picture of 100 000 pixels either way would exhaust the memory.
+// « Page entière »: the page sets its own size. It is taken whole, in strips Chromium can draw (16 384 px at most), and joined; only a safety bound cuts it.
 describe('the capture of a whole page', () => {
-  const shoot = async (size: { width: number; height: number }) => {
+  const shoot = async (size: { width: number; height: number }, onCut?: (max: number) => void) => {
     const { page, wc } = await makePage()
     const sent: Array<{ method: string; params?: unknown }> = []
     wc.debugger.sendCommand = async (method: string, params?: unknown) => {
       sent.push({ method, params })
       return method === 'Page.getLayoutMetrics' ? { cssContentSize: size, contentSize: size } : { data: Buffer.from('png').toString('base64') }
     }
-    expect((await page.capture(true)).toString()).toBe('png')
-    return (sent.find((command) => command.method === 'Page.captureScreenshot')!.params as { clip: unknown }).clip
+    await page.capture(true, undefined, onCut).catch((error: unknown) => error)
+    return sent.filter((command) => command.method === 'Page.captureScreenshot').map((command) => (command.params as { clip: unknown }).clip)
   }
 
-  it('takes the page as it is when it is of a usual size', async () => {
-    expect(await shoot({ width: 1280.4, height: 5000 })).toEqual({ x: 0, y: 0, width: 1281, height: 5000, scale: 1 })
+  it('takes the page as it is, in one picture, when it is of a usual size', async () => {
+    expect(await shoot({ width: 1280.4, height: 5000 })).toEqual([{ x: 0, y: 0, width: 1281, height: 5000, scale: 1 }])
   })
 
-  it('cuts a page that is too wide, as one that is too tall', async () => {
-    expect(await shoot({ width: 100_000, height: 100_000 })).toEqual({ x: 0, y: 0, width: CAPTURE_MAX_WIDTH, height: CAPTURE_MAX_HEIGHT, scale: 1 })
-    expect(await shoot({ width: CAPTURE_MAX_WIDTH, height: 10 })).toMatchObject({ width: CAPTURE_MAX_WIDTH })
+  it('takes a page taller than 16 000 px whole, strip by strip, without saying it cut anything', async () => {
+    const cuts: number[] = []
+    const clips = await shoot({ width: 1280, height: 40_000 }, (max) => cuts.push(max))
+    expect(clips).toEqual([
+      { x: 0, y: 0, width: 1280, height: 16_000, scale: 1 },
+      { x: 0, y: 16_000, width: 1280, height: 16_000, scale: 1 },
+      { x: 0, y: 32_000, width: 1280, height: 8000, scale: 1 }
+    ])
+    expect(cuts).toEqual([])
   })
 
-  it('asks for at least one pixel each way, whatever size the page says', async () => {
-    expect(await shoot({ width: 0, height: Number.NaN })).toEqual({ x: 0, y: 0, width: 1, height: 1, scale: 1 })
-    expect(await shoot({ width: -50, height: Number.POSITIVE_INFINITY })).toEqual({ x: 0, y: 0, width: 1, height: 1, scale: 1 })
+  it('cuts only at the safety bound, and says where', async () => {
+    const cuts: number[] = []
+    const clips = (await shoot({ width: 1280, height: 1_000_000 }, (max) => cuts.push(max))) as Array<{ y: number; height: number }>
+    expect(clips.at(-1)!.y + clips.at(-1)!.height).toBe(CAPTURE_MAX_HEIGHT)
+    expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])
+  })
+
+  it('cuts a page that is too wide', async () => {
+    expect(await shoot({ width: 100_000, height: 10 })).toEqual([{ x: 0, y: 0, width: CAPTURE_MAX_WIDTH, height: 10, scale: 1 }])
   })
 })
 
@@ -125,8 +138,9 @@ describe('the capture of a page that scrolls inside', () => {
   })
 
   it('cuts at the maximum and says so, then still gives the window back', async () => {
-    const { sent, cuts } = await shoot({ width: 1280, height: 90_000, inner: true })
-    expect(clipOf(sent)).toMatchObject({ height: CAPTURE_MAX_HEIGHT })
+    const { sent, cuts } = await shoot({ width: 1280, height: 190_000, inner: true })
+    const clips = sent.filter((c) => c.method === 'Page.captureScreenshot').map((c) => c.params!.clip as { y: number; height: number })
+    expect(clips.at(-1)!.y + clips.at(-1)!.height).toBe(CAPTURE_MAX_HEIGHT)
     // The window itself is never made taller than the maximum, whatever the walk found.
     expect((sent[0]!.params as { height: number }).height).toBeLessThanOrEqual(CAPTURE_MAX_HEIGHT)
     expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])

@@ -2,7 +2,7 @@
 // full-page capture (electron-page-scripts.ts) and the Markdown export (markdown-picker.ts), so that both read the same page. A leaf: it
 // builds a string and imports nothing, so that the isolated-world code can use it without Electron.
 
-/** Pages taller than this are not walked past it (and a capture cuts there): a 100 000 px page would exhaust memory. */
+/** Pages taller than this are not walked past it (a capture raises it: `CAPTURE_MAX_HEIGHT`): a 100 000 px page would exhaust memory. */
 export const SCROLL_WALK_MAX_HEIGHT = 16_000
 /** The walk makes at most this many steps, one window each: an endless page ends here. */
 export const SCROLL_WALK_MAX_STEPS = 80
@@ -11,11 +11,11 @@ export const SCROLL_WALK_STEP_MS = 120
 
 /**
  * An expression for the page: it finds the main scroller (the document, or the widest and tallest element that scrolls and is bigger than the
- * window), walks it one window at a time (at most `SCROLL_WALK_MAX_STEPS` steps, never past `maxHeight`), leaves it at the bottom, and resolves
+ * window), walks it one window at a time (at most `maxSteps` steps, `SCROLL_WALK_MAX_STEPS` unless the caller asks for more, never past `maxHeight`), leaves it at the bottom, and resolves
  * with `{ view, inner, extra, size, jump, restore }`: the size of the window, whether the scroller is an element of its own, how far it can go, what it holds and its height,
  * the functions that move it at once and put it back where it was. The caller restores it, once it has read what the walk loaded.
  */
-export function scrollWalkSource(maxHeight: number): string {
+export function scrollWalkSource(maxHeight: number, maxSteps: number = SCROLL_WALK_MAX_STEPS): string {
   return `(async () => {
     const view = { width: innerWidth, height: innerHeight }
     const scrolls = (el) => {
@@ -40,7 +40,7 @@ export function scrollWalkSource(maxHeight: number): string {
     const limit = ${maxHeight}
     const step = Math.max(200, scroller.clientHeight || view.height)
     let top = 0
-    for (let i = 0; i < ${SCROLL_WALK_MAX_STEPS} && top <= extra() && view.height + extra() < limit + step; i++) {
+    for (let i = 0; i < ${maxSteps} && top <= extra() && view.height + extra() < limit + step; i++) {
       scroller.scrollTop = top
       await new Promise((done) => setTimeout(done, ${SCROLL_WALK_STEP_MS}))
       top += step
