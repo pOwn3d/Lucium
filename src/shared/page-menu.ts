@@ -8,8 +8,10 @@ import { formatAcceleratorFor, type PlatformId } from './platform'
 export interface DrawnEntry {
   id: string
   /** `title`: a line of text that names the entries below it and cannot be chosen (the « Extensions » of the menu of the puzzle button, MENUS.md § 2.7). */
-  type?: 'item' | 'checkbox' | 'separator' | 'title'
+  type?: 'item' | 'checkbox' | 'separator' | 'title' | 'foot'
   label?: string
+  /** A line under the label that says what the entry does, or why it cannot be chosen: the entry is drawn as an action with a help line (the capture menu). */
+  help?: string
   shortcut?: string
   checked?: boolean
   disabled?: boolean
@@ -26,7 +28,7 @@ export interface DrawnEntry {
 }
 
 /** The icons of the family a template may ask for: the view draws one by its name and throws on a name that has no file (a test reads each in ui/icons). */
-export const MENU_GLYPHS = ['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr'] as const
+export const MENU_GLYPHS = ['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder'] as const
 export type MenuGlyph = (typeof MENU_GLYPHS)[number]
 
 /** Lucium's own entries on the first level, separators and « Plus » not counted (MENUS.md, rule 1). */
@@ -61,6 +63,10 @@ export interface MenuSource {
   glyph?: string
   /** A line of text that names the entries below it, not an entry (`DrawnEntry.type` `title`); the system's menu shows it greyed out. */
   heading?: boolean
+  /** See `DrawnEntry.help`. */
+  help?: string
+  /** A line of text at the foot of the menu that cannot be chosen (`DrawnEntry.type` `foot`); the system's menu shows it greyed out. */
+  foot?: boolean
   /** See `DrawnEntry.firstLevel`. */
   firstLevel?: boolean
   /** See `DrawnEntry.keepSubmenu`. */
@@ -92,6 +98,29 @@ export function menuIconUrl(url: unknown): string | undefined {
 
 const isSeparator = (entry: DrawnEntry): boolean => entry.type === 'separator'
 
+/** The modifier symbols of a macOS shortcut, each one a key of its own. */
+const MAC_MODIFIERS = new Set(['⌃', '⌥', '⇧', '⌘'])
+
+/**
+ * The keys of a shortcut as the interface writes it, one by one, to draw each as a key cap: « ⇧⌘2 » is ⇧, ⌘, 2 and « Ctrl+Maj+S » is Ctrl, Maj, S. A shortcut
+ * that ends with the plus key (« Ctrl++ ») keeps it as the last key.
+ */
+export function splitShortcut(shortcut: string): string[] {
+  if (shortcut === '') return []
+  if (shortcut.includes('+') && shortcut.length > 1) {
+    const plusKey = shortcut.endsWith('++')
+    const parts = (plusKey ? shortcut.slice(0, -2) : shortcut).split('+').filter(Boolean)
+    return plusKey ? [...parts, '+'] : parts
+  }
+  const symbols: string[] = []
+  let rest = shortcut
+  while (rest !== '' && MAC_MODIFIERS.has([...rest][0]!)) {
+    symbols.push([...rest][0]!)
+    rest = rest.slice([...rest][0]!.length)
+  }
+  return rest === '' ? symbols : [...symbols, rest]
+}
+
 /** No separator at either end, nor two in a row. */
 export function tidySeparators(entries: readonly DrawnEntry[]): DrawnEntry[] {
   const out: DrawnEntry[] = []
@@ -121,6 +150,10 @@ export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => str
       out.push({ id, type: 'title', label: source.label })
       continue
     }
+    if (source.foot) {
+      out.push({ id, type: 'foot', label: source.label })
+      continue
+    }
     const entry: DrawnEntry = { id, label: source.label }
     if (source.type === 'checkbox' || source.type === 'radio') {
       entry.type = 'checkbox'
@@ -128,6 +161,7 @@ export function toDrawnEntries(sources: readonly MenuSource[], nextId: () => str
     }
     if (source.enabled === false) entry.disabled = true
     if (source.danger) entry.danger = true
+    if (source.help) entry.help = source.help
     if (source.shortcut) entry.shortcut = source.shortcut
     const iconUrl = menuIconUrl(source.iconUrl)
     if (iconUrl) entry.iconUrl = iconUrl
@@ -219,7 +253,7 @@ export function choosableIds(entries: readonly DrawnEntry[]): Set<string> {
   const ids = new Set<string>()
   const walk = (list: readonly DrawnEntry[]): void => {
     for (const entry of list) {
-      if (isSeparator(entry) || entry.type === 'title' || entry.disabled) continue
+      if (isSeparator(entry) || entry.type === 'title' || entry.type === 'foot' || entry.disabled) continue
       if (entry.submenu) walk(entry.submenu)
       else ids.add(entry.id)
     }
@@ -308,14 +342,16 @@ export const MENU_PADDING = 5
 /**
  * Where the submenu of the entry `row` goes (MENUS.md, rule 8): at the right of its menu, level with the entry; at the left when the right has no room;
  * moved up so that it ends inside the window; and no taller than the window, so that it scrolls (the entry never hides behind the foot of the window).
+ * With an `overlap`, it sits that far over the edge of its menu.
  */
-export function placeSubmenu(parent: Box, row: Box, menu: Size, area: Size, margin = MENU_MARGIN): Point & { maxHeight: number } {
+export function placeSubmenu(parent: Box, row: Box, menu: Size, area: Size, margin = MENU_MARGIN, overlap = 0): Point & { maxHeight: number } {
   const maxHeight = Math.max(0, area.height - 2 * margin)
   const height = Math.min(menu.height, maxHeight)
   const rightRoom = area.width - margin - parent.right
   const leftRoom = parent.left - margin
   const toTheRight = menu.width <= rightRoom || (menu.width > leftRoom && rightRoom >= leftRoom)
-  let x = toTheRight ? parent.right : parent.left - menu.width
+  // `overlap`: a submenu of its own look touches its menu, over its edge by this much, so that it reads as coming out of it.
+  let x = toTheRight ? parent.right - overlap : parent.left - menu.width + overlap
   x = Math.max(margin, Math.min(x, area.width - margin - menu.width))
   const y = Math.max(margin, Math.min(row.top - MENU_PADDING, area.height - margin - height))
   return { x, y, maxHeight }

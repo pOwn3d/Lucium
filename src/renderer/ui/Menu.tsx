@@ -1,17 +1,19 @@
 // The menu of the new interface (design handoff § 4.5): how it looks and how the keyboard moves in it. The menu of a page is drawn with it in a view of
 // its own over the window (../DrawnMenuSurface.tsx, shell/drawn-menu.ts); what it holds is built by the engine (shared/page-menu.ts).
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { menuEntryByLetter, nextMenuEntry } from '@shared/ui-logic'
-import { placeSubmenu, type Box } from '@shared/page-menu'
+import { MENU_MARGIN, placeSubmenu, splitShortcut, type Box } from '@shared/page-menu'
 import { Icon } from './Icon'
 import './ui.css'
 
 export interface MenuEntry {
   id: string
-  /** `title`: a line of text that names the entries below it; it takes no focus and cannot be chosen. */
-  type?: 'item' | 'checkbox' | 'radio' | 'separator' | 'title'
+  /** `title`: a line of text that names the entries below it; `foot`: one at the foot of the menu. Neither takes focus nor can be chosen. */
+  type?: 'item' | 'checkbox' | 'radio' | 'separator' | 'title' | 'foot'
   label?: string
+  /** A line under the label: what the action does, or why it is greyed out. A menu with one is drawn as a list of actions (icon, label, help, keys). */
+  help?: string
   icon?: string
   /** A picture of its own instead of an icon of the family: the 16 px icon of the extension an entry comes from (SPEC § 18.8). */
   iconUrl?: string
@@ -24,6 +26,9 @@ export interface MenuEntry {
 }
 
 const focusFirst = (menu: Element | null | undefined): void => menu?.querySelector<HTMLElement>(':scope > [data-entry]:not([aria-disabled="true"])')?.focus()
+
+/** How far a submenu of actions (with help lines) sits over the edge of its menu, so that it reads as coming out of it. */
+const ACTIONS_OVERLAP = 4
 
 /** A submenu opens after the pointer has rested on its entry this long. */
 export const SUBMENU_DELAY_MS = 150
@@ -48,18 +53,21 @@ export interface MenuProps {
 
 export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = true, anchor, owner, onPointerEnter }: MenuProps) {
   const root = useRef<HTMLDivElement>(null)
+  const uid = useId()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [open, setOpen] = useState<{ id: string; byKey: boolean } | null>(null)
   const [placed, setPlaced] = useState<CSSProperties | null>(null)
   // A menu that opens under the pointer shows no entry chosen until the pointer or a key has touched it (the first entry has the focus all the same, for the
   // keyboard and for screen readers); a submenu opens after one of them.
   const [touched, setTouched] = useState(Boolean(nested))
-  const reachable = entries.map((entry) => entry.type !== 'separator' && entry.type !== 'title' && !entry.disabled)
+  const reachable = entries.map((entry) => entry.type !== 'separator' && entry.type !== 'title' && entry.type !== 'foot' && !entry.disabled)
   const labels = entries.map((entry) => entry.label)
   // A group where one entry has an icon or can be checked keeps the column for every entry.
   const column = entries.some((entry) => entry.icon || entry.iconUrl || entry.type === 'checkbox' || entry.type === 'radio')
   // The picture of an extension is drawn larger than an icon of the family, on a taller line.
   const pictures = entries.some((entry) => entry.iconUrl)
+  // Actions with a line of help: the menu of the capture (design K01).
+  const actions = entries.some((entry) => entry.help)
 
   const rows = (): HTMLElement[] => Array.from(root.current?.querySelectorAll<HTMLElement>(':scope > [data-entry]') ?? [])
   const focusEntry = (index: number): void => rows().find((row) => row.dataset.entry === entries[index]?.id)?.focus()
@@ -68,9 +76,9 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
   useLayoutEffect(() => {
     const element = root.current
     if (!nested || !anchor || !element) return
-    const { x, y, maxHeight } = placeSubmenu(anchor.parent, anchor.row, { width: element.offsetWidth, height: element.scrollHeight }, { width: window.innerWidth, height: window.innerHeight })
+    const { x, y, maxHeight } = placeSubmenu(anchor.parent, anchor.row, { width: element.offsetWidth, height: element.scrollHeight }, { width: window.innerWidth, height: window.innerHeight }, MENU_MARGIN, actions ? ACTIONS_OVERLAP : 0)
     setPlaced({ left: x, top: y, maxHeight })
-  }, [nested, anchor])
+  }, [nested, anchor, actions])
 
   // The submenus are drawn next to their menu, not in it (siblings, out of the flow): a menu that scrolls would cut them, and in its flow they would fall
   // under its last entry.
@@ -146,7 +154,7 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
 
   return (
     <>
-      <div ref={root} className={`lu lu-menu${nested ? ' nested' : ''}${pictures ? ' pictures' : ''}`}
+      <div ref={root} className={`lu lu-menu${nested ? ' nested' : ''}${pictures ? ' pictures' : ''}${actions ? ' actions' : ''}`}
         data-quiet={touched ? undefined : ''}
         style={nested ? (placed ?? { visibility: 'hidden' }) : undefined}
         data-submenu-of={owner}
@@ -160,12 +168,14 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
         {entries.map((entry) => {
           if (entry.type === 'separator') return <div key={entry.id} className="lu-menu-sep" role="separator" />
           if (entry.type === 'title') return <div key={entry.id} className="lu-menu-title" role="presentation">{entry.label}</div>
+          if (entry.type === 'foot') return <div key={entry.id} className="lu-menu-foot" role="presentation">{entry.label}</div>
           const checkable = entry.type === 'checkbox' || entry.type === 'radio'
           return (
             <div
               key={entry.id}
               data-entry={entry.id}
-              className={entry.danger ? 'lu-menu-row danger' : checkable && entry.iconUrl && !entry.checked ? 'lu-menu-row off' : 'lu-menu-row'}
+              className={entry.danger ? 'lu-menu-row danger' : checkable && entry.iconUrl && !entry.checked ? 'lu-menu-row off' : entry.help ? 'lu-menu-row action' : 'lu-menu-row'}
+              aria-describedby={entry.help ? `${uid}-${entry.id}` : undefined}
               role={checkable ? `menuitem${entry.type}` : 'menuitem'}
               aria-checked={checkable ? Boolean(entry.checked) : undefined}
               aria-disabled={entry.disabled || undefined}
@@ -181,12 +191,29 @@ export function Menu({ entries, label, onChoose, onClose, nested, takeFocus = tr
                 timer.current = setTimeout(() => setOpen(entry.submenu ? { id: entry.id, byKey: false } : null), SUBMENU_DELAY_MS)
               }}
             >
-              {column && <span className="lu-menu-mark">{checkable && !entry.iconUrl ? entry.checked && <Icon name="check" /> : entry.iconUrl ? <img className="lu-menu-img" src={entry.iconUrl} alt="" width={16} height={16} /> : entry.icon && <Icon name={entry.icon} />}</span>}
-              <span className="lu-menu-label">{entry.label}</span>
-              {/* An entry that has a picture of its own keeps its check at the right, and a picture dimmed while it is off (the extension pinned to the bar or not). */}
-              {checkable && entry.iconUrl && <span className="lu-menu-tick">{entry.checked && <Icon name="check" />}</span>}
-              {entry.shortcut && <span className="lu-menu-shortcut">{entry.shortcut}</span>}
-              {entry.submenu && <Icon name="chevron-right" />}
+              {entry.help ? (
+                <>
+                  <span className="lu-menu-badge">{entry.icon && <Icon name={entry.icon} />}</span>
+                  <span className="lu-menu-text">
+                    <span className="lu-menu-label">{entry.label}</span>
+                    <span className="lu-menu-help" id={`${uid}-${entry.id}`}>{entry.help}</span>
+                  </span>
+                  {entry.shortcut && (
+                    <span className="lu-menu-keys" role="img" aria-label={entry.shortcut}>
+                      {splitShortcut(entry.shortcut).map((key, index) => <span key={index} className="lu-menu-key" aria-hidden="true">{key}</span>)}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  {column && <span className="lu-menu-mark">{checkable && !entry.iconUrl ? entry.checked && <Icon name="check" /> : entry.iconUrl ? <img className="lu-menu-img" src={entry.iconUrl} alt="" width={16} height={16} /> : entry.icon && <Icon name={entry.icon} />}</span>}
+                  <span className="lu-menu-label">{entry.label}</span>
+                  {/* An entry that has a picture of its own keeps its check at the right, and a picture dimmed while it is off (the extension pinned to the bar or not). */}
+                  {checkable && entry.iconUrl && <span className="lu-menu-tick">{entry.checked && <Icon name="check" />}</span>}
+                  {entry.shortcut && <span className="lu-menu-shortcut">{entry.shortcut}</span>}
+                  {entry.submenu && <Icon name="chevron-right" />}
+                </>
+              )}
             </div>
           )
         })}
