@@ -19,6 +19,9 @@ Windows et Linux restent une bêta non signée, sans mise à jour automatique st
 - **Menu d’un onglet, ordre de « Plus »** : les groupes suivent l’ordre du graphiste (veille, actualisation, rappel, lire plus tard ; icône et site ; fenêtres ; ordre ; archive), et « Mettre en veille » a un séparateur avant ses deux repères « garder éveillé ».
 - **Demande de permission d’un site** : « Autoriser » et « Refuser » ont le même poids (deux boutons secondaires), aucune des deux réponses n’est mise en avant.
 - **« Ce Mac » sur macOS** : les phrases qui parlent de la machine disent de nouveau « ce Mac » sur macOS, et gardent « cet ordinateur » sur Windows et Linux.
+- **Menu de capture** : le menu sort désormais de « Capturer » dans le menu ⋯, avec pour chaque action une icône, une aide d’une ligne et les touches du raccourci affichées une à une, une ligne sur ce qui suit, et une nouvelle entrée « Ouvrir le dossier des captures » ; la page entière est grisée sur un PDF, avec la raison écrite.
+- **Anneau des ressources** : le panneau tient dans la barre latérale : titre sur une ligne, site sous le nom de l’onglet, veille et fermeture au survol, plus de fine jauge.
+- **Menu « Plus » d’un onglet plus court** : les archivages sont sous « Archiver › » et les façons d’ouvrir une page sous « Ouvrir dans › ». Aucune commande n’est retirée.
 
 ### Corrections
 

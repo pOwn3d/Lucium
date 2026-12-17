@@ -25,6 +25,9 @@ Windows and Linux stay an unsigned beta, with no stable automatic update: downlo
 - **Tab menu, « More » order**: the groups follow the designer’s order (sleep, reload, reminder, read later; icon and site; windows; order; archive), and « Put to Sleep » has a separator before its two « keep awake » marks.
 - **Site permission prompt**: « Allow » and « Deny » have the same weight (both secondary buttons), so neither answer is pushed.
 - **“This Mac” on macOS**: the sentences that speak of the machine itself say “this Mac” on macOS again, and keep “this computer” on Windows and Linux.
+- **Capture menu**: the menu now comes out of « Capture » in the ⋯ menu, with an icon, a one-line help and the shortcut keys shown one by one for each action, a note on what comes next, and a new « Open the Screenshots Folder » entry; the full page is greyed out on a PDF, with the reason written.
+- **Resources ring**: the panel fits the sidebar, with a one-line title, each tab's site under its name, sleep and close only on hover, and no thin bar.
+- **Shorter “More” menu on a tab**: the archive entries now sit under “Archive ›” and the ways of opening a page under “Open In ›”. No command is removed.
 
 ### Fixed
 
