@@ -34,7 +34,7 @@ describe('the welcome of the first launch', () => {
 
   it('names the browsers it found among the four people come from, offers light, dark or the Mac, and the default browser', () => {
     const markup = view()
-    expect(markup).toContain(frenchSpaces('Trouvés sur cet ordinateur : Arc, Safari.'))
+    expect(markup).toContain(frenchSpaces('Trouvés sur ce Mac : Arc, Safari.'))
     expect(markup).not.toContain('Brave')
     // The look is the segmented selector of § 11: « Automatique », « Clair », « Sombre », the first one chosen here.
     expect(markup.match(/role="radio"/g)).toHaveLength(3)
@@ -53,7 +53,7 @@ describe('the welcome of the first launch', () => {
   })
 
   it('says so when no browser is found, and no longer offers the default browser once it is', () => {
-    expect(view({ sources: [] })).toContain('Aucun autre navigateur trouvé sur cet ordinateur')
+    expect(view({ sources: [] })).toContain('Aucun autre navigateur trouvé sur ce Mac')
     const markup = view({ isDefault: true })
     expect(markup).toContain('Lucium est votre navigateur par défaut.')
     expect(markup).not.toContain('Définir comme navigateur par défaut')

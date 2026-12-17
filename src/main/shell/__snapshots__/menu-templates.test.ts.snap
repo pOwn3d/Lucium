@@ -338,6 +338,7 @@ exports[`the context menus of the sidebar, as built > of a tab in a private wind
   - label="Mettre en veille" icon=sleep(template)
     - enabled=false label="Mettre en veille" icon=sleep(template) click
     - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - type="separator"
     - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
     - checked=false enabled=true label="Garder un onglet de ce site éveillé" type="checkbox" click
   - enabled=true label="Actualiser automatiquement" icon=reload(template)
@@ -405,6 +406,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="Mettre en veille" icon=sleep(template)
     - enabled=false label="Mettre en veille" icon=sleep(template) click
     - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - type="separator"
     - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
     - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
   - enabled=true label="Actualiser automatiquement" icon=reload(template)
@@ -432,6 +434,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - checked=false label="Couper le son de ce site" type="checkbox" click
   - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
   - type="separator"
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
   - label="Ouvrir dans un conteneur" icon=container(template)
     - checked=false label="Banque" type="checkbox" click
     - type="separator"
@@ -440,12 +448,6 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
     - checked=false label="Banque" type="checkbox" click
     - type="separator"
     - enabled=false label="Aucun conteneur (retirer la règle)" click
-  - label="Déplacer vers la fenêtre" icon=move(template)
-    - label="Fenêtre 2" sublabel="Une page" click
-    - type="separator"
-    - label="Nouvelle fenêtre" click
-  - enabled=true label="Ouvrir comme application" icon=app(template) click
-  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
   - type="separator"
   - label="Replier les onglets enfants" icon=branch(template) click
   - accelerator="CmdOrCtrl+Alt+Shift+Up" enabled=false label="Déplacer vers le haut" registerAccelerator=false icon=up(template) click
@@ -481,6 +483,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="Mettre en veille" icon=sleep(template)
     - enabled=false label="Mettre en veille" icon=sleep(template) click
     - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - type="separator"
     - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
     - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
   - enabled=true label="Actualiser automatiquement" icon=reload(template)
@@ -508,6 +511,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - checked=false label="Couper le son de ce site" type="checkbox" click
   - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
   - type="separator"
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
   - label="Ouvrir dans un conteneur" icon=container(template)
     - checked=false label="Banque" type="checkbox" click
     - type="separator"
@@ -516,12 +525,6 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
     - checked=false label="Banque" type="checkbox" click
     - type="separator"
     - enabled=false label="Aucun conteneur (retirer la règle)" click
-  - label="Déplacer vers la fenêtre" icon=move(template)
-    - label="Fenêtre 2" sublabel="Une page" click
-    - type="separator"
-    - label="Nouvelle fenêtre" click
-  - enabled=true label="Ouvrir comme application" icon=app(template) click
-  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
   - type="separator"
   - label="Sortir l’onglet de son parent" icon=branch(template) click
   - enabled=false label="Déplacer vers le haut" icon=up(template) click
@@ -557,6 +560,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="Mettre en veille" icon=sleep(template)
     - label="Mettre en veille" icon=sleep(template) click
     - enabled=false label="Geler (garde la page en mémoire)" icon=freeze(template) click
+    - type="separator"
     - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
     - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
   - enabled=true label="Actualiser automatiquement" icon=reload(template)
@@ -584,6 +588,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - checked=false label="Couper le son de ce site" type="checkbox" click
   - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
   - type="separator"
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
   - label="Ouvrir dans un conteneur" icon=container(template)
     - checked=false label="Banque" type="checkbox" click
     - type="separator"
@@ -592,12 +602,6 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
     - checked=false label="Banque" type="checkbox" click
     - type="separator"
     - enabled=false label="Aucun conteneur (retirer la règle)" click
-  - label="Déplacer vers la fenêtre" icon=move(template)
-    - label="Fenêtre 2" sublabel="Une page" click
-    - type="separator"
-    - label="Nouvelle fenêtre" click
-  - enabled=true label="Ouvrir comme application" icon=app(template) click
-  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
   - type="separator"
   - label="Remplacer l’adresse épinglée par la page actuelle" icon=pin(template) click
   - label="Séparer de l’onglet épinglé" icon=pin(template) click
@@ -640,6 +644,7 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - label="Mettre en veille" icon=sleep(template)
     - enabled=true label="Mettre en veille" icon=sleep(template) click
     - label="Dégeler l’onglet" icon=freeze(template) click
+    - type="separator"
     - checked=false label="Ne jamais mettre cet onglet en veille" type="checkbox" click
     - checked=false enabled=true label="Garder tous les onglets de ce site éveillés" type="checkbox" click
   - enabled=true label="Actualiser automatiquement" icon=reload(template)
@@ -667,6 +672,12 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
   - checked=false label="Couper le son de ce site" type="checkbox" click
   - checked=false label="Masquer le compteur de messages de ce site" type="checkbox" click
   - type="separator"
+  - label="Déplacer vers la fenêtre" icon=move(template)
+    - label="Fenêtre 2" sublabel="Une page" click
+    - type="separator"
+    - label="Nouvelle fenêtre" click
+  - enabled=true label="Ouvrir comme application" icon=app(template) click
+  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
   - label="Ouvrir dans un conteneur" icon=container(template)
     - checked=false label="Banque" type="checkbox" click
     - type="separator"
@@ -675,12 +686,6 @@ exports[`the context menus of the sidebar, as built > of a tab: on screen with a
     - checked=false label="Banque" type="checkbox" click
     - type="separator"
     - enabled=false label="Aucun conteneur (retirer la règle)" click
-  - label="Déplacer vers la fenêtre" icon=move(template)
-    - label="Fenêtre 2" sublabel="Une page" click
-    - type="separator"
-    - label="Nouvelle fenêtre" click
-  - enabled=true label="Ouvrir comme application" icon=app(template) click
-  - enabled=true label="Ouvrir dans un autre navigateur…" icon=share(template) click
   - type="separator"
   - enabled=true label="Déplacer vers le haut" icon=up(template) click
   - enabled=true label="Déplacer vers le bas" icon=down(template) click
