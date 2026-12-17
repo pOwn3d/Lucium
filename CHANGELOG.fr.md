@@ -138,6 +138,18 @@ Windows et Linux restent une bêta non signée, sans mise à jour automatique st
 - **Écrans ultra larges** : le tableau du gestionnaire de tâches ne s’étire plus sur tout l’écran.
 - **Offre de mise à jour avec Lucium verrouillé** : la question est maintenant posée dans une boîte du système au lieu d’être perdue.
 - **Boutons du fond vidéo** : Pause / Lire et « Toujours lire » (∞) reviennent au pied de la barre latérale, cachés sous la vidéo depuis la 1.1.21 ; de même le champ d’adresse, les favoris et les lecteurs de médias.
+- **Question posée à l’ouverture d’une fenêtre** : la boîte d’une page affichée avant que la fenêtre soit prête apparaît désormais, au lieu de laisser la page bloquée.
+- **Gomme** : la page entière ne se teinte plus quand le pointeur est sur son fond, qu’un clic ne gomme pas.
+- **Extensions agissant sur un onglet placé derrière celui affiché** : leurs clics et leurs frappes passent désormais, et sous Linux et Windows leurs captures aussi.
+- **Fenêtres surgissantes des extensions sous Windows** : une fenêtre demandée plus grande que tout écran reste dans la limite, cadre compris.
+- **Messagerie native sous Windows** : un programme avec lequel une extension dialogue démarre désormais quand il est inscrit comme fichier `.bat` ou `.cmd`.
+- **Notifications des extensions** : une notification qu’une extension efface ou remplace sort aussitôt de sa liste, aussi sous Linux et Windows.
+- **Barre latérale d’une fenêtre invité** : elle ne dit plus « Navigation privée » ni « Fenêtre privée » ; son nom, « Invité », est de nouveau en bas.
+- **Gomme dans l’éditeur de retouche** : quand un site a déjà une retouche enregistrée, la ligne « Gomme » n’est plus cachée sous le bas de l’éditeur.
+- **Page d’options d’une extension** : ouverte depuis un autre profil, elle ne fait plus basculer la fenêtre où vous êtes vers un espace de ce profil ; elle s’ouvre dans une fenêtre qui le montre déjà, quand il y en a une.
+- **Image d’un espace dans la barre latérale** : l’image ou les lettres d’un espace s’affichent de nouveau en entier au pied de la barre, au lieu d’une fine bande.
+- **Capture en mode portrait sous Windows et Linux** : l’image est de nouveau enregistrée. Elle ne pouvait pas être composée sur un écran moins haut que le portrait.
+- **Sélecteur d’espaces de la mini fenêtre sous Linux** : il ne se referme plus dès son ouverture.
 
 ### Sécurité
 

@@ -144,6 +144,18 @@ Windows and Linux stay an unsigned beta, with no stable automatic update: downlo
 - **Ultra-wide screens**: the table of the task manager no longer stretches across the whole screen.
 - **Update offer while Lucium is locked**: the question is now asked in a system box instead of being lost.
 - **Video background buttons**: Pause / Play and “Always play” (∞) are back at the foot of the sidebar, hidden under the video since 1.1.21; so are the address field, the favorites and the media players.
+- **A question asked as a window opens**: a page’s alert or prompt shown before the window was ready is now drawn, instead of leaving the page stuck.
+- **Eraser**: the whole page is no longer tinted while the pointer is over its empty ground, which a click does not erase.
+- **Extensions driving a tab behind the one on screen**: their clicks and key presses now get through, and on Linux and Windows their screenshots too.
+- **Extension pop-up windows on Windows**: one asked for larger than any screen stays within the limit, its frame included.
+- **Native messaging on Windows**: a program an extension talks to now starts when it is registered as a `.bat` or `.cmd` file.
+- **Extension notifications**: one an extension clears or replaces is taken out of its list at once, also on Linux and Windows.
+- **Sidebar of a guest window**: it no longer says “Private Browsing” or “Private window”; its name, “Guest”, is at the foot again.
+- **Eraser in the Tweak editor**: once a site has a saved Tweak, the « Eraser » row is no longer hidden under the foot of the editor.
+- **Options page of an extension**: opened from another profile, it no longer switches the window you are in to a space of that profile; it opens in a window that already shows it, when there is one.
+- **Picture of a space in the sidebar**: the picture or the letters of a space show whole at the foot of the sidebar again, instead of a thin strip.
+- **Capture in Portrait Mode on Windows and Linux**: the picture is saved again. It could not be made on a screen shorter than the portrait.
+- **Space picker of the mini window on Linux**: it no longer closes as soon as it opens.
 
 ### Security
 
