@@ -455,17 +455,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .security-card-hint { margin-top: 1px; font-size: var(--t-s); line-height: 15px; color: var(--text-2); }
 
 /* ---- Task manager (Help › Troubleshooting) ---- */
-/* Fluid text of the windows of their own (task manager…): a token's value at 720 px of window, less down to 420 px, never under the floor.
-   cqi is the width of this container; the tokens are read by its children only (and are kept out of the :root block, whose reader does not know clamp()). */
-.fluid-panel {
-  container-type: inline-size;
-  --tf-s: clamp(11px, 0.3cqi + 9.9px, var(--t-s));
-  --tf-m: clamp(11.5px, 0.5cqi + 9.4px, var(--t-m));
-  --tf-l: clamp(13px, 0.67cqi + 10.2px, var(--t-l));
-  --tf-xl: clamp(14px, 1cqi + 9.8px, var(--t-xl));
-}
 .task-manager { display: flex; flex-direction: column; height: 100vh; user-select: text; background: var(--s-bg); }
-.task-manager table { width: 100%; border-collapse: collapse; font-size: var(--tf-s); }
+.task-manager table { width: 100%; border-collapse: collapse; font-size: var(--t-s); }
 .task-manager thead { position: sticky; top: 0; background: var(--s-toolbar); }
 .task-manager th { text-align: left; padding: 8px 12px; color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--s-toolbar-line); }
 .task-manager td { padding: 6px 12px; border-bottom: 1px solid var(--line-strong); }
@@ -474,7 +465,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .task-manager .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .task-manager .name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-manager .rows { flex: 1; overflow-y: auto; }
-.task-total { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--tf-s); background: var(--s-toolbar); gap: 8px 12px; flex-wrap: wrap; }
+.task-total { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--t-s); background: var(--s-toolbar); gap: 8px 12px; flex-wrap: wrap; }
 .task-manager tbody tr { cursor: default; }
 .task-manager tbody tr:hover td { background: var(--tile); }
 .task-manager tbody tr.selected td { background: var(--accent-soft); color: var(--text); }
@@ -486,18 +477,18 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* The summary, the filter, the bar of memory behind a figure. */
 .task-summary { flex: none; display: flex; align-items: center; gap: 24px; padding: 10px 12px; border-bottom: 1px solid var(--s-toolbar-line); background: var(--s-toolbar); font-size: var(--t-xs); color: var(--text-2); flex-wrap: wrap; gap: 8px 24px; }
 .task-summary > div { display: grid; }
-.task-summary b { font-size: var(--tf-xl); font-weight: var(--w-semibold); color: var(--text); font-variant-numeric: tabular-nums; }
+.task-summary b { font-size: var(--t-xl); font-weight: var(--w-semibold); color: var(--text); font-variant-numeric: tabular-nums; }
 .task-filter { margin-left: auto; width: 180px; min-height: var(--target); padding: 0 8px; border: 1px solid var(--ligne-forte, var(--text-3)); border-radius: var(--r-s); background: var(--surface); color: var(--text); font: inherit; font-size: var(--t-s); }
 .task-filter:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .task-group-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--t-s); color: var(--s-muted); }
 .task-group td { padding: 6px 12px 2px; font-size: var(--t-xs); font-weight: 600; color: var(--s-muted); background: var(--s-toolbar); }
 .task-space { font-size: 11px; color: var(--text-2); white-space: nowrap; }
-.task-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 12px 10px; font-size: var(--tf-l); font-weight: var(--w-semibold); }
+.task-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 12px 10px; font-size: var(--t-l); font-weight: var(--w-semibold); }
 .task-letter { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 5px; background: var(--tile-active); color: var(--text); font-size: var(--t-xs); font-weight: var(--w-semibold); vertical-align: -4px; }
 .task-actions .button.danger { background-color: var(--danger); box-shadow: none; color: var(--sur-danger); font-weight: var(--w-semibold); }
 .task-actions .button.danger:disabled { background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--texte-3); }
 .task-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.task-actions .button { font-size: var(--tf-s); white-space: nowrap; }
+.task-actions .button { font-size: var(--t-s); white-space: nowrap; }
 .task-group-toggle { white-space: nowrap; }
 /* Narrow window (down to the 420 px minimum): the filter takes its own line, the footer wraps, the least useful columns give way. */
 @container (max-width: 560px) {
