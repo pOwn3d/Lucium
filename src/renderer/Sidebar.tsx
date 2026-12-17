@@ -44,7 +44,7 @@ import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice
 import { useSystemReducedMotion } from './reduced-motion'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { videoHeldStill } from '@shared/video-load-pause'
-import { drawnBackground } from '@shared/builtin-backgrounds'
+import { builtinButtonScrim, drawnBackground } from '@shared/builtin-backgrounds'
 import { DRAG_FAVORITE_TYPE, DRAG_FOLDER_TYPE, DRAG_TYPE, locateInFavorites, locateInFolders, locateInList, setDragGhost } from './sidebar-dnd'
 import { ChevronDownGlyph, PlusGlyph } from './sidebar-icons'
 import { Icon } from './ui/Icon'
@@ -660,7 +660,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   // The rows read --sb-text and friends, which the shell (an ancestor) has already resolved: they are set here, on the sidebar itself.
   const ink = bg?.textColor ? [bg.textColor, bg.textColor] : textTone === 'light' ? ['var(--tone-on-dark)', 'var(--tone-on-dark-2)'] : textTone === 'dark' ? ['var(--tone-on-light)', 'var(--tone-on-light-2)'] : null
   const textVars = ink ? { '--sb-text': ink[0], '--sb-dim': ink[1], '--sb-glyph': ink[1] } : {}
-  const style = { '--sidebar-width': `${sidebarWidth}px`, ...textVars } as unknown as CSSProperties
+  // The buttons at the right end of a row get a dark scrim of their own over a video of Lucium (builtin-backgrounds.ts), where the veil is too weak for them.
+  const buttonScrim = bg?.type === 'video' ? builtinButtonScrim(bg.value) : 0
+  const style = { '--sidebar-width': `${sidebarWidth}px`, ...textVars, ...(buttonScrim > 0 ? { '--button-scrim': `${buttonScrim}%` } : {}) } as unknown as CSSProperties
   const systemReduceMotion = useSystemReducedMotion()
   // The count of Today, the tabs of its folders included.
   const todayTotals = todayCount(today, folders, listed, [...startFolders, ...bottomFolders].map((folder) => folder.id), snapshot.private === true)
@@ -669,7 +671,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   return (
     <SidebarUiContext.Provider value={rowsUi}>
       <aside
-        className={`sidebar ${FLOATING ? 'floating' : ''} ${compact ? 'compact' : ''} ${bg?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''}`}
+        className={`sidebar ${FLOATING ? 'floating' : ''} ${compact ? 'compact' : ''} ${bg?.textHalo ? 'text-halo' : ''} ${ink ? 'custom-text' : ''} ${buttonScrim > 0 ? 'button-scrim' : ''}`}
         style={style}
         // The floating copy keeps itself open while the pointer is in its view, not only on its panel (App.tsx, `FloatingShell`): the panel is inset from the
         // window's edge and slides in under a pointer resting there, which would have left it and hidden the copy over and over.

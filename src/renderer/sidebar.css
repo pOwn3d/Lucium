@@ -522,3 +522,8 @@
 /* The icons of the family drawn at the small sizes of the rows (sidebar-icons.tsx): the size is the row's, the stroke stays 1.5 (§ 3). */
 .sb-glyph { --glyph-size: 14px; display: inline-flex; flex: none; }
 .sb-glyph svg { width: var(--glyph-size); height: var(--glyph-size); }
+
+/* Over a video of Lucium whose picture is bright at the right of the rows, the buttons there (the floating video, the sound, the cross, « Dégeler ») keep a dark
+   background of their own, so that their icons hold 3:1 (builtin-backgrounds.ts `BUTTON_SCRIM`, measured by scripts/background-contrast). The rest of the picture is
+   untouched; a button in its hover or focus state keeps its own background. */
+.sidebar.button-scrim :is(.tab-button, .tab-thaw):not(:hover, :focus-visible) { background: color-mix(in srgb, var(--veil-dark) var(--button-scrim), transparent); }
