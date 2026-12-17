@@ -4,6 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { Channel } from '@shared/ipc'
+import { effectiveAccelerator } from '@shared/keybindings'
+import { platformOf } from '@shared/platform'
 import { createInitialState } from '@shared/sidebar'
 import type { SidebarState, TabItem } from '@shared/model'
 import { fakeBrowser } from './browser-fake.test-support'
@@ -117,7 +119,11 @@ describe('the capture menu (design K01, K02)', () => {
       ['Ouvrir le dossier des captures', 'folder', undefined],
       ['Ensuite : copier, annoter ou enregistrer.', undefined, undefined]
     ])
-    expect(items.map((item) => item.accelerator).slice(0, 3).every(Boolean)).toBe(true)
+    // Each action shows the key of its command. Where Ctrl+Alt is AltGr (Windows), « partie visible » and « page entière » have no default key: only the zone does.
+    const keys = items.map((item) => item.accelerator).slice(0, 3)
+    expect(keys).toEqual(['captureRegion', 'captureVisible', 'captureFull'].map((id) => effectiveAccelerator(id, undefined, platformOf(process.platform))))
+    expect(keys[0]).toBeTruthy()
+    if (process.platform === 'darwin') expect(keys.every(Boolean)).toBe(true)
     expect(items.at(-1)).toMatchObject({ foot: true, enabled: false })
   })
 
