@@ -23,6 +23,9 @@ export const FLOATING_WORLD = 4_200_053
 /** A seekable range that starts later than this is a live stream's sliding window, not a recorded video's. */
 export const LIVE_WINDOW_START_SECONDS = 2
 
+/** A finite duration longer than a week is no recorded video's: a live stream's player reports a made-up one (Twitch: about 34 years). */
+export const LIVE_MAX_DURATION_SECONDS = 604_800
+
 /** Where the controller of the floating video is kept, in the script's world. */
 const KEY = `Symbol.for('lucium.floating-video')`
 
@@ -32,7 +35,9 @@ const KEY = `Symbol.for('lucium.floating-video')`
  */
 const IS_LIVE = `const isLive = (v) => {
     if (v.duration === Infinity) return true
-    if (!Number.isFinite(v.duration) || !v.seekable || v.seekable.length === 0) return false
+    if (!Number.isFinite(v.duration)) return false
+    if (v.duration > ${LIVE_MAX_DURATION_SECONDS}) return true
+    if (!v.seekable || v.seekable.length === 0) return false
     return v.seekable.start(0) > ${LIVE_WINDOW_START_SECONDS}
   }`
 
@@ -268,7 +273,7 @@ export const FLOAT_FACTS = `(() => {
   const live = isLive(v)
   let behindLive = false
   if (live && v.seekable && v.seekable.length > 0) behindLive = v.seekable.end(v.seekable.length - 1) - v.currentTime > ${FLOATING_LIVE_LAG_SECONDS}
-  return { paused: v.paused, ended: v.ended, muted: v.muted, volume: v.volume, currentTime: v.currentTime, duration: Number.isFinite(v.duration) ? v.duration : null, live, behindLive, protected: !!v.mediaKeys, width: v.videoWidth, height: v.videoHeight }
+  return { paused: v.paused, ended: v.ended, muted: v.muted, volume: v.volume, rate: v.playbackRate, currentTime: v.currentTime, duration: Number.isFinite(v.duration) ? v.duration : null, live, behindLive, protected: !!v.mediaKeys, width: v.videoWidth, height: v.videoHeight }
 })()`
 
 /**
@@ -301,6 +306,13 @@ export function floatCommandScript(command: VideoCommand): string {
     case 'seek':
       if (!Number.isFinite(v.duration) || isLive(v) || v.mediaKeys) return false
       v.currentTime = Math.min(v.duration, Math.max(0, v.currentTime + command.seconds))
+      return true
+    case 'seekTo':
+      if (!Number.isFinite(v.duration) || isLive(v) || v.mediaKeys) return false
+      v.currentTime = Math.min(v.duration, Math.max(0, v.duration * command.fraction))
+      return true
+    case 'rate':
+      v.playbackRate = command.value
       return true
     case 'live':
       if (!v.seekable || v.seekable.length === 0) return false

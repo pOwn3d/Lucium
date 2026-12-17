@@ -2,6 +2,7 @@
 // brought to fill it in place, with a bar of controls over it (shell/floating-video.ts, engine/floating-video-scripts.ts). What the bar shows, what its
 // keys do, what a message of the bar may ask, and where the window goes, as functions of what they read, for the window and its tests.
 
+import { parsePlaybackRate } from './media-player'
 import type { Rect } from './window-layout'
 
 /** The bar hides this long after the last movement of the pointer (or the last key) over the window. */
@@ -29,6 +30,8 @@ export interface FloatingVideoFacts {
   /** The video's own `muted` (the site's), not the tab's sound. */
   muted: boolean
   volume: number
+  /** The playback speed of the video (1 is normal). */
+  rate: number
   currentTime: number
   /** Seconds; null when it is not known yet, and for a live stream. */
   duration: number | null
@@ -50,6 +53,8 @@ export interface FloatingVideoState {
   title?: string
   /** « Garder au premier plan »: the window stays above the others. */
   pinned: boolean
+  /** The window fills the usable area of its screen (the bar's full-screen button, F). */
+  fullscreen: boolean
   /** The tab's sound is cut (the speaker of its row in the sidebar). */
   tabMuted: boolean
   /** Null while the video cannot be read (the page replaces its player, or is loading). */
@@ -62,11 +67,16 @@ export type FloatingVideoCommand =
   | { kind: 'mute' }
   | { kind: 'volume'; value: number }
   | { kind: 'seek'; seconds: number }
+  /** A click or a key on the progress bar: where to go, as a share of the duration (0 to 1). */
+  | { kind: 'seekTo'; fraction: number }
+  | { kind: 'rate'; value: number }
   | { kind: 'live' }
   | { kind: 'back' }
   | { kind: 'close' }
   | { kind: 'pin' }
   | { kind: 'watch'; on: boolean }
+  /** The window fills the usable area of its screen (`on`) or goes back to the place and the size it had. */
+  | { kind: 'fullscreen'; on: boolean }
   /** The video is held and moved: where the pointer is on the screen, from the press (`start`) to the release (`end`). */
   | { kind: 'drag'; phase: DragPhase; x: number; y: number }
 
@@ -83,6 +93,8 @@ export type VideoCommand =
   | { kind: 'unmute' }
   | { kind: 'volume'; value: number }
   | { kind: 'seek'; seconds: number }
+  | { kind: 'seekTo'; fraction: number }
+  | { kind: 'rate'; value: number }
   | { kind: 'live' }
 
 const SIMPLE = new Set(['toggle', 'mute', 'live', 'back', 'close', 'pin'])
@@ -104,7 +116,15 @@ export function parseFloatingCommand(raw: unknown): FloatingVideoCommand | null 
     const seconds = (raw as { seconds?: unknown }).seconds
     return seconds === FLOATING_SEEK_SECONDS || seconds === -FLOATING_SEEK_SECONDS ? { kind, seconds } : null
   }
-  if (kind === 'watch') {
+  if (kind === 'seekTo') {
+    const fraction = (raw as { fraction?: unknown }).fraction
+    return typeof fraction === 'number' && Number.isFinite(fraction) && fraction >= 0 && fraction <= 1 ? { kind, fraction } : null
+  }
+  if (kind === 'rate') {
+    const value = parsePlaybackRate((raw as { value?: unknown }).value)
+    return value === null ? null : { kind, value }
+  }
+  if (kind === 'watch' || kind === 'fullscreen') {
     const on = (raw as { on?: unknown }).on
     return typeof on === 'boolean' ? { kind, on } : null
   }
@@ -140,6 +160,8 @@ export function parseFacts(raw: unknown): FloatingVideoFacts | null {
     ended: r['ended'] as boolean,
     muted: r['muted'] as boolean,
     volume: Math.min(1, Math.max(0, r['volume'] as number)),
+    // A page that lends an odd speed (or none) is read as the normal one.
+    rate: finite(r['rate']) && (r['rate'] as number) > 0 ? (r['rate'] as number) : 1,
     currentTime: Math.max(0, r['currentTime'] as number),
     duration: r['live'] === true ? null : duration,
     live: r['live'] as boolean,
@@ -183,17 +205,21 @@ export interface FloatingKey {
   onSlider?: boolean
   /** The focus is on a button: Space presses it (« Fermer » closes, the play button plays), as it does on any button. */
   onButton?: boolean
+  /** The window fills the screen now: F leaves it as it entered it, and so does Escape. */
+  fullscreen?: boolean
 }
 
 /**
  * The command of a key: Space plays or pauses (on a button it presses the button instead), M cuts or gives back the sound, ↑ and ↓ move the volume by a tenth, ← and → jump 10 s (a recorded
- * video only, see `canSeek`). A key with ⌘, ⌃ or ⌥ is the application's (⌘W closes the window, from the main process).
+ * video only, see `canSeek`), F fills the screen with the window or gives it back, and Escape gives it back when it fills the screen. A key with ⌘, ⌃ or ⌥ is the application's (⌘W closes the window, from the main process).
  */
 export function floatingKeyCommand(input: FloatingKey, facts: FloatingVideoFacts | null): FloatingVideoCommand | null {
   if (input.meta || input.ctrl || input.alt) return null
   const key = input.key
   if (key === ' ' || key === 'Spacebar') return input.onButton ? null : { kind: 'toggle' }
   if (key === 'm' || key === 'M') return { kind: 'mute' }
+  if (key === 'f' || key === 'F') return { kind: 'fullscreen', on: !input.fullscreen }
+  if (key === 'Escape') return input.fullscreen ? { kind: 'fullscreen', on: false } : null
   if (input.onSlider) return null
   if ((key === 'ArrowUp' || key === 'ArrowDown') && facts) {
     const step = key === 'ArrowUp' ? FLOATING_VOLUME_STEP : -FLOATING_VOLUME_STEP

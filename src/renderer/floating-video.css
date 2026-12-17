@@ -231,6 +231,53 @@ button.fv-live.behind:hover {
   background: var(--fixed-ffffff);
 }
 
+.fv-seek {
+  /* Set by the bar (FloatingVideoBar.tsx) as the video plays. */
+  --fv-played: 0%;
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin: 2px 0 0;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+/* The played part is filled up to --fv-played, the rest is the lighter track. */
+.fv-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--fixed-ffffff) var(--fv-played), var(--fixed-ffffff-40) var(--fv-played));
+}
+.fv-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--fixed-ffffff);
+}
+.fv-seek:focus-visible,
+.fv-rate:focus-visible {
+  outline: 2px solid var(--fixed-ffffff);
+  outline-offset: 1px;
+}
+
+.fv-rate {
+  flex: none;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: var(--fixed-ffffff-20);
+  color: var(--fixed-ffffff);
+  font: 700 11px -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fv-rate:hover {
+  background: var(--fixed-ffffff-40);
+}
+
 .fv-time {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

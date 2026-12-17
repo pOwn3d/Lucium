@@ -71,6 +71,8 @@ interface Floating {
   over: boolean
   /** The video is held: where the pointer and the window were at the press (the bar moves the frameless window by its video). */
   drag: { pointer: { x: number; y: number }; window: { x: number; y: number } } | null
+  /** The place and the size the window had before it filled the screen (to give back); null while it is a window. */
+  windowed: Rect | null
 }
 
 export class FloatingVideo {
@@ -140,7 +142,7 @@ export class FloatingVideo {
       this.deps.trusted.add(bar.webContents.id)
       // Above the page: the bar covers the whole window, so the page under it is shown but never touched.
       win.contentView.addChildView(bar)
-      floating = { tabId, page, owner, win, bar, loan, aspect, pinned: true, facts: null, watch: null, over: false, drag: null }
+      floating = { tabId, page, owner, win, bar, loan, aspect, pinned: true, facts: null, watch: null, over: false, drag: null, windowed: null }
       const self = floating
       this.current = floating
       win.setAspectRatio(aspect)
@@ -208,6 +210,10 @@ export class FloatingVideo {
       case 'drag':
         this.drag(floating, command)
         return
+      case 'fullscreen':
+        this.fillScreen(floating, command.on)
+        this.push(floating)
+        return
       case 'pin':
         floating.pinned = !floating.pinned
         this.pin(floating.win, floating.pinned)
@@ -223,12 +229,14 @@ export class FloatingVideo {
         break
       }
       case 'seek':
+      case 'seekTo':
         // A live stream and a protected video are not moved in time from here (`canSeek`), whatever the bar asked.
         if (!canSeek(floating.facts)) return
         await page.floatingVideoCommand?.(command)
         break
       case 'toggle':
       case 'volume':
+      case 'rate':
       case 'live':
         await page.floatingVideoCommand?.(command)
         break
@@ -241,7 +249,8 @@ export class FloatingVideo {
    * region takes the mouse events of what it covers, and the whole window is the video, where the pointer moving is what shows the bar.
    */
   private drag(floating: Floating, command: Extract<FloatingVideoCommand, { kind: 'drag' }>): void {
-    if (floating.win.isDestroyed()) return
+    // A window that fills the screen stays where it is.
+    if (floating.win.isDestroyed() || floating.windowed) return
     const pointer = { x: command.x, y: command.y }
     if (command.phase === 'start') {
       const { x, y } = floating.win.getBounds()
@@ -290,13 +299,34 @@ export class FloatingVideo {
     floating.bar.setBounds(all)
   }
 
+  /**
+   * The window fills the usable area of the screen it is on (`on`), or goes back to the place and the size it had. Not the system's full-screen mode: a
+   * frameless window above the others would leave its level and its Space, and the Dock icon would flicker (see `pin`). The proportions are not held
+   * while it fills the screen (the video is letterboxed); the window the person made is what the next one opens as, not this one.
+   */
+  private fillScreen(floating: Floating, on: boolean): void {
+    const { win } = floating
+    if (floating.over || win.isDestroyed() || on === (floating.windowed !== null)) return
+    if (on) {
+      floating.windowed = win.getBounds()
+      win.setAspectRatio(0)
+      win.setBounds(this.deps.workArea(floating.windowed))
+    } else {
+      const back = floating.windowed!
+      floating.windowed = null
+      win.setBounds(back)
+      win.setAspectRatio(floating.aspect)
+    }
+    this.layout(floating)
+  }
+
   private remember(floating: Floating): void {
-    if (!floating.over && !floating.win.isDestroyed()) this.remembered = floating.win.getBounds()
+    if (!floating.over && !floating.windowed && !floating.win.isDestroyed()) this.remembered = floating.win.getBounds()
   }
 
   private stateOf(floating: Floating): FloatingVideoState {
     const title = floating.owner.titleOf?.(floating.tabId)
-    return { site: floating.owner.siteOf(floating.tabId), ...(title ? { title } : {}), pinned: floating.pinned, tabMuted: floating.owner.tabMuted(floating.tabId), facts: floating.facts }
+    return { site: floating.owner.siteOf(floating.tabId), ...(title ? { title } : {}), pinned: floating.pinned, fullscreen: floating.windowed !== null, tabMuted: floating.owner.tabMuted(floating.tabId), facts: floating.facts }
   }
 
   /** Reads the video again and tells the bar; a video of other proportions (the page put another one in) gives the window its proportions. */
@@ -308,7 +338,8 @@ export class FloatingVideo {
       const aspect = aspectOf(facts.width, facts.height)
       if (Math.abs(aspect - floating.aspect) > 0.01 && !floating.win.isDestroyed()) {
         floating.aspect = aspect
-        floating.win.setAspectRatio(aspect)
+        // Filling the screen, the window holds no proportions: this one is given back with its place.
+        if (!floating.windowed) floating.win.setAspectRatio(aspect)
       }
     }
     this.push(floating)

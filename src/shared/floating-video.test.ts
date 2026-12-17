@@ -26,6 +26,7 @@ const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts =>
   ended: false,
   muted: false,
   volume: 0.8,
+  rate: 1,
   currentTime: 125,
   duration: 2470,
   live: false,
@@ -38,7 +39,7 @@ const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts =>
 const live = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => recorded({ duration: null, live: true, currentTime: 8000, ...over })
 
 describe('the progress of a recorded video', () => {
-  const facts = (over = {}) => ({ paused: false, ended: false, muted: false, volume: 1, currentTime: 125, duration: 2470, live: false, behindLive: false, protected: false, width: 16, height: 9, ...over })
+  const facts = (over = {}) => ({ paused: false, ended: false, muted: false, volume: 1, rate: 1, currentTime: 125, duration: 2470, live: false, behindLive: false, protected: false, width: 16, height: 9, ...over })
 
   it('says what is left and how far it is', () => {
     expect(remainingText(facts())).toBe('−39:05')
@@ -55,13 +56,13 @@ describe('the progress of a recorded video', () => {
 
 describe('a message of the bar', () => {
   it('is passed on when it is one of the commands, as it was sent', () => {
-    for (const command of [{ kind: 'toggle' }, { kind: 'mute' }, { kind: 'live' }, { kind: 'back' }, { kind: 'close' }, { kind: 'pin' }, { kind: 'volume', value: 0 }, { kind: 'volume', value: 1 }, { kind: 'seek', seconds: -10 }, { kind: 'seek', seconds: 10 }, { kind: 'watch', on: true }, { kind: 'drag', phase: 'start', x: 812, y: 430 }, { kind: 'drag', phase: 'move', x: -40, y: 0 }, { kind: 'drag', phase: 'end', x: 0, y: 1200 }]) {
+    for (const command of [{ kind: 'toggle' }, { kind: 'mute' }, { kind: 'live' }, { kind: 'back' }, { kind: 'close' }, { kind: 'pin' }, { kind: 'volume', value: 0 }, { kind: 'volume', value: 1 }, { kind: 'seek', seconds: -10 }, { kind: 'seek', seconds: 10 }, { kind: 'seekTo', fraction: 0 }, { kind: 'seekTo', fraction: 0.37 }, { kind: 'rate', value: 1.25 }, { kind: 'watch', on: true }, { kind: 'fullscreen', on: true }, { kind: 'fullscreen', on: false }, { kind: 'drag', phase: 'start', x: 812, y: 430 }, { kind: 'drag', phase: 'move', x: -40, y: 0 }, { kind: 'drag', phase: 'end', x: 0, y: 1200 }]) {
       expect(parseFloatingCommand(command), JSON.stringify(command)).toEqual(command)
     }
   })
 
   it('is refused otherwise: another kind, a volume out of 0 to 1 or not a number, a jump other than 10 s, a watch that is not a yes or a no', () => {
-    for (const raw of [null, 'toggle', 42, {}, { kind: 'eval' }, { kind: 'volume', value: 1.5 }, { kind: 'volume', value: -0.1 }, { kind: 'volume', value: Number.NaN }, { kind: 'volume', value: '0.5' }, { kind: 'seek', seconds: 600 }, { kind: 'seek', seconds: '10' }, { kind: 'watch', on: 1 }, { kind: 'drag', phase: 'sideways', x: 1, y: 1 }, { kind: 'drag', phase: 'move', x: '12', y: 1 }, { kind: 'drag', phase: 'move', x: Number.NaN, y: 1 }, { kind: 'drag', phase: 'move', x: 1, y: Number.POSITIVE_INFINITY }, { kind: 'drag', phase: 'move', x: 1e9, y: 1 }, { kind: 'drag', x: 1, y: 1 }, { kind: 'drag', phase: 'move', x: 1 }]) {
+    for (const raw of [null, 'toggle', 42, {}, { kind: 'eval' }, { kind: 'volume', value: 1.5 }, { kind: 'volume', value: -0.1 }, { kind: 'volume', value: Number.NaN }, { kind: 'volume', value: '0.5' }, { kind: 'seek', seconds: 600 }, { kind: 'seek', seconds: '10' }, { kind: 'seekTo', fraction: 1.2 }, { kind: 'seekTo', fraction: -0.1 }, { kind: 'seekTo', fraction: Number.NaN }, { kind: 'seekTo', fraction: '0.5' }, { kind: 'rate', value: 3 }, { kind: 'rate', value: '1' }, { kind: 'watch', on: 1 }, { kind: 'fullscreen' }, { kind: 'fullscreen', on: 'true' }, { kind: 'drag', phase: 'sideways', x: 1, y: 1 }, { kind: 'drag', phase: 'move', x: '12', y: 1 }, { kind: 'drag', phase: 'move', x: Number.NaN, y: 1 }, { kind: 'drag', phase: 'move', x: 1, y: Number.POSITIVE_INFINITY }, { kind: 'drag', phase: 'move', x: 1e9, y: 1 }, { kind: 'drag', x: 1, y: 1 }, { kind: 'drag', phase: 'move', x: 1 }]) {
       expect(parseFloatingCommand(raw), JSON.stringify(raw)).toBeNull()
     }
   })
@@ -131,6 +132,12 @@ describe('the keys of the window', () => {
     expect(floatingKeyCommand({ key: ' ', onButton: true }, facts)).toBeNull()
     expect(floatingKeyCommand({ key: 'm', onButton: true }, facts)).toEqual({ kind: 'mute' })
     expect(floatingKeyCommand({ key: 'm' }, facts)).toEqual({ kind: 'mute' })
+    // F fills the screen and gives it back; Escape only gives it back (it does nothing in a window, where it is not the bar's).
+    expect(floatingKeyCommand({ key: 'f' }, facts)).toEqual({ kind: 'fullscreen', on: true })
+    expect(floatingKeyCommand({ key: 'F', fullscreen: true }, facts)).toEqual({ kind: 'fullscreen', on: false })
+    expect(floatingKeyCommand({ key: 'Escape', fullscreen: true }, facts)).toEqual({ kind: 'fullscreen', on: false })
+    expect(floatingKeyCommand({ key: 'Escape' }, facts)).toBeNull()
+    expect(floatingKeyCommand({ key: 'f', meta: true }, facts)).toBeNull()
     expect(floatingKeyCommand({ key: 'M' }, facts)).toEqual({ kind: 'mute' })
     expect(floatingKeyCommand({ key: 'ArrowUp' }, facts)).toEqual({ kind: 'volume', value: 0.9 })
     expect(floatingKeyCommand({ key: 'ArrowDown' }, facts)).toEqual({ kind: 'volume', value: 0.7 })
