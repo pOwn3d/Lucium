@@ -8,7 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { DEFAULT_SECTIONS, warningShown, type ResourceSections } from '@shared/resource-sections'
 import { memoryGauge, type ReleasePreview, type ResourceReport, type ResourceTab } from '@shared/resources'
+import { contrastRatio } from '@shared/contrast'
 import panelCss from './resource-panel.css?raw'
+import stylesCss from './styles.css?raw'
+import tokensCss from './tokens.css?raw'
 import sidebarSource from './Sidebar.tsx?raw'
 
 const holder = vi.hoisted(() => ({ calls: [] as unknown[], fails: false }))
@@ -101,7 +104,7 @@ describe('the panel', () => {
   it('gives the totals, the share of the Mac’s memory and the heaviest tabs with their figures', () => {
     const markup = body()
     // The share in words with its level, then the figures: the ring's colour is never the only signal.
-    expect(markup).toContain(frenchSpaces('<b>Lucium utilise 52 % de la mémoire</b>'))
+    expect(markup).toContain(frenchSpaces('<b>Lucium : 52 % de la mémoire</b>'))
     expect(markup).toContain(frenchSpaces('8,3 Go sur les 16 Go de l’ordinateur · très élevé'))
     expect(markup).toContain(frenchSpaces('33 % d’un cœur'))
     expect(markup).toContain('role="meter"')
@@ -275,13 +278,14 @@ describe('the rows under the pointer', () => {
 })
 
 describe('a row', () => {
-  const row = (t: ResourceTab, tabs: ResourceTab[] = [t, tab('Big', 1200, 50)]): string =>
-    renderToStaticMarkup(createElement('ul', null, createElement(ResourceRow, { tab: t, row: 0, tabs, onShow: () => undefined, onSleep: () => undefined, onClose: () => undefined })))
+  const row = (t: ResourceTab): string =>
+    renderToStaticMarkup(createElement('ul', null, createElement(ResourceRow, { tab: t, row: 0, onShow: () => undefined, onSleep: () => undefined, onClose: () => undefined })))
 
   it('names its three buttons: show the tab, put it to sleep, close it', () => {
     const markup = row(tab('Twitch', 584, 7.4, { where: 'Fenêtre 2' }))
     expect(markup).toContain(frenchSpaces('aria-label="Afficher « Twitch » · 584 Mo · 7,4 % · Fenêtre 2 · twitch.example"'))
     expect(markup).toContain('<span class="rp-address" title="twitch.example">twitch.example</span>')
+    expect(row(tab('Page', 10, 0, { url: 'https://www.example.com/a/b?token=1' }))).toContain('<span class="rp-address" title="example.com/a/b">example.com</span>')
     expect(markup).toContain(frenchSpaces('aria-label="Mettre en veille « Twitch »"'))
     expect(markup).toContain(frenchSpaces('aria-label="Archiver « Twitch »"'))
     expect(markup).toContain('<span class="rp-where">Fenêtre 2</span>')
@@ -294,9 +298,9 @@ describe('a row', () => {
     expect(row(tab('Pin', 100, 0, { pinned: true }))).toContain(frenchSpaces('aria-label="Fermer « Pin » et le garder épinglé" title="Fermer « Pin » et le garder épinglé"'))
   })
 
-  it('draws its meter against the heaviest tab, hot for a heavy or busy one', () => {
-    expect(row(tab('Half', 600, 0))).toMatch(/<i class="" style="--w:0\.5"/)
-    expect(row(tab('Heavy', 1200, 0))).toMatch(/<i class="hot" style="--w:1"/)
+  it('draws no meter under a row: the figure in MB says the same', () => {
+    expect(row(tab('Heavy', 1200, 0))).not.toContain('rp-meter')
+    expect(panelCss).not.toContain('rp-meter')
   })
 
   it('shows the emoji the user gave the tab in place of its favicon, and says a shared process', () => {
@@ -428,11 +432,11 @@ describe('the blocks that fold away', () => {
   })
 
   it('folds or unfolds everything with one button, labelled by what it will do', () => {
-    expect(body({ onSort: () => undefined, onSections: () => undefined })).toContain('class="rp-foldall">Tout replier</button>')
-    expect(body({ onSort: () => undefined, onSections: () => undefined, sections: folded({ tabs: false, others: false, release: false }) })).toContain('class="rp-foldall">Tout déplier</button>')
+    expect(body({ onSort: () => undefined, onSections: () => undefined })).toContain('class="rp-foldall" aria-label="Tout replier" title="Tout replier"')
+    expect(body({ onSort: () => undefined, onSections: () => undefined, sections: folded({ tabs: false, others: false, release: false }) })).toContain('class="rp-foldall" aria-label="Tout déplier" title="Tout déplier"')
     expect(body({ onSort: () => undefined })).not.toContain('rp-foldall')
     setLanguage('en')
-    expect(body({ onSort: () => undefined, onSections: () => undefined })).toContain('Collapse all')
+    expect(body({ onSort: () => undefined, onSections: () => undefined })).toContain('aria-label="Collapse all"')
   })
 
   it('gives its buttons the focus ring and the hover of the other buttons, with tokens only', () => {
@@ -441,5 +445,68 @@ describe('the blocks that fold away', () => {
     expect(panelCss).toMatch(/\.rp-foldall:focus-visible/)
     expect(panelCss).toMatch(/\.rp-fold \{[^}]*min-height: 28px/)
     expect(panelCss).toMatch(/\.rp-release \[hidden\] \{ display: none; \}/)
+  })
+})
+
+describe('the readability of the panel (graphic designer, 17 Dec)', () => {
+  const rule = (selector: string): string => new RegExp(`${selector.replace(/[.[\]()]/g, '\\$&')} \\{[^}]*\\}`).exec(panelCss)?.[0] ?? ''
+
+  it('keeps the text of a card with nothing to free at full strength, on a plain ground', () => {
+    const disabled = rule('.sidebar .rp-level:disabled')
+    // styles.css fades every disabled button (opacity 0.35): the card has to say 1 itself, or its text drops to 2.3:1 and 2.8:1 in the dark scheme.
+    expect(stylesCss).toMatch(/button:disabled \{[^}]*opacity: 0\.35/)
+    expect(disabled).toMatch(/opacity: 1;/)
+    expect(disabled).toMatch(/background: var\(--surface-2\)/)
+    expect(disabled).toMatch(/color: var\(--texte\)/)
+    expect(rule('.sidebar .rp-level:disabled .rp-level-text span, .sidebar .rp-level:disabled .rp-level-figures')).toMatch(/color: var\(--texte-2\)/)
+  })
+
+  it('measures at least 4.5:1 for the text of a card with nothing to free, in both schemes, on the tokens it takes', () => {
+    const tokens = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    const hue = /--hue: (\d+);/.exec(tokens)?.[1] ?? ''
+    // A token is `light-dark(<light>, <dark>)`; the one colour that depends on the hue is worked out with the default hue.
+    const pair = (name: string): [string, string] => {
+      const value = new RegExp(`--${name}: light-dark\\((.+)\\);`).exec(tokens)?.[1]?.replace(/var\(--hue\)/g, hue) ?? ''
+      const cut = value.lastIndexOf(', ')
+      return [value.slice(0, cut), value.slice(cut + 2)]
+    }
+    const ground = pair('surface-2')
+    for (const [name, minimum] of [['texte', 4.5], ['texte-2', 4.5]] as const) {
+      const ink = pair(name)
+      for (const scheme of [0, 1]) expect(contrastRatio(ink[scheme]!, ground[scheme]!), `${name} ${scheme ? 'dark' : 'light'}`).toBeGreaterThanOrEqual(minimum)
+    }
+  })
+
+  it('is up to 320 px wide but never wider than the sidebar that holds it, with a title and an address on one line', () => {
+    // The panel hangs from .sidebar, which is 200 to 280 px wide and clips what leaves it (floating sidebar, native views over the page):
+    // a floor of 320 px would be cut off, so the width is capped by the room the sidebar leaves.
+    const width = rule('.sidebar .rp-panel').match(/width: ([^;]+);/)?.[1] ?? ''
+    expect(width).toBe('min(320px, calc(100% - 2 * var(--e-2)))')
+    expect(width).not.toMatch(/max\(/)
+    expect(rule('.sidebar .rp-head b')).toMatch(/white-space: nowrap/)
+    expect(rule('.sidebar .rp-address')).toMatch(/white-space: nowrap/)
+    expect(rule('.sidebar .rp-address')).not.toMatch(/line-clamp/)
+  })
+
+  it('gives the name of the tab priority over its place, and « Tout replier » the look of a quiet icon button on the right', () => {
+    expect(rule('.sidebar .rp-where')).toMatch(/flex: 0 100 auto/)
+    expect(rule('.sidebar .rp-foldall')).toMatch(/color: var\(--accent-text\)/)
+    expect(rule('.sidebar .rp-foldall')).toMatch(/margin-left: auto/)
+    expect(rule('.sidebar .rp-foldall')).toMatch(/width: 28px/)
+  })
+
+  it('shows sleep and close only under the pointer or the focus, and keeps them reachable by keyboard', () => {
+    expect(panelCss).toMatch(/\.sidebar \.rp-act \{ opacity: 0; \}/)
+    expect(panelCss).toMatch(/\.rp-row:hover \.rp-act, \.sidebar \.rp-row:focus-within \.rp-act \{ opacity: 1; \}/)
+    expect(panelCss).not.toMatch(/\.rp-act[^{]*\{[^}]*(display: none|visibility: hidden)/)
+  })
+
+  it('titles the panel on one line, « Lucium : 52 % de la mémoire », in the three languages', () => {
+    const title = (): string => /<b>(Lucium[^<]*)<\/b>/.exec(body())?.[1]?.replace(/[\u00a0\u202f]/g, ' ') ?? ''
+    expect(title()).toBe('Lucium : 52 % de la mémoire')
+    setLanguage('en')
+    expect(title()).toBe('Lucium: 52% of memory')
+    setLanguage('es')
+    expect(title()).toBe('Lucium: 52 % de la memoria')
   })
 })

@@ -8,6 +8,60 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.23] - 2026-12-17
+
+The floating video window gets a full-screen button, a real progress bar and a speed button, and a long Twitch live stream is a live stream again. Eight new videos of Lucium can sit behind a space. The tab menu's « More » opens sleep, auto reload and reminder as submenus, and the two buttons of a site permission prompt have the same weight. Many small readability fixes from the graphic designer's review of 1.1.22, and engine checks that no longer fail now and then.
+
+Windows and Linux stay an unsigned beta, with no stable automatic update: download the new version by hand. What this version adds has not been tried on a real Windows or Linux machine. Intel Macs (x64) are still a beta, never tried on an Intel Mac.
+
+### Added
+
+- **Picture in Picture, a full-screen button**: the floating video window has a button (and the F key) that fills the usable area of the screen; the same button, F or Escape gives the window its place and size back.
+- **Eight new videos of Lucium for the background of a space**: four in a game-room mood and four from nature (dunes, cherry trees, lavender, a waterfall), each with its own veil and text colour.
+
+### Changed
+
+- **Tab menu, « More »**: « Put to Sleep », « Auto Reload » and « Remind me » open as submenus instead of spreading their choices into the list; nothing is removed.
+- **Tab menu, « More » order**: the groups follow the designer’s order (sleep, reload, reminder, read later; icon and site; windows; order; archive), and « Put to Sleep » has a separator before its two « keep awake » marks.
+- **Site permission prompt**: « Allow » and « Deny » have the same weight (both secondary buttons), so neither answer is pushed.
+- **“This Mac” on macOS**: the sentences that speak of the machine itself say “this Mac” on macOS again, and keep “this computer” on Windows and Linux.
+- **Capture menu**: the menu now comes out of « Capture » in the ⋯ menu, with an icon, a one-line help and the shortcut keys shown one by one for each action, a note on what comes next, and a new « Open the Screenshots Folder » entry; the full page is greyed out on a PDF, with the reason written.
+- **Resources ring**: the panel fits the sidebar, with a one-line title, each tab's site under its name, sleep and close only on hover, and no thin bar.
+- **Shorter “More” menu on a tab**: the archive entries now sit under “Archive ›” and the ways of opening a page under “Open In ›”. No command is removed.
+
+### Fixed
+
+- **Engine checks that failed now and then**: the checks of the locked windows, of the media player bubble and of the private Markdown export now wait for the real state of the window (the page it shows, the moment the pointer was seen, the keyboard held by the bar) instead of its title or a fixed delay.
+- **Text in small windows**: the Settings, About, call, floating video and mini windows lower their text by up to 3 px when they are made smaller than their opening size (never under 11 px); at their opening size nothing changes.
+- **Annotation timer**: the delay of the automatic clearing is now a badge at the bottom right of the timer icon.
+- **Theme panel**: it is put away when an annotation starts, instead of staying over the page.
+- **Video preview in the theme panel**: a video that Lucium comes with (the synthwave road, for one) shows its picture until its first frame is drawn, instead of an empty box.
+- **Window menu**: « Minimize » and « Bring All to Front » are now written in the language of the interface.
+- **Launch warning**: the log no longer reports 11 listeners of the quit (MaxListenersExceededWarning); they were expected, not a leak.
+- **Sidebar foot over a picture or a video**: the name of the space and the buttons at the bottom now stand on the picture, like the rest of the sidebar, so they read in light as in dark.
+- **Settings footer**: « No setting changed » and « Nothing was changed in this category » are written in the secondary text instead of an almost invisible grey.
+- **Bubbles of the buttons at the foot of the sidebar**: they stand above the name of the space and no longer hide it, and never go wider than the sidebar.
+- **Error page**: pointing at « Try again » no longer shows an internal address in the link bubble.
+- **Segmented controls in the dark theme**: the chosen segment is now the lighter one, with an edge, instead of the darker one.
+- **Downloads panel**: the header stays on one line, with « Clear all » and « File library » side by side.
+- **Space theme panel**: theme names are no longer cut inside a word (two lines at most, the whole name in a tooltip), and « Hue » and « Texture » are easier to read.
+- **Page annotation bar**: it stands 12 px inside the page, on the side chosen in « Bar position », and no longer covers the sidebar.
+- **Picture in Picture, a real progress bar and the speed**: in the floating video window, the progress bar at the foot can be clicked, dragged and moved with the arrow keys to go to any point of a recorded video, and a speed button (0.5× to 2×) joins the time. A live stream keeps « Live » and shows no progress bar.
+- **Picture in Picture, a long Twitch live stream is a live stream again**: a live stream whose player reports an absurd finite duration (a stream live for hours on Twitch) is recognised as live: no ±10 s, no made-up time left, no progress bar, « Live » instead.
+- **Buttons at the right of a row over a video of Lucium**: each gets a dark background of its own, from 0 to 40 % depending on the video, so that its icon reads over a bright picture.
+- **Task manager in a small window**: the text now follows the width of the window instead of staying large, the filter and the buttons of the foot no longer overlap, and the process-id and space columns give way when the window is narrow.
+- **Resources panel**: the "Free now" cards stay readable when there is nothing to free, the panel is up to 320 px wide, never wider than the sidebar, with its title on one line, the tab name wins over its place and address, and "Collapse all" looks like a quiet link.
+- **Full-page capture**: a page taller than 16,000 px is now captured whole, in strips joined into one picture, also on a Retina screen (the strips are cut for the screen scale); only a very large safety bound (100,000 device pixels tall, 250 million pixels) still cuts it, and says so.
+- **Full-page capture on a PDF**: "Capture Full Page" is now greyed out on a PDF opened from a web address, not only on the address of the viewer itself.
+- **Picture in Picture, readable controls over any video**: in the floating video window, each command (−10 s, pause, +10 s, sound, buttons at the top) has its own dark ground, and the time, the title, the speed and the progress bar sit on a dark panel, so they read over a white, a yellow or a black video.
+- **Picture in picture**: the « Looking for the video… » banner no longer shows over a video that is already playing in the floating window; it only shows while no video has been found yet.
+- **Resources panel**: the "Free now" cards with nothing to free are no longer faded in the dark scheme; their text is at least 4.5:1 in both schemes.
+- **Address field width**: the address field now fills the whole bar between the padlock and the link button, so a click anywhere in it opens the entry.
+
+### Known limitations
+
+- **App icon in the ⌘Tab switcher**: the icon chosen in Settings shows in the Dock, the Finder and Launchpad, but the ⌘Tab app switcher keeps the app’s original icon (macOS reads it from the signed bundle, which Lucium does not modify); Settings now says so.
+
 ## [1.1.22] - 2026-12-16
 
 The redrawn interface reaches the rest of the window: sidebar, sheets, menus, split view, captures and floating windows. Also new: finding a page again by the text it held (off by default), ready styles and accent colors in “My Lucium”, synchronization between your Macs through a folder you choose (off by default), and the memory gauge is back. Security: with the search in page contents on, versions 1.1.6 to 1.1.21 wrote to disk the text read in private windows; this version erases it at launch.

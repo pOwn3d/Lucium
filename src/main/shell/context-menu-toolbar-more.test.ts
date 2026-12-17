@@ -4,6 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
 import { Channel } from '@shared/ipc'
+import { effectiveAccelerator } from '@shared/keybindings'
+import { platformOf } from '@shared/platform'
 import { createInitialState } from '@shared/sidebar'
 import type { SidebarState, TabItem } from '@shared/model'
 import { fakeBrowser } from './browser-fake.test-support'
@@ -13,6 +15,9 @@ vi.mock('electron', async () => (await import('./ipc-fake.test-support')).fakeEl
 vi.mock('electron-chrome-extensions/browser-action', () => ({ injectBrowserAction: () => {} }))
 const shown: unknown[] = []
 vi.mock('./context-menus', () => ({ showMenu: (target: unknown) => void shown.push(target), moveTabsToSpace: () => undefined }))
+// The folder command of the menu of the Captures button: its own test is shell/context-menu-parts (here, only that the capture menu reaches it).
+const asked = vi.hoisted(() => ({ folder: 0 }))
+vi.mock('./context-menu-parts', () => ({ showCapturesFolder: () => void (asked.folder += 1) }))
 const { moreMenuItems } = await import('./context-menu-toolbar')
 const { registerIpc } = await import('./ipc')
 
@@ -55,7 +60,7 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
     expect(byLabel['Capturer']).toBe('capture')
     expect(byLabel['Retoucher ce site']).toBe('brush')
     expect(byLabel['Ajouter une vue scindée']).toBe('split')
-    expect((items.find((item) => item.label === 'Capturer')!.submenu as { label: string }[]).map((entry) => entry.label)).toEqual(['Capturer une zone', 'Capturer la partie visible', 'Capturer la page entière'])
+    expect((items.find((item) => item.label === 'Capturer')!.submenu as { label: string }[]).map((entry) => entry.label).slice(0, 3)).toEqual(['Capturer une zone', 'Capturer la partie visible', 'Capturer la page entière'])
   })
 
   it('opens the panel of an action on the tab on screen', () => {
@@ -93,8 +98,54 @@ describe('the menu « Plus d’actions » of the toolbar (SPEC § 19.9)', () => 
   it('gives the submenu « Capturer » alone to the tile of the site panel', () => {
     const { labels } = menu({ kind: 'toolbar', id: 'capture' }, stateWith([tab()]))
     const whole = menu({ kind: 'toolbar', id: 'more' }, stateWith([tab()])).items.find((item) => item.label === 'Capturer')
-    expect(labels).toEqual((whole!.submenu as { label: string }[]).map((item) => item.label))
-    expect(labels).toHaveLength(3)
+    expect(labels).toEqual((whole!.submenu as { label?: string; type?: string }[]).map((item) => (item.type === 'separator' ? '—' : item.label)))
+    expect(labels).toHaveLength(6)
+  })
+})
+
+describe('the capture menu (design K01, K02)', () => {
+  type Row = { label?: string; type?: string; glyph?: string; help?: string; foot?: boolean; enabled?: boolean; accelerator?: string; click?: () => void }
+  const rows = (tabs: TabItem[], own: Record<string, unknown> = {}) => menu({ kind: 'toolbar', id: 'capture' }, stateWith(tabs), own).items as Row[]
+
+  it('gives each action its icon, a line of help and its keys, then the folder of the captures and the line of what comes next', () => {
+    const items = rows([tab()])
+    // French typography puts a non-breaking space before « : » (french-typography.ts): the test reads it as a plain one.
+    const plain = (text?: string) => text?.replace(/[\u00a0\u202f]/g, ' ')
+    expect(items.map((item) => [item.type === 'separator' ? '—' : plain(item.label), item.glyph, plain(item.help)])).toEqual([
+      ['Capturer une zone', 'capture-area', 'Choisissez un rectangle à la souris.'],
+      ['Capturer la partie visible', 'capture-visible', 'Ce que vous voyez dans la fenêtre.'],
+      ['Capturer la page entière', 'capture-page', 'Toute la page, de haut en bas.'],
+      ['—', undefined, undefined],
+      ['Ouvrir le dossier des captures', 'folder', undefined],
+      ['Ensuite : copier, annoter ou enregistrer.', undefined, undefined]
+    ])
+    // Each action shows the key of its command. Where Ctrl+Alt is AltGr (Windows), « partie visible » and « page entière » have no default key: only the zone does.
+    const keys = items.map((item) => item.accelerator).slice(0, 3)
+    expect(keys).toEqual(['captureRegion', 'captureVisible', 'captureFull'].map((id) => effectiveAccelerator(id, undefined, platformOf(process.platform))))
+    expect(keys[0]).toBeTruthy()
+    if (process.platform === 'darwin') expect(keys.every(Boolean)).toBe(true)
+    expect(items.at(-1)).toMatchObject({ foot: true, enabled: false })
+  })
+
+  it('opens the folder of the captures through the command of the Captures button', () => {
+    asked.folder = 0
+    rows([tab()]).find((item) => item.label === 'Ouvrir le dossier des captures')!.click!()
+    expect(asked.folder).toBe(1)
+  })
+
+  it('greys out the full page on a PDF, and says why in place of its help; the two other captures stay', () => {
+    const items = rows([tab({ url: 'chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/index.html?src=https%3A%2F%2Fexemple.fr%2Fa.pdf' })])
+    expect(items.find((item) => item.label === 'Capturer la page entière')).toMatchObject({ enabled: false, help: 'Indisponible sur cette page (PDF).' })
+    expect(items.filter((item) => item.glyph?.startsWith('capture-') && item.enabled === false)).toHaveLength(1)
+  })
+
+  it('greys out the full page when the viewer is a frame of a tab that keeps the address of the document', () => {
+    const asked: string[] = []
+    const items = rows([tab({ id: 'pdf', url: 'https://exemple.fr/doc.pdf' })], { showsPdf: (id: string) => (asked.push(id), true) })
+    expect(items.find((item) => item.label === 'Capturer la page entière')).toMatchObject({ enabled: false, help: 'Indisponible sur cette page (PDF).' })
+    expect(asked).toEqual(['pdf'])
+    // An ordinary page whose address ends in .pdf but which the viewer does not draw stays capturable.
+    expect(rows([tab({ url: 'https://exemple.fr/doc.pdf' })], { showsPdf: () => false }).find((item) => item.label === 'Capturer la page entière')?.enabled).not.toBe(false)
   })
 })
 

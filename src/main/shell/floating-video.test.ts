@@ -37,6 +37,12 @@ class FakeWindow extends EventEmitter {
   setPosition = vi.fn((x: number, y: number) => {
     this.bounds = { ...this.bounds, x, y }
   })
+  /** Electron tells the window's own listeners about a new size and a new place, as the user's drag does. */
+  setBounds = vi.fn((bounds: { x: number; y: number; width: number; height: number }) => {
+    this.bounds = bounds
+    this.emit('resize')
+    this.emit('move')
+  })
   setAlwaysOnTop = vi.fn()
   setVisibleOnAllWorkspaces = vi.fn()
   showInactive = vi.fn()
@@ -66,7 +72,7 @@ class FakeWindow extends EventEmitter {
   }
 }
 
-const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 1, currentTime: 10, duration: 600, live: false, behindLive: false, protected: false, width: 1280, height: 720, ...over })
+const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 1, rate: 1, currentTime: 10, duration: 600, live: false, behindLive: false, protected: false, width: 1280, height: 720, ...over })
 
 function fakePage(options: { where?: 'page' | 'frame' | 'none'; stage?: FloatingStage; facts?: FloatingVideoFacts | null; lends?: boolean } = {}) {
   let ended: ((why: 'gone' | 'crashed' | 'navigated') => void) | null = null
@@ -291,14 +297,117 @@ describe('the bar', () => {
     expect(page.floatingVideoCommand).toHaveBeenCalledWith({ kind: 'seek', seconds: -10 })
   })
 
+  it('passes a click on the progress bar (seekTo) and a speed (rate) to the page, and refuses a value out of bounds or not finite', async () => {
+    const { floating, send, flush } = setup()
+    const page = fakePage()
+    await floating.float(fakeOwner(), 't', page as never)
+    send({ kind: 'watch', on: true })
+    await flush()
+    send({ kind: 'seekTo', fraction: 0.25 })
+    await flush()
+    expect(page.floatingVideoCommand).toHaveBeenLastCalledWith({ kind: 'seekTo', fraction: 0.25 })
+    send({ kind: 'rate', value: 1.5 })
+    await flush()
+    expect(page.floatingVideoCommand).toHaveBeenLastCalledWith({ kind: 'rate', value: 1.5 })
+    page.floatingVideoCommand.mockClear()
+    for (const raw of [{ kind: 'seekTo', fraction: 1.5 }, { kind: 'seekTo', fraction: -0.1 }, { kind: 'seekTo', fraction: Number.NaN }, { kind: 'seekTo', fraction: Number.POSITIVE_INFINITY }, { kind: 'seekTo', fraction: '0.5' }, { kind: 'rate', value: 0.1 }, { kind: 'rate', value: 3 }, { kind: 'rate', value: Number.NaN }, { kind: 'rate', value: Number.POSITIVE_INFINITY }, { kind: 'rate', value: '1' }]) {
+      send(raw)
+      await flush()
+    }
+    expect(page.floatingVideoCommand).not.toHaveBeenCalled()
+  })
+
+  it('does not jump to a point (seekTo) of a live stream, but still changes its speed', async () => {
+    const { floating, send, flush } = setup()
+    const page = fakePage({ facts: recorded({ live: true, duration: null }) })
+    await floating.float(fakeOwner(), 't', page as never)
+    send({ kind: 'watch', on: true })
+    await flush()
+    send({ kind: 'seekTo', fraction: 0.5 })
+    await flush()
+    expect(page.floatingVideoCommand).not.toHaveBeenCalled()
+    send({ kind: 'rate', value: 2 })
+    await flush()
+    expect(page.floatingVideoCommand).toHaveBeenCalledWith({ kind: 'rate', value: 2 })
+  })
+
   it('is sent what it shows: the site, the pin, the tab’s sound and the video', async () => {
     const { floating, send, flush, bars } = setup()
     await floating.float(fakeOwner(true), 't', fakePage() as never)
     send({ kind: 'watch', on: true })
     await flush()
-    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, { site: 'twitch.tv', pinned: true, tabMuted: true, facts: recorded() })
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, { site: 'twitch.tv', pinned: true, fullscreen: false, tabMuted: true, facts: recorded() })
     send({ kind: 'pin' })
     expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ pinned: false }))
+  })
+
+  it('keeps showing the video it read last when a reading comes back empty, and says nothing is found only before the first one', async () => {
+    const { floating, send, flush, bars } = setup()
+    const page = fakePage({ facts: null })
+    await floating.float(fakeOwner(), 't', page as never)
+    send({ kind: 'watch', on: true })
+    await flush()
+    // Nothing read yet: the bar searches (facts null).
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ facts: null }))
+    page.facts = recorded({ currentTime: 42 })
+    send({ kind: 'watch', on: false })
+    send({ kind: 'watch', on: true })
+    await flush()
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ facts: recorded({ currentTime: 42 }) }))
+    // The player swaps its element, or the page is too busy to answer for a moment: the picture is still playing, so the bar keeps its controls.
+    page.facts = null
+    send({ kind: 'watch', on: false })
+    send({ kind: 'watch', on: true })
+    await flush()
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ facts: recorded({ currentTime: 42 }) }))
+  })
+
+  it('fills the usable area of the screen on the bar’s asking and gives the window back as it was: its place, its size and its proportions', async () => {
+    const { floating, created, bars, send, flush } = setup()
+    await floating.float(fakeOwner(), 't', fakePage() as never)
+    const win = created[0]!
+    const before = { ...win.bounds }
+    send({ kind: 'fullscreen', on: true })
+    expect(win.bounds).toEqual({ x: 0, y: 25, width: 1512, height: 920 })
+    // The proportions are let go of while it fills the screen (a locked ratio would shrink it), and the view and the bar follow it.
+    expect(win.setAspectRatio).toHaveBeenLastCalledWith(0)
+    expect(bars[0]!.setBounds).toHaveBeenLastCalledWith({ x: 0, y: 0, width: 1512, height: 920 })
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ fullscreen: true }))
+    send({ kind: 'fullscreen', on: false })
+    expect(win.bounds).toEqual(before)
+    expect(win.setAspectRatio).toHaveBeenLastCalledWith(1280 / 720)
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ fullscreen: false }))
+    await flush()
+  })
+
+  it('does not remember the screen-sized window for the next one, does not move it, and asks nothing twice', async () => {
+    const { floating, created, send } = setup()
+    await floating.float(fakeOwner(), 'a', fakePage() as never)
+    const win = created[0]!
+    const before = { ...win.bounds }
+    send({ kind: 'fullscreen', on: true })
+    send({ kind: 'fullscreen', on: true })
+    expect(win.setBounds).toHaveBeenCalledTimes(1)
+    send({ kind: 'drag', phase: 'start', x: 500, y: 400 })
+    send({ kind: 'drag', phase: 'move', x: 460, y: 430 })
+    expect(win.setPosition).not.toHaveBeenCalled()
+    send({ kind: 'close' })
+    await floating.float(fakeOwner(), 'a', fakePage() as never)
+    expect(created[1]!.bounds).toEqual(before)
+  })
+
+  it('keeps the window’s own proportions for after when the page puts a video of other proportions in while it fills the screen', async () => {
+    const { floating, created, send, flush } = setup()
+    const page = fakePage()
+    await floating.float(fakeOwner(), 't', page as never)
+    const win = created[0]!
+    send({ kind: 'fullscreen', on: true })
+    page.facts = recorded({ width: 1000, height: 1000 })
+    send({ kind: 'watch', on: true })
+    await flush()
+    expect(win.setAspectRatio).toHaveBeenCalledTimes(2)
+    send({ kind: 'fullscreen', on: false })
+    expect(win.setAspectRatio).toHaveBeenLastCalledWith(1)
   })
 
   it('moves the window with the pointer while the video is held, from where the window was, and never reads or drives the video for it', async () => {

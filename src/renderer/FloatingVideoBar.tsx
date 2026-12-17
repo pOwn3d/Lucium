@@ -5,9 +5,10 @@
 // sound and the close button. The controls show as the pointer moves over the window and hide 2 s after it stops (shared/floating-video.ts,
 // BarVisibility); what they show comes from the main process.
 
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
-import { t } from '@shared/i18n'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent } from 'react'
+import { hasDecimalComma, t } from '@shared/i18n'
 import { api } from './api'
+import { FULL_SCREEN_KEYS, FULL_SCREEN_KEYS_OUT, nextPlaybackRate } from '@shared/media-player'
 import { PauseGlyph, PlayGlyph } from './media-glyphs'
 import { SizedIcon } from './ui/SizedIcon'
 import {
@@ -25,6 +26,7 @@ import {
   type FloatingVideoState
 } from '@shared/floating-video'
 
+const rateText = (rate: number): string => (hasDecimalComma() ? String(rate).replace('.', ',') : String(rate))
 const GLYPH = { width: 18, height: 18, viewBox: '0 0 20 20', 'aria-hidden': true, focusable: false } as const
 const LINE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
@@ -57,6 +59,7 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
   const live = facts?.live === true
   const playing = facts !== null && !facts.paused && !facts.ended
   const cut = state !== null && soundCut(state)
+  const full = state?.fullscreen === true
   const share = facts ? playedShare(facts) : null
   const left = facts ? remainingText(facts) : null
   const keyboard = (inside: boolean) => (event: FocusEvent<HTMLElement>) => {
@@ -97,6 +100,18 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
               <SizedIcon name="pin" size={16} />
             </button>
           )}
+          <button
+            type="button"
+            className="fv-icon fv-glass"
+            aria-label={full ? t('floating-video.quitter-le-plein-ecran') : t('floating-video.plein-ecran')}
+            title={full ? t('floating-video.quitter-le-plein-ecran-echap') : t('floating-video.plein-ecran-f')}
+            aria-keyshortcuts={full ? FULL_SCREEN_KEYS_OUT : FULL_SCREEN_KEYS}
+            aria-pressed={full}
+            disabled={state === null}
+            onClick={() => act({ kind: 'fullscreen', on: !full })}
+          >
+            <SizedIcon name={full ? 'compact' : 'expand'} size={16} />
+          </button>
           <span className="fv-spacer" />
           <span className="fv-sound">
             <button
@@ -173,12 +188,32 @@ export function FloatingVideoView({ state, visible, width, act, onKeyboard, onSl
               )}
               <span className="fv-site" title={state?.title ?? state?.site}>{state?.title ?? state?.site}</span>
               <span className="fv-time">{left ?? ''}</span>
+              {!live && (
+                <button type="button" className="fv-rate" aria-label={t('floating-video.vitesse', { rate: rateText(facts.rate) })} title={t('floating-video.vitesse', { rate: rateText(facts.rate) })} onClick={() => act({ kind: 'rate', value: nextPlaybackRate(facts.rate) })}>
+                  {rateText(facts.rate)}×
+                </button>
+              )}
             </div>
-            {share !== null && (
+            {share !== null && canSeek(facts) ? (
+              <input
+                type="range"
+                className="fv-seek"
+                min={0}
+                max={1}
+                step={0.001}
+                value={share}
+                style={{ '--fv-played': `${share * 100}%` } as CSSProperties}
+                aria-label={t('floating-video.position')}
+                aria-valuetext={`${clockText(facts.currentTime)} / ${clockText(facts.duration ?? 0)}`}
+                onChange={(event) => act({ kind: 'seekTo', fraction: Number(event.currentTarget.value) })}
+                onPointerDown={() => onSliding?.(true)}
+                onPointerUp={() => onSliding?.(false)}
+              />
+            ) : share !== null ? (
               <div className="fv-progress" aria-hidden="true">
                 <i style={{ width: `${share * 100}%` }} />
               </div>
-            )}
+            ) : null}
           </div>
         )}
       </div>
@@ -220,7 +255,7 @@ export function FloatingVideoBar({ act }: { act: (command: FloatingVideoCommand)
     const key = (event: KeyboardEvent) => {
       visibility.moved()
       const target = event.target as HTMLElement | null
-      const command = floatingKeyCommand({ key: event.key, meta: event.metaKey, ctrl: event.ctrlKey, alt: event.altKey, onSlider: target instanceof HTMLInputElement && target.type === 'range', onButton: keyboardOnButton(target) }, latest.current?.facts ?? null)
+      const command = floatingKeyCommand({ key: event.key, meta: event.metaKey, ctrl: event.ctrlKey, alt: event.altKey, onSlider: target instanceof HTMLInputElement && target.type === 'range', onButton: keyboardOnButton(target), fullscreen: latest.current?.fullscreen === true }, latest.current?.facts ?? null)
       if (!command) return
       // The key is the bar's: the page behind must not scroll or act on it. (Space on a button gives no command: it presses the button.)
       event.preventDefault()

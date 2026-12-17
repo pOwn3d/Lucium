@@ -31,10 +31,11 @@
 .theme-pop .tp-hint { margin: var(--sp-1) 0 0; font-size: var(--t-xs); color: var(--text-3); }
 .theme-pop .tp-label .tp-all { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
 /* Seven across, a little into the padding of the panel: « Catppuccin » holds on one line. */
-.theme-pop .tp-pills { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 calc(-1 * var(--sp-2)); }
+.theme-pop .tp-pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); margin: 0 calc(-1 * var(--sp-2)); }
 .theme-pop .tp-pills .tp-theme { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 4px 0; text-align: center; font-size: var(--t-xs); }
 .theme-pop .tp-pills .tp-theme i { width: 32px; height: 32px; }
-.theme-pop .tp-pills .tp-theme span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+/* The name wraps between words only, on two lines at most, then « … » (the button carries the whole name as its title): graphiste 1.7. */
+.theme-pop .tp-pills .tp-theme span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; white-space: normal; overflow-wrap: normal; word-break: normal; line-height: 1.2; font-size: var(--t-xs); }
 .theme-pop .tp-pills .tp-theme[aria-pressed='true'] i { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .theme-pop .tp-links { display: flex; gap: var(--sp-3); }
 
@@ -44,7 +45,7 @@
 .theme-pop .tp-swatch[aria-pressed='true'] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--surface); }
 .theme-pop .tp-swatch:focus-visible { border-radius: 50%; }
 .theme-pop .tp-sliders { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--sp-3); align-items: end; margin-top: var(--sp-1); }
-.theme-pop .tp-sliders :is(label, .tp-field) { display: grid; gap: 2px; font-size: var(--t-xs); color: var(--text-3); }
+.theme-pop .tp-sliders :is(label, .tp-field) { display: grid; gap: 2px; font-size: var(--t-xs); color: var(--text-2); }
 .theme-pop .tp-sliders input[type='range'] { width: 100%; min-width: 0; height: var(--target); margin: 0; accent-color: var(--accent); }
 .theme-pop .tp-sliders .tp-field .lu-select { justify-self: start; }
 
@@ -61,10 +62,10 @@
 .pad-dot { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: var(--shadow-s); pointer-events: none; }
 .pad-dot.primary { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
 .pad-dot.derived { opacity: 0.95; }
-.segmented { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: var(--r-m); background: var(--tile); }
+.segmented { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: var(--r-m); background: transparent; }
 .segmented button { flex: 1 1 auto; min-height: var(--target); padding: 0 var(--sp-2); border-radius: 6px; font-size: var(--t-s); white-space: nowrap; color: var(--text-2); }
 .segmented button:hover { color: var(--text); }
-.segmented button.current { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
+.segmented button.current { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-weight: var(--w-semibold); }
 .code-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
 .code-row .tk-field { flex: 1; min-width: 0; font-size: var(--t-s); }
 .code-row .tk-field.code-text { font-family: var(--mono); font-size: var(--t-xs); }

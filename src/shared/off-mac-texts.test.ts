@@ -143,3 +143,29 @@ describe('the copy of the profile before an update, away from macOS', () => {
     }
   })
 })
+
+// The sentences that speak of the machine itself: « ce Mac » on macOS (the wording of the validated phrases), the neutral « cet ordinateur » elsewhere.
+describe('the machine named in the sentences', () => {
+  const SAMPLES = [
+    'backup-settings.les-copies-restent-sur-ce-mac-et-ne-sont', 'privacy-dashboard.compte-sur-ce-mac-rien-n-est-ecrit-ni-envoye','welcome.trouves-sur-ce-mac-names',
+    'passwords-settings.un-coffre-chiffre-sur-ce-mac-sans-compte-ni', 'settings.une-copie-datee-de-vos-donnees-reste-sur-ce-mac'
+  ] as const
+  const WORDS = {
+    fr: { mac: /ce Mac/, other: /cet ordinateur/ },
+    en: { mac: /this Mac/, other: /this computer/ },
+    es: { mac: /este Mac/, other: /este (equipo|ordenador)/ }
+  } as const
+
+  it.each(['fr', 'en', 'es'] as const)('say the Mac on macOS and the computer on Linux and Windows, in %s', (language) => {
+    const read = createTranslator(language)
+    for (const key of SAMPLES) {
+      setKeyPlatform('darwin')
+      expect(read(key as MessageKey), key).toMatch(WORDS[language].mac)
+      for (const platform of ['linux', 'win32'] as const) {
+        setKeyPlatform(platform)
+        expect(read(key as MessageKey), `${key} on ${platform}`).toMatch(WORDS[language].other)
+        expect(read(key as MessageKey), `${key} on ${platform}`).not.toMatch(/\bMac\b/)
+      }
+    }
+  })
+})

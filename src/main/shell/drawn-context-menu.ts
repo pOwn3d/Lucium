@@ -6,15 +6,16 @@ import { screen, webContents, type BrowserWindow, type MenuItem, type MenuItemCo
 import { capEntries, limitDepth, MENU_DEPTH_MAX, toDrawnEntries, type DrawnEntry, type MenuSource } from '@shared/page-menu'
 import { formatAcceleratorFor, platformOf, type PlatformId } from '@shared/platform'
 import { t } from '@shared/i18n'
-import { isDangerEntry, isFirstLevelEntry } from './context-menu-kit'
+import { isDangerEntry, isFirstLevelEntry, isKeepSubmenuEntry } from './context-menu-kit'
 import { drawnMenus } from './drawn-menu'
 import { popupShareMenu } from './share-menu'
 
 /**
  * An entry of a template. The drawn menu alone reads what is added to the system's fields (the system's menu ignores it): `iconUrl`, the icon of an extension
- * (page-menu.ts `menuIconUrl`); `glyph`, an icon of the family (`MENU_GLYPHS`); `heading`, a line of text that names the entries below it.
+ * (page-menu.ts `menuIconUrl`); `glyph`, an icon of the family (`MENU_GLYPHS`); `heading`, a line of text that names the entries below it; `help`, the line
+ * under the label of an action; `foot`, a line of text at the foot of the menu.
  */
-export type Template = (MenuItemConstructorOptions | MenuItem) & { iconUrl?: string; glyph?: string; heading?: boolean }
+export type Template = (MenuItemConstructorOptions | MenuItem) & { iconUrl?: string; glyph?: string; heading?: boolean; help?: string; foot?: boolean }
 
 /** What turning a template into entries needs from outside it. */
 export interface SourceDeps {
@@ -40,9 +41,12 @@ export function templateSource(item: Template, deps: SourceDeps): MenuSource | n
   if (item.iconUrl) source.iconUrl = item.iconUrl
   if (item.glyph) source.glyph = item.glyph
   if (item.heading) source.heading = true
+  if (item.help) source.help = item.help
+  if (item.foot) source.foot = true
   if (accelerator) source.shortcut = formatAcceleratorFor(accelerator, deps.platform)
   if (isDangerEntry(item as MenuItemConstructorOptions)) source.danger = true
   if (isFirstLevelEntry(item as MenuItemConstructorOptions)) source.firstLevel = true
+  if (isKeepSubmenuEntry(item as MenuItemConstructorOptions)) source.keepSubmenu = true
   if (children) source.submenu = children.flatMap((child) => templateSource(child, deps) ?? [])
   else if (run) source.run = run
   return source

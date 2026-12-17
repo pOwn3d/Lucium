@@ -31,7 +31,7 @@ import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
-import { renameOnRow, block, entry, firstLevel, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
+import { renameOnRow, block, entry, firstLevel, keepSubmenu, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
 import { dispositionItem, saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
 import { hasShareMenu } from './share-menu'
@@ -170,6 +170,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
     ...(browser.isPrivate()
       ? []
       : ([
+          { type: 'separator' },
           { label: t('ctx.ne-jamais-mettre-cet-onglet-en-veille'), type: 'checkbox', checked: tab.keepAwake === true, click: act({ type: 'tab/keep-awake', id: tab.id, keep: tab.keepAwake !== true }) },
           // The list keeps one tab of each site awake unless every tab is kept (Réglages, `sleepExcludedKeepAll`): the entry says which.
           { label: state.settings.sleepExcludedKeepAll ? t('ctx.garder-tous-les-onglets-de-ce-site-eveilles') : t('ctx.garder-un-onglet-de-ce-site-eveille'), type: 'checkbox', checked: siteExcluded, enabled: hostnameOf(tab.url) !== '', click: act({ type: 'sleep/exclude-site', site: tab.url, excluded: !siteExcluded }) }
@@ -242,10 +243,19 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   const archiveItems: Item[] = tab.pinned
     ? []
     : [
-        ...(hasOthers ? [entry('archive', { label: t('ctx.archiver-les-autres-onglets'), click: archive('others') })] : []),
         entry('archive', { label: t('ctx.archiver-les-onglets-en-dessous'), enabled: hasTabsBelow, click: archive('below') }),
-        ...(hasTabsAbove ? [entry('archive', { label: t('ctx.archiver-les-onglets-au-dessus'), click: archive('above') })] : [])
+        ...(hasTabsAbove ? [entry('archive', { label: t('ctx.archiver-les-onglets-au-dessus'), click: archive('above') })] : []),
+        ...(hasOthers ? [entry('archive', { label: t('ctx.archiver-les-autres-onglets'), click: archive('others') })] : [])
       ]
+  // « Archiver › » of « Plus »: below, above, the others, then the tab's own branch (a pinned tab has none of them).
+  const archiveSubmenu: Item[] = [...archiveItems, ...archiveBranch]
+  // « Ouvrir dans › » of « Plus »: another browser, an application window, the containers; each only where it applies.
+  const openInItems: Item[] = [
+    ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })]),
+    ...(!browser.isPrivate() && state.settings.webAppWindows ? [entry('app', { label: t('menu.ouvrir-comme-application'), enabled: isBookmarkUrl(tab.url), ...key('openAsApp'), click: () => browser.openAsApp(tab.id) })] : []),
+    // Optional: the container entries come only with the function on (nothing at all otherwise).
+    ...containerMenuItems(browser, state, tab).map((item) => entry('container', item))
+  ]
   // The site's data goes when its last tab closes. A private window has nothing to erase (its session is thrown away whole), and a private tab leaves no site in the settings.
   const eraseAtClose: Item[] =
     browser.isPrivate() || tab.private === true || clearHostOfUrl(tab.url) === null
@@ -299,10 +309,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   // « Plus » (MENUS.md § 1.1): sleeping and reloading, the icon and the sound of the site, the containers, windows and application, the tree, the archive and the data of the site.
   const more: Block[] = [
     block('', [
-      entry('sleep', { label: t('ctx.mettre-en-veille'), submenu: sleepItems }),
-      entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined)),
+      keepSubmenu(entry('sleep', { label: t('ctx.mettre-en-veille'), submenu: sleepItems })),
+      keepSubmenu(entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined))),
       // Remind me: the tab leaves the column and comes back at the chosen time (setting `tabReminders`); a private window keeps none.
-      ...(!browser.isPrivate() && state.settings.tabReminders ? [entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) })] : []),
+      ...(!browser.isPrivate() && state.settings.tabReminders ? [keepSubmenu(entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) }))] : []),
       // Read later: keeps the page in the read-later list and closes the tab (a pinned tab stays). A private window keeps no list.
       ...(browser.isPrivate() ? [] : [entry('clock', { label: t('menu.lire-plus-tard'), enabled: isReadLaterUrl(tab.url), ...key('readLater'), click: act({ type: 'readlater/add', tabId: tab.id }) })]),
       // Optional: only while the function is on (a setting), and never in a private window, which keeps no bookmark and has no application windows.
@@ -314,20 +324,19 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       ...(tab.private === true || autoplayHostOf(tab.url) === null
         ? []
         : ([{ label: t('ctx.couper-le-son-de-ce-site'), type: 'checkbox', checked: siteMuted, click: act({ type: 'mute/site', site: tab.url, muted: !siteMuted, tabId: tab.id }) }] satisfies Item[])),
-      ...callMenuItems(browser, tab.id),
       // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.
       ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
         ? []
-        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[]))
+        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[])),
+      // Not in the designer's list (Annexe B): the call entry only exists while a call is on, so it closes the group.
+      ...callMenuItems(browser, tab.id)
     ]),
     block('', [
-      // Optional: the container entries come only with the function on (nothing at all otherwise).
-      ...containerMenuItems(browser, state, tab).map((item) => entry('container', item)),
+      // « Ouvrir dans › »: another browser, an application window, the containers (MENUS.md § 1.1). Nothing when none of them applies.
+      ...(openInItems.length > 0 ? [keepSubmenu(entry('share', { label: t('ctx.ouvrir-dans'), submenu: openInItems }))] : []),
       // Moving to another window (a drag of the row does it too): the other windows, by the names the Window menu gives them, and a new one. A tab of a
       // split view goes with the other panes, as a drag of its row takes them. Never in a private window: its tabs do not leave it.
-      ...(browser.isPrivate() ? [] : [entry('move', { label: t('ctx.deplacer-vers-la-fenetre'), submenu: windowMoveItems(browser, tab.id) })]),
-      ...(!browser.isPrivate() && state.settings.webAppWindows ? [entry('app', { label: t('menu.ouvrir-comme-application'), enabled: isBookmarkUrl(tab.url), ...key('openAsApp'), click: () => browser.openAsApp(tab.id) })] : []),
-      ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })])
+      ...(browser.isPrivate() ? [] : [keepSubmenu(entry('move', { label: t('ctx.deplacer-vers-la-fenetre'), submenu: windowMoveItems(browser, tab.id) }))])
     ]),
     block('', [
       ...treeItems,
@@ -341,7 +350,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       entry('up', { label: t('ctx.deplacer-vers-le-haut'), enabled: upStep !== null, ...key('moveTabUp'), click: () => { if (upStep) browser.dispatch({ type: 'tab/move', id: tab.id, ...upStep }) } }),
       entry('down', { label: t('ctx.deplacer-vers-le-bas'), enabled: downStep !== null, ...key('moveTabDown'), click: () => { if (downStep) browser.dispatch({ type: 'tab/move', id: tab.id, ...downStep }) } })
     ]),
-    block('', [...archiveItems, ...archiveBranch, ...eraseAtClose])
+    block('', [...(archiveSubmenu.length > 0 ? [keepSubmenu(entry('archive', { label: t('ctx.archiver'), submenu: archiveSubmenu }))] : []), ...eraseAtClose])
   ]
   // Over twelve, the entries of the split view that are not in its group, then the sound and « Fermer les autres onglets du jour », go into « Plus » first.
   return template(withMore(first, more, [...(split ? [splitAdd, duplicate] : []), ...(tab.pinned ? [] : [closeOthers]), ...captured, ...soundEntry]), context)

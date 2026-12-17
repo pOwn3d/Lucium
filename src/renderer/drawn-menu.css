@@ -124,6 +124,151 @@ body,
   color: var(--texte-3);
 }
 
+/* The menu of actions (design K01, K02: the capture menu): each entry is an icon in a tile, a label, a line of help and its keys as separate key caps, in a menu
+   360 px wide (320 to 420: the English is longer). Its first action sits level with the entry it comes out of (placeSubmenu), over the edge of its menu. The foot
+   says what comes next. Hover takes the soft accent, a key on the keyboard an inner ring, a press the filled accent; a greyed-out action is written in the quiet ink
+   with its reason in place of its help (all texts at 4.5:1 or more in both schemes). */
+.drawn-menu-box .lu-menu.actions {
+  width: max-content;
+  min-width: 320px;
+  max-width: min(420px, calc(100vw - 8px));
+}
+
+.drawn-menu-box .lu-menu-row.action {
+  height: auto;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  white-space: normal;
+}
+
+.drawn-menu-box .lu-menu-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--texte-2);
+}
+
+.drawn-menu-box .lu-menu-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.drawn-menu-box .lu-menu-row.action .lu-menu-label {
+  font-weight: 600;
+  white-space: normal;
+}
+
+.drawn-menu-box .lu-menu-help {
+  margin-top: 1px;
+  color: var(--texte-2);
+  font-size: var(--t-aide);
+}
+
+.drawn-menu-box .lu-menu-keys {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.drawn-menu-box .lu-menu-key {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--ligne);
+  color: var(--texte-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.drawn-menu-box .lu-menu-foot {
+  padding: 7px 8px 5px;
+  color: var(--texte-2);
+  font-size: var(--t-aide);
+  cursor: default;
+  user-select: none;
+}
+
+.drawn-menu-box .lu-menu.actions .lu-menu-row:not(.action) {
+  gap: var(--e-2);
+  padding: 0 8px;
+  border-radius: 6px;
+}
+
+.drawn-menu-box .lu-menu.actions .lu-menu-mark {
+  width: var(--icone);
+}
+
+/* A greyed-out action: the quiet ink and a plainer label; the help line says why. */
+.drawn-menu-box .lu-menu-row.action[aria-disabled='true'] .lu-menu-label {
+  color: var(--texte-2);
+  font-weight: 500;
+}
+
+.drawn-menu-box .lu-menu-row.action[aria-disabled='true'] .lu-menu-badge,
+.drawn-menu-box .lu-menu-row.action[aria-disabled='true'] .lu-menu-key {
+  color: var(--texte-3);
+}
+
+@media not (forced-colors: active) {
+  .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row.action:focus .lu-menu-label {
+    color: var(--accent);
+  }
+  .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row.action:focus .lu-menu-badge {
+    background: var(--surface);
+    color: var(--accent);
+  }
+  /* The keyboard: an inner ring of 2 px in the accent, no ground. */
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus-visible,
+  .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row.action:focus-visible {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus-visible .lu-menu-label,
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus-visible .lu-menu-badge {
+    background: transparent;
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus-visible .lu-menu-label {
+    color: var(--texte);
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus-visible .lu-menu-badge {
+    background: var(--surface-2);
+    color: var(--texte-2);
+  }
+  /* A press: the filled accent, the texts and the keys in the colour made for it. */
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus:active,
+  .drawn-menu-box .lu-menu:not([data-quiet]) .lu-menu-row.action:focus:active {
+    background: var(--accent);
+    box-shadow: none;
+    color: var(--sur-accent);
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus:active .lu-menu-label,
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus:active .lu-menu-help {
+    color: var(--sur-accent);
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus:active .lu-menu-badge {
+    background: color-mix(in srgb, var(--sur-accent) 22%, transparent);
+    color: var(--sur-accent);
+  }
+  .drawn-menu-box .lu-menu .lu-menu-row.action:focus:active .lu-menu-key {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sur-accent) 55%, transparent);
+    color: var(--sur-accent);
+  }
+}
+
 /* Sober: the menu and its submenu fade in, with no slide. */
 .drawn-menu-box .lu-menu {
   animation: drawn-menu-in var(--duree-courte) var(--courbe);

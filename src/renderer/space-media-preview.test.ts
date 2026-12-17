@@ -18,6 +18,8 @@ interface Reading {
 }
 
 const readings: Reading[] = []
+/** Whether the videos Lucium comes with answer (the one test that previews one asks for it). */
+let servesBuiltins = false
 let mounted: Mounted | null = null
 
 const base = createInitialState({ now: 1, newId: () => 'id' }).spaces[0]!
@@ -32,13 +34,18 @@ const builtinsBusy = (): boolean => mounted!.container.querySelector<HTMLButtonE
 beforeEach(() => {
   setLanguage('fr')
   readings.length = 0
+  servesBuiltins = false
   // The address of a preview says the type of the bytes it was made of, so that a test can tell which reading drew it.
   vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => `blob:${(blob as Blob).type}`)
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   ;(window as unknown as { lucium: unknown }).lucium = {
     spaceBackgroundMedia: (request: { op: string; filename: string }) => {
-      // The small pictures of the videos Lucium comes with: none here.
+      // The videos Lucium comes with and their small pictures: answered at once, for the one the test asks for; none for the others.
+      if (request.filename.startsWith('lucium-')) {
+        const known = !servesBuiltins ? null : request.filename === 'lucium-route-synthwave.mp4' ? 'video/mp4' : request.filename === 'lucium-route-synthwave.jpg' ? 'image/jpeg' : null
+        return Promise.resolve(known === null ? { ok: false, message: 'absent' } : picture(known))
+      }
       if (!request.filename.startsWith('fond-')) return Promise.resolve({ ok: false, message: 'absent' })
       return new Promise<SpaceBackgroundMediaReply>((resolve, reject) => {
         readings.push({
@@ -66,6 +73,14 @@ describe('the preview of the background of a space', () => {
     await reading('fond-a.png').answer(picture('image/png'))
     expect(preview()).toBe('blob:image/png')
     expect(builtinsBusy()).toBe(false)
+  })
+
+  it('gives the preview of a video Lucium comes with its own picture as poster, so that a dark first frame does not show an empty box', async () => {
+    servesBuiltins = true
+    mounted = mount(panel('lucium-route-synthwave.mp4'))
+    await act(async () => undefined)
+    const video = mounted.container.querySelector('.media-preview video')
+    expect(video?.getAttribute('poster')).toBe('blob:image/jpeg')
   })
 
   it('keeps the picture of the file the space has now when the reading of the one before answers late', async () => {

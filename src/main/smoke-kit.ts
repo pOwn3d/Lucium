@@ -56,6 +56,29 @@ export function reloadsLanded(pages: ReadonlyArray<readonly [name: string, tabId
   return pages.every(([name, tabId]) => since(name) >= 1 && loaded(tabId))
 }
 
+/**
+ * The window that shows the page `page` of the interface (`taskmanager`, `settings`…), found by what it loaded and not by its title. A small window
+ * is named twice: with the title it is created with, then (the page's own <title> is only « Lucium ») with the page's name until the first snapshot
+ * has set the language, then with the name in that language. A search by title finds it at once, loses it while the page loads, and finds it again
+ * later: a check that looks it up again after a pause fails for a window that is there.
+ */
+export function windowOfPage<W extends { isDestroyed(): boolean; webContents: { getURL(): string } }>(windows: readonly W[], page: string): W | undefined {
+  return windows.find((w) => {
+    if (w.isDestroyed()) return false
+    const url = w.webContents.getURL().split(/[?#]/)[0] ?? ''
+    return url.endsWith(`/${page}.html`)
+  })
+}
+
+/**
+ * Whether the keyboard is where a check is about to send its keys, seen from the page (`where` says it: `bar` for the bar of the Markdown picker).
+ * A picker that says it is up has not always given the keyboard to its bar yet, above all in a window that has only just been opened: the keys sent
+ * in between go to the page and press another button (or none), and the export ends without what the check looked for.
+ */
+export function keyboardIn(where: () => Promise<string>, target: string, waitFor: Waiter, timeoutMs = 4000): Promise<boolean> {
+  return waitFor(async () => (await where()) === target, timeoutMs)
+}
+
 /** The `waitFor` of a suite: `pollUntil` with the time it gives a condition by default and how often it looks (each suite keeps its own). */
 export function waiterOf(defaultTimeoutMs: number, stepMs: number): (condition: () => boolean | Promise<boolean>, timeoutMs?: number) => Promise<boolean> {
   return (condition, timeoutMs = defaultTimeoutMs) => pollUntil(condition, timeoutMs, stepMs)

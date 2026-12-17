@@ -57,7 +57,7 @@ const states = (): SidebarState[] => {
 }
 
 /** The roles the system gives no key to, and the ones whose key comes from the table of commands or from another role of the list. */
-const ROLES_WITHOUT_A_KEY_OF_THEIR_OWN = new Set(['services', 'unhide', 'zoom', 'front', 'delete', 'help', 'showSubstitutions', 'startSpeaking', 'stopSpeaking', 'togglefullscreen', 'windowMenu', 'editMenu'])
+const ROLES_WITHOUT_A_KEY_OF_THEIR_OWN = new Set(['services', 'unhide', 'zoom', 'front', 'delete', 'help', 'showSubstitutions', 'startSpeaking', 'stopSpeaking', 'togglefullscreen', 'windowMenu', 'window', 'editMenu'])
 
 describe('the fixed shortcuts of the menus', () => {
   it('cover every role of the menu bar that comes with a key', () => {

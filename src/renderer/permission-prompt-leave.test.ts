@@ -52,4 +52,11 @@ describe('the permission popover, as drawn (mock-up W02)', () => {
     expect(foot.querySelector<HTMLInputElement>('.lu-check input')?.checked).toBe(false)
     expect(document.activeElement).toBe([...foot.querySelectorAll('button')][0])
   })
+
+  it('gives « Refuser » and « Autoriser » the same weight: both secondary, neither one drawn as the main action', () => {
+    const buttons = [...host.querySelectorAll('.lu-popover-foot button')]
+    expect(buttons).toHaveLength(2)
+    expect(buttons.map((button) => button.className)).toEqual(['lu lu-btn secondary', 'lu lu-btn secondary'])
+    expect(host.querySelector('.lu-popover-foot .primary')).toBeNull()
+  })
 })

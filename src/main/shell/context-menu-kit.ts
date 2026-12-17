@@ -40,8 +40,19 @@ const DANGER_ENTRIES = new WeakSet<Item>()
 /** The entries that stay on the first level of a menu drawn by Lucium when it is cut to twelve. */
 const FIRST_LEVEL_ENTRIES = new WeakSet<Item>()
 
+/** The entries of « Plus » that keep their submenu in the menu drawn by Lucium (page-menu.ts `limitDepth`). */
+const KEEP_SUBMENU_ENTRIES = new WeakSet<Item>()
+
 export const isDangerEntry = (item: Item): boolean => DANGER_ENTRIES.has(item)
 export const isFirstLevelEntry = (item: Item): boolean => FIRST_LEVEL_ENTRIES.has(item)
+
+export const isKeepSubmenuEntry = (item: Item): boolean => KEEP_SUBMENU_ENTRIES.has(item)
+
+/** `item`, kept as a submenu of « Plus » in the menu drawn by Lucium: « Plus › Mettre en veille › » (MENUS.md § 1.1) instead of its entries set inline. */
+export function keepSubmenu(item: Item): Item {
+  KEEP_SUBMENU_ENTRIES.add(item)
+  return item
+}
 
 /** `item`, kept on the first level of the menu drawn by Lucium (« Archiver l'onglet », « Fermer l'onglet »: SPEC § 17). The system's menu is not cut. */
 export function firstLevel(item: Item): Item {

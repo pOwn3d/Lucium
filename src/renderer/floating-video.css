@@ -1,7 +1,7 @@
 @import './palette.css';
 /*
  * The controls of Lucium's floating video window (FloatingVideoBar.tsx), refonte A01: over the whole window, transparent, so the video shows and is never
- * touched; a shade at the top and at the foot keeps the white text readable. The window has no frame and 12 px corners (the system's). They fade in as
+ * touched; a shade at the top and at the foot, and a dark ground behind each command, keep the white text readable. The window has no frame and 12 px corners (the system's). They fade in as
  * the pointer moves and out 2 s after it stops (0.2 s; at once when less motion is asked for), and the pointer hides with them.
  */
 
@@ -39,7 +39,7 @@ body.floating-video {
   transition: opacity 0.2s ease;
 }
 .fv-shade {
-  background: linear-gradient(180deg, var(--fixed-000000-60), transparent 32%, transparent 58%, var(--fixed-000000-60));
+  background: linear-gradient(180deg, var(--fixed-000000-75), transparent 36%, transparent 54%, var(--fixed-000000-75));
 }
 .fv.shown .fv-shade,
 .fv.shown .fv-bar,
@@ -106,6 +106,11 @@ body.floating-video {
   left: 12px;
   right: 12px;
   bottom: 10px;
+  box-sizing: border-box;
+  padding: 6px 10px 4px;
+  border-radius: 10px;
+  /* A dark ground of its own (at least 70 %): time, title, speed and progress read over a white, a yellow or a black video alike. */
+  background: var(--fixed-000000-75);
 }
 .fv-line {
   display: flex;
@@ -169,11 +174,9 @@ button.fv-live.behind:hover {
   padding: 0;
   border: none;
   border-radius: 7px;
-  background: transparent;
+  /* Every command has its own dark ground, whatever the video behind it. */
+  background: var(--fixed-000000-75);
   color: var(--fixed-ffffff);
-}
-.fv-glass {
-  background: var(--fixed-000000-35);
 }
 .fv-jump {
   width: 36px;
@@ -184,7 +187,6 @@ button.fv-live.behind:hover {
   width: 44px;
   height: 44px;
   border-radius: 22px;
-  background: var(--fixed-000000-35);
 }
 .fv.compact .fv-icon {
   width: 26px;
@@ -196,7 +198,8 @@ button.fv-live.behind:hover {
 }
 .fv-icon:hover:not(:disabled),
 .fv-icon[aria-pressed='true'] {
-  background: var(--fixed-ffffff-20);
+  /* A lighter layer over the dark ground, not instead of it: the white icon stays at 4.5:1 over a white video. */
+  background: linear-gradient(var(--fixed-ffffff-20), var(--fixed-ffffff-20)), var(--fixed-000000-75);
 }
 .fv-icon:disabled {
   opacity: 0.4;
@@ -212,6 +215,12 @@ button.fv-live.behind:hover {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 0 4px 0 0;
+  border-radius: 14px;
+  background: var(--fixed-000000-75);
+}
+.fv-sound .fv-icon {
+  background: transparent;
 }
 
 .fv-slider {
@@ -229,6 +238,53 @@ button.fv-live.behind:hover {
   height: 12px;
   border-radius: 50%;
   background: var(--fixed-ffffff);
+}
+
+.fv-seek {
+  /* Set by the bar (FloatingVideoBar.tsx) as the video plays. */
+  --fv-played: 0%;
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin: 2px 0 0;
+  padding: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+/* The played part is filled up to --fv-played, the rest is the lighter track. */
+.fv-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--fixed-ffffff) var(--fv-played), var(--fixed-ffffff-40) var(--fv-played));
+}
+.fv-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--fixed-ffffff);
+}
+.fv-seek:focus-visible,
+.fv-rate:focus-visible {
+  outline: 2px solid var(--fixed-ffffff);
+  outline-offset: 1px;
+}
+
+.fv-rate {
+  flex: none;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: var(--fixed-ffffff-16);
+  color: var(--fixed-ffffff);
+  font: 700 11px -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.fv-rate:hover {
+  background: var(--fixed-ffffff-20);
 }
 
 .fv-time {

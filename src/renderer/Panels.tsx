@@ -401,7 +401,8 @@ export function PermissionPrompt({ request }: { request: PermissionRequest }) {
           <Button autoFocus onClick={() => answer(false)}>
             {t('permissions.refuser')}
           </Button>
-          <Button variant="primary" disabled={!armed} onClick={() => answer(true)}>
+          {/* Same weight as « Refuser »: neither answer is pushed (decision of 17 Dec 2026, design review of 1.1.22). */}
+          <Button disabled={!armed} onClick={() => answer(true)}>
             {allowLabel(canRemember, remember)}
           </Button>
         </>

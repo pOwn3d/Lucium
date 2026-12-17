@@ -372,9 +372,9 @@
 /* ---- the foot (SPEC § 5.5): the line of the list edge only when the list runs under it; two rows of 32 px, 4 px apart, 76 px in all (122 px under the media player's
    40 + 6: § 18.4 counts on that total). The spec's padding of 6 px and its 76 px do not add up with two rows of 32 and a gap of 4 (that is 80): the total is kept, the
    padding takes what is left (3 px above the line, 4 px below). ---- */
-.sidebar .footer { flex: none; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; height: 86px; padding: 6px 8px; border-top: 1px solid transparent; }
+.sidebar .footer { flex: none; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; height: 86px; padding: 6px 8px; border-top: 1px solid transparent; --tip-lift: 42px; }
 /* A private window has no row of spaces: the tools alone. */
-.sidebar .footer:not(:has(.footer-space)) { height: 48px; justify-content: center; }
+.sidebar .footer:not(:has(.footer-space)) { height: 48px; justify-content: center; --tip-lift: 6px; }
 .sidebar .footer.edge { border-top-color: var(--sb-line); }
 /* Row 1: the name of the space (it opens the list of the spaces) and its dots, or its counter. */
 .sidebar .footer-space { display: flex; align-items: center; gap: 4px; height: 32px; min-width: 0; }
@@ -413,7 +413,8 @@
 .sidebar.compact { --space-tile: 22px; }
 .sidebar .sidebar-background,
 .sidebar .space-background { position: absolute; inset: 0; display: block; border-radius: inherit; background: color-mix(in srgb, var(--sb-text) 8%, transparent); overflow: hidden; z-index: 0; }
-.sidebar .sidebar-background { border-radius: 0; inset: 0 0 86px 0; }
+/* Under the foot too (graphiste 1.1): the space name and the tools are written in the ink chosen for the picture, so they must stand on it, not on the window. */
+.sidebar .sidebar-background { border-radius: 0; inset: 0; }
 .sidebar .sidebar-background.color,
 .sidebar .space-background.color { background: var(--space-backdrop, color-mix(in srgb, var(--sb-text) 8%, transparent)); }
 .sidebar .sidebar-background img, .sidebar .sidebar-background video,
@@ -432,10 +433,11 @@
 .sidebar .space-mark { position: relative; z-index: 1; }
 .sidebar .space-mark { display: grid; place-items: center; }
 
+/* The bubble of a button sits 6 px above the row of the name of the space (`--tip-lift`: 4 px gap + 32 px row + 6 px), so it never covers the name (graphiste 1.3). */
 /* The buttons of the footer have a bubble at once (CSS: the native `title` waited), above them, with the shortcut. The row of spaces keeps its native titles (it scrolls). */
 .sidebar .footer [data-tip] { position: relative; }
 .sidebar .footer [data-tip]::after {
-  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: var(--e-1) var(--e-2); border: 1px solid var(--avis-contour); border-radius: var(--r-petit);
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + var(--tip-lift)); transform: translateX(-50%); box-sizing: border-box; max-width: calc(var(--sidebar-width, 280px) - 16px); overflow: hidden; text-overflow: ellipsis; padding: var(--e-1) var(--e-2); border: 1px solid var(--avis-contour); border-radius: var(--r-petit);
   background: var(--avis); color: var(--avis-texte); font-size: var(--t-aide); font-weight: var(--g-normal); white-space: nowrap; box-shadow: var(--ombre-petite);
   opacity: 0; pointer-events: none; z-index: 8; transition: opacity var(--duree);
 }
@@ -522,3 +524,8 @@
 /* The icons of the family drawn at the small sizes of the rows (sidebar-icons.tsx): the size is the row's, the stroke stays 1.5 (§ 3). */
 .sb-glyph { --glyph-size: 14px; display: inline-flex; flex: none; }
 .sb-glyph svg { width: var(--glyph-size); height: var(--glyph-size); }
+
+/* Over a video of Lucium whose picture is bright at the right of the rows, the buttons there (the floating video, the sound, the cross, « Dégeler ») keep a dark
+   background of their own, so that their icons hold 3:1 (builtin-backgrounds.ts `BUTTON_SCRIM`, measured by scripts/background-contrast). The rest of the picture is
+   untouched; a button in its hover or focus state keeps its own background. */
+.sidebar.button-scrim :is(.tab-button, .tab-thaw):not(:hover, :focus-visible) { background: color-mix(in srgb, var(--veil-dark) var(--button-scrim), transparent); }

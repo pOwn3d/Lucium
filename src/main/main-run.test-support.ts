@@ -22,6 +22,8 @@ export interface MainWorld {
   appEvents: Array<[string, Listener]>
   /** The file of the application that registered each of them (`index.ts`, `shell/quit-flow.ts`…), in the same order. */
   origins: string[]
+  /** The last limit of listeners main() set on the application (0 while it set none: the default of Node, 10, then applies). */
+  maxListeners: number
   /** The codes `app.exit` was given. */
   exits: number[]
   /** How many times the single instance lock was asked for. */
@@ -46,7 +48,7 @@ export interface MainWorld {
 const KEY = '__luciumMainWorld'
 const world = (): MainWorld => {
   const holder = globalThis as unknown as Record<string, MainWorld | undefined>
-  return (holder[KEY] ??= { appEvents: [], origins: [], exits: [], locks: 0, packaged: false, userData: '', logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: [] })
+  return (holder[KEY] ??= { appEvents: [], origins: [], maxListeners: 0, exits: [], locks: 0, packaged: false, userData: '', logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: [] })
 }
 
 /** An object that does nothing, whatever is done to it: called, built, read, iterated, turned into a number. */
@@ -89,6 +91,7 @@ export async function mainElectron(): Promise<Record<string, unknown>> {
     on: (event: string, listener: Listener) => registered(current, event, listener),
     once: (event: string, listener: Listener) => registered(current, event, listener),
     removeListener: () => undefined,
+    setMaxListeners: (count: number) => void (current.maxListeners = count),
     commandLine: { appendSwitch: () => undefined, hasSwitch: () => false }
   })
   class MadeView extends (windows.MadeWindow as unknown as new (options: object) => object) {}
@@ -152,7 +155,7 @@ export async function runMain(options: { argv?: string[]; env?: Record<string, s
   // A data folder given is kept after the run (a second run reads what the first one left in it); otherwise it is made for the run and removed with it.
   const folder = options.dataFolder ?? mkdtempSync(join(tmpdir(), 'lucium-main-run-'))
   mkdirSync(join(folder, 'userData'), { recursive: true })
-  Object.assign(current, { appEvents: [], origins: [], exits: [], locks: 0, packaged: options.packaged ?? false, userData: join(folder, 'userData'), logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: options.taken ?? [] })
+  Object.assign(current, { appEvents: [], origins: [], maxListeners: 0, exits: [], locks: 0, packaged: options.packaged ?? false, userData: join(folder, 'userData'), logged: [], themeSources: [], quits: 0, boxes: [], shortcuts: [], taken: options.taken ?? [] })
   const windows = await import('./shell/own-windows.test-support')
   windows.windowsWorld.reset()
   const engineWorld = (await import('./engine/engine-constructed.test-support')).world

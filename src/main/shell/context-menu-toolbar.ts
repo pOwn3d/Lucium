@@ -9,16 +9,18 @@ import { effectiveAccelerator } from '@shared/keybindings'
 import { NOTES_LIST_REQUEST } from '@shared/notes'
 import { annotateToolbarFlag } from '@shared/page-annotate'
 import { PLATFORM_FACTS, platformOf } from '@shared/platform'
+import { isPdfViewerUrl } from '@shared/pdf-viewer'
 import { siteActions, type SiteActionId } from '@shared/site-actions'
 import type { StateStore } from '../store'
 import type { Browser } from './browser'
 import { captureActivePage } from './capture'
+import { showCapturesFolder } from './context-menu-parts'
 import { notifyAnnotateRequest } from './page-annotate'
 import { sharePage } from './page-commands'
 import { hasShareMenu } from './share-menu'
 
 /** An entry with the icon of the family the drawn menu puts before its label (page-menu.ts `MENU_GLYPHS`); the system's menu ignores it. */
-type Item = MenuItemConstructorOptions & { glyph?: string }
+type Item = MenuItemConstructorOptions & { glyph?: string; help?: string; foot?: boolean }
 
 /** The most pages the menu of back or forward lists (MENUS.md § 2.7). */
 export const NAV_MENU_MAX = 15
@@ -56,10 +58,24 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
     annotateEnabled: annotateToolbarFlag(process.env).annotateEnabled === true
   })
   const page = /^https?:/i.test(tab.url) ? tab.url : null
+  // The capture menu is drawn as actions with a line of help and their keys (design K01, K02); the system's menu, where Lucium draws none, shows the labels alone.
+  // The Chromium viewer of a PDF cannot be scrolled and joined from outside: « page entière » is greyed out there, with the reason in place of its help.
+  // The tab keeps the address of the document (http://…/doc.pdf) while the viewer is a frame of it: the frame says so, the address only when it is the viewer's own.
+  const onPdf = browser.showsPdf(tab.id) === true || isPdfViewerUrl(tab.url)
   const capture: Item[] = [
-      { label: t('cmd.capturer-une-zone'), accelerator: acc('captureRegion'), click: () => browser.openOverlay({ panel: 'capture' }) },
-      { label: t('menu.capturer-la-partie-visible'), accelerator: acc('captureVisible'), click: () => void captureActivePage(browser, false).catch(report('capture')) },
-      { label: t('menu.capturer-la-page-entiere'), accelerator: acc('captureFull'), click: () => void captureActivePage(browser, true).catch(report('full-page capture')) }
+    { label: t('cmd.capturer-une-zone'), glyph: 'capture-area', help: t('capture-menu.zone-aide'), accelerator: acc('captureRegion'), click: () => browser.openOverlay({ panel: 'capture' }) },
+    { label: t('menu.capturer-la-partie-visible'), glyph: 'capture-visible', help: t('capture-menu.visible-aide'), accelerator: acc('captureVisible'), click: () => void captureActivePage(browser, false).catch(report('capture')) },
+    {
+      label: t('menu.capturer-la-page-entiere'),
+      glyph: 'capture-page',
+      help: onPdf ? t('capture-menu.page-pdf') : t('capture-menu.page-aide'),
+      accelerator: acc('captureFull'),
+      enabled: !onPdf,
+      click: () => void captureActivePage(browser, true).catch(report('full-page capture'))
+    },
+    { type: 'separator' },
+    { label: t('file-library.ouvrir-le-dossier-des-captures'), glyph: 'folder', click: () => showCapturesFolder(browser) },
+    { label: t('capture-menu.pied'), foot: true, enabled: false }
   ]
   if (target.id === 'capture') return capture
   if (target.id !== 'more') return []

@@ -24,7 +24,7 @@ import { setNoticeSink, type SystemNotice } from './shell/system-notice'
 import type { SmokeContext } from './smoke'
 import { isBuiltApp } from './runtime'
 import type { PageEvents } from './engine/types'
-import { anySpace, clickUntilReceived, HAS_PAINTED, noteCheck, sleep, waiterOf } from './smoke-kit'
+import { anySpace, clickUntilReceived, HAS_PAINTED, noteCheck, sleep, waiterOf, windowOfPage } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -211,7 +211,8 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
 
     // The Settings window, the task manager and a mini window are surfaces too: open them to try.
     browser.openOverlay({ panel: 'settings' })
-    const settingsWindow = () => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.getTitle() === 'Réglages')
+    // Found by the page it shows, not by its title: the title is the page's « Lucium » until the first snapshot names the window, so a search by title loses a window that is there.
+    const settingsWindow = () => windowOfPage(BrowserWindow.getAllWindows(), 'settings')
     await waitFor(() => settingsWindow() !== undefined)
     const menuItem = (...path: string[]) => {
       let items = Menu.getApplicationMenu()!.items
@@ -223,7 +224,7 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
       return found
     }
     menuItem('Aide', 'Dépannage', 'Ouvrir le gestionnaire de tâches')?.click()
-    const taskWindow = () => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.getTitle() === 'Gestionnaire de tâches')
+    const taskWindow = () => windowOfPage(BrowserWindow.getAllWindows(), 'taskmanager')
     await waitFor(() => taskWindow() !== undefined)
     const littleId = little.open(`${base}/little-page`)
     const littleWindow = () => BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes(`id=${littleId}`))
@@ -634,7 +635,8 @@ export async function smokeSec1(ctx: SmokeContext, check: Check): Promise<void> 
   } finally {
     if (priorSettings) browser.dispatch({ type: 'settings/update', patch: priorSettings })
     for (const id of opened.splice(0)) browser.dispatch({ type: 'tab/close', id })
-    const toolWindows = () => BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed() && (w.getTitle() === 'Réglages' || w.getTitle() === 'Gestionnaire de tâches'))
+    // By page, not by title: a window still loading is named « Lucium » and would be left behind.
+    const toolWindows = () => BrowserWindow.getAllWindows().filter((w) => windowOfPage([w], 'settings') !== undefined || windowOfPage([w], 'taskmanager') !== undefined)
     for (const window of toolWindows()) window.close()
     for (const stateOfLittle of little.states()) if (stateOfLittle.url.startsWith(base)) little.close(stateOfLittle.id)
     // The suites that follow count windows and web contents: leave none of ours behind.

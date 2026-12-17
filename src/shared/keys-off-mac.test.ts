@@ -187,40 +187,13 @@ describe('a shortcut recorded for a command, away from macOS', () => {
 })
 
 describe('the sentences that speak of « ce Mac »', () => {
-  // Touch ID, the translation of macOS and the file passed between two Macs are things of a Mac: their sentences say so. Everything else is a function of every system, and says « cet ordinateur ».
-  const MAC_ONLY = new Set([
-    'lock-settings.touch-id-n-est-pas-disponible-sur-ce-mac',
-    'pwd-touch.indisponible',
-    'pwd-touch.indisponible-court',
-    'pwd-touch.empreintes-changees',
-    'pwd-touch.active',
-    'pwd-touch.explication-active',
-    'translate.settings-system-hint',
-    'translate.traduit-sur-ce-mac-avec-macos-quand-la',
-    'translate.system-usage-note',
-    'translate.models-other-engine',
-    'translate.system-notice',
-    'translate.system-notice-selection',
-    'guide.traduction-macos-effet',
-    // The file passed by hand from one Mac to another, offered on macOS only (main/shell/menu-bar-app.ts).
-    'mac-sync.ce-fichier-a-ete-ecrit-par-ce-mac',
-    'mac-sync.ce-fichier-n-est-pas-plus-recent-que-le-dernier-fusionne',
-    'mac-sync.le-fichier-ecrit-le-date-contient',
-    'mac-sync.rien-a-changer-name',
-    'mac-sync.suppressions.one',
-    'mac-sync.suppressions.other'
-  ])
-
-  it('are, in French and in English, the sentences of Touch ID, of the translation of macOS and of the file between two Macs, and no other', () => {
-    for (const [language, pattern] of [['fr', /\bce Mac\b/], ['en', /\bthis Mac\b/]] as const) {
-      const found = Object.entries(CATALOGUES[language]!).filter(([, text]) => pattern.test(text ?? '')).map(([key]) => key)
-      expect(found.filter((key) => !MAC_ONLY.has(key)), language).toEqual([])
-    }
-  })
-
-  it('name the computer in both languages for what is not a Mac’s', () => {
-    expect(CATALOGUES['fr']!['welcome.trouves-sur-ce-mac-names']).toBe('Trouvés sur cet ordinateur : {names}.')
-    expect(CATALOGUES['en']!['welcome.trouves-sur-ce-mac-names']).toBe('Found on this computer: {names}.')
+  // Reversed by « this Mac » on macOS (card 1861): the catalogue says « ce Mac » for the machine itself, and the `.hors-mac` twin says « cet ordinateur »
+  // away from macOS (off-mac-texts.test.ts reads both). What stays here is the sentence that names the machine in the welcome, in both languages.
+  it('say the Mac in the catalogue and the computer in its twin away from macOS, in both languages', () => {
+    expect(CATALOGUES['fr']!['welcome.trouves-sur-ce-mac-names']).toBe('Trouvés sur ce Mac : {names}.')
+    expect(CATALOGUES['en']!['welcome.trouves-sur-ce-mac-names']).toBe('Found on this Mac: {names}.')
+    expect(CATALOGUES['fr']!['welcome.trouves-sur-ce-mac-names.hors-mac']).toBe('Trouvés sur cet ordinateur : {names}.')
+    expect(CATALOGUES['en']!['welcome.trouves-sur-ce-mac-names.hors-mac']).toBe('Found on this computer: {names}.')
   })
 })
 

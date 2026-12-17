@@ -4,6 +4,7 @@
 
 import { Menu, type MenuItemConstructorOptions } from 'electron'
 import { t } from '@shared/i18n'
+import { systemWindowMenu } from './menu-bar-app'
 
 export function lockedMenuTemplate(): MenuItemConstructorOptions[] {
   return [
@@ -16,7 +17,7 @@ export function lockedMenuTemplate(): MenuItemConstructorOptions[] {
       submenu: [{ role: 'undo', label: t('menu.annuler') }, { role: 'redo', label: t('menu.retablir') }, { type: 'separator' }, { role: 'cut', label: t('menu.couper') }, { role: 'copy', label: t('menu.copier') }, { role: 'paste', label: t('menu.coller') }, { role: 'selectAll', label: t('menu.tout-selectionner') }]
     },
     // The system's own Window menu (minimize, close, bring to front): ⌘M and ⌘W keep working over the lock screen, and they show nothing.
-    { role: 'windowMenu', label: t('menu.fenetre') }
+    systemWindowMenu()
   ]
 }
 

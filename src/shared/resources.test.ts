@@ -15,11 +15,9 @@ import {
   gaugeLevel,
   gaugeTip,
   heaviestTabs,
-  isHot,
   memoryGauge,
   rowAddress,
   memoryOf,
-  meterShare,
   MEASURED_GAIN_MIN_MB,
   measuredGain,
   releaseFigures,
@@ -112,15 +110,6 @@ describe('the figures of the panel', () => {
     const tabs = [tab('a', 100), tab('b', 584, 1), tab('c', 574, 9), tab('d', 278), tab('e', 584, 7.4), tab('f', 205), tab('g', 172)]
     expect(heaviestTabs(tabs).map((t) => t.tabId)).toEqual(['e', 'b', 'c', 'd', 'f'])
     expect(resourceReport([], tabs, [], memoryGauge(0, GB, null)).tabs).toHaveLength(RESOURCE_TABS_MAX)
-  })
-
-  it('draws the meter of a row against the heaviest tab of the list, hot for a tab that holds a lot or keeps a core busy', () => {
-    const tabs = [tab('a', 600), tab('b', 300)]
-    expect(meterShare(tabs[1]!, tabs)).toBe(0.5)
-    expect(meterShare(tab('z', 0), [tab('z', 0)])).toBe(0)
-    expect(isHot(tab('big', 1200))).toBe(true)
-    expect(isHot(tab('busy', 80, 45))).toBe(true)
-    expect(isHot(tab('calm', 600, 4))).toBe(false)
   })
 
   it('writes the sizes and the shares with the decimal mark of the language', () => {
@@ -358,11 +347,6 @@ describe('the ranking by processor', () => {
     expect(report.byCpu.others).toMatchObject({ count: 1, memoryMb: 300, cpu: 12, gpuMemoryMb: 300 })
   })
 
-  it('draws the meter against the heaviest processor in this ranking', () => {
-    const rows = [tab('a', 100, 40), tab('b', 900, 10)]
-    expect(meterShare(rows[1]!, rows, 'cpu')).toBe(0.25)
-    expect(meterShare(rows[1]!, rows)).toBe(1)
-  })
 })
 
 describe('« Voir plus »: the longer list of the panel', () => {

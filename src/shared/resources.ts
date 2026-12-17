@@ -43,9 +43,6 @@ export const RELEASE_TAB_MS = 9000
 export const RELEASE_PARALLEL = 4
 /** How long after a run the panel measures what was really freed: the processes need a moment to go. */
 export const RELEASE_MEASURE_MS = 3000
-/** The meter of a row is hot from this memory (MB) or this processor (% of one core). */
-export const HOT_TAB_MB = 1024
-export const HOT_TAB_CPU = 30
 
 /** What the ring at the foot of the sidebar shows. Rounded to what it says, so that a smaller change publishes nothing. */
 export interface MemoryGauge {
@@ -304,18 +301,6 @@ export function resourceReport(raw: readonly RawProcess[], tabs: readonly Resour
     return { tabs: listed, others: otherProcesses(raw, new Set(listed.flatMap((tab) => pids.get(tab.tabId) ?? []))) }
   }
   return { memoryMb: Math.round(memoryOf(raw)), cpu: cpuOf(raw), gauge, ...view('memory', RESOURCE_TABS_MAX), byCpu: view('cpu', RESOURCE_TABS_MAX), more: view('memory', RESOURCE_TABS_MORE_MAX), byCpuMore: view('cpu', RESOURCE_TABS_MORE_MAX), levels }
-}
-
-/** How full the meter of a row is, from 0 to 1: its memory (or its processor) against the heaviest tab of the list. */
-export function meterShare(tab: Pick<ResourceTab, 'memoryMb' | 'cpu'>, tabs: readonly Pick<ResourceTab, 'memoryMb' | 'cpu'>[], by: ResourceSort = 'memory'): number {
-  const value = (one: Pick<ResourceTab, 'memoryMb' | 'cpu'>): number => (by === 'cpu' ? one.cpu : one.memoryMb)
-  const heaviest = tabs.reduce((max, other) => Math.max(max, value(other)), 0)
-  return heaviest > 0 ? Math.min(1, Math.max(0, value(tab) / heaviest)) : 0
-}
-
-/** Whether the meter of a row is drawn hot: a tab that holds a lot of memory, or keeps a core busy. */
-export function isHot(tab: Pick<ResourceTab, 'memoryMb' | 'cpu'>): boolean {
-  return tab.memoryMb >= HOT_TAB_MB || tab.cpu >= HOT_TAB_CPU
 }
 
 /** A number with the decimal mark of the language of the interface; `whole` drops a decimal that is nought ("16" rather than "16,0"). */

@@ -68,9 +68,21 @@ export function extensionsMenu({ browser, actions, options, state, acc, alone, k
   }
 }
 
+/**
+ * The system's own entries of the Window menu, with the labels of Lucium: `role: 'windowMenu'` alone fills them in English on a Mac whose language the system
+ * does not draw for the application (« Minimize », « Bring All to Front » in a French menu bar). The roles stay, so ⌘M and the system's window list keep working.
+ */
+export function systemWindowMenu(): MenuItemConstructorOptions {
+  return {
+    label: t('menu.fenetre'),
+    role: 'window',
+    submenu: [{ role: 'minimize', label: t('menu.reduire') }, { role: 'zoom', label: t('menu.zoom') }, { type: 'separator' }, { role: 'front', label: t('menu.tout-ramener-au-premier-plan') }]
+  }
+}
+
 // Fenêtre: the system's own menu, unless windows can be named: then the entry that names the window, and the windows listed by name.
 export function windowMenu({ browser, actions, state, acc, alone }: MenuBarKit): MenuItemConstructorOptions {
-  if (!state().settings.nameWindows) return { role: 'windowMenu', label: t('menu.fenetre') }
+  if (!state().settings.nameWindows) return systemWindowMenu()
   const entries = actions.windows()
   const here = entries.find((entry) => entry.focused)
   return {

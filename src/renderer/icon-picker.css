@@ -15,10 +15,10 @@
 .ip-keys .tk-kbd { margin-left: var(--sp-1); }
 
 /* the type: a segment of text, 28 px */
-.ip-seg { display: inline-flex; justify-self: start; gap: 2px; padding: 2px; border-radius: var(--r-s); background: var(--tile); }
+.ip-seg { display: inline-flex; justify-self: start; gap: 2px; padding: 2px; border-radius: var(--r-s); background: transparent; }
 .ip-seg button { min-height: var(--target); padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-s); font-weight: var(--w-semibold); cursor: pointer; }
 .ip-seg button:hover { color: var(--text); }
-.ip-seg button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
+.ip-seg button[aria-pressed='true'] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font-weight: var(--w-semibold); }
 .ip-seg button[aria-disabled='true'] { color: var(--text-3); }
 
 /* the categories: pills, not captions; the one in view is the selected one */

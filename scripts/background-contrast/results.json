@@ -1,0 +1,6778 @@
+{
+ "columns": [
+  [
+   "text-a",
+   "text",
+   0.04,
+   0.24
+  ],
+  [
+   "text-b",
+   "text",
+   0.24,
+   0.44
+  ],
+  [
+   "text-c",
+   "text",
+   0.44,
+   0.62
+  ],
+  [
+   "icon-lead",
+   "icon",
+   0.04,
+   0.14
+  ],
+  [
+   "icon-trail",
+   "icon",
+   0.86,
+   0.96
+  ]
+ ],
+ "rows": 10,
+ "topShare": 0.1,
+ "seconds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "framings": [
+  [
+   0.45,
+   50
+  ],
+  [
+   0.3,
+   50
+  ],
+  [
+   0.6,
+   50
+  ],
+  [
+   0.45,
+   25
+  ],
+  [
+   0.45,
+   75
+  ]
+ ],
+ "videos": {
+  "arcade-nuit": {
+   "sha256": "33e8393d92f6e50a5fe107a9dfcc507f5215baa8b6135990b3020577ef2054de",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0129,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-b": {
+     "luma": 0.0151,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.0211,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0124,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.0517,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-a": {
+     "luma": 0.0161,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.0168,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.0267,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0151,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.2138,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0175,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0177,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.043,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0166,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.6617,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0182,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0189,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.text-c": {
+     "luma": 0.197,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0178,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.1487,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0185,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.023,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.4.text-c": {
+     "luma": 0.3555,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0183,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.6944,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 1
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0198,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.text-b": {
+     "luma": 0.0234,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.5.text-c": {
+     "luma": 0.3591,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0191,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.7297,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.6.text-a": {
+     "luma": 0.0192,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.text-b": {
+     "luma": 0.0224,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.6.text-c": {
+     "luma": 0.0975,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.0186,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.2988,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.7.text-a": {
+     "luma": 0.0208,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.text-b": {
+     "luma": 0.0236,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.7.text-c": {
+     "luma": 0.1187,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0196,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.1455,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.8.text-a": {
+     "luma": 0.034,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.8.text-b": {
+     "luma": 0.0497,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.8.text-c": {
+     "luma": 0.1769,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0318,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.2285,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0195,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0318,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0599,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0194,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0564,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    }
+   }
+  },
+  "aurores-boreales": {
+   "sha256": "7a0a0de83349041b690630622866f7c5385d32e0e53eb0a93ea75ba1f74a6075",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.6537,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "name.0.text-b": {
+     "luma": 0.6538,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "name.0.text-c": {
+     "luma": 0.0997,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "name.0.icon-lead": {
+     "luma": 0.682,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "name.0.icon-trail": {
+     "luma": 0.1404,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.7133,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-b": {
+     "luma": 0.7993,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "today.1.text-c": {
+     "luma": 0.7014,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.icon-lead": {
+     "luma": 0.7878,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.icon-trail": {
+     "luma": 0.2434,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.2.text-a": {
+     "luma": 0.6114,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.6572,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.2.text-c": {
+     "luma": 0.7474,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.6323,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.8046,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-a": {
+     "luma": 0.3635,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.5343,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.3.text-c": {
+     "luma": 0.671,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.3626,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.6594,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.4.text-a": {
+     "luma": 0.3016,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.text-b": {
+     "luma": 0.342,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.text-c": {
+     "luma": 0.3466,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.2816,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.4658,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.5.text-a": {
+     "luma": 0.1563,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.text-b": {
+     "luma": 0.2334,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.5.text-c": {
+     "luma": 0.3111,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.1899,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.4853,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-a": {
+     "luma": 0.1215,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.6.text-b": {
+     "luma": 0.2637,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-c": {
+     "luma": 0.2866,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.1413,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.3299,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-a": {
+     "luma": 0.1222,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.text-b": {
+     "luma": 0.1059,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-c": {
+     "luma": 0.0459,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.1588,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.0445,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-a": {
+     "luma": 0.1789,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.8.text-b": {
+     "luma": 0.092,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.8.text-c": {
+     "luma": 0.0096,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 1
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.1799,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.0526,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-a": {
+     "luma": 0.1607,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.text-b": {
+     "luma": 0.1131,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0776,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.1363,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0405,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    }
+   }
+  },
+  "bateau-pirate": {
+   "sha256": "c48c0b2d5160e95556cae6eddbca0e76803101e3e71eb6be9f1af39b511f9bb2",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.1072,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-b": {
+     "luma": 0.0978,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.0822,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-lead": {
+     "luma": 0.1091,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.1546,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "today.1.text-a": {
+     "luma": 0.1086,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.1099,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.1082,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.1086,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.1855,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.2.text-a": {
+     "luma": 0.1429,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.1434,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.1402,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.1418,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.1286,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-a": {
+     "luma": 0.1671,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.1652,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.3.text-c": {
+     "luma": 0.169,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.1682,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.1681,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.text-a": {
+     "luma": 0.2617,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.text-b": {
+     "luma": 0.2212,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.4.text-c": {
+     "luma": 0.234,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.2811,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.2177,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.5.text-a": {
+     "luma": 0.2791,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.5.text-b": {
+     "luma": 0.2881,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.text-c": {
+     "luma": 0.2831,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.2754,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.2082,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.6.text-a": {
+     "luma": 0.363,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-b": {
+     "luma": 0.3453,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.6.text-c": {
+     "luma": 0.2841,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.3648,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.2292,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-a": {
+     "luma": 0.3888,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.7.text-b": {
+     "luma": 0.2769,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.7.text-c": {
+     "luma": 0.243,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.4113,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.3469,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.8.text-a": {
+     "luma": 0.3311,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.8.text-b": {
+     "luma": 0.1402,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.8.text-c": {
+     "luma": 0.1287,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.3595,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.3903,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-a": {
+     "luma": 0.2682,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-b": {
+     "luma": 0.1169,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "bottom.9.text-c": {
+     "luma": 0.099,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.2948,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0693,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    }
+   }
+  },
+  "blocs-chutants": {
+   "sha256": "65a9502a0f15359c5d2210a8145e7c9548fa2fa07b0a111eb0e981370418cdad",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0143,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.text-b": {
+     "luma": 0.0147,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.0159,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0145,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.5133,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "today.1.text-a": {
+     "luma": 0.0143,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.0159,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.0197,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0141,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.5816,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0144,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0159,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0233,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0144,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.725,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0144,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0166,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.text-c": {
+     "luma": 0.6011,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0144,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.721,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0157,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0204,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.4.text-c": {
+     "luma": 0.6054,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0151,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.6786,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0182,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.text-b": {
+     "luma": 0.4272,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.5.text-c": {
+     "luma": 0.735,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0159,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.8958,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.6.text-a": {
+     "luma": 0.0442,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.text-b": {
+     "luma": 0.7847,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.6.text-c": {
+     "luma": 0.87,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.0191,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.5453,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.7.text-a": {
+     "luma": 0.378,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.7.text-b": {
+     "luma": 0.5243,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.7.text-c": {
+     "luma": 0.6745,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.2466,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.3989,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.8.text-a": {
+     "luma": 0.4897,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.text-b": {
+     "luma": 0.4771,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.8.text-c": {
+     "luma": 0.3602,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.5006,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.4942,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "bottom.9.text-a": {
+     "luma": 0.2895,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-b": {
+     "luma": 0.3352,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-c": {
+     "luma": 0.3405,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.2762,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.45,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    }
+   }
+  },
+  "cascade-mousse": {
+   "sha256": "2d7bb57b9fd9c5243c0a5cc39f642e07be174680e54b36c5a789003876b506e9",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0436,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-b": {
+     "luma": 0.0689,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.226,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0403,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.4677,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-a": {
+     "luma": 0.0468,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.0545,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.1197,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0416,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.4672,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0393,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0518,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.1021,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0398,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.4401,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.text-a": {
+     "luma": 0.038,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0575,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.text-c": {
+     "luma": 0.0986,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0346,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.3219,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0386,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0474,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.4.text-c": {
+     "luma": 0.0932,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0355,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.218,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0411,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.text-b": {
+     "luma": 0.056,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.5.text-c": {
+     "luma": 0.1166,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0367,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.4587,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.6.text-a": {
+     "luma": 0.0639,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.text-b": {
+     "luma": 0.0963,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.6.text-c": {
+     "luma": 0.336,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.0588,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.4757,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.text-a": {
+     "luma": 0.0677,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.text-b": {
+     "luma": 0.1197,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.7.text-c": {
+     "luma": 0.3577,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0675,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.3189,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.text-a": {
+     "luma": 0.0941,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-b": {
+     "luma": 0.32,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.8.text-c": {
+     "luma": 0.4884,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0776,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.1915,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0851,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "bottom.9.text-b": {
+     "luma": 0.1001,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-c": {
+     "luma": 0.1186,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0921,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.1113,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    }
+   }
+  },
+  "cerisiers-etang": {
+   "sha256": "09cf6730eb698b0b75fa39e2c40df0d84fa4e1e66dd7b274497d81c4fc54df68",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.4665,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "name.0.text-b": {
+     "luma": 0.4992,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "name.0.text-c": {
+     "luma": 0.5386,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "name.0.icon-lead": {
+     "luma": 0.4594,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "name.0.icon-trail": {
+     "luma": 0.5514,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-a": {
+     "luma": 0.482,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-b": {
+     "luma": 0.5183,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "today.1.text-c": {
+     "luma": 0.5685,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "today.1.icon-lead": {
+     "luma": 0.477,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.icon-trail": {
+     "luma": 0.5599,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.2.text-a": {
+     "luma": 0.5234,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.text-b": {
+     "luma": 0.5408,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.2.text-c": {
+     "luma": 0.5635,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.5128,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.5485,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.3.text-a": {
+     "luma": 0.5328,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.text-b": {
+     "luma": 0.5557,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.3.text-c": {
+     "luma": 0.5719,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.5197,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.5527,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.4.text-a": {
+     "luma": 0.4546,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.text-b": {
+     "luma": 0.4614,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.4.text-c": {
+     "luma": 0.4556,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.4541,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.4818,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.text-a": {
+     "luma": 0.4339,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.text-b": {
+     "luma": 0.4412,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.5.text-c": {
+     "luma": 0.4487,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.4351,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.4422,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-a": {
+     "luma": 0.4609,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-b": {
+     "luma": 0.4938,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.6.text-c": {
+     "luma": 0.4997,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.4467,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.4686,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-a": {
+     "luma": 0.4218,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.text-b": {
+     "luma": 0.4339,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.text-c": {
+     "luma": 0.4412,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.4177,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.4467,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.text-a": {
+     "luma": 0.367,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-b": {
+     "luma": 0.3732,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.8.text-c": {
+     "luma": 0.367,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.3658,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.4331,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-a": {
+     "luma": 0.33,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-b": {
+     "luma": 0.3286,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-c": {
+     "luma": 0.3998,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.3273,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.3611,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    }
+   }
+  },
+  "chambre-pluie": {
+   "sha256": "dcfbd4ca08e0ef85b958ecf2239f74a8fb2325f0f0b311772e08f1a9f747959d",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.1151,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "name.0.text-b": {
+     "luma": 0.1186,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.1167,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "name.0.icon-lead": {
+     "luma": 0.1167,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "name.0.icon-trail": {
+     "luma": 0.119,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-a": {
+     "luma": 0.0687,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-b": {
+     "luma": 0.0725,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.0788,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0676,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.icon-trail": {
+     "luma": 0.0564,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0581,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0658,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0814,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0566,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.0667,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0538,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0695,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.3.text-c": {
+     "luma": 0.0618,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0542,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.0634,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0667,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0695,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.4.text-c": {
+     "luma": 0.0645,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0698,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.2682,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0505,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.5.text-b": {
+     "luma": 0.1068,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.text-c": {
+     "luma": 0.0943,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0529,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.3085,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-a": {
+     "luma": 0.2133,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-b": {
+     "luma": 0.2053,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.6.text-c": {
+     "luma": 0.219,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.1889,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.6287,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.7.text-a": {
+     "luma": 0.1567,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.7.text-b": {
+     "luma": 0.2026,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.7.text-c": {
+     "luma": 0.2576,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.1641,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.158,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.text-a": {
+     "luma": 0.0237,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.8.text-b": {
+     "luma": 0.0569,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-c": {
+     "luma": 0.0951,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0257,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.038,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0472,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-b": {
+     "luma": 0.044,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0158,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0441,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0099,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    }
+   }
+  },
+  "console-retro": {
+   "sha256": "f2f5f21ca731b7536424ee127db0fddcb476bf722d26c1a5056d08fe3ea888bb",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0128,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-b": {
+     "luma": 0.0129,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.013,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0129,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.0414,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-a": {
+     "luma": 0.015,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.0152,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.0179,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0149,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.149,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0173,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0179,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0373,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0163,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.2553,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0178,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0194,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.text-c": {
+     "luma": 0.035,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0176,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.1749,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0192,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0196,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-c": {
+     "luma": 0.0415,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0184,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.4993,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0185,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.text-b": {
+     "luma": 0.0204,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.5.text-c": {
+     "luma": 0.0545,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0185,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.4659,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.6.text-a": {
+     "luma": 0.0249,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.text-b": {
+     "luma": 0.0351,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.6.text-c": {
+     "luma": 0.0501,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.0205,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.0564,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-a": {
+     "luma": 0.0603,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.text-b": {
+     "luma": 0.0935,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.7.text-c": {
+     "luma": 0.1392,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0492,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.1173,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-a": {
+     "luma": 0.0422,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-b": {
+     "luma": 0.048,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.8.text-c": {
+     "luma": 0.0933,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0431,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.0652,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0257,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0333,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0297,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0247,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0287,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    }
+   }
+  },
+  "dunes": {
+   "sha256": "d9a3fb32723b43768e77e3f361ab23a922769fd700c993831d420435828eb7ca",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0289,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-b": {
+     "luma": 0.0282,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.0252,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0289,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.0229,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-a": {
+     "luma": 0.0361,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.0369,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.0367,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0363,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.0387,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0489,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.052,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0556,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0477,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.0685,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0695,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0743,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.text-c": {
+     "luma": 0.0858,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0671,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.1345,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0865,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.103,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.4.text-c": {
+     "luma": 0.1321,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0836,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.217,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-a": {
+     "luma": 0.1164,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.text-b": {
+     "luma": 0.1452,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.text-c": {
+     "luma": 0.2017,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.1071,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.3723,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.text-a": {
+     "luma": 0.1349,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-b": {
+     "luma": 0.1697,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.text-c": {
+     "luma": 0.2429,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.1238,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.4215,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-a": {
+     "luma": 0.0964,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-b": {
+     "luma": 0.1148,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.text-c": {
+     "luma": 0.1357,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0946,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.1862,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.text-a": {
+     "luma": 0.0557,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.text-b": {
+     "luma": 0.0724,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.8.text-c": {
+     "luma": 0.1117,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0533,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.1677,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0386,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0499,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0583,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0345,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0673,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    }
+   }
+  },
+  "fonds-marins": {
+   "sha256": "10afde67ca2f2fc0b6485470823a75e61317993b098223101f428fe851deb863",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.4439,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.text-b": {
+     "luma": 0.8035,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "name.0.text-c": {
+     "luma": 0.8575,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "name.0.icon-lead": {
+     "luma": 0.4206,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.icon-trail": {
+     "luma": 0.3461,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "today.1.text-a": {
+     "luma": 0.0967,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-b": {
+     "luma": 0.2025,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "today.1.text-c": {
+     "luma": 0.2411,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0833,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.icon-trail": {
+     "luma": 0.1258,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.2.text-a": {
+     "luma": 0.4258,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.2.text-b": {
+     "luma": 0.3996,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0895,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.422,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.1997,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0916,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0848,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.3.text-c": {
+     "luma": 0.0382,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0932,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.2165,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0143,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0336,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.4.text-c": {
+     "luma": 0.182,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0155,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.1189,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0501,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.5.text-b": {
+     "luma": 0.1493,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.5.text-c": {
+     "luma": 0.2722,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0652,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.2207,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-a": {
+     "luma": 0.0267,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.6.text-b": {
+     "luma": 0.0409,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.6.text-c": {
+     "luma": 0.1089,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.0287,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.0702,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.7.text-a": {
+     "luma": 0.011,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.text-b": {
+     "luma": 0.0396,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.7.text-c": {
+     "luma": 0.0563,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0086,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.0098,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.text-a": {
+     "luma": 0.0069,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.8.text-b": {
+     "luma": 0.0085,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.8.text-c": {
+     "luma": 0.0072,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0081,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.0034,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0052,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0049,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0026,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0036,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0023,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    }
+   }
+  },
+  "foret": {
+   "sha256": "27878d4e0712bc9430c7d4f307bc15754056b455f37607737c4c1cc4778f119f",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0507,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "name.0.text-b": {
+     "luma": 0.071,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.text-c": {
+     "luma": 0.0923,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0565,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.icon-trail": {
+     "luma": 0.0808,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.0679,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-b": {
+     "luma": 0.1078,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-c": {
+     "luma": 0.0941,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0528,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.icon-trail": {
+     "luma": 0.5814,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0653,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0543,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0985,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0745,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.5211,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0772,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0601,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-c": {
+     "luma": 0.0765,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.086,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.0906,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0757,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0721,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.text-c": {
+     "luma": 0.0785,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0823,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.047,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0933,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.text-b": {
+     "luma": 0.0898,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.5.text-c": {
+     "luma": 0.0957,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.1033,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.1641,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.6.text-a": {
+     "luma": 0.1146,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.text-b": {
+     "luma": 0.1079,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.6.text-c": {
+     "luma": 0.0961,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.1461,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.3014,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.7.text-a": {
+     "luma": 0.1402,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.7.text-b": {
+     "luma": 0.1194,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.7.text-c": {
+     "luma": 0.0881,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.1489,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.3938,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.8.text-a": {
+     "luma": 0.1276,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-b": {
+     "luma": 0.121,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.text-c": {
+     "luma": 0.1091,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.1423,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.1391,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "bottom.9.text-a": {
+     "luma": 0.074,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0916,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0849,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0759,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0662,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    }
+   }
+  },
+  "hublot-spatial": {
+   "sha256": "297523b3e424bd8f019ba846bfef32b517844350594c70bafbaa8b9438becb65",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.126,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.text-b": {
+     "luma": 0.0134,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "name.0.text-c": {
+     "luma": 0.0199,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.icon-lead": {
+     "luma": 0.2108,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.icon-trail": {
+     "luma": 0.1838,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.0929,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "today.1.text-b": {
+     "luma": 0.0187,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-c": {
+     "luma": 0.0146,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "today.1.icon-lead": {
+     "luma": 0.1545,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "today.1.icon-trail": {
+     "luma": 0.1293,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0375,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0316,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0057,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0434,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.0022,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-a": {
+     "luma": 0.014,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0093,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.3.text-c": {
+     "luma": 0.0044,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0172,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.0289,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.4.text-a": {
+     "luma": 0.2985,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-b": {
+     "luma": 0.3932,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-c": {
+     "luma": 0.4338,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.2748,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.0082,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0437,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-b": {
+     "luma": 0.1216,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.text-c": {
+     "luma": 0.3933,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0306,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.3617,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-a": {
+     "luma": 0.0077,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.6.text-b": {
+     "luma": 0.0096,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-c": {
+     "luma": 0.0231,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.0088,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.1168,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-a": {
+     "luma": 0.0201,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-b": {
+     "luma": 0.0195,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-c": {
+     "luma": 0.0094,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0096,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.0181,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-a": {
+     "luma": 0.1219,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.8.text-b": {
+     "luma": 0.0167,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.8.text-c": {
+     "luma": 0.0093,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.182,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.1888,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0655,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.text-b": {
+     "luma": 0.074,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0978,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0856,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.083,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    }
+   }
+  },
+  "ile-flottante": {
+   "sha256": "0a2923907a938b0c23729ac85c415fecf34e492419e0cce778644a7a423eac74",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.1875,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "name.0.text-b": {
+     "luma": 0.2053,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "name.0.text-c": {
+     "luma": 0.2016,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "name.0.icon-lead": {
+     "luma": 0.1842,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.2842,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.1776,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "today.1.text-b": {
+     "luma": 0.1617,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.1597,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.1877,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "today.1.icon-trail": {
+     "luma": 0.2223,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.2.text-a": {
+     "luma": 0.1925,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.1941,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.text-c": {
+     "luma": 0.1939,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.1907,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.2002,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.3.text-a": {
+     "luma": 0.2549,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.text-b": {
+     "luma": 0.2312,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.text-c": {
+     "luma": 0.2283,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.2753,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.236,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.4.text-a": {
+     "luma": 0.3287,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-b": {
+     "luma": 0.2669,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.4.text-c": {
+     "luma": 0.2689,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.3756,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.274,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-a": {
+     "luma": 0.464,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.5.text-b": {
+     "luma": 0.3878,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.5.text-c": {
+     "luma": 0.3197,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.4676,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.3208,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.6.text-a": {
+     "luma": 0.3788,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-b": {
+     "luma": 0.3879,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.6.text-c": {
+     "luma": 0.4035,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.3723,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.4712,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-a": {
+     "luma": 0.3682,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-b": {
+     "luma": 0.3825,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-c": {
+     "luma": 0.4025,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.361,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.4051,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-a": {
+     "luma": 0.3197,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.text-b": {
+     "luma": 0.3348,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.text-c": {
+     "luma": 0.3177,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.3337,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.3878,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "bottom.9.text-a": {
+     "luma": 0.3684,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-b": {
+     "luma": 0.3722,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-c": {
+     "luma": 0.3677,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.36,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.471,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    }
+   }
+  },
+  "lavande": {
+   "sha256": "8b746085693913c279ebe904e3f88dfe6e7b2d1212dd187c15c5ae9f769b8956",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.276,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.text-b": {
+     "luma": 0.2884,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.3109,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.icon-lead": {
+     "luma": 0.2746,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.icon-trail": {
+     "luma": 0.3689,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.3014,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-b": {
+     "luma": 0.3397,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "today.1.text-c": {
+     "luma": 0.3816,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.icon-lead": {
+     "luma": 0.2972,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.4324,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.2.text-a": {
+     "luma": 0.3166,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.2.text-b": {
+     "luma": 0.3725,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.2.text-c": {
+     "luma": 0.4016,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.3072,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.5749,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.3.text-a": {
+     "luma": 0.3202,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-b": {
+     "luma": 0.3727,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.3.text-c": {
+     "luma": 0.4387,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.3076,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.8757,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.4.text-a": {
+     "luma": 0.2657,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-b": {
+     "luma": 0.2658,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.4.text-c": {
+     "luma": 0.3184,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.266,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.4538,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-a": {
+     "luma": 0.2586,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.text-b": {
+     "luma": 0.2674,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.5.text-c": {
+     "luma": 0.2841,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.2556,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.3223,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.6.text-a": {
+     "luma": 0.2105,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-b": {
+     "luma": 0.2128,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.text-c": {
+     "luma": 0.1822,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.2103,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.2567,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-a": {
+     "luma": 0.1321,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-b": {
+     "luma": 0.1435,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-c": {
+     "luma": 0.1715,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.1372,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.1675,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.8.text-a": {
+     "luma": 0.1479,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.text-b": {
+     "luma": 0.1565,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.text-c": {
+     "luma": 0.1787,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.1488,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.1787,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-a": {
+     "luma": 0.1495,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-b": {
+     "luma": 0.1455,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-c": {
+     "luma": 0.1039,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.1536,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0988,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    }
+   }
+  },
+  "montagnes": {
+   "sha256": "9b08545ff0b901b49c98b3334eb98f786c913d8f727748fa0f553457c6f7ca1a",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.2367,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "name.0.text-b": {
+     "luma": 0.0558,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "name.0.text-c": {
+     "luma": 0.0299,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "name.0.icon-lead": {
+     "luma": 0.2719,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "name.0.icon-trail": {
+     "luma": 0.0662,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.4493,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "today.1.text-b": {
+     "luma": 0.4696,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "today.1.text-c": {
+     "luma": 0.2053,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 1
+    },
+    "today.1.icon-lead": {
+     "luma": 0.4744,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "today.1.icon-trail": {
+     "luma": 0.4481,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.text-a": {
+     "luma": 0.5251,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.2.text-b": {
+     "luma": 0.5413,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.2.text-c": {
+     "luma": 0.7078,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.4746,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.563,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.3.text-a": {
+     "luma": 0.4473,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.text-b": {
+     "luma": 0.6377,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-c": {
+     "luma": 0.5702,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.4231,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.4389,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0684,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0773,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.text-c": {
+     "luma": 0.1392,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0616,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.2041,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0914,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.text-b": {
+     "luma": 0.0853,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-c": {
+     "luma": 0.0761,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0965,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.048,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-a": {
+     "luma": 0.0874,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.text-b": {
+     "luma": 0.0857,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.6.text-c": {
+     "luma": 0.0677,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.089,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.067,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-a": {
+     "luma": 0.029,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-b": {
+     "luma": 0.0438,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-c": {
+     "luma": 0.0646,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0241,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.0567,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-a": {
+     "luma": 0.0138,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-b": {
+     "luma": 0.0133,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.8.text-c": {
+     "luma": 0.0295,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0148,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.0479,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0091,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0078,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0089,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0098,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.012,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    }
+   }
+  },
+  "pixel-plateformes": {
+   "sha256": "642766106012a05d33e84485b9698554437585d8bc54c9e878d7d1770edfb6a8",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0338,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-b": {
+     "luma": 0.0373,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.text-c": {
+     "luma": 0.0508,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0315,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.4479,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "today.1.text-a": {
+     "luma": 0.0371,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.0506,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.074,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0345,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.4737,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0449,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0697,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.2838,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0404,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.4747,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0566,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0966,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.3.text-c": {
+     "luma": 0.2027,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0495,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.4526,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0768,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.1297,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.text-c": {
+     "luma": 0.2622,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0689,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.4834,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.text-a": {
+     "luma": 0.1126,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-b": {
+     "luma": 0.1934,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.5.text-c": {
+     "luma": 0.3911,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0943,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.4599,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-a": {
+     "luma": 0.1836,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-b": {
+     "luma": 0.3198,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.6.text-c": {
+     "luma": 0.4447,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.1481,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.4802,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.7.text-a": {
+     "luma": 0.2101,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.7.text-b": {
+     "luma": 0.3254,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.7.text-c": {
+     "luma": 0.4119,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.179,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.5326,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.text-a": {
+     "luma": 0.3758,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.8.text-b": {
+     "luma": 0.3723,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.8.text-c": {
+     "luma": 0.38,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.3833,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.4955,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "bottom.9.text-a": {
+     "luma": 0.3369,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-b": {
+     "luma": 0.3745,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-c": {
+     "luma": 0.3747,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.3047,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.1805,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    }
+   }
+  },
+  "route-synthwave": {
+   "sha256": "e735634815ceab2aea68080eb39d6ef4393f7f1eccbdcd15615ccf05fa7fec1f",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.004,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "name.0.text-b": {
+     "luma": 0.0038,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.text-c": {
+     "luma": 0.0038,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0041,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "name.0.icon-trail": {
+     "luma": 0.0041,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.0039,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "today.1.text-b": {
+     "luma": 0.004,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "today.1.text-c": {
+     "luma": 0.0039,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0039,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "today.1.icon-trail": {
+     "luma": 0.0041,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0049,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0048,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0048,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.005,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.0053,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0054,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0049,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.3.text-c": {
+     "luma": 0.0052,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0055,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.0058,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.4.text-a": {
+     "luma": 0.006,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0059,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.4.text-c": {
+     "luma": 0.0059,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0061,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.0061,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0079,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.5.text-b": {
+     "luma": 0.0082,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.text-c": {
+     "luma": 0.0084,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0079,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.0082,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.text-a": {
+     "luma": 0.0195,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.6.text-b": {
+     "luma": 0.1986,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.text-c": {
+     "luma": 0.2459,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.0155,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.0142,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.text-a": {
+     "luma": 0.2157,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-b": {
+     "luma": 0.3353,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-c": {
+     "luma": 0.3471,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0682,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.068,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-a": {
+     "luma": 0.1362,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.8.text-b": {
+     "luma": 0.237,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.8.text-c": {
+     "luma": 0.3938,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.1468,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.152,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "bottom.9.text-a": {
+     "luma": 0.2207,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-b": {
+     "luma": 0.1439,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "bottom.9.text-c": {
+     "luma": 0.2311,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.2416,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.2363,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    }
+   }
+  },
+  "serre-lucioles": {
+   "sha256": "e82f7f05d0c5a6c3f932a68ae3907a3688524c092e96ecc1c048c7aeba10e89f",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0532,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.text-b": {
+     "luma": 0.098,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "name.0.text-c": {
+     "luma": 0.1292,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "name.0.icon-lead": {
+     "luma": 0.038,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.2678,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.0744,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.0731,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.099,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "today.1.icon-lead": {
+     "luma": 0.0714,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.icon-trail": {
+     "luma": 0.1988,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.2.text-a": {
+     "luma": 0.33,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0842,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0865,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.4541,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.1402,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.3.text-a": {
+     "luma": 0.2801,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0665,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.3.text-c": {
+     "luma": 0.0789,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.3087,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.1803,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0931,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.1563,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-c": {
+     "luma": 0.1516,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.117,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.0969,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.text-a": {
+     "luma": 0.0629,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.text-b": {
+     "luma": 0.056,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-c": {
+     "luma": 0.1428,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.0867,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.0618,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.text-a": {
+     "luma": 0.1074,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.6.text-b": {
+     "luma": 0.0642,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-c": {
+     "luma": 0.0608,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.1674,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.038,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-a": {
+     "luma": 0.0433,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-b": {
+     "luma": 0.0256,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.7.text-c": {
+     "luma": 0.0087,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0697,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.0083,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-a": {
+     "luma": 0.0323,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.8.text-b": {
+     "luma": 0.0037,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-c": {
+     "luma": 0.0034,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0552,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.0092,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "bottom.9.text-a": {
+     "luma": 0.027,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0028,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0041,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0399,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0446,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    }
+   }
+  },
+  "taverne": {
+   "sha256": "f14d4bc6c5da14ac4eb4d9b63182edb5adbeb22ef76809561bd786e25c4dac41",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.2213,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.text-b": {
+     "luma": 0.0912,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.text-c": {
+     "luma": 0.0239,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "name.0.icon-lead": {
+     "luma": 0.2067,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.icon-trail": {
+     "luma": 0.0347,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "today.1.text-a": {
+     "luma": 0.2792,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "today.1.text-b": {
+     "luma": 0.1768,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "today.1.text-c": {
+     "luma": 0.0171,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "today.1.icon-lead": {
+     "luma": 0.2855,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "today.1.icon-trail": {
+     "luma": 0.0852,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-a": {
+     "luma": 0.0447,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.0184,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0186,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.0479,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.096,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0566,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.3.text-b": {
+     "luma": 0.0214,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-c": {
+     "luma": 0.021,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.0678,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.0865,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-a": {
+     "luma": 0.0514,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-b": {
+     "luma": 0.0238,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.4.text-c": {
+     "luma": 0.0241,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.0584,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.0742,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.text-a": {
+     "luma": 0.3095,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.5.text-b": {
+     "luma": 0.0378,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.5.text-c": {
+     "luma": 0.0204,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.4452,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.102,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-a": {
+     "luma": 0.2089,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.6.text-b": {
+     "luma": 0.0426,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.6.text-c": {
+     "luma": 0.0271,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.2479,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.0321,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.text-a": {
+     "luma": 0.2704,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-b": {
+     "luma": 0.0399,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.7.text-c": {
+     "luma": 0.0286,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.423,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.0516,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 4
+    },
+    "tabs.8.text-a": {
+     "luma": 0.212,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.text-b": {
+     "luma": 0.0472,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.8.text-c": {
+     "luma": 0.0311,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.2579,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.0437,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-a": {
+     "luma": 0.0839,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0894,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0471,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0414,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0239,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    }
+   }
+  },
+  "temple-brume": {
+   "sha256": "2d5c5861398c60ca1a29e4bd02cf85b8c4874885a3e70d534ac2b4a0ad0d879b",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.2877,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "name.0.text-b": {
+     "luma": 0.2463,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 1
+    },
+    "name.0.text-c": {
+     "luma": 0.0748,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.icon-lead": {
+     "luma": 0.3068,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 0
+    },
+    "name.0.icon-trail": {
+     "luma": 0.0696,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-a": {
+     "luma": 0.1977,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-b": {
+     "luma": 0.3041,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-c": {
+     "luma": 0.2724,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.icon-lead": {
+     "luma": 0.2396,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.icon-trail": {
+     "luma": 0.1636,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.text-a": {
+     "luma": 0.5487,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.text-b": {
+     "luma": 0.5221,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.2.text-c": {
+     "luma": 0.3521,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.5281,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.2256,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.3.text-a": {
+     "luma": 0.3221,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.3.text-b": {
+     "luma": 0.3645,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.3.text-c": {
+     "luma": 0.3737,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.2594,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.3399,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 0
+    },
+    "tabs.4.text-a": {
+     "luma": 0.142,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.4.text-b": {
+     "luma": 0.2099,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.text-c": {
+     "luma": 0.1969,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.09,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.1137,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.5.text-a": {
+     "luma": 0.169,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.5.text-b": {
+     "luma": 0.3493,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.5.text-c": {
+     "luma": 0.241,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.1822,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.102,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.6.text-a": {
+     "luma": 0.3607,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.text-b": {
+     "luma": 0.2839,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 1
+    },
+    "tabs.6.text-c": {
+     "luma": 0.0439,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 1
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.3869,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.5408,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.text-a": {
+     "luma": 0.0375,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.text-b": {
+     "luma": 0.0521,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.7.text-c": {
+     "luma": 0.0625,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.0438,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.0571,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-a": {
+     "luma": 0.0198,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-b": {
+     "luma": 0.019,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.text-c": {
+     "luma": 0.021,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.0193,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.027,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-a": {
+     "luma": 0.019,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0077,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0084,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.0227,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.0173,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    }
+   }
+  },
+  "village": {
+   "sha256": "c6655ccc25ef2de2294bbf95ceba15e82af726e675fb2cab8943a576d2056111",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.0561,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.text-b": {
+     "luma": 0.0498,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "name.0.text-c": {
+     "luma": 0.0427,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "name.0.icon-lead": {
+     "luma": 0.0893,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "name.0.icon-trail": {
+     "luma": 0.4852,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "today.1.text-a": {
+     "luma": 0.1608,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "today.1.text-b": {
+     "luma": 0.0328,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 0
+    },
+    "today.1.text-c": {
+     "luma": 0.0229,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 4
+    },
+    "today.1.icon-lead": {
+     "luma": 0.1901,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 2
+    },
+    "today.1.icon-trail": {
+     "luma": 0.047,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.2.text-a": {
+     "luma": 0.1787,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.2.text-b": {
+     "luma": 0.1041,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.2.text-c": {
+     "luma": 0.0918,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.1846,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.1157,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.3.text-a": {
+     "luma": 0.1987,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.3.text-b": {
+     "luma": 0.2107,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.3.text-c": {
+     "luma": 0.1512,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.213,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.0735,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.text-a": {
+     "luma": 0.2413,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.text-b": {
+     "luma": 0.2354,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 2
+    },
+    "tabs.4.text-c": {
+     "luma": 0.1297,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 2
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.3178,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.0764,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 0
+    },
+    "tabs.5.text-a": {
+     "luma": 0.1542,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.5.text-b": {
+     "luma": 0.2012,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.5.text-c": {
+     "luma": 0.2291,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.1514,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.1028,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.6.text-a": {
+     "luma": 0.2077,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.6.text-b": {
+     "luma": 0.255,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 1
+    },
+    "tabs.6.text-c": {
+     "luma": 0.2563,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 1
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.2205,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.1618,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 2
+    },
+    "tabs.7.text-a": {
+     "luma": 0.183,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-b": {
+     "luma": 0.1802,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.text-c": {
+     "luma": 0.2739,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 1
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.1958,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.2339,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.text-a": {
+     "luma": 0.4708,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.text-b": {
+     "luma": 0.4093,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.8.text-c": {
+     "luma": 0.1808,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 3
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.3577,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.3199,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 2
+    },
+    "bottom.9.text-a": {
+     "luma": 0.1605,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "bottom.9.text-b": {
+     "luma": 0.1762,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.text-c": {
+     "luma": 0.255,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 3
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.1756,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.3851,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 3
+    }
+   }
+  },
+  "ville-cyberpunk": {
+   "sha256": "838201a7e914b03ed34c3f0eb4684f457473325eba89c35e5c120f01a20f872d",
+   "cells": {
+    "name.0.text-a": {
+     "luma": 0.1509,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.text-b": {
+     "luma": 0.1162,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "name.0.text-c": {
+     "luma": 0.0773,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "name.0.icon-lead": {
+     "luma": 0.1893,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "name.0.icon-trail": {
+     "luma": 0.1025,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-a": {
+     "luma": 0.2202,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "today.1.text-b": {
+     "luma": 0.1134,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "today.1.text-c": {
+     "luma": 0.0899,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "today.1.icon-lead": {
+     "luma": 0.2507,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "today.1.icon-trail": {
+     "luma": 0.1352,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.2.text-a": {
+     "luma": 0.4439,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.2.text-b": {
+     "luma": 0.3641,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.2.text-c": {
+     "luma": 0.1247,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.2.icon-lead": {
+     "luma": 0.3068,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "tabs.2.icon-trail": {
+     "luma": 0.2012,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-a": {
+     "luma": 0.0804,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-b": {
+     "luma": 0.2055,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.text-c": {
+     "luma": 0.1915,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.3.icon-lead": {
+     "luma": 0.063,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.3.icon-trail": {
+     "luma": 0.1936,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.text-a": {
+     "luma": 0.1805,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.text-b": {
+     "luma": 0.185,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.4.text-c": {
+     "luma": 0.138,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.4.icon-lead": {
+     "luma": 0.1284,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.4.icon-trail": {
+     "luma": 0.3015,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.5.text-a": {
+     "luma": 0.1253,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-b": {
+     "luma": 0.1231,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.text-c": {
+     "luma": 0.1332,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.5.icon-lead": {
+     "luma": 0.1584,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.5.icon-trail": {
+     "luma": 0.3038,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-a": {
+     "luma": 0.1227,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-b": {
+     "luma": 0.1289,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.text-c": {
+     "luma": 0.1276,
+     "aspect": 0.45,
+     "position": 75,
+     "second": 5
+    },
+    "tabs.6.icon-lead": {
+     "luma": 0.1403,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.6.icon-trail": {
+     "luma": 0.2475,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-a": {
+     "luma": 0.0855,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-b": {
+     "luma": 0.2035,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.text-c": {
+     "luma": 0.1828,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.7.icon-lead": {
+     "luma": 0.1019,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.7.icon-trail": {
+     "luma": 0.2099,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-a": {
+     "luma": 0.1325,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-b": {
+     "luma": 0.2081,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.text-c": {
+     "luma": 0.1739,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "tabs.8.icon-lead": {
+     "luma": 0.2158,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "tabs.8.icon-trail": {
+     "luma": 0.292,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "bottom.9.text-a": {
+     "luma": 0.1272,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.text-b": {
+     "luma": 0.0923,
+     "aspect": 0.3,
+     "position": 50,
+     "second": 4
+    },
+    "bottom.9.text-c": {
+     "luma": 0.0855,
+     "aspect": 0.45,
+     "position": 25,
+     "second": 5
+    },
+    "bottom.9.icon-lead": {
+     "luma": 0.1509,
+     "aspect": 0.45,
+     "position": 50,
+     "second": 5
+    },
+    "bottom.9.icon-trail": {
+     "luma": 0.2071,
+     "aspect": 0.6,
+     "position": 50,
+     "second": 5
+    }
+   }
+  }
+ }
+}

@@ -404,6 +404,15 @@ describe('the quit (shell/quit-flow.ts)', () => {
     expect(existsSync(file('running.marker'))).toBe(false)
   })
 
+  it('allows the will-quit handlers it installs: more than the 10 of Node would log a MaxListenersExceededWarning at every launch', async () => {
+    const main = await run()
+    const quits = main.world.appEvents.filter(([event]) => event === 'will-quit').length
+    expect(quits).toBeGreaterThan(10)
+    expect(main.world.maxListeners).toBeGreaterThanOrEqual(quits)
+    // A limit that every handler would pass whatever their number hides a leak: it stays a few above them.
+    expect(main.world.maxListeners).toBeLessThanOrEqual(quits + 12)
+  })
+
   it('installs its last write after every other will-quit handler of main(): what the closing of the windows changed is written by the last one', async () => {
     const main = await run()
     const { windows, engine } = await worlds()

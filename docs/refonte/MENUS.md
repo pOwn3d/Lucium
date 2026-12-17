@@ -18,7 +18,7 @@ Ce fichier remplace la liste « Toutes les actions et tous les menus » du docum
 5. **Les raccourcis** sont affichés à droite, en `--texte-3`, 12 px. Sous Windows et Linux : `Ctrl`, `Maj`, `Alt` en toutes lettres.
 6. **Les entrées destructrices** (Supprimer, Effacer) sont en `--danger`, en fin de leur groupe, et ouvrent un dialogue de niveau « destruction » quand l'action ne peut pas être annulée. Quand elle peut l'être, pas de dialogue : un message avec « Annuler ».
 7. **Les menus dessinés par Lucium sont opaques** (`--surface`, ombre `--ombre`, rayon `--r-grand`) et servent aussi pour la page, les liens, les images et les champs, sur les trois systèmes.
-8. **Un sous-menu** s'ouvre après 150 ms de survol ou avec → ; il garde son parent ouvert. Profondeur maximale : 2.
+8. **Un sous-menu** s'ouvre après 150 ms de survol ou avec → ; il garde son parent ouvert. Profondeur maximale : 2. Seule exception : « Mettre en veille › », « Actualiser automatiquement › », « Me le rappeler › », « Ouvrir dans › », « Déplacer vers la fenêtre › » et « Archiver › » gardent leur sous-menu dans « Plus » du clic droit sur un onglet (décisions du 17/12/2026) ; tout autre sous-menu de « Plus » est mis à plat.
 9. **Clavier** : ↑ ↓ parcourent, → ouvre un sous-menu, ← le ferme, Entrée valide, Échap ferme, une lettre saute à la première entrée qui commence par elle.
 
 Légende : **[si]** = affiché seulement si la condition est vraie.
@@ -49,7 +49,7 @@ Fermer les autres onglets du jour
 Plus                            ›
 ```
 
-**Plus ›**
+**Plus ›** (14 lignes ; 22 avant la 1.1.23)
 ```
 Mettre en veille                ›   Mettre en veille · Geler · Ne jamais mettre en veille · Garder ce site éveillé
 Actualiser automatiquement       ›   Désactivé · 5 s · 10 s · 30 s · 1 min · 2 min · 5 min · 10 min · Personnalisé…
@@ -60,17 +60,19 @@ Ajouter aux signets
 Changer l'icône…
 Couper le son de ce site
 Masquer le compteur de messages de ce site     [si le titre contient un compteur]
+Mettre l'appel en mini-fenêtre                 [pendant un appel]
 ──
-Ouvrir dans un conteneur        ›   [si la fonction est activée]
-Déplacer vers la fenêtre        ›
-Ouvrir comme application
-Ouvrir dans un autre navigateur…
+Ouvrir dans                     ›   Ouvrir dans un autre navigateur… · Ouvrir comme application · Ouvrir dans un conteneur › · Toujours ouvrir … dans ›
+Déplacer vers la fenêtre        ›   (autres fenêtres, puis « Nouvelle fenêtre »)
 ──
 Replier les onglets enfants     [si l'onglet a des enfants]
 Sortir l'onglet de son parent   [si l'onglet a un parent]
+Remplacer l'adresse épinglée par la page actuelle   [onglet épinglé dont l'adresse a changé]
+Séparer de l'onglet épinglé                          [onglet épinglé dont l'adresse a changé]
+Déplacer vers le haut
+Déplacer vers le bas
 ──
-Archiver les autres onglets
-Archiver les onglets en dessous
+Archiver                        ›   Archiver les onglets en dessous · Archiver les onglets au-dessus · Archiver les autres onglets · Archiver l'onglet et ses onglets enfants
 Effacer les données du site à la fermeture
 ```
 

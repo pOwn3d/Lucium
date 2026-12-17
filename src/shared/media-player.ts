@@ -5,6 +5,10 @@
 import type { TabRuntime } from './model'
 import { getLanguage, t } from './i18n'
 
+/** Key names for aria-keyshortcuts (WAI-ARIA tokens, not texts shown): F fills the screen, Escape or F gives the window back. */
+export const FULL_SCREEN_KEYS = 'F'
+export const FULL_SCREEN_KEYS_OUT = 'Escape F'
+
 /** The measures of the media player. Lengths in px, durations in ms. */
 export const MEDIA_PLAYER = {
   /** The first row of the card (SPEC § 18.4): the picture, the title and the site, previous and next. */

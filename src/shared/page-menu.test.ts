@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { formatAcceleratorFor } from './platform'
-import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, extensionIconUrl, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_GLYPHS, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, placeSubmenu, scrollArrows, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
+import { assemblePageMenu, capEntries, choosableIds, editShortcut, extensionBlock, extensionIconUrl, EXTENSIONS_INLINE_MAX, EXTENSIONS_MENU_ID, isMenuClose, limitDepth, MENU_GLYPHS, MENU_ICON_URL_MAX, menuIconUrl, MORE_MENU_ID, PAGE_MENU_LIMIT, parseMenuChoice, placeMenu, placeSubmenu, scrollArrows, splitShortcut, tidySeparators, toDrawnEntries, type DrawnEntry, type MenuSource } from './page-menu'
 
 const item = (n: number): DrawnEntry => ({ id: `i${n}`, label: `Entry ${n}` })
 const sep = (id: string): DrawnEntry => ({ id, type: 'separator' })
@@ -64,7 +64,31 @@ describe('the title and the icon of an entry of Lucium', () => {
   it('keeps the name of an icon of the family it knows, and drops any other', () => {
     const { entries } = drawn([{ label: 'Réglages', glyph: 'settings', run: vi.fn() }, { label: 'Autre', glyph: '../../etc/passwd', run: vi.fn() }, { label: 'Épingler', glyph: 'pin', submenu: [{ label: 'Alpha', run: vi.fn() }] }])
     expect(entries.map((entry) => entry.icon)).toEqual(['settings', undefined, 'pin'])
-    expect(MENU_GLYPHS).toEqual(['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr'])
+    expect(MENU_GLYPHS).toEqual(['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder'])
+  })
+
+  it('keeps the help line of an action, and draws a line of foot as text that cannot be chosen', () => {
+    const { entries, actions } = drawn([
+      { label: 'Capturer la page entière', help: 'Toute la page, de haut en bas.', shortcut: '⌥⇧⌘S', run: vi.fn() },
+      { label: 'Ensuite : copier, annoter ou enregistrer.', foot: true, enabled: false }
+    ])
+    expect(entries).toEqual([
+      { id: 'e0', label: 'Capturer la page entière', help: 'Toute la page, de haut en bas.', shortcut: '⌥⇧⌘S' },
+      { id: 'e1', type: 'foot', label: 'Ensuite : copier, annoter ou enregistrer.' }
+    ])
+    expect(choosableIds(entries)).toEqual(new Set(['e0']))
+    expect(actions.has('e1')).toBe(false)
+  })
+})
+
+describe('splitShortcut', () => {
+  it('cuts a macOS shortcut into its symbols and its key, and any other into its words', () => {
+    expect(splitShortcut('⇧⌘2')).toEqual(['⇧', '⌘', '2'])
+    expect(splitShortcut('⌥⇧⌘S')).toEqual(['⌥', '⇧', '⌘', 'S'])
+    expect(splitShortcut('⌘F5')).toEqual(['⌘', 'F5'])
+    expect(splitShortcut('Ctrl+Maj+2')).toEqual(['Ctrl', 'Maj', '2'])
+    expect(splitShortcut('Ctrl++')).toEqual(['Ctrl', '+'])
+    expect(splitShortcut('')).toEqual([])
   })
 })
 
@@ -123,6 +147,17 @@ describe('limitDepth', () => {
     const limited = limitDepth(deep)
     expect(labels(limited[1]!.submenu!)).toEqual(['Entry 2', '──', 'Entry 3', 'Entry 4'])
     expect(limited[1]!.submenu!.some((entry) => entry.submenu)).toBe(false)
+  })
+
+  it('keeps the submenu of an entry marked for it inside « Plus », and cuts the level below it as before', () => {
+    const deep: DrawnEntry[] = [
+      { id: 'more', label: 'Plus', submenu: [item(2), { id: 'sleep', label: 'Mettre en veille', keepSubmenu: true, submenu: [item(3), { id: 'nest', label: 'Nid', submenu: [item(4)] }] }, { id: 'other', label: 'Autre', submenu: [item(5)] }] }
+    ]
+    const more = limitDepth(deep)[0]!.submenu!
+    expect(more.find((entry) => entry.id === 'sleep')!.submenu!.map((entry) => entry.id)).toEqual(['i3', 'nest-before', 'i4'])
+    // An entry that is not marked keeps the old rule: its submenu is set inline.
+    expect(more.some((entry) => entry.id === 'other')).toBe(false)
+    expect(labels(more)).toEqual(['Entry 2', 'Mettre en veille', '──', 'Entry 5'])
   })
 
   it('leaves a menu of two levels as it is', () => {
@@ -267,6 +302,11 @@ describe('placeSubmenu', () => {
 
   it('opens at the right of its menu, level with the entry', () => {
     expect(placeSubmenu(parent, row(150), sub, area)).toEqual({ x: 340, y: 145, maxHeight: 792 })
+  })
+
+  it('sits over the edge of its menu by the overlap asked, at either side', () => {
+    expect(placeSubmenu(parent, row(150), sub, area, 4, 4)).toMatchObject({ x: 336, y: 145 })
+    expect(placeSubmenu({ ...parent, left: 700, right: 940 }, row(150), sub, area, 4, 4)).toMatchObject({ x: 504 })
   })
 
   it('opens at the left when the right has no room', () => {

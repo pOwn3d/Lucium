@@ -115,7 +115,7 @@ describe('the permission popover', () => {
   // The bubble comes where a page can foresee, when the page chooses: a click that lands on « Autoriser » as it is drawn must not answer.
   it('does not let "Autoriser" answer as it appears: the button is off until the question has been on screen for a moment, "Refuser" is not', () => {
     const markup = ask()
-    expect(markup).toMatch(/<button type="button" class="lu lu-btn primary" aria-disabled="true">Autoriser/)
+    expect(markup).toMatch(/<button type="button" class="lu lu-btn secondary" aria-disabled="true">Autoriser/)
     expect(markup).toMatch(/<button type="button" class="lu lu-btn secondary" data-autofocus="true">Refuser/)
     expect(PERMISSION_ARM_MS).toBeGreaterThanOrEqual(400)
     const source = readFileSync(new URL('./Panels.tsx', import.meta.url), 'utf8')
@@ -127,12 +127,12 @@ describe('the permission popover', () => {
 
   // The yes of an unticked box is held for the tab that asked and goes with its page: the button names it. A private tab keeps nothing, so its button stays plain.
   it('names the yes that is held for the tab only: "Autoriser cette fois", in both languages, and the plain word where nothing is held', () => {
-    expect(ask()).toMatch(/class="lu lu-btn primary"[^>]*>Autoriser cette fois</)
-    expect(ask({ ephemeral: true })).toMatch(/class="lu lu-btn primary"[^>]*>Autoriser</)
-    expect(ask({ permission: 'openExternal' })).toMatch(/class="lu lu-btn primary"[^>]*>Autoriser</)
+    expect(ask()).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser cette fois</)
+    expect(ask({ ephemeral: true })).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser</)
+    expect(ask({ permission: 'openExternal' })).toMatch(/class="lu lu-btn secondary"[^>]*>Autoriser</)
     setLanguage('en')
     try {
-      expect(ask()).toMatch(/class="lu lu-btn primary"[^>]*>Allow this time</)
+      expect(ask()).toMatch(/class="lu lu-btn secondary"[^>]*>Allow this time</)
     } finally {
       setLanguage('fr')
     }

@@ -23,7 +23,7 @@
 
 /* ---- the panel ---- */
 .sidebar .rp-panel {
-  position: absolute; left: var(--e-2); right: var(--e-2); bottom: calc(100% + 2px); z-index: 30; box-sizing: border-box;
+  position: absolute; left: var(--e-2); width: min(320px, calc(100% - 2 * var(--e-2))); bottom: calc(100% + 2px); z-index: 30; box-sizing: border-box;
   max-height: calc(100vh - 120px); overflow-y: auto; padding: var(--e-3);
   border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre);
   outline: 0; transform-origin: 50% 100%;
@@ -38,7 +38,7 @@
 :root[data-motion='reduce'] .sidebar .rp-panel { animation: none; }
 
 .sidebar .rp-head { display: flex; align-items: center; gap: var(--e-3); margin-bottom: var(--e-2); }
-.sidebar .rp-head b { font-size: var(--t-dialogue); font-weight: var(--g-fort); }
+.sidebar .rp-head b { overflow: hidden; font-size: var(--t-dialogue); font-weight: var(--g-fort); text-overflow: ellipsis; white-space: nowrap; }
 .sidebar .rp-head-text { display: grid; min-width: 0; }
 .sidebar .rp-head-text span { color: var(--texte-3); font-size: var(--t-aide); font-variant-numeric: tabular-nums; }
 .sidebar .rp-gauge-ring { flex: none; width: 36px; height: 36px; border-radius: 50%; --rg-fill: var(--accent); background: conic-gradient(var(--rg-fill) calc(var(--p, 0) * 1%), var(--survol) 0); -webkit-mask: radial-gradient(closest-side, transparent 72%, black 74%); mask: radial-gradient(closest-side, transparent 72%, black 74%); }
@@ -50,7 +50,7 @@
 
 /* The rows: the row itself shows the tab, ☾ and ✕ are buttons of their own. */
 .sidebar .rp-rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
-.sidebar .rp-row { display: flex; align-items: center; gap: var(--e-1); border-radius: var(--r-petit); }
+.sidebar .rp-row { position: relative; display: flex; align-items: center; gap: var(--e-1); border-radius: var(--r-petit); }
 .sidebar .rp-row:hover, .sidebar .rp-row:focus-within { background: var(--survol); }
 .sidebar .rp-show {
   flex: 1; min-width: 0; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--e-2);
@@ -59,17 +59,20 @@
 .sidebar .rp-icon { display: grid; place-items: center; width: 18px; height: 18px; }
 .sidebar .rp-text { display: grid; gap: 3px; min-width: 0; }
 .sidebar .rp-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.sidebar .rp-name { min-width: 0; overflow: hidden; font-size: var(--t-texte); text-overflow: ellipsis; white-space: nowrap; }
-.sidebar .rp-where { flex: none; max-width: 45%; overflow: hidden; color: var(--texte-3); font-size: var(--t-aide); text-overflow: ellipsis; white-space: nowrap; }
-/* Two lines at most: the address is what tells two heavy pages of a site apart. */
-.sidebar .rp-address { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--texte-3); font-size: var(--t-aide); overflow-wrap: anywhere; }
-.sidebar .rp-meter { display: block; height: 3px; border-radius: 2px; background: var(--survol); overflow: hidden; }
-.sidebar .rp-meter i { display: block; height: 100%; width: calc(var(--w, 0) * 100%); border-radius: inherit; background: var(--accent); }
-.sidebar .rp-meter i.hot { background: var(--danger); }
+.sidebar .rp-name { flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: var(--t-texte); text-overflow: ellipsis; white-space: nowrap; }
+/* The name wins over the place: the place gives way first (a much larger shrink factor). */
+.sidebar .rp-where { flex: 0 100 auto; min-width: 0; max-width: 45%; overflow: hidden; color: var(--texte-3); font-size: var(--t-aide); text-overflow: ellipsis; white-space: nowrap; }
+/* One line: an address cut in the middle of a word reads as a mistake; the full one is in the title attribute. */
+.sidebar .rp-address { display: block; overflow: hidden; color: var(--texte-3); font-size: var(--t-aide); text-overflow: ellipsis; white-space: nowrap; }
 .sidebar .rp-num { display: grid; justify-items: end; min-width: 48px; color: var(--texte-2); font-size: var(--t-aide); line-height: 1.3; font-variant-numeric: tabular-nums; }
-.sidebar .rp-act { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px; background: var(--survol); color: var(--texte-2); }
+.sidebar .rp-act { position: absolute; top: 50%; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px; border-radius: 6px; background: var(--surface-2); color: var(--texte-2); }
+.sidebar .rp-act[data-col='1'] { right: 34px; }
+.sidebar .rp-act[data-col='2'] { right: 6px; }
 .sidebar .rp-act:hover { background: var(--presse); color: var(--texte); }
 .sidebar .rp-act svg { width: 11px; height: 11px; }
+/* Sleep and close show only under the pointer or the focus, laid over the figures: a row reads as a name and a host, and nothing moves. They stay in the tab order. */
+.sidebar .rp-act { opacity: 0; }
+.sidebar .rp-row:hover .rp-act, .sidebar .rp-row:focus-within .rp-act { opacity: 1; }
 
 .sidebar .rp-sort { display: flex; align-items: center; gap: var(--e-2); margin: 0 0 var(--e-1); color: var(--texte-3); font-size: var(--t-aide); }
 /* The blocks that fold: the title is a button with a chevron, the figures of a folded block stay on its line. */
@@ -80,8 +83,9 @@
 .sidebar .rp-fold-name { min-width: 0; }
 .sidebar .rp-fold-aside { min-width: 0; margin-left: auto; overflow: hidden; color: var(--texte-3); font-weight: var(--g-normal); text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sidebar .rp-sortbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--e-2); }
-.sidebar .rp-foldall { flex: none; min-height: 28px; padding: 2px var(--e-2); border-radius: var(--r-petit); color: var(--texte-2); font-size: var(--t-aide); }
-.sidebar .rp-foldall:hover { background: var(--presse); color: var(--texte); }
+/* A quiet icon button at the right of the line of the two sorts; the words are its name and tooltip. */
+.sidebar .rp-foldall { display: grid; place-items: center; flex: none; margin-left: auto; width: 28px; height: 28px; border-radius: var(--r-petit); color: var(--accent-text); }
+.sidebar .rp-foldall:hover { background: var(--survol); }
 .sidebar .rp-section [hidden], .sidebar .rp-others [hidden], .sidebar .rp-release [hidden] { display: none; }
 .sidebar .rp-sub-group { display: grid; gap: 1px; }
 .sidebar .rp-others .rp-fold { padding-left: 0; }
@@ -109,7 +113,10 @@
   background: var(--accent-doux); color: var(--accent); text-align: left;
 }
 .sidebar .rp-level:hover:not(:disabled):not([aria-disabled='true']) { background: color-mix(in srgb, var(--accent) 24%, transparent); }
-.sidebar .rp-level:disabled { opacity: 0.5; }
+/* Nothing to free: the card stays readable (a fainter text was 2.2:1). It reads as off by having no hover and the plain cursor, not by losing its contrast.
+   opacity: 1 is needed: the global `button:disabled { opacity: 0.35 }` of styles.css would otherwise fade it (2.3:1 and 2.8:1 in the dark scheme). */
+.sidebar .rp-level:disabled { background: var(--surface-2); color: var(--texte); opacity: 1; cursor: default; }
+.sidebar .rp-level:disabled .rp-level-text span, .sidebar .rp-level:disabled .rp-level-figures { color: var(--texte-2); }
 .sidebar .rp-level[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
 .sidebar .rp-level.running { opacity: 1; box-shadow: inset 0 0 0 1px var(--accent); }
 .sidebar .rp-level-text { display: grid; min-width: 0; gap: 1px; }

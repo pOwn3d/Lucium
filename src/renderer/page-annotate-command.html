@@ -224,6 +224,23 @@
         background: var(--accent-soft);
         color: var(--accent-text);
       }
+      /* The delay is a badge at the bottom right of the icon (« 5 »), not a caption under it; the corner of a menu button gives way to it. */
+      .page-annotate-timer-delay {
+        position: absolute;
+        right: 2px;
+        bottom: 2px;
+        padding: 1px 3px;
+        border-radius: 6px;
+        background: var(--accent-soft);
+        color: var(--accent-text);
+        box-shadow: 0 0 0 1px var(--accent-text);
+        font-size: 9px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .page-annotate-bar[data-layout='column'] .page-annotate-group > .page-annotate-timer::after {
+        display: none;
+      }
       /* « Effacer » and « Terminé »: words in the row, their icon in the column. */
       .page-annotate-text {
         font-weight: 600;

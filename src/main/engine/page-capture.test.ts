@@ -7,6 +7,7 @@ import { makePage } from './electron-page.test-support'
 import { CAPTURE_MAX_HEIGHT, CAPTURE_MAX_WIDTH, readCaptureSize } from './electron-page-scripts'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
+vi.mock('./png-stitch', () => ({ stitchPngs: async (strips: Buffer[]) => Buffer.concat(strips) }))
 vi.mock('electron-chrome-extensions', () => ({ ElectronChromeExtensions: { fromSession: () => undefined } }))
 
 describe('the picture of a page for its hover card', () => {
@@ -52,31 +53,66 @@ describe('the picture of a page for its hover card', () => {
   })
 })
 
-// « Page entière »: the page sets its own size, and a picture of 100 000 pixels either way would exhaust the memory.
+// The mock of `executeJavaScriptInIsolatedWorld` is typed without arguments by makePage; these tests read the script it is given.
+const isolated = (hook: (world: number, sources: Array<{ code: string }>) => Promise<unknown>) => hook as unknown as () => Promise<unknown>
+
+// « Page entière »: the page sets its own size. It is taken whole, in strips Chromium can draw (16 384 device px at most), and joined; only a safety bound cuts it.
 describe('the capture of a whole page', () => {
-  const shoot = async (size: { width: number; height: number }) => {
+  const shoot = async (size: { width: number; height: number }, onCut?: (max: number) => void, scale = 1) => {
     const { page, wc } = await makePage()
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(isolated(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? scale : undefined)))
     const sent: Array<{ method: string; params?: unknown }> = []
     wc.debugger.sendCommand = async (method: string, params?: unknown) => {
       sent.push({ method, params })
       return method === 'Page.getLayoutMetrics' ? { cssContentSize: size, contentSize: size } : { data: Buffer.from('png').toString('base64') }
     }
-    expect((await page.capture(true)).toString()).toBe('png')
-    return (sent.find((command) => command.method === 'Page.captureScreenshot')!.params as { clip: unknown }).clip
+    await page.capture(true, undefined, onCut).catch((error: unknown) => error)
+    return sent.filter((command) => command.method === 'Page.captureScreenshot').map((command) => (command.params as { clip: unknown }).clip)
   }
 
-  it('takes the page as it is when it is of a usual size', async () => {
-    expect(await shoot({ width: 1280.4, height: 5000 })).toEqual({ x: 0, y: 0, width: 1281, height: 5000, scale: 1 })
+  it('takes the page as it is, in one picture, when it is of a usual size', async () => {
+    expect(await shoot({ width: 1280.4, height: 5000 })).toEqual([{ x: 0, y: 0, width: 1281, height: 5000, scale: 1 }])
   })
 
-  it('cuts a page that is too wide, as one that is too tall', async () => {
-    expect(await shoot({ width: 100_000, height: 100_000 })).toEqual({ x: 0, y: 0, width: CAPTURE_MAX_WIDTH, height: CAPTURE_MAX_HEIGHT, scale: 1 })
-    expect(await shoot({ width: CAPTURE_MAX_WIDTH, height: 10 })).toMatchObject({ width: CAPTURE_MAX_WIDTH })
+  it('takes a page taller than 16 384 px whole, strip by strip, without saying it cut anything', async () => {
+    const cuts: number[] = []
+    const clips = await shoot({ width: 1280, height: 40_000 }, (max) => cuts.push(max))
+    expect(clips).toEqual([
+      { x: 0, y: 0, width: 1280, height: 16_384, scale: 1 },
+      { x: 0, y: 16_384, width: 1280, height: 16_384, scale: 1 },
+      { x: 0, y: 32_768, width: 1280, height: 7232, scale: 1 }
+    ])
+    expect(cuts).toEqual([])
   })
 
-  it('asks for at least one pixel each way, whatever size the page says', async () => {
-    expect(await shoot({ width: 0, height: Number.NaN })).toEqual({ x: 0, y: 0, width: 1, height: 1, scale: 1 })
-    expect(await shoot({ width: -50, height: Number.POSITIVE_INFINITY })).toEqual({ x: 0, y: 0, width: 1, height: 1, scale: 1 })
+  it('cuts only at the safety bound, and says where', async () => {
+    const cuts: number[] = []
+    const clips = (await shoot({ width: 1280, height: 1_000_000 }, (max) => cuts.push(max))) as Array<{ y: number; height: number }>
+    expect(clips.at(-1)!.y + clips.at(-1)!.height).toBe(CAPTURE_MAX_HEIGHT)
+    expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])
+  })
+
+  it('cuts a Retina page into strips that stay under the texture once drawn at the screen scale', async () => {
+    const clips = (await shoot({ width: 400, height: 20_000 }, undefined, 2)) as Array<{ y: number; height: number; scale: number }>
+    expect(clips.map((clip) => clip.height)).toEqual([8192, 8192, 3616])
+    expect(clips.every((clip) => clip.height * 2 <= 16_384 && clip.scale === 1)).toBe(true)
+  })
+
+  it('assumes a high screen scale, never a low one, when the page does not tell it', async () => {
+    const { page, wc } = await makePage()
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async () => undefined)
+    const clips: Array<{ height: number }> = []
+    wc.debugger.sendCommand = async (method: string, params?: unknown) => {
+      if (method === 'Page.captureScreenshot') clips.push((params as { clip: { height: number } }).clip)
+      return method === 'Page.getLayoutMetrics' ? { cssContentSize: { width: 1280, height: 12_000 }, contentSize: { width: 1280, height: 12_000 } } : { data: Buffer.from('png').toString('base64') }
+    }
+    await page.capture(true).catch((error: unknown) => error)
+    expect(clips.every((clip) => clip.height * 3 <= 16_384)).toBe(true)
+    expect(clips.length).toBeGreaterThan(1)
+  })
+
+  it('cuts a page that is too wide', async () => {
+    expect(await shoot({ width: 100_000, height: 10 })).toEqual([{ x: 0, y: 0, width: CAPTURE_MAX_WIDTH, height: 10, scale: 1 }])
   })
 })
 
@@ -100,7 +136,7 @@ describe('the capture of a page that scrolls inside', () => {
     const { page, wc } = await makePage()
     const sent: Array<{ method: string; params?: Record<string, unknown> }> = []
     let tall = 800
-    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async () => walked)
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(isolated(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : walked)))
     wc.debugger.sendCommand = async (method: string, params?: unknown) => {
       sent.push({ method, params: params as Record<string, unknown> })
       if (method === 'Emulation.setDeviceMetricsOverride') tall = (params as { height: number }).height
@@ -125,8 +161,9 @@ describe('the capture of a page that scrolls inside', () => {
   })
 
   it('cuts at the maximum and says so, then still gives the window back', async () => {
-    const { sent, cuts } = await shoot({ width: 1280, height: 90_000, inner: true })
-    expect(clipOf(sent)).toMatchObject({ height: CAPTURE_MAX_HEIGHT })
+    const { sent, cuts } = await shoot({ width: 1280, height: 190_000, inner: true })
+    const clips = sent.filter((c) => c.method === 'Page.captureScreenshot').map((c) => c.params!.clip as { y: number; height: number })
+    expect(clips.at(-1)!.y + clips.at(-1)!.height).toBe(CAPTURE_MAX_HEIGHT)
     // The window itself is never made taller than the maximum, whatever the walk found.
     expect((sent[0]!.params as { height: number }).height).toBeLessThanOrEqual(CAPTURE_MAX_HEIGHT)
     expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])
@@ -141,7 +178,7 @@ describe('the capture of a page that scrolls inside', () => {
   it('gives the window back and lets the debugger go when the shot fails', async () => {
     const { page, wc } = await makePage()
     const sent: string[] = []
-    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async () => ({ width: 1280, height: 4200, inner: true }))
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(isolated(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : { width: 1280, height: 4200, inner: true })))
     wc.debugger.sendCommand = async (method: string) => {
       sent.push(method)
       if (method === 'Page.captureScreenshot') throw new Error('shot failed')

@@ -14,8 +14,8 @@ vi.mock('./api', () => ({ api: () => ({ onFloatingVideoState: () => () => undefi
 
 const { FloatingVideoView } = await import('./FloatingVideoBar')
 
-const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 0.6, currentTime: 125, duration: 2470, live: false, behindLive: false, protected: false, width: 1920, height: 1080, ...over })
-const state = (facts: FloatingVideoFacts | null, over: Partial<FloatingVideoState> = {}): FloatingVideoState => ({ site: 'twitch.tv', pinned: true, tabMuted: false, facts, ...over })
+const recorded = (over: Partial<FloatingVideoFacts> = {}): FloatingVideoFacts => ({ paused: false, ended: false, muted: false, volume: 0.6, rate: 1, currentTime: 125, duration: 2470, live: false, behindLive: false, protected: false, width: 1920, height: 1080, ...over })
+const state = (facts: FloatingVideoFacts | null, over: Partial<FloatingVideoState> = {}): FloatingVideoState => ({ site: 'twitch.tv', pinned: true, fullscreen: false, tabMuted: false, facts, ...over })
 const live = (over: Partial<FloatingVideoFacts> = {}) => recorded({ live: true, duration: null, ...over })
 
 const draw = (value: FloatingVideoState | null, width = 640, visible = true) => {
@@ -41,6 +41,41 @@ describe('the bar of a recorded video', () => {
     expect(markup).not.toContain('EN DIRECT')
     expect(markup.indexOf('class="fv-head"')).toBeLessThan(markup.indexOf('class="fv-middle"'))
     expect(markup.indexOf('class="fv-middle"')).toBeLessThan(markup.indexOf('class="fv-foot"'))
+  })
+
+  it('has a progress bar that goes where it is set, a speed button that goes to the next speed, and no bar for a live stream or a protected video', () => {
+    const { button, act, markup } = draw(state(recorded()))
+    expect(markup).toContain('aria-valuetext="2:05 / 41:10"')
+    ;(button('Position dans la vidéo')!.props['onChange'] as (event: unknown) => void)({ currentTarget: { value: '0.25' } })
+    expect(act).toHaveBeenLastCalledWith({ kind: 'seekTo', fraction: 0.25 })
+    const rate = draw(state(recorded({ rate: 1.25 })))
+    const speed = rate.button(frenchSpaces('Vitesse de lecture : 1,25× (cliquer pour changer)'))!
+    ;(speed.props['onClick'] as () => void)()
+    expect(rate.act).toHaveBeenLastCalledWith({ kind: 'rate', value: 1.5 })
+    for (const facts of [live(), recorded({ protected: true })]) {
+      expect(draw(state(facts)).button('Position dans la vidéo')).toBeUndefined()
+    }
+    expect(draw(state(live())).markup).not.toContain('fv-rate')
+  })
+
+  it('has a full-screen button that says what it will do, in both states, and asks the window for it', () => {
+    const window = draw(state(recorded()))
+    expect(window.button('Plein écran')!.props['aria-pressed']).toBe(false)
+    expect(window.button('Plein écran')!.props['title']).toBe(frenchSpaces('Plein écran · F'))
+    window.click('Plein écran')
+    expect(window.act).toHaveBeenLastCalledWith({ kind: 'fullscreen', on: true })
+    const full = draw(state(recorded(), { fullscreen: true }))
+    expect(full.button('Plein écran')).toBeUndefined()
+    expect(full.button('Quitter le plein écran')!.props['aria-pressed']).toBe(true)
+    expect(full.button('Quitter le plein écran')!.props['title']).toBe(frenchSpaces('Quitter le plein écran · Échap'))
+    full.click('Quitter le plein écran')
+    expect(full.act).toHaveBeenLastCalledWith({ kind: 'fullscreen', on: false })
+    setLanguage('en')
+    expect(draw(state(recorded())).button('Full screen')).toBeDefined()
+    expect(draw(state(recorded(), { fullscreen: true })).button('Leave full screen')).toBeDefined()
+    setLanguage('es')
+    expect(draw(state(recorded())).button('Pantalla completa')).toBeDefined()
+    expect(draw(state(live(), { fullscreen: true })).button('Salir de pantalla completa')).toBeDefined()
   })
 
   it('says whether the window is pinned, and asks to pin and to close it', () => {
@@ -149,6 +184,43 @@ describe('the sheet of the window', () => {
   it('lays the layer that holds the video over the whole window, and never shows a scrollbar', () => {
     expect(rules.find((rule) => rule.selector === '.fv-grab')?.body).toMatch(/position:\s*absolute;\s*inset:\s*0/)
     expect(rules.find((rule) => rule.selector.includes('#root'))?.body).toMatch(/overflow:\s*hidden/)
+  })
+})
+
+describe('the contrast of the controls over any video', () => {
+  const css = readFileSync(new URL('./floating-video.css', import.meta.url), 'utf8')
+  const palette = readFileSync(new URL('./palette.css', import.meta.url), 'utf8')
+  const rule = (selector: string) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, s, body]) => ({ s: s!.replace(/\/\*[\s\S]*?\*\//g, '').trim(), body: body! })).find((r) => r.s === selector)?.body ?? ''
+  // The alpha of a palette token such as --fixed-000000-75 (1 when it has no opacity).
+  const alpha = (token: string): number => {
+    const found = new RegExp(`${token}:\\s*rgb\\(\\s*0 0 0 / ([0-9.]+)\\)`).exec(palette)
+    return found ? Number(found[1]) : 0
+  }
+  const luminance = (rgb: number[]) => {
+    const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  const ratio = (a: number[], b: number[]) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi! + 0.05) / (lo! + 0.05) }
+  const over = (layer: number[], a: number, ground: number[]) => layer.map((v, i) => v * a + ground[i]! * (1 - a))
+  const videos: Record<string, number[]> = { white: [255, 255, 255], yellow: [255, 255, 0], black: [0, 0, 0] }
+
+  it('puts a dark ground of at least 70 % behind every command, the foot and the sound', () => {
+    for (const selector of ['.fv-icon', '.fv-foot', '.fv-sound']) {
+      const token = /var\((--fixed-000000-\d+)\)/.exec(rule(selector))?.[1]
+      expect(token, selector).toBeDefined()
+      expect(alpha(token!), selector).toBeGreaterThanOrEqual(0.7)
+    }
+    expect(rule('.fv-shade')).not.toContain('--fixed-000000-60')
+  })
+
+  it('keeps text and icons at 4.5:1 and the track of the progress at 3:1 over a white, a yellow and a black video', () => {
+    const ground = alpha(/var\((--fixed-000000-\d+)\)/.exec(rule('.fv-foot'))?.[1] ?? '--none')
+    for (const [name, video] of Object.entries(videos)) {
+      const pill = over([0, 0, 0], ground, video)
+      expect(ratio([255, 255, 255], pill), `text over ${name}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(over([255, 255, 255], 0.4, pill), pill), `unplayed track over ${name}`).toBeGreaterThanOrEqual(3)
+      expect(ratio([255, 255, 255], over([255, 255, 255], 0.2, pill)), `pressed button over ${name}`).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })
 

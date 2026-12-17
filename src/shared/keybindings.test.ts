@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COMMANDS, acceleratorFromKeyEvent, acceleratorMatches, canonicalAccelerator, cleanBindings, keyLayoutOf, parseKeyLayout, heldModifiers, physicalKey, sameAccelerator, effectiveAccelerator, findConflicts, formatAccelerator, isValidAccelerator, macPress, takenExtensionShortcuts, FIXED_SHORTCUTS, otherUseOf, samePress, secondAccelerator } from './keybindings'
+import { COMMANDS, acceleratorFromKeyEvent, acceleratorMatches, canonicalAccelerator, cleanBindings, keyLayoutOf, parseKeyLayout, heldModifiers, physicalKey, sameAccelerator, effectiveAccelerator, findConflicts, formatAccelerator, isValidAccelerator, macPress, takenExtensionShortcuts, FIXED_SHORTCUTS, otherUseOf, samePress, secondAccelerator, acceleratorKeys, toolbarKeys } from './keybindings'
 import { DEVTOOLS_EXTRA_ACCELERATOR } from './devtools-request'
 import { PASS_SHORTCUT } from './window-share-pass'
 
@@ -440,5 +440,20 @@ describe('the second shortcut of a command', () => {
     const suggested = [{ extensionId: 'ext', name: 'go', accelerator: 'Ctrl+Command+X' }, { extensionId: 'ext', name: 'free', accelerator: 'Ctrl+Command+U' }]
     expect([...takenExtensionShortcuts(suggested, {})]).toEqual(['ext:go'])
     expect([...takenExtensionShortcuts(suggested, { clearSiteData: '' })]).toEqual([])
+  })
+})
+
+describe('the keys of a tooltip', () => {
+  it('give a capsule per key away from macOS, where « Ctrl » is four characters', () => {
+    for (const platform of ['win32', 'linux'] as const) expect(toolbarKeys(undefined, platform).toggleSidebar, platform).toEqual(['Ctrl', 'S'])
+  })
+
+  it('keep the symbols of macOS', () => {
+    expect(toolbarKeys(undefined, 'darwin').toggleSidebar).toEqual(['⌘', 'S'])
+  })
+
+  it('draw none when one key has a name longer than four characters', () => {
+    expect(acceleratorKeys('CmdOrCtrl+Return', 'linux')).toEqual([])
+    expect(acceleratorKeys('CmdOrCtrl+Space', 'win32')).toEqual([])
   })
 })
