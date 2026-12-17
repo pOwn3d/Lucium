@@ -170,6 +170,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
     ...(browser.isPrivate()
       ? []
       : ([
+          { type: 'separator' },
           { label: t('ctx.ne-jamais-mettre-cet-onglet-en-veille'), type: 'checkbox', checked: tab.keepAwake === true, click: act({ type: 'tab/keep-awake', id: tab.id, keep: tab.keepAwake !== true }) },
           // The list keeps one tab of each site awake unless every tab is kept (Réglages, `sleepExcludedKeepAll`): the entry says which.
           { label: state.settings.sleepExcludedKeepAll ? t('ctx.garder-tous-les-onglets-de-ce-site-eveilles') : t('ctx.garder-un-onglet-de-ce-site-eveille'), type: 'checkbox', checked: siteExcluded, enabled: hostnameOf(tab.url) !== '', click: act({ type: 'sleep/exclude-site', site: tab.url, excluded: !siteExcluded }) }
@@ -314,20 +315,21 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       ...(tab.private === true || autoplayHostOf(tab.url) === null
         ? []
         : ([{ label: t('ctx.couper-le-son-de-ce-site'), type: 'checkbox', checked: siteMuted, click: act({ type: 'mute/site', site: tab.url, muted: !siteMuted, tabId: tab.id }) }] satisfies Item[])),
-      ...callMenuItems(browser, tab.id),
       // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.
       ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
         ? []
-        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[]))
+        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[])),
+      // Not in the designer's list (Annexe B): the call entry only exists while a call is on, so it closes the group.
+      ...callMenuItems(browser, tab.id)
     ]),
     block('', [
-      // Optional: the container entries come only with the function on (nothing at all otherwise).
-      ...containerMenuItems(browser, state, tab).map((item) => entry('container', item)),
       // Moving to another window (a drag of the row does it too): the other windows, by the names the Window menu gives them, and a new one. A tab of a
       // split view goes with the other panes, as a drag of its row takes them. Never in a private window: its tabs do not leave it.
       ...(browser.isPrivate() ? [] : [entry('move', { label: t('ctx.deplacer-vers-la-fenetre'), submenu: windowMoveItems(browser, tab.id) })]),
       ...(!browser.isPrivate() && state.settings.webAppWindows ? [entry('app', { label: t('menu.ouvrir-comme-application'), enabled: isBookmarkUrl(tab.url), ...key('openAsApp'), click: () => browser.openAsApp(tab.id) })] : []),
-      ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })])
+      ...(browser.isGuest() ? [] : [entry('share', { label: t('menu.ouvrir-dans-un-autre-navigateur'), enabled: otherBrowserAddress(tab.url) !== null, click: () => void openInOtherBrowser(browser, win, tab) })]),
+      // Optional: the container entries come only with the function on (nothing at all otherwise).
+      ...containerMenuItems(browser, state, tab).map((item) => entry('container', item))
     ]),
     block('', [
       ...treeItems,
