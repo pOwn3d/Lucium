@@ -18,13 +18,13 @@ import { Icon } from './ui/Icon'
 lockDocumentDrops()
 
 const REFRESH_MS = 1000
-const COLUMNS: Array<{ key: ProcessSortKey; label: string; numeric?: boolean }> = [
+const COLUMNS: Array<{ key: ProcessSortKey; label: string; numeric?: boolean; narrow?: string }> = [
   { key: 'name', get label() { return t('taskmanager.tache') } },
-  { key: 'space', get label() { return t('taskmanager.espace') } },
+  { key: 'space', narrow: 'col-space', get label() { return t('taskmanager.espace') } },
   { key: 'kind', get label() { return t('taskmanager.type') } },
   { key: 'memoryMb', get label() { return t('taskmanager.memoire') }, numeric: true },
   { key: 'cpu', get label() { return t('taskmanager.processeur') }, numeric: true },
-  { key: 'pid', get label() { return t('taskmanager.id-du-processus') }, numeric: true }
+  { key: 'pid', get label() { return t('taskmanager.id-du-processus') }, numeric: true, narrow: 'col-pid' }
 ]
 
 export function TaskManager() {
@@ -88,7 +88,7 @@ export function TaskManager() {
   const sortBy = (key: ProcessSortKey) => setSort((s) => ({ key, direction: s.key === key && s.direction === 'asc' ? 'desc' : 'asc' }))
 
   return (
-    <div className="task-manager">
+    <div className="task-manager fluid-panel">
       <h1 className="task-title">
         <Icon name="activity" size={20} />
         {t('app.gestionnaire-de-taches')}
@@ -121,7 +121,7 @@ export function TaskManager() {
           <thead>
             <tr>
               {COLUMNS.map((column) => (
-                <th key={column.key} className={column.numeric ? 'num' : undefined} aria-sort={sort.key === column.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                <th key={column.key} className={[column.numeric ? 'num' : '', column.narrow ?? ''].filter(Boolean).join(' ') || undefined} aria-sort={sort.key === column.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
                   <button className="task-sort" onClick={() => sortBy(column.key)}>
                     {column.label}
                     {sort.key === column.key && <span aria-hidden="true">{sort.direction === 'asc' ? ' ▲' : ' ▼'}</span>}
@@ -160,13 +160,13 @@ export function TaskManager() {
                   <span className="task-letter" aria-hidden="true">{(row.name.trim()[0] ?? '·').toUpperCase()}</span>
                   {row.name}
                 </td>
-                <td className="task-space">{row.space ?? '—'}</td>
+                <td className="task-space col-space">{row.space ?? '—'}</td>
                 <td>{PROCESS_KIND_LABEL[row.kind]}</td>
                 <td className="num task-mem" style={{ '--share': memoryShare(row, rows) } as React.CSSProperties}>
                   {row.asleep ? t('taskmanager.en-veille') : t('taskmanager.mb-mo', { mb: row.memoryMb })}
                 </td>
                 <td className="num">{row.asleep ? '—' : formatPercent(row.cpu)}</td>
-                <td className="num">{row.pid}</td>
+                <td className="num col-pid">{row.pid}</td>
               </tr>
               </Fragment>
             ))}

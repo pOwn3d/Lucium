@@ -351,3 +351,28 @@
     --dur: 0s;
   }
 }
+
+/* Fluid text of the windows of their own. A window that is smaller than its nominal width (--fp-nominal, its default size) lowers the text scale by 1 px
+   per 100 px it is short of, up to 3 px, and never under 11 px; at its nominal width or wider every size is the one of tokens.css, unchanged.
+   The sizes are written again here (the reader of the tests does not know calc() in :root, so this rule stays out of it): src/renderer/fluid-panel.test.ts keeps them equal to the :root block above.
+   cqi is the width of this container, read by its children. A window sets --fp-nominal on its root when its default width is not 720 px. */
+.fluid-panel {
+  container-type: inline-size;
+  --fp-nominal: 720px;
+  --fp-shrink: clamp(0px, calc((var(--fp-nominal) - 100cqi) * 0.01), 3px);
+  --t-s: max(11px, calc(12px - var(--fp-shrink)));
+  --t-m: max(11px, calc(13px - var(--fp-shrink)));
+  --t-l: max(11px, calc(15px - var(--fp-shrink)));
+  --t-xl: max(11px, calc(17px - var(--fp-shrink)));
+  --t-2xl: max(11px, calc(22px - var(--fp-shrink)));
+  --t-aide: var(--t-s);
+  --t-texte: var(--t-m);
+  --t-dialogue: var(--t-l);
+  --t-section: var(--t-xl);
+  --t-page: var(--t-2xl);
+}
+/* The default width of each window (its --fp-nominal): the Settings, À propos, the call window, the floating video, the mini window. */
+.fp-920 { --fp-nominal: 920px; }
+.fp-480 { --fp-nominal: 480px; }
+.fp-400 { --fp-nominal: 400px; }
+.fp-320 { --fp-nominal: 320px; }
