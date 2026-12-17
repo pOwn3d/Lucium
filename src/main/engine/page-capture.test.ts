@@ -53,10 +53,11 @@ describe('the picture of a page for its hover card', () => {
   })
 })
 
-// « Page entière »: the page sets its own size. It is taken whole, in strips Chromium can draw (16 384 px at most), and joined; only a safety bound cuts it.
+// « Page entière »: the page sets its own size. It is taken whole, in strips Chromium can draw (16 384 device px at most), and joined; only a safety bound cuts it.
 describe('the capture of a whole page', () => {
-  const shoot = async (size: { width: number; height: number }, onCut?: (max: number) => void) => {
+  const shoot = async (size: { width: number; height: number }, onCut?: (max: number) => void, scale = 1) => {
     const { page, wc } = await makePage()
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? scale : undefined))
     const sent: Array<{ method: string; params?: unknown }> = []
     wc.debugger.sendCommand = async (method: string, params?: unknown) => {
       sent.push({ method, params })
@@ -70,13 +71,13 @@ describe('the capture of a whole page', () => {
     expect(await shoot({ width: 1280.4, height: 5000 })).toEqual([{ x: 0, y: 0, width: 1281, height: 5000, scale: 1 }])
   })
 
-  it('takes a page taller than 16 000 px whole, strip by strip, without saying it cut anything', async () => {
+  it('takes a page taller than 16 384 px whole, strip by strip, without saying it cut anything', async () => {
     const cuts: number[] = []
     const clips = await shoot({ width: 1280, height: 40_000 }, (max) => cuts.push(max))
     expect(clips).toEqual([
-      { x: 0, y: 0, width: 1280, height: 16_000, scale: 1 },
-      { x: 0, y: 16_000, width: 1280, height: 16_000, scale: 1 },
-      { x: 0, y: 32_000, width: 1280, height: 8000, scale: 1 }
+      { x: 0, y: 0, width: 1280, height: 16_384, scale: 1 },
+      { x: 0, y: 16_384, width: 1280, height: 16_384, scale: 1 },
+      { x: 0, y: 32_768, width: 1280, height: 7232, scale: 1 }
     ])
     expect(cuts).toEqual([])
   })
@@ -86,6 +87,25 @@ describe('the capture of a whole page', () => {
     const clips = (await shoot({ width: 1280, height: 1_000_000 }, (max) => cuts.push(max))) as Array<{ y: number; height: number }>
     expect(clips.at(-1)!.y + clips.at(-1)!.height).toBe(CAPTURE_MAX_HEIGHT)
     expect(cuts).toEqual([CAPTURE_MAX_HEIGHT])
+  })
+
+  it('cuts a Retina page into strips that stay under the texture once drawn at the screen scale', async () => {
+    const clips = (await shoot({ width: 400, height: 20_000 }, undefined, 2)) as Array<{ y: number; height: number; scale: number }>
+    expect(clips.map((clip) => clip.height)).toEqual([8192, 8192, 3616])
+    expect(clips.every((clip) => clip.height * 2 <= 16_384 && clip.scale === 1)).toBe(true)
+  })
+
+  it('assumes a high screen scale, never a low one, when the page does not tell it', async () => {
+    const { page, wc } = await makePage()
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async () => undefined)
+    const clips: Array<{ height: number }> = []
+    wc.debugger.sendCommand = async (method: string, params?: unknown) => {
+      if (method === 'Page.captureScreenshot') clips.push((params as { clip: { height: number } }).clip)
+      return method === 'Page.getLayoutMetrics' ? { cssContentSize: { width: 1280, height: 12_000 }, contentSize: { width: 1280, height: 12_000 } } : { data: Buffer.from('png').toString('base64') }
+    }
+    await page.capture(true).catch((error: unknown) => error)
+    expect(clips.every((clip) => clip.height * 3 <= 16_384)).toBe(true)
+    expect(clips.length).toBeGreaterThan(1)
   })
 
   it('cuts a page that is too wide', async () => {
@@ -113,7 +133,7 @@ describe('the capture of a page that scrolls inside', () => {
     const { page, wc } = await makePage()
     const sent: Array<{ method: string; params?: Record<string, unknown> }> = []
     let tall = 800
-    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async () => walked)
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : walked))
     wc.debugger.sendCommand = async (method: string, params?: unknown) => {
       sent.push({ method, params: params as Record<string, unknown> })
       if (method === 'Emulation.setDeviceMetricsOverride') tall = (params as { height: number }).height
@@ -155,7 +175,7 @@ describe('the capture of a page that scrolls inside', () => {
   it('gives the window back and lets the debugger go when the shot fails', async () => {
     const { page, wc } = await makePage()
     const sent: string[] = []
-    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async () => ({ width: 1280, height: 4200, inner: true }))
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(async (_world: number, sources: Array<{ code: string }>) => (sources[0]!.code === 'window.devicePixelRatio' ? 1 : { width: 1280, height: 4200, inner: true }))
     wc.debugger.sendCommand = async (method: string) => {
       sent.push(method)
       if (method === 'Page.captureScreenshot') throw new Error('shot failed')

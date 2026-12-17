@@ -48,7 +48,7 @@ Windows and Linux stay an unsigned beta, with no stable automatic update: downlo
 - **Buttons at the right of a row over a video of Lucium**: each gets a dark background of its own, from 0 to 40 % depending on the video, so that its icon reads over a bright picture.
 - **Task manager in a small window**: the text now follows the width of the window instead of staying large, the filter and the buttons of the foot no longer overlap, and the process-id and space columns give way when the window is narrow.
 - **Resources panel**: the "Free now" cards stay readable when there is nothing to free, the panel is up to 320 px wide, never wider than the sidebar, with its title on one line, the tab name wins over its place and address, and "Collapse all" looks like a quiet link.
-- **Full-page capture**: a page taller than 16,000 px is now captured whole, in strips joined into one picture; only a very large safety bound (100,000 px tall, 250 million pixels) still cuts it, and says so.
+- **Full-page capture**: a page taller than 16,000 px is now captured whole, in strips joined into one picture, also on a Retina screen (the strips are cut for the screen scale); only a very large safety bound (100,000 device pixels tall, 250 million pixels) still cuts it, and says so.
 
 ### Known limitations
 
