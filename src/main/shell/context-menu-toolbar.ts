@@ -60,7 +60,8 @@ export function moreMenuItems(target: Extract<MenuTarget, { kind: 'toolbar' }>, 
   const page = /^https?:/i.test(tab.url) ? tab.url : null
   // The capture menu is drawn as actions with a line of help and their keys (design K01, K02); the system's menu, where Lucium draws none, shows the labels alone.
   // The Chromium viewer of a PDF cannot be scrolled and joined from outside: « page entière » is greyed out there, with the reason in place of its help.
-  const onPdf = isPdfViewerUrl(tab.url)
+  // The tab keeps the address of the document (http://…/doc.pdf) while the viewer is a frame of it: the frame says so, the address only when it is the viewer's own.
+  const onPdf = browser.showsPdf(tab.id) === true || isPdfViewerUrl(tab.url)
   const capture: Item[] = [
     { label: t('cmd.capturer-une-zone'), glyph: 'capture-area', help: t('capture-menu.zone-aide'), accelerator: acc('captureRegion'), click: () => browser.openOverlay({ panel: 'capture' }) },
     { label: t('menu.capturer-la-partie-visible'), glyph: 'capture-visible', help: t('capture-menu.visible-aide'), accelerator: acc('captureVisible'), click: () => void captureActivePage(browser, false).catch(report('capture')) },
