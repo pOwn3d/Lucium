@@ -42,6 +42,7 @@ Windows et Linux restent une bêta non signée, sans mise à jour automatique st
 - **Boutons à droite d’une rangée sur une vidéo de Lucium** : chacun reçoit un fond sombre à lui, de 0 à 40 % selon la vidéo, pour que son icône se lise sur une image claire.
 - **Gestionnaire de tâches dans une petite fenêtre** : le texte suit la largeur de la fenêtre au lieu de rester grand, le filtre et les boutons du pied ne se chevauchent plus, et les colonnes « Espace » et « ID du processus » s’effacent quand la fenêtre est étroite.
 - **Panneau des ressources** : les cartes « Libérer maintenant » restent lisibles quand il n’y a rien à libérer, le panneau fait jusqu’à 320 px sans jamais dépasser la barre latérale, avec son titre sur une ligne, le nom de l’onglet l’emporte sur son lieu et son adresse, et « Tout replier » a l’allure d’un lien discret.
+- **Capture de la page entière** : une page de plus de 16 000 px est désormais capturée en entier, par bandes assemblées dans une seule image ; seule une très large borne de sécurité (100 000 px de haut, 250 millions de pixels) la coupe encore, et le dit.
 
 ### Limites connues
 
