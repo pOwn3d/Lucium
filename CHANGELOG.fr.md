@@ -41,7 +41,6 @@ Windows et Linux restent une bêta non signée, sans mise à jour automatique st
 - **Image dans l’image, un long direct Twitch redevient un direct** : un direct dont le lecteur annonce une durée finie absurde (un direct en cours depuis des heures sur Twitch) est reconnu comme direct : plus de ±10 s, plus de temps restant inventé, plus de barre de progression, « En direct » à la place.
 - **Boutons à droite d’une rangée sur une vidéo de Lucium** : chacun reçoit un fond sombre à lui, de 0 à 40 % selon la vidéo, pour que son icône se lise sur une image claire.
 - **Gestionnaire de tâches dans une petite fenêtre** : le texte suit la largeur de la fenêtre au lieu de rester grand, le filtre et les boutons du pied ne se chevauchent plus, et les colonnes « Espace » et « ID du processus » s’effacent quand la fenêtre est étroite.
-- **Infobulles de la barre d'outils sous Windows et Linux** : les infobulles de la barre d'outils affichent leurs touches (par exemple « Ctrl R ») en capsules, comme sur macOS. Rien ne change sur Mac.
 
 ### Limites connues
 
