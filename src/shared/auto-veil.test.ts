@@ -23,7 +23,7 @@ import {
   type BackgroundMeasure,
   type FramePixels
 } from './auto-veil'
-import { BUILTIN_BACKGROUND_IDS, builtinBackground, builtinVideoFile, type BuiltinBackgroundId } from './builtin-backgrounds'
+import { BUILTIN_BACKGROUND_IDS, builtinBackground, builtinRampVeil, builtinVideoFile, type BuiltinBackgroundId } from './builtin-backgrounds'
 import { AA_TEXT } from './contrast'
 import { TEXT_COLORS, VEIL_COLORS, cleanSpaceBackground, type SpaceBackground } from './space-media'
 import { createInitialState, parseSavedState, persistableState, reduce, type Ctx } from './sidebar'
@@ -197,7 +197,7 @@ describe('the look of a measured file', () => {
 
 describe('the calibration on the videos of Lucium', () => {
   // Mean luma, 95th and 5th percentiles of relative luminance, and the strength of builtin-backgrounds.ts (validated by eye for the first nine only). Measured on
-  // 2026-11-12 (the last five on 2026-12-05) with ffmpeg, 8 frames of each video from 5 % to 95 % of its length, brought down to 72 × 128, the left 60 % of each:
+  // 2026-11-12 (the last five on 2026-12-05, the eight after them on 2026-12-17) with ffmpeg, 8 frames of each video from 5 % to 95 % of its length, brought down to 72 × 128, the left 60 % of each:
   //   ffmpeg -ss <time> -i lucium-<id>.mp4 -frames:v 1 -vf scale=72:128:flags=area -f rawvideo -pix_fmt rgb24 -
   // then, on every pixel, luma = 0.299 R + 0.587 G + 0.114 B and the WCAG relative luminance, whose percentiles are taken over all the frames.
   const EIGHT_FRAMES: Record<BuiltinBackgroundId, [meanY: number, p95: number, p05: number]> = {
@@ -214,7 +214,15 @@ describe('the calibration on the videos of Lucium', () => {
     'ile-flottante': [130.6, 0.351, 0.112],
     'route-synthwave': [23.1, 0.116, 0.0032],
     'chambre-pluie': [38.4, 0.078, 0.0042],
-    'bateau-pirate': [102.1, 0.281, 0.052]
+    'bateau-pirate': [102.1, 0.281, 0.052],
+    'arcade-nuit': [34.9, 0.0316, 0.0101],
+    'blocs-chutants': [56.7, 0.362, 0.0116],
+    'pixel-plateformes': [83.7, 0.277, 0.0277],
+    'console-retro': [32.2, 0.0312, 0.00949],
+    dunes: [64.6, 0.136, 0.0202],
+    'cerisiers-etang': [171.8, 0.511, 0.274],
+    lavande: [121, 0.337, 0.0485],
+    'cascade-mousse': [51.6, 0.0792, 0.0196]
   }
   // The same, measured the way the panel does (the five frames of `frameTimes`, the part `measuredRegion` keeps, 38 pixels wide):
   //   ffmpeg -ss <time> -i lucium-<id>.mp4 -frames:v 1 -vf "crop=<0.45 × height>:<height>:<centred>:0,scale=64:<height>:flags=area" ...
@@ -233,7 +241,15 @@ describe('the calibration on the videos of Lucium', () => {
     'ile-flottante': [130.3, 0.355, 0.1104],
     'route-synthwave': [23.8, 0.131, 0.0032],
     'chambre-pluie': [40.8, 0.088, 0.0045],
-    'bateau-pirate': [101.9, 0.287, 0.0491]
+    'bateau-pirate': [101.9, 0.287, 0.0491],
+    'arcade-nuit': [35.7, 0.0301, 0.0108],
+    'blocs-chutants': [60.3, 0.374, 0.0118],
+    'pixel-plateformes': [85.8, 0.279, 0.0286],
+    'console-retro': [32.7, 0.0317, 0.00959],
+    dunes: [65.8, 0.138, 0.0193],
+    'cerisiers-etang': [172.2, 0.513, 0.271],
+    lavande: [121.6, 0.34, 0.048],
+    'cascade-mousse': [53.2, 0.0784, 0.0215]
   }
   // The mean luma of the left 60 % of the picture of each video, from which builtin-backgrounds.ts made its strengths (LEFT_LUMA there).
   const LEFT_LUMA: Record<BuiltinBackgroundId, number> = {
@@ -250,18 +266,32 @@ describe('the calibration on the videos of Lucium', () => {
     'ile-flottante': 131.9,
     'route-synthwave': 18.3,
     'chambre-pluie': 40,
-    'bateau-pirate': 103.2
+    'bateau-pirate': 103.2,
+    'arcade-nuit': 34.9,
+    'blocs-chutants': 58.5,
+    'pixel-plateformes': 85.1,
+    'console-retro': 33.6,
+    dunes: 66,
+    'cerisiers-etang': 173.3,
+    lavande: 118.4,
+    'cascade-mousse': 53
   }
 
-  it('gives each video the look it comes with, the dark veil on the text side, at one step of the slider at most from its strength', () => {
+  it('gives each video the look it comes with, the dark veil on the text side, at one step of the slider at most from the strength its brightness gives (the floor of its measured contrast aside)', () => {
     for (const figures of [EIGHT_FRAMES, AS_THE_PANEL]) {
       for (const id of BUILTIN_BACKGROUND_IDS) {
         const [meanY, p95, p05] = figures[id]
         const builtin = builtinBackground(builtinVideoFile(id))!
         const { look, measured } = autoVeil({ meanY, p95, p05 })
         expect(measured, id).toBe(true)
+        // The cherry trees are so bright that the measure of a file of the user's with this picture picks the light veil and the dark text; the video of
+        // Lucium keeps the dark look of the others, with the floor of its measured contrast (builtin-contrast.test.ts).
+        if (id === 'cerisiers-etang') {
+          expect(look.veilColor, id).toBe(VEIL_COLORS[4])
+          continue
+        }
         expect({ ...look, veil: 0 }, id).toEqual({ veilColor: builtin.veilColor, veilShape: builtin.veilShape, textColor: builtin.textColor, textHalo: builtin.textHalo, veil: 0, veilAuto: true })
-        expect(Math.abs(look.veil - builtin.veil!), `${id}: ${look.veil} for ${builtin.veil}`).toBeLessThanOrEqual(5)
+        expect(Math.abs(look.veil - builtinRampVeil(id)), `${id}: ${look.veil} for ${builtinRampVeil(id)}`).toBeLessThanOrEqual(5)
       }
     }
   })
@@ -269,7 +299,7 @@ describe('the calibration on the videos of Lucium', () => {
   it('gives back exactly the strengths of the videos from the figures they were made from', () => {
     for (const id of BUILTIN_BACKGROUND_IDS) {
       const [, p95, p05] = EIGHT_FRAMES[id]
-      expect(autoVeil({ meanY: LEFT_LUMA[id], p95, p05 }).look.veil, id).toBe(builtinBackground(builtinVideoFile(id))!.veil)
+      expect(autoVeil({ meanY: LEFT_LUMA[id], p95, p05 }).look.veil, id).toBe(builtinRampVeil(id))
     }
   })
 })

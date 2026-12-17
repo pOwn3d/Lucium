@@ -56,7 +56,15 @@ const BUILTIN_LABELS: Record<BuiltinBackgroundId, () => string> = {
   'ile-flottante': () => t('space-media.ile-flottante'),
   'route-synthwave': () => t('space-media.route-synthwave'),
   'chambre-pluie': () => t('space-media.chambre-sous-la-pluie'),
-  'bateau-pirate': () => t('space-media.voilier-au-couchant')
+  'bateau-pirate': () => t('space-media.voilier-au-couchant'),
+  'arcade-nuit': () => t('space-media.salle-darcade-la-nuit'),
+  'blocs-chutants': () => t('space-media.blocs-translucides'),
+  'pixel-plateformes': () => t('space-media.plateformes-en-pixel-art'),
+  'console-retro': () => t('space-media.console-retro'),
+  dunes: () => t('space-media.dunes-au-crepuscule'),
+  'cerisiers-etang': () => t('space-media.cerisiers-et-etang'),
+  lavande: () => t('space-media.lavande-au-couchant'),
+  'cascade-mousse': () => t('space-media.cascade-moussue')
 }
 
 /** The picture of a video Lucium comes with (its `.jpg` next to its `.mp4`), as a blob URL; none when it cannot be read (the preview then has no poster). */
