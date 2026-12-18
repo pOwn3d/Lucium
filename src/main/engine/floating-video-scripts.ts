@@ -15,16 +15,13 @@
 
 import type { VideoCommand } from '@shared/floating-video'
 import { FLOATING_LIVE_LAG_SECONDS } from '@shared/floating-video'
-import { MEDIA_WALK, VIDEO_CAN_FLOAT } from './media-scripts'
+import { LIVE_MAX_DURATION_SECONDS, MEDIA_WALK, VIDEO_CAN_FLOAT } from './media-scripts'
 
 /** The isolated world of these scripts (the other worlds of Lucium: 4_200_017 to 4_200_097, see `*_WORLD`). */
 export const FLOATING_WORLD = 4_200_053
 
 /** A seekable range that starts later than this is a live stream's sliding window, not a recorded video's. */
 export const LIVE_WINDOW_START_SECONDS = 2
-
-/** A finite duration longer than a week is no recorded video's: a live stream's player reports a made-up one (Twitch: about 34 years). */
-export const LIVE_MAX_DURATION_SECONDS = 604_800
 
 /** How far before its live edge a jump in a live stream lands: the very end has nothing to play yet. */
 export const LIVE_EDGE_MARGIN_SECONDS = 2

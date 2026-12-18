@@ -402,4 +402,14 @@ describe('−10 s and +10 s', () => {
       expect(video.currentTime).toBe(4)
     }
   })
+
+  it('leaves a long live stream with a made-up duration where it is, and tells the player of no length to move in', () => {
+    const video = media({ duration: 2 ** 30 })
+    expect(run(10, video)).toBe(false)
+    expect(run(-10, video)).toBe(false)
+    expect(video.currentTime).toBe(4)
+    const probe = new Function('document', 'HTMLVideoElement', `return ${MEDIA_PROBE}`)({ querySelectorAll: (selector: string) => (selector === 'video, audio' ? [video] : []) }, class {}) as object
+    expect(probe).not.toHaveProperty('duration')
+    expect(probe).not.toHaveProperty('position')
+  })
 })

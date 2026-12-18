@@ -20,6 +20,9 @@ export const MEDIA_WALK = `const all = []; const walk = (root) => { for (const e
  */
 export const VIDEO_CAN_FLOAT = (element: string): string => `${element} instanceof HTMLVideoElement && !${element}.ended && ${element}.readyState > 2 && (!${element}.paused || (${element}.videoWidth > 0 && ${element}.videoHeight > 0))`
 
+/** A finite duration longer than a week is no recorded video's: a live stream's player reports a made-up one (Twitch: about 34 years). */
+export const LIVE_MAX_DURATION_SECONDS = 604_800
+
 // The media a command and the player speak of: the first that plays, else the first there is.
 const MAIN_MEDIA = `const main = all.find((m) => !m.paused && !m.ended) || all[0];`
 
@@ -38,7 +41,7 @@ const FRAME_PICTURE = `const frame = (v) => { try {
 
 export const MEDIA_PROBE = `(() => { ${MEDIA_WALK} ${MAIN_MEDIA} ${FRAME_PICTURE}
   const answer = { playing: all.some((m) => !m.paused && !m.ended), media: all.length > 0, video: all.some((m) => ${VIDEO_CAN_FLOAT('m')}) }
-  if (main && Number.isFinite(main.duration) && main.duration > 0) { answer.position = main.currentTime; answer.duration = main.duration }
+  if (main && main.duration > 0 && main.duration <= ${LIVE_MAX_DURATION_SECONDS}) { answer.position = main.currentTime; answer.duration = main.duration }
   if (main && main.mediaKeys) answer.protected = true
   const picture = main && frame(main)
   if (picture) answer.picture = picture
@@ -46,7 +49,7 @@ export const MEDIA_PROBE = `(() => { ${MEDIA_WALK} ${MAIN_MEDIA} ${FRAME_PICTURE
 
 /** « −10 s » and « +10 s »: moves the media the player shows, within its length; nothing for a live stream or a protected one. */
 export const mediaSeekScript = (seconds: number): string => `(() => { ${MEDIA_WALK} ${MAIN_MEDIA}
-  if (!main || main.mediaKeys || !Number.isFinite(main.duration)) return false
+  if (!main || main.mediaKeys || !(main.duration <= ${LIVE_MAX_DURATION_SECONDS})) return false
   main.currentTime = Math.min(main.duration, Math.max(0, main.currentTime + (${Number(seconds)})))
   return true })()`
 
