@@ -48,7 +48,7 @@ describe('secureHardwareOrigin', () => {
 describe('originLabel', () => {
   it('names the site without the scheme, and says when it is this computer', () => {
     expect(originLabel('https://exemple.org')).toBe('exemple.org')
-    expect(originLabel('http://localhost:3000')).toBe('localhost:3000 (cet ordinateur)')
+    expect(originLabel('http://localhost:3000')).toBe('localhost:3000 (ce Mac)')
     expect(originLabel('pas une adresse')).toBe('site inconnu')
   })
 
@@ -229,7 +229,7 @@ describe('the picker', () => {
     setLanguage('en')
     try {
       const menu = pickerMenu({ origin: 'http://localhost:3000', kind: 'hid', choices: [], hidden: 1 })
-      expect(menu[0]!.label).toBe('“localhost:3000 (this computer)” wants to connect to a HID device')
+      expect(menu[0]!.label).toBe('“localhost:3000 (this Mac)” wants to connect to a HID device')
       // The last line gives up: “Cancel”, not the “Undo” of the Edit menu.
       expect(menu.at(-1)).toEqual({ label: 'Cancel', enabled: true })
       expect(menu.some((item) => item.label === '1 protected device is never offered (security key, keyboard, mouse).')).toBe(true)

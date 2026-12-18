@@ -105,7 +105,7 @@ describe('the panel', () => {
     const markup = body()
     // The share in words with its level, then the figures: the ring's colour is never the only signal.
     expect(markup).toContain(frenchSpaces('<b>Lucium : 52 % de la mémoire</b>'))
-    expect(markup).toContain(frenchSpaces('8,3 Go sur les 16 Go de l’ordinateur · très élevé'))
+    expect(markup).toContain(frenchSpaces('8,3 Go sur les 16 Go du Mac · très élevé'))
     expect(markup).toContain(frenchSpaces('33 % d’un cœur'))
     expect(markup).toContain('role="meter"')
     expect(markup).toContain('aria-valuenow="52"')

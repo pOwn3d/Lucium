@@ -147,7 +147,7 @@ describe('the sheet of a request', () => {
     expect(review).toMatchObject({ name: 'Sonde API', version: '1.0', optionalCount: 0, broad: true })
     expect(review!.permissions).toEqual([{ id: 'history', label: 'Lire et modifier votre historique de navigation', level: 'broad' }])
     expect(review!.sites).toMatchObject({ scope: 'specific', patterns: ['https://pay.shop.example/*'], count: 1 })
-    expect(review!.warning).toBe('Cette extension demande des accès étendus à votre navigateur ou à votre ordinateur.')
+    expect(review!.warning).toBe('Cette extension demande des accès étendus à votre navigateur ou à votre Mac.')
   })
 
   it('says every site when every site is asked for, and shows a site a content script already runs on as new', () => {

@@ -144,28 +144,52 @@ describe('the copy of the profile before an update, away from macOS', () => {
   })
 })
 
-// The sentences that speak of the machine itself: « ce Mac » on macOS (the wording of the validated phrases), the neutral « cet ordinateur » elsewhere.
+// The sentences that speak of the machine itself: « ce Mac » on macOS, the neutral « cet ordinateur » elsewhere (card 1861). The whole catalogue is read.
 describe('the machine named in the sentences', () => {
-  const SAMPLES = [
-    'backup-settings.les-copies-restent-sur-ce-mac-et-ne-sont', 'privacy-dashboard.compte-sur-ce-mac-rien-n-est-ecrit-ni-envoye','welcome.trouves-sur-ce-mac-names',
-    'passwords-settings.un-coffre-chiffre-sur-ce-mac-sans-compte-ni', 'settings.une-copie-datee-de-vos-donnees-reste-sur-ce-mac'
-  ] as const
-  const WORDS = {
-    fr: { mac: /ce Mac/, other: /cet ordinateur/ },
-    en: { mac: /this Mac/, other: /this computer/ },
-    es: { mac: /este Mac/, other: /este (equipo|ordenador)/ }
+  const GENERIC = {
+    fr: /\bordinateurs?\b|\bmachines?\b|\bce poste\b/i,
+    en: /\bcomputers?\b|\bmachines?\b/i,
+    es: /\bordenador(es)?\b|\bequipos?\b|\bmáquinas?\b/i
   } as const
+  // Words that are not this machine: another computer (and the example of its name), and translation done by a program.
+  const NOT_THIS_ONE = {
+    fr: /autre ordinateur|mon-ordinateur\.local/gi,
+    en: /another computer|my-computer\.local|machine translation/gi,
+    es: /(otro|otra) (equipo|ordenador)|mi-equipo\.local/gi
+  } as const
+  // The only keys that keep the generic word on macOS, each with its reason.
+  const EXCEPTIONS: Readonly<Record<string, string>> = {
+    // main/launch-refusal.ts: the box of a launch that only Linux refuses (the sandbox, AppArmor).
+    'launch-refusal.message': 'read on Linux only',
+    'launch-refusal.conseil-apparmor': 'read on Linux only',
+    'launch-refusal.conseil-autre': 'read on Linux only',
+    // The family of monospaced fonts (« Machine », « Mono », « Máquina »).
+    'boost.famille-machine': 'a kind of typeface, not the computer'
+  }
 
-  it.each(['fr', 'en', 'es'] as const)('say the Mac on macOS and the computer on Linux and Windows, in %s', (language) => {
+  it.each(['fr', 'en', 'es'] as const)('never says « computer » for this one on macOS, in %s', (language) => {
+    setKeyPlatform('darwin')
     const read = createTranslator(language)
-    for (const key of SAMPLES) {
-      setKeyPlatform('darwin')
-      expect(read(key as MessageKey), key).toMatch(WORDS[language].mac)
-      for (const platform of ['linux', 'win32'] as const) {
-        setKeyPlatform(platform)
-        expect(read(key as MessageKey), `${key} on ${platform}`).toMatch(WORDS[language].other)
-        expect(read(key as MessageKey), `${key} on ${platform}`).not.toMatch(/\bMac\b/)
-      }
+    const generic = Object.keys(CATALOGUES[language]!)
+      .filter((key) => !key.endsWith(OFF_MAC_SUFFIX) && EXCEPTIONS[key] === undefined)
+      .filter((key) => GENERIC[language].test(read(key as MessageKey).replace(NOT_THIS_ONE[language], '')))
+    expect(generic).toEqual([])
+  })
+
+  it.each(['fr', 'en', 'es'] as const)('never says this is a Mac on Linux and Windows, in %s', (language) => {
+    const read = createTranslator(language)
+    for (const platform of ['linux', 'win32'] as const) {
+      setKeyPlatform(platform)
+      const mac = Object.keys(CATALOGUES[language]!)
+        .filter((key) => !key.endsWith(OFF_MAC_SUFFIX) && !SAYS_MACOS_ONLY.has(key) && (hasVariant(key) || !neverDrawn(key)))
+        .filter((key) => /\b(ce|votre|du|this|your|the|este|tu|del) Mac\b/i.test(read(key as MessageKey)))
+      expect(mac, platform).toEqual([])
+    }
+  })
+
+  it('lists no exception that has nothing left to except', () => {
+    for (const key of Object.keys(EXCEPTIONS)) {
+      expect((['fr', 'en', 'es'] as const).some((language) => GENERIC[language].test(CATALOGUES[language]![key] ?? '')), key).toBe(true)
     }
   })
 })

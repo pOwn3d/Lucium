@@ -61,7 +61,7 @@ describe('the picker of what to share', () => {
   it('shows the box for the sound only when it is offered and a display is the one selected', () => {
     expect(view({ audioOffered: false, initialId: 'screen:1:0' })).not.toContain('type="checkbox"')
     expect(view({ audioOffered: true, initialId: 'window:5:0' })).not.toContain('type="checkbox"')
-    expect(view({ audioOffered: true, initialId: 'screen:1:0' })).toContain('Partager aussi le son de l’ordinateur')
+    expect(view({ audioOffered: true, initialId: 'screen:1:0' })).toContain('Partager aussi le son du Mac')
   })
 
   it('has the same sentences in English', () => {
@@ -69,7 +69,7 @@ describe('the picker of what to share', () => {
     const markup = view({ audioOffered: true, initialId: 'screen:1:0' })
     expect(markup).toContain('Share with meet.example')
     expect(markup).toContain('Current meeting')
-    expect(markup).toContain('Also share computer audio')
+    expect(markup).toContain('Also share Mac audio')
     expect(markup).toContain('Lucium’s private windows cannot be shared.')
   })
 
