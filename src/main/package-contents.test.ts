@@ -19,9 +19,14 @@ const fromBuilder = createRequire(createRequire(join(ROOT, 'package.json')).reso
 const builder = createRequire(fromBuilder.resolve('app-builder-lib/package.json'))
 const { doMergeConfigs } = builder('./out/util/config/config') as { doMergeConfigs(configs: unknown[]): Config }
 type Matcher = { to: string }
-const { getMainFileMatchers, copyFiles } = builder('./out/fileMatcher') as {
+const { getMainFileMatchers, getNodeModuleFileMatcher, copyFiles } = builder('./out/fileMatcher') as {
+  getNodeModuleFileMatcher(appDir: string, destination: string, expand: (pattern: string) => string, platformOptions: Config, packager: unknown): Matcher
   getMainFileMatchers(appDir: string, destination: string, expand: (pattern: string) => string, platformOptions: Config, packager: unknown, outDir: string, isElectronCompile: boolean): Matcher[]
   copyFiles(matchers: Matcher[], transformer: null): Promise<unknown>
+}
+// What walks each production package when app.asar is made (app-builder-lib, util/appFileCopier.js).
+const { NodeModuleCopyHelper } = builder('./out/util/NodeModuleCopyHelper') as {
+  NodeModuleCopyHelper: new (matcher: Matcher, packager: unknown) => { collectNodeModules(module: { name: string; dir: string }, excludedExts: string[], destination: string): Promise<string[]> }
 }
 const { load } = builder('js-yaml') as { load(text: string): Config }
 const YAML = readFileSync(join(ROOT, 'electron-builder.yml'), 'utf8')
@@ -83,5 +88,43 @@ describe('the files of the repository in app.asar', () => {
     const trapped = YAML.replace(/^mac:\n/m, "mac:\n  files:\n    - '!**/nothing/**'\n")
     expect(trapped).not.toBe(YAML)
     expect(await carried('mac', 'arm64', trapped)).toEqual(expect.arrayContaining(['AGENTS.md', 'src/main/index.ts']))
+  })
+})
+
+/** The files of the production packages that app.asar takes, out of these (`<package>/<file>`), by the patterns electron-builder keeps for node_modules. */
+async function carriedOfPackages(platform: Platform, files: readonly string[]): Promise<string[]> {
+  const project = tempDir('lucium-contents-')
+  for (const path of files) {
+    mkdirSync(dirname(join(project, 'node_modules', path)), { recursive: true })
+    writeFileSync(join(project, 'node_modules', path), 'x')
+  }
+  const config = doMergeConfigs([load(YAML)])
+  const packager = { config, debugLogger: { isEnabled: false }, appInfo: {}, getWorkspaceRoot: async () => project }
+  const matcher = getNodeModuleFileMatcher(project, tempDir('lucium-contents-out-'), (pattern) => pattern.replaceAll('${arch}', 'arm64'), (config[platform] ?? {}) as Config, packager)
+  const copier = new NodeModuleCopyHelper(matcher, packager)
+  const found: string[] = []
+  for (const name of new Set(files.map((path) => path.split('/')[0]!))) {
+    const dir = join(project, 'node_modules', name)
+    for (const file of await copier.collectNodeModules({ name, dir }, [], join('node_modules', name))) {
+      if (statSync(file).isFile()) found.push(`${name}${file.slice(dir.length).split(sep).join('/')}`)
+    }
+  }
+  return found.sort()
+}
+
+describe('the files of the production packages in app.asar', () => {
+  const run = ['koffi/LICENSE.txt', 'koffi/index.js', 'tldts/LICENSE', 'tldts/package.json', 'ghostery/dist/cjs/index.js']
+  const forAuthors = [
+    'tldts/dist/cjs/index.js.map',
+    'tldts/src/request.ts',
+    'tldts/index.mts',
+    'koffi/vendor/node-addon-api/napi.h',
+    'koffi/src/koffi/src/call.cc',
+    'koffi/src/koffi/src/ffi.cpp',
+    'koffi/src/core/base.c'
+  ]
+
+  it.each(['mac', 'win', 'linux'] as const)('are what runs and the licences, without source maps or sources (%s)', async (platform) => {
+    expect(await carriedOfPackages(platform, [...run, ...forAuthors])).toEqual([...run].sort())
   })
 })

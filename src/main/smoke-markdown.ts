@@ -452,11 +452,13 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     await pressBarButton(privateTab, BLOCKS.save)
     // Like every export started directly: one that never ends (the keys did not reach the picker of the new window) must not hold the suite to its own time limit.
     await withinLimit(privateRun)
+    // An export that ends without asking anything took another button, or none: « Copier » leaves a text in the clipboard, a lost key leads there.
+    const privateCopied = (await copied()).length
     check(
       'markdown: a private window can save, and its images go with its own session, not the cookies of the profile',
       existsSync(privateZip) && imageRequests.some((r) => r.path === '/img/cat.png' && !r.cookie.includes('sid=')),
       // Said when it fails: where the keyboard was, what the keys did, and what the export asked.
-      JSON.stringify({ cat: imageRequests.find((r) => r.path === '/img/cat.png'), requests: imageRequests.map((r) => r.path), zip: existsSync(privateZip), keyboardInBar: privateKeyboard, windowFocused: opened.win.isFocused(), keys: focusTrace.slice(-4), asked: asked.slice(askedBefore) })
+      JSON.stringify({ cat: imageRequests.find((r) => r.path === '/img/cat.png'), requests: imageRequests.map((r) => r.path), zip: existsSync(privateZip), keyboardInBar: privateKeyboard, windowFocused: opened.win.isFocused(), keys: focusTrace.slice(-4), asked: asked.slice(askedBefore), copied: privateCopied, windowShown: opened.win.isVisible(), interfaceLoading: opened.win.webContents.isLoading() })
     )
     opened.win.close()
     await waitFor(() => manager.privateWindows().length === 0, 8000)

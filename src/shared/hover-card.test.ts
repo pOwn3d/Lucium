@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TabResources } from './ipc'
 import { defaultSettings } from './model'
 import { setLanguage } from './i18n'
-import { CARD_MARGIN, CARD_OFFSET, CARD_ROW_GAP, RESOURCES_REFRESH_MS, RESOURCES_SECOND_MEASURE_MS, cardPlace, cardStatus, formatMemory, pollResources, resourcesLine, splitAddress, type ResourcesReading } from './hover-card'
+import { RESOURCES_REFRESH_MS, RESOURCES_SECOND_MEASURE_MS, cardStatus, formatMemory, pollResources, resourcesLine, splitAddress, type ResourcesReading } from './hover-card'
 import { frenchSpaces } from './french-typography'
 
 describe('the address on a hover card', () => {
@@ -33,8 +33,12 @@ describe('the state of a tab on its card', () => {
 })
 
 describe('the memory line of a card', () => {
+  // 14 logical cores: 4.76 % of one core is shown as 0.3 % of the processor.
+  beforeEach(() => vi.stubGlobal('navigator', { hardwareConcurrency: 14 }))
+  afterEach(() => vi.unstubAllGlobals())
+
   const read = (resources: TabResources | null, measures: number): ResourcesReading => ({ state: 'read', resources, measures })
-  const page: TabResources = { memoryMb: 142, cpu: 0.34, shared: false }
+  const page: TabResources = { memoryMb: 142, cpu: 4.76, shared: false }
 
   it('is off by default, so that the card shows no memory line', () => {
     expect(defaultSettings().showTabMemory).toBe(false)
@@ -49,7 +53,7 @@ describe('the memory line of a card', () => {
   it('gives the memory at the first measure and the processor from the second, which has the first to compare with', () => {
     expect(resourcesLine(read(page, 1))).toBe(frenchSpaces('Mémoire 142 Mo · Processeur …'))
     expect(resourcesLine(read(page, 2))).toBe(frenchSpaces('Mémoire 142 Mo · Processeur 0,3 %'))
-    expect(resourcesLine(read({ ...page, cpu: 0 }, 5))).toBe(frenchSpaces('Mémoire 142 Mo · Processeur 0,0 %'))
+    expect(resourcesLine(read({ ...page, cpu: 0 }, 5))).toBe(frenchSpaces('Mémoire 142 Mo · Processeur 0 %'))
   })
 
   it('holds its place while the first answer is on its way, so that the card does not grow', () => {
@@ -145,22 +149,5 @@ describe('pollResources', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(errors).toEqual([])
     expect(readings).toEqual([])
-  })
-})
-
-describe('where the card of a tab goes', () => {
-  const base = { pointerX: 60, row: { top: 100, bottom: 135 }, card: { width: 200, height: 112 }, sidebar: { left: 0, width: 323 }, windowHeight: 800 }
-
-  it('starts right of the pointer, under its row, which it never covers', () => {
-    expect(cardPlace(base)).toEqual({ left: 60 + CARD_OFFSET, top: 135 + CARD_ROW_GAP })
-  })
-
-  it('is pulled back inside the sidebar, at either side of the window', () => {
-    expect(cardPlace({ ...base, card: { width: 311, height: 112 } }).left).toBe(CARD_MARGIN)
-    expect(cardPlace({ ...base, pointerX: 1000, sidebar: { left: 877, width: 323 } }).left).toBe(1200 - CARD_MARGIN - 200)
-  })
-
-  it('goes above its row rather than into the footer', () => {
-    expect(cardPlace({ ...base, row: { top: 700, bottom: 735 } }).top).toBe(700 - CARD_ROW_GAP - 112)
   })
 })

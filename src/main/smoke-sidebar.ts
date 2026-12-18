@@ -15,7 +15,7 @@ import { UI_MEASURES } from './smoke-measures'
 import { activeTab } from '@shared/sidebar'
 import { menuItems } from './shell/context-menus'
 import type { SmokeContext } from './smoke'
-import { findMenuEntry, skippedBecause, sleep, submenuLabels, waiterOf, primaryModifier } from './smoke-kit'
+import { findMenuEntry, skippedBecause, sleep, submenuLabels, tabCardProbe, waiterOf, primaryModifier } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 
@@ -427,7 +427,8 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
 
   // ======== hover card ========
   const bravo = await rowRect('Bravo')
-  const card = () => evaluate<string>(`document.querySelector('.hover-card')?.innerText ?? ''`)
+  const probe = tabCardProbe(browser)
+  const card = () => probe.text()
   check('the row of "Bravo" is in the sidebar, for the checks of the hover card', bravo !== null && bravo !== undefined)
   if (bravo) {
     // The pointer comes from outside the sidebar: a pointer already on the row (the layout moved under it) does not "enter" it.
@@ -441,11 +442,11 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
     const text = await card()
 
     check('after about 0.5 s on a tab the card shows its name, its address and its actions', text.includes('Bravo') && text.includes('127.0.0.1') && text.includes('Fermer l’onglet'), text)
-    // The card comes in with a short animation that lifts it by 2 px (sidebar.css, hover-card-in): its place is read once the animation is over.
-    await waitFor(() => evaluate<boolean>(`(() => { const card = document.querySelector('.hover-card'); return !!card && card.getAnimations().length === 0 })()`), 3000)
-    const geometry = await rectOf('.hover-card')
+    // The card comes in with a short animation that lifts it by 2 px (tab-card.css, hover-card-in): its place is read once the animation is over.
+    await waitFor(async () => (await probe.evaluate<boolean>(`(() => { const card = document.querySelector('.hover-card'); return !!card && card.getAnimations().length === 0 })()`)) === true, 3000)
+    const geometry = await probe.box()
     const sidebar = await rectOf('.sidebar')
-    check('the card stays inside the sidebar, 4 px under the row it is for', !!geometry && !!sidebar && geometry.x >= sidebar.x && geometry.x + geometry.width <= sidebar.x + sidebar.width && Math.abs(geometry.y - (bravo.y + bravo.height + 4)) <= 1.5, JSON.stringify({ geometry, sidebar, row: bravo }))
+    check('the card is beside the sidebar, level with the row it is for', !!geometry && !!sidebar && geometry.x >= sidebar.x + sidebar.width - 2 && Math.abs(geometry.y - (bravo.y - 2)) <= 2, JSON.stringify({ geometry, sidebar, row: bravo }))
     mouse('mouseMove', bravo.x + bravo.width + 400, 5)
     check('the card goes when the pointer leaves the row', await waitFor(async () => (await card()) === ''))
 
@@ -464,16 +465,11 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
       const r = (await rowRect(name))!
       mouse('mouseMove', r.x + 30, r.y + 10)
       await sleep(1900)
-      return evaluate<{ thumb: string | null; text: string }>(`({ thumb: document.querySelector('.hover-card-thumb')?.getAttribute('src')?.slice(0, 23) ?? null, text: document.querySelector('.hover-card')?.innerText ?? '' })`)
+      return { thumb: await probe.evaluate<string | null>(`document.querySelector('.hover-card-thumb')?.getAttribute('src')?.slice(0, 23) ?? null`), text: await card() }
     }
     if (shown) {
       const withPicture = await hoverRow(shown.name)
       check('the card of such a tab shows its picture above the name', withPicture.thumb === 'data:image/jpeg;base64,' && withPicture.text.includes(shown.name), JSON.stringify(withPicture))
-      const geometryWithPicture = await rectOf('.hover-card')
-      // Measured against the sidebar as it is drawn, as the card without a picture is above: its width is the user's (323 px by default).
-      const sidebarNow = await rectOf('.sidebar')
-      check('and still fits in the sidebar', !!geometryWithPicture && !!sidebarNow && geometryWithPicture.x >= sidebarNow.x && geometryWithPicture.x + geometryWithPicture.width <= sidebarNow.x + sidebarNow.width, JSON.stringify({ card: geometryWithPicture, sidebar: sidebarNow }))
-      await shot('hover-card')
     }
     if (unseen) {
       const withoutPicture = await hoverRow(unseen.name)
@@ -486,7 +482,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
     mouse('mouseMove', bravo.x + 40, bravo.y + 12)
     await sleep(1900)
     const plain = await card()
-    check('with "Aperçu dans la carte de survol" off the card is the bare bubble: the name and the actions, no address or picture', plain.includes('Bravo') && plain.includes('Fermer l’onglet') && !plain.includes('127.0.0.1') && (await evaluate<boolean>(`!document.querySelector('.hover-card-thumb')`)), plain)
+    check('with "Aperçu dans la carte de survol" off the card is the bare bubble: the name and the actions, no address or picture', plain.includes('Bravo') && plain.includes('Fermer l’onglet') && !plain.includes('127.0.0.1') && (await probe.evaluate<boolean>(`!document.querySelector('.hover-card-thumb')`)) === true, plain)
     check('and the row has no native tooltip of its own', (await evaluate<string>(`${rowEl('Bravo')}?.title ?? ''`)) === '')
     mouse('mouseMove', bravo.x + bravo.width + 400, 5)
     browser.dispatch({ type: 'settings/update', patch: { hoverCards: true } })
@@ -498,7 +494,7 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
   check('and choosing it turns the cards off', store.get().settings.hoverCards === false)
   browser.dispatch({ type: 'settings/update', patch: { hoverCards: true } })
 
-  // A card for a row near the bottom opens above it, so the footer does not hide it.
+  // A card for a row near the bottom is lifted, so that it stays in the window.
   for (let i = 1; i <= 16; i++) {
     browser.dispatch({ type: 'tab/open', url: `${base}/filler-${i}`, background: true })
     browser.dispatch({ type: 'tab/rename', id: tabs().at(-1)!.id, title: `Filler ${i}` })
@@ -513,10 +509,10 @@ export async function smokeSidebar(ctx: SmokeContext, check: (name: string, ok: 
     if (!lastRow) return null
     mouse('mouseMove', lastRow.x + 30, lastRow.y + 10)
     await sleep(1900)
-    return { card: await rectOf('.hover-card'), row: await rowRect(lastTitle) }
+    return { card: await probe.box(), row: await rowRect(lastTitle) }
   }
   const nearBottom = await cardAbove()
-  check('a card for a row at the bottom of the sidebar opens above the row', !!nearBottom?.card && !!nearBottom.row && nearBottom.card.y + nearBottom.card.height <= nearBottom.row.y + 12, JSON.stringify(nearBottom))
+  check('a card for a row at the bottom of the sidebar is lifted to stay in the window', !!nearBottom?.card && !!nearBottom.row && nearBottom.card.y + nearBottom.card.h <= win.getContentBounds().height, JSON.stringify(nearBottom))
   mouse('mouseMove', 600, 5)
   await sleep(250)
 

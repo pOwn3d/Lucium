@@ -21,14 +21,14 @@ describe('the language said on the root of a window', () => {
     expect(root.lang).toBe('fr')
   })
 
-  it('is read from the address of a small window, and an unknown language is the language of origin', () => {
+  it('is read from the address of a small window, and an unknown language is the language of origin', async () => {
     const root = rootOf('fr')
-    expect(languageFromAddress(root, '?lang=en')).toBe('en')
+    expect(await languageFromAddress(root, '?lang=en')).toBe('en')
     expect(root.lang).toBe('en')
     expect(getLanguage()).toBe('en')
-    expect(languageFromAddress(root, '?lang=xx')).toBe('fr')
+    expect(await languageFromAddress(root, '?lang=xx')).toBe('fr')
     expect(root.lang).toBe('fr')
-    expect(languageFromAddress(root, '')).toBe('fr')
+    expect(await languageFromAddress(root, '')).toBe('fr')
   })
 
   it('leaves the root of the Settings window alone: its translated parts say their own language', () => {

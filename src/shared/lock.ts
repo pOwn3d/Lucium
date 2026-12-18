@@ -160,7 +160,7 @@ export function redactSnapshotForLock<T extends SnapshotExtras>(snapshot: T, vie
   if (!view) return snapshot
   if (view.appLocked) {
     // THE GUARD of what the lock screen is told: nothing but the skeleton of the state and the lock itself.
-    const rest = withoutKeys(snapshot, ['webPanel', 'windows', 'windowName', 'foreignDrag', 'scrollSyncedSplits', 'reloadRun', 'deadTabs', 'spaceTabs'])
+    const rest = withoutKeys(snapshot, ['webPanel', 'windows', 'windowName', 'foreignDrag', 'scrollSyncedSplits', 'reloadRun', 'deadTabs', 'spaceTabs', 'tabCard', 'tabCardDismissed'])
     return { ...rest, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null }
   }
   snapshot = withShownDeadTabs(snapshot)

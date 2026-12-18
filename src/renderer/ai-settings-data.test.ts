@@ -43,7 +43,7 @@ describe('the sentence at the head of the section', () => {
 
   it('is translated', () => {
     setLanguage('en')
-    expect(summaryDataText(props({ ollama: { enabled: true } }))).toContain('nothing leaves the machine')
+    expect(summaryDataText(props({ ollama: { enabled: true } }))).toContain('nothing leaves it')
   })
 
   // Guard: with another computer in the address, the sentence no longer says that nothing leaves the machine.

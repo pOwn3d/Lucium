@@ -44,9 +44,9 @@ describe('reviewManifest', () => {
     const r = review({ permissions: ['storage', 'tabs', 'nativeMessaging', 'alarms', 'history'] })
     expect(r.permissions.map((p) => p.id)).toEqual(['history', 'nativeMessaging', 'tabs', 'alarms', 'storage'])
     expect(r.permissions.map((p) => p.level)).toEqual(['broad', 'broad', 'sensitive', 'normal', 'normal'])
-    expect(r.permissions.find((p) => p.id === 'nativeMessaging')?.label).toBe('Communiquer avec des programmes installés sur votre ordinateur')
+    expect(r.permissions.find((p) => p.id === 'nativeMessaging')?.label).toBe('Communiquer avec des programmes installés sur votre Mac')
     expect(r.broad).toBe(true)
-    expect(r.warning).toBe('Cette extension demande des accès étendus à votre navigateur ou à votre ordinateur.')
+    expect(r.warning).toBe('Cette extension demande des accès étendus à votre navigateur ou à votre Mac.')
   })
 
   it('classifies the permissions an ordinary extension asks for as not wide, with no warning', () => {
@@ -91,7 +91,7 @@ describe('reviewManifest', () => {
     expect(review().sites).toMatchObject({ scope: 'none', count: 0 })
     const files = review({ host_permissions: ['file:///*', 'https://exemple.org/*'] })
     expect(files.sites.files).toBe(true)
-    expect(files.sites.line).toContain('fichiers de votre ordinateur')
+    expect(files.sites.line).toContain('fichiers de votre Mac')
   })
 
   it('does not list dozens of domains one by one', () => {

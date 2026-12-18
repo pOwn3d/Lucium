@@ -173,9 +173,9 @@ export abstract class BrowserOverlay extends BrowserSite {
     // Seen once, from wherever it was opened: it then no longer opens by itself after an import (shared/arc-guide.ts).
     if (request.panel === 'arcguide' && !this.store.get().settings.arcGuideSeen) this.dispatch({ type: 'settings/update', patch: { arcGuideSeen: true } })
     // The command bar is centred on the page area, not on the window: the sidebar (open, closed or at the right) is not part of the page.
-    if (request.panel === 'commandbar' && request.mode !== 'little') request = { ...request, page: this.pageInsetsCss() }
+    if (request.panel === 'commandbar' && request.mode !== 'little') request = { ...request, page: this.pageInsetsCss(request) }
     // The sheets and dialogs are centred the same way. A page in full screen has the whole window: nothing to leave out.
-    if (PAGE_CENTRED_PANELS.has(request.panel) && !this.fullscreenTab) request = { ...request, page: this.pageInsetsCss() }
+    if (PAGE_CENTRED_PANELS.has(request.panel) && !this.fullscreenTab) request = { ...request, page: this.pageInsetsCss(request) }
     this.overlayRequest = request
     this.dropThemePreview()
     if (request.panel === 'permission') this.permissionShown = { id: request.request.id, at: Date.now() }

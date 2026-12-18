@@ -20,10 +20,21 @@ function keepNames(): boolean {
   return process.env['LUCIUM_KEEP_NAMES'] === '1'
 }
 
+/**
+ * A build for the captures (`LUCIUM_DEMO_BUILD=1`) accepts `--demo-state` (docs/demo-state.md); every other build refuses it. A published version carries the addresses
+ * of its update feeds: the two together stop the build.
+ */
+function demoBuild(): boolean {
+  if (process.env['LUCIUM_DEMO_BUILD'] !== '1') return false
+  if (process.env['MAIN_VITE_UPDATE_FEED'] || process.env['MAIN_VITE_UPDATE_FEED_TEST']) throw new Error('LUCIUM_DEMO_BUILD=1 with an update feed: a build for the captures is never published, remove one of the two')
+  return true
+}
+
 // Production bundles are minified (electron-vite leaves them unminified by default); the development build keeps its readable output.
 export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
   main: {
     resolve: { alias: { '@shared': shared } },
+    define: { __LUCIUM_DEMO_BUILD__: JSON.stringify(demoBuild()) },
     // Readability's source is put into the bundle as text (`?raw`, see engine/reader-mode.ts): it runs in the pages, not in this process.
     build: {
       externalizeDeps: { exclude: ['@mozilla/readability'] },
@@ -98,6 +109,8 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           'drawn-menu': resolve(__dirname, 'src/renderer/drawn-menu.html'),
           // The messages of the window (§ 4.9), laid over the page at its bottom left while one shows.
           messages: resolve(__dirname, 'src/renderer/messages.html'),
+          // The card of a hovered tab, beside the sidebar, over the page.
+          tabCard: resolve(__dirname, 'src/renderer/tab-card.html'),
           'call-window': resolve(__dirname, 'src/renderer/call-window.html'),
           settings: resolve(__dirname, 'src/renderer/settings.html'),
           taskmanager: resolve(__dirname, 'src/renderer/taskmanager.html'),

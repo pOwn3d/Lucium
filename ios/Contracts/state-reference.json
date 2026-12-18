@@ -384,6 +384,13 @@
     "spaceImages": false,
     "webPanels": false,
     "hoverCards": true,
+    "tabCard": true,
+    "tabCardImage": true,
+    "tabCardActions": [
+      "pin",
+      "sleep",
+      "copy"
+    ],
     "allowScreenShare": true,
     "showTabMemory": false,
     "dockUnreadBadge": false,
@@ -460,6 +467,8 @@
     "sleepMode": "discard",
     "sleepExcludedHosts": [],
     "sleepExcludedKeepAll": false,
+    "miniWindowSites": [],
+    "miniWindowAsked": [],
     "sleepSkipAudible": true,
     "sleepSkipPinned": false,
     "sleepNotify": false,

@@ -114,6 +114,9 @@ export interface OtherProcesses {
   /** The graphic process alone, which is part of the above: it is the one that decodes and composes the videos behind the spaces. */
   gpuMemoryMb: number
   gpuCpu: number
+  /** The awake tabs that did not make the list and whose process no row holds, and the memory of those processes (part of the above). */
+  tabCount: number
+  tabMemoryMb: number
 }
 
 /** The rows of the panel for one ranking, and what the rows leave out. */
@@ -254,10 +257,13 @@ export function heaviestTabs(tabs: readonly ResourceTab[], max = RESOURCE_TABS_M
  * What the rows leave out: every process but those of the listed tabs (`listed`: their pids). Without it the head says 5,4 Go and the five rows
  * add up to 1,5 Go, and the graphic process, the first load of a window with a video behind it, is nowhere to be seen.
  */
-export function otherProcesses(raw: readonly RawProcess[], listed: ReadonlySet<number>): OtherProcesses {
+export function otherProcesses(raw: readonly RawProcess[], listed: ReadonlySet<number>, tabPids: readonly number[] = []): OtherProcesses {
   const rest = raw.filter((process) => !listed.has(process.pid))
   const gpu = rest.filter((process) => process.type === 'GPU')
-  return { count: rest.length, memoryMb: Math.round(memoryOf(rest)), cpu: cpuOf(rest), gpuMemoryMb: Math.round(memoryOf(gpu)), gpuCpu: cpuOf(gpu) }
+  const owners = new Set(rest.filter((process) => process.type === 'Tab').map((process) => process.pid))
+  const unlisted = tabPids.filter((pid) => owners.has(pid))
+  const theirs = new Set(unlisted)
+  return { count: rest.length, memoryMb: Math.round(memoryOf(rest)), cpu: cpuOf(rest), gpuMemoryMb: Math.round(memoryOf(gpu)), gpuCpu: cpuOf(gpu), tabCount: unlisted.length, tabMemoryMb: Math.round(memoryOf(rest.filter((process) => theirs.has(process.pid)))) }
 }
 
 /**
@@ -298,7 +304,9 @@ export const MEASURED_GAIN_MIN_MB = 50
 export function resourceReport(raw: readonly RawProcess[], tabs: readonly ResourceTab[], levels: ReleasePreview[], gauge: MemoryGauge, pids: ReadonlyMap<string, number> = new Map()): ResourceReport {
   const view = (by: ResourceSort, max: number): ResourceView => {
     const listed = heaviestTabs(tabs, max, by)
-    return { tabs: listed, others: otherProcesses(raw, new Set(listed.flatMap((tab) => pids.get(tab.tabId) ?? []))) }
+    const pidsOf = (rows: readonly ResourceTab[]): number[] => rows.flatMap((tab) => pids.get(tab.tabId) ?? [])
+    const shown = new Set(listed)
+    return { tabs: listed, others: otherProcesses(raw, new Set(pidsOf(listed)), pidsOf(tabs.filter((tab) => !shown.has(tab)))) }
   }
   return { memoryMb: Math.round(memoryOf(raw)), cpu: cpuOf(raw), gauge, ...view('memory', RESOURCE_TABS_MAX), byCpu: view('cpu', RESOURCE_TABS_MAX), more: view('memory', RESOURCE_TABS_MORE_MAX), byCpuMore: view('cpu', RESOURCE_TABS_MORE_MAX), levels }
 }
@@ -321,6 +329,17 @@ export function formatPercent(value: number): string {
   const n = Number.isFinite(value) && value > 0 ? value : 0
   return t('resources.pourcent', { n: n > 0 && n < 10 ? decimal(n, 1) : String(Math.round(n)) })
 }
+
+/**
+ * A processor figure as the person reads it: the share of the whole machine. The measures (and every threshold) stay in % of one core; only
+ * what is shown is divided by the logical cores, so that 100 % means all of them busy.
+ */
+export function formatProcessor(percentOfOneCore: number): string {
+  return formatPercent(percentOfOneCore / logicalCores())
+}
+
+/** The logical cores of the machine, as the page of the interface reads them. */
+const logicalCores = (): number => Math.max(1, globalThis.navigator?.hardwareConcurrency || 1)
 
 /** The tooltip (and the accessible name) of the ring: the figures, and what macOS says when memory is short. */
 export function gaugeTip(gauge: MemoryGauge | null | undefined): string {
@@ -384,7 +403,12 @@ export function othersHint(others: Pick<OtherProcesses, 'count'>): string {
   return tp('resources.autres-processus-detail', others.count)
 }
 
+/** The awake tabs inside « Autres processus » (without this line, dozens of pages read as something other than tabs), or null when there is none. */
+export function othersTabsLine(others: Pick<OtherProcesses, 'tabCount' | 'tabMemoryMb'>): string | null {
+  return others.tabCount > 0 ? tp('resources.dont-onglets', others.tabCount, { memory: formatMemory(others.tabMemoryMb) }) : null
+}
+
 /** The graphic process on its own line under « Autres processus », or null when it is not among the others (or uses nothing worth a line). */
 export function othersGpuLine(others: Pick<OtherProcesses, 'gpuMemoryMb' | 'gpuCpu'>): string | null {
-  return others.gpuMemoryMb > 0 || others.gpuCpu > 0 ? t('resources.dont-graphique', { memory: formatMemory(others.gpuMemoryMb), cpu: formatPercent(others.gpuCpu) }) : null
+  return others.gpuMemoryMb > 0 || others.gpuCpu > 0 ? t('resources.dont-graphique', { memory: formatMemory(others.gpuMemoryMb), cpu: formatProcessor(others.gpuCpu) }) : null
 }

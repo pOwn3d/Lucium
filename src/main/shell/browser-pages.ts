@@ -222,6 +222,7 @@ export abstract class BrowserPages extends BrowserTools {
         this.showToast(t('browser.fenetre-bloquee-sur-site-la-page-l-a-ouverte-sans-clic', { site }), { label: t('browser.ouvrir-quand-meme'), run: open, ...(privateTab ? {} : { second: { label: t('browser.toujours-autoriser-sur-ce-site'), run: allow } }) }, undefined, { attention: true })
       },
       openWindow: (url, disposition, byPage = false, chromium?: string, features?: string) => {
+        if (disposition === 'split') return this.openLinkInSplit(tab, url)
         const current = this.store.get().tabs.find((t) => t.id === tab.id)
         // A mini window only where one can open (a private or guest window has no opener) and never from a private tab: ⌥⌘-clic, and a link that would open a
         // new tab on another site. The choice is shared/little-modifier.ts `linkWindowDestination`.
@@ -299,6 +300,7 @@ export abstract class BrowserPages extends BrowserTools {
       fakeFill: (x, y) => void this.fillFakeForm(tab.id, x, y).catch((error: unknown) => console.warn('[fake-fill] the form could not be filled:', error)),
       // The shortcut is for the site the tab shows now, not the one its page was created on.
       ...(tab.private === true ? {} : { createShortcut: () => this.openOverlay({ panel: 'shortcut', url: this.tabNow(tab).url, title: this.tabNow(tab).title }) }),
+      canOpenInSplit: () => true,
       canOpenUnsaved: () => this.store.get().settings.openUnsaved,
       toolMessage: (message) => this.onToolMessage(tab.id, message),
       readProgress: (share) => this.keepReadProgress(tab.id, share),
@@ -712,7 +714,7 @@ export abstract class BrowserPages extends BrowserTools {
     }
     // The translation of the document before is over (after the runtime above, which no longer shows it: nothing more is published for it). A page that
     // tells another language than the target is translated by itself when « Toujours traduire » says so.
-    if (callSession !== undefined) this.leader.callWindow?.sessionChanged(id)
+    if (callSession !== undefined || audible !== undefined || title !== undefined) this.leader.callWindow?.sessionChanged(id)
     if (fresh) this.forgetTranslation(id)
     if (patch.pageLanguage) this.translateIfAlways(id, patch.pageLanguage)
     if (patch.cookieBanner === 'refused') this.noteRefusedBanner(id)

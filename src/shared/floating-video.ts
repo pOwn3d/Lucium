@@ -7,7 +7,7 @@ import type { Rect } from './window-layout'
 
 /** The bar hides this long after the last movement of the pointer (or the last key) over the window. */
 export const FLOATING_BAR_HIDE_MS = 2000
-/** Narrower than this, the bar keeps only pause, sound and « Revenir à l'onglet » (and the top, the live pill and the close button). */
+/** Narrower than this, the bar keeps only pause, the sound, full screen, « Revenir à l'onglet » and the close button. */
 export const FLOATING_COMPACT_WIDTH = 360
 /** A jump of ←, →, −10 s and +10 s. */
 export const FLOATING_SEEK_SECONDS = 10
@@ -20,7 +20,7 @@ export const FLOATING_MIN_WIDTH = 240
 export const FLOATING_EDGE = 16
 /** A live stream played further behind its live edge than this can go back to it (the pill « EN DIRECT » becomes a button). */
 export const FLOATING_LIVE_LAG_SECONDS = 10
-/** How often the window reads its video while the bar is on screen (and only then). */
+/** How often the window reads its video while the bar is on screen, or while nothing has been read of it yet. */
 export const FLOATING_WATCH_MS = 500
 
 /** What the window reads of its video (engine/floating-video-scripts.ts, FLOAT_FACTS). */
@@ -47,9 +47,9 @@ export interface FloatingVideoFacts {
 
 /** What the bar is sent: the window, the tab and, when it was found, the video. */
 export interface FloatingVideoState {
-  /** The site of the tab (its host), shown at the top. */
+  /** The site of the tab (its host). */
   site: string
-  /** The title of the tab, at the foot between the two times (planche A01); absent, the site stands there. */
+  /** The title of the tab, between the two times (planche A01); absent, the site stands there. */
   title?: string
   /** « Garder au premier plan »: the window stays above the others. */
   pinned: boolean
@@ -61,7 +61,7 @@ export interface FloatingVideoState {
   facts: FloatingVideoFacts | null
 }
 
-/** What the bar asks of the window. `watch` says whether the bar is on screen: the video is read only while it is. */
+/** What the bar asks of the window. `watch` says whether the bar is on screen: once read, the video is read again only while it is. */
 export type FloatingVideoCommand =
   | { kind: 'toggle' }
   | { kind: 'mute' }

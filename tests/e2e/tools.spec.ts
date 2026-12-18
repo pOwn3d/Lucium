@@ -25,8 +25,7 @@ import {
   waitForState,
   waitForWindow,
   expectStays,
-  type LocalSite
-} from './helpers'
+  type LocalSite } from './helpers'
 
 let site: LocalSite
 let running: Running
@@ -257,8 +256,10 @@ test('interface-language: with the translation on, the interface follows the lan
 
 /** Puts the pointer on the row of a tab, then away, and answers what its card showed: the picture of the page, the line of its memory. */
 async function hoverCardOf(id: string): Promise<{ preview: boolean; memory: boolean }> {
-  const card = running.page.locator('.hover-card')
   await running.page.locator(`.sidebar .tab[data-id="${id}"]`).hover()
+  // The card is drawn in a view of its own beside the sidebar (renderer/tab-card.tsx).
+  const view = await waitForWindow(running.app, (address) => address.includes('/tab-card.html'))
+  const card = view.locator('.hover-card')
   await expect(card).toHaveCount(1, { timeout: 8000 })
   const shown = { preview: await card.evaluate((element) => element.classList.contains('preview')), memory: (await card.locator('.hover-card-resources').count()) > 0 }
   await running.page.mouse.move(900, 600)

@@ -22,16 +22,16 @@ const REPORT: ResourceReport = {
     { tabId: 't1', name: 'Twitch', url: 'https://twitch.example/', memoryMb: 584, cpu: 7.4 },
     { tabId: 't2', name: 'Perso', url: 'https://perso.example/', memoryMb: 278, cpu: 0.2, pinned: true }
   ],
-  others: { count: 4, memoryMb: 1100, cpu: 2.4, gpuMemoryMb: 900, gpuCpu: 1.8 },
+  others: { count: 4, memoryMb: 1100, cpu: 2.4, gpuMemoryMb: 900, gpuCpu: 1.8, tabCount: 0, tabMemoryMb: 0 },
   byCpu: {
     tabs: [
       { tabId: 't2', name: 'Perso', url: 'https://perso.example/', memoryMb: 278, cpu: 45, pinned: true },
       { tabId: 't1', name: 'Twitch', url: 'https://twitch.example/', memoryMb: 584, cpu: 7.4 }
     ],
-    others: { count: 4, memoryMb: 1100, cpu: 2.4, gpuMemoryMb: 900, gpuCpu: 1.8 }
+    others: { count: 4, memoryMb: 1100, cpu: 2.4, gpuMemoryMb: 900, gpuCpu: 1.8, tabCount: 0, tabMemoryMb: 0 }
   },
-  more: { tabs: [], others: { count: 4, memoryMb: 1100, cpu: 2.4, gpuMemoryMb: 900, gpuCpu: 1.8 } },
-  byCpuMore: { tabs: [], others: { count: 4, memoryMb: 1100, cpu: 2.4, gpuMemoryMb: 900, gpuCpu: 1.8 } },
+  more: { tabs: [], others: { count: 4, memoryMb: 1100, cpu: 2.4, gpuMemoryMb: 900, gpuCpu: 1.8, tabCount: 0, tabMemoryMb: 0 } },
+  byCpuMore: { tabs: [], others: { count: 4, memoryMb: 1100, cpu: 2.4, gpuMemoryMb: 900, gpuCpu: 1.8, tabCount: 0, tabMemoryMb: 0 } },
   levels: [
     { level: 'low', count: 0, memoryMb: 0, cpu: 0, siteTabs: 0 },
     { level: 'medium', count: 3, memoryMb: 900, cpu: 2, siteTabs: 0 },

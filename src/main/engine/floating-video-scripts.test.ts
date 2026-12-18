@@ -121,7 +121,10 @@ class FakeVideo extends FakeElement {
   currentTime = 120
   duration = 600
   mediaKeys: object | null = null
+  networkState = 2
+  error: { code: number } | null = null
   seekable = { length: 1, start: () => 0, end: () => 600 }
+  buffered = { length: 0, start: (_index: number) => 0, end: (_index: number) => 0 }
   play = vi.fn(() => {
     this.paused = false
     return Promise.resolve()
@@ -557,6 +560,7 @@ describe('what the bar reads', () => {
     run(FLOAT_STAGE, world)
     expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true, duration: null, behindLive: false })
     stream.currentTime = 500
+    stream.buffered = { length: 1, start: () => 480, end: () => 600 }
     expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true, behindLive: true })
   })
 
@@ -572,17 +576,37 @@ describe('the commands', () => {
     const { world } = page(video)
     run(FLOAT_STAGE, world)
     const command = (c: VideoCommand) => run(floatCommandScript(c), world)
-    return { video, command }
+    return { video, command, world }
   }
 
   it('play and pause', async () => {
     const { video, command } = staged()
     expect(command({ kind: 'toggle' })).toBe(true)
     expect(video.pause).toHaveBeenCalledTimes(1)
-    await expect(command({ kind: 'toggle' })).resolves.toBe(true)
+    vi.useFakeTimers()
+    const resumed = command({ kind: 'toggle' })
+    video.currentTime += 1
+    await vi.advanceTimersByTimeAsync(2000)
+    await expect(resumed).resolves.toBe(true)
+    vi.useRealTimers()
     expect(video.play).toHaveBeenCalledTimes(1)
     expect(command({ kind: 'pause' })).toBe(true)
     expect(video.paused).toBe(true)
+  })
+
+  it('says what the video is like when play is refused or does not resume it', async () => {
+    vi.useFakeTimers()
+    const { video, command } = staged()
+    video.paused = true
+    video.readyState = 1
+    video.buffered = { length: 1, start: () => 100, end: () => 110 }
+    const stalled = command({ kind: 'toggle' })
+    await vi.advanceTimersByTimeAsync(2000)
+    await expect(stalled).resolves.toBe('the video did not resume (paused false, readyState 1, networkState 2, time 120.0 then 120.0, buffered 100.0-110.0, media error none)')
+    video.paused = true
+    video.play = vi.fn(() => Promise.reject(new DOMException('no', 'NotAllowedError')))
+    await expect(command({ kind: 'toggle' })).resolves.toMatch(/^play\(\) was refused: NotAllowedError \(paused true/)
+    vi.useRealTimers()
   })
 
   it('set the volume within 0 and 1, and give a silent video its sound', () => {
@@ -650,12 +674,56 @@ describe('the commands', () => {
     expect(video.currentTime).toBe(120)
   })
 
-  it('take a live stream back to its live edge', () => {
-    const { video, command } = staged()
+  /** A live stream whose timeline can be trusted (infinite duration, a real seekable end of 600 s), with what was downloaded of it. */
+  const liveStream = (currentTime: number, ...ranges: Array<[number, number]>) => {
+    const { video, command, world } = staged()
     video.duration = Infinity
-    video.currentTime = 400
+    video.currentTime = currentTime
+    video.buffered = { length: ranges.length, start: (index) => ranges[index]![0], end: (index) => ranges[index]![1] }
+    return { video, command, facts: () => run(FLOAT_FACTS, world) }
+  }
+
+  it('take a live stream back to just before its live edge, when all the way there is downloaded', () => {
+    const { video, command, facts } = liveStream(400, [380, 600])
+    expect(facts()).toMatchObject({ behindLive: true })
     expect(command({ kind: 'live' })).toBe(true)
-    expect(video.currentTime).toBe(600)
+    expect(video.currentTime).toBe(598)
+  })
+
+  it('offer no jump in a live stream played at its edge, and move nothing', () => {
+    const { video, command, facts } = liveStream(595, [500, 600])
+    expect(facts()).toMatchObject({ live: true, behindLive: false })
+    expect(command({ kind: 'live' })).toBe(false)
+    expect(video.currentTime).toBe(595)
+  })
+
+  it.each([
+    ['the edge is past what was downloaded', [[380, 450]]],
+    ['the edge is downloaded but across a hole', [[380, 450], [590, 600]]],
+    ['only a range ahead of the playhead is downloaded', [[590, 600]]],
+    ['nothing is downloaded', []]
+  ] as Array<[string, Array<[number, number]>]>)('never leave what is loaded in a live stream: no jump when %s', (_case, ranges) => {
+    const { video, command, facts } = liveStream(400, ...ranges)
+    expect(facts()).toMatchObject({ live: true, behindLive: false })
+    expect(command({ kind: 'live' })).toBe(false)
+    expect(video.currentTime).toBe(400)
+  })
+
+  // Twitch's player on a long live: a made-up duration and seekable end (2^30 s). What it downloads ahead of the playhead is its read-ahead, not the
+  // viewer's lateness, and a jump froze it for good even inside that: nothing is offered.
+  it.each([
+    ['played normally, with half a minute read ahead', 1_073_741_824, [[19_500, 19_581]]],
+    ['with a later range after a hole', 1_073_741_824, [[19_500, 19_560], [19_590, 19_640]]],
+    ['even with a seekable end that was downloaded', 19_581, [[19_500, 19_581]]]
+  ] as Array<[string, number, Array<[number, number]>]>)('offers no jump in a live with a made-up duration, %s', (_case, seekableEnd, ranges) => {
+    const { video, command, world } = staged()
+    video.duration = 1_073_741_824
+    video.currentTime = 19_551
+    video.seekable = { length: 1, start: () => 0, end: () => seekableEnd }
+    video.buffered = { length: ranges.length, start: (index) => ranges[index]![0], end: (index) => ranges[index]![1] }
+    expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true, behindLive: false })
+    expect(command({ kind: 'live' })).toBe(false)
+    expect(video.currentTime).toBe(19_551)
   })
 
   it('do nothing when no video floats', () => {

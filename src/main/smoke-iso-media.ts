@@ -261,12 +261,19 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   // The bar is unfolded first: its row of controls goes up as it does, and the button is aimed where it then is.
   await hoverOn((await button(musicTab, 'mp-toggle'))!)
   await waitFor(async () => (await rect(`${bar(musicTab)} .mp-header`))?.h === 32)
+  // The row of previous and next unfolds where the controls were: the pointer that unfolded the bar now rests on « next », whose bubble is
+  // already waiting, some 150 ms before the move that is timed. It goes to the play button where it now is, so that the move to « next » is a
+  // fresh entry.
+  await hoverOn((await button(musicTab, 'mp-toggle'))!)
   const nextBox = (await button(musicTab, 'mp-next'))!
   const restAt = Date.now()
   // Told with a failure: when the interface asked for the bubble, apart from when its window showed.
   const showTooltip = browser.showTooltip.bind(browser)
   let askedAfter = -1
+  // Every call, withdrawals included: a late bubble was either shown late, or withdrawn and asked for again.
+  const calls: Array<[number, string | null]> = []
   browser.showTooltip = (request) => {
+    calls.push([Date.now() - restAt, request?.text ?? null])
     if (request && askedAfter < 0) askedAfter = Date.now() - restAt
     showTooltip(request)
   }
@@ -282,7 +289,9 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   check('media: no bubble yet after 1.3 s on a button', bubble()?.isVisible() !== true)
   const bubbleShown = await waitFor(() => bubble()?.isVisible() === true, 3000)
   const waited = Date.now() - enteredAt
-  check('media: the bubble comes after about 1.5 s', bubbleShown && waited > 1350 && waited < 2300, `${waited} ms from the entry, asked for after ${askedAfter < 0 ? askedAfter : askedAfter - (enteredAt - restAt)} ms from it, the entry seen ${enteredAt - restAt} ms after the move was sent`)
+  const askedFromEntry = askedAfter < 0 ? askedAfter : askedAfter - (enteredAt - restAt)
+  // Asked for sooner than the delay, the bubble was waiting before the entry that is timed, and the two bounds would be read from the wrong instant.
+  check('media: the bubble comes after about 1.5 s', bubbleShown && askedFromEntry >= 1450 && waited > 1350 && waited < 2300, `${waited} ms from the entry, asked for after ${askedFromEntry} ms from it, the entry seen ${enteredAt - restAt} ms after the move was sent, calls ${JSON.stringify(calls)}`)
   browser.showTooltip = showTooltip
   if (bubbleShown) {
     check('media: it says what the button does, in French', (await bubbleText()) === MEDIA_TEXT.next, await bubbleText())

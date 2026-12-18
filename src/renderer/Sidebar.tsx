@@ -21,7 +21,7 @@ import { todayCount } from '@shared/today-count'
 import { freshDefaultFolder } from '@shared/new-folder'
 import { CONNECTION_MARKS, addressLabel, connectionState, hostOf } from '@shared/url'
 import { displayAddress } from '@shared/internal-page'
-import { drawnSidebarWidth, sidebarLeft } from '@shared/frame-layout'
+import { drawnSidebarWidth } from '@shared/frame-layout'
 import { pageMargin } from '@shared/window-look'
 import { useSidebarWidth } from './window-width'
 import { actionListKey } from '@shared/extension-overflow'
@@ -36,11 +36,10 @@ import { FoldSidebarIcon, ReloadAllIcon, ReloadSpaceIcon, SidebarIcon } from './
 import { DockedSidebar } from './DockedSidebar'
 import { ReloadButton } from './ReloadButton'
 import { HostText } from './HostText'
-import { menuCloseAction } from '@shared/tab-close'
 import { tipProps } from './tooltip'
 import { ResizeHandle } from './SidebarResizeHandle'
-import { HoverCard, useHoverCard, type CardAction } from './HoverCard'
-import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, veilIsDark, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
+import { useHoverCard, useTabCardLink } from './HoverCard'
+import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, setVideoSpeed, veilIsDark, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
 import { useSystemReducedMotion } from './reduced-motion'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { videoHeldStill } from '@shared/video-load-pause'
@@ -233,7 +232,12 @@ export function BackgroundVideo({ src, choice, forceReduceMotion, saving = false
   }, [paused, playUnfocused, windowFocused, saving])
   // The part of the video the space chose to show (the frame of the Fond panel); without one the stylesheet's centre holds.
   const objectPosition = backgroundObjectPosition(choice)
-  return <video ref={video} src={src} autoPlay={!paused && !saving} muted loop playsInline style={objectPosition ? { objectPosition } : undefined} />
+  // The speed is set as the element arrives and at each render: it changes nothing to whether the video plays.
+  const attach = (element: HTMLVideoElement | null) => {
+    video.current = element
+    setVideoSpeed(element, choice.speed)
+  }
+  return <video ref={attach} src={src} autoPlay={!paused && !saving} muted loop playsInline style={objectPosition ? { objectPosition } : undefined} />
 }
 
 function SpaceBackgroundLayer({ space, className = 'space-background', enabled = true, forceReduceMotion = false, saving = false }: { space: Space; className?: string; enabled?: boolean; forceReduceMotion?: boolean; saving?: boolean }) {
@@ -257,15 +261,6 @@ function SpaceBackgroundLayer({ space, className = 'space-background', enabled =
 function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: Space; right: boolean }) {
   const { state, runtime, downloads } = snapshot
   const act = api()
-  // The buttons of a hover card: the same actions as the row's menu, and the card closes after them.
-  const cardAction = (tab: TabItem, action: CardAction) => {
-    if (action === 'pin') void act.dispatch({ type: tab.pinned ? 'tab/unpin' : 'tab/pin', id: tab.id })
-    else if (action === 'sleep') act.sleepTab(tab.id)
-    else if (action === 'close') void act.dispatch(menuCloseAction(tab))
-    else void navigator.clipboard.writeText(displayAddress(tab.url)).catch((error: unknown) => console.warn('[hover card] the address could not be copied:', error))
-    hover.hide()
-  }
-
   // Interface state, never saved: which tabs are selected, what is being dragged and where it would land.
   const [selection, setSelection] = useState<Selection>(NO_SELECTION)
   const [drag, setDrag] = useState<DragSource | null>(null)
@@ -276,8 +271,9 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const markKey = useRef('')
   const markTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const foreign = snapshot.foreignDrag !== undefined && snapshot.foreignDrag.token !== dismissedDrag ? snapshot.foreignDrag : null
-  const hover = useHoverCard()
+  const hover = useHoverCard(state.settings.tabCard)
   const list = useRef<HTMLDivElement>(null)
+  useTabCardLink(hover, snapshot, { right, dragging: drag !== null, list })
   const listContent = useRef<HTMLDivElement>(null)
   const scrolls = useScrolls(list, listContent)
   // A window too small for the row of the media player (§ 18.4: less than three lines left for the list) keeps it as a button of the foot, which opens a popover.
@@ -570,12 +566,11 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
       void act.dispatch({ type: 'tab/move', id: tab.id, ...step })
     },
     clearSelection: () => setSelection(NO_SELECTION),
-    hoverStart: (tab: TabItem, row: HTMLElement, event: MouseEvent) => hover.start(tab.id, row, event.clientX),
+    hoverStart: (tab: TabItem, row: HTMLElement) => hover.start(tab.id, row),
     hoverEnd: hover.leave,
     ...(tree ? { tree: true } : {})
   }
   const rowsUi = useStableUi(ui)
-  const hoveredTab = hover.anchor ? state.tabs.find((t) => t.id === hover.anchor!.tabId) : undefined
 
   // The Tab key stops on the selected row; when that one is not on screen (a closed folder, no tab) it stops on the first row, and the arrows reach the others.
   const stop = tabStop(order, activeId)
@@ -1149,9 +1144,6 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
             </button>
           </div>
         </footer>
-        {hoveredTab && hover.anchor && !drag && (
-          <HoverCard key={hoveredTab.id} tab={hoveredTab} anchor={hover.anchor} runtime={runtime.tabs[hoveredTab.id]} onEnter={hover.keep} onLeave={hover.hide} onAction={(action) => cardAction(hoveredTab, action)} sidebarWidth={sidebarWidth} sidebarLeft={sidebarLeft({ width: window.innerWidth, sidebarWidth, sidebarRight: right, floating: FLOATING })} preview={state.settings.hoverCards} resources={state.settings.showTabMemory} badges={state.settings.tabStateBadges} />
-        )}
         {!FLOATING && sidebarVisible && <ResizeHandle right={right} width={sidebarWidth} max={drawnSidebarWidth(SIDEBAR_WIDTH_MAX, window.innerWidth, pageMargin(state.settings))} />}
       </aside>
     </SidebarUiContext.Provider>

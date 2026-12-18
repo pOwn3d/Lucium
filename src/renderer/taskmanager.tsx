@@ -10,7 +10,7 @@ import './forced-colors.css'
 import './settings.css'
 import { lockDocumentDrops } from './surface'
 import { t, tp } from '@shared/i18n'
-import { formatPercent } from '@shared/resources'
+import { formatProcessor } from '@shared/resources'
 import { useWindowTitle } from './window-title'
 import { useActionNotice } from './notice-hold'
 import { Icon } from './ui/Icon'
@@ -103,7 +103,7 @@ export function TaskManager() {
           <b>{tp('taskmanager.tabs', summary.tabs)}</b>
         </div>
         <div>
-          <b>{formatPercent(summary.cpu)}</b>
+          <b>{formatProcessor(summary.cpu)}</b>
           {t('taskmanager.processeur')}
         </div>
         <label className="task-group-toggle">
@@ -165,7 +165,7 @@ export function TaskManager() {
                 <td className="num task-mem" style={{ '--share': memoryShare(row, rows) } as React.CSSProperties}>
                   {row.asleep ? t('taskmanager.en-veille') : t('taskmanager.mb-mo', { mb: row.memoryMb })}
                 </td>
-                <td className="num">{row.asleep ? '—' : formatPercent(row.cpu)}</td>
+                <td className="num">{row.asleep ? '—' : formatProcessor(row.cpu)}</td>
                 <td className="num col-pid">{row.pid}</td>
               </tr>
               </Fragment>
@@ -194,7 +194,7 @@ export function TaskManager() {
               </button>
             </span>
           ) : (
-            <>{tp('taskmanager.processus-mo', rows.length, { mb: total })} · {t('taskmanager.rafraichissement')}</>
+            <span className="task-count">{tp('taskmanager.processus-mo', rows.length, { mb: total })} · {t('taskmanager.rafraichissement')}</span>
           )}
         </span>
         <span className="task-actions">

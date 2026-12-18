@@ -675,6 +675,19 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     if (Number.isInteger(id)) browser.holdToast(id, held === true)
   })
   on<[unknown]>(Channel.messagesSize, (size) => browser.setMessagesSize(size))
+  // The card of a hovered tab: the sidebar asks for it, its view says its size, the pointer and what is clicked (each checked in shell/tab-card-host.ts).
+  const card = (channel: string, act: (host: NonNullable<Browser['tabCard']>, raw: unknown, sender: number) => void): void => {
+    ipcMain.on(channel, (e, raw: unknown) => {
+      if (guard(e.sender, channel) && browser.tabCard) act(browser.tabCard, raw, e.sender.id)
+    })
+  }
+  card(Channel.tabCard, (host, request, sender) => host.set(request, sender))
+  card(Channel.tabCardFocus, (host, _raw, sender) => host.focus(sender))
+  card(Channel.tabCardBlur, (host, _raw, sender) => host.blur(sender))
+  card(Channel.tabCardSize, (host, size, sender) => host.setSize(size, sender))
+  card(Channel.tabCardPointer, (host, inside, sender) => host.pointer(inside, sender))
+  card(Channel.tabCardRun, (host, message, sender) => host.run(message, sender))
+  card(Channel.tabCardEscape, (host, _raw, sender) => host.escape(sender))
   // "Quitter ce site ?": only an explicit true leaves the page; anything else is staying.
   on<[string, unknown]>(Channel.answerLeave, (id, leave) => {
     if (isId(id)) browser.answerLeave(id, leave === true)

@@ -264,7 +264,7 @@ describe('the table of the features page', () => {
   })
 
   it('opens the task manager at the size the application gives it', () => {
-    expect(source('src/main/shell/own-windows-wiring.ts')).toContain(`{ width: ${TASK_MANAGER_SIZE.width}, height: ${TASK_MANAGER_SIZE.height}, minWidth: 420, minHeight: 260 }`)
+    expect(source('src/main/shell/own-windows-wiring.ts')).toContain(`{ width: ${TASK_MANAGER_SIZE.width}, height: ${TASK_MANAGER_SIZE.height}, minWidth: 420, minHeight: 300 }`)
   })
 
   it('passes the dry run against the sources of the application', () => {

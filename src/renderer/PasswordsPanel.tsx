@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DEFAULT_GENERATOR, GENERATOR_LENGTH, generatorLengthOf } from '@shared/password-generator'
-import { PASSWORD_LIMITS, phraseProblem, type PasswordReply, type PasswordRequest, type PasswordsView } from '@shared/passwords'
+import { PASSWORD_LIMITS, changePasswordUrl, phraseProblem, type PasswordReply, type PasswordRequest, type PasswordsView } from '@shared/passwords'
 import { TOTP_LIMITS } from '@shared/totp'
 import { api } from './api'
 import { ContactSection } from './ContactSection'
@@ -253,6 +253,16 @@ export function PasswordsPanel() {
     const reply = await ask({ kind: 'fill', id })
     if (reply?.ok) api().closeOverlay()
   }
+  /** The site's own page, in a new tab: the sheet closes so that it is seen. */
+  const changePassword = async (url: string) => {
+    try {
+      await api().dispatch({ type: 'tab/open', url })
+      api().closeOverlay()
+    } catch (error) {
+      console.warn('[passwords] cannot open the page to change a password:', error instanceof Error ? error.name : typeof error)
+      if (live.current) setMessage(errorText(error))
+    }
+  }
   const fillButton = (row: PasswordsView['entries'][number], here: boolean) => (
     <button type="button" className="button" disabled={busy || !here} title={here ? t('passwords-panel.remplir-la-page') : t('passwords-panel.l-adresse-de-la-page-n-est-pas-exactement-celle')} aria-label={t('passwords-panel.remplir-username-sur-host', { username: row.username, host: row.host })} onClick={() => void fill(row.id)}>
       {t('passwords-panel.remplir')}
@@ -390,6 +400,7 @@ export function PasswordsPanel() {
             <ul className="passwords-list lu-lined" aria-label={t('passwords-panel.identifiants')}>
               {rows.slice(0, ROWS_SHOWN).map((row) => {
                 const here = view.page?.matching.includes(row.id) === true
+                const change = changePasswordUrl(row.origin)
                 return (
                   <li key={row.id} className={`passwords-row ${here ? 'here' : ''}`}>
                     <span className="passwords-initial" aria-hidden="true">
@@ -446,6 +457,11 @@ export function PasswordsPanel() {
                           <button type="button" className="link-button" disabled={busy} aria-label={t('passwords-panel.copier-le-mot-de-passe-de-username-sur-host', { username: row.username, host: row.host })} onClick={() => void ask({ kind: 'copy-password', id: row.id })}>
                             {t('passwords-panel.copier-mdp')}
                           </button>
+                          {change !== null && (
+                            <button type="button" className="link-button" disabled={busy} aria-label={t('passwords-panel.changer-le-mot-de-passe-de-username-sur-host', { username: row.username, host: row.host })} onClick={() => void changePassword(change)}>
+                              {t('passwords-panel.changer-le-mot-de-passe')}
+                            </button>
+                          )}
                           {row.totp ? (
                             <button type="button" className="link-button" disabled={busy} aria-expanded={shown?.id === row.id} aria-label={t('passwords-panel.totp-code-de-username-sur-host', { username: row.username, host: row.host })} onClick={() => (shown?.id === row.id ? setShown(null) : void showCode(row.id))}>
                               {shown?.id === row.id ? t('passwords-panel.totp-cacher-le-code') : t('passwords-panel.totp-code')}

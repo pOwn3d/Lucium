@@ -15,7 +15,7 @@ interface Catalogue {
 const collect = script.collect as (root: string) => Catalogue
 const toMarkdown = script.toMarkdown as (catalogue: Catalogue, outDir: string) => string
 const toHtml = script.toHtml as (catalogue: Catalogue) => string
-const exportCatalogue = script.exportCatalogue as (root: string, print: (html: string) => Promise<Buffer>) => Promise<unknown>
+const exportCatalogue = script.exportCatalogue as (root: string, print: (html: string) => Promise<Buffer>, commit?: string) => Promise<unknown>
 
 const SCRIPT = fileURLToPath(new URL('./export-captures-catalogue.mjs', import.meta.url))
 const REPOSITORY = fileURLToPath(new URL('..', import.meta.url))
@@ -148,5 +148,32 @@ describe('the catalogue of the captures', () => {
     expect(run.status).toBe(1)
     expect(run.stderr).toContain('aucune capture à cataloguer')
     expect(existsSync(join(root, 'out-captures/export'))).toBe(false)
+  })
+})
+
+describe('the head of the catalogue', () => {
+  const git = (root: string, ...args: string[]) => spawnSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@example', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' }).stdout.trim()
+  const captured = () => folder({ 'docs/images/a.png': 'png', 'README.md': '![une image](docs/images/a.png)' })
+
+  it('says the commit and git describe of the build, on the Markdown and on the page printed', async () => {
+    const root = captured()
+    git(root, 'init', '-q')
+    git(root, 'add', '.')
+    git(root, 'commit', '-qm', 'one')
+    git(root, 'tag', 'v9.9.9')
+    const first = git(root, 'rev-parse', '--short', 'HEAD')
+    git(root, 'commit', '-qm', 'two', '--allow-empty')
+    let printed = ''
+    await exportCatalogue(root, async (html) => ((printed = html), fakePdf()), first)
+    const line = `Build : commit ${first}, git describe : v9.9.9.`
+    expect(readFileSync(join(root, 'out-captures/export/captures.md'), 'utf8')).toContain(line)
+    expect(printed).toContain(`<p>${line}</p>`)
+  })
+
+  it('says it has no commit outside a repository, and refuses an unknown one', async () => {
+    const root = captured()
+    await exportCatalogue(root, fakePdf)
+    expect(readFileSync(join(root, 'out-captures/export/captures.md'), 'utf8')).toContain('Build : commit non disponible.')
+    await expect(exportCatalogue(root, fakePdf, 'deadbeef')).rejects.toThrow(/introuvable/)
   })
 })

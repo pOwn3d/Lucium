@@ -5,6 +5,7 @@
 
 import { BrowserWindow, dialog, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
+import { demoPasswordsAnswer } from './demo-answers'
 import { NO_PASSWORDS_VIEW, parsePasswordRequest, type PasswordReply } from '@shared/passwords'
 import { fileFailureMessage, readBoundedText } from './bounded-file'
 import { writePrivateFile } from '../password-vault'
@@ -48,6 +49,9 @@ export function registerPasswordIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
     if (!guard(e.sender, Channel.passwords)) return REFUSED
     const service = getPasswordService()
     const request = parsePasswordRequest(raw)
+    // The demonstration of the vault (--demo-state=vault:unlocked) answers with made-up data and never reaches the vault, its file or the keychain.
+    const demo = request ? demoPasswordsAnswer(request) : null
+    if (demo) return demo
     if (!service || !request) return { ok: false, message: t('feature.demande-invalide'), view: NO_PASSWORDS_VIEW }
     // The files are chosen in dialogs of the main process: a path never comes from the interface.
     return service.handle(request, browser.passwordWindow(), passwordFiles(BrowserWindow.fromWebContents(e.sender)))

@@ -378,3 +378,34 @@ describe('the contact details', () => {
     expect(passwords).toHaveBeenCalledWith({ kind: 'contact-clear' })
   })
 })
+
+describe('« Changer le mot de passe » on a row', () => {
+  const row = (id: string, origin: string) => ({ id, origin, host: new URL(origin).host, username: 'ada', totp: false, weak: false, reused: false, updatedAt: 1 })
+  const bridge = () => {
+    const dispatch = vi.fn(async () => undefined)
+    const closeOverlay = vi.fn()
+    Object.assign((window as unknown as { lucium: object }).lucium, { dispatch, closeOverlay })
+    return { dispatch, closeOverlay }
+  }
+  const buttons = (container: Element) => [...container.querySelectorAll('button')].filter((b) => b.textContent === t('passwords-panel.changer-le-mot-de-passe'))
+
+  it('asks and opens nothing before a click, then opens the well-known address of the site in a tab', async () => {
+    const fetched = vi.spyOn(globalThis, 'fetch')
+    const { dispatch, closeOverlay } = bridge()
+    const container = await panel(view({ vault: 'unlocked', entries: [row('a', 'https://exemple.fr')] }))
+    expect(fetched).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
+    await click(buttons(container)[0]!)
+    expect(dispatch.mock.calls).toEqual([[{ type: 'tab/open', url: 'https://exemple.fr/.well-known/change-password' }]])
+    expect(closeOverlay).toHaveBeenCalled()
+    expect(fetched).not.toHaveBeenCalled()
+    fetched.mockRestore()
+  })
+
+  it('is on the https rows only', async () => {
+    bridge()
+    const container = await panel(view({ vault: 'unlocked', entries: [row('a', 'https://exemple.fr'), row('b', 'http://localhost:3000')] }))
+    expect(container.querySelectorAll('.passwords-row')).toHaveLength(2)
+    expect(buttons(container).map((b) => b.getAttribute('aria-label'))).toEqual([t('passwords-panel.changer-le-mot-de-passe-de-username-sur-host', { username: 'ada', host: 'exemple.fr' })])
+  })
+})

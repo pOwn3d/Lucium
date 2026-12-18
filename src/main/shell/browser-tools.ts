@@ -10,7 +10,8 @@ import { profileOfSpace } from '@shared/profiles'
 import { sameReadLaterPage } from '@shared/read-later'
 import { containerForUrl, containerOfTab } from '@shared/containers'
 import { openTabMode } from '@shared/link-open'
-import { activeTab, splitFor } from '@shared/sidebar'
+import { activeTab, splitFor, tabOpenedSince } from '@shared/sidebar'
+import { SPLIT_MAX_PANES } from '@shared/split'
 import { hostnameOf } from '@shared/url'
 import { SAVER_CSS, saverNotice } from '@shared/battery-saver'
 import { gestureAction, type GestureAction } from '@shared/gestures'
@@ -184,6 +185,17 @@ export abstract class BrowserTools extends BrowserMedia {
     // An empty window the page holds (`held`) is not an abandoned empty tab: the page is about to send it somewhere, and closes it itself.
     if (held) open()
     else this.blankTabs.applyFromTab(tab.id, url, byPage, open)
+  }
+
+  /** « Open in a split view » in the menu of a link: a new tab, as a pane after those on screen. A full split view takes no more and nothing is opened. */
+  protected openLinkInSplit(from: TabItem, url: string): void {
+    const tab = this.tabNow(from)
+    const before = this.store.get()
+    if ((splitFor(before, tab.id)?.tabIds.length ?? 0) >= SPLIT_MAX_PANES) return this.showToast(t('split-drop.quatre-volets-au-plus'))
+    this.openTabFromPage(tab, url, 'background', false)
+    // Only the tab this just made joins: an opening that was refused (private tabs switched off meanwhile) must not pair an older one.
+    const opened = tabOpenedSince(before, this.store.get())
+    if (opened) this.dispatch({ type: 'split/create', tabId: tab.id, withTabId: opened.id })
   }
 
   /** A Vim-style key (shared/vim-keys.ts) asked for what only the application can do. Only the page the user is on obeys: a pane or a tab behind it does nothing. */

@@ -2,6 +2,50 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.24] - 2026-12-18
+
+Un lien peut s’ouvrir en vue scindée, toute page web peut passer en fenêtre flottante, la carte d’un onglet survolé s’ouvre à côté de la barre latérale avec les actions rapides de votre choix, et chaque espace peut régler la vitesse de son fond vidéo. La vidéo flottante retrouve toutes ses commandes dans une seule barre, les chiffres du processeur donnent désormais la part du processeur entier, et Lucium écrit moins souvent sur le disque et se télécharge plus léger.
+
+Cette version est publiée pour macOS sur puce Apple seulement : Windows et Linux (bêta non signée) restent en 1.1.23, et il n’y en a pas de version Intel (x64).
+
+### Ajouts
+
+- **Annuler une capture de page entière** : la capture d’une page très haute montre sa progression au bout d’une seconde, avec un bouton Annuler ; Échap annule aussi, et rien n’est enregistré.
+- **Lien en vue scindée** : le menu d’un lien l’ouvre à côté de la page affichée.
+- **Changer le mot de passe** : chaque identifiant https du panneau des mots de passe a un bouton qui ouvre la page du site pour le changer ; aucune requête avant le clic.
+- **Afficher en fenêtre flottante** : le menu d’un onglet web met sa page dans une fenêtre qui reste au premier plan, même sans caméra ni micro.
+- **Sites en fenêtre flottante** : Réglages › Onglets et fenêtres › Fenêtre flottante ; quitter l’onglet d’un site listé l’ouvre tout seul.
+- **Actions de la carte** : choisissez parmi quatorze actions du clic droit, et leur ordre (Réglages › Onglets et fenêtres) ; au-delà de cinq, les autres sont sous « ⋯ ». « Fermer l’onglet » reste toujours là.
+- **Réglages de l’infobulle d’onglet** : l’infobulle d’un onglet survolé peut être désactivée, et son image de la page aussi.
+- **Galerie des Retouches** : les réglages du partage des Retouches mènent à la galerie de lucium.app, ouverte dans un onglet au clic.
+- **Vitesse du fond vidéo** : dans « Personnaliser l’espace », un curseur la règle de 0,25× à 2× pour chaque espace.
+
+### Changements
+
+- **Historique écrit moins souvent** : les visites sont écrites sur le disque au bout de 30 secondes au lieu de 2, et toujours à la fermeture ; un plantage peut perdre les 30 dernières secondes de visites, tandis que ce que vous effacez reste écrit en 2 secondes.
+- **Fenêtres plus légères** : chaque fenêtre de l’interface ne charge plus que les textes de la langue affichée, au lieu des trois.
+- **Téléchargement allégé** : l’application n’embarque plus les fichiers sources ni les cartes de sources des bibliothèques qu’elle utilise.
+- **Chiffres du processeur** : le panneau des ressources, le Gestionnaire de tâches et la carte d’un onglet donnent la part du processeur entier (100 % : tous les cœurs sont occupés), et non plus d’un seul cœur.
+- **Moins d’écritures sur le disque** : une page qui change sans cesse de titre ou d’icône ne fait plus réécrire tout l’état chaque seconde ; ces seuls changements sont écrits en 15 secondes au plus, et toujours à la fermeture.
+- **Carte de survol d’un onglet** : elle s’ouvre à côté de la barre latérale, sur la page, avec l’image de la page, une ligne pour le site et sa mémoire, et des boutons en icônes.
+- **Retouche importée désactivée** : depuis un fichier ou un lien collé, elle arrive désactivée, CSS compris ; vous l’activez après l’avoir vue. Cela vaut aussi pour un fichier de plusieurs Retouches : réimporter votre sauvegarde « Tout exporter » les rend toutes désactivées.
+
+### Corrections
+
+- **Lecteur multimédia sur un long direct** : −10 s et +10 s ne sont plus proposés quand le direct annonce une durée inventée (Twitch), où le saut pouvait figer la vidéo.
+- **L’image dans l’image automatique continue après « Revenir à l’onglet »** : reprendre une vidéo dans son onglet était compté comme une fermeture de la fenêtre flottante, et après deux fois ce site (Twitch, par exemple) ne flottait plus de lui-même jusqu’à ce que l’on quitte Lucium.
+- **Image dans l’image sur un direct** : « Revenir au direct » ne fige plus la vidéo. Il n’est plus proposé sur les longs directs de Twitch, et ailleurs seulement si la vidéo est en retard et que tout est déjà téléchargé jusqu’au direct.
+- **Image dans l’image, de nouveau une seule barre en bas** : dans la fenêtre vidéo flottante, toutes les commandes (lecture ou pause, son, −10 s et +10 s, retour au direct, vitesse, premier plan, plein écran, retour à l’onglet, fermer) sont revenues dans une seule barre au pied, comme en 1.1.20, sur les vidéos enregistrées et les directs ; la barre de progression reste.
+- **Image dans l’image** : « Recherche de la vidéo… » ne reste plus affiché sur une vidéo qui joue ; la fenêtre flottante reçoit son état sans qu’il faille la survoler.
+- **Panneau des ressources** : « Autres processus » dit maintenant combien d’onglets éveillés il contient et la mémoire qu’ils prennent.
+- **Défilement du panneau des ressources** : le panneau défile à la molette et au trackpad où que soit le pointeur, et au clavier jusqu’à son dernier bouton.
+- **Panneau des ressources** : sur une ligne d’onglet survolée ou sélectionnée au clavier, les chiffres de mémoire et de processeur ne dépassent plus autour des boutons de mise en veille et de fermeture.
+- **Feuilles des Réglages** : une feuille comme celle de la phrase du verrou est centrée sous la barre de titre et son voile couvre toute la fenêtre.
+- **Feuilles avec une autre taille de panneaux** : avec des panneaux agrandis ou réduits, les feuilles de la fenêtre principale sont de nouveau centrées sur la page.
+- **Infobulle d’onglet fermée trop tôt** : amener le pointeur sur l’infobulle d’un onglet ne la ferme plus et ne la remplace plus par celle de l’onglet voisin.
+- **Gestionnaire de tâches à sa plus petite taille** : les processus restent listés et la colonne Mémoire n’est plus coupée ; la hauteur minimale de la fenêtre est un peu relevée.
+- **Ce Mac** : sur macOS, toutes les phrases qui parlent de la machine disent désormais « ce Mac » ; Windows et Linux gardent « cet ordinateur ».
+
 ## [1.1.23] - 2026-12-17
 
 La fenêtre flottante d’une vidéo gagne un bouton plein écran, une vraie barre de progression et un bouton de vitesse, et un long direct Twitch redevient un direct. Huit nouvelles vidéos de Lucium peuvent servir de fond à un espace. Le menu « Plus » d’un onglet ouvre la mise en veille, l’actualisation automatique et le rappel en sous-menus, et les deux boutons d’une demande de permission ont le même poids. De nombreuses petites corrections de lisibilité issues de la revue du graphiste sur la 1.1.22, et des contrôles du moteur qui n’échouent plus par moments.

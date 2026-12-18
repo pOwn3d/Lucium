@@ -14,6 +14,10 @@ import { DATA_FILE_MAX_BYTES, HeldFileError, copyOnVersionChange, copyToResume, 
 const SAVE_DELAY_MS = 300
 /** The write waits for a quiet moment, but never longer than this from the first change: a title that changes faster than the delay would otherwise hold it back for good. */
 export const SAVE_MAX_WAIT_MS = 3000
+/** A change of page titles or icons alone waits this long: a title that blinks would otherwise have the whole file written and synced every second. The page gives them again at its next load, so a crash loses little. */
+const LABEL_SAVE_DELAY_MS = 10_000
+/** ...but never longer than this from the first change not on disk. */
+const LABEL_SAVE_MAX_WAIT_MS = 15_000
 /** After a failed save the state is written again this long afterwards, without waiting for another change. */
 const RETRY_DELAY_MS = 5000
 
@@ -171,6 +175,8 @@ export class StateStore {
   private timer: NodeJS.Timeout | null = null
   /** When the oldest change that is not on disk was made (null: nothing waits). */
   private dirtySince: number | null = null
+  /** The same for the oldest change of more than titles and icons (null: only those wait, or nothing). */
+  private urgentSince: number | null = null
   /** The last write failed (the notice was given once, not at each retry). */
   private failing = false
   /** Counts the changes; `onDisk` is the count the file holds. Together they tell a write in flight whether what it carries is still wanted. */
@@ -219,16 +225,18 @@ export class StateStore {
     const reduced = reduce(this.state, action, ctx)
     const next = this.scrub ? this.scrub(reduced) : reduced
     if (next === this.state) return
+    const previous = this.state
     this.state = next
-    this.scheduleSave()
+    this.scheduleSave(previous)
     this.tell()
   }
 
   /** Takes a state computed elsewhere (a window's view of it) as the new one. */
   replace(next: SidebarState): void {
     if (next === this.state) return
+    const previous = this.state
     this.state = next
-    this.scheduleSave()
+    this.scheduleSave(previous)
     this.tell()
   }
 
@@ -257,6 +265,7 @@ export class StateStore {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     this.dirtySince = null
+    this.urgentSince = null
     if (this.path === null) return true
     const version = this.version
     try {
@@ -302,6 +311,7 @@ export class StateStore {
     if (this.writing) return
     this.writing = true
     this.dirtySince = null
+    this.urgentSince = null
     const version = this.version
     try {
       // THE GUARD of "an older text never replaces a newer one": a flush made while this write was in flight wrote a later state.
@@ -326,6 +336,8 @@ export class StateStore {
   }
 
   private failed(error: unknown, retry: () => void): void {
+    // What could not be written is waited for no longer than any other change.
+    this.urgentSince ??= Date.now()
     if (!this.failing) {
       this.failing = true
       console.error(`[store] cannot write ${this.path}; the state is kept in memory and the write is tried again:`, error)
@@ -335,19 +347,24 @@ export class StateStore {
     this.timer = setTimeout(retry, RETRY_DELAY_MS)
   }
 
-  private scheduleSave(): void {
+  private scheduleSave(previous: SidebarState): void {
     this.version++
     this.dirtySince ??= Date.now()
+    if (this.urgentSince === null && !onlyPageLabelsChanged(previous, this.state)) this.urgentSince = Date.now()
     this.arm()
   }
 
-  /** The timer of the next write: a quiet moment of SAVE_DELAY_MS, but never later than SAVE_MAX_WAIT_MS after the oldest change not on disk. */
+  /**
+   * The timer of the next write: a quiet moment of SAVE_DELAY_MS, but never later than SAVE_MAX_WAIT_MS after the oldest change not on disk.
+   * While only titles and icons wait, the quiet moment and the bound are the longer ones of the labels.
+   */
   private arm(): void {
     if (this.timer) clearTimeout(this.timer)
     const now = Date.now()
     this.dirtySince ??= now
-    const room = Math.max(0, this.dirtySince + SAVE_MAX_WAIT_MS - now)
-    this.timer = setTimeout(() => void this.save(), Math.min(SAVE_DELAY_MS, room))
+    const labelsRoom = this.dirtySince + LABEL_SAVE_MAX_WAIT_MS - now
+    const delay = this.urgentSince === null ? Math.min(LABEL_SAVE_DELAY_MS, labelsRoom) : Math.min(SAVE_DELAY_MS, this.urgentSince + SAVE_MAX_WAIT_MS - now, labelsRoom)
+    this.timer = setTimeout(() => void this.save(), Math.max(0, delay))
   }
 }
 
@@ -438,6 +455,21 @@ function sameView(a: SidebarState, b: SidebarState): boolean {
   const right = b as unknown as Record<string, unknown>
   const keys = Object.keys(left)
   return keys.length === Object.keys(right).length && keys.every((key) => sameValue(left[key], right[key]))
+}
+
+/** Whether two states differ only by the titles and icons of their tabs (what a page says of itself): anything else, and it is false. */
+function onlyPageLabelsChanged(a: SidebarState, b: SidebarState): boolean {
+  const left = a as unknown as Record<string, unknown>
+  const right = b as unknown as Record<string, unknown>
+  const keys = Object.keys(right)
+  if (keys.length !== Object.keys(left).length || !keys.every((key) => key === 'tabs' || sameValue(left[key], right[key]))) return false
+  return a.tabs.length === b.tabs.length && a.tabs.every((tab, i) => tab === b.tabs[i] || sameButLabels(tab, b.tabs[i]!))
+}
+
+function sameButLabels(a: object, b: object): boolean {
+  const left = a as Record<string, unknown>
+  const right = b as Record<string, unknown>
+  return Object.keys({ ...left, ...right }).every((key) => key === 'title' || key === 'faviconUrl' || Object.is(left[key], right[key]))
 }
 
 /** Equal, or arrays with the same items, or records (the settings, the selection of each space) with the same values: one level deep, which is how a projection rebuilds them. */

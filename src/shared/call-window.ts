@@ -2,6 +2,9 @@
 // under a band that moves the window, brings the tab back or closes (shell/call-window.ts). What may go there, how the menus offer it, where the
 // window and the page go, and what its band may ask, as functions of what they read.
 
+import { cleanHostEntries } from './host-entry'
+import { t } from './i18n'
+import { isSiteExcluded, normalizeSleepHost, SLEEP_HOSTS_MAX } from './sleep'
 import type { Rect } from './window-layout'
 import { acceleratorMatches, effectiveAccelerator, secondAccelerator, type KeyBindings, type KeyLayout } from './keybindings'
 import type { PlatformId } from './platform'
@@ -15,6 +18,12 @@ export const CALL_WINDOW_EDGE = 16
 export const CALL_BAND_HEIGHT = 36
 /** The warning about a screen share, under the band: room for its sentence on two lines at the smallest width. */
 export const CALL_WARNING_HEIGHT = 44
+/** A page that is not in a call: its own sizes (board L04), a taller band (title and site) and, once, the question under the page. */
+export const PAGE_WINDOW_SIZE = { width: 420, height: 276 } as const
+export const PAGE_WINDOW_MIN = { width: 320, height: 220 } as const
+export const PAGE_WINDOW_MAX_WIDTH = 640
+export const PAGE_BAND_HEIGHT = 40
+export const PAGE_ASK_HEIGHT = 44
 
 export interface CallFacts {
   /** The page was given the camera, the microphone or the screen since its last navigation (`Page.usesCapture`). */
@@ -28,6 +37,51 @@ export interface CallFacts {
 /** Whether a tab is offered as a call: never one of a private window or a private tab, never one a lock hides. */
 export function offersCall(facts: CallFacts): boolean {
   return facts.capturing && !facts.privateWindow && !facts.privateTab && !facts.locked
+}
+
+/**
+ * Whether the page of a tab may be put in the mini window by hand or by the list of sites, call or not: a web page, never one of a private window or
+ * a private tab, never one a lock hides. Apart from `offersCall`, which stays the rule of the calls (File, « Image dans l'image »).
+ */
+export function mayGoToMiniWindow(facts: Omit<CallFacts, 'capturing'> & { url: string }): boolean {
+  return /^https?:\/\//i.test(facts.url) && !facts.privateWindow && !facts.privateTab && !facts.locked
+}
+
+const LOCAL_HOST = /^127\.|^0\.0\.0\.0$|\.(local|localhost)$/
+
+/**
+ * The site a typed domain or pasted address stands for in the list of the floating window, or null when the list refuses it: a space, a word without
+ * a dot (localhost, an IPv6 address), this machine or a local name, anything that is not a web address (a page of Lucium itself).
+ */
+export function floatingSiteOf(input: unknown): string | null {
+  if (typeof input !== 'string' || /\s/.test(input.trim())) return null
+  const host = normalizeSleepHost(input)
+  return host !== null && host.includes('.') && !LOCAL_HOST.test(host) ? host : null
+}
+
+/** A list of sites of the floating window as it is read again: accepted sites only, each once, the newest kept when it is too long. */
+export const cleanMiniWindowSites = (value: unknown): string[] => cleanHostEntries(Array.isArray(value) ? value.slice(-SLEEP_HOSTS_MAX) : value, floatingSiteOf, SLEEP_HOSTS_MAX)
+
+/** What the field of the list does with what was typed: the site to add, or the sentence that says why not. */
+export function checkFloatingSite(input: string, sites: readonly string[]): { site: string } | { error: string } {
+  const site = floatingSiteOf(input)
+  if (!site) return { error: t('floating-site.invalide') }
+  if (sites.includes(site)) return { error: t('floating-site.doublon', { site }) }
+  const parent = sites.find((entry) => site.endsWith(`.${entry}`))
+  if (parent) return { error: t('sleep.ce-site-est-deja-couvert-par-parent', { parent }) }
+  if (sites.length >= SLEEP_HOSTS_MAX) return { error: t('site-privacy-settings.la-liste-est-pleine') }
+  return { site }
+}
+
+/** Whether leaving a tab on this address opens the floating window: the site or one of its subdomains is listed. */
+export function leavesToMiniWindow(url: string, sites: readonly string[]): boolean {
+  return isSiteExcluded(url, sites)
+}
+
+/** The site to ask « Toujours pour ce site ? » about after a page was floated by hand; null when it is listed, was asked already, or cannot be listed. */
+export function siteToOffer(url: string, sites: readonly string[], asked: readonly string[]): string | null {
+  const site = floatingSiteOf(url)
+  return site === null || asked.includes(site) || leavesToMiniWindow(url, sites) ? null : site
 }
 
 export interface CallChoice {
@@ -56,23 +110,36 @@ export function callMenu(calls: readonly CallChoice[]): CallMenu {
   return calls.length === 1 ? { kind: 'direct', call: first } : { kind: 'list', calls: [...calls] }
 }
 
-/** Where the window opens: the bottom right of the work area the first time, then where it was last, brought back inside the screen it opens on. */
-export function callWindowBounds(workArea: Rect, remembered: Rect | null): Rect {
-  const width = Math.min(Math.max(remembered?.width ?? CALL_WINDOW_SIZE.width, CALL_WINDOW_MIN.width), workArea.width)
-  const height = Math.min(Math.max(remembered?.height ?? CALL_WINDOW_SIZE.height, CALL_WINDOW_MIN.height), workArea.height)
-  const inside = (value: number, start: number, room: number): number => Math.min(Math.max(value, start), start + Math.max(0, room))
+const inside = (value: number, start: number, room: number): number => Math.min(Math.max(value, start), start + Math.max(0, room))
+
+/** `area` is where the window goes the first time, at its bottom; `left`: at its left rather than its right. Then where it was last. */
+function placed(workArea: Rect, remembered: Rect | null, size: { width: number; height: number }, min: { width: number; height: number }, maxWidth: number, area: Rect, left: boolean): Rect {
+  const width = Math.min(Math.max(remembered?.width ?? size.width, min.width), maxWidth, workArea.width)
+  const height = Math.min(Math.max(remembered?.height ?? size.height, min.height), workArea.height)
+  const corner = left ? area.x + CALL_WINDOW_EDGE : area.x + area.width - width - CALL_WINDOW_EDGE
   return {
-    x: inside(remembered?.x ?? workArea.x + workArea.width - width - CALL_WINDOW_EDGE, workArea.x, workArea.width - width),
-    y: inside(remembered?.y ?? workArea.y + workArea.height - height - CALL_WINDOW_EDGE, workArea.y, workArea.height - height),
+    x: inside(remembered?.x ?? corner, workArea.x, workArea.width - width),
+    y: inside(remembered?.y ?? area.y + area.height - height - CALL_WINDOW_EDGE, workArea.y, workArea.height - height),
     width,
     height
   }
 }
 
-/** The place of the page: under the band, and under the warning while it is shown. Nothing is ever laid over the page. */
-export function callPageBounds(width: number, height: number, warning: boolean, controls = false): Rect {
-  const top = CALL_BAND_HEIGHT + (warning ? CALL_WARNING_HEIGHT : 0)
-  return { x: 0, y: top, width, height: Math.max(0, height - top - (controls ? CALL_CONTROLS_HEIGHT : 0)) }
+/** Where the window of a call opens: the bottom right of the work area the first time, then where it was last, brought back inside the screen it opens on. */
+export function callWindowBounds(workArea: Rect, remembered: Rect | null): Rect {
+  return placed(workArea, remembered, CALL_WINDOW_SIZE, CALL_WINDOW_MIN, Number.POSITIVE_INFINITY, workArea, false)
+}
+
+/** Where the window of a page opens the first time: a bottom corner of the window of its tab, on the side away from the sidebar (never over it). */
+export function pageWindowBounds(workArea: Rect, remembered: Rect | null, window: Rect | null, sidebarRight: boolean): Rect {
+  return placed(workArea, remembered, PAGE_WINDOW_SIZE, PAGE_WINDOW_MIN, PAGE_WINDOW_MAX_WIDTH, window ?? workArea, window !== null && sidebarRight)
+}
+
+/** The place of the page: under the band, and under the warning while it is shown; above the row under it. Nothing is ever laid over the page. */
+export function callPageBounds(width: number, height: number, warning: boolean, controls = false, page = false, ask = false): Rect {
+  const top = (page ? PAGE_BAND_HEIGHT : CALL_BAND_HEIGHT) + (warning ? CALL_WARNING_HEIGHT : 0)
+  const bottom = (controls ? CALL_CONTROLS_HEIGHT : 0) + (ask ? PAGE_ASK_HEIGHT : 0)
+  return { x: 0, y: top, width, height: Math.max(0, height - top - bottom) }
 }
 
 /** « Micro », « Caméra », « Raccrocher »: the gestures of a call a site may hand to the browser (Media Session). Sharing the screen has none. */
@@ -114,12 +181,28 @@ export interface CallWindowState {
   since?: number
   /** The gestures the site offers. */
   commands?: CallControl[]
+  /** The page is not in a call: the band names a page, not a call. */
+  page?: true
+  /** For a page: the title of its tab, and its sound (the button is there while it plays or is cut). */
+  title?: string
+  audible?: boolean
+  muted?: boolean
+  /** For a page: « Toujours pour ce site ? » is asked about this site. */
+  ask?: string
 }
 
 /** `ready`: the band listens, and asks for the state it shows. */
-export type CallWindowCommand = { kind: 'back' } | { kind: 'close' } | { kind: 'dismiss-warning' } | { kind: 'ready' } | { kind: 'control'; control: CallControlKind }
+export type CallWindowCommand =
+  | { kind: 'back' }
+  | { kind: 'close' }
+  | { kind: 'dismiss-warning' }
+  | { kind: 'ready' }
+  | { kind: 'mute' }
+  | { kind: 'always' }
+  | { kind: 'no-thanks' }
+  | { kind: 'control'; control: CallControlKind }
 
-const COMMANDS: ReadonlySet<unknown> = new Set<Exclude<CallWindowCommand['kind'], 'control'>>(['back', 'close', 'dismiss-warning', 'ready'])
+const COMMANDS: ReadonlySet<unknown> = new Set<Exclude<CallWindowCommand['kind'], 'control'>>(['back', 'close', 'dismiss-warning', 'ready', 'mute', 'always', 'no-thanks'])
 
 /** A message of the band, as the window may act on it, or null: what crosses the channel is checked like anything a renderer sends. */
 export function parseCallCommand(raw: unknown): CallWindowCommand | null {

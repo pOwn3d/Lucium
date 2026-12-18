@@ -53,6 +53,29 @@ describe('the band of the call mini window', () => {
     expect(sent).toEqual([{ kind: 'back' }, { kind: 'close' }])
   })
 
+  it('heads a page that is in no call with its title and its site, and closes the floating window', () => {
+    const host = render(createElement(CallBand, { state: { site: 'visio.example', warning: false, page: true, title: 'Team meeting' }, act: () => undefined }))
+    expect(host.querySelector('.cw-name b')!.textContent).toBe('Team meeting')
+    expect(host.querySelector('.cw-domain')!.textContent).toBe('visio.example')
+    expect(host.textContent).not.toContain(t('call-window.en-cours'))
+    expect(host.querySelector('.cw-close')!.getAttribute('aria-label')).toBe(t('call-window.fermer-page'))
+    expect(host.querySelector('.cw-mute'), 'a page that is silent has no sound button').toBeNull()
+    expect(host.querySelector('.cw-ask')).toBeNull()
+  })
+
+  it('cuts or gives back the sound of a page that plays, and asks about its site', () => {
+    const sent: unknown[] = []
+    const act = (command: unknown) => void sent.push(command)
+    const host = render(createElement(CallBand, { state: { site: 'visio.example', warning: false, page: true, audible: true, ask: 'visio.example' }, act }))
+    expect(host.querySelector('.cw-ask b')!.textContent).toBe('visio.example')
+    click(host, t('ctx.couper-le-son'))
+    click(host, t('floating-site.non-merci'))
+    click(host, t('floating-site.toujours'))
+    expect(sent).toEqual([{ kind: 'mute' }, { kind: 'no-thanks' }, { kind: 'always' }])
+    click(render(createElement(CallBand, { state: { site: 'visio.example', warning: false, page: true, muted: true }, act })), t('ctx.reactiver-le-son'))
+    expect(sent.at(-1)).toEqual({ kind: 'mute' })
+  })
+
   it('warns while a screen is shared, until « Compris » is asked', () => {
     const sent: unknown[] = []
     const host = render(createElement(CallBand, { state: { site: 'zoom.us', warning: true }, act: (command) => void sent.push(command) }))
@@ -89,6 +112,14 @@ describe('the place of the page of a call that is out', () => {
     expect(buttons.map((button) => button.textContent)).toEqual([t('call-window.ramener-ici'), t('call-window.montrer')])
     expect(buttons[0]!.className).toContain('primary')
     expect(buttons[1]!.className).not.toContain('primary')
+  })
+
+  it('names a page, not a call, at the place of a page that is in none', () => {
+    const host = render(createElement(CallAway, { tabId: 'video', onTop: true, page: true }))
+    expect(host.querySelector('.lu-empty h3')?.textContent).toBe(t('call-window.page-dans-la-mini-fenetre'))
+    expect(host.textContent).not.toContain(t('call-window.sous-titre'))
+    click(host, t('call-window.ramener-page-ici'))
+    expect(asked.at(-1)).toEqual(['video', 'back'])
   })
 
   it('says the window may go behind where the system does not hold it on top', () => {

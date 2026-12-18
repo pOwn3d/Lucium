@@ -171,7 +171,9 @@ describe('the catalogues', () => {
       'Quitter', 'Rechercher', 'Annuler', 'Supprimer', 'Ignorer', 'Actualiser', 'Page précédente', 'Affichage', 'Rétablir', 'Lecture à voix haute',
       'Précédent', 'Suivant', 'Fine', 'Faible', 'Mettre à la corbeille',
       // « Lecture » plays a video, and names the ready style made for reading.
-      'Lecture'
+      'Lecture',
+      // « Toujours » answers « Toujours pour ce site ? » (Always), and says a history that is kept without end (Forever).
+      'Toujours'
     ])
     const loose = (text: string): string => text.toLowerCase().replace(/\b(the|a|an|this) /g, '').replace(/…$/, '')
     const keysOf = new Map<string, string[]>()

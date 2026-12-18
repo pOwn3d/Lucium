@@ -46,17 +46,6 @@ export function FolderIcon({ open }: { open: boolean }) {
   )
 }
 
-/** The button at the left of the footer (the library of downloads): a box with its lid lifted and a spark above it, 14 x 16. */
-export function DownloadsIcon() {
-  return (
-    <svg viewBox="0 0 14 16" width="14" height="16" fill="none" aria-hidden="true">
-      <path fillRule="evenodd" fill="currentColor" d="M2.2 7.4h9.6v5.4c0 1-.8 1.8-1.8 1.8H4c-1 0-1.8-.8-1.8-1.8zM5.1 8.9v1.3h3.8V8.9z" />
-      <path d="M1.2 6.2c.3-1.5 1.6-2.6 3.1-2.6h2.2L7 4.9l2.5-.9c1.3-.4 2.7.2 3.2 1.5l.2.7z" fill="currentColor" opacity=".9" />
-      <path d="M10.3 1.2v1.6M9.5 2h1.6" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 /** The plus of the footer and of the new-tab row: a thin cross, 14 x 14 in the footer, 18 x 18 in a row. */
 export function PlusGlyph({ size = 14 }: { size?: number }) {
   return <Glyph name="plus" size={size} />
@@ -185,29 +174,10 @@ export function ReloadedGlyph() {
   )
 }
 
-/** The archive in the footer: a box with its lid (16 px). */
-export function ArchiveBoxGlyph({ small = false }: { small?: boolean }) {
-  return <Glyph name="archive" size={small ? 13 : 16} />
-}
-
-/** The list of "Lire plus tard" in the footer: a clock (the context menu's glyph for the action), the strokes of the archive box beside it. */
-export function ReadLaterGlyph() {
-  return <Glyph name="book" size={16} />
-}
-
-/** "Ranger les onglets…": a folder with lines of tabs in it (the same strokes as the archive box beside it). */
-export function TidyGlyph({ small = false }: { small?: boolean }) {
-  return <Glyph name="clean" size={small ? 13 : 16} />
-}
-
 /** The arrow of a download in the chip and in the bubbles. */
 /** A shield: the proxy of the profile, once its banner is folded. */
 export function ShieldGlyph() {
   return <Glyph name="shield" size={16} />
-}
-
-export function ArrowDownGlyph({ size = 14 }: { size?: number }) {
-  return <Glyph name="download" size={size} />
 }
 
 /** A tick (a download that came to its end) and a warning triangle (one that did not): the colour is never the only signal. */

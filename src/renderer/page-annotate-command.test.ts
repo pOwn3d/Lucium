@@ -26,21 +26,21 @@ afterEach(() => {
 describe('the keys the bar names', () => {
   const root = { lang: 'fr', hasAttribute: () => false }
 
-  it.each(['linux', 'win32'])('are those of %s once the address says it, in the button, the tooltips and the sentences', (platform) => {
-    languageFromAddress(root, `?lang=fr&platform=${platform}`)
+  it.each(['linux', 'win32'])('are those of %s once the address says it, in the button, the tooltips and the sentences', async (platform) => {
+    await languageFromAddress(root, `?lang=fr&platform=${platform}`)
     expect(cursorKeys()).toBe('Ctrl+Alt+P')
     const said = [modeButtonTitle('draw'), modeButtonTitle('pass'), clearKeys(true).page.join(', '), clearKeys(false).all.join(', ')]
     for (const text of said) expect(text).not.toMatch(/[⌘⌥⇧⌃⌫]/)
     expect(clearKeys(true).page).toEqual([`Ctrl+Alt+${t('platform.retour-arriere')}`, 'E'])
   })
 
-  it('stay those of macOS there', () => {
-    languageFromAddress(root, '?lang=fr&platform=darwin')
+  it('stay those of macOS there', async () => {
+    await languageFromAddress(root, '?lang=fr&platform=darwin')
     expect(cursorKeys()).toBe('⌥⌘P')
     expect(clearKeys(false).all).toEqual(['⇧⌥⌘⌫'])
   })
 
-  it('are not written by hand in the script', () => {
+  it('are not written by hand in the script', async () => {
     const script = readFileSync(join(__dirname, 'page-annotate-command.ts'), 'utf8')
     expect(script).toContain("setTip(modeButton, t('page-annotate.curseur'), keyCapsules(cursorKeys()))")
   })
@@ -97,7 +97,7 @@ describe('the timer button of the automatic clearing', () => {
   })
 
   // Guard: on, the button takes the accent of the bar (the roles of tokens.css), as the chosen tool does.
-  it('is drawn in the accent while on', () => {
+  it('is drawn in the accent while on', async () => {
     const rule = ".page-annotate-bar .page-annotate-group > .page-annotate-timer[data-on='true'] {"
     const on = html.slice(html.indexOf(rule), html.indexOf('}', html.indexOf(rule)))
     expect(on).toContain('background: var(--accent-soft)')
@@ -156,14 +156,14 @@ describe('the colours of the bar', () => {
 
 describe('the layout of the bar', () => {
   // Guard: every button of the bar has one size, a square of the column: the tools, the menus and the actions line up.
-  it('gives every button one size', () => {
+  it('gives every button one size', async () => {
     expect(html).toMatch(/\.page-annotate-bar \.page-annotate-group > button \{[^}]*width: var\(--pa-cell\);\s*height: var\(--pa-button-h\);/)
     expect(barMetricVars()['--pa-cell']).toBe('36px')
     expect(barMetricVars()['--pa-button-h']).toBe('36px')
   })
 
   // Guard: « Terminé » is the one primary button; the chosen tool is a soft ground with a line under it; the handle never takes the look of a choice.
-  it('draws « Terminé » as the primary button and the chosen tool with a line under it', () => {
+  it('draws « Terminé » as the primary button and the chosen tool with a line under it', async () => {
     expect(html).toMatch(/\.page-annotate-done:hover:not\(:disabled\) \{\s*background: var\(--accent\);\s*color: var\(--on-accent\);/)
     expect(html).toMatch(/button\[aria-pressed='true'\] \{\s*background: var\(--accent-soft\);\s*color: var\(--accent-text\);\s*box-shadow: inset 0 -2px 0 var\(--accent\);/)
     expect(html).not.toMatch(/page-annotate-(grip|position)\[aria-pressed/)
@@ -171,7 +171,7 @@ describe('the layout of the bar', () => {
 
   // Guard: the reset of the buttons has no specificity, so that the classes of the bar (the font of the actions, their colour) apply. With the
   // reset at (0,1,1), `.page-annotate-text` and `.page-annotate-danger` lost.
-  it('keeps the reset of the buttons below the classes of the bar', () => {
+  it('keeps the reset of the buttons below the classes of the bar', async () => {
     expect(html).toContain(':where(.page-annotate-bar) button {')
     expect(html).not.toMatch(/(^|\n)\s*\.page-annotate-bar button \{/)
   })
@@ -217,7 +217,7 @@ describe('the layouts of the bar', () => {
     expect(declared.filter((name) => !used.has(name))).toEqual(['--pa-tool-w'])
   })
 
-  it('starts as a column and styles the row', () => {
+  it('starts as a column and styles the row', async () => {
     expect(html).toContain('data-layout="column"')
     expect(html).toContain(".page-annotate-bar[data-layout='row'] {")
   })
@@ -257,7 +257,7 @@ describe('the grip', () => {
     expect(gripKeyAction(event)).toEqual({ kind: 'menu' })
   })
 
-  it('does not open the menu with F10 alone', () => {
+  it('does not open the menu with F10 alone', async () => {
     expect(gripKeyAction(key('F10'))).toBeNull()
   })
 
@@ -328,13 +328,13 @@ describe('the drag of the grip', () => {
   })
 
   // Guard: the grip does nothing while the annotation is off (the bar is then only closing).
-  it('is not started while the annotation is off', () => {
+  it('is not started while the annotation is off', async () => {
     const { sent, drag } = grip(false)
     expect(drag.down(pointer(1, 1))).toBe(false)
     expect(sent).toEqual([])
   })
 
-  it('says nothing for a pointer that moves without having been pressed on the grip', () => {
+  it('says nothing for a pointer that moves without having been pressed on the grip', async () => {
     const { sent, drag } = grip()
     drag.move(pointer(10, 10))
     expect(sent).toEqual([])
@@ -385,7 +385,7 @@ describe('the Position button', () => {
     expect(t('page-annotate.position-titre')).toBe('Bar position')
   })
 
-  it('has a hover', () => {
+  it('has a hover', async () => {
     expect(ruleOf('.page-annotate-bar .page-annotate-position:hover')).toContain('background: var(--accent-soft)')
   })
 
@@ -427,7 +427,7 @@ describe('the hint of the first use', () => {
   })
 
   // Guard: only Escape alone dismisses it; Escape with a modifier, and every other key, leave it (a letter, Return, a shortcut of the bar are not « OK »).
-  it('is dismissed by Escape alone', () => {
+  it('is dismissed by Escape alone', async () => {
     const key = (name: string, modifiers: Partial<{ shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean }> = {}) => ({ key: name, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, ...modifiers })
     expect(dismissesHint(key('Escape'))).toBe(true)
     for (const modifiers of [{ shiftKey: true }, { metaKey: true }, { ctrlKey: true }, { altKey: true }]) expect(dismissesHint(key('Escape', modifiers))).toBe(false)
@@ -489,7 +489,7 @@ describe('the elements of the buttons of the bar', () => {
     expect(span.children).toEqual([])
   })
 
-  it('is how the bar is built: no script of the interface writes markup', () => {
+  it('is how the bar is built: no script of the interface writes markup', async () => {
     const scripts = (readdirSync(__dirname, { recursive: true }) as string[]).filter((file) => /\.tsx?$/.test(file) && !/\.test\./.test(file))
     expect(scripts.length).toBeGreaterThan(100)
     const writing = scripts.filter((file) => /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|dangerouslySetInnerHTML|document\.write/.test(readFileSync(join(__dirname, file), 'utf8')))
@@ -505,7 +505,7 @@ describe('the letters of the keys, in the bar', () => {
   })
 
   // Guard: a capsule of the tooltip holds one key: « ⌥⌘P » in one would overflow it.
-  it('cuts a shortcut in one capsule for each key', () => {
+  it('cuts a shortcut in one capsule for each key', async () => {
     expect(keyCapsules('⌥⌘P')).toEqual(['⌥', '⌘', 'P'])
     expect(keyCapsules('Ctrl+Alt+P')).toEqual(['Ctrl', 'Alt', 'P'])
     expect(keyCapsules('⌘Z')).toEqual(['⌘', 'Z'])
@@ -523,7 +523,7 @@ describe('the letters of the keys, in the bar', () => {
 })
 
 describe('the column of the bar', () => {
-  it('has the Options button above the grip', () => {
+  it('has the Options button above the grip', async () => {
     expect(html).toMatch(/\.page-annotate-handle \{[^}]*flex-direction: column-reverse/)
   })
 
@@ -542,7 +542,7 @@ describe('the popovers and the tooltips', () => {
   })
 
   // Guard: « Effacer toutes les annotations… » asks before it clears every page: the first click only asks.
-  it('clears every page only after the confirmation', () => {
+  it('clears every page only after the confirmation', async () => {
     const item = script.slice(script.indexOf("menuItem(t('page-annotate.effacer-tout')"), script.indexOf("'page-annotate-item page-annotate-danger'"))
     expect(item).toContain('confirmClearAll')
     expect(item).not.toContain("edit('clear-all')")
@@ -569,7 +569,7 @@ describe('the popovers and the tooltips', () => {
     expect(press('Backspace', 'clear', { metaKey: true, altKey: true }).done).toEqual(['clear', 'close'])
   })
 
-  it('asks before clearing every page from the popover of the two ways to clear', () => {
+  it('asks before clearing every page from the popover of the two ways to clear', async () => {
     expect(press('x', 'clear')).toEqual({ taken: true, done: ['confirm'] })
     expect(press('Backspace', 'clear', { metaKey: true, altKey: true, shiftKey: true }).done).toEqual(['confirm'])
     // Elsewhere the key is not named: it does what it does in the page.
@@ -582,7 +582,7 @@ describe('the popovers and the tooltips', () => {
     for (const key of ['Escape', 'Enter', 'Tab', ' ']) expect(press(key, 'clear'), key).toEqual({ taken: false, done: [] })
   })
 
-  it('reads the keys of the system away from macOS', () => {
+  it('reads the keys of the system away from macOS', async () => {
     setKeyPlatform('win32')
     expect(press('Backspace', 'clear', { ctrlKey: true, altKey: true }).done).toEqual(['clear', 'close'])
   })
@@ -592,11 +592,11 @@ describe('the popovers and the tooltips', () => {
   })
 
   // Guard: the column hides the chevrons: without a mark, « Formes » reads as the rectangle tool and the colour as a plain button.
-  it('marks the buttons that open a menu in the column', () => {
+  it('marks the buttons that open a menu in the column', async () => {
     expect(ruleOf(".page-annotate-bar[data-layout='column'] .page-annotate-group > button[aria-haspopup='true']::after")).toContain('border-bottom: 5px solid currentColor')
   })
 
-  it('names what they say in the three languages', () => {
+  it('names what they say in the three languages', async () => {
     for (const language of ['fr', 'en', 'es'] as const) {
       setLanguage(language)
       for (const key of ['formes', 'couleur-epaisseur', 'couleur-noir', 'effacer', 'termine', 'confirmer-tout', 'confirmer-oui', 'confirmer-non'] as const) expect(t(`page-annotate.${key}`), `${language} ${key}`).not.toBe(`page-annotate.${key}`)
@@ -619,11 +619,11 @@ describe('the buttons of the edits', () => {
 describe('the notes and the chosen entry of the popovers', () => {
   const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8')
 
-  it('says under « Effacer » that « Toutes » asks first', () => {
+  it('says under « Effacer » that « Toutes » asks first', async () => {
     expect(read('./page-annotate-command.ts')).toContain("menuNote(box, t('page-annotate.effacer-note'))")
   })
 
-  it('fills the chosen entry with the accent', () => {
+  it('fills the chosen entry with the accent', async () => {
     expect(read('./page-annotate-command.html')).toMatch(/\.page-annotate-item\[aria-pressed='true'\] \{\s*background: var\(--accent\);\s*color: var\(--on-accent\);/)
   })
 })

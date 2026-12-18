@@ -4,6 +4,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: { alias: { '@shared': fileURLToPath(new URL('./src/shared', import.meta.url)) } },
   test: {
+    setupFiles: ['./src/shared/catalogues.test-support.ts'],
     // The pure modules of scripts/site-captures.mjs and scripts/site-film/film.mjs are tested beside them (scripts/site-*/*.test.ts), and the drawing of
     // the logo (scripts/logo/fan-logo.ts) with the pictures made from it, and the licence notices (scripts/notices/) with the file written from the lockfile,
     // and the icon of the probe extension (scripts/probe-icon/) with the file drawn from it, and the converter of the filter lists of the iOS blocker (scripts/ios-filter-lists/), and the finishing of the pictures of the iOS store listing (scripts/ios-store-shots/), and the checks of the archive step of the iOS application with its script run on stand-ins (scripts/ios-archive/), and the Mac of the interoperability check with the iPhone (scripts/sync-interop/, without a phone).

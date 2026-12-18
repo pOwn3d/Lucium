@@ -62,7 +62,7 @@
 }
 /* Compact mode (floating sidebar): the lines of the list are 28 px, not 32. */
 .sidebar.compact { --ligne-barre: var(--ligne-barre-compacte); }
-.sidebar button, .sidebar input, .sidebar .scroll, .sidebar .tab, .sidebar .hover-card { -webkit-app-region: no-drag; }
+.sidebar button, .sidebar input, .sidebar .scroll, .sidebar .tab { -webkit-app-region: no-drag; }
 
 /* Title bar corner: the traffic lights, then the button of the sidebar (32 x 32 at x = 77). Without traffic lights (every system but macOS) the room for them is 0 (window-controls.css). */
 .sidebar .toolbar { display: flex; gap: 2px; padding: 0 9px 0 calc(9px + var(--lights-room, 68px)); height: 36px; align-items: flex-start; flex: none; }
@@ -456,43 +456,14 @@
 .sidebar .resize-handle:hover { background: var(--sb-tile); }
 .sidebar .resize-handle:focus-visible { background: var(--sb-tile); outline: var(--focus-largeur) solid var(--focus); outline-offset: -2px; border-radius: 4px; }
 
-/* ---- the card of a tab (hover): light in a light window, dark in a dark one (the tokens' overlay) ---- */
-.sidebar .hover-card {
-  position: absolute; z-index: 40; pointer-events: none; box-sizing: border-box; width: max-content; min-width: 140px; max-width: calc(var(--sidebar-width, 280px) - 12px);
-  padding: 7px 11px 8px; border-radius: 12px; background: var(--surface); color: var(--texte); border: 1px solid var(--ligne);
-  box-shadow: var(--ombre); animation: hover-card-in 0.12s ease-out;
-}
-/* With the preview the card has a width of its own: it must not change when the picture arrives, or its place (pulled back inside the sidebar) would be wrong. */
-.sidebar .hover-card.actionable { pointer-events: auto; }
-.sidebar .hover-card-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.sidebar .hover-card-actions button { min-height: 26px; padding: 0 8px; border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; font-size: var(--t-aide); }
-.sidebar .hover-card-head { display: flex; align-items: flex-start; gap: 6px; }
-.sidebar .hover-card-head .hover-card-title { min-width: 0; }
-.sidebar .hover-card-pinned { flex: none; padding: 0 5px; border-radius: 4px; background: var(--survol); color: var(--texte-2); font-size: var(--t-etiquette); line-height: 16px; }
-.sidebar .hover-card-actions button:hover { background: var(--survol); }
-.sidebar .hover-card-actions button:disabled { color: var(--texte-3); }
-.sidebar .hover-card.preview { width: min(260px, calc(var(--sidebar-width, 280px) - 12px)); }
-.sidebar .hover-card-thumb { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: 6px; margin: 2px 0 8px; background: var(--sb-tile); }
-.sidebar .hover-card-title { font-size: 13px; font-weight: var(--g-fort); line-height: 16px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
-.sidebar .hover-card-url { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-3); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
-.sidebar .hover-card-url strong { font-weight: var(--g-fort); color: var(--texte-2); }
-.sidebar .hover-card-status { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-2); }
-/* Digits of one width: the figures change every few seconds and the card must not shake. */
-.sidebar .hover-card-resources { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-2); font-variant-numeric: tabular-nums; }
-/* What the page is doing, in words (a failed load in the colour of an error, with the words as well as the colour), and the legend of the marks of the rows. */
-.sidebar .hover-card-note { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-2); }
-.sidebar .hover-card-note.error { color: var(--danger); font-weight: var(--g-fort); }
-@keyframes hover-card-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
-
 /* ---- the floating copy (the sidebar is hidden and the pointer is at the left edge): a panel inset 5 px, with a 1 px edge and a soft shadow ---- */
 .floating-shell { position: relative; background: transparent; }
 .floating-shell .sidebar { position: absolute; top: 5px; bottom: 5px; left: 5px; border-radius: 12px; border: 1px solid var(--ligne-forte); background: var(--espace, var(--surface-2)); box-shadow: 9px 0 18px var(--voile); overflow: hidden; }
 
-/* ---- less motion: what slides or fades appears at once (the folders, the slot of the sidebar, the card and the floating panel) ---- */
+/* ---- less motion: what slides or fades appears at once (the folders, the slot of the sidebar and the floating panel) ---- */
 @media (prefers-reduced-motion: reduce) {
   .sidebar .footer [data-tip]::after, .sidebar .favorite-name { transition: none; }
   .sidebar-slot, .sidebar-slot > .sidebar, .sidebar .folder-body, .shell:has(.sidebar-slot) .stage { transition: none !important; }
-  .sidebar .hover-card { animation: none; }
   .shell.floating-shell.in .sidebar, .shell.floating-shell.out .sidebar { animation: none; }
 }
 

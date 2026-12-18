@@ -37,6 +37,29 @@ export interface SpaceBackground {
   veilAuto?: boolean
   /** For videos: the part of the video the sidebar shows when the video is wider or taller than it (`object-position`); absent means the centre. */
   position?: BackgroundPosition
+  /** For videos: how fast the video plays, 0.25 to 2 by steps of 0.25; absent means 1. */
+  speed?: number
+}
+
+/** The speeds of a video background: the range and the step of the slider of the Fond panel. */
+export const VIDEO_SPEED = { min: 0.25, max: 2, step: 0.25, normal: 1 } as const
+
+/**
+ * A speed read from a state file or a message: a number in the range, brought to the nearest step. Anything else is dropped, and so is the normal speed,
+ * which is the absence of one.
+ */
+export function cleanVideoSpeed(raw: unknown): number | undefined {
+  if (typeof raw !== 'number' || !(raw >= VIDEO_SPEED.min && raw <= VIDEO_SPEED.max)) return undefined
+  const speed = Math.round(raw / VIDEO_SPEED.step) * VIDEO_SPEED.step
+  return speed === VIDEO_SPEED.normal ? undefined : speed
+}
+
+/**
+ * Plays a video element at the speed of a background. The default rate is set too: loading another file in the same element brings the rate back to it.
+ */
+export function setVideoSpeed(video: { playbackRate: number; defaultPlaybackRate: number } | null, speed: number | undefined): void {
+  if (!video) return
+  video.defaultPlaybackRate = video.playbackRate = speed ?? VIDEO_SPEED.normal
 }
 
 /**
@@ -104,6 +127,8 @@ export function cleanSpaceBackground(raw: unknown): SpaceBackground | undefined 
   if (type === 'video') {
     const position = cleanBackgroundPosition(raw['position'])
     if (position) cleaned.position = position
+    const speed = cleanVideoSpeed(raw['speed'])
+    if (speed) cleaned.speed = speed
   }
   const tone = SPACE_TONES.find((entry) => entry === raw['tone'])
   if (tone && tone !== 'auto') cleaned.tone = tone

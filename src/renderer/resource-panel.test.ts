@@ -36,7 +36,7 @@ const levels = (patch: Partial<Record<ReleasePreview['level'], Partial<ReleasePr
 ]
 const buttons = (markup: string): string[] => markup.match(/<button[^>]*class="rp-level[^"]*"[^>]*>.*?<\/button>/g) ?? []
 const release = (props: Partial<Parameters<typeof ReleaseLevels>[0]> = {}): string => renderToStaticMarkup(createElement(ReleaseLevels, { levels: levels(), running: null, onRelease: () => undefined, ...props }))
-const OTHERS = { count: 38, memoryMb: 6338, cpu: 24.8, gpuMemoryMb: 1280, gpuCpu: 30 }
+const OTHERS = { count: 38, memoryMb: 6338, cpu: 24.8, gpuMemoryMb: 1280, gpuCpu: 30, tabCount: 31, tabMemoryMb: 4096 }
 const report = (patch: Partial<ResourceReport> = {}): ResourceReport => {
   const tabs = [tab('Twitch', 584, 7.4), tab('Perso', 278, 0.2, { where: 'Travail', pinned: true }), tab('Home', 1300, 1, { shared: true })]
   return {
@@ -56,6 +56,7 @@ const body = (patch: Partial<Parameters<typeof ResourcePanelBody>[0]> = {}): str
   renderToStaticMarkup(createElement(ResourcePanelBody, { report: report(), notice: '', onShow: () => undefined, onSleep: () => undefined, onClose: () => undefined, onRelease: () => undefined, onTaskManager: () => undefined, ...patch }))
 
 beforeEach(() => {
+  vi.stubGlobal('navigator', { hardwareConcurrency: 14 })
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }) })
   setLanguage('fr')
   holder.calls.length = 0
@@ -105,12 +106,12 @@ describe('the panel', () => {
     const markup = body()
     // The share in words with its level, then the figures: the ring's colour is never the only signal.
     expect(markup).toContain(frenchSpaces('<b>Lucium : 52 % de la mémoire</b>'))
-    expect(markup).toContain(frenchSpaces('8,3 Go sur les 16 Go de l’ordinateur · très élevé'))
-    expect(markup).toContain(frenchSpaces('33 % d’un cœur'))
+    expect(markup).toContain(frenchSpaces('8,3 Go sur les 16 Go du Mac · très élevé'))
+    expect(markup).toContain(frenchSpaces('2,4 % du processeur'))
     expect(markup).toContain('role="meter"')
     expect(markup).toContain('aria-valuenow="52"')
     expect(markup.match(/class="rp-row"/g)).toHaveLength(3)
-    expect(markup).toContain(frenchSpaces('<span>584 Mo</span><span>7,4 %</span>'))
+    expect(markup).toContain(frenchSpaces('<span>584 Mo</span><span>0,5 %</span>'))
   })
 
   it('says it is measuring before the first figures, and that no tab is awake when none is', () => {
@@ -129,8 +130,9 @@ describe('what the rows leave out and the ranking', () => {
     const others = markup.slice(markup.indexOf('class="rp-others"'))
     expect(others).toContain('Autres processus')
     expect(others).toContain(frenchSpaces('Graphique, interface, onglets non listés · 38 processus'))
-    expect(others).toContain(frenchSpaces('Dont processeur graphique : 1,3 Go · 30 %'))
-    expect(others).toContain(frenchSpaces('<span>6,2 Go</span><span>25 %</span>'))
+    expect(others).toContain(frenchSpaces('Dont processeur graphique : 1,3 Go · 2,1 %'))
+    expect(others).toContain(frenchSpaces('Dont 31 autres onglets éveillés : 4 Go'))
+    expect(others).toContain(frenchSpaces('<span>6,2 Go</span><span>1,8 %</span>'))
     // It is not a row of a tab: no button, and not counted among the rows the arrow keys walk.
     expect(markup.match(/class="rp-row"/g)).toHaveLength(3)
     // Its only button folds it.
@@ -164,7 +166,7 @@ describe('what the rows leave out and the ranking', () => {
     const markup = body({ onSort: () => undefined })
     expect(markup).toContain('Other processes')
     expect(markup).toContain('Graphics, interface, tabs not listed · 38 processes')
-    expect(markup).toContain('Of which graphics process: 1.3 GB · 30%')
+    expect(markup).toContain('Of which graphics process: 1.3 GB · 2.1%')
     expect(markup).toContain('aria-label="Sort by"')
   })
 })
@@ -278,12 +280,19 @@ describe('the rows under the pointer', () => {
 })
 
 describe('a row', () => {
+  it('takes its figures off under ☾ and ✕, so that nothing is drawn under them', () => {
+    const rules = panelCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const state of [':hover', ':focus-within']) {
+      expect(rules).toMatch(new RegExp(`\\.rp-row${state} \\.rp-num[^{}]*\\{[^}]*visibility: hidden`))
+    }
+  })
+
   const row = (t: ResourceTab): string =>
     renderToStaticMarkup(createElement('ul', null, createElement(ResourceRow, { tab: t, row: 0, onShow: () => undefined, onSleep: () => undefined, onClose: () => undefined })))
 
   it('names its three buttons: show the tab, put it to sleep, close it', () => {
     const markup = row(tab('Twitch', 584, 7.4, { where: 'Fenêtre 2' }))
-    expect(markup).toContain(frenchSpaces('aria-label="Afficher « Twitch » · 584 Mo · 7,4 % · Fenêtre 2 · twitch.example"'))
+    expect(markup).toContain(frenchSpaces('aria-label="Afficher « Twitch » · 584 Mo · 0,5 % · Fenêtre 2 · twitch.example"'))
     expect(markup).toContain('<span class="rp-address" title="twitch.example">twitch.example</span>')
     expect(row(tab('Page', 10, 0, { url: 'https://www.example.com/a/b?token=1' }))).toContain('<span class="rp-address" title="example.com/a/b">example.com</span>')
     expect(markup).toContain(frenchSpaces('aria-label="Mettre en veille « Twitch »"'))
@@ -404,7 +413,7 @@ describe('the blocks that fold away', () => {
   it('folds « Autres processus » to its name and figures, and « Libérer maintenant » to its title, without losing the result line', () => {
     const markup = body({ notice: 'résultat', onSections: () => undefined, sections: folded({ others: false, release: false }) })
     expect(markup).toMatch(/id="rp-others-body" class="rp-sub-group" hidden=""/)
-    expect(markup).toContain(frenchSpaces('<span>6,2 Go</span><span>25 %</span>'))
+    expect(markup).toContain(frenchSpaces('<span>6,2 Go</span><span>1,8 %</span>'))
     expect(markup).not.toContain('rp-level')
     expect(markup).toContain('id="rp-release-body" hidden=""')
     expect(markup).toContain('>résultat</p>')

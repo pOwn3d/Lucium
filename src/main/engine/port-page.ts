@@ -121,7 +121,7 @@ export interface PageDocument {
    */
   downloadImages(images: ReadonlyArray<{ reference: string; url: string }>, options?: DownloadOptions): Promise<ImageDownload>
   /** PNG of the visible area (or of `region`, in page coordinates), or of the whole document (capped in height) when `full`. */
-  capture(full: boolean, region?: Bounds, onCut?: (maxHeight: number) => void): Promise<Buffer>
+  capture(full: boolean, region?: Bounds, onCut?: (maxHeight: number) => void, job?: CaptureJob): Promise<Buffer>
   /**
    * A small JPEG of the visible area, `width` wide at most: the picture is scaled and encoded straight from the capture, without the PNG of the
    * whole screen that `capture` encodes (and that a picture made from it decodes again). Empty when the page drew nothing.
@@ -245,6 +245,13 @@ export interface PageInput {
    * its own, apart from `watchKeys`. Returns the way to stop listening. Optional: only the page annotation reads the keys this way.
    */
   watchInput?(listener: (key: PageKey) => void): () => void
+}
+
+/** How a full-page capture is followed and stopped. Once `signal` is aborted the capture rejects, with the page given back as it was. */
+export interface CaptureJob {
+  signal: AbortSignal
+  /** How far the capture is, from 0 to 100. */
+  progress?: (percent: number) => void
 }
 
 /** The processes of the page, its sleep and its end. */

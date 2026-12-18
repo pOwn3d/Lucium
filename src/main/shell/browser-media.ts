@@ -11,7 +11,7 @@ import type { Page, TabCaptureEvent } from '../engine/types'
 import { t } from '@shared/i18n'
 import type { FloatingOwner, FloatingVideo } from './floating-video'
 import type { CallOwner, CallWindow } from './call-window'
-import { onTopHolds } from '@shared/call-window'
+import { onTopHolds, siteToOffer } from '@shared/call-window'
 import { getLockService } from '../lock-service'
 import { MEDIA_SETTLE_MS } from './browser-base'
 import { BrowserActions } from './browser-actions'
@@ -28,6 +28,7 @@ export abstract class BrowserMedia extends BrowserActions {
     const held = this.siteMute.get(tabId)
     if (held) this.siteMute.set(tabId, { ...held, lift: false })
     this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: { ...current, muted: !current.muted } } }
+    this.leader.callWindow?.sessionChanged(tabId)
     this.publish()
   }
 
@@ -234,23 +235,36 @@ export abstract class BrowserMedia extends BrowserActions {
     this.callsListener = changed
   }
 
-  /** Takes the call of a tab into the mini window (File, the menu of the tab, « Image dans l'image »). False when nothing went there; a refusal of the page is said. */
-  openCall(tabId: string): boolean {
+  /**
+   * Takes the page of a tab, in a call or not, into the mini window (File, the menu of the tab, « Image dans l'image », leaving a listed site). False
+   * when nothing went there; a refusal of the page is said, unless `quiet` (nobody asked: leaving a listed site).
+   */
+  openCall(tabId: string, quiet = false): boolean {
     const window = this.leader.callWindow
     const owner = this.ownerOf(tabId) ?? this
     const page = owner.pages.get(tabId)
-    if (!window || !page || !this.callChoices().some((call) => call.tabId === tabId)) {
-      console.info(`[call] no mini window for tab ${tabId}: it is not a call that may go there`)
+    if (!window || !page || !(this.callChoices().some((call) => call.tabId === tabId) || this.pageMayGo(tabId))) {
+      console.info(`[call] no mini window for tab ${tabId}: its page may not go there`)
       return false
     }
     if (owner.fullscreenTab === tabId) void owner.leaveHtmlFullscreen(tabId)
-    if (window.open(owner.callOwner(), tabId, page)) {
+    if (window.open(owner.callOwner(), tabId, page, !quiet)) {
       this.leader.autoPip.floatedByHand()
       return true
     }
     console.warn(`[call] the page of tab ${tabId} could not be lent to the mini window`)
-    this.showToast(t('call-window.echec'))
+    if (!quiet) this.showToast(t(page.usesCapture?.() === false ? 'call-window.echec-page' : 'call-window.echec'))
     return false
+  }
+
+  /**
+   * A tab of a listed site was left (the layout asks after its pass, the page not being lent in the middle of one): nothing when it is on screen again,
+   * here or in another window, or when something is already in the mini window. True when the page went there.
+   */
+  protected openListedPage(tabId: string): boolean {
+    const window = this.leader.callWindow
+    if (!window || window.tab() !== null || [...this.leader.group].some((browser) => browser.visible.has(tabId))) return false
+    return this.openCall(tabId, true)
   }
 
   /** The first tab of this window that is in a call and not on screen: never a private one, one a lock hides, or one already in the mini window. */
@@ -272,6 +286,9 @@ export abstract class BrowserMedia extends BrowserActions {
   /** A page was given the camera, the microphone or a screen: the menus list the call, and the mini window warns of a share. */
   protected onCaptureChanged(): void {
     this.leader.callWindow?.shareChanged()
+    // A page taken out by hand that is now in a call: its row and its place name a call.
+    const out = this.leader.callWindow?.tab()
+    if (out && this.pages.has(out)) this.markCall(out, true)
     this.leader.callsListener?.()
   }
 
@@ -287,7 +304,27 @@ export abstract class BrowserMedia extends BrowserActions {
       },
       spaceOf: (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId,
       screenShared: () => [...this.leader.group].some((browser) => [...browser.pages.values()].some((page) => page.sharesScreen?.() === true)),
-      windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds())
+      windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds()),
+      sidebarRight: () => this.placement().right,
+      pageOf: (tabId) => {
+        const owner = this.ownerOf(tabId) ?? this
+        const tab = owner.store.get().tabs.find((item) => item.id === tabId)
+        const state = owner.runtime.tabs[tabId]
+        return { title: tab ? tabName(tab) : '', audible: state?.audible === true, muted: state?.muted === true }
+      },
+      toggleMute: (tabId) => this.toggleMute(tabId),
+      offerSite: (tabId) => {
+        const owner = this.ownerOf(tabId) ?? this
+        const url = owner.store.get().tabs.find((item) => item.id === tabId)?.url ?? ''
+        const { miniWindowSites, miniWindowAsked } = this.store.get().settings
+        const site = siteToOffer(url, miniWindowSites, miniWindowAsked)
+        if (site) this.dispatch({ type: 'settings/update', patch: { miniWindowAsked: [...miniWindowAsked, site] } })
+        return site
+      },
+      alwaysFloat: (site) => {
+        const sites = this.store.get().settings.miniWindowSites
+        if (!sites.includes(site)) this.dispatch({ type: 'settings/update', patch: { miniWindowSites: [...sites, site] } })
+      }
     }
   }
 
@@ -297,7 +334,7 @@ export abstract class BrowserMedia extends BrowserActions {
     const current = this.runtime.tabs[tabId]
     if (current) {
       const { callOut: _was, ...rest } = current
-      this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: out ? { ...rest, callOut: { onTop: onTopHolds(process.platform, process.env['XDG_SESSION_TYPE']) } } : rest } }
+      this.runtime = { ...this.runtime, tabs: { ...this.runtime.tabs, [tabId]: out ? { ...rest, callOut: { onTop: onTopHolds(process.platform, process.env['XDG_SESSION_TYPE']), ...(this.pages.get(tabId)?.usesCapture?.() === false ? { page: true as const } : {}) } } : rest } }
     }
     this.layout()
     this.publish()
@@ -314,6 +351,7 @@ export abstract class BrowserMedia extends BrowserActions {
           this.win.focus()
         }
       },
+      broughtBack: (tabId) => void this.leader.autoPip.returning(tabId),
       tabMuted: (tabId) => this.runtime.tabs[tabId]?.muted === true,
       // The sidebar's speaker follows: the same change as its own button.
       setTabMuted: (tabId, muted) => {

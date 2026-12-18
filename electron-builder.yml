@@ -31,6 +31,9 @@ files:
   # React is inside the bundles of the interface (out/renderer) and the main process never loads it (renderer-modules-packaging.test.ts): its
   # packages would only add 8 MB to app.asar. They stay in `dependencies`, so that THIRD-PARTY-NOTICES.txt keeps their licence, which ships with the bundles.
   - '!node_modules/{react,react-dom,scheduler}/**'
+  # What the packages of node_modules carry for their authors and nothing runs: source maps, and sources in TypeScript or C (koffi's headers). About
+  # 6 MB. Their licence files stay (src/main/package-contents.test.ts).
+  - '!**/node_modules/**/*.{map,ts,mts,cts,tsx,h,hh,hpp,c,cc,cpp}'
   # koffi's binary is one package per system and processor, and a build for the other processor needs both installed (the Intel Mac application,
   # the ARM64 Windows installer): each Mac and Windows package takes its own and leaves the other out, never touching node_modules
   # (scripts/after-pack.cjs stops a build where this did not hold).

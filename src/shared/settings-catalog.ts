@@ -90,7 +90,8 @@ export const SETTINGS_KEYS = {
     'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'sleepExcludedHosts', 'sleepExcludedKeepAll',
     'autoArchiveHours', 'tidyPinnedTitles', 'reopenHistory', 'backClosesOpenedTab',
     'tabStateBadges', 'tidyFoldersPosition',
-    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'sitePictureInPictureInLucium',
+    'tabCard', 'tabCardImage', 'tabCardActions',
+    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'sitePictureInPictureInLucium', 'miniWindowSites',
     'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions
@@ -228,6 +229,7 @@ export const FEATURE_ONLY_SWITCHES = {
  * was never there from one that disappeared; a key is added here only with its reason.
  */
 export const NO_CONTROL_KEYS = {
+  miniWindowAsked: 'a memory: the sites « Toujours pour ce site ? » was already asked about in the floating window, so that it is asked once',
   savedLook: 'a memory: the look kept by « Garder mon apparence » of « Mon Lucium », offered there as a style card',
   autoplayPerSite:
     'deprecated: the switch « Un réglage pour chaque site » of the autoplay was a setting of a setting, which the panel of the site made useless; the choices of the sites now always apply and the panel always offers them, so nothing reads the key, which stays so that an older state file loads and keeps it',
@@ -288,6 +290,8 @@ export const NO_CONTROL_KEYS = {
 export const KEPT_ON_RESET = {
   // typed or built by the user
   sleepExcludedHosts: 'a list of sites',
+  miniWindowSites: 'a list of sites',
+  miniWindowAsked: 'what was already asked, so that it is not asked again',
   siteReadableMode: 'a list of sites',
   blockExceptions: 'a list of sites',
   blockModeSites: 'a list of sites',
@@ -462,7 +466,8 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   panelsize: 'appearance',
   autoarchive: 'profiles',
   backups: 'files',
-  pageindex: 'protection'
+  pageindex: 'protection',
+  tabcard: 'tabs'
 }
 
 /** The anchors that moved with the sidebar, and the category that held them before: `#general/about`, `#navigation/shortcuts` lead to their new page. */
@@ -501,6 +506,7 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   panelsize: 'panel-size.titre',
   autoarchive: 'settings-profiles.archiver-les-onglets-apres',
   backups: 'backup-settings.copies-automatiques',
+  tabcard: 'tab-card.titre',
   pageindex: 'page-text.recherche-dans-les-pages'
 }
 

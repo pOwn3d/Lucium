@@ -6,6 +6,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: { alias: { '@shared': fileURLToPath(new URL('./src/shared', import.meta.url)) } },
   test: {
+    setupFiles: ['./src/shared/catalogues.test-support.ts'],
     include: ['scripts/sync-interop/mac-peer.run.ts'],
     // The peer lives until the iPhone side says stop.
     testTimeout: 3_600_000,

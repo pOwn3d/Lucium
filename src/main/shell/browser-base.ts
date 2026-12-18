@@ -2,6 +2,7 @@
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import type { TabCardHost } from './tab-card-host'
 import type { PhonePreview } from '@shared/phone-preview'
 import type { ThemePreview } from '@shared/theme-preview'
 import { ShareQuestions } from './share-picker'
@@ -514,6 +515,11 @@ export abstract class BrowserBase {
    * test. `messagesSize` is what its stack last said it measures (shared/message-view.ts), null until it does.
    */
   protected messagesView: OnDemandView<WebContentsView> | null = null
+  /** The card of a hovered tab, and the view it is drawn in; null in a window that has no such view. */
+  tabCard: TabCardHost | null = null
+  tabCardView: OnDemandView<WebContentsView> | null = null
+  /** The same for the view of the card: without the publication that ends it, it would keep the card it drew. */
+  protected tabCardShown = false
   protected messagesSize: MessagesSize | null = null
   /** Whether the view of the messages was sent a snapshot showing a notice at the last publish: it is sent the one that ends it too. */
   protected messagesShown = false
@@ -871,6 +877,7 @@ export abstract class BrowserBase {
   protected abstract sendMissedSnapshot(): void
   protected abstract requestFilter(): RequestBlocker | null
   abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more?: ToastMore): void
+  abstract dismissToastById(id: number): void
   abstract reviseToast(id: number, message: string, more?: ToastMore & { second?: { label: string; run: () => void } }): boolean
   abstract snapshot(): UiSnapshot
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
@@ -883,7 +890,7 @@ export abstract class BrowserBase {
   abstract stop(): void
   protected abstract sync(): void
   protected abstract toCss(b: Bounds): Bounds
-  protected abstract pageInsetsCss(): { left: number; right: number; top: number }
+  protected abstract pageInsetsCss(request: OverlayRequest): { left: number; right: number; top: number }
   protected abstract toolbarLine(): boolean
   protected abstract treeParent(openerId: string | undefined): { parentId?: string }
   protected abstract visibleIds(): string[]

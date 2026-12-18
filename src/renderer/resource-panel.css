@@ -25,6 +25,8 @@
 .sidebar .rp-panel {
   position: absolute; left: var(--e-2); width: min(320px, calc(100% - 2 * var(--e-2))); bottom: calc(100% + 2px); z-index: 30; box-sizing: border-box;
   max-height: calc(100vh - 120px); overflow-y: auto; padding: var(--e-3);
+  /* The sidebar drags the window, and a region that drags swallows the wheel and the trackpad: the panel is taken out of it, as the hover card is. */
+  -webkit-app-region: no-drag;
   border-radius: var(--r-grand); background: var(--surface); box-shadow: var(--ombre);
   outline: 0; transform-origin: 50% 100%;
   animation: rp-in 0.22s cubic-bezier(0.34, 1.45, 0.64, 1) both;
@@ -73,6 +75,8 @@
 /* Sleep and close show only under the pointer or the focus, laid over the figures: a row reads as a name and a host, and nothing moves. They stay in the tab order. */
 .sidebar .rp-act { opacity: 0; }
 .sidebar .rp-row:hover .rp-act, .sidebar .rp-row:focus-within .rp-act { opacity: 1; }
+/* The figures leave while the buttons stand on them: left drawn, their ends showed between and beside ☾ and ✕. Their place is kept. */
+.sidebar .rp-row:hover .rp-num, .sidebar .rp-row:focus-within .rp-num { visibility: hidden; }
 
 .sidebar .rp-sort { display: flex; align-items: center; gap: var(--e-2); margin: 0 0 var(--e-1); color: var(--texte-3); font-size: var(--t-aide); }
 /* The blocks that fold: the title is a button with a chevron, the figures of a folded block stay on its line. */

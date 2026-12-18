@@ -21,6 +21,11 @@ import { memoryPressure } from './sleep-pressure'
 import { BrowserSleep } from './browser-sleep'
 
 export abstract class BrowserReload extends BrowserSleep {
+  /** « Actualiser » of one tab, from the card of a hovered tab: its page, in whichever window holds it. */
+  reloadTab(tabId: string): void {
+    this.ownerOf(tabId)?.pages.get(tabId)?.reload()
+  }
+
   // ---- automatic reload: tabs that reload themselves at an interval (rules: shared/auto-reload.ts, countdowns: auto-reload.ts) ----
 
   /** The tabs with an interval whose page is live and not frozen. A tab asleep or frozen is not in the list: the countdown never wakes it. */

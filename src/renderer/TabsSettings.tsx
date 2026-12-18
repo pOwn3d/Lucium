@@ -3,6 +3,7 @@
 // the button that reloads every tab and what the cards of the tabs measure are features to add, in « Fonctions en option » (FeaturesPage.tsx).
 
 import { useState } from 'react'
+import { FloatingSites } from './FloatingSites'
 import type { UiSnapshot } from '@shared/ipc'
 import { activeProfileId } from '@shared/profiles'
 import type { Settings, SleepMode } from '@shared/model'
@@ -11,6 +12,7 @@ import { ArchiveRow } from './CurrentProfileSettings'
 import { FeatureSwitch } from './FeaturesSettings'
 import { PRESETS } from '@shared/settings-presets'
 import { PresetRow } from './PresetSettings'
+import { TabCardSettings } from './TabCardSettings'
 import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
@@ -142,6 +144,8 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
         </Row>
       </Group>
 
+      <TabCardSettings snapshot={snapshot} update={update} />
+
       <Group title={t('settings.autres-reglages-des-onglets')}>
         <Check
           settingKey="reopenHistory"
@@ -186,6 +190,10 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
         <Check settingKey="scrollSync" icon={<RowIcon color="purple">{ROW_ICONS.drag}</RowIcon>} label={t('web-tools-settings.defilement-synchronise-des-volets-d-une-vue')} info={t('web-tools-settings.ajoute-defilement-synchronise-au-menu-des')} checked={settings.scrollSync} onChange={(scrollSync) => update({ scrollSync })} />
         <Check settingKey="rememberScroll" label={t('features.retrouver-la-position-de-defilement-des-onglets')} info={t('features.la-position-de-defilement-d-un-onglet-est-gardee')} checked={settings.rememberScroll} onChange={(rememberScroll) => update({ rememberScroll })} />
         <Check settingKey="localSiteStrip" label={t('features.bande-des-sites-locaux')} hint={t('features.sous-un-site-local-localhost')} checked={settings.localSiteStrip} onChange={(localSiteStrip) => update({ localSiteStrip })} />
+      </Group>
+
+      <Group keys={['miniWindowSites']} title={t('floating-site.section')} more={t('floating-site.note')} className="floating-sites-group">
+        <FloatingSites sites={settings.miniWindowSites} onChange={(miniWindowSites) => update({ miniWindowSites })} />
       </Group>
 
     </>

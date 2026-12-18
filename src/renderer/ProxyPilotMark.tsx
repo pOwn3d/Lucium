@@ -30,8 +30,6 @@ function proxyOf({ settings, profileId, extensions }: Of) {
 
 // What this launch has already shown (not persisted: the next launch says it once more).
 const shownThisLaunch = new Set<string>()
-// Long enough for a message with an action, which « Stop » is.
-const SHOWN_MS = messageDurationMs({ action: t('sidebar.arreter-le-proxy') })
 
 export function ProxyPilotMark({ onStop, onFold, ...of }: Of & { onStop: (extensionId: string) => void; onFold: () => void }) {
   const proxy = proxyOf(of)
@@ -45,7 +43,9 @@ export function ProxyPilotMark({ onStop, onFold, ...of }: Of & { onStop: (extens
     if (!key || !extensionId || !due) return
     rememberProxyMark(shownThisLaunch, profileId, extensionId)
     setShowing(key)
-    const timer = setTimeout(() => setShowing((now) => (now === key ? null : now)), SHOWN_MS)
+    // Long enough for a message with an action, which « Stop » is. Read here, not at module level: at import no catalogue is loaded yet.
+    const shownMs = messageDurationMs({ action: t('sidebar.arreter-le-proxy') })
+    const timer = setTimeout(() => setShowing((now) => (now === key ? null : now)), shownMs)
     // The banner goes with its clock: once seen it must not come back with the proxy (the memory says it was shown), nor stay up without a clock.
     return () => {
       clearTimeout(timer)

@@ -4,10 +4,11 @@
 // sidebar's speaker), the mark of its row.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AutoPipMemory } from '@shared/auto-pip'
 import { t } from '@shared/i18n'
 import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { syncHost } from './sync-host.test-support'
-import type { FloatOutcome } from './floating-video'
+import type { FloatOutcome, FloatingOwner } from './floating-video'
 
 vi.mock('electron', () => {
   const inert = (prop: string | symbol): boolean => typeof prop === 'symbol' || prop === 'then' || prop === '__esModule'
@@ -227,6 +228,22 @@ describe('what the floating window is given of the tab’s window', () => {
     expect(own['publish']).toHaveBeenCalledTimes(1)
     given.floatingChanged('tab', false)
     expect((own['runtime'] as { tabs: Record<string, { floating?: true }> }).tabs['tab']).not.toHaveProperty('floating')
+  })
+
+  // Twitch stopped floating by itself after two « Revenir à l'onglet »: each was counted as a closing (AUTO_PIP_CLOSES_PER_SITE).
+  it('forgets the window the automatic picture opened when its video is brought back, so that no closing is counted', () => {
+    const autoPip = new AutoPipMemory()
+    const own: Record<string, unknown> = { floatingOwner: shell['floatingOwner'] }
+    const fake = fakeBrowser(own)
+    own['leader'] = { autoPip }
+    const owner = (shell['floatingOwner']!.call(fake.self) as FloatingOwner)
+    autoPip.floated('tab', 'twitch.tv')
+    owner.broughtBack('tab')
+    expect(autoPip.returning('tab')).toBeNull()
+    // Another tab brought back leaves the open window as it is.
+    autoPip.floated('tab', 'twitch.tv')
+    owner.broughtBack('other')
+    expect(autoPip.returning('tab')).toBe('twitch.tv')
   })
 
   it('names the site of the tab', () => {

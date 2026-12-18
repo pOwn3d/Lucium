@@ -1,6 +1,7 @@
 // The settings of a new profile: the default of every key of `Settings` (model-settings.ts), the search engines and site searches Lucium
 // comes with, and the bounds of the widths. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import { TAB_CARD_DEFAULT } from './tab-card'
 import { DEFAULT_SITE_DATA_TYPES } from './site-data'
 import { DEFAULT_SITE_DATA_ANIMATION } from './site-data-overlay'
 import { SYSTEM_PROXY } from './proxy'
@@ -139,6 +140,9 @@ export function defaultSettings(): Settings {
     spaceImages: false,
     webPanels: false,
     hoverCards: true,
+    tabCard: true,
+    tabCardImage: true,
+    tabCardActions: [...TAB_CARD_DEFAULT],
     allowScreenShare: true,
     showTabMemory: false,
     dockUnreadBadge: false,
@@ -217,6 +221,8 @@ export function defaultSettings(): Settings {
     sleepMode: 'discard',
     sleepExcludedHosts: [],
     sleepExcludedKeepAll: false,
+    miniWindowSites: [],
+    miniWindowAsked: [],
     sleepSkipAudible: true,
     sleepSkipPinned: false,
     sleepNotify: false,

@@ -15,7 +15,7 @@
 
 import type { VideoCommand } from '@shared/floating-video'
 import { FLOATING_LIVE_LAG_SECONDS } from '@shared/floating-video'
-import { MEDIA_WALK, VIDEO_CAN_FLOAT } from './media-scripts'
+import { LIVE_MAX_DURATION_SECONDS, MEDIA_WALK, VIDEO_CAN_FLOAT } from './media-scripts'
 
 /** The isolated world of these scripts (the other worlds of Lucium: 4_200_017 to 4_200_097, see `*_WORLD`). */
 export const FLOATING_WORLD = 4_200_053
@@ -23,8 +23,8 @@ export const FLOATING_WORLD = 4_200_053
 /** A seekable range that starts later than this is a live stream's sliding window, not a recorded video's. */
 export const LIVE_WINDOW_START_SECONDS = 2
 
-/** A finite duration longer than a week is no recorded video's: a live stream's player reports a made-up one (Twitch: about 34 years). */
-export const LIVE_MAX_DURATION_SECONDS = 604_800
+/** How far before its live edge a jump in a live stream lands: the very end has nothing to play yet. */
+export const LIVE_EDGE_MARGIN_SECONDS = 2
 
 /** Where the controller of the floating video is kept, in the script's world. */
 const KEY = `Symbol.for('lucium.floating-video')`
@@ -40,6 +40,44 @@ const IS_LIVE = `const isLive = (v) => {
     if (!v.seekable || v.seekable.length === 0) return false
     return v.seekable.start(0) > ${LIVE_WINDOW_START_SECONDS}
   }`
+
+/**
+ * Where « back to live » lands, or null when no jump is safe: then none is offered. A made-up duration (Twitch: 2^30 s) means the player drives its
+ * own timeline: nothing tells the live edge (what was downloaded ahead of the playhead is the read-ahead, not lateness), and a jump froze it for good
+ * even inside what was downloaded. Elsewhere the video has to be really behind, and everything from the playhead to the landing point downloaded.
+ */
+const LIVE_JUMP = `const liveJump = (v) => {
+    if (Number.isFinite(v.duration) && v.duration > ${LIVE_MAX_DURATION_SECONDS}) return null
+    if (!v.seekable || v.seekable.length === 0 || !v.buffered) return null
+    const edge = v.seekable.end(v.seekable.length - 1)
+    if (!(edge - v.currentTime > ${FLOATING_LIVE_LAG_SECONDS})) return null
+    const landing = edge - ${LIVE_EDGE_MARGIN_SECONDS}
+    for (let i = 0; i < v.buffered.length; i++) {
+      if (v.buffered.start(i) <= v.currentTime && v.currentTime <= v.buffered.end(i)) return landing <= v.buffered.end(i) ? landing : null
+    }
+    return null
+  }`
+
+/**
+ * How long a video asked to play has to move on before the play is written down as failed: a player (Twitch) may take it and stay where it is,
+ * and its promise then settles late or never. Under the engine's own wait for a script (MEDIA_SCRIPT_TIMEOUT_MS).
+ */
+export const PLAY_CHECK_MS = 2000
+
+/** Plays, and answers true once the video moved on, or else what the video is like (for the error log: its state only, nothing of the page). */
+const PLAY = `const play = (v) => new Promise((resolve) => {
+    const from = v.currentTime
+    const failed = (why) => {
+      const ranges = []
+      for (let i = 0; i < v.buffered.length; i++) ranges.push(v.buffered.start(i).toFixed(1) + '-' + v.buffered.end(i).toFixed(1))
+      resolve(why + ' (paused ' + v.paused + ', readyState ' + v.readyState + ', networkState ' + v.networkState + ', time ' + from.toFixed(1) + ' then ' + v.currentTime.toFixed(1) + ', buffered ' + ranges.join(' ') + ', media error ' + (v.error ? v.error.code : 'none') + ')')
+    }
+    const timer = setTimeout(() => (v.currentTime !== from ? resolve(true) : failed('the video did not resume')), ${PLAY_CHECK_MS})
+    Promise.resolve(v.play()).catch((error) => {
+      clearTimeout(timer)
+      failed('play() was refused: ' + (error && error.name))
+    })
+  })`
 
 /** The video that floats: the one PIP_ENTER would float (one that plays before a paused one, the largest first). */
 const CHOOSE = `const choose = () => { ${MEDIA_WALK}
@@ -266,19 +304,19 @@ export const FLOAT_UNSTAGE = `(() => {
 /** What the bar shows of the video (shared/floating-video.ts, FloatingVideoFacts), or null when there is none to read. */
 export const FLOAT_FACTS = `(() => {
   ${IS_LIVE}
+  ${LIVE_JUMP}
   const controller = self[${KEY}]
   if (controller && !(controller.video() && controller.video().isConnected)) controller.retry()
   const v = controller ? controller.video() : null
   if (!v || !v.isConnected) return null
   const live = isLive(v)
-  let behindLive = false
-  if (live && v.seekable && v.seekable.length > 0) behindLive = v.seekable.end(v.seekable.length - 1) - v.currentTime > ${FLOATING_LIVE_LAG_SECONDS}
+  const behindLive = live && liveJump(v) !== null
   return { paused: v.paused, ended: v.ended, muted: v.muted, volume: v.volume, rate: v.playbackRate, currentTime: v.currentTime, duration: Number.isFinite(v.duration) ? v.duration : null, live, behindLive, protected: !!v.mediaKeys, width: v.videoWidth, height: v.videoHeight }
 })()`
 
 /**
  * Does `command` to the floating video, as the bar asked: true when it was done. A jump in time is refused for a live stream or a protected video
- * (see `canSeek`), whatever was asked. The command is one the window built (`VideoCommand`): it is written into the script as data.
+ * (see `canSeek`), whatever was asked. A play that fails answers why, as text (`PLAY`). The command is one the window built (`VideoCommand`): it is written into the script as data.
  */
 export function floatCommandScript(command: VideoCommand): string {
   return `(() => {
@@ -286,10 +324,12 @@ export function floatCommandScript(command: VideoCommand): string {
   const v = controller ? controller.video() : null
   if (!v) return false
   ${IS_LIVE}
+  ${LIVE_JUMP}
+  ${PLAY}
   const command = ${JSON.stringify(command)}
   switch (command.kind) {
     case 'toggle':
-      if (v.paused || v.ended) return Promise.resolve(v.play()).then(() => true, () => false)
+      if (v.paused || v.ended) return play(v)
       v.pause()
       return true
     case 'pause':
@@ -314,10 +354,12 @@ export function floatCommandScript(command: VideoCommand): string {
     case 'rate':
       v.playbackRate = command.value
       return true
-    case 'live':
-      if (!v.seekable || v.seekable.length === 0) return false
-      v.currentTime = v.seekable.end(v.seekable.length - 1)
+    case 'live': {
+      const landing = liveJump(v)
+      if (landing === null) return false
+      v.currentTime = landing
       return true
+    }
   }
   return false
 })()`

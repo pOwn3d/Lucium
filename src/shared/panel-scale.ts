@@ -310,7 +310,8 @@ export const PANEL_PLACEMENT: Record<OverlayRequest['panel'], 'centred' | 'place
   splitdrop: 'placed',
   tabcycle: 'placed',
   tabgrid: 'centred',
-  notes: 'centred'
+  notes: 'centred',
+  syncconflict: 'centred'
 }
 
 /**

@@ -8,6 +8,50 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.24] - 2026-12-18
+
+A link can open in a split view, any web page can go to the floating window, the card of a hovered tab moves beside the sidebar with quick actions you choose, and each space can set the speed of its video background. The floating video has all its controls in one bar again, the processor figures now show the share of the whole processor, and Lucium writes less often to the disk and downloads lighter.
+
+This version is published for macOS on Apple silicon only: Windows and Linux (unsigned beta) stay at 1.1.23, and there is no Intel (x64) build of it.
+
+### Added
+
+- **Cancel a full-page capture**: a capture of a very tall page now shows its progress after a second, with a Cancel button; Escape works too, and nothing is saved.
+- **Open a link in a split view**: the menu of a link opens it beside the page on screen.
+- **Change password**: each https login in the passwords panel has a button that opens the site’s page to change it; nothing is requested before the click.
+- **Show in floating window**: a web tab’s menu puts its page in a window that stays on top, even without camera or microphone.
+- **Sites in a floating window**: Settings › Tabs and windows › Floating window; leaving a listed site’s tab opens it by itself.
+- **Actions of the tab card**: choose up to fourteen actions of the right-click menu and their order (Settings › Tabs and windows); beyond five, the others are under “⋯”. “Close tab” is always there.
+- **Settings of the tab card**: the card of a hovered tab can be turned off, and its picture of the page too.
+- **Tweak gallery**: the settings of Tweak sharing lead to the gallery of lucium.app, opened in a tab on a click.
+- **Video background speed**: in “Customize space”, a slider sets it from 0.25× to 2× for each space.
+
+### Changed
+
+- **History written less often**: visits are written to disk 30 seconds later instead of 2, and always on quit; a crash can lose the last 30 seconds of visits, while what you erase is still written within 2 seconds.
+- **Lighter windows**: each window of the interface now loads the texts of the language it shows, not all three.
+- **Smaller download**: the application no longer carries the source files and source maps of the libraries it uses.
+- **Processor figures**: the resources panel, the task manager and the card of a tab now show the share of the whole processor (100% means every core is busy), no longer of one core.
+- **Fewer disk writes**: a page that keeps changing its title or icon no longer makes Lucium rewrite its whole state every second; these changes alone are written within 15 seconds, and always on quit.
+- **Tab card**: the card of a hovered tab now opens beside the sidebar, over the page, with the picture of the page, one line for the site and its memory, and icon buttons.
+- **Imported Tweaks start off**: from a file or a pasted link, a Tweak arrives switched off, its CSS included; you turn it on once you have seen it. This holds for a file of several Tweaks too: importing your own “Export All” backup again brings them all in switched off.
+
+### Fixed
+
+- **Media player on a long live stream**: −10 s and +10 s are no longer offered when the stream reports a made-up length (Twitch), where the jump could freeze the video.
+- **Automatic Picture in Picture keeps working after “Back to tab”**: taking a video back to its tab was counted as closing the floating window, and after two of them that site (Twitch, for example) no longer floated by itself until Lucium was quit.
+- **Picture in Picture on a live stream**: “Go to live” no longer freezes the video. It is no longer offered on Twitch’s long streams, and elsewhere only when the video is behind and everything up to the live edge is already downloaded.
+- **Picture in Picture, one bar at the foot again**: in the floating video window, every command (play or pause, sound, −10 s and +10 s, live edge, speed, keep on top, full screen, back to tab, close) is back in a single bar at the bottom, as in 1.1.20, on recorded videos and live streams; the progress bar stays.
+- **Picture in Picture**: “Looking for the video…” no longer stays over a video that is playing; the floating window gets its state without the pointer having to pass over it.
+- **Resource panel**: “Other processes” now says how many awake tabs it holds and how much memory they use.
+- **Scrolling the resources panel**: the panel now scrolls with the wheel and the trackpad wherever the pointer is on it, and with the keyboard down to its last button.
+- **Resources panel**: on a hovered or focused tab row, the memory and processor figures no longer show through around the sleep and close buttons.
+- **Sheets of the Settings**: a sheet such as the lock phrase is centred under the title bar and its veil covers the whole window.
+- **Sheets at another panel size**: with panels drawn larger or smaller, the sheets of the main window are centred on the page again.
+- **Tab card closing too early**: moving the pointer to the card of a hovered tab no longer closes it or swaps it for the next tab's.
+- **Task Manager at its smallest size**: processes stay listed and the memory column is no longer cut off; the minimum height of the window is a little taller.
+- **This Mac**: on macOS, every sentence about the machine you are using now says “this Mac”; Windows and Linux keep “this computer”.
+
 ## [1.1.23] - 2026-12-17
 
 The floating video window gets a full-screen button, a real progress bar and a speed button, and a long Twitch live stream is a live stream again. Eight new videos of Lucium can sit behind a space. The tab menu's « More » opens sleep, auto reload and reminder as submenus, and the two buttons of a site permission prompt have the same weight. Many small readability fixes from the graphic designer's review of 1.1.22, and engine checks that no longer fail now and then.

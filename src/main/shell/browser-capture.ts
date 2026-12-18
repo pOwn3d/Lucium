@@ -23,6 +23,7 @@ import { type ProfileHistoryLog } from './browser-base'
 import { usageCountOf } from '@shared/command-bar-usage'
 import { forgottenRanking } from './forgotten-ranking'
 import { BrowserReload } from './browser-reload'
+import { cancellableCapture } from './full-capture'
 import { getPageIndex } from '../page-index'
 import { excludedFromIndex, type IndexedPage, type PageMatch, type PageSearchFilters } from '@shared/page-index'
 import { getLockService } from '../lock-service'
@@ -102,8 +103,42 @@ export abstract class BrowserCapture extends BrowserReload {
     return (await this.activePage()?.captureViewport(format, quality)) ?? null
   }
 
+  /** The full-page capture under way in this window: one at a time. */
+  private fullCapture = false
+
+  /** PNG of the active tab; null without a page, when the person cancelled, or when a full-page capture is already under way. */
   async capture(full: boolean): Promise<Buffer | null> {
-    return (await this.activePage()?.capture(full, undefined, (max) => this.showToast(t('capture.page-coupee', { max })))) ?? null
+    const page = this.activePage()
+    if (!page) return null
+    if (!full) return page.capture(false)
+    if (this.fullCapture) return null
+    this.fullCapture = true
+    try {
+      return await cancellableCapture(
+        {
+          show: (message, action, durationMs, more) => {
+            this.showToast(message, action, durationMs, more)
+            return this.toastCounter
+          },
+          revise: (id, message, more) => void this.reviseToast(id, message, more),
+          dismiss: (id) => this.dismissToastById(id),
+          cut: (max) => this.showToast(t('capture.page-coupee', { max })),
+          // Where the keyboard is while the page is being taken: the page or the interface.
+          keys: [
+            (listener) => page.watchInput?.(listener),
+            (listener) => {
+              const wc = this.win.webContents
+              const handler = (_event: unknown, input: { type: string; key: string }): void => listener(input)
+              wc.on('before-input-event', handler)
+              return () => void (wc.isDestroyed() || wc.off('before-input-event', handler))
+            }
+          ]
+        },
+        page
+      )
+    } finally {
+      this.fullCapture = false
+    }
   }
 
   /** A small JPEG of what the active tab shows, for its hover card (thumbnails.ts); null without a page, or when it drew nothing. */
@@ -273,6 +308,8 @@ export abstract class BrowserCapture extends BrowserReload {
         forgetRecentSites: () => this.dispatch({ type: 'settings/update', patch: { siteDataRecents: [] } }),
         offeredSearchSites: () => this.store.get().settings.searchDiscoverySeen,
         forgetOfferedSearchSites: () => this.dispatch({ type: 'settings/update', patch: { searchDiscoverySeen: [] } }),
+        askedFloatSites: () => this.store.get().settings.miniWindowAsked,
+        forgetAskedFloatSites: () => this.dispatch({ type: 'settings/update', patch: { miniWindowAsked: [] } }),
         forgetSiteVisits: () => this.dispatch({ type: 'permission/forget-visits' })
       },
       profileId

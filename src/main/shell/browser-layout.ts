@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Where everything goes on screen: the sync of the
 // views with the state, the stage, the split view, the overlay, the traffic lights, the sliding sidebar.
 
+import { leavesToMiniWindow } from '@shared/call-window'
 import { isCardNotice } from '@shared/message-queue'
 import { Menu, webContents, screen, type BrowserWindow, type View } from 'electron'
 import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest, SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
@@ -102,7 +103,14 @@ export abstract class BrowserLayout extends BrowserPages {
         const site = hostOf(state.tabs.find((t) => t.id === previous)?.url ?? '')
         // A tab in a call floats nothing by itself: its largest video is most likely the user's own camera. Nor does any tab while a call is in the mini
         // window, which the automatic picture would send back to its tab (one floating window at a time).
-        if (state.settings.autoPictureInPicture && this.leader.autoPip.allows(site) && left.usesCapture?.() !== true && callOut === null) {
+        const leftUrl = state.tabs.find((t) => t.id === previous)?.url ?? ''
+        const floatingTab = this.leader.floatingVideo?.floatingTab() ?? null
+        // A listed site goes whole to the mini window. Not over another video floated by hand, which stays (one about to return to its tab does not count).
+        if (leavesToMiniWindow(leftUrl, state.settings.miniWindowSites) && callOut === null && (floatingTab === null || nextVisible.has(floatingTab)) && this.pageMayGo(previous)) {
+          queueMicrotask(() => {
+            if (!this.openListedPage(previous) && wantsPlayer && !this.visible.has(previous)) this.openMediaPlayer(previous)
+          })
+        } else if (state.settings.autoPictureInPicture && this.leader.autoPip.allows(site) && left.usesCapture?.() !== true && callOut === null) {
           void this.floatWatchedVideo(previous, left).then(
             (entered) => {
               if (entered) this.leader.autoPip.floated(previous, site)
@@ -343,9 +351,14 @@ export abstract class BrowserLayout extends BrowserPages {
     return uiFactor(this.store.get().settings.uiScale)
   }
 
-  /** What the page card leaves of the window at each side, in CSS pixels of the interface (the command bar is centred between them). */
-  protected pageInsetsCss(): { left: number; right: number; top: number } {
-    return pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))
+  /**
+   * What the page card leaves of the window at each side, in CSS pixels of the interface (the command bar is centred between them). A panel drawn at the factor
+   * of the panels reads them in its own CSS pixels, which that factor makes larger.
+   */
+  protected pageInsetsCss(request: OverlayRequest): { left: number; right: number; top: number } {
+    const insets = pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))
+    const k = panelIsScaled(request) ? this.panelK() : 1
+    return k === 1 ? insets : { left: Math.round(insets.left / k), right: Math.round(insets.right / k), top: Math.round(insets.top / k) }
   }
 
   /** A rectangle of points on the screen, in the CSS pixels of the zoomed interface. */
@@ -402,7 +415,7 @@ export abstract class BrowserLayout extends BrowserPages {
     this.uiZoom = k
     this.layerZoom = layer
     this.keepRoomForZoom(k)
-    for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k], [this.messagesView?.current()?.webContents, k]] as const) {
+    for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k], [this.messagesView?.current()?.webContents, k], [this.tabCardView?.current()?.webContents, k]] as const) {
       if (wc && !wc.isDestroyed() && Math.abs(wc.getZoomFactor() - factor) > 0.001) wc.setZoomFactor(factor)
     }
   }
@@ -581,6 +594,25 @@ export abstract class BrowserLayout extends BrowserPages {
     if (live && this.win.contentView.children.includes(live)) this.win.contentView.removeChildView(live)
   }
 
+  /** The view of the card of a hovered tab: kept while a card is asked for, laid beside the sidebar, over the page. `allowed`: nothing else covers the window. */
+  private layoutTabCard(onTop: View[], allowed: boolean): void {
+    const host = this.tabCardView
+    const card = this.tabCard
+    if (!host || !card) return
+    if (!allowed) card.drop()
+    host.want(card.isOpen())
+    const bounds = card.bounds()
+    if (bounds) {
+      const view = host.ensure()
+      view.setBounds(bounds)
+      // Its menu is drawn in a view above it: raising the card again would put it over its own menu.
+      if (!card.hasMenu()) onTop.push(view)
+      return
+    }
+    const live = host.current()
+    if (live && this.win.contentView.children.includes(live)) this.win.contentView.removeChildView(live)
+  }
+
   /** Where the traffic lights are meant to be and whether they show (the engine test reads it: Electron has no getter). */
   trafficLights(): { visible: boolean; position: { x: number; y: number } } {
     const { sidebarVisible } = this.store.get().settings
@@ -660,6 +692,7 @@ export abstract class BrowserLayout extends BrowserPages {
       this.win.contentView.removeChildView(floatingView)
     }
 
+    this.layoutTabCard(onTop, fullscreenPage === undefined && !this.overlayRequest && (settings.sidebarVisible || this.floatVisible))
     if (this.overlayRequest) {
       if (this.overlayRequest.panel === 'peek') this.overlayRequest = { panel: 'peek', rect: this.toCss(this.peekRect()), stage: this.toCss(stage) }
       this.overlay.setBounds(this.overlayBounds(this.overlayRequest))

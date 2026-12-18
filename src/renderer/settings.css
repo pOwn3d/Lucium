@@ -23,7 +23,7 @@
 
 body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: hidden; font: 13px/16px -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
 /* ---- The window: a title bar, then the sidebar (200 px: the search, the pages, « Réglages modifiés ») and the page at its right ---- */
-.settings-shell { position: relative; display: grid; grid-template-rows: 52px minmax(0, 1fr); height: 100%; background: var(--surface); }
+.settings-shell { position: relative; display: grid; grid-template-rows: 52px minmax(0, 1fr); height: 100%; background: var(--surface); --page-t: 52px; }
 .settings-titlebar { position: relative; display: flex; align-items: center; justify-content: center; padding: 0 16px 0 calc(16px + var(--lights-room, 74px)); border-bottom: 1px solid var(--line); background: var(--surface-2); -webkit-app-region: drag; }
 .settings-title { margin: 0; font-size: var(--t-l); line-height: 18px; font-weight: var(--w-semibold); color: var(--text); pointer-events: none; }
 /* "Fermer", at the right of the title bar: a control of the bar, so it is out of the drag region (a click there would move the window) */
@@ -497,11 +497,27 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
   .task-filter { flex: 1 1 100%; width: auto; margin-left: 0; }
   .task-group-toggle { margin-left: 0; }
   .task-manager th .task-sort, .task-manager td { padding-inline: 8px; }
+  /* The name takes what the figures leave and is cut with an ellipsis: else its width pushes the memory out of the window. */
+  .task-manager th, .task-manager td { white-space: nowrap; }
+  .task-manager .name { width: 100%; max-width: 0; }
   .task-manager .col-pid { display: none; }
 }
 @container (max-width: 480px) {
   .task-manager .col-space { display: none; }
   .task-actions { width: 100%; }
+}
+/* Low window (down to the minimum height): the list is what the window is for, so the head and the foot give their height back to it.
+   The title stays for screen readers (the title bar already shows it), and the count of the foot, which the summary repeats, goes. */
+@media (max-height: 400px) {
+  .task-title { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .task-summary { padding: 4px 8px; gap: 4px 12px; }
+  .task-summary > div { display: flex; align-items: baseline; gap: 4px; }
+  .task-summary b { font-size: var(--t-m); }
+  .task-filter { flex: 1 1 120px; width: auto; margin-left: 0; }
+  .task-group-toggle { margin-left: 0; }
+  .task-total { padding: 4px 8px; gap: 4px; }
+  .task-count { display: none; }
+  .task-manager th .task-sort, .task-manager td { padding-block: 4px; }
 }
 .task-manager .task-mem { background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--share, 0) * 100%), transparent calc(var(--share, 0) * 100%)); }
 .task-empty { margin: 0; padding: 16px 12px; color: var(--text-2); font-size: var(--t-s); }
@@ -525,7 +541,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .dialog .dialog-list { margin: 0 0 8px; border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-line); }
 .dialog .dialog-list .pref-row { min-height: 35px; }
 .dialog .dialog-list .pref-row:has(.button, .lu-select, input.field) { min-height: 41px; }
-.settings-content > .dialog-backdrop { max-width: none; margin: 0; }
+.settings-content > .dialog-backdrop, .settings-content > .lu-scrim { max-width: none; margin: 0; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .pref-inherit { margin-right: 4px; }

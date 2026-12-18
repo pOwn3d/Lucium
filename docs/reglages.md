@@ -53,7 +53,7 @@ La feuille montre tout avant que quoi que ce soit n'arrive : le nom, l'auteur (�
 
 - **Elle arrive désactivée.** L'interrupteur « Activer » de la feuille est coupé ; ouvrir un fichier ne l'allume jamais. Vous l'allumez, ou non, après avoir lu.
 - **Ce qu'un tel fichier peut contenir** : du CSS et des réglages, pour un seul site, jusqu'à 200 Ko. Un fichier avec du JavaScript, une adresse à charger (`url()`, `@import`, une police distante) ou plusieurs sites est refusé, avec la raison dite en une phrase.
-- **Rien ne sort de votre Mac.** Lucium lit le fichier sur le disque ; il ne contacte aucun serveur et il n'y a ni compte ni galerie en ligne.
+- **Rien ne sort de votre Mac.** Lucium lit le fichier sur le disque ; il ne contacte aucun serveur, il n'y a pas de compte et il ne lit aucune galerie : le bouton « Ouvrir la galerie » ouvre seulement une page du site dans un onglet.
 - Une Retouche importée est marquée dans la liste : « Importée le … · par …, non vérifié ». Elle se supprime depuis son menu.
 
 Selon le système, le double-clic dépend de ce que l'installation déclare : macOS (type de fichier de Lucium), Windows (entrée « Ouvrir avec » écrite par l'installeur) et Linux (types MIME du `.deb` et du `.rpm` ; l'AppImage ne déclare rien, le glisser-déposer y reste possible). Ces trois déclarations n'ont pas été essayées sur une vraie machine (voir `docs/plateformes.md`).

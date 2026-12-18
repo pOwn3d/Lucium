@@ -21,7 +21,8 @@ import { PAGE_ANNOTATE_WORLD } from '@shared/page-annotate-layer'
 import type { PageColorScheme } from './color-scheme'
 import { innerGuardOf } from './inner-guard'
 import type { Bounds } from './types'
-import { CAPTURE_MAX_HEIGHT, CAPTURE_MEASURE_SCRIPT, CAPTURE_WORLD, PICK_ELEMENT, RELEASE_CAPTURE_SCRIPT, decodeStrip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
+import type { CaptureJob } from './port-page'
+import { CAPTURE_MAX_HEIGHT, CAPTURE_MEASURE_SCRIPT, CAPTURE_WORLD, PICK_ELEMENT, RELEASE_CAPTURE_SCRIPT, STOP_CAPTURE_SCRIPT, decodeStrip, prepareFullCaptureScript, readCaptureSize } from './electron-page-scripts'
 import { planCapture } from '@shared/capture-bands'
 import { stitchPngs } from './png-stitch'
 import { fitCaptureWindow, readCaptureBlock, type CaptureBlock } from './capture-fit'
@@ -106,7 +107,7 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     const small = image.getSize().width > width ? image.resize({ width, quality: 'good' }) : image
     return small.toJPEG(quality)
   }
-  async capture(full: boolean, region?: Bounds, onCut?: (maxHeight: number) => void): Promise<Buffer> {
+  async capture(full: boolean, region?: Bounds, onCut?: (maxHeight: number) => void, job?: CaptureJob): Promise<Buffer> {
     const wc = this.webContents
     if (!full) return (await (region ? wc.capturePage(region) : wc.capturePage())).toPNG()
     // Beyond the viewport needs the DevTools protocol; attach only for the time of the shot.
@@ -116,6 +117,10 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
     let resized = false
     let held = false
     const inCapture = (code: string): Promise<unknown> => wc.executeJavaScriptInIsolatedWorld(CAPTURE_WORLD, [{ code }])
+    // The walk is one long script in the page: it is told to stop, or a cancel would wait for its last step.
+    const stopWalk = (): void => {
+      void inCapture(STOP_CAPTURE_SCRIPT).catch((error: unknown) => console.warn(`[capture] page ${this.id} could not be told to stop the walk of the capture:`, error instanceof Error ? error.message : error))
+    }
     const measure = async (): Promise<CaptureBlock | null> => {
       try {
         return readCaptureBlock(await inCapture(CAPTURE_MEASURE_SCRIPT))
@@ -136,7 +141,9 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       }
       return FALLBACK_CAPTURE_SCALE
     }
+    job?.signal.addEventListener('abort', stopWalk, { once: true })
     try {
+      job?.signal.throwIfAborted()
       // The page may scroll in a container of its own, which the size of the document does not tell: walk it (it loads the lazy images), then make the
       // window as tall as the page needs, so that it draws whole and a fixed header shows once. The window is given back at the end.
       let walked: { width: number; height: number; inner: boolean } | null = null
@@ -148,14 +155,18 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       // Only a container of its own needs it: the document of an ordinary page already says its height, and a taller window would change how 100vh blocks draw.
       let cut = false
       let blockHeight = walked?.height ?? 0
+      // Before anything else: a cancelled walk still left its block at the top, which the `finally` puts back.
+      held = walked?.inner === true
+      job?.signal.throwIfAborted()
+      job?.progress?.(50)
       if (walked?.inner) {
-        held = true
         const width = Math.ceil(walked.width)
         const resize = async (height: number): Promise<void> => {
           await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 0, mobile: false })
           resized = true
           // The page lays itself out again in the window.
           await new Promise((done) => setTimeout(done, 250))
+          job?.signal.throwIfAborted()
         }
         const fit = await fitCaptureWindow(Math.min(Math.ceil(walked.height), CAPTURE_MAX_HEIGHT), CAPTURE_MAX_HEIGHT, measure, resize)
         if (!fit.follows) {
@@ -176,12 +187,16 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       // The page is taken whole, strip by strip (Chromium draws no more than 16 384 px at once) and the strips are joined; only a safety bound cuts it.
       if (cut || plan.cutAt !== null || blockHeight > CAPTURE_MAX_HEIGHT) onCut?.(plan.cutAt ?? CAPTURE_MAX_HEIGHT)
       const strips: Buffer[] = []
-      for (const strip of plan.strips) {
+      for (const [index, strip] of plan.strips.entries()) {
+        job?.signal.throwIfAborted()
         const shot = (await dbg.sendCommand('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: strip.y, width: plan.width, height: strip.height, scale: 1 } })) as { data: string }
         strips.push(Buffer.from(shot.data, 'base64'))
+        job?.progress?.(50 + Math.round((45 * (index + 1)) / plan.strips.length))
       }
+      job?.signal.throwIfAborted()
       return strips.length === 1 ? strips[0]! : await stitchPngs(strips, decodeStrip)
     } finally {
+      job?.signal.removeEventListener('abort', stopWalk)
       if (resized && dbg.isAttached()) await dbg.sendCommand('Emulation.clearDeviceMetricsOverride').catch((error: unknown) => console.warn(`[capture] page ${this.id} kept the window of the capture:`, error instanceof Error ? error.message : error))
       // After the window is given back: in the taller one the block has no such place to go to.
       if (held) await inCapture(RELEASE_CAPTURE_SCRIPT).catch((error: unknown) => console.warn(`[capture] page ${this.id} kept the scroll position of the capture:`, error instanceof Error ? error.message : error))

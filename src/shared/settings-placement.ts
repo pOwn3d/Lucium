@@ -21,6 +21,8 @@ export const PAGE_KEYS: ReadonlySet<SettingKey> = new Set<SettingKey>([
   // Onglets et fenêtres: Au lancement · Onglets du jour · Mise en veille · Fermer et quitter. The windows of the last session and the delay of the sleep
   // are the rows of the presets « Quand vous ouvrez Lucium » and « Mettre en veille » (settings-presets.ts); their own switch and menu wait in the fold.
   'restoreWindows', 'autoArchiveHours', 'sleepAfterMinutes', 'warnBeforeClosingWindow', 'warnBeforeQuitting',
+  // « Fenêtre flottante »: the list is the whole setting (board L02), no switch above it
+  'miniWindowSites',
   // Navigation: Moteur de recherche · Barre de commandes · Liens (the links of other applications: the row of the preset « Liens venus d’autres
   // applications »; their switch waits in the fold)
   'searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground',

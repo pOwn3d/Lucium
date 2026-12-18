@@ -17,6 +17,7 @@ import type { Browser } from './shell/browser'
 import { loadIcon } from './shell/app-icon'
 import { smokeCommandBar } from './smoke-commandbar'
 import { smokeSettings } from './smoke-settings'
+import { smokeLanguage } from './smoke-language'
 import { smokePages } from './smoke-pages'
 import { smokeSleep } from './smoke-sleep'
 import { smokeIsoMenus } from './smoke-iso-menus'
@@ -1104,6 +1105,7 @@ export async function runEngineSmoke(
   await part('sec2', smokeSec2)
   await part('sec1', smokeSec1)
   await part('iso-media', smokeIsoMedia)
+  await part('language', smokeLanguage)
   // A part named in the list that does not exist is a typing mistake: it would leave out nothing, and say nothing.
   for (const name of skipped) if (!seen.has(name)) check(`LUCIUM_SMOKE_SKIP names a part of the principal suite: "${name}"`, false, [...seen].join(', '))
 
@@ -1127,7 +1129,7 @@ export async function runEngineSmoke(
 }
 
 /** `LUCIUM_SMOKE_ONLY=parts LUCIUM_SMOKE_PARTS=settings,pages`: only these parts of the principal suite, each on a fresh application and with its own report
- *  (a quick loop: the whole principal suite takes minutes). Names: commandbar, sidebar, settings, pages, sleep, iso-menus, iso-sidebar, iso-settings, iso-toolbar, iso-plus, sec2, sec1, iso-media. */
+ *  (a quick loop: the whole principal suite takes minutes). Names: commandbar, sidebar, settings, pages, sleep, iso-menus, iso-sidebar, iso-settings, iso-toolbar, iso-plus, sec2, sec1, iso-media, language. */
 export async function runMainParts(ctx: SmokeContext, names: string[]): Promise<number> {
   const parts: Record<string, (context: SmokeContext, check: (name: string, ok: boolean, detail?: string) => void) => Promise<void>> = {
     commandbar: smokeCommandBar,
@@ -1142,7 +1144,8 @@ export async function runMainParts(ctx: SmokeContext, names: string[]): Promise<
     'iso-plus': smokeIsoPlus,
     sec2: smokeSec2,
     sec1: smokeSec1,
-    'iso-media': smokeIsoMedia
+    'iso-media': smokeIsoMedia,
+    language: smokeLanguage
   }
   const checks: Check[] = []
   const check = recorderOf(checks)

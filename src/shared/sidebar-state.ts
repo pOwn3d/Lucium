@@ -22,6 +22,7 @@ import { cleanProfileOverrides, isProfileId } from './profiles'
 import { isSearchTemplate } from './url'
 import { normalizeSiteDataPrefs } from './site-data'
 import { cleanSiteDataAnimation } from './site-data-overlay'
+import { cleanMiniWindowSites } from './call-window'
 import { cleanSleepHosts, cleanSleepSettings } from './sleep'
 import { cleanDiscoverDay, cleanDiscoverPath } from './discover-tips'
 import { cleanDiscoverSeen } from './discover-marks'
@@ -37,6 +38,7 @@ import { cleanBackupSettings } from './backup-settings'
 import { cleanPrivateIdle } from './private-lock'
 import { cleanLockedSpaces } from './lock'
 import { cleanExtensionBarSettings } from './extension-overflow'
+import { cleanTabCardActions } from './tab-card'
 import { cleanWebToolsSettings } from './web-tools'
 import { cleanKeyExtSettings } from './key-ext-settings'
 import { cleanFocusSettings } from './focus-mode'
@@ -413,6 +415,8 @@ export function clampSettings(input: Settings): Settings {
     discoverPath: cleanDiscoverPath(settings.discoverPath),
     discoverSeen: cleanDiscoverSeen(settings.discoverSeen),
     ...cleanSleepSettings(settings),
+    miniWindowSites: cleanMiniWindowSites(settings.miniWindowSites),
+    miniWindowAsked: cleanMiniWindowSites(settings.miniWindowAsked),
     ...cleanBlockingSettings(settings),
     cookieBannerSites: cleanCookieSites(settings.cookieBannerSites),
     ...cleanFingerprintSettings(settings),
@@ -448,6 +452,7 @@ export function clampSettings(input: Settings): Settings {
     ...cleanPdfLayout(settings),
     lastSeenVersion: cleanVersion(settings.lastSeenVersion),
     ...cleanExtensionBarSettings(settings),
+    tabCardActions: cleanTabCardActions(settings.tabCardActions),
     ...cleanWebToolsSettings(settings),
     ...cleanKeyExtSettings(settings),
     passwordTouchIdOnFill: settings.passwordTouchIdOnFill === true,

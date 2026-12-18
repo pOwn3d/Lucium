@@ -111,6 +111,17 @@ export function siteAddress(text: unknown): { origin: string } | { error: 'inval
   return origin === null ? { error: 'unsupported' } : { origin }
 }
 
+/**
+ * Where a site lets its users change a password (W3C « change-password » well-known URL), for an https origin only: null otherwise, so there
+ * is no button. Nothing asks the site whether the page exists; it is only opened, on a click.
+ */
+export function changePasswordUrl(origin: string): string | null {
+  const eligible = eligibleOriginOf(origin)
+  if (eligible === null || !eligible.startsWith('https:')) return null
+  const url = new URL(origin)
+  return url.username === '' && url.password === '' ? `${eligible}/.well-known/change-password` : null
+}
+
 /** `host[:port]` of an origin, to show. A host with letters outside ASCII is shown as punycode, so a look-alike stays visible as one. */
 export function hostLabel(origin: string): string {
   return URL.canParse(origin) ? new URL(origin).host : origin

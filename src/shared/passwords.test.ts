@@ -4,6 +4,7 @@ import {
   NO_PASSWORDS_VIEW,
   PASSWORD_LIMITS,
   captureKind,
+  changePasswordUrl,
   checkedLogin,
   cleanPassword,
   cleanUsername,
@@ -307,5 +308,18 @@ describe('what the panel may ask', () => {
     // Twelve UTF-16 units each, so `.length` would let them pass the minimum of twelve.
     expect(phraseProblem('🔒🔑🔐🔏🛡🧱')).toMatch(/au moins 12/)
     expect(phraseProblem('e\u0301'.repeat(6))).toMatch(/au moins 12/)
+  })
+})
+
+describe('the address where a site changes a password', () => {
+  it('is the well-known one of the origin of an https entry', () => {
+    expect(changePasswordUrl('https://exemple.fr')).toBe('https://exemple.fr/.well-known/change-password')
+    expect(changePasswordUrl('https://compte.exemple.fr:8443')).toBe('https://compte.exemple.fr:8443/.well-known/change-password')
+  })
+
+  it('is none for http, even on this machine, for credentials, for another scheme and for what is no address', () => {
+    for (const origin of ['http://exemple.fr', 'http://localhost:3000', 'https://moi:secret@exemple.fr', 'https://moi@exemple.fr', 'ftp://exemple.fr', 'javascript:alert(1)', 'exemple.fr', '']) {
+      expect(changePasswordUrl(origin), origin).toBeNull()
+    }
   })
 })

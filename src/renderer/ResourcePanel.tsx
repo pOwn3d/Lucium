@@ -10,14 +10,14 @@ import {
   RELEASE_MEASURE_MS,
   RELEASE_UNDO_MS,
   formatMemory,
-  formatPercent,
+  formatProcessor,
   gaugeLevel,
   gaugeLevelName,
   gaugeTip,
   hasMoreTabs,
   heldReport,
   measuredGain,
-  othersGpuLine,
+  othersGpuLine, othersTabsLine,
   othersHint,
   releaseFigures,
   releaseLevelHint,
@@ -235,9 +235,12 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return
     const target = event.target as HTMLElement
     const at = target.closest<HTMLElement>('[data-row]')
+    // Only the panel itself and its rows take these keys: on the other buttons they scroll, as in any list too long for its box.
+    if (!at && target !== event.currentTarget) return
     const from = at ? Number(at.dataset['row']) : null
     const to = stepProcessRow(tabs.map((_, index) => index), from, event.key)
-    if (to === null) return
+    // At an end of the list there is no row further: the key stays the browser's, which scrolls to what is above or below the rows.
+    if (to === null || to === from) return
     event.preventDefault()
     cell(to, from === null ? 0 : (Number(target.dataset['col'] ?? 0) as Column))?.focus()
   }
@@ -374,7 +377,7 @@ export function ResourcePanelBody({ report, sort = 'memory', onSort, more = fals
             <span>
               {t('resources.sur-total', { memory: formatMemory(report.memoryMb), total: formatMemory(report.gauge.totalMb) })} · {gaugeLevelName(gaugeLevel(report.gauge))}
             </span>
-            <span>{t('resources.d-un-coeur', { cpu: formatPercent(report.cpu) })}</span>
+            <span>{t('resources.du-processeur', { cpu: formatProcessor(report.cpu) })}</span>
           </span>
         </div>
       ) : (
@@ -497,6 +500,7 @@ export function MoreToggle({ more, hidden, onMore }: { more: boolean; hidden: nu
  */
 export function OtherRow({ others, open = true, onToggle }: { others: ResourceView['others']; open?: boolean; onToggle?: (() => void) | undefined }) {
   const gpu = othersGpuLine(others)
+  const tabs = othersTabsLine(others)
   return (
     <div className="rp-others" data-testid="rp-others">
       <span className="rp-icon" aria-hidden="true" />
@@ -507,12 +511,13 @@ export function OtherRow({ others, open = true, onToggle }: { others: ResourceVi
         </button>
         <span id={OTHERS_BODY_ID} className="rp-sub-group" hidden={!open}>
           <span className="rp-sub">{othersHint(others)}</span>
+          {tabs && <span className="rp-sub">{tabs}</span>}
           {gpu && <span className="rp-sub">{gpu}</span>}
         </span>
       </span>
       <span className="rp-num">
         <span>{formatMemory(others.memoryMb)}</span>
-        <span>{formatPercent(others.cpu)}</span>
+        <span>{formatProcessor(others.cpu)}</span>
       </span>
     </div>
   )
@@ -617,7 +622,7 @@ function FoldAllButton({ folded, onClick }: { folded: boolean; onClick(): void }
 /** One tab: its icon, its name, its host under it (and where it is, when it is elsewhere), its figures, then ☾ and ✕ that show on hover or focus. */
 export function ResourceRow({ tab, row, onShow, onSleep, onClose }: { tab: ResourceTab; row: number; onShow(): void; onSleep(): void; onClose(): void }) {
   const memory = formatMemory(tab.memoryMb)
-  const cpu = formatPercent(tab.cpu)
+  const cpu = formatProcessor(tab.cpu)
   const address = rowAddress(tab.url)
   // The host alone under the name; the whole address (site and path, never the query) is in the tooltip.
   const host = address.split('/')[0]

@@ -24,23 +24,28 @@ const draw = (value: FloatingVideoState | null, width = 640, visible = true) => 
   const elements = elementsOf(tree)
   const button = (label: string) => elements.find((el: Element) => (el.type === 'button' || el.type === 'input') && el.props['aria-label'] === label)
   const click = (label: string) => (button(label)!.props['onClick'] as () => void)()
-  return { markup: renderToStaticMarkup(tree), act, button, click, elements }
+  const markup = renderToStaticMarkup(tree)
+  // The names of the commands, in the order they are drawn (and reached by Tab).
+  const names = [...markup.matchAll(/<(?:button|input)\b[^>]*?>/g)].map(([tag]) => /aria-label="([^"]*)"/.exec(tag)?.[1] ?? 'live')
+  return { markup, names, act, button, click, elements }
 }
 
 beforeEach(() => setLanguage('fr'))
 afterEach(() => setLanguage('fr'))
 
 describe('the bar of a recorded video', () => {
-  it('has « Revenir à l’onglet », the pin, the sound and the close button at the top, the transport in the middle and the time at the foot', () => {
-    const { markup, button } = draw(state(recorded()))
-    for (const label of ['Revenir à l’onglet', 'Garder au premier plan', 'Couper le son', 'Volume', 'Fermer', frenchSpaces('Reculer de 10 s'), 'Pause', frenchSpaces('Avancer de 10 s')]) expect(button(label), label).toBeDefined()
+  it('has every command in one bar at the foot, in the order of the 1.1.20 bar: play, sound, −10 s and +10 s, then the window’s buttons', () => {
+    const { markup, names } = draw(state(recorded()))
+    expect(names).toEqual(['Position dans la vidéo', 'Pause', 'Couper le son', 'Volume', frenchSpaces('Reculer de 10 s'), frenchSpaces('Avancer de 10 s'), frenchSpaces('Vitesse de lecture : 1× (cliquer pour changer)'), 'Garder au premier plan', 'Plein écran', 'Revenir à l’onglet', 'Fermer'])
+    // Nothing is drawn outside the panel at the foot: no button at the top nor in the middle of the picture.
+    expect(markup.slice(0, markup.indexOf('class="fv-foot"'))).not.toMatch(/<(button|input)\b/)
+    expect(markup).not.toContain('fv-head')
+    expect(markup).not.toContain('fv-middle')
     expect(markup).toContain('<div class="fv-top" aria-hidden="true"></div>')
     expect(markup).toContain(`<span class="fv-time" role="timer" aria-label="${frenchSpaces('Temps écoulé et durée')}">2:05</span>`)
     expect(markup).toContain('−39:05')
     expect(markup).toContain('twitch.tv')
     expect(markup).not.toContain('EN DIRECT')
-    expect(markup.indexOf('class="fv-head"')).toBeLessThan(markup.indexOf('class="fv-middle"'))
-    expect(markup.indexOf('class="fv-middle"')).toBeLessThan(markup.indexOf('class="fv-foot"'))
   })
 
   it('has a progress bar that goes where it is set, a speed button that goes to the next speed, and no bar for a live stream or a protected video', () => {
@@ -204,13 +209,18 @@ describe('the contrast of the controls over any video', () => {
   const over = (layer: number[], a: number, ground: number[]) => layer.map((v, i) => v * a + ground[i]! * (1 - a))
   const videos: Record<string, number[]> = { white: [255, 255, 255], yellow: [255, 255, 0], black: [0, 0, 0] }
 
-  it('puts a dark ground of at least 70 % behind every command, the foot and the sound', () => {
-    for (const selector of ['.fv-icon', '.fv-foot', '.fv-sound']) {
-      const token = /var\((--fixed-000000-\d+)\)/.exec(rule(selector))?.[1]
-      expect(token, selector).toBeDefined()
-      expect(alpha(token!), selector).toBeGreaterThanOrEqual(0.7)
-    }
+  // Every command is in the panel of the foot (see the order test above), so its ground is the one behind them all.
+  it('puts a dark ground of at least 70 % behind the bar, and none of its own that would hide it', () => {
+    const token = /var\((--fixed-000000-\d+)\)/.exec(rule('.fv-foot'))?.[1]
+    expect(token).toBeDefined()
+    expect(alpha(token!)).toBeGreaterThanOrEqual(0.7)
+    expect(rule('.fv-icon')).toMatch(/background:\s*transparent/)
     expect(rule('.fv-shade')).not.toContain('--fixed-000000-60')
+  })
+
+  it('shades the foot only: nothing darkens the top of the picture, where no command is', () => {
+    expect(rule('.fv-shade')).toMatch(/linear-gradient\(180deg, transparent \d+%, var\(--fixed-000000-75\)\)/)
+    expect(rule('.fv-foot')).toMatch(/bottom:\s*10px/)
   })
 
   it('keeps text and icons at 4.5:1 and the track of the progress at 3:1 over a white, a yellow and a black video', () => {
@@ -225,6 +235,13 @@ describe('the contrast of the controls over any video', () => {
 })
 
 describe('the bar of a live stream', () => {
+  it('keeps what a stream can use in the same bar: play, sound, the live edge and the window’s buttons', () => {
+    const { names } = draw(state(live()))
+    expect(names).toEqual(['Pause', 'Couper le son', 'Volume', 'Garder au premier plan', 'Plein écran', 'Revenir à l’onglet', 'Fermer'])
+    const behind = draw(state(live({ behindLive: true }))).names
+    expect(behind.slice(2, 5)).toEqual(['Volume', 'live', 'Garder au premier plan'])
+  })
+
   it('says « En direct » in place of the time, with no −10 s nor +10 s and no « EN DIRECT » over the picture', () => {
     const { markup, button } = draw(state(live()))
     expect(markup).not.toContain('EN DIRECT')
@@ -261,7 +278,8 @@ describe('the small window', () => {
     const { button, markup } = draw(state(live()), FLOATING_COMPACT_WIDTH - 1)
     for (const label of ['Pause', 'Couper le son', 'Revenir à l’onglet', 'Fermer']) expect(button(label), label).toBeDefined()
     for (const label of ['Volume', 'Garder au premier plan', 'Reculer de 10 s']) expect(button(label), label).toBeUndefined()
-    expect(markup).not.toContain('class="fv-foot"')
+    expect(markup).not.toContain('class="fv-line"')
+    expect(markup.slice(0, markup.indexOf('class="fv-foot"'))).not.toMatch(/<(button|input)\b/)
     expect(markup).toContain('class="fv shown compact"')
   })
 })

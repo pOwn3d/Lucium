@@ -85,6 +85,7 @@ export const CAPTURE_WALK_MAX_STEPS = 400
  */
 export function prepareFullCaptureScript(maxHeight: number): string {
   return `(async () => {
+    globalThis.luciumCaptureStop = false
     const walk = await ${scrollWalkSource(maxHeight, CAPTURE_WALK_MAX_STEPS)}
     const height = walk.view.height + walk.extra()
     if (walk.inner) {
@@ -112,6 +113,8 @@ export const CAPTURE_MEASURE_SCRIPT = `(async () => {
   walk.jump(0)
   return { window: innerHeight, ...walk.size() }
 })()`
+/** Ends the walk under way at its next step (a cancelled capture). Run in `CAPTURE_WORLD`, the only world where the walk reads it. */
+export const STOP_CAPTURE_SCRIPT = 'globalThis.luciumCaptureStop = true'
 /** Gives the reader their place back, once the picture is made. */
 export const RELEASE_CAPTURE_SCRIPT = `(() => {
   globalThis.luciumCapture?.restore()

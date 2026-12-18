@@ -46,6 +46,7 @@ const LINKS: Readonly<Record<string, Link>> = {
   'protection/sitedata': { from: 'la feuille « Effacer les données du site » (Réglages de l’effacement)', page: 'protection', title: 'site-data-settings.titre', fold: true },
   'protection/pageindex': { from: 'le panneau Historique, « Texte des pages » (« Réglages de l’index… »)', page: 'protection', title: 'page-text.recherche-dans-les-pages', fold: true },
   'protection/securitycheck': { from: '« Découvrir Lucium » : la carte « Vérification de sécurité » (« Régler »)', page: 'protection', title: 'security-check.title' },
+  'tabs/tabcard': { from: '« Choisir les actions… », dans « ⋯ » de la carte de survol d’un onglet', page: 'tabs', title: 'tab-card.titre', fold: true },
   'profiles/autoarchive': { from: 'le clic droit de l’en-tête « Aujourd’hui » (Changer le délai d’archivage…)', labels: ['ctx.changer-le-delai-d-archivage'], page: 'profiles', title: 'settings-profiles.archiver-les-onglets-apres' },
   'files/backups': { from: 'la feuille Sessions (« Réglages des copies… »)', page: 'files', title: 'backup-settings.copies-automatiques' },
   'files/downloads': { from: 'chrome://settings/downloads ; le clic droit du bouton des téléchargements', labels: ['ctx.reglages-des-telechargements'], page: 'files', title: 'download-settings.telechargements-et-lecture' },

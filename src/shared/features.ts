@@ -406,7 +406,7 @@ export const FEATURES = [
     group: 'interface',
     get description() { return t('features.une-carte-montre-le-titre-l-adresse-et-une') },
     // The pictures of the pages are also what the tab overview shows: they are taken while either of the two is on.
-    runsWhen: (settings) => settings.hoverCards || settings.tabGrid,
+    runsWhen: (settings) => (settings.hoverCards && settings.tabCard && settings.tabCardImage) || settings.tabGrid,
     cost: ['timer', 'listeners', 'memory']
   },
   {
@@ -1239,6 +1239,8 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   softwareNoticeMuted: 'mémoire du « Ne plus me le dire » de l’avis de rendu sans carte graphique (macOS) : la détection n’écoute que le moteur, sans minuterie répétée, et la ligne de « État de Lucium » reste ; on le reprend sur cette ligne',
   translateSystemNoticeSeen: 'mémoire de l’avis de la traduction de macOS déjà donné (Apple peut compter son usage), pas une fonction : il ne paraît qu’une fois, la première fois que macOS traduit une page en un clic ou une sélection',
   aiSummary: 'sous-réglage du résumé de page (Réglages › IA) : l’entrée de menu et le résumé s’éteignent avec lui, sans fonction propre',
+  tabCard: 'affichage de l’infobulle d’un onglet survolé (son nom et ses actions) : coupé, rien n’est montré ni mesuré, et les vignettes ne sont plus prises pour elle',
+  tabCardImage: 'sous-réglage des aperçus au survol (`hover-cards`) : la vignette de la page sur l’infobulle ; coupé, elle n’est ni prise pour elle ni demandée',
   annotateGlobalShortcut: 'option de l’annotation de la page : ⌥⌘M tenu pour tout le système au lieu du seul menu Page ; coupée par défaut, rien n’est tenu hors de Lucium',
   annotateAutoClear: 'option de l’annotation de la page : les traits d’une page s’effacent seuls après quelques secondes sans activité ; coupée par défaut, aucun minuteur ne tourne, et allumée, un minuteur par page annotée tant qu’elle a des traits',
   annotateLetterKeys: 'option de l’annotation de la page : les touches d’une seule lettre (les outils, E, X) agissent ; allumée par défaut, comme avant ; coupée, la barre n’en nomme aucune et la page garde ses lettres, sans que rien ne tourne de plus ou de moins',

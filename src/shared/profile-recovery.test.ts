@@ -78,7 +78,7 @@ describe('missingProfileDialog', () => {
     expect(missingProfileDialog([state.spaces[1]!]).detail).toContain('💼 Travail')
     expect(missingProfileDialog([state.spaces[1]!])).toEqual({
       message: frenchSpaces('Profil manquant'),
-      detail: frenchSpaces('Il semble qu’un ou plusieurs de vos profils soient introuvables sur cet ordinateur. Lucium utilise de nouveau votre profil par défaut pour l’espace :\n\n💼 Travail')
+      detail: frenchSpaces('Il semble qu’un ou plusieurs de vos profils soient introuvables sur ce Mac. Lucium utilise de nouveau votre profil par défaut pour l’espace :\n\n💼 Travail')
     })
   })
 
@@ -87,7 +87,7 @@ describe('missingProfileDialog', () => {
     try {
       const dialog = missingProfileDialog([state.spaces[1]!, state.spaces[2]!])
       expect(dialog.message).toBe('Missing profile')
-      expect(dialog.detail).toBe('One or more of your profiles can’t be found on this computer. Lucium uses your default profile again for the Spaces:\n\n💼 Travail\n🎮 Jeux')
+      expect(dialog.detail).toBe('One or more of your profiles can’t be found on this Mac. Lucium uses your default profile again for the Spaces:\n\n💼 Travail\n🎮 Jeux')
     } finally {
       setLanguage('fr')
     }

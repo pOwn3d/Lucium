@@ -599,7 +599,7 @@ export interface TabRuntime {
   /** The page is in a call (its script holds a live microphone or camera, shared/call-window.ts): since when, and the gestures the site offers. */
   call?: { since: number; commands: { kind: 'mic' | 'camera' | 'hangup'; on?: boolean }[] }
   /** The whole page of the tab is in the call mini window (shared/call-window.ts); `onTop`: the system holds that window above the others. Absent otherwise. */
-  callOut?: { onTop: boolean }
+  callOut?: { onTop: boolean; page?: true }
   /** An extension is capturing the sound of this tab (shared/tab-capture.ts): its name, as the mark of the row and of the bar says it. Absent otherwise. */
   capturedBy?: string
   /**

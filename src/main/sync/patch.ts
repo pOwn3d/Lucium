@@ -6,9 +6,9 @@
 // none of them back, and « not in the merged snapshot » would otherwise read as « deleted ».
 
 import { sameJson } from '@shared/sync-canonical'
-import type { PatchKind, PatchRemoval, PatchUpsert, SyncPatch } from '@shared/sidebar-sync'
+import type { PatchRemoval, PatchUpsert, SyncPatch } from '@shared/sidebar-sync'
 import type { SyncEntity, SyncSnapshot } from '@shared/sync-snapshot'
-import { SYNC_KINDS, isKind } from './field-classes'
+import { SYNC_KINDS } from './field-classes'
 
 const emptyPatch = (): SyncPatch => ({ upserts: [], removals: [], order: {}, settings: {} })
 
@@ -58,6 +58,3 @@ export function buildPatch(frozen: SyncSnapshot, merged: SyncSnapshot, withheld:
   }
   return patch
 }
-
-/** The kinds a patch can apply: a kind this version does not know crosses the merge and is not written into the state. */
-export const appliesTo = (kind: string): kind is PatchKind => isKind(kind)

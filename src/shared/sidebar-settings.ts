@@ -214,7 +214,8 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
     case 'boost/import': {
       // The switch of the feature: with sharing off, nothing comes in by this door.
       if (!state.settings.boostSharing) return state
-      // A file of the community is read again with the stricter profile and comes in switched off: only an absent or exactly `own` profile is a file of one's own.
+      // Every Tweak that comes in, by any door, is switched off, its stylesheet included: the person turns it on once they have seen it.
+      // A file of the community is read again with the stricter profile: only an absent or exactly `own` profile is a file of one's own.
       const community = action.profile !== undefined && action.profile !== 'own'
       const checked = checkSharedBoost(action.boost, community ? 'community' : 'own')
       if (!checked.ok) return state
@@ -225,7 +226,7 @@ export function reduceSettings(state: SidebarState, action: Action, ctx: Ctx): S
       const id = typeof action.id === 'string' && BOOST_ID.test(action.id) && !taken.has(action.id) ? action.id : ctx.newId()
       // A community Tweak keeps who the file says made it and when it came in: the list says so under its name, since the name is unchecked.
       const imported = community ? { at: ctx.now, author: shared.about?.author ?? '' } : undefined
-      const boost = cleanBoost({ ...shared, js, id, enabled: !community, ...(imported ? { imported } : {}), ...(js.trim() !== '' ? { jsEnabled: false } : {}) }, ctx.newId)
+      const boost = cleanBoost({ ...shared, js, id, enabled: false, ...(imported ? { imported } : {}), ...(js.trim() !== '' ? { jsEnabled: false } : {}) }, ctx.newId)
       if (taken.has(boost.id)) return state
       const names = new Set(state.boosts.filter((b) => b.host === boost.host).map((b) => b.name.trim().toLowerCase()))
       return { ...state, boosts: [...state.boosts, { ...boost, name: uniqueBoostName(boost.name, names) }] }

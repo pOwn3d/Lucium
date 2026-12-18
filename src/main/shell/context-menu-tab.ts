@@ -31,7 +31,7 @@ import { currentPlatform } from '../platform'
 import type { Browser } from './browser'
 import { autoReloadMenuItem } from './auto-reload-menu'
 import { containerMenuItems } from './container-menu'
-import { renameOnRow, block, entry, firstLevel, keepSubmenu, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
+import { renameOnRow, block, entry, firstLevel, forCard, keepSubmenu, moveTabsToSpace, shareItem, template, withMore, writeClipboard, type Block, type Item, type MenuContext } from './context-menu-kit'
 import { dispositionItem, saveAsWorkView } from './context-menu-split'
 import { stopLabel } from '@shared/tab-capture'
 import { hasShareMenu } from './share-menu'
@@ -41,11 +41,13 @@ export function captureMenuItems(capturedBy: string | undefined, stop: () => voi
   return capturedBy === undefined ? [] : [entry('mute', { label: stopLabel(), click: stop })]
 }
 
-/** « Mettre l'appel en mini-fenêtre » for a tab in a call, « Ramener l'appel dans l'onglet » for the one that is out; nothing for any other. */
+/** « Mettre l'appel en fenêtre flottante » for a tab in a call, « Afficher en fenêtre flottante » for any other web page, the entry back for the one out. */
 export function callMenuItems(browser: Browser, tabId: string): Item[] {
   const offer = browser.callEntry(tabId)
-  if (offer === 'move') return [entry('app', { label: t('call-window.mettre'), click: () => void browser.openCall(tabId) })]
-  return offer === 'back' ? [entry('app', { label: t('call-window.ramener'), click: () => browser.floatingVideoTab(tabId, 'back') })] : []
+  if (offer === 'move') return [firstLevel(entry('mini', { label: t('call-window.mettre'), click: () => void browser.openCall(tabId) }))]
+  if (offer === 'move-page') return [firstLevel(entry('mini', { label: t('call-window.mettre-page'), click: () => void browser.openCall(tabId) }))]
+  if (offer !== 'back' && offer !== 'back-page') return []
+  return [firstLevel(entry('mini', { label: offer === 'back' ? t('call-window.ramener') : t('call-window.ramener-page'), click: () => browser.floatingVideoTab(tabId, 'back') }))]
 }
 
 /** The entries of "Déplacer vers la fenêtre": one per other normal window (what it shows under its name), then a new window. */
@@ -160,8 +162,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   // A page on screen cannot be put to sleep. A pinned tab already has its own "Mettre en veille" (it is also its close).
   const sleepItems: Item[] = [
     ...(tab.pinned
-      ? [entry('sleep', { label: t('ctx.mettre-en-veille'), ...key('closeTab'), click: act({ type: 'tab/close', id: tab.id }) })]
-      : [entry('sleep', { label: t('ctx.mettre-en-veille'), enabled: sleepState !== 'asleep' && !shown, click: () => void browser.sleepNow(tab.id) })]),
+      ? [forCard('sleep', entry('sleep', { label: t('ctx.mettre-en-veille'), ...key('closeTab'), click: act({ type: 'tab/close', id: tab.id }) }))]
+      : [forCard('sleep', entry('sleep', { label: t('ctx.mettre-en-veille'), enabled: sleepState !== 'asleep' && !shown, click: () => void browser.sleepNow(tab.id) }))]),
     // A frozen tab is thawed where it is (not shown, not reloaded), as the button on its row does.
     sleepState === 'frozen'
       ? entry('freeze', { label: t('ctx.degeler-l-onglet'), click: () => void browser.thawTab(tab.id) })
@@ -202,10 +204,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   const leftAnchor = tab.pinned && !!tab.anchorUrl && tab.anchorUrl !== tab.url
   // Hidden, not greyed, where it does not apply (MENUS.md, rule 3): « Couper le son » is there while the page plays or is cut.
   const soundEntry =
-    awake && (muted || info?.audible === true) ? [entry('mute', { label: muted ? t('ctx.reactiver-le-son') : t('ctx.couper-le-son'), ...key('muteTab'), click: () => browser.toggleMute(tab.id) })] : []
+    awake && (muted || info?.audible === true) ? [forCard('mute', entry('mute', { label: muted ? t('ctx.reactiver-le-son') : t('ctx.couper-le-son'), ...key('muteTab'), click: () => browser.toggleMute(tab.id) }))] : []
   // « Arrêter la capture du son » stands next to the sound of the tab: it is the same question (what is making the sound).
   const captured = captureMenuItems(info?.capturedBy, () => browser.stopTabCapture(tab.id))
-  const splitAdd = entry('split', {
+  const splitAdd = forCard('split', entry('split', {
     label: t('toolbar.ajouter-une-vue-scindee'),
     enabled: canJoinSplit,
     ...key('addSplit'),
@@ -213,7 +215,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       browser.dispatch({ type: 'tab/select', id: tab.id })
       browser.openOverlay({ panel: 'commandbar', mode: 'split', initial: '' })
     }
-  })
+  }))
   const splitWith =
     canJoinSplit && splitCandidates.length > 0
       ? [
@@ -226,8 +228,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
           })
         ]
       : []
-  const duplicate = entry('dup', { label: t('ctx.dupliquer'), ...key('duplicateTab'), click: act({ type: 'tab/duplicate', id: tab.id }) })
+  const duplicate = forCard('duplicate', entry('dup', { label: t('ctx.dupliquer'), ...key('duplicateTab'), click: act({ type: 'tab/duplicate', id: tab.id }) }))
   const closeOthers = entry('close', { label: t('ctx.fermer-les-autres-onglets-du-jour'), click: act({ type: 'tab/close-others', id: tab.id }) }, true)
+  // « How to see this page » (board L01): the floating window comes after the split view, before « Dupliquer ».
+  const floating = callMenuItems(browser, tab.id)
   // The tab of a split view opens with the split view's own entries (MENUS.md § 1.3); the others are in « Plus » when the twelve are exceeded.
   const open: Item[] = split
     ? [
@@ -237,9 +241,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         // « Enregistrer comme vue de travail… », where a person looks for it: on a tab of the split view (it is also in the menu of the split view's options button).
         ...(state.settings.workViewsEnabled && !browser.isPrivate() ? [saveAsWorkView(workViewSaveRefusal(state, split), () => browser.openOverlay({ panel: 'workview', splitId: split.id }))] : []),
         splitAdd,
+        ...floating,
         duplicate
       ]
-    : [splitAdd, ...splitWith, duplicate]
+    : [splitAdd, ...splitWith, ...floating, duplicate]
   const archiveItems: Item[] = tab.pinned
     ? []
     : [
@@ -266,16 +271,16 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
   const first: Block[] = [
     block(t('ctx.bloc-ouvrir'), open),
     block(t('ctx.bloc-copier-et-partager'), [
-      entry('copy', {
+      forCard('copy', entry('copy', {
         label: t('ctx.copier-le-lien'),
         accelerator: currentPlatform().accelerator('copyUrl', state.settings.keyBindings),
         registerAccelerator: false,
         click: () => writeClipboard(browser, browser.copyable(tab.url), () => undefined)
-      }),
-      ...(hasShareMenu() ? [entry('share', shareItem(tab.url))] : [])
+      })),
+      ...(hasShareMenu() ? [forCard('share', entry('share', shareItem(tab.url)))] : [])
     ]),
     block(t('ctx.bloc-organiser'), [
-      entry('pin', { label: tab.pinned ? t('ctx.desepingler') : t('ctx.epingler'), ...key('pin'), click: act({ type: tab.pinned ? 'tab/unpin' : 'tab/pin', id: tab.id }) }),
+      forCard('pin', entry('pin', { label: tab.pinned ? t('ctx.desepingler') : t('ctx.epingler'), ...key('pin'), click: act({ type: tab.pinned ? 'tab/unpin' : 'tab/pin', id: tab.id }) })),
       ...(leftAnchor ? [entry('reload', { label: t('sidebar.revenir-a-l-adresse-epinglee'), click: act({ type: 'tab/back-to-anchor', id: tab.id }) })] : []),
       entry('star', {
         label: isFavorite ? t('sidebar.retirer-des-favoris') : t('sidebar.ajouter-aux-favoris'),
@@ -283,13 +288,13 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       }),
       ...(otherSpaces.length > 0
         ? [
-            entry('move', {
+            forCard('move', entry('move', {
               label: t('ctx.deplacer-vers-l-espace'),
               submenu: otherSpaces.map((s) => ({
                 label: `${spaceGlyph(s)} ${s.name}`,
                 click: () => moveTabsToSpace(browser, store, win, [tab.id], s.id)
               }))
-            })
+            }))
           ]
         : [])
     ]),
@@ -297,10 +302,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
     block(
       t('ctx.bloc-archiver-et-fermer'),
       [
-        ...(tab.pinned ? [] : [firstLevel(entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: act({ type: 'tab/archive', id: tab.id }) }))]),
+        ...(tab.pinned ? [] : [forCard('archive', firstLevel(entry('archive', { label: t('menu.archiver-l-onglet'), ...key('closeTab'), click: act({ type: 'tab/archive', id: tab.id }) })))]),
         // On the first level of the drawn menu, even when it is cut to twelve (SPEC § 17: to be judged with use).
         // Not red: closing can be undone (⇧⌘T, the archive). `--danger` is for what destroys without return (spec § 20.4).
-        firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) })),
+        forCard('close', firstLevel(entry('close', { label: t('ctx.fermer-l-onglet'), click: act(menuCloseAction(tab)) }))),
         ...(tab.pinned ? [] : [closeOthers])
       ],
       true
@@ -312,11 +317,11 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       keepSubmenu(entry('sleep', { label: t('ctx.mettre-en-veille'), submenu: sleepItems })),
       keepSubmenu(entry('reload', autoReloadMenuItem(tab, browser, isPlusAnchor(target.anchor) ? target.anchor : undefined))),
       // Remind me: the tab leaves the column and comes back at the chosen time (setting `tabReminders`); a private window keeps none.
-      ...(!browser.isPrivate() && state.settings.tabReminders ? [keepSubmenu(entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) }))] : []),
+      ...(!browser.isPrivate() && state.settings.tabReminders ? [forCard('remind', keepSubmenu(entry('clock', { label: t('reminder.me-le-rappeler'), enabled: isReadLaterUrl(tab.url), submenu: reminderPresetItems(browser, store, tab.id) })))] : []),
       // Read later: keeps the page in the read-later list and closes the tab (a pinned tab stays). A private window keeps no list.
-      ...(browser.isPrivate() ? [] : [entry('clock', { label: t('menu.lire-plus-tard'), enabled: isReadLaterUrl(tab.url), ...key('readLater'), click: act({ type: 'readlater/add', tabId: tab.id }) })]),
+      ...(browser.isPrivate() ? [] : [forCard('readLater', entry('clock', { label: t('menu.lire-plus-tard'), enabled: isReadLaterUrl(tab.url), ...key('readLater'), click: act({ type: 'readlater/add', tabId: tab.id }) }))]),
       // Optional: only while the function is on (a setting), and never in a private window, which keeps no bookmark and has no application windows.
-      ...(!browser.isPrivate() && state.settings.bookmarkManager ? [entry('bookmark', { label: t('menu.ajouter-aux-signets'), enabled: isBookmarkUrl(tab.url), ...key('bookmarkAdd'), click: act({ type: 'bookmark/add', tabId: tab.id }) })] : [])
+      ...(!browser.isPrivate() && state.settings.bookmarkManager ? [forCard('bookmark', entry('bookmark', { label: t('menu.ajouter-aux-signets'), enabled: isBookmarkUrl(tab.url), ...key('bookmarkAdd'), click: act({ type: 'bookmark/add', tabId: tab.id }) }))] : [])
     ]),
     block('', [
       entry('icon', { label: t('ctx.changer-l-icone'), click: edit('icon') }),
@@ -327,9 +332,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.
       ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
         ? []
-        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[])),
-      // Not in the designer's list (Annexe B): the call entry only exists while a call is on, so it closes the group.
-      ...callMenuItems(browser, tab.id)
+        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[]))
     ]),
     block('', [
       // « Ouvrir dans › »: another browser, an application window, the containers (MENUS.md § 1.1). Nothing when none of them applies.

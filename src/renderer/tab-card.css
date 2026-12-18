@@ -1,0 +1,49 @@
+/* The view of the card of a hovered tab (tab-card.tsx; mockups J01 to J03): transparent, the card against the edge of the sidebar and 20 px (TAB_CARD.shadow)
+   from the foot of its view, the room of its shadow on the other sides. No colour is written here. */
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+body.tab-card-view { font: 13px/16px var(--police, -apple-system, BlinkMacSystemFont, sans-serif); user-select: none; }
+
+.tab-card-box { position: absolute; bottom: 20px; width: 280px; }
+.tab-card-box.right { left: 0; }
+.tab-card-box.left { right: 0; }
+
+.hover-card {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 280px; border-radius: 12px; background: var(--surface); color: var(--texte);
+  box-shadow: 0 0 0 1px var(--ligne), var(--ombre); animation: hover-card-in 0.12s ease-out;
+}
+.hover-card-thumb { display: block; box-sizing: border-box; width: calc(100% - 16px); height: 132px; margin: 8px 8px 0; object-fit: cover; object-position: top; border-radius: 8px; background: var(--survol); }
+.hover-card-body { padding: 9px 12px 0; }
+.hover-card-head { display: flex; align-items: center; gap: 6px; }
+.hover-card-title { min-width: 0; font-weight: var(--g-fort); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hover-card-pinned { flex: none; padding: 0 5px; border-radius: 4px; background: var(--survol); color: var(--texte-2); font-size: var(--t-etiquette); line-height: 16px; }
+/* Digits of one width: the figures change every few seconds and the line must not shake. */
+.hover-card-line { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+/* What the page is doing, in words (a failed load in the colour of an error, with the words as well as the colour). */
+.hover-card-note { margin-top: 2px; font-size: 12px; line-height: 15px; color: var(--texte-2); }
+.hover-card-note.error { color: var(--danger); font-weight: var(--g-fort); }
+
+.hover-card-actions { position: relative; display: flex; align-items: center; gap: 4px; margin-top: 9px; padding: 8px; border-top: 1px solid var(--ligne); }
+.tab-card-button { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--texte-2); }
+.tab-card-button.close { margin-left: auto; }
+.tab-card-button .lu-icon svg { width: 15px; height: 15px; }
+.tab-card-button.close .lu-icon svg { width: 12px; height: 12px; }
+.tab-card-button:hover { background: var(--survol); color: var(--texte); }
+.tab-card-button:active, .tab-card-button[aria-expanded='true'] { background: var(--accent-doux); color: var(--accent-text); }
+.tab-card-button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tab-card-button.close:hover { background: var(--danger); color: var(--texte-inverse); }
+
+/* The bubble of a button, above it, on the reversed ground. */
+.tab-card-tip { position: absolute; z-index: 1; transform: translateY(calc(-100% - 6px)); display: flex; gap: 8px; width: max-content; max-width: 264px; padding: 5px 8px; border-radius: 6px; background: var(--inverse); color: var(--texte-inverse); font-size: 12px; pointer-events: none; }
+.tab-card-tip kbd { font: inherit; opacity: 0.7; }
+
+@keyframes hover-card-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hover-card { animation: none; } }

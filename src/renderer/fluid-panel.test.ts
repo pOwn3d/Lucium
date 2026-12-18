@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import settingsCss from './settings.css?raw'
 import taskManagerSource from './taskmanager.tsx?raw'
 import tokensCss from './tokens.css?raw'
+import wiringSource from '../main/shell/own-windows-wiring.ts?raw'
 
 const rule = tokensCss.slice(tokensCss.indexOf('.fluid-panel {'))
 /** The same arithmetic as the rule, for a container of `width` px and a nominal width. */
@@ -51,6 +52,7 @@ const WINDOWS: Record<string, { fluid: true } | { why: string }> = {
   'overlay.html': { why: 'the layer over the main window: its panels (Retouches, Téléchargements, Historique, Archive, Notes, feuilles) are scaled as a whole by Browser.overlayZoom' },
   'drawn-menu.html': { why: 'a menu drawn at a fixed width by the shell' },
   'messages.html': { why: 'a transparent view as big as the stack of messages, sized by the shell' },
+  'tab-card.html': { why: 'a card of fixed width beside the sidebar, sized by the shell' },
   'page-annotate-command.html': { why: 'a palette of fixed width opened over the page' },
   'window-share-command.html': { why: 'a palette of fixed width opened over the page' },
   'window-share-view.html': { why: 'a transparent view of a shared window: it holds no text of the interface' }
@@ -88,5 +90,23 @@ describe('the task manager in a narrow window', () => {
     expect(settingsCss).toMatch(/@container \(max-width: 480px\)[^]*\.col-space \{ display: none; \}/)
     expect(taskManagerSource).toContain("narrow: 'col-pid'")
     expect(taskManagerSource).toContain('task-space col-space')
+  })
+
+  // Card 1852: at the smallest window the head and the foot took the whole height (no process listed) and the memory column was cut off.
+  it('tightens its head and foot in a low window, so that processes stay listed', () => {
+    const low = settingsCss.slice(settingsCss.indexOf('@media (max-height: 400px)'))
+    expect(low).toMatch(/^@media \(max-height: 400px\)/)
+    expect(low).toMatch(/\.task-title \{[^}]*position: absolute;[^}]*clip-path: inset\(50%\)/)
+    expect(low).toMatch(/\.task-summary > div \{[^}]*display: flex/)
+    expect(low).toMatch(/\.task-filter \{[^}]*flex: 1 1 120px/)
+    expect(low).toMatch(/\.task-count \{ display: none; \}/)
+    expect(taskManagerSource).toContain('className="task-count"')
+    expect(wiringSource).toContain('{ width: 720, height: 480, minWidth: 420, minHeight: 300 }')
+  })
+
+  it('lets the name give way in a narrow window, so that the memory column is never cut off', () => {
+    const narrow = settingsCss.slice(settingsCss.indexOf('@container (max-width: 560px)'), settingsCss.indexOf('@container (max-width: 480px)'))
+    expect(narrow).toContain('.task-manager .name { width: 100%; max-width: 0; }')
+    expect(narrow).toContain('.task-manager th, .task-manager td { white-space: nowrap; }')
   })
 })

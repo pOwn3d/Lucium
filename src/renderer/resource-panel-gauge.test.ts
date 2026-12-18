@@ -11,7 +11,7 @@ import { FooterResources } from './ResourcePanel'
 import { resetReleaseMemory } from './resource-release-memory'
 import { click, mount, settle, type Mounted } from './dom.test-support'
 
-const OTHERS = { count: 4, memoryMb: 1100, cpu: 2, gpuMemoryMb: 900, gpuCpu: 1 }
+const OTHERS = { count: 4, memoryMb: 1100, cpu: 2, gpuMemoryMb: 900, gpuCpu: 1, tabCount: 0, tabMemoryMb: 0 }
 const VIEW = { tabs: [], others: OTHERS }
 const report = (medium = 3): ResourceReport => ({
   memoryMb: 2000,

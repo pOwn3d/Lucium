@@ -38,7 +38,7 @@ describe('the translations of the session', () => {
   })
 
   it('go when the browsing history is erased, even when the erasure throws', () => {
-    const history = (eraseHistory: () => boolean): BrowsingHistoryDeps => ({ eraseHistory, recentSites: () => [], forgetRecentSites: () => undefined, offeredSearchSites: () => [], forgetOfferedSearchSites: () => undefined, forgetSiteVisits: () => undefined })
+    const history = (eraseHistory: () => boolean): BrowsingHistoryDeps => ({ eraseHistory, recentSites: () => [], forgetRecentSites: () => undefined, offeredSearchSites: () => [], forgetOfferedSearchSites: () => undefined, askedFloatSites: () => [], forgetAskedFloatSites: () => undefined, forgetSiteVisits: () => undefined })
     kept()
     eraseBrowsingHistory(history(() => true), 'travail')
     expect(sessionTranslations.size).toBe(0)
@@ -99,7 +99,7 @@ describe('Browser.clearProfile', () => {
   it('reloads the tabs of the profile in every window of the group, not only in the one that erases', async () => {
     const reloaded: string[] = []
     const page = (name: string) => ({ reload: () => void reloaded.push(name) })
-    const state = { settings: { siteDataRecents: [], searchDiscoverySeen: [] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], tabs: [{ id: 'a', spaceId: 'work-space' }, { id: 'b', spaceId: 'work-space' }, { id: 'c', spaceId: 'home-space' }] }
+    const state = { settings: { siteDataRecents: [], searchDiscoverySeen: [], miniWindowAsked: [] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], tabs: [{ id: 'a', spaceId: 'work-space' }, { id: 'b', spaceId: 'work-space' }, { id: 'c', spaceId: 'home-space' }] }
     const here = { pages: new Map([['a', page('a here')], ['c', page('c here')]]) }
     const second = { pages: new Map([['b', page('b in the second window')], ['c', page('c in the second window')]]) }
     const fake = fakeBrowser({ ...here, store: { get: () => state }, group: new Set([here, second]), engine: { clearProfileData: () => Promise.resolve() }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'] })
@@ -109,7 +109,7 @@ describe('Browser.clearProfile', () => {
 })
 
 describe('Browser.clearEverything (« Tout effacer »)', () => {
-  const state = { activeSpaceId: 'work-space', settings: { clearAllKeepHosts: ['exemple.org'], siteDataRecents: ['visite.example'], searchDiscoverySeen: ['vu.example'] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], tabs: [], sessions: [] }
+  const state = { activeSpaceId: 'work-space', settings: { clearAllKeepHosts: ['exemple.org'], siteDataRecents: ['visite.example'], searchDiscoverySeen: ['vu.example'], miniWindowAsked: [] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], tabs: [], sessions: [] }
   const make = (over: Record<string, unknown> = {}) => {
     const cleared: Array<{ id: string; keep: unknown }> = []
     const dispatched: Array<Record<string, unknown>> = []
@@ -156,7 +156,7 @@ describe('Browser.clearEverything (« Tout effacer »)', () => {
 describe('the sessions the containers share, when profiles are erased', () => {
   const asked = async (activeSpaceId: string, scope: string, spaces = [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }]): Promise<Array<[string, boolean]>> => {
     const calls: Array<[string, boolean]> = []
-    const state = { activeSpaceId, settings: { profiles: {}, clearAllKeepHosts: [], siteDataRecents: [], searchDiscoverySeen: [] }, spaces, tabs: [], sessions: [] }
+    const state = { activeSpaceId, settings: { profiles: {}, clearAllKeepHosts: [], siteDataRecents: [], searchDiscoverySeen: [], miniWindowAsked: [] }, spaces, tabs: [], sessions: [] }
     const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData: async (id: string, _keep: unknown, shared: boolean) => void calls.push([id, shared]) }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], dispatch: () => undefined, clearProfile: shell['clearProfile'], takesSharedContainers: shell['takesSharedContainers'] })
     await shell['clearEverything']!.call(fake.self, scope)
     return calls.sort()
@@ -185,7 +185,7 @@ describe('the sessions the containers share, when profiles are erased', () => {
 
 describe('Browser.newIdentity (« Nouvelle identité »)', () => {
   const tab = (id: string, spaceId: string) => ({ id, spaceId, url: 'https://exemple.org/', title: id })
-  const state = { activeSpaceId: 'work-space', settings: { clearAllKeepHosts: [], siteDataRecents: ['visite.example'], searchDiscoverySeen: [] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], tabs: [tab('a', 'work-space'), tab('b', 'home-space')], sessions: [] }
+  const state = { activeSpaceId: 'work-space', settings: { clearAllKeepHosts: [], siteDataRecents: ['visite.example'], searchDiscoverySeen: [], miniWindowAsked: [] }, spaces: [{ id: 'work-space', profileId: 'travail' }, { id: 'home-space', profileId: 'default' }], tabs: [tab('a', 'work-space'), tab('b', 'home-space')], sessions: [] }
   const make = (clearProfileData: (id: string) => Promise<void>) => {
     const dispatched: unknown[] = []
     const fake = fakeBrowser({ store: { get: () => state }, group: new Set(), isPrivate: () => false, engine: { clearProfileData }, eraseProfileHistory: () => true, eraseHistory: shell['eraseHistory'], clearProfile: shell['clearProfile'], clearEverything: shell['clearEverything'], dispatch: (action: unknown) => void dispatched.push(action) })
@@ -235,10 +235,11 @@ describe('cleaning the unused profiles', () => {
 })
 
 describe('erasing the browsing history (Historique › Effacer l’historique de navigation…)', () => {
-  const history = (over: Partial<BrowsingHistoryDeps> & { recents?: string[]; offered?: string[] } = {}): BrowsingHistoryDeps & { calls: string[]; recents: string[]; offered: string[] } => {
+  const history = (over: Partial<BrowsingHistoryDeps> & { recents?: string[]; offered?: string[]; asked?: string[] } = {}): BrowsingHistoryDeps & { calls: string[]; recents: string[]; offered: string[] } => {
     const calls: string[] = []
     const recents = over.recents ?? ['bank.example', 'mail.example']
     const offered = over.offered ?? []
+    const asked = over.asked ?? []
     return {
       calls,
       recents,
@@ -248,6 +249,8 @@ describe('erasing the browsing history (Historique › Effacer l’historique de
       forgetRecentSites: () => void (calls.push('forget-recents'), (recents.length = 0)),
       offeredSearchSites: () => offered,
       forgetOfferedSearchSites: () => void (calls.push('forget-offered'), (offered.length = 0)),
+      askedFloatSites: () => asked,
+      forgetAskedFloatSites: () => void (calls.push('forget-asked'), (asked.length = 0)),
       forgetSiteVisits: () => void calls.push('forget-visits'),
       ...over
     }
@@ -262,6 +265,15 @@ describe('erasing the browsing history (Historique › Effacer l’historique de
     const failed = history({ offered: ['bank.example'], eraseHistory: () => false })
     expect(eraseBrowsingHistory(failed, 'travail')).toBe(false)
     expect(failed.calls).toEqual(['forget-recents', 'forget-offered', 'forget-visits'])
+  })
+
+  it('forgets the sites « Toujours pour ce site ? » was asked about: hosts of visited pages, with no screen to empty them', () => {
+    const d = history({ recents: [], asked: ['exemple.org'] })
+    expect(eraseBrowsingHistory(d, 'travail')).toBe(true)
+    expect(d.calls).toEqual(['history:travail', 'forget-asked', 'forget-visits'])
+    const failed = history({ recents: [], asked: ['exemple.org'], eraseHistory: () => false })
+    eraseBrowsingHistory(failed, 'travail')
+    expect(failed.calls).toEqual(['forget-asked', 'forget-visits'])
   })
 
   it('erases the history of the profile, then forgets the sites of the “Récents” list of the site-data panel', () => {
@@ -302,13 +314,14 @@ describe('erasing the browsing history (Historique › Effacer l’historique de
   it('is what Browser.eraseHistory runs, the one the menu entry calls: the history of the profile, then the “Récents” list', () => {
     const erase = vi.fn(() => true)
     const dispatch = vi.fn()
-    const fake = fakeBrowser({ history: { erase }, store: { get: () => ({ settings: { siteDataRecents: ['bank.example'], searchDiscoverySeen: ['clinic.example'] } }) }, dispatch })
+    const fake = fakeBrowser({ history: { erase }, store: { get: () => ({ settings: { siteDataRecents: ['bank.example'], searchDiscoverySeen: ['clinic.example'], miniWindowAsked: ['visio.example'] } }) }, dispatch })
     // The shell's own `eraseProfileHistory`, which takes the Back lists of the profile's closed tabs with the history (closed-pages-wiring.test.ts has its rules).
     fake.self['eraseProfileHistory'] = (id: string) => shell['eraseProfileHistory']!.call(fake.self, id)
     expect(shell['eraseHistory']!.call(fake.self, 'travail')).toBe(true)
     expect(erase).toHaveBeenCalledWith('travail')
     expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { siteDataRecents: [] } })
     expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { searchDiscoverySeen: [] } })
+    expect(dispatch).toHaveBeenCalledWith({ type: 'settings/update', patch: { miniWindowAsked: [] } })
     expect(dispatch).toHaveBeenCalledWith({ type: 'permission/forget-visits' })
     expect(fake.calls.filter((call) => call.name === 'forgetClosedPages').map((call) => call.args)).toEqual([['travail']])
   })

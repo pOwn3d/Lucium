@@ -2,7 +2,8 @@
 // page of the renderer is written with `lang="fr"`. A window that sets its language any other way reads English with the French pronunciation, so
 // this module is the only place of the renderer that sets it (document-language.test.ts keeps it so).
 
-import { applyLanguage, getLanguage, setKeyPlatform, setLanguage, type Language, type LanguageSettings } from '@shared/i18n'
+import './catalogues'
+import { LANGUAGES, SOURCE_LANGUAGE, applyLanguage, getLanguage, isCatalogueLoaded, loadLanguage, resolveLanguage, setKeyPlatform, setLanguage, type Language, type LanguageSettings } from '@shared/i18n'
 import { platformOf } from '@shared/platform'
 
 /** The root of a document, as far as its language goes. */
@@ -17,18 +18,34 @@ export function sayLanguage(root: LanguageRoot, language: Language): Language {
   return language
 }
 
+/** Loads the catalogue these settings ask for: awaited before what they are drawn from is, so that `followLanguage` finds it. */
+export function loadLanguageOf(settings: LanguageSettings, systemLocale: string): Promise<boolean> {
+  return loadLanguage(resolveLanguage(settings, systemLocale))
+}
+
+/** Where no settings could be read: the language of origin, so that a surface has texts to draw. */
+export async function loadDefaultLanguage(): Promise<void> {
+  if (!isCatalogueLoaded(getLanguage()) && (await loadLanguage(SOURCE_LANGUAGE))) setLanguage(SOURCE_LANGUAGE)
+}
+
 /** For a view that draws a snapshot: the language its settings ask for, set for the texts and said on the root. */
 export function followLanguage(root: LanguageRoot, settings: LanguageSettings, systemLocale: string): Language {
   return sayLanguage(root, applyLanguage(settings, systemLocale))
 }
 
-/** For a small window that is told its language in its address (`?lang=en`): set for the texts and said on the root. An unknown one is the language of origin. */
-export function languageFromAddress(root: LanguageRoot, search: string): Language {
+/**
+ * For a small window that is told its language in its address (`?lang=en`): loaded, set for the texts and said on the root. An unknown one is the
+ * language of origin, and so is one whose catalogue cannot be loaded.
+ */
+export async function languageFromAddress(root: LanguageRoot, search: string): Promise<Language> {
   const params = new URLSearchParams(search)
   // A window that is also told its system (`&platform=linux`) reads the keys named in its sentences as that system names them.
   const platform = params.get('platform')
   if (platform !== null) setKeyPlatform(platformOf(platform))
-  setLanguage(params.get('lang') as Language)
+  const asked = params.get('lang') as Language
+  const wanted = LANGUAGES.includes(asked) ? asked : SOURCE_LANGUAGE
+  if (await loadLanguage(wanted)) setLanguage(wanted)
+  else if (await loadLanguage(SOURCE_LANGUAGE)) setLanguage(SOURCE_LANGUAGE)
   return sayLanguage(root, getLanguage())
 }
 
@@ -42,6 +59,7 @@ export async function languageOfSnapshot(root: LanguageRoot, read: () => Promise
     const snapshot = await read()
     if (snapshot) {
       if (snapshot.platform !== undefined) setKeyPlatform(platformOf(snapshot.platform))
+      await loadLanguageOf(snapshot.state.settings, systemLocale)
       return followLanguage(root, snapshot.state.settings, systemLocale)
     }
     console.error(`[language] no snapshot was given to read the language of the interface from: this view keeps ${getLanguage()}`)

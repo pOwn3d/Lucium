@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { TabCardActionId } from './tab-card'
 import type { CookieChoice } from './cookie-choice'
 import type { AccentId } from './accent'
 import type { Look } from './appearance'
@@ -129,6 +130,12 @@ export interface Settings {
   forceReduceTransparency: boolean
   /** A card with the full title and address appears when the pointer rests on a tab. */
   hoverCards: boolean
+  /** The card that comes to a pointer resting on a tab (its name and its actions). */
+  tabCard: boolean
+  /** The picture of the page on that card, when the preview is on. */
+  tabCardImage: boolean
+  /** The actions of that card, in order (shared/tab-card.ts); « Fermer » is always there and is not listed. */
+  tabCardActions: TabCardActionId[]
   /** Sites may ask to share the screen or a window in a call (getDisplayMedia); off, every such request is refused with no question. */
   allowScreenShare: boolean
   /** The card of a tab also gives the memory and processor its page uses (off by default). */
@@ -307,6 +314,10 @@ export interface Settings {
   sleepExcludedHosts: string[]
   /** Every tab of those sites stays awake; off (the default), only the one shown last of each site does, and the others follow the delay. */
   sleepExcludedKeepAll: boolean
+  /** Sites whose tab goes to the mini window when it is left (a site covers its subdomains). */
+  miniWindowSites: string[]
+  /** Sites « Toujours pour ce site ? » was already asked about: it is asked once. */
+  miniWindowAsked: string[]
   /** A tab that plays sound is left awake. */
   sleepSkipAudible: boolean
   /** A pinned tab is left awake (off: pinned tabs sleep like the others). */

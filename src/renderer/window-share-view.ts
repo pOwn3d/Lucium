@@ -53,8 +53,6 @@ const SAMPLE_WIDTH = 32
 const SAMPLE_HEIGHT = 18
 
 lockDocumentDrops()
-languageFromAddress(document.documentElement, location.search)
-document.title = t('window-share.fenetre-annotee')
 
 const video = document.createElement('video')
 video.autoplay = true
@@ -415,4 +413,9 @@ api.onDraw((action: DrawAction) => {
 })
 
 layout()
-renderNotice()
+// Not awaited above: the main process sends the brush and the notice as soon as the page has loaded, so the page listens first and writes its texts
+// once the catalogue is there.
+void languageFromAddress(document.documentElement, location.search).then(() => {
+  document.title = t('window-share.fenetre-annotee')
+  renderNotice()
+})

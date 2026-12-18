@@ -1,0 +1,127 @@
+/* The list of the sites of the floating window (FloatingSites.tsx, boards L02 and L03). The colors are the roles of tokens.css and of the settings. */
+
+/* The text and the field stand on the ground of the pane, the list alone in a card (board L02). */
+.pref-group.floating-sites-group {
+  border: 0;
+  background: transparent;
+}
+
+.floating-sites .favicon.monogram {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  color: var(--tone-on-dark);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.floating-sites p {
+  margin: 0;
+}
+
+.floating-sites-text,
+.floating-sites-head span,
+.floating-sites-empty {
+  color: var(--texte-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.floating-sites .floating-sites-head {
+  margin: 12px 0 6px;
+}
+
+.floating-sites-empty,
+.floating-sites-list {
+  background: var(--s-card);
+  overflow: hidden;
+  border: 1px solid var(--s-line);
+  border-radius: var(--r-m);
+}
+
+.floating-sites .floating-sites-empty {
+  padding: 12px;
+}
+
+.floating-sites-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.floating-sites-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+}
+
+.floating-sites-list li + li {
+  border-top: 1px solid var(--s-line);
+}
+
+.floating-sites-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.floating-sites-list .floating-sites-undo {
+  justify-content: space-between;
+  background: var(--accent-doux);
+}
+
+.floating-sites-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--s-line);
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--texte-2);
+}
+
+.floating-sites-remove svg,
+.floating-sites-message svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.floating-sites-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.floating-sites-form .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-window .floating-sites-form input.field[aria-invalid='true'] {
+  border-color: var(--s-danger);
+}
+
+.floating-sites-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--texte-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.floating-sites .floating-sites-message:not(:empty) {
+  margin-top: 6px;
+}
+
+.floating-sites .floating-sites-message.error {
+  color: var(--s-danger);
+}

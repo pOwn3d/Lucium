@@ -15,7 +15,7 @@ import { frenchSpaces } from '@shared/french-typography'
 import { prefersReducedMotion } from './shell/motion'
 import { smokeSidebar } from './smoke-sidebar'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, recorderOf, sleep, tabCardProbe, waiterOf } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -414,34 +414,31 @@ export async function smokeIsoSidebar(ctx: SmokeContext, check: Check): Promise<
   browser.dispatch({ type: 'split/remove', tabId: idOf('Deux avec un titre très long qui doit être tronqué avec des points de suspension') })
   await sleep(300)
 
-  // ======== the card of a tab: a bubble ========
+  // ======== the card of a tab: in a view of its own beside the sidebar ========
   // The card is for a pointer that rests in a window that has the focus: another application taking it away (the machine runs other
   // tests too) ends the card, so the step is tried again, up to three times, before it is held against the sidebar.
+  const probe = tabCardProbe(browser)
   let target = await pointOn('Cinq', 0.4)
   let early = true
-  let card: Box | null = null
+  let card: Awaited<ReturnType<typeof probe.box>> = null
   for (let attempt = 1; attempt <= 3 && !card; attempt++) {
     win.focus()
     await sleep(100)
     target = await hoverRow('Cinq', 0.4)
     await sleep(250)
-    if (attempt === 1) early = await evaluate<boolean>(`!document.querySelector('.hover-card')`)
+    if (attempt === 1) early = (await probe.box()) === null
     await sleep(1350)
-    card = await rect('.hover-card')
+    card = await probe.box()
   }
   check('no card yet after 0.25 s: the card waits for the pointer to rest', early)
-  const cardStyle = await style('.hover-card', ['backgroundColor', 'borderTopColor'])
-  const cardText = await evaluate<string>(`document.querySelector('.hover-card')?.innerText ?? ''`)
-  check('after about 0.5 s a card shows the name of the tab and its actions', cardText.includes('Cinq') && cardText.includes('Fermer l’onglet'), cardText)
-  // The card is drawn with the tokens of the interface (`--overlay`, `--line`), not with colours of its own: they are read where the card is, so that they follow the theme.
-  const cardTokens = await evaluate<{ backgroundColor: string; borderTopColor: string }>(`(() => { const probe = document.createElement('div'); probe.style.cssText = 'background: var(--overlay); border: 1px solid var(--line)'; document.querySelector('.hover-card').parentElement.append(probe); const s = getComputedStyle(probe); const found = { backgroundColor: s.backgroundColor, borderTopColor: s.borderTopColor }; probe.remove(); return found })()`)
-  check('it is drawn with the overlay and line colours of the interface', cardStyle?.backgroundColor === cardTokens.backgroundColor && cardStyle.borderTopColor === cardTokens.borderTopColor, JSON.stringify({ cardStyle, cardTokens }))
-  check('it appears just under the row of its tab, without covering it', !!card && card.y >= target.rect.y + target.rect.h && card.y <= target.rect.y + target.rect.h + 6, `${fmt(card)} / row ${fmt(target.rect)}`)
-  check('and stays inside the sidebar', !!card && card.x >= 0 && card.x + card.w <= SIDEBAR_WIDTH, fmt(card))
-  await shot('card')
+  check('after about 0.5 s a card shows the name of the tab and its actions', !!card && card.text.includes('Cinq') && card.text.includes('Fermer l’onglet'), card?.text)
+  // The card is drawn with the tokens of the interface, not with colours of its own: they are read where the card is, so that they follow the theme.
+  const ground = await probe.evaluate<{ card: string; token: string }>(`(() => { const of = (el) => getComputedStyle(el).backgroundColor; const sample = document.createElement('div'); sample.style.background = 'var(--surface)'; const card = document.querySelector('.hover-card'); card.parentElement.append(sample); const found = { card: of(card), token: of(sample) }; sample.remove(); return found })()`)
+  check('it is drawn with the surface colour of the interface', !!ground && ground.card === ground.token, JSON.stringify(ground))
+  check('it appears against the edge of the sidebar, level with the row of its tab, without covering the sidebar', !!card && card.x >= SIDEBAR_WIDTH - 2 && Math.abs(card.y - (target.rect.y - 2)) <= 3, `${fmt(card)} / row ${fmt(target.rect)}`)
   await park()
   // It stays a moment (220 ms, HoverCard.tsx) so that the pointer can reach its buttons, then it goes.
-  check('the card goes when the pointer leaves (after its short grace)', await waitFor(() => evaluate<boolean>(`!document.querySelector('.hover-card')`), 1000))
+  check('the card goes when the pointer leaves (after its short grace)', await waitFor(async () => (await probe.box()) === null, 1000))
 
   // ======== an icon that cannot be loaded gives way to the initial of the site ========
   browser.dispatch({ type: 'tab/update', id: idOf('Cinq'), patch: { faviconUrl: `${base}/missing-icon.png` } })

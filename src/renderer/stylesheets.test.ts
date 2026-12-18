@@ -40,8 +40,6 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'page-text.css': {},
   'site-data.css': {},
   'qr.css': {},
-  // The size suggestion at the bottom centre of the page area (§ 19.5).
-  'suggestion.css': {},
   'json.css': {},
   // The JSON viewer laid in the page of a JSON document (the main process puts tokens.css before it): roles only.
   'json-view.css': {},
@@ -130,12 +128,16 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'drawn-menu.css': {},
   'window-menu-bar.css': {},
   'messages.css': {},
+  // The card of a hovered tab, in its view beside the sidebar, and its setting.
+  'tab-card.css': {},
+  'tab-card-settings.css': {},
   'call-window.css': {},
   // The place of a page whose call is in the mini window: the empty state of the new interface and the notes under it.
   'call-away.css': {},
   // The window whose space has no tab open (§ 11, § 4.13): its actions and the keycap of « Nouvel onglet ».
   'empty-window.css': {},
   'find-peek.css': {},
+  'floating-sites.css': {},
   'split-drop.css': {},
   // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).
   'resource-panel.css': {},

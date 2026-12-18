@@ -192,6 +192,35 @@ describe('the zoom of the layer of panels', () => {
   })
 })
 
+describe('what the page card leaves of the window, given to a panel', () => {
+  // A sidebar of 280 px, on the screen whose automatic factor of the panels is 1.25.
+  const stage = { x: 280, y: 50, width: 1080, height: 800 }
+  const open = async (request: OverlayRequest) => {
+    const { overlayHost } = await import('./browser-fake.test-support')
+    const host = overlayHost({}, {
+      k: () => 1,
+      stageRect: () => stage,
+      fullscreenTab: null,
+      win: { getContentBounds: () => ({ x: 0, y: 0, width: 1360, height: 860 }), getBounds: () => ({ x: 100, y: 100, width: 1360, height: 860 }) },
+      layout: () => undefined,
+      publishQueue: { flush: () => undefined },
+      sendMissedSnapshot: () => undefined
+    })
+    const own = host.self as unknown as Record<string, unknown>
+    for (const name of ['toCss', 'panelK', 'pageInsetsCss']) own[name] = (...args: unknown[]) => shell[name]!.call(host.self, ...args)
+    shell['openOverlay']!.call(host.self, request)
+    return (own['overlayRequest'] as { page?: unknown }).page
+  }
+
+  it('is in the CSS pixels of the zoomed layer for a sheet at the factor of the panels', async () => {
+    expect(await open({ panel: 'notes' })).toEqual({ left: 224, right: 0, top: 40 })
+  })
+
+  it('is in the CSS pixels of the interface for the command bar, which the factor does not scale', async () => {
+    expect(await open({ panel: 'commandbar', mode: 'new', initial: '' })).toEqual({ left: 280, right: 0, top: 50 })
+  })
+})
+
 describe('opening a panel', () => {
   it('has the zoom of the layer read again at every opening: another window may have changed it under this one (they share the page)', async () => {
     const { overlayHost } = await import('./browser-fake.test-support')

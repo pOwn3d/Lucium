@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { makePage } from './electron-page.test-support'
-import { CAPTURE_MAX_HEIGHT, CAPTURE_MAX_WIDTH, readCaptureSize } from './electron-page-scripts'
+import { CAPTURE_MAX_HEIGHT, CAPTURE_MAX_WIDTH, RELEASE_CAPTURE_SCRIPT, STOP_CAPTURE_SCRIPT, readCaptureSize } from './electron-page-scripts'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
 vi.mock('./png-stitch', () => ({ stitchPngs: async (strips: Buffer[]) => Buffer.concat(strips) }))
@@ -219,5 +219,62 @@ describe('a page that was given a screen to share', () => {
     expect(captureChanged).toHaveBeenCalledTimes(2)
     wc.emit('did-navigate', {}, 'https://site.example/left')
     expect(page.sharesScreen()).toBe(false)
+  })
+})
+
+// « Annuler » in the middle of a full-page capture: the window, the place of the reader and the debugger are given back.
+describe('a cancelled full-page capture', () => {
+  const run = async (at: string) => {
+    const { page, wc } = await makePage()
+    const abort = new AbortController()
+    const scripts: string[] = []
+    const sent: string[] = []
+    let measured = 0
+    wc.executeJavaScriptInIsolatedWorld.mockImplementation(
+      isolated(async (_world: number, sources: Array<{ code: string }>) => {
+        const code = sources[0]!.code
+        scripts.push(code)
+        if (code === 'window.devicePixelRatio') return 1
+        if (code.includes('luciumCaptureStop = false')) {
+          if (at === 'walk') abort.abort()
+          return { width: 800, height: 3000, inner: true }
+        }
+        if (code.includes('walk.jump(0)')) return { window: 600, content: 3000, block: measured++ === 0 ? 600 : 3000 }
+        return undefined
+      })
+    )
+    let attached = false
+    Object.assign(wc.debugger, { isAttached: () => attached, attach: () => (attached = true), detach: () => (attached = false) })
+    wc.debugger.sendCommand = async (method: string) => {
+      sent.push(method)
+      if (method === at) abort.abort()
+      return method === 'Page.getLayoutMetrics' ? { contentSize: { width: 800, height: 40_000 } } : { data: Buffer.from('png').toString('base64') }
+    }
+    const failed = await page.capture(true, undefined, undefined, { signal: abort.signal }).then(() => null, (error: unknown) => error)
+    expect(abort.signal.aborted).toBe(true)
+    expect(failed).toBe(abort.signal.reason)
+    return { scripts, sent, attached }
+  }
+
+  it('during the walk: tells the page to stop, puts the block back and resizes nothing', async () => {
+    const { scripts, sent, attached } = await run('walk')
+    expect(scripts).toContain(STOP_CAPTURE_SCRIPT)
+    expect(scripts.at(-1)).toBe(RELEASE_CAPTURE_SCRIPT)
+    expect(sent).toEqual([])
+    expect(attached).toBe(false)
+  })
+
+  it('while the window is resized: clears the override before the block is put back', async () => {
+    const { scripts, sent, attached } = await run('Emulation.setDeviceMetricsOverride')
+    expect(sent).toEqual(['Emulation.setDeviceMetricsOverride', 'Emulation.clearDeviceMetricsOverride'])
+    expect(scripts.at(-1)).toBe(RELEASE_CAPTURE_SCRIPT)
+    expect(attached).toBe(false)
+  })
+
+  it('between two strips: takes no further one and gives everything back', async () => {
+    const { sent, attached } = await run('Page.captureScreenshot')
+    expect(sent.filter((method) => method === 'Page.captureScreenshot')).toHaveLength(1)
+    expect(sent.at(-1)).toBe('Emulation.clearDeviceMetricsOverride')
+    expect(attached).toBe(false)
   })
 })

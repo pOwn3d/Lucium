@@ -128,6 +128,15 @@ describe('the sharing of the tweaks', () => {
     expect(dropDownIn(none, label).getAttribute('aria-disabled')).toBe('true')
   })
 
+  it('leads to the online gallery, even with the sharing off, by a word and never an address', async () => {
+    const openAbout = vi.fn()
+    installBridge({ dispatch, openAbout })
+    const container = draw(createElement(BoostShareSettings, { snapshot: snapshotWith({ boostSharing: false }, { boosts: [] }), update }))
+    const button = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Ouvrir la galerie')!
+    await click(button)
+    expect(openAbout.mock.calls).toEqual([['tweaks']])
+  })
+
   it('writes what is done with the script of a tweak that comes in, and keeps the choice off while the sharing is off', async () => {
     const label = t('boost-share-settings.importer-une-retouche-qui-contient-du-javascript')
     const container = draw(createElement(BoostShareSettings, { snapshot: snapshotWith({ boostSharing: true, boostScriptImport: 'ask' }, { boosts: [] }), update }))

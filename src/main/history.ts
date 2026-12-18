@@ -13,6 +13,9 @@ import { DATA_FILE_MAX_BYTES, HeldFileError, readJsonBounded, setAsideOrHold, si
 const MAX_ENTRIES = 20_000
 /** How long after a visit the page may still give its history entry a new title (see `retitle`). */
 export const RETITLE_WINDOW_MS = 15_000
+/** A visit, or a new title of it, waits this long to be written: the whole file is rewritten each time. A quit writes it at once; a crash loses at most this much. */
+const VISIT_SAVE_DELAY_MS = 30_000
+/** Anything else (a page forgotten, an import) is on disk sooner: what the user erased must not outlive a crash. */
 const SAVE_DELAY_MS = 2000
 /** After a failed save the history is written again this long afterwards. */
 const RETRY_DELAY_MS = 5000
@@ -140,6 +143,9 @@ export class HistoryStore {
   /** Entries are replaced, never changed in place, so what was worked out for one is thrown away with it. */
   private readonly derived = new WeakMap<HistoryEntry, Derived>()
   private timer: NodeJS.Timeout | null = null
+  /** The delay the armed timer was given, and the shortest one asked by the changes not yet written. */
+  private armedDelay = 0
+  private delay = VISIT_SAVE_DELAY_MS
   /** Something changed since the last write: a store that was only read is never written back. */
   private dirty = false
   /** The last write failed (the notice was given once, not at each retry). */
@@ -210,7 +216,7 @@ export class HistoryStore {
     })
     const visited = this.entries.get(url)!
     if (this.entries.size > MAX_ENTRIES) this.trim()
-    this.scheduleSave()
+    this.scheduleSave(VISIT_SAVE_DELAY_MS)
     if (this.changed && (visibleUnder(this.veil())?.(visited) ?? true)) this.changed({ kind: 'visited', entry: bare(visited) })
   }
 
@@ -234,7 +240,7 @@ export class HistoryStore {
     const existing = this.entries.get(url)
     if (!existing || title === '' || title === existing.title || now - existing.lastVisitAt > RETITLE_WINDOW_MS) return false
     this.entries.set(url, { ...existing, title })
-    this.scheduleSave()
+    this.scheduleSave(VISIT_SAVE_DELAY_MS)
     return true
   }
 
@@ -526,6 +532,7 @@ export class HistoryStore {
   flush(): boolean {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
+    this.delay = VISIT_SAVE_DELAY_MS
     const version = this.version
     try {
       // The same text as `JSON.stringify` of the list, from the lines of the entries that did not change since the last write.
@@ -551,6 +558,9 @@ export class HistoryStore {
       console.error(`[history] cannot write ${this.path}; the pages are kept in memory and the write is tried again:`, error)
       if (!(error instanceof HeldFileError)) reportPersistenceNotice({ kind: 'save-failed', file: basename(this.path), reason: String((error as Error).message ?? error) })
     }
+    if (this.timer) clearTimeout(this.timer)
+    this.delay = SAVE_DELAY_MS
+    this.armedDelay = RETRY_DELAY_MS
     this.timer = setTimeout(retry, RETRY_DELAY_MS)
   }
 
@@ -574,6 +584,7 @@ export class HistoryStore {
     // A write is already in flight: when it ends it arms a new one if pages came in meanwhile.
     if (this.writing) return
     this.writing = true
+    this.delay = VISIT_SAVE_DELAY_MS
     const version = this.version
     try {
       const replaced = await writeFileAtomicAsync(this.path, this.text(), () => this.onDisk < version)
@@ -587,7 +598,7 @@ export class HistoryStore {
     } finally {
       this.writing = false
     }
-    if (this.dirty && !this.timer) this.timer = setTimeout(() => void this.save(), SAVE_DELAY_MS)
+    if (this.dirty && !this.timer) this.arm()
   }
 
   private load(): void {
@@ -622,11 +633,19 @@ export class HistoryStore {
     return forgotten
   }
 
-  private scheduleSave(): void {
+  /** Arms the write `delay` from now, unless one is already due at least as soon. */
+  private scheduleSave(delay = SAVE_DELAY_MS): void {
     this.version++
     this.dirty = true
-    if (this.timer) return
-    this.timer = setTimeout(() => void this.save(), SAVE_DELAY_MS)
+    this.delay = Math.min(this.delay, delay)
+    if (this.timer && this.armedDelay <= delay) return
+    this.arm()
+  }
+
+  private arm(): void {
+    if (this.timer) clearTimeout(this.timer)
+    this.armedDelay = this.delay
+    this.timer = setTimeout(() => void this.save(), this.delay)
   }
 }
 

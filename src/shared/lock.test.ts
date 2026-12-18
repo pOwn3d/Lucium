@@ -564,7 +564,9 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
       foreignDrag: { token: 1, tabs: [] },
       reloadRun: { done: 1, total: 2, phase: 'awake', spaceId: 'work' },
       deadTabs: [{ id: 'h1', reason: 'not-found' }, { id: 'w1', reason: 'refused' }],
-      spaceTabs: { home: 2, work: 3 }
+      spaceTabs: { home: 2, work: 3 },
+      tabCard: { tabId: 'w1' },
+      tabCardDismissed: { count: 1, tabId: 'w1' }
     } as unknown as UiSnapshot
   }
 
@@ -577,7 +579,7 @@ describe('redactSnapshotForLock: what the lock screen is told beside the state',
     expect(shown.find).toBeNull()
     expect(shown.peek).toBeNull()
     expect(shown.sidePanel).toBeNull()
-    for (const key of ['webPanel', 'windows', 'windowName', 'foreignDrag', 'scrollSyncedSplits', 'reloadRun', 'deadTabs', 'spaceTabs']) expect(Object.hasOwn(shown, key), key).toBe(false)
+    for (const key of ['webPanel', 'windows', 'windowName', 'foreignDrag', 'scrollSyncedSplits', 'reloadRun', 'deadTabs', 'spaceTabs', 'tabCard', 'tabCardDismissed']) expect(Object.hasOwn(shown, key), key).toBe(false)
     const text = JSON.stringify(shown)
     for (const secret of ['releve-bancaire', 'banque.example', 'Extension secrète', 'mot cherché', 'peek.example', 'Panneau', 'Banque', 'Perso']) expect(text, secret).not.toContain(secret)
     expect(shown.state).toBe(state)

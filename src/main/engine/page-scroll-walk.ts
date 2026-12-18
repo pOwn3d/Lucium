@@ -40,7 +40,7 @@ export function scrollWalkSource(maxHeight: number, maxSteps: number = SCROLL_WA
     const limit = ${maxHeight}
     const step = Math.max(200, scroller.clientHeight || view.height)
     let top = 0
-    for (let i = 0; i < ${maxSteps} && top <= extra() && view.height + extra() < limit + step; i++) {
+    for (let i = 0; i < ${maxSteps} && !globalThis.luciumCaptureStop && top <= extra() && view.height + extra() < limit + step; i++) {
       scroller.scrollTop = top
       await new Promise((done) => setTimeout(done, ${SCROLL_WALK_STEP_MS}))
       top += step

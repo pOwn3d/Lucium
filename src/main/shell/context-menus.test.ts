@@ -621,13 +621,17 @@ describe('the menus as they are drawn', () => {
     expect(rowsOf(f.d)).not.toContain('Archiver')
     expect(rowsOf(f.d)).toContain('Séparer de l’onglet épinglé')
     expect(rowsOf(f.a)).not.toContain('Séparer de l’onglet épinglé')
-    expect(rowsOf(f.a)).not.toContain('Mettre l’appel en mini-fenêtre')
+    expect(rowsOf(f.a)).not.toContain('Mettre l’appel en fenêtre flottante')
   })
 
-  it('tab: « Mettre l’appel en mini-fenêtre » joins the second group of « Plus » only while the tab is in a call', () => {
-    const inCall = menu({ kind: 'tab', id: f.a }, f.state, WITH_HEADERS, false, [], { callEntry: () => 'move' }).items
-    expect(groups(plusOf(inCall))[1]).toEqual(['Changer l’icône…', 'Couper le son de ce site', 'Masquer le compteur de messages de ce site', 'Mettre l’appel en mini-fenêtre'])
-    expect(flat(menu({ kind: 'tab', id: f.a }, f.state).items)).not.toContain('Mettre l’appel en mini-fenêtre')
+  it('tab: « Mettre l’appel en fenêtre flottante » and « Afficher en fenêtre flottante » stand before « Dupliquer », never in « Plus » (board L01)', () => {
+    for (const [offer, label] of [['move', 'Mettre l’appel en fenêtre flottante'], ['move-page', 'Afficher en fenêtre flottante']] as const) {
+      const items = menu({ kind: 'tab', id: f.a }, f.state, WITH_HEADERS, false, [], { callEntry: () => offer }).items
+      const first = groups(items)[0]!
+      expect(first[first.indexOf(label) + 1]).toBe('Dupliquer')
+      expect(flat(plusOf(items))).not.toContain(label)
+    }
+    expect(flat(menu({ kind: 'tab', id: f.a }, f.state).items)).not.toContain('Afficher en fenêtre flottante')
   })
 
   it('tab: « Plus › Mettre en veille › » has a separator between « Geler » and the two « garder éveillé » marks', () => {

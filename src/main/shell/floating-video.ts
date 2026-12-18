@@ -20,6 +20,11 @@ export const FLOATING_WINDOW_ID = 'floating-video'
 export interface FloatingOwner {
   /** The tab is shown in its window, selected (its page comes back there with the layout this brings); `focus` brings the window to the front. */
   showTab(tabId: string, focus: boolean): void
+  /**
+   * « Revenir à l'onglet »: the video goes back to its tab to be watched there. Said before the tab is shown, which would otherwise take a window
+   * the automatic picture opened, gone when its tab comes back, for one the user closed (shared/auto-pip.ts, AutoPipMemory).
+   */
+  broughtBack(tabId: string): void
   /** Whether the tab's sound is cut (the speaker of its row), and cutting or giving it back as the row's button does. */
   tabMuted(tabId: string): boolean
   setTabMuted(tabId: string, muted: boolean): void
@@ -66,7 +71,9 @@ interface Floating {
   aspect: number
   pinned: boolean
   facts: FloatingVideoFacts | null
-  /** The reading of the video while the bar is on screen. */
+  /** The bar is on screen (it said so: `watch`). */
+  barShown: boolean
+  /** The repeated reading of the video, while the bar is on screen or nothing has been read yet. */
   watch: ReturnType<typeof setInterval> | null
   over: boolean
   /** The video is held: where the pointer and the window were at the press (the bar moves the frameless window by its video). */
@@ -142,7 +149,7 @@ export class FloatingVideo {
       this.deps.trusted.add(bar.webContents.id)
       // Above the page: the bar covers the whole window, so the page under it is shown but never touched.
       win.contentView.addChildView(bar)
-      floating = { tabId, page, owner, win, bar, loan, aspect, pinned: true, facts: null, watch: null, over: false, drag: null, windowed: null }
+      floating = { tabId, page, owner, win, bar, loan, aspect, pinned: true, facts: null, barShown: false, watch: null, over: false, drag: null, windowed: null }
       const self = floating
       this.current = floating
       win.setAspectRatio(aspect)
@@ -199,10 +206,17 @@ export class FloatingVideo {
   private async act(floating: Floating, command: FloatingVideoCommand): Promise<void> {
     const { page } = floating
     switch (command.kind) {
-      case 'watch':
-        if (command.on) this.startWatch(floating)
-        else this.stopWatch(floating)
+      case 'watch': {
+        const again = command.on && floating.barShown
+        floating.barShown = command.on
+        this.syncWatch(floating)
+        // Its first one, `off`, is what it says once it has subscribed: the state sent when its page finished loading came before (the bar waits
+        // for the first snapshot to mount) and nobody heard it. So it is answered, on screen or not.
+        if (again) return
+        if (!command.on && floating.facts) this.push(floating)
+        else await this.refresh(floating)
         return
+      }
       case 'back':
       case 'close':
         this.end(floating, command.kind)
@@ -278,6 +292,7 @@ export class FloatingVideo {
     if (!floating.bar.webContents.isDestroyed()) floating.bar.webContents.close()
     if (!floating.win.isDestroyed()) floating.win.destroy()
     floating.owner.floatingChanged(floating.tabId, false)
+    if (how === 'back') floating.owner.broughtBack(floating.tabId)
     if (how !== 'quiet') floating.owner.showTab(floating.tabId, how === 'back')
   }
 
@@ -337,6 +352,7 @@ export class FloatingVideo {
     // already floating: only before the first reading does the bar say that it searches.
     const facts = read ?? floating.facts
     floating.facts = facts
+    this.syncWatch(floating)
     if (facts && facts.width > 0 && facts.height > 0) {
       const aspect = aspectOf(facts.width, facts.height)
       if (Math.abs(aspect - floating.aspect) > 0.01 && !floating.win.isDestroyed()) {
@@ -353,10 +369,13 @@ export class FloatingVideo {
     if (!floating.over && !contents.isDestroyed()) contents.send(Channel.floatingVideoState, this.stateOf(floating))
   }
 
-  private startWatch(floating: Floating): void {
-    if (floating.watch || floating.over) return
-    floating.watch = setInterval(() => void this.refresh(floating), FLOATING_WATCH_MS)
-    void this.refresh(floating)
+  /**
+   * The video is read again and again while the bar is on screen, and until a first reading came: hidden, the bar says it searches, and only a
+   * movement of the pointer would have it read again.
+   */
+  private syncWatch(floating: Floating): void {
+    if (floating.over || (!floating.barShown && floating.facts)) this.stopWatch(floating)
+    else floating.watch ??= setInterval(() => void this.refresh(floating), FLOATING_WATCH_MS)
   }
 
   private stopWatch(floating: Floating): void {

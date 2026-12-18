@@ -28,7 +28,7 @@ export interface DrawnEntry {
 }
 
 /** The icons of the family a template may ask for: the view draws one by its name and throws on a name that has no file (a test reads each in ui/icons). */
-export const MENU_GLYPHS = ['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder'] as const
+export const MENU_GLYPHS = ['pin', 'settings', 'search', 'translate', 'capture', 'annotate', 'json', 'brush', 'share', 'document', 'split', 'qr', 'capture-area', 'capture-visible', 'capture-page', 'folder', 'pin-off', 'sun', 'sleep', 'copy', 'tab', 'reload', 'sound', 'muted', 'book', 'bookmark', 'mini-window', 'space', 'remind', 'archive'] as const
 export type MenuGlyph = (typeof MENU_GLYPHS)[number]
 
 /** Lucium's own entries on the first level, separators and « Plus » not counted (MENUS.md, rule 1). */

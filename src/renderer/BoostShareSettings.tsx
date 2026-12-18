@@ -87,6 +87,12 @@ export function BoostShareSettings({ snapshot, update }: { snapshot: UiSnapshot;
       ))}
       {/* A file of the community: dropped here or chosen, shown whole in a sheet, imported switched off. */}
       <CommunityDropZone disabled={unavailable} />
+      {/* Where Tweaks of others are found: a page of the site, opened in a tab on the click. The import stays by hand, with the sharing above. */}
+      <Row label={t('boost-share-settings.galerie')} hint={t('boost-share-settings.galerie-aide')}>
+        <button className="button" onClick={() => api().openAbout('tweaks')}>
+          {t('boost-share-settings.ouvrir-la-galerie')}
+        </button>
+      </Row>
       <Row label={t('boostshare.importer-une-retouche')} hint={t('boost-share-settings.un-fichier-choisi-dans-une-fenetre-ou-le')}>
         <button className="button" disabled={unavailable} onClick={() => run({ kind: 'import-file' })}>
           {t('boost-share-settings.importer-une-retouche')}
