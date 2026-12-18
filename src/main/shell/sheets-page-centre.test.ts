@@ -33,7 +33,7 @@ describe('sheets and dialogs centred on the page area', () => {
       'shortcuts', 'import', 'firstlaunch', 'space', 'spacecreate', 'tidy', 'deadtabs', 'sitedata', 'cookies', 'readlater', 'welcome', 'arcguide', 'restore', 'problemreport',
       'notices', 'newerdata', 'updateoffer', 'qr', 'json', 'certificate', 'livefolder', 'foldericon', 'translate', 'share', 'dialog', 'leave', 'ask', 'passphrase', 'extreview', 'passwords',
       'whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite',
-      'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover'
+      'filelibrary', 'archive', 'history', 'spaces', 'sessions', 'bookmarks', 'notes', 'discover', 'syncconflict'
     ]
     expect([...PAGE_CENTRED_PANELS].sort()).toEqual([...expected].sort())
   })

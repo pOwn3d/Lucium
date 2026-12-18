@@ -116,6 +116,7 @@ export const KEPT_TEXTS: ReadonlyArray<readonly [file: string, text: string | Re
   ['src/shared/model-defaults.ts', 'clair', 'the id of the default application icon, the value `appIcon` starts with (a test keeps it equal to DEFAULT_APP_ICON of icons.ts)'],
   ['src/shared/file-names.ts', 'téléchargement', 'the name of a downloaded file when the address gives none'],
   ['src/shared/reader-pill.ts', 'sans', 'the identifier of the sans-serif face of the reader'],
+  ['src/shared/demo-state.ts', 'Billets du musée', 'made-up data of the demonstration of the captures, like its other titles: never a word of the interface'],
   ['src/shared/theme-presets.ts', /^(Catppuccin Frappé|Rosé Pine( Moon| Dawn)?)$/, 'names of palettes: proper names, the same in every language']
 ]
 

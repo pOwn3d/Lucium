@@ -64,7 +64,7 @@ describe('--demo-state: the flag is read and refused when it is badly written', 
 
 describe('--demo-state: only in a temporary data folder', () => {
   it('refuses the real profile of the application, however it is spelt', () => {
-    for (const real of ['/Users/anna/Library/Application Support/Lucium', '/Users/anna/Library/Application Support/Lucium/', '/home/anna/.config/Lucium', 'C:\\Users\\anna\\AppData\\Roaming\\Lucium']) {
+    for (const real of ['/Users/example/Library/Application Support/Lucium', '/Users/example/Library/Application Support/Lucium/', '/home/example/.config/Lucium', 'C:\\Users\\example\\AppData\\Roaming\\Lucium']) {
       expect(demoProfileRefusal(real, TMP), real).not.toBeNull()
     }
   })
@@ -72,14 +72,14 @@ describe('--demo-state: only in a temporary data folder', () => {
   it('accepts a new folder inside the temporary folder of the system', () => {
     expect(demoProfileRefusal(`${TMP}/lucium-demo.x1Y2z3`, TMP)).toBeNull()
     expect(demoProfileRefusal(`${TMP}/a/b/profile/`, TMP)).toBeNull()
-    expect(demoProfileRefusal('C:\\Users\\anna\\AppData\\Local\\Temp\\demo', 'c:\\users\\anna\\appdata\\local\\temp', true)).toBeNull()
+    expect(demoProfileRefusal('C:\\Users\\example\\AppData\\Local\\Temp\\demo', 'c:\\users\\example\\appdata\\local\\temp', true)).toBeNull()
   })
 
   it('refuses the temporary folder itself, a lookalike, a relative path and a way out with ".."', () => {
     expect(demoProfileRefusal(TMP, TMP)).not.toBeNull()
     expect(demoProfileRefusal(`${TMP}2/demo`, TMP)).not.toBeNull()
     expect(demoProfileRefusal('T/demo', 'T')).not.toBeNull()
-    expect(demoProfileRefusal(`${TMP}/../../../Users/anna/Library/Application Support/Lucium`, TMP)).not.toBeNull()
+    expect(demoProfileRefusal(`${TMP}/../../../Users/example/Library/Application Support/Lucium`, TMP)).not.toBeNull()
     expect(demoProfileRefusal('', TMP)).not.toBeNull()
     expect(demoProfileRefusal(`${TMP}/demo`, '')).not.toBeNull()
   })
@@ -91,11 +91,11 @@ describe('--demo-state: only in a temporary data folder', () => {
   })
 
   it('leaves a launch without the flag alone, in whatever profile it runs', () => {
-    expect(demoLaunchOf(facts({ argv: [EXE], userData: '/Users/anna/Library/Application Support/Lucium' }))).toEqual({ kind: 'absent' })
+    expect(demoLaunchOf(facts({ argv: [EXE], userData: '/Users/example/Library/Application Support/Lucium' }))).toEqual({ kind: 'absent' })
   })
 
   it('refuses the flag in the real profile (no --user-data-dir: the data folder is the real one)', () => {
-    const result = demoLaunchOf(facts({ argv: [EXE, '--demo-state=vault:unlocked'], userData: '/Users/anna/Library/Application Support/Lucium' }))
+    const result = demoLaunchOf(facts({ argv: [EXE, '--demo-state=vault:unlocked'], userData: '/Users/example/Library/Application Support/Lucium' }))
     expect(result.kind).toBe('refused')
     expect(result.kind === 'refused' && result.reason).toContain('temporary')
   })
