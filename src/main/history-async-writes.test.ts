@@ -4,11 +4,13 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HistoryStore } from './history'
+import { HistoryBook, HistoryStore } from './history'
 import { takePersistenceNotices } from './persistence-notices'
+import { saveBeforeQuit } from './shell/system-quit'
 import { tempDir } from './temp-dir'
 
-const SAVE_DELAY_MS = 2000
+const SAVE_DELAY_MS = 30_000
+const FORGET_DELAY_MS = 2000
 
 /** How long the disk of this test holds a file it has just written before the write answers: 0 outside the test of a slow disk. */
 const disk = vi.hoisted(() => ({ holdMs: 0 }))
@@ -125,5 +127,55 @@ describe('the other writes of the history', () => {
     history.record('https://a.fr/', 'A', 1)
     vi.advanceTimersByTime(SAVE_DELAY_MS)
     expect(readFileSync(path, 'utf8')).toContain('https://a.fr/')
+  })
+})
+
+describe('le délai d’écriture de l’historique', () => {
+  const synchronous = (): { history: HistoryStore; path: string } => {
+    const path = join(tempDir('lucium-history-delay-'), 'h.json')
+    return { history: new HistoryStore(path), path }
+  }
+
+  it('écrit une visite 30 s après, pas avant', () => {
+    const { history, path } = synchronous()
+    history.record('https://a.fr/', 'A', 1)
+    vi.advanceTimersByTime(29_999)
+    expect(existsSync(path)).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(readFileSync(path, 'utf8')).toContain('https://a.fr/')
+  })
+
+  it('n’attend pas 30 s pour un effacement, même quand une visite attend déjà', () => {
+    const { history, path } = synchronous()
+    history.record('https://a.fr/', 'A', 1)
+    history.record('https://b.fr/', 'B', 2)
+    history.flush()
+    history.record('https://c.fr/', 'C', 3)
+    history.remove('https://a.fr/')
+    vi.advanceTimersByTime(FORGET_DELAY_MS)
+    const text = readFileSync(path, 'utf8')
+    expect(text).not.toContain('https://a.fr/')
+    expect(text).toContain('https://c.fr/')
+  })
+
+  it('n’attend pas 30 s pour un effacement fait pendant une écriture', async () => {
+    const { history, path } = store()
+    history.record('https://a.fr/', 'A', 1)
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    history.remove('https://a.fr/')
+    await settle(history)
+    vi.advanceTimersByTime(FORGET_DELAY_MS)
+    await settle(history)
+    expect(readFileSync(path, 'utf8')).not.toContain('https://a.fr/')
+  })
+
+  it('écrit à la fermeture une visite encore en attente, dans chaque profil', () => {
+    const dir = tempDir('lucium-history-quit-')
+    const book = new HistoryBook(dir, () => true, true)
+    book.of('default').record('https://a.fr/', 'A', 1)
+    book.of('travail').record('https://b.fr/', 'B', 2)
+    saveBeforeQuit({ store: { flush: () => {} }, history: book, pageIndex: { flush: () => {} }, engine: { flushDownloadResume: () => {}, flushStrictTransport: () => {} } })
+    expect(readFileSync(join(dir, 'history.json'), 'utf8')).toContain('https://a.fr/')
+    expect(readFileSync(join(dir, 'history-travail.json'), 'utf8')).toContain('https://b.fr/')
   })
 })
