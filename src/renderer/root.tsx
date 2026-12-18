@@ -6,9 +6,10 @@
 
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { t } from '@shared/i18n'
+import { CATALOGUES, t } from '@shared/i18n'
 import { UI_ERROR_PREFIX } from '@shared/ui-errors'
 import { UI_ERRORS_LOGGED_MAX, describeUiError, installUiErrorLog } from './ui-error-log'
+import { bootLanguage } from './api'
 
 // The log itself is apart (ui-error-log.ts): a page with no React writes its errors the same way.
 export { UI_ERRORS_LOGGED_MAX, describeUiError, installUiErrorLog }
@@ -40,12 +41,20 @@ export class RootBoundary extends Component<{ children: ReactNode; reload?: () =
   }
 }
 
-/** Mounts a surface in `#root`, inside the boundary, with the log of its errors. */
+/**
+ * Mounts a surface in `#root`, inside the boundary, with the log of its errors, once the catalogue of its language is loaded. A surface the main
+ * process writes to as soon as its page has loaded must listen before that, from its own script (overlay-requests.ts).
+ */
 export function mountRoot(node: ReactNode): void {
   installUiErrorLog()
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <RootBoundary>{node}</RootBoundary>
-    </StrictMode>
-  )
+  const draw = (): void =>
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <RootBoundary>{node}</RootBoundary>
+      </StrictMode>
+    )
+  if (Object.keys(CATALOGUES).length > 0) return draw()
+  void bootLanguage()
+    .catch((error: unknown) => console.error(`${UI_ERROR_PREFIX} the language of the interface could not be prepared:`, describeUiError(error)))
+    .finally(draw)
 }

@@ -20,7 +20,8 @@ import { createDomSelect } from './ui/select-dom'
 // This page is not mounted by the root of the React surfaces: what fails in it and nothing catches is written to the log from here.
 installUiErrorLog()
 lockDocumentDrops()
-languageFromAddress(document.documentElement, location.search)
+// Awaited here: this page asks the main process for what it shows, so nothing sent to it is lost meanwhile.
+await languageFromAddress(document.documentElement, location.search)
 document.title = t('window-share.titre-commande')
 
 const api = (window as unknown as { luciumShare: WindowShareApi }).luciumShare

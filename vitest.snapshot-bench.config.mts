@@ -6,6 +6,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: { alias: { '@shared': fileURLToPath(new URL('./src/shared', import.meta.url)) } },
   test: {
+    setupFiles: ['./src/shared/catalogues.test-support.ts'],
     include: ['src/main/snapshot-bench.test.ts'],
     // The table is written by a console call: the default reporter keeps the output of a passing file out of sight.
     reporters: ['verbose']

@@ -5,8 +5,8 @@ import type { LuciumApi, UiSnapshot } from '@shared/ipc'
 import { applyAccessibility, applyIconSize } from '@shared/accessibility'
 import { applyScrollBars } from '@shared/scroll-bars'
 import { applyAccent } from '@shared/accent'
-import { followLanguage } from './document-language'
-import { setKeyPlatform } from '@shared/i18n'
+import { followLanguage, loadDefaultLanguage, loadLanguageOf } from './document-language'
+import { isCatalogueLoaded, resolveLanguage, setKeyPlatform } from '@shared/i18n'
 import { platformOf } from '@shared/platform'
 import { markPlatform } from './window-controls'
 
@@ -30,9 +30,37 @@ let firstRead: Promise<void> | null = null
 /** The bridge listened to. A document has one; the tests of the interface give each view they mount a bridge of its own, with its own state. */
 let source: LuciumApi | null = null
 
-function publish(snapshot: UiSnapshot): void {
+/** The snapshot waiting for the catalogue of its language, and the number of the last one received: only the latest is shown. */
+let received = 0
+let delivering: Promise<void> = Promise.resolve()
+
+function deliver(snapshot: UiSnapshot): void {
   current = snapshot
   for (const view of [...views]) view()
+}
+
+/** A snapshot is shown once the catalogue of its language is loaded: at once when it is, which is every time but the first and a change of language. */
+function publish(snapshot: UiSnapshot): void {
+  const number = ++received
+  if (isCatalogueLoaded(resolveLanguage(snapshot.state.settings, navigator.language))) return deliver(snapshot)
+  delivering = loadLanguageOf(snapshot.state.settings, navigator.language).then(() => {
+    // A catalogue that did not load leaves the language the view has: the snapshot is drawn all the same.
+    if (number === received) deliver(snapshot)
+  })
+}
+
+/**
+ * Before the first frame of a surface (root.tsx): reads the state once, as the views will, and leaves the catalogue of its language loaded and set.
+ * A state that cannot be read leaves the language of origin, loaded.
+ */
+export async function bootLanguage(): Promise<void> {
+  // Kept for the life of the document: the views mounted next draw what was just read.
+  followSnapshots()
+  readFirst()
+  await firstRead
+  await delivering
+  if (current) followLanguage(document.documentElement, current.state.settings, navigator.language)
+  await loadDefaultLanguage()
 }
 
 function listen(): void {
@@ -50,10 +78,11 @@ function listen(): void {
 /** Asks for the state once, when no snapshot is known yet; a snapshot pushed in the meantime is newer, so the answer is then dropped. */
 function readFirst(): void {
   if (current !== null || firstRead !== null) return
+  const before = received
   const read: Promise<void> = api()
     .getSnapshot()
     .then((first) => {
-      if (firstRead === read && current === null && first) publish(first)
+      if (firstRead === read && current === null && received === before && first) publish(first)
     })
     // The views then wait for the next state the main process publishes; the cause is written, not lost in an unhandled rejection.
     .catch((error: unknown) => console.warn('[ui] the first state could not be read:', error))

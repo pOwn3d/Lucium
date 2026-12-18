@@ -59,6 +59,7 @@ try {
   // The Mac's own check of a scriptlet rule (the names of its library, the grammar of each one's arguments): the table keeps nothing it refuses.
   parseScriptletCall = (await server.ssrLoadModule('/src/shared/scriptlets.ts')).parseScriptletCall
   setLanguage = i18n.setLanguage
+  for (const language of ['fr', 'en']) i18n.registerCatalogue(language, (await server.ssrLoadModule(`/src/shared/i18n-${language}.ts`))[language])
   // The mentions are read in both languages, from the same getters the Mac's settings print.
   const read = (list, field) => {
     setLanguage('en')

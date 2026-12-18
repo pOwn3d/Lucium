@@ -1,6 +1,8 @@
 import { existsSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+// First: how the catalogues of the interface are read, before any module can ask for a text.
+import './catalogues'
 import * as electronModule from 'electron'
 import { app, BrowserWindow, dialog, nativeTheme, powerMonitor, protocol, screen, shell, systemPreferences, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { sweepStaleCopiesSoon } from './importers/sqlite'

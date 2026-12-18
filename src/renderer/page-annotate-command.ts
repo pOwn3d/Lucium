@@ -18,7 +18,8 @@ import { lockDocumentDrops } from './surface'
 import { annotateView, hintShown, EDIT_ICON, nameEdit, autoClearButton, autoClearChoices, barEdgeChoices, clearKeys, historyKeys, keyCapsules, letterKeysOf, cursorKeys, dismissesHint, gripDrag, gripKeyAction, hiddenSpan, laserChips, laserSelector, menuAnchorUnder, modeAfterChoice, modeButtonTitle, popoverKey, strokedIcon, TIMER_ICON } from './page-annotate-command-view'
 
 lockDocumentDrops()
-languageFromAddress(document.documentElement, location.search)
+// Awaited here: this page asks the main process for what it shows, so nothing sent to it is lost meanwhile.
+await languageFromAddress(document.documentElement, location.search)
 document.title = t('page-annotate.titre-commande')
 const view = annotateView(location.search)
 document.body.dataset['view'] = view

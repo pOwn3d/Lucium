@@ -6,7 +6,8 @@
 
 import { expect, test, type Page } from '@playwright/test'
 import { launchLucium, type Running } from './launch'
-import { CATALOGUES } from '../../src/shared/i18n'
+import { fr } from '../../src/shared/i18n-fr'
+import { en } from '../../src/shared/i18n-en'
 import { defaultSettings, SEARCH_ENGINES, type Settings } from '../../src/shared/model'
 import { PRESETS, presetOf } from '../../src/shared/settings-presets'
 import { chooseEntry, dropDownEntries, leaveSubpage, openMoreSettings, openSettings, openSettingsPage, openSubpage, SETTINGS_PAGE_IDS, settingsOnDisk, subpagesOf, waitForStateFile } from './helpers'
@@ -37,7 +38,7 @@ const NO_MENU: Record<string, string> = {
  * would leave them out as « no setting of its own ».
  */
 const KEYED_BY_NAME: Record<string, string> = Object.fromEntries(
-  (['fr', 'en'] as const).map((language): [string, string] => [CATALOGUES[language]?.['settings.delai-de-mise-en-veille'] ?? '', 'sleepAfterMinutes']).filter(([name]) => name !== '')
+  (['fr', 'en'] as const).map((language): [string, string] => [({ fr, en })[language]['settings.delai-de-mise-en-veille'] ?? '', 'sleepAfterMinutes']).filter(([name]) => name !== '')
 )
 
 /** Menus that are greyed out with the settings of a new profile, and what they wait for. Any other menu found greyed out fails its test. */

@@ -19,7 +19,7 @@ import { Icon } from './ui/Icon'
 import { SizedIcon } from './ui/SizedIcon'
 import { lockDocumentDrops } from './surface'
 import { setKeyPlatform, t } from '@shared/i18n'
-import { followLanguage } from './document-language'
+import { followLanguage, loadLanguageOf } from './document-language'
 import { InLanguage } from './InLanguage'
 import { labelWithShortcut } from '@shared/keybindings'
 import { bubbleRevealLabel, commandPress, platformOf, revealLabel } from '@shared/platform'
@@ -62,7 +62,12 @@ function LittleArc() {
     const load = () =>
       void api()
         .getSnapshot()
-        .then((next) => next && setSnapshot(next))
+        .then(async (next) => {
+          if (!next) return
+          // The catalogue of a language just chosen is loaded before the header is drawn in it.
+          await loadLanguageOf(next.state.settings, navigator.language)
+          setSnapshot(next)
+        })
         .catch((error: unknown) => console.error('[little] cannot read the theme of the space:', error))
     load()
     window.addEventListener('focus', load)

@@ -8,7 +8,9 @@
 //  - The catalogue of French (i18n-fr.ts) holds the very texts the code used to hold, typed with ordinary spaces: a French text is shown with the
 //    non-breaking spaces of its typography (french-typography.ts), put in when the key is first read.
 //  - Every other catalogue (i18n-en.ts) has exactly the keys of the French one (i18n.test.ts fails for one more or one less, and for a placeholder that differs).
-//  - A key missing from a catalogue is read in French (and reported once), never shown as a bare key and never a blank.
+//  - A key missing from a catalogue is read in French where French is loaded (and reported once), never shown as a bare key and never a blank.
+//  - A process holds the catalogue of the language it shows, not the three: the renderer loads it on demand (renderer/catalogues.ts, awaited before
+//    the first frame and before a change of language), the main process reads it when first asked (main/catalogues.ts). `t()` stays synchronous.
 //  - The language is a process-wide state: one per renderer window, one for the main process. The settings decide it (`interfaceTranslated`,
 //    `language`), the system's language decides "automatic". Off, the interface is French whatever the system says.
 //  - Text the user or a page wrote (tab titles, names of spaces) is never looked up: only the words of the interface itself.
@@ -17,9 +19,7 @@
 //  - A sentence that names a thing of macOS (the Mac, the Dock, the Finder, System Settings…) has a second key, `key.hors-mac`, in both catalogues: a
 //    process that runs on Linux or Windows reads that one in place of `key` (the code asks for `key` only). off-mac-texts.test.ts holds the list.
 
-import { fr } from './i18n-fr'
-import { en } from './i18n-en'
-import { es } from './i18n-es'
+import type { fr } from './i18n-fr'
 import { frenchSpaces, NBSP } from './french-typography'
 import { hasMacKeys, macKeysFor, type KeyWords } from './key-words'
 import type { PlatformId } from './platform'
@@ -35,11 +35,38 @@ export type LanguageSetting = (typeof LANGUAGE_SETTINGS)[number]
 /** The keys of the interface: those of the French catalogue (a key written in code that is not there does not compile). */
 export type MessageKey = keyof typeof fr
 export type Vars = Readonly<Record<string, string | number>>
-/** A catalogue may be partial (a language being translated): the French one fills the gaps. */
+/** A catalogue may be partial (a language being translated): the French one fills the gaps where it is loaded. */
 export type Catalogue = Readonly<Partial<Record<string, string>>>
 export type Catalogues = Readonly<Record<string, Catalogue>>
 
-export const CATALOGUES: Catalogues = { fr, en, es }
+// Held on the global object so that a test which loads the modules again (`vi.resetModules`) keeps what its setup registered.
+const holder = globalThis as { luciumCatalogues?: Record<string, Catalogue> }
+const loaded: Record<string, Catalogue> = (holder.luciumCatalogues ??= {})
+
+/** The catalogues this process has loaded. */
+export const CATALOGUES: Catalogues = loaded
+
+export function registerCatalogue(language: Language, catalogue: Catalogue): void {
+  loaded[language] = catalogue
+}
+
+export const isCatalogueLoaded = (language: Language): boolean => loaded[language] !== undefined
+
+type CatalogueLoader = (language: Language) => Promise<Catalogue>
+type CatalogueReader = (language: Language) => Catalogue
+
+let loader: CatalogueLoader | null = null
+let reader: CatalogueReader | null = null
+
+/** How a process that can wait gets a catalogue (the renderer). */
+export function setCatalogueLoader(load: CatalogueLoader | null): void {
+  loader = load
+}
+
+/** How a process that cannot wait gets a catalogue (the main process): read at the moment the language is asked for. */
+export function setCatalogueReader(read: CatalogueReader | null): void {
+  reader = read
+}
 
 /** How each language is named in its own words, for the choice in the settings. */
 export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { fr: 'Français', en: 'English', es: 'Español' }
@@ -104,6 +131,35 @@ export type PluralBase = OneFormBase<MessageKey>
 
 const reportToConsole: Report = (message) => console.warn(message)
 
+/** Whether the catalogue of a language is there, read now by a process that can; a reading that fails is written to the log. */
+function readNow(language: Language): boolean {
+  if (isCatalogueLoaded(language)) return true
+  if (!reader) return false
+  try {
+    registerCatalogue(language, reader(language))
+    return true
+  } catch (error) {
+    console.error(`[i18n] the "${language}" catalogue could not be read:`, error)
+    return false
+  }
+}
+
+/** Loads the catalogue of a language, to be awaited before `setLanguage`. False when it cannot be: the log says which, and the language stays. */
+export async function loadLanguage(language: Language): Promise<boolean> {
+  if (readNow(language)) return true
+  if (!loader) {
+    console.error(`[i18n] the "${language}" catalogue cannot be loaded: this process was not told how`)
+    return false
+  }
+  try {
+    registerCatalogue(language, await loader(language))
+    return true
+  } catch (error) {
+    console.error(`[i18n] the "${language}" catalogue could not be loaded, the language stays ${current}:`, error)
+    return false
+  }
+}
+
 // ---------- the system the sentences are read on ----------
 
 /** The ending of the key that holds the sentence read away from macOS. */
@@ -158,7 +214,7 @@ export function createTranslator(language: Language, catalogues: Catalogues = CA
   const keyHere = (key: string): string => {
     if (keyPlatform === undefined || keyPlatform === 'darwin') return key
     const other = `${key}${OFF_MAC_SUFFIX}`
-    return source[other] === undefined ? key : other
+    return (own[other] ?? source[other]) === undefined ? key : other
   }
   const lookup = (asked: string): string => {
     const key = keyHere(asked)
@@ -195,18 +251,35 @@ export function createTranslator(language: Language, catalogues: Catalogues = CA
 const translators = new Map<Language, Translator>()
 let current: Language = SOURCE_LANGUAGE
 
+const unloaded = new Set<Language>()
+
 function translatorFor(language: Language): Translator {
   let found = translators.get(language)
   if (!found) {
+    if (!readNow(language)) {
+      // Not kept: the catalogue may still come.
+      if (unloaded.has(language)) return createTranslator(language, CATALOGUES, () => undefined)
+      unloaded.add(language)
+      console.error(`[i18n] a text was read before the "${language}" catalogue was loaded`)
+      return createTranslator(language, CATALOGUES, () => undefined)
+    }
     found = createTranslator(language)
     translators.set(language, found)
   }
   return found
 }
 
-/** Sets the language of this process (idempotent, and safe to call while a view renders: it notifies nobody, the views re-render from their state). */
+/**
+ * Sets the language of this process (idempotent, and safe to call while a view renders: it notifies nobody, the views re-render from their state).
+ * A language whose catalogue is not loaded and cannot be read now is refused: the language stays.
+ */
 export function setLanguage(language: Language): void {
-  current = (LANGUAGES as readonly string[]).includes(language) ? language : SOURCE_LANGUAGE
+  const wanted = (LANGUAGES as readonly string[]).includes(language) ? language : SOURCE_LANGUAGE
+  if (!readNow(wanted)) {
+    console.error(`[i18n] the "${wanted}" catalogue is not loaded, the language stays ${current}`)
+    return
+  }
+  current = wanted
 }
 
 export function getLanguage(): Language {
@@ -215,9 +288,8 @@ export function getLanguage(): Language {
 
 /** Sets the language from the settings and the system's locale; returns it. */
 export function applyLanguage(settings: LanguageSettings, systemLocale: string): Language {
-  const language = resolveLanguage(settings, systemLocale)
-  setLanguage(language)
-  return language
+  setLanguage(resolveLanguage(settings, systemLocale))
+  return current
 }
 
 /** The text of a key in the language of this process. */
