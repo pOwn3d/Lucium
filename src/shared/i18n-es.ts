@@ -4320,6 +4320,7 @@ export const es: Record<MessageKey, string> = {
   'settings-profiles.quels-espaces-doivent-utiliser-ce-profil': '¿Qué espacios deben usar este perfil?',
   'settings-profiles.raccourci-address': 'La dirección debe empezar por https:// y no contener espacios.',
   'settings-profiles.raccourci-aide': 'Una palabra clave de 1 a 12 letras o dígitos (puede empezar por una coma, como «,net»; una línea por palabra clave), un nombre y una dirección https://. Si pones «%s» en lugar de la búsqueda, «palabra clave texto» busca en el sitio; sin «%s», la palabra clave sola abre el sitio.',
+  'settings-profiles.raccourci-full': 'La lista está llena ({max} atajos): quita uno para añadir otro.',
   'settings-profiles.raccourci-keyword': 'La palabra clave debe tener de 1 a 12 letras o dígitos, sin espacios; solo puede precederlos una coma.',
   'settings-profiles.raccourci-name': 'Ponle un nombre a este atajo.',
   'settings-profiles.raccourci-taken': 'Esta palabra clave ya está en uso: elige otra.',

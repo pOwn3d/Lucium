@@ -45,7 +45,7 @@ export function ShortcutSheet({ url, title }: { url: string; title: string }) {
   if (!snapshot) return null
   const problem = siteSearchProblem(draft, existing)
   // The field a problem is about: it is marked, and tied to the sentence that says what is wrong, as the button that the problem switches off is.
-  const wrongField = problem === null ? null : problem === 'name' ? 'name' : problem === 'address' ? 'url' : 'keyword'
+  const wrongField = problem === null || problem === 'full' ? null : problem === 'name' ? 'name' : problem === 'address' ? 'url' : 'keyword'
   const tied = (field: 'keyword' | 'name' | 'url') => (wrongField === field ? { 'aria-invalid': true, 'aria-describedby': helpId } : {})
 
   const save = () => {

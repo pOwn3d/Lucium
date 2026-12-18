@@ -13,7 +13,7 @@ import { SPLIT_MAX_PANES, SPLIT_MIN_RATIO, equalRatios, isGridCount } from './sp
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 import { hostOf, isViewSourceUrl } from './url'
 import { isInternalPageUrl } from './internal-page'
-import { isSearchAddress } from './site-search'
+import { isSearchAddress, SITE_SEARCHES_MAX } from './site-search'
 import { t } from './i18n'
 import { rememberSiteHosts } from './site-data'
 import { isSpaceImageName } from './space-image'
@@ -619,7 +619,7 @@ export function withForeignFields<T extends { settings: object }>(state: T, fore
   return { ...foreign.top, ...state, settings: { ...foreign.settings, ...state.settings } }
 }
 
-export const SITE_SEARCHES_MAX = 50
+export { SITE_SEARCHES_MAX }
 const KEYWORD = /^[^\s\p{Cc}]{1,30}$/u
 
 /** The quick searches and shortcuts of the command bar: a keyword nobody else has, a name, and an address (with `%s` it takes the query, without it the keyword opens the site). */

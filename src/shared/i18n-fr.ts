@@ -4326,6 +4326,7 @@ export const fr = {
   'settings-profiles.quels-espaces-doivent-utiliser-ce-profil': 'Quels espaces doivent utiliser ce profil ?',
   'settings-profiles.raccourci-address': 'L’adresse doit commencer par https:// et ne pas contenir d’espace.',
   'settings-profiles.raccourci-aide': 'Mot-clé de 1 à 12 lettres ou chiffres (virgule permise devant, comme « ,net » ; une ligne par mot-clé), un nom, et une adresse en https://. Avec « %s » à la place du terme, « mot-clé texte » cherche dans le site ; sans « %s », le mot-clé seul ouvre le site.',
+  'settings-profiles.raccourci-full': 'La liste est pleine ({max} raccourcis) : retirez-en un pour en ajouter un autre.',
   'settings-profiles.raccourci-keyword': 'Le mot-clé doit faire 1 à 12 lettres ou chiffres, sans espace ; seule une virgule peut les précéder.',
   'settings-profiles.raccourci-name': 'Donnez un nom à ce raccourci.',
   'settings-profiles.raccourci-taken': 'Ce mot-clé existe déjà : choisissez-en un autre.',

@@ -26,6 +26,8 @@ Dans la barre de commandes, un mot qui commence par `#` filtre les signets par �
 
 **Mot-clé de signet : décision du 22 novembre 2026 (option B).** Un signet n'a pas de champ « mot-clé » : l'état, le nettoyage `state-clean.ts`, la synchronisation iOS et `docs/ios.md` restent inchangés. Pour ouvrir un site en tapant un mot, on utilise « Recherche dans un site » (Réglages › Navigation, groupe « Recherche dans un site » : le mot-clé seul ouvre le site) ; pour retrouver un signet, `#étiquette` ou quelques mots de son titre.
 
+La liste tient 200 entrées (`SITE_SEARCHES_MAX`). Pleine, le formulaire et la feuille « Créer un raccourci pour ce site… » le disent et n'ajoutent rien ; « Rétablir les recherches par défaut » ne rend que ce qui tient.
+
 ## Calculatrice
 
 `12*(3+4)` donne `= 84` en tête de la liste ; Entrée copie `84`. Clé `commandBarCalc`, activée par défaut. Opérateurs `+ - * × / ÷ ^ **` et `%` (pourcentage après un nombre : `50%` = 0,5 ; reste entre deux opérandes : `10 % 3`), parenthèses, point ou virgule décimale (dans les parenthèses d'un appel de fonction la virgule sépare les arguments, sauf si l'appel sépare par `;` : `max(1,5; 2)`), constantes `pi π tau e`, fonctions `sqrt racine cbrt abs sin cos tan asin acos atan atan2 sinh cosh tanh ln log log2 exp floor ceil round trunc sign deg rad fact pow min max hypot` (trigonométrie en radians). Pas de multiplication implicite. Un nombre seul, une date (`2026-10-24`), un résultat infini ou une division par zéro ne donnent pas de ligne. Le texte n'est jamais évalué comme du code (`src/shared/calc.ts`).

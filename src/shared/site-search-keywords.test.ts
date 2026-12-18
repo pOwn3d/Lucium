@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { rankCandidates, scopeSiteFor, siteHomeFor, siteSearchFor } from './command-bar'
 import { DEFAULT_SITE_SEARCHES } from './model'
 import { createInitialState, parseSavedState, persistableState, reduce, type Ctx } from './sidebar'
-import { siteSearchProblem } from './site-search'
+import { restoreDefaultSiteSearches, siteSearchProblem, siteSearchProblemText, SITE_SEARCHES_MAX } from './site-search'
 
 let id = 0
 const ctx: Ctx = { now: 1, newId: () => `id${++id}` }
@@ -52,5 +52,27 @@ describe('several keywords for one site', () => {
       expect(scopeSiteFor(keyword, state)?.keyword).toBe(keyword)
       expect(rankCandidates(keyword, state)[0], keyword).toMatchObject({ kind: 'open', url: 'https://www.netflix.com/' })
     }
+  })
+})
+
+describe('a full list', () => {
+  const list = (length: number) => Array.from({ length }, (_, i) => ({ keyword: `k${i}`, name: 'Netflix', url: netflix.url }))
+
+  it('holds 200 entries through the update and a save and load', () => {
+    expect(SITE_SEARCHES_MAX).toBe(200)
+    expect(siteSearchProblem(comma, list(199))).toBeNull()
+    expect(saved([...list(199), comma]).settings.siteSearches).toHaveLength(200)
+  })
+
+  it('refuses one more, and says so', () => {
+    expect(siteSearchProblem(comma, list(200))).toBe('full')
+    expect(siteSearchProblemText('full')).toContain('200')
+  })
+
+  it('restores only the defaults that fit', () => {
+    const one = restoreDefaultSiteSearches(list(199))
+    expect(one.list).toHaveLength(200)
+    expect(one.added).toBe(1)
+    expect(restoreDefaultSiteSearches(list(200))).toMatchObject({ added: 0 })
   })
 })

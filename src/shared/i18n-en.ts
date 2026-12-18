@@ -4320,6 +4320,7 @@ export const en: Record<MessageKey, string> = {
   'settings-profiles.quels-espaces-doivent-utiliser-ce-profil': 'Which Spaces should use this profile?',
   'settings-profiles.raccourci-address': 'The address must start with https:// and contain no space.',
   'settings-profiles.raccourci-aide': 'A keyword of 1 to 12 letters or digits (a comma may come first, as in “,net”; one line per keyword), a name, and an https:// address. With “%s” in place of the search, “keyword text” searches the site; without “%s”, the keyword alone opens the site.',
+  'settings-profiles.raccourci-full': 'The list is full ({max} shortcuts): remove one to add another.',
   'settings-profiles.raccourci-keyword': 'The keyword must be 1 to 12 letters or digits, with no space; only a comma may come before them.',
   'settings-profiles.raccourci-name': 'Give this shortcut a name.',
   'settings-profiles.raccourci-taken': 'This keyword is already used: pick another one.',
