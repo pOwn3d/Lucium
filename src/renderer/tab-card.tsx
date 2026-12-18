@@ -34,6 +34,13 @@ export function TabCardPage() {
     return () => watch.disconnect()
   }, [tabId])
 
+  // A click elsewhere takes the focus from this view: the card is not to stay for a keyboard that has left it.
+  useEffect(() => {
+    const left = (): void => api().tabCardBlur()
+    window.addEventListener('blur', left)
+    return () => window.removeEventListener('blur', left)
+  }, [])
+
   if (!snapshot || !card || !tab) return null
   const { settings } = snapshot.state
   return (

@@ -683,6 +683,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   }
   card(Channel.tabCard, (host, request, sender) => host.set(request, sender))
   card(Channel.tabCardFocus, (host, _raw, sender) => host.focus(sender))
+  card(Channel.tabCardBlur, (host, _raw, sender) => host.blur(sender))
   card(Channel.tabCardSize, (host, size, sender) => host.setSize(size, sender))
   card(Channel.tabCardPointer, (host, inside, sender) => host.pointer(inside, sender))
   card(Channel.tabCardRun, (host, message, sender) => host.run(message, sender))

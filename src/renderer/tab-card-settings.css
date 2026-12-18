@@ -3,6 +3,7 @@
 .pref-row.tab-card-choice { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .tab-card-preview { align-self: center; width: 280px; box-sizing: border-box; padding: 9px 12px 8px; border: 1px solid var(--ligne); border-radius: 12px; background: var(--surface); }
 .tab-card-preview-title { font-weight: var(--g-fort); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab-card-preview-line { margin-top: 2px; font-size: var(--t-aide); color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .tab-card-preview-bar { display: flex; align-items: center; gap: 18px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ligne); color: var(--texte-2); }
 .tab-card-preview-close { margin-left: auto; }
 .tab-card-list { margin: 0; padding: 0; list-style: none; }
@@ -11,6 +12,9 @@
 .tab-card-list li:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tab-card-list li.beyond { position: relative; margin-top: 22px; border-top: 1px dashed var(--ligne-forte); border-radius: 0; }
 .tab-card-list li.beyond::before { content: attr(data-limit); position: absolute; left: 6px; bottom: 100%; font-size: var(--t-etiquette); color: var(--texte-3); line-height: 18px; }
+.tab-card-list-icon { display: grid; place-items: center; flex: none; color: var(--texte-2); }
+.tab-card-list-when { color: var(--texte-3); font-size: var(--t-aide); }
+.tab-card-list-when::before { content: ' · '; }
 .tab-card-list-note { margin-left: auto; color: var(--texte-3); font-size: var(--t-aide); }
 .tab-card-list-button { display: grid; place-items: center; width: 24px; height: 24px; margin-left: auto; padding: 0; border: 0; border-radius: var(--r-moyen); background: transparent; color: var(--texte-2); }
 .tab-card-list-button:hover { background: var(--survol); color: var(--texte); }

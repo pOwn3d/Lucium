@@ -109,6 +109,7 @@ export const Channel = {
   tabCardPointer: 'lucium:tab-card-pointer',
   tabCardRun: 'lucium:tab-card-run',
   tabCardFocus: 'lucium:tab-card-focus',
+  tabCardBlur: 'lucium:tab-card-blur',
   tabCardEscape: 'lucium:tab-card-escape',
   whatsNewDismiss: 'lucium:whats-new-dismiss',
   listProcesses: 'lucium:list-processes',

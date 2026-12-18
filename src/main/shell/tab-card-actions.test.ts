@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
 import { t } from '@shared/i18n'
+import { MENU_GLYPHS } from '@shared/page-menu'
+import { TAB_CARD_ACTIONS } from '@shared/tab-card'
+import { tabCardPreview } from '@shared/tab-card-preview'
 
 vi.mock('electron', () => {
   const inert = (prop: string | symbol): boolean => typeof prop === 'symbol' || prop === 'then' || prop === '__esModule'
   const stub: unknown = new Proxy(function () {}, { get: (_t, prop) => (inert(prop) ? undefined : stub), apply: () => stub })
-  const target: Record<string, unknown> = { Menu: { buildFromTemplate: (template: unknown) => template } }
+  const target: Record<string, unknown> = { nativeImage: { createFromBuffer: () => ({ isEmpty: () => false, setTemplateImage: () => undefined }) }, Menu: { buildFromTemplate: (template: unknown) => template } }
   return new Proxy(target, { get: (t, prop: string) => (prop in t ? t[prop] : inert(prop) ? undefined : stub) })
 })
 
@@ -92,6 +95,40 @@ describe('what the card of a tab offers', () => {
     card.run('little')
     expect(card.calls.filter(([name]) => name === 'reloadTab' || name === 'openLittle')).toEqual([['reloadTab', b], ['openLittle', 'https://b.example.org/']])
     expect(commands(s, b, { isPrivate: () => true }).ids).not.toContain('little')
+  })
+
+  it('does not offer to put to sleep the tab on screen, whose entry of the menu is greyed', () => {
+    const { s, a } = fixture(['sleep', 'copy'])
+    expect(commands(s, a, { isShown: () => true }).ids).toEqual(['copy', 'close'])
+  })
+
+  it('gives each action the icon of what it will do, one the drawn menu knows', () => {
+    const { s, b } = fixture([...TAB_CARD_ACTIONS])
+    const asleep = commands(run(s, { type: 'tab/pin', id: b }), b, { sleepStateOf: () => 'asleep', snapshot: () => ({ runtime: { tabs: { [b]: { muted: true } } }, extensions: [], downloads: [] }) }).entries!
+    const awake = commands(s, b).entries!
+    for (const entry of [...asleep, ...awake].filter((one) => one.id !== 'close')) expect(MENU_GLYPHS as readonly string[], entry.id).toContain(entry.glyph)
+    const glyph = (entries: typeof awake, id: string) => entries.find((entry) => entry.id === id)?.glyph
+    expect([glyph(awake, 'sleep'), glyph(awake, 'pin'), glyph(asleep, 'sleep'), glyph(asleep, 'pin'), glyph(asleep, 'mute')]).toEqual(['sleep', 'pin', 'sun', 'pin-off', 'sound'])
+  })
+
+  it('previews in the settings the actions the card of that tab offers', () => {
+    const all = fixture([...TAB_CARD_ACTIONS])
+    const cases: Array<[string, SidebarState, Record<string, unknown>]> = [
+      ['a plain tab', all.s, {}],
+      ['pinned', run(all.s, { type: 'tab/pin', id: all.b }), {}],
+      ['bookmarks off, reminders off', run(all.s, { type: 'settings/update', patch: { bookmarkManager: false, tabReminders: false } }), {}],
+      ['private window', all.s, { isPrivate: () => true }],
+      ['not loaded', all.s, { livePageIds: () => [] }]
+    ]
+    for (const [name, state, own] of cases) {
+      const id = all.b
+      const tab = state.tabs.find((one) => one.id === id)!
+      const awake = !own['livePageIds']
+      const runtime = { awake, muted: false, audible: false }
+      const offered = commands(state, id, own).ids!.filter((one) => one !== 'close')
+      const preview = tabCardPreview(state, tab, runtime as never, { privateWindow: !!own['isPrivate'], shareSheet: offered.includes('share') })
+      expect(preview, name).toEqual(offered)
+    }
   })
 
   it('hangs a menu under the button, at the zoom of the interface', () => {

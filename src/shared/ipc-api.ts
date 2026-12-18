@@ -222,6 +222,8 @@ export interface LuciumApi {
   tabCardSize(size: TabCardSize): void
   tabCardPointer(inside: boolean): void
   tabCardRun(tabId: string, command: TabCardCommand | 'more', anchor?: TabCardAnchor): void
+  /** The view of the card has lost the focus. */
+  tabCardBlur(): void
   tabCardEscape(): void
   /** "Ne plus montrer" of the sheet of the news: the setting `whatsNewSheet` goes off, and a notice offers to undo it. */
   whatsNewDismiss(): void

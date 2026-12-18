@@ -7,7 +7,8 @@ import { t } from '@shared/i18n'
 import type { TabCardEntry } from '@shared/ipc'
 import { acceleratorKeys } from '@shared/keybindings'
 import { activeTab } from '@shared/sidebar'
-import { TAB_CARD, cleanTabCardActions, type TabCardCommand } from '@shared/tab-card'
+import type { MenuGlyph } from '@shared/page-menu'
+import { TAB_CARD, cleanTabCardActions, tabCardIcon, type TabCardCommand } from '@shared/tab-card'
 import type { StateStore } from '../store'
 import { getLockService } from '../lock-service'
 import { currentPlatform } from '../platform'
@@ -17,6 +18,8 @@ import { tabMenuItems } from './context-menu-tab'
 
 export interface TabCardCommandEntry extends TabCardEntry {
   run?: () => void
+  /** The icon drawn before the label in the menu of the fifth place. */
+  glyph?: MenuGlyph
   /** The command opens a menu: these are its entries. */
   submenu?: MenuItemConstructorOptions[]
   /** The command opens the system's share menu on this item. */
@@ -55,7 +58,7 @@ export function tabCardCommands(browser: Browser, store: StateStore, win: Browse
   const sleeping = browser.sleepStateOf(tab.id)
 
   /** What a command is for this tab, or null where it does not apply. */
-  const resolve = (command: TabCardCommand): Omit<TabCardCommandEntry, 'id' | 'keys'> | null => {
+  const resolve = (command: TabCardCommand): Omit<TabCardCommandEntry, 'id' | 'keys' | 'glyph'> | null => {
     // Waking is showing the tab, as a click on its row and « Réveiller » of the notice do; a frozen page is thawed where it is.
     if (command === 'sleep' && sleeping === 'asleep' && !browser.isShown(tab.id)) return { label: t('sleep.reveiller'), run: () => browser.dispatch({ type: 'tab/select', id: tab.id }) }
     if (command === 'sleep' && sleeping === 'frozen') return { label: t('sleep.degeler'), run: () => void browser.thawTab(tab.id) }
@@ -75,7 +78,10 @@ export function tabCardCommands(browser: Browser, store: StateStore, win: Browse
     const entry = resolve(command)
     if (!entry) return []
     const shown = keys(command)
-    return [{ id: command, ...entry, ...(shown.length > 0 ? { keys: shown } : {}) }]
+    // Only the sound needs to know what the tab is doing: the snapshot is not taken for the others.
+    const muted = command === 'mute' && browser.snapshot().runtime.tabs[tab.id]?.muted === true
+    const glyph = command === 'close' ? undefined : tabCardIcon(command, { pinned: tab.pinned, asleep: sleeping === 'asleep' && !browser.isShown(tab.id), muted }) as MenuGlyph
+    return [{ id: command, ...entry, ...(glyph ? { glyph } : {}), ...(shown.length > 0 ? { keys: shown } : {}) }]
   })
 }
 

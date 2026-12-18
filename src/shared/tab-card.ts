@@ -15,6 +15,29 @@ export const TAB_CARD_SLOTS = 5
 
 export const isTabCardAction = (value: unknown): value is TabCardActionId => (TAB_CARD_ACTIONS as readonly unknown[]).includes(value)
 
+/** The icon of a command: what it will do to the tab as it is now. The card draws it on its button, the menu of the fifth place before the label. */
+export function tabCardIcon(command: TabCardCommand | 'more', tab: { pinned: boolean; asleep: boolean; muted: boolean }) {
+  const icons = {
+    pin: tab.pinned ? 'pin-off' : 'pin',
+    sleep: tab.asleep ? 'sun' : 'sleep',
+    copy: 'copy',
+    duplicate: 'tab',
+    reload: 'reload',
+    mute: tab.muted ? 'sound' : 'muted',
+    readLater: 'book',
+    bookmark: 'bookmark',
+    split: 'split',
+    little: 'mini-window',
+    move: 'space',
+    remind: 'remind',
+    archive: 'archive',
+    share: 'share',
+    close: 'close',
+    more: 'more'
+  } as const
+  return icons[command]
+}
+
 /** The saved list, cleaned: known actions, once each, in the order given. A value that is no list gives the default; an empty list stays empty. */
 export function cleanTabCardActions(raw: unknown): TabCardActionId[] {
   if (!Array.isArray(raw)) return [...TAB_CARD_DEFAULT]

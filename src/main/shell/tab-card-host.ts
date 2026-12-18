@@ -8,6 +8,8 @@ import type { MenuItemConstructorOptions } from 'electron'
 import { underButton, type TabCardCommandEntry } from './tab-card-actions'
 
 type Box = { x: number; y: number; width: number; height: number }
+/** An entry of a menu of the card: the menu drawn by Lucium reads its icon (drawn-context-menu.ts), the system's menu ignores it. */
+type DrawnItem = MenuItemConstructorOptions & { glyph?: string }
 
 export interface TabCardDeps {
   /** The zoom of the interface. */
@@ -145,6 +147,15 @@ export class TabCardHost {
     this.deps.changed()
   }
 
+  /** The focus has left the view of the card (a click elsewhere, another application): the keyboard holds the card no more. Its own menu taking it is not leaving. */
+  blur(sender: number): void {
+    const open = this.open
+    if (!this.fromView(sender) || !open || !open.keyboard || open.menu) return
+    open.keyboard = false
+    if (open.released && !open.hovered) return this.close()
+    this.deps.changed()
+  }
+
   /** The commands of the card are those of the tab as it is now: a sound that starts, a page that falls asleep. */
   refresh(): boolean {
     if (!this.open) return false
@@ -185,10 +196,10 @@ export class TabCardHost {
       if (more.length === 0) return
       return this.showMenu(
         [
-          ...more.map((entry): MenuItemConstructorOptions => ({ label: entry.label, ...(entry.submenu ? { submenu: entry.submenu } : { click: () => this.perform(entry, at) }) })),
+          ...more.map((entry): DrawnItem => ({ label: entry.label, ...(entry.glyph ? { glyph: entry.glyph } : {}), ...(entry.submenu ? { submenu: entry.submenu } : { click: () => this.perform(entry, at) }) })),
           { type: 'separator' },
-          { label: this.deps.chooseLabel(), click: () => { this.dismiss(); this.deps.chooseActions() } }
-        ],
+          { label: this.deps.chooseLabel(), glyph: 'settings', click: () => { this.dismiss(); this.deps.chooseActions() } }
+        ] as DrawnItem[],
         at
       )
     }

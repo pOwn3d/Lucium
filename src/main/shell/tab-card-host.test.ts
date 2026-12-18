@@ -131,6 +131,55 @@ describe('the life of the card', () => {
   })
 })
 
+describe('the keyboard leaving the card', () => {
+  const taken = () => {
+    const card = setup()
+    card.host.set(request, BASE)
+    card.host.focus(BASE)
+    return card
+  }
+
+  it('closes a card the sidebar had let go of, when the focus leaves its view (a click in the page or the sidebar)', () => {
+    const { host } = taken()
+    host.set(null, BASE)
+    expect(host.isOpen()).toBe(true)
+    host.blur(VIEW)
+    expect(host.isOpen()).toBe(false)
+  })
+
+  it('no longer holds the card once the focus is gone, so that the sidebar lets it go', () => {
+    const { host } = taken()
+    host.blur(VIEW)
+    expect(host.snapshot().tabCard).toMatchObject({ keyboard: false, held: false })
+    host.set(null, BASE)
+    expect(host.isOpen()).toBe(false)
+  })
+
+  it('stays under the pointer, and keeps the keyboard while its own menu has the focus', () => {
+    const under = taken()
+    under.host.pointer(true, VIEW)
+    under.host.set(null, BASE)
+    under.host.blur(VIEW)
+    expect(under.host.isOpen()).toBe(true)
+
+    const menu = setup([{ id: 'move', label: 'Move…', submenu: [{ label: 'Work' }] }])
+    menu.host.set(request, BASE)
+    menu.host.focus(BASE)
+    menu.run('move')
+    menu.host.blur(VIEW)
+    menu.menus[0]!.closed()
+    expect(menu.host.snapshot().tabCard).toMatchObject({ keyboard: true, held: true })
+  })
+
+  it('believes the view of the card alone', () => {
+    warn()
+    const { host } = taken()
+    host.set(null, BASE)
+    host.blur(BASE)
+    expect(host.isOpen()).toBe(true)
+  })
+})
+
 describe('the menus of the card', () => {
   const many: TabCardCommandEntry[] = [...(['pin', 'sleep', 'copy', 'duplicate', 'reload', 'mute'] as const).map((id) => ({ id, label: id, run: vi.fn() })), { id: 'close', label: 'close', run: vi.fn() }]
 
@@ -143,6 +192,13 @@ describe('the menus of the card', () => {
     expect(card.host.snapshot().tabCard).toMatchObject({ menu: true, held: true })
     card.menus[0]!.closed()
     expect(card.host.isOpen()).toBe(false)
+  })
+
+  it('draws each entry of the fifth place with its icon', () => {
+    const card = setup(many.map((entry) => ({ ...entry, glyph: entry.id === 'mute' ? ('muted' as const) : ('reload' as const) })))
+    card.host.set(request, BASE)
+    card.run('more')
+    expect((card.menus[0]!.items as Array<{ type?: string; glyph?: string }>).map((item) => item.type ?? item.glyph)).toEqual(['reload', 'muted', 'separator', 'settings'])
   })
 
   it('closes the card for an entry chosen in the menu, and opens the setting from the last one', () => {

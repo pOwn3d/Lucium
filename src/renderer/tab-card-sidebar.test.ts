@@ -13,7 +13,7 @@ import { installBridge, mount, type Mounted } from './dom.test-support'
 vi.mock('./root', () => ({ mountRoot: () => undefined }))
 
 import { Sidebar } from './Sidebar'
-import { HOVER_DELAY_MS } from './HoverCard'
+import { CARD_TIP_DELAY_MS, HOVER_DELAY_MS } from './HoverCard'
 import { TabCardPage } from './tab-card'
 
 let n = 0
@@ -101,7 +101,9 @@ describe('the view of the card', () => {
     const { state, tabId } = stateWith(settings)
     const thumbnails: string[] = []
     const ran: unknown[][] = []
+    const blurred = vi.fn()
     installBridge({
+      tabCardBlur: blurred,
       getSnapshot: () => Promise.resolve(snapshotOf(state, { tabCard: { tabId, held: false, keyboard: false, menu: false, side: 'right', entries: [{ id: 'pin', label: 'Épingler' }, { id: 'close', label: 'Fermer l’onglet' }] } })),
       tabThumbnail: (id: string) => (thumbnails.push(id), Promise.resolve(null)),
       tabCardRun: (...args: unknown[]) => void ran.push(args),
@@ -109,7 +111,7 @@ describe('the view of the card', () => {
     })
     mounted = mount(createElement(TabCardPage))
     await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
-    return { tabId, thumbnails, ran, container: mounted.container }
+    return { tabId, thumbnails, ran, blurred, container: mounted.container }
   }
 
   it('draws the card with the buttons the main process gave, and says which one was clicked', async () => {
@@ -118,6 +120,26 @@ describe('the view of the card', () => {
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Épingler', 'Fermer l’onglet'])
     act(() => buttons[0]!.click())
     expect(ran).toEqual([[tabId, 'pin', expect.objectContaining({ x: expect.any(Number) })]])
+  })
+
+  it('tells the main process when its view loses the focus, not when the focus moves within it', async () => {
+    const { blurred, container } = await draw({})
+    const button = container.querySelector<HTMLButtonElement>('.tab-card-button')!
+    act(() => void button.focus())
+    act(() => void button.blur())
+    expect(blurred).not.toHaveBeenCalled()
+    act(() => void window.dispatchEvent(new Event('blur')))
+    expect(blurred).toHaveBeenCalledOnce()
+  })
+
+  it('shows the bubble of a button once the pointer has rested on it, not before', async () => {
+    const { container } = await draw({})
+    act(() => void container.querySelector('.tab-card-button')!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })))
+    wait(CARD_TIP_DELAY_MS - 1)
+    expect(container.querySelector('[role="tooltip"]')).toBeNull()
+    wait(1)
+    expect(container.querySelector('[role="tooltip"]')!.textContent).toContain('Épingler')
+    expect(CARD_TIP_DELAY_MS).toBe(400)
   })
 
   it('asks for the picture only with both the hover previews and the picture on', async () => {

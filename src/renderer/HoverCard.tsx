@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { tabName, type TabItem, type TabRuntime } from '@shared/model'
 import type { TabCardEntry, TabCardSnapshot, UiSnapshot } from '@shared/ipc'
 import { cardStatus, formatMemory, pollResources, resourcesLine, splitAddress, type ResourcesReading } from '@shared/hover-card'
-import { tabCardSlots, type TabCardAnchor, type TabCardCommand } from '@shared/tab-card'
+import { tabCardIcon, tabCardSlots, type TabCardAnchor, type TabCardCommand } from '@shared/tab-card'
 import { tabStateNotes, tabStates } from '@shared/tab-state'
 import { api } from './api'
 import { t } from '@shared/i18n'
@@ -224,7 +224,7 @@ interface CardProps {
 }
 
 /** The memory and processor of a tab, measured only while its card is open and only when asked for (see `pollResources`). */
-function useTabResources(tabId: string, enabled: boolean): ResourcesReading {
+export function useTabResources(tabId: string, enabled: boolean): ResourcesReading {
   const [reading, setReading] = useState<ResourcesReading>({ state: 'waiting' })
   useEffect(() => {
     if (!enabled) return
@@ -239,26 +239,17 @@ function useTabResources(tabId: string, enabled: boolean): ResourcesReading {
 }
 
 /** The icon of a button: what it will do to the tab as it is now. */
-export function iconOf(command: TabCardCommand | 'more', tab: TabItem, runtime: TabRuntime | undefined): string {
-  const icons: Record<TabCardCommand | 'more', string> = {
-    pin: tab.pinned ? 'pin-off' : 'pin',
-    sleep: runtime && !runtime.awake ? 'sun' : 'sleep',
-    copy: 'copy',
-    duplicate: 'tab',
-    reload: 'reload',
-    mute: runtime?.muted ? 'sound' : 'muted',
-    readLater: 'book',
-    bookmark: 'bookmark',
-    split: 'split',
-    little: 'mini-window',
-    move: 'space',
-    remind: 'remind',
-    archive: 'archive',
-    share: 'share',
-    close: 'close',
-    more: 'more'
-  }
-  return icons[command]
+export const iconOf = (command: TabCardCommand | 'more', tab: TabItem, runtime: TabRuntime | undefined): string =>
+  tabCardIcon(command, { pinned: tab.pinned, asleep: !!runtime && !runtime.awake, muted: runtime?.muted === true })
+
+/** The line under the name of a card: the site (« Show Hover Preview »), what the page is doing, and its memory. */
+export function cardLine(tab: TabItem, runtime: TabRuntime | undefined, reading: ResourcesReading, { preview, resources, badges }: { preview: boolean; resources: boolean; badges: boolean }): string {
+  // A sleeping tab has no process: the card says so in words ("Mémoire libérée") rather than with dashes.
+  const asleep = tabStates(badges, runtime).includes('asleep')
+  const memory = !resources ? '' : asleep ? t('tab-state.memoire-liberee') : reading.state === 'read' && reading.resources ? formatMemory(reading.resources.memoryMb) : reading.state === 'waiting' ? '…' : '—'
+  // « Épinglé » is the badge beside the name: the status says the rest.
+  const status = preview ? cardStatus({ pinned: false }, runtime, badges) : ''
+  return [preview ? splitAddress(tab.url).host : '', status, memory].filter(Boolean).join(' · ')
 }
 
 interface Tip {
@@ -368,11 +359,7 @@ export function HoverCard({ tab, runtime, preview, image = true, resources, badg
     if (keyboard) ref.current?.querySelector<HTMLButtonElement>('.tab-card-button')?.focus()
   }, [keyboard])
 
-  // A sleeping tab has no process: the card says so in words ("Mémoire libérée") rather than with dashes.
-  const memory = !resources ? '' : asleep ? t('tab-state.memoire-liberee') : reading.state === 'read' && reading.resources ? formatMemory(reading.resources.memoryMb) : reading.state === 'waiting' ? '…' : '—'
-  // « Épinglé » is the badge beside the name: the status says the rest.
-  const status = preview ? cardStatus({ pinned: false }, runtime, badges) : ''
-  const line = [preview ? splitAddress(tab.url).host : '', status, memory].filter(Boolean).join(' · ')
+  const line = cardLine(tab, runtime, reading, { preview, resources, badges })
   const bubble = [preview ? tab.url : '', resources && !asleep ? resourcesLine(reading) : ''].filter(Boolean).join('\n')
 
   return (
