@@ -5340,6 +5340,7 @@ export const fr = {
   'space-media.tone-dark': 'Texte sombre',
   'space-media.tone-light': 'Texte clair',
   'space-media.trop-volumineux': 'Fichier trop volumineux : {size} Mo au plus.',
+  'space-media.video-speed': 'Vitesse de la vidéo : {rate}',
   'space-media.veil-label': 'Intensité du voile : {percent} %',
   'space-media.veil-none': 'Automatique',
   'space-media.veil-auto-on': 'Voile et texte réglés d’après le fond.',

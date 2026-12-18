@@ -5330,6 +5330,7 @@ export const en: Record<MessageKey, string> = {
   'space-media.tone-dark': 'Dark text',
   'space-media.tone-light': 'Light text',
   'space-media.trop-volumineux': 'File too large: at most {size} MB.',
+  'space-media.video-speed': 'Video speed: {rate}',
   'space-media.veil-label': 'Veil strength: {percent}%',
   'space-media.veil-none': 'Automatic',
   'space-media.veil-auto-on': 'Veil and text set from the background.',

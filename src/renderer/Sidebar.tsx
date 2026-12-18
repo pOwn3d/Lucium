@@ -39,7 +39,7 @@ import { HostText } from './HostText'
 import { tipProps } from './tooltip'
 import { ResizeHandle } from './SidebarResizeHandle'
 import { useHoverCard, useTabCardLink } from './HoverCard'
-import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, veilIsDark, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
+import { backgroundFileToRead, backgroundObjectPosition, backgroundVideoOnChoice, backgroundVideoOnView, setVideoSpeed, veilIsDark, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
 import { useSystemReducedMotion } from './reduced-motion'
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { videoHeldStill } from '@shared/video-load-pause'
@@ -232,7 +232,12 @@ export function BackgroundVideo({ src, choice, forceReduceMotion, saving = false
   }, [paused, playUnfocused, windowFocused, saving])
   // The part of the video the space chose to show (the frame of the Fond panel); without one the stylesheet's centre holds.
   const objectPosition = backgroundObjectPosition(choice)
-  return <video ref={video} src={src} autoPlay={!paused && !saving} muted loop playsInline style={objectPosition ? { objectPosition } : undefined} />
+  // The speed is set as the element arrives and at each render: it changes nothing to whether the video plays.
+  const attach = (element: HTMLVideoElement | null) => {
+    video.current = element
+    setVideoSpeed(element, choice.speed)
+  }
+  return <video ref={attach} src={src} autoPlay={!paused && !saving} muted loop playsInline style={objectPosition ? { objectPosition } : undefined} />
 }
 
 function SpaceBackgroundLayer({ space, className = 'space-background', enabled = true, forceReduceMotion = false, saving = false }: { space: Space; className?: string; enabled?: boolean; forceReduceMotion?: boolean; saving?: boolean }) {

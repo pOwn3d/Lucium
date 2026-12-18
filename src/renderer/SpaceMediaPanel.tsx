@@ -1,9 +1,10 @@
 // Upload and manage background media (images, GIFs, videos) for space sidebar backgrounds
 import { useEffect, useId, useRef, useState } from 'react'
 import { t } from '@shared/i18n'
+import { rateText } from '@shared/media-player'
 import type { Space } from '@shared/model'
 import type { MediaBytes, SpaceBackgroundMediaReply } from '@shared/space-background-media'
-import { toggledVideoPause, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
+import { VIDEO_SPEED, setVideoSpeed, toggledVideoPause, videoBackgroundPaused, type SpaceBackground } from '@shared/space-media'
 import { BUILTIN_BACKGROUND_IDS, builtinPosterFile, builtinVideoFile, drawnBackground, isBuiltinBackgroundFile, shipsBuiltinBackgrounds, type BuiltinBackgroundId } from '@shared/builtin-backgrounds'
 import type { PlatformId } from '@shared/platform'
 import { keepsHandLook, type AutoVeilLook } from '@shared/auto-veil'
@@ -340,7 +341,7 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
         <div className="media-preview">
           {preview.video ? (
             // The preview starts by itself only when the background plays: a paused one, or reduced motion, leaves it on its first frame (its own controls play it).
-            <video key={videoPaused ? 'still' : 'playing'} src={preview.url} poster={preview.poster} controls autoPlay={!videoPaused} muted loop style={{ maxWidth: '100%', borderRadius: '8px' }} />
+            <video key={videoPaused ? 'still' : 'playing'} ref={(element) => setVideoSpeed(element, background?.speed)} src={preview.url} poster={preview.poster} controls autoPlay={!videoPaused} muted loop style={{ maxWidth: '100%', borderRadius: '8px' }} />
           ) : (
             <img src={preview.url} alt={t('space-media.apercu')} style={{ maxWidth: '100%', borderRadius: '8px' }} />
           )}
@@ -349,6 +350,14 @@ export function SpaceMediaPanel({ space, onMediaChange, onBackgroundChange, onPo
 
       {/* The part of a video the sidebar shows: a frame over the whole video, dragged or moved with the arrows (BackgroundFraming.tsx). */}
       {background?.type === 'video' && preview?.video && onPositionChange && <BackgroundFraming key={preview.url} src={preview.url} position={background.position} onChange={onPositionChange} disabled={disabled} />}
+
+      {/* How fast the video plays, for this space. A pause, reduced motion and the battery saver still hold it: the speed says nothing about that. */}
+      {background?.type === 'video' && onBackgroundChange && (
+        <label className="space-tone">
+          <span>{t('space-media.video-speed', { rate: rateText(background.speed ?? VIDEO_SPEED.normal) })}</span>
+          <input type="range" min={VIDEO_SPEED.min} max={VIDEO_SPEED.max} step={VIDEO_SPEED.step} value={background.speed ?? VIDEO_SPEED.normal} disabled={disabled} aria-label={t('space-media.video-speed', { rate: rateText(background.speed ?? VIDEO_SPEED.normal) })} onChange={(e) => onBackgroundChange({ ...background, speed: Number(e.target.value) })} />
+        </label>
+      )}
 
       {error && <div className="media-error" role="alert">{error}</div>}
       {veilNote && <div className="media-info" role="status">{veilNote}</div>}
