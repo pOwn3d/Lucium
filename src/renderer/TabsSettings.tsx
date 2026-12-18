@@ -180,6 +180,14 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
           onChange={(autoPictureInPicture) => update({ autoPictureInPicture })}
         />
         <Check
+          settingKey="autoPictureInPictureCalls"
+          icon={<RowIcon color="purple">{ROW_ICONS.pip}</RowIcon>}
+          label={t('settings.fenetre-flottante-en-quittant-un-appel')}
+          hint={t('settings.quitter-l-onglet-d-un-appel-en-cours')}
+          checked={settings.autoPictureInPictureCalls}
+          onChange={(autoPictureInPictureCalls) => update({ autoPictureInPictureCalls })}
+        />
+        <Check
           settingKey="sitePictureInPictureInLucium"
           icon={<RowIcon color="purple">{ROW_ICONS.pip}</RowIcon>}
           label={t('settings.image-dans-l-image-d-un-site-dans-la-fenetre-de-lucium')}

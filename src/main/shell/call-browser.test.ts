@@ -208,7 +208,7 @@ describe('what File and the menu of a tab offer', () => {
 })
 
 describe('leaving the tab of a listed site', () => {
-  async function leaving(options: { sites?: string[]; out?: string; floating?: string; private?: boolean; capture?: boolean; lends?: boolean } = {}) {
+  async function leaving(options: { sites?: string[]; out?: string; floating?: string; private?: boolean; capture?: boolean; lends?: boolean; pip?: boolean; calls?: boolean; privateTab?: boolean; lock?: boolean } = {}) {
     const left = { hide: vi.fn(), focus: vi.fn(), setPictureInPicture: vi.fn(async () => true), usesCapture: () => options.capture === true }
     const arrived = { hide: vi.fn(), focus: vi.fn(), setPictureInPicture: vi.fn(async () => false) }
     const done: string[] = []
@@ -217,7 +217,8 @@ describe('leaving the tab of a listed site', () => {
     host.pages.set(first, left)
     host.pages.set(second, arrived)
     const base = host.state()
-    host.fake.self['store'] = { get: () => ({ ...base, settings: { ...base.settings, mediaPlayer: true, autoPictureInPicture: true, miniWindowSites: options.sites ?? ['zoom.us'] } }) }
+    host.fake.self['store'] = { get: () => ({ ...base, tabs: base.tabs.map((tab) => (tab.id === first && options.privateTab ? { ...tab, private: true } : tab)), settings: { ...base.settings, mediaPlayer: true, autoPictureInPicture: options.pip !== false, autoPictureInPictureCalls: options.calls !== false, miniWindowSites: options.sites ?? ['zoom.us'] } }) }
+    if (options.lock) setLockService({ isAppLocked: () => false, isSpaceLocked: () => true } as never)
     Object.assign(host.fake.self, {
       shownTabId: first,
       visible: new Set([first]),
@@ -232,6 +233,7 @@ describe('leaving the tab of a listed site', () => {
       },
       isPrivate: () => options.private === true,
       pageMayGo: shell['pageMayGo'],
+      callChoices: shell['callChoices'],
       openListedPage: shell['openListedPage'],
       openCall: (tabId: string, quiet: boolean) => {
         done.push(`mini ${tabId === first} ${quiet}`)
@@ -249,6 +251,22 @@ describe('leaving the tab of a listed site', () => {
   it('opens the mini window by itself, without a word if it cannot, and neither picture nor player', async () => {
     expect(await leaving()).toEqual(['mini true true'])
     expect(await leaving({ capture: true })).toEqual(['mini true true'])
+  })
+
+  it('takes a call in progress to the mini window, listed or not', async () => {
+    expect(await leaving({ sites: [], capture: true })).toEqual(['mini true true'])
+  })
+
+  it('takes no unlisted call when either setting is off', async () => {
+    expect(await leaving({ sites: [], capture: true, calls: false })).toEqual(['player'])
+    expect(await leaving({ sites: [], capture: true, pip: false })).toEqual(['player'])
+  })
+
+  it('takes no call of a private window, a private tab or a locked space, nor over what already floats', async () => {
+    for (const refused of [{ private: true }, { privateTab: true }, { lock: true }, { out: 'other' }, { floating: 'other' }]) {
+      expect(await leaving({ sites: [], capture: true, ...refused }), JSON.stringify(refused)).toEqual(['player'])
+      setLockService(null as never)
+    }
   })
 
   it('leaves a site that is not listed to the automatic picture, as before', async () => {
@@ -285,6 +303,7 @@ describe('a tab left or chosen while it is in a call', () => {
       committed: new Set([first]),
       runtime: { tabs: { [first]: { loading: false, audible: true, muted: false, awake: true } } },
       leader: { releasePrivateContext: () => undefined, callWindow: { tab: () => out, show: (focus: boolean) => void done.push(`show ${focus}`) }, autoPip: { allows: () => true, floated: vi.fn(), returning: () => null } },
+      callChoices: () => [],
       floatWatchedVideo: async () => (done.push('picture'), true),
       openMediaPlayer: () => void done.push('player'),
       engine: { activatePage: () => undefined }

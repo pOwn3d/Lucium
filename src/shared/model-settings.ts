@@ -285,6 +285,8 @@ export interface Settings {
   peekOnExternalLinks: boolean
   /** Leaving a tab that plays a video moves the video to a floating Picture in Picture window. */
   autoPictureInPicture: boolean
+  /** Leaving the tab of a call in progress takes its page into the floating window; nothing when `autoPictureInPicture` is off. */
+  autoPictureInPictureCalls: boolean
   /**
    * The Picture in Picture button of a site (Twitch, YouTube…) opens Lucium's floating window instead of the system's, whose design is not ours:
    * a live stream there has its own « EN DIRECT », no progress line, no ±10 s. Off: the system's window, as the site asks. On by default.

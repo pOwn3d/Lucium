@@ -45,7 +45,7 @@ export const INTERFACE_SETTING_KEYS = [
   'disabledFilterLists', 'filterUpdateDays', 'blockExceptions', 'popupExceptions', 'blockMode', 'blockModeSites', 'blockScriptlets', 'reduceFingerprint',
   'fingerprintStrict', 'fingerprintGenericLocale', 'fingerprintExceptions', 'blockThirdPartyCookies', 'thirdPartyCookieExceptions', 'unwrapRedirects', 'unwrapExceptions', 'safeBrowsing',
   'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm', 'profileNames',
-  'allowThemeToSites', 'keyBindings', 'externalLinksInLittleArc', 'searchSuggestions', 'peekOnExternalLinks', 'autoPictureInPicture',
+  'allowThemeToSites', 'keyBindings', 'externalLinksInLittleArc', 'searchSuggestions', 'peekOnExternalLinks', 'autoPictureInPicture', 'autoPictureInPictureCalls',
   'sitePictureInPictureInLucium', 'mediaPlayer', 'autoArchiveHours', 'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode',
   'sleepExcludedHosts', 'sleepExcludedKeepAll', 'miniWindowSites', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'webStoreInstall',
   'webStoreUpdates', 'siteDataTypes', 'siteDataSubdomains', 'siteDataReload', 'siteDataHttp', 'siteDataConfirm', 'siteDataAutoClose', 'siteDataNotify',
