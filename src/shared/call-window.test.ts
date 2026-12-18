@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CALL_BAND_HEIGHT, CALL_WARNING_HEIGHT, callKey, callLabel, callMenu, callPageBounds, callWindowBounds, offersCall, onTopHolds, parseCallCommand, type CallKey, CALL_COMMANDS } from './call-window'
+import { CALL_BAND_HEIGHT, CALL_WARNING_HEIGHT, callKey, callLabel, callMenu, callPageBounds, callWindowBounds, cleanMiniWindowSites, leavesToMiniWindow, mayGoToMiniWindow, offersCall, onTopHolds, parseCallCommand, type CallKey, CALL_COMMANDS } from './call-window'
 import { COMMANDS, keyLayoutOf } from './keybindings'
 
 const call = { capturing: true, privateWindow: false, privateTab: false, locked: false }
@@ -25,6 +25,27 @@ describe('the tabs offered as calls', () => {
     expect(callMenu([])).toEqual({ kind: 'none' })
     expect(callMenu([a])).toEqual({ kind: 'direct', call: a })
     expect(callMenu([a, b])).toEqual({ kind: 'list', calls: [a, b] })
+  })
+})
+
+describe('the pages that may go to the mini window, call or not', () => {
+  const page = { url: 'https://meet.google.com/abc', privateWindow: false, privateTab: false, locked: false }
+
+  it('are the web pages, never a private one or one a lock hides', () => {
+    expect(mayGoToMiniWindow(page)).toBe(true)
+    expect(mayGoToMiniWindow({ ...page, url: 'http://intranet.example/' })).toBe(true)
+    for (const over of [{ privateWindow: true }, { privateTab: true }, { locked: true }, { url: 'lucium://newtab' }, { url: 'file:///tmp/a.html' }, { url: '' }]) expect(mayGoToMiniWindow({ ...page, ...over }), JSON.stringify(over)).toBe(false)
+  })
+
+  it('open it by themselves on a listed site and its subdomains only', () => {
+    expect(leavesToMiniWindow('https://meet.google.com/abc', [])).toBe(false)
+    expect(leavesToMiniWindow('https://meet.google.com/abc', ['google.com'])).toBe(true)
+    expect(leavesToMiniWindow('https://notgoogle.com/', ['google.com'])).toBe(false)
+  })
+
+  it('keeps of a list read again only its host names, once each', () => {
+    expect(cleanMiniWindowSites(['zoom.us', 'https://Zoom.us/wc/1', 'not a host', 7, null])).toEqual(['zoom.us'])
+    expect(cleanMiniWindowSites('zoom.us')).toEqual([])
   })
 })
 

@@ -47,7 +47,7 @@ export const INTERFACE_SETTING_KEYS = [
   'safeBrowsingExceptions', 'blockPings', 'trimReferer', 'httpsOnly', 'httpsOnlyExceptions', 'typoGuard', 'warnInsecureForm', 'profileNames',
   'allowThemeToSites', 'keyBindings', 'externalLinksInLittleArc', 'searchSuggestions', 'peekOnExternalLinks', 'autoPictureInPicture',
   'sitePictureInPictureInLucium', 'mediaPlayer', 'autoArchiveHours', 'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode',
-  'sleepExcludedHosts', 'sleepExcludedKeepAll', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'webStoreInstall',
+  'sleepExcludedHosts', 'sleepExcludedKeepAll', 'miniWindowSites', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'webStoreInstall',
   'webStoreUpdates', 'siteDataTypes', 'siteDataSubdomains', 'siteDataReload', 'siteDataHttp', 'siteDataConfirm', 'siteDataAutoClose', 'siteDataNotify',
   'siteDataAnimation', 'siteDataRecents', 'developerHosts', 'localSiteStrip', 'restoreWindows', 'usedProfiles', 'historyOff', 'historyKeepDays', 'dohCustom',
   'dohMode', 'dohProvider', 'dohCustomUrl', 'proxyEnabled', 'proxy', 'cookieManager', 'cookieKeepHosts', 'privateTabs', 'tabContainers', 'independentWindows',

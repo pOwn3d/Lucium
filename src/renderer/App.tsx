@@ -421,7 +421,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         )}
         {/* The whole page of the tab is in the call mini window: its place says so, brings the call back or shows the window. */}
         {current && !spaceLocked && !activeSplit && runtime.tabs[current.id]?.callOut !== undefined && (
-          <CallAway tabId={current.id} onTop={runtime.tabs[current.id]!.callOut!.onTop} />
+          <CallAway tabId={current.id} onTop={runtime.tabs[current.id]!.callOut!.onTop} page={runtime.tabs[current.id]!.callOut!.page} />
         )}
         {/* « Aperçu mobile »: the page has the room of a phone in the middle of the card, under the bar that chooses the phone and gives the way out. */}
         {current && !activeSplit && phoneNoteZoom(runtime.tabs[current.id], spaceLocked) !== undefined && (

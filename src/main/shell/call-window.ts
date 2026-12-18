@@ -222,7 +222,7 @@ export class CallWindow {
   private push(out: Out): void {
     if (out.over || out.win.isDestroyed() || out.win.webContents.isDestroyed()) return
     const session = out.owner.sessionOf(out.tabId)
-    const state: CallWindowState = { site: out.owner.siteOf(out.tabId), warning: this.warns(out), ...(session ? { since: session.since, commands: session.commands } : {}) }
+    const state: CallWindowState = { site: out.owner.siteOf(out.tabId), warning: this.warns(out), ...(out.page.usesCapture?.() === false ? { page: true as const } : {}), ...(session ? { since: session.since, commands: session.commands } : {}) }
     out.win.webContents.send(Channel.callWindowState, state)
   }
 

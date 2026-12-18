@@ -73,7 +73,7 @@ export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', '
  * open the subpage that holds the group.
  */
 export const SETTINGS_SUBPAGES = [
-  'contrast', 'awake', 'containers', 'sitesearches', 'linkroutes', 'exceptions', 'clearonclose', 'permissions', 'lockoptions', 'filterlists', 'network',
+  'contrast', 'awake', 'minisites', 'containers', 'sitesearches', 'linkroutes', 'exceptions', 'clearonclose', 'permissions', 'lockoptions', 'filterlists', 'network',
   'extensionfolders', 'translatelists', 'userscripts', 'pagewatches', 'focus', 'shortcuts', 'gestureshapes', 'siteexclusions', 'sync', 'securitycheck'
 ] as const
 export type SettingsSubpage = (typeof SETTINGS_SUBPAGES)[number]

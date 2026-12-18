@@ -652,6 +652,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   sleepMode: (v) => v === 'discard' || v === 'freeze',
   sleepExcludedHosts: hostList(200),
   sleepExcludedKeepAll: bool,
+  miniWindowSites: hostList(200),
   focusMode: bool,
   focusSites: hostList(200),
   focusScheduleOn: bool,

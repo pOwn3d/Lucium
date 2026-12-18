@@ -101,6 +101,7 @@ export const MORE_LABEL: Localized<string> = { fr: 'Plus de réglages', en: 'Mor
 export const SUBPAGE_LABELS: Readonly<Record<SettingsSubpageKey, Localized<string>>> = {
   contrast: { fr: 'Sites avec un contraste à part', en: 'Sites with their own contrast' },
   awake: { fr: 'Sites gardés éveillés', en: 'Sites kept awake' },
+  minisites: { fr: 'Sites en mini-fenêtre', en: 'Sites in a mini window' },
   containers: { fr: 'Vos conteneurs', en: 'Your containers' },
   sitesearches: { fr: 'Recherches par mot-clé', en: 'Keyword searches' },
   linkroutes: { fr: 'Diriger les liens de certains sites vers un espace', en: 'Send links from certain sites to a Space' },

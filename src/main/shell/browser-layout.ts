@@ -1,6 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). Where everything goes on screen: the sync of the
 // views with the state, the stage, the split view, the overlay, the traffic lights, the sliding sidebar.
 
+import { leavesToMiniWindow } from '@shared/call-window'
 import { isCardNotice } from '@shared/message-queue'
 import { Menu, webContents, screen, type BrowserWindow, type View } from 'electron'
 import { FIND_REPLACE_PANEL, PANE_BAR_HEIGHT, PEEK_HEADER_HEIGHT, type OverlayRequest, SIDE_PANEL_HEADER_HEIGHT, WEB_PANEL_HEADER_HEIGHT } from '@shared/ipc'
@@ -102,7 +103,14 @@ export abstract class BrowserLayout extends BrowserPages {
         const site = hostOf(state.tabs.find((t) => t.id === previous)?.url ?? '')
         // A tab in a call floats nothing by itself: its largest video is most likely the user's own camera. Nor does any tab while a call is in the mini
         // window, which the automatic picture would send back to its tab (one floating window at a time).
-        if (state.settings.autoPictureInPicture && this.leader.autoPip.allows(site) && left.usesCapture?.() !== true && callOut === null) {
+        const leftUrl = state.tabs.find((t) => t.id === previous)?.url ?? ''
+        const floatingTab = this.leader.floatingVideo?.floatingTab() ?? null
+        // A listed site goes whole to the mini window. Not over another video floated by hand, which stays (one about to return to its tab does not count).
+        if (leavesToMiniWindow(leftUrl, state.settings.miniWindowSites) && callOut === null && (floatingTab === null || nextVisible.has(floatingTab)) && this.pageMayGo(previous)) {
+          queueMicrotask(() => {
+            if (!this.openListedPage(previous) && wantsPlayer && !this.visible.has(previous)) this.openMediaPlayer(previous)
+          })
+        } else if (state.settings.autoPictureInPicture && this.leader.autoPip.allows(site) && left.usesCapture?.() !== true && callOut === null) {
           void this.floatWatchedVideo(previous, left).then(
             (entered) => {
               if (entered) this.leader.autoPip.floated(previous, site)

@@ -53,6 +53,13 @@ describe('the band of the call mini window', () => {
     expect(sent).toEqual([{ kind: 'back' }, { kind: 'close' }])
   })
 
+  it('names a page, not a call, for a page that is in none', () => {
+    const host = render(createElement(CallBand, { state: { site: 'example.org', warning: false, page: true }, act: () => undefined }))
+    expect(host.textContent).toContain(t('call-window.page-en-cours'))
+    expect(host.textContent).not.toContain(t('call-window.en-cours'))
+    expect(host.querySelector('.cw-close')!.getAttribute('aria-label')).toBe(t('call-window.fermer-page'))
+  })
+
   it('warns while a screen is shared, until « Compris » is asked', () => {
     const sent: unknown[] = []
     const host = render(createElement(CallBand, { state: { site: 'zoom.us', warning: true }, act: (command) => void sent.push(command) }))
@@ -89,6 +96,14 @@ describe('the place of the page of a call that is out', () => {
     expect(buttons.map((button) => button.textContent)).toEqual([t('call-window.ramener-ici'), t('call-window.montrer')])
     expect(buttons[0]!.className).toContain('primary')
     expect(buttons[1]!.className).not.toContain('primary')
+  })
+
+  it('names a page, not a call, at the place of a page that is in none', () => {
+    const host = render(createElement(CallAway, { tabId: 'video', onTop: true, page: true }))
+    expect(host.querySelector('.lu-empty h3')?.textContent).toBe(t('call-window.page-dans-la-mini-fenetre'))
+    expect(host.textContent).not.toContain(t('call-window.sous-titre'))
+    click(host, t('call-window.ramener-page-ici'))
+    expect(asked.at(-1)).toEqual(['video', 'back'])
   })
 
   it('says the window may go behind where the system does not hold it on top', () => {

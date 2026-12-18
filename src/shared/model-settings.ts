@@ -311,6 +311,8 @@ export interface Settings {
   sleepExcludedHosts: string[]
   /** Every tab of those sites stays awake; off (the default), only the one shown last of each site does, and the others follow the delay. */
   sleepExcludedKeepAll: boolean
+  /** Sites whose tab goes to the mini window when it is left (a site covers its subdomains). */
+  miniWindowSites: string[]
   /** A tab that plays sound is left awake. */
   sleepSkipAudible: boolean
   /** A pinned tab is left awake (off: pinned tabs sleep like the others). */

@@ -25,14 +25,14 @@ export function CallBand({ state, act }: { state: CallWindowState | null; act: (
       <div className="cw-band">
         <span className="cw-mark" aria-hidden="true">{(state?.site[0] ?? '·').toUpperCase()}</span>
         <span className="cw-name">
-          <b>{t('call-window.en-cours')}</b>
+          <b>{t(state?.page ? 'call-window.page-en-cours' : 'call-window.en-cours')}</b>
           {state?.site && <span className="cw-site">{state.site}</span>}
           {state?.since !== undefined && <Duration since={state.since} />}
         </span>
         <button type="button" className="cw-back" aria-label={t('floating-video.revenir-a-l-onglet')} title={t('floating-video.revenir-a-l-onglet')} onClick={() => act({ kind: 'back' })}>
           <Icon name="app-window" />
         </button>
-        <button type="button" className="cw-close" aria-label={t('call-window.fermer')} title={t('call-window.fermer')} onClick={() => act({ kind: 'close' })}>
+        <button type="button" className="cw-close" aria-label={t(state?.page ? 'call-window.fermer-page' : 'call-window.fermer')} title={t(state?.page ? 'call-window.fermer-page' : 'call-window.fermer')} onClick={() => act({ kind: 'close' })}>
           <Icon name="close" />
         </button>
       </div>
@@ -63,7 +63,8 @@ export function CallWindowBand({ act }: { act: (command: CallWindowCommand) => v
     return stop
   }, [act])
   useEffect(() => {
-    document.title = state?.site ? t('call-window.titre', { site: state.site }) : t('call-window.titre-sans-site')
-  }, [state?.site])
+    const bare = t(state?.page ? 'call-window.page-titre-sans-site' : 'call-window.titre-sans-site')
+    document.title = state?.site ? t(state.page ? 'call-window.page-titre' : 'call-window.titre', { site: state.site }) : bare
+  }, [state?.site, state?.page])
   return <CallBand state={state} act={act} />
 }

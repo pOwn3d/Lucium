@@ -54,7 +54,7 @@ function windowWithCalls(options: { private?: boolean; out?: string | null; open
     callOwner: () => ({ owner: true }),
     floatingOwner: () => ({ owner: true })
   }
-  for (const name of ['callChoices', 'callEntry', 'openCall', 'floatTabVideo', 'floatingVideoTab']) own[name] = shell[name]
+  for (const name of ['callChoices', 'callEntry', 'pageMayGo', 'openCall', 'floatTabVideo', 'floatingVideoTab']) own[name] = shell[name]
   const fake = fakeBrowser(own)
   own['leader'] = fake.self
   own['group'] = new Set([fake.self])
@@ -169,8 +169,101 @@ describe('what File and the menu of a tab offer', () => {
     const labels = (tab: string) => callMenuItems(w.self as never, tab).map((item) => item.label)
     expect(labels('meet')).toEqual([t('call-window.mettre')])
     expect(labels('zoom')).toEqual([t('call-window.ramener')])
-    expect(labels('video')).toEqual([])
     expect(labels('secret')).toEqual([])
+  })
+
+  it('offers any other web tab to take its page there, and the way back once it is out', () => {
+    const labels = (w: ReturnType<typeof windowWithCalls>, tab: string) => callMenuItems(w.self as never, tab).map((item) => item.label)
+    expect(labels(windowWithCalls(), 'video')).toEqual([t('call-window.mettre-page')])
+    expect(labels(windowWithCalls({ out: 'video' }), 'video')).toEqual([t('call-window.ramener-page')])
+  })
+
+  it('takes a page without a camera or a microphone there, and keeps it out of the calls of File', () => {
+    const w = windowWithCalls()
+    expect(w.call('openCall', 'video')).toBe(true)
+    expect(w.callWindow.open).toHaveBeenCalledWith({ owner: true }, 'video', w.pages.get('video'))
+    expect(ids(w)).not.toContain('video')
+  })
+
+  it('refuses a private tab, a private window and a locked space', () => {
+    const refused = (tab: string, options: { private?: boolean } = {}) => {
+      const w = windowWithCalls(options)
+      expect(callMenuItems(w.self as never, tab), tab).toEqual([])
+      expect(w.call('openCall', tab), tab).toBe(false)
+      expect(w.callWindow.open).not.toHaveBeenCalled()
+    }
+    refused('secret')
+    refused('video', { private: true })
+    setLockService({ isAppLocked: () => false, isSpaceLocked: (space: string) => space === 'work' } as never)
+    refused('video')
+    setLockService({ isAppLocked: () => true, isSpaceLocked: () => false } as never)
+    refused('video')
+  })
+
+  it('says a page, not a call, cannot be lent', () => {
+    const w = windowWithCalls({ opens: false })
+    expect(w.call('openCall', 'video')).toBe(false)
+    expect(w.toasts).toEqual([t('call-window.echec-page')])
+  })
+})
+
+describe('leaving the tab of a listed site', () => {
+  async function leaving(options: { sites?: string[]; out?: string; floating?: string; private?: boolean; capture?: boolean; lends?: boolean } = {}) {
+    const left = { hide: vi.fn(), focus: vi.fn(), setPictureInPicture: vi.fn(async () => true), usesCapture: () => options.capture === true }
+    const arrived = { hide: vi.fn(), focus: vi.fn(), setPictureInPicture: vi.fn(async () => false) }
+    const done: string[] = []
+    const host = syncHost(['https://app.zoom.us/wc/1', 'https://journal.example/'], (tab, pages) => void pages.set(tab.id, tab.url.includes('zoom') ? left : arrived))
+    const [first, second] = host.state().tabs.map((tab) => tab.id) as [string, string]
+    host.pages.set(first, left)
+    host.pages.set(second, arrived)
+    const base = host.state()
+    host.fake.self['store'] = { get: () => ({ ...base, settings: { ...base.settings, mediaPlayer: true, autoPictureInPicture: true, miniWindowSites: options.sites ?? ['zoom.us'] } }) }
+    Object.assign(host.fake.self, {
+      shownTabId: first,
+      visible: new Set([first]),
+      committed: new Set([first]),
+      runtime: { tabs: { [first]: { loading: false, audible: true, muted: false, awake: true } } },
+      leader: {
+        releasePrivateContext: () => undefined,
+        group: new Set([host.fake.self]),
+        callWindow: { tab: () => options.out ?? null, show: () => undefined },
+        floatingVideo: { floatingTab: () => options.floating ?? null },
+        autoPip: { allows: () => true, floated: vi.fn(), returning: () => null }
+      },
+      isPrivate: () => options.private === true,
+      pageMayGo: shell['pageMayGo'],
+      openListedPage: shell['openListedPage'],
+      openCall: (tabId: string, quiet: boolean) => {
+        done.push(`mini ${tabId === first} ${quiet}`)
+        return options.lends !== false
+      },
+      floatWatchedVideo: async () => (done.push('picture'), true),
+      openMediaPlayer: () => void done.push('player'),
+      engine: { activatePage: () => undefined }
+    })
+    shell['sync']!.call(host.fake.self)
+    await Promise.resolve()
+    return done
+  }
+
+  it('opens the mini window by itself, without a word if it cannot, and neither picture nor player', async () => {
+    expect(await leaving()).toEqual(['mini true true'])
+    expect(await leaving({ capture: true })).toEqual(['mini true true'])
+  })
+
+  it('leaves a site that is not listed to the automatic picture, as before', async () => {
+    expect(await leaving({ sites: [] })).toEqual(['picture'])
+    expect(await leaving({ sites: ['example.org'] })).toEqual(['picture'])
+  })
+
+  it('opens nothing over what already floats, nor for a private window', async () => {
+    expect(await leaving({ out: 'other' })).toEqual(['player'])
+    expect(await leaving({ floating: 'other' })).toEqual(['picture'])
+    expect(await leaving({ private: true })).toEqual(['picture'])
+  })
+
+  it('gives the sound back to the media player when the page cannot be lent', async () => {
+    expect(await leaving({ lends: false })).toEqual(['mini true true', 'player'])
   })
 })
 
@@ -241,6 +334,13 @@ describe('what the mini window is given of the tab’s window', () => {
     expect(own['callsListener']).toHaveBeenCalled()
     given.callChanged('tab', false)
     expect((own['runtime'] as { tabs: Record<string, object> }).tabs['tab']).not.toHaveProperty('callOut')
+  })
+
+  it('marks a page that is in no call as a page', () => {
+    const { own, given } = owner(false)
+    own['pages'] = new Map([['tab', { usesCapture: () => false }]])
+    given.callChanged('tab', true)
+    expect((own['runtime'] as { tabs: Record<string, { callOut?: { page?: boolean } }> }).tabs['tab']!.callOut!.page).toBe(true)
   })
 
   it('says a screen is shared when any page of the group shares one', () => {

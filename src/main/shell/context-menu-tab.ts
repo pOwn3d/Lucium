@@ -41,11 +41,13 @@ export function captureMenuItems(capturedBy: string | undefined, stop: () => voi
   return capturedBy === undefined ? [] : [entry('mute', { label: stopLabel(), click: stop })]
 }
 
-/** « Mettre l'appel en mini-fenêtre » for a tab in a call, « Ramener l'appel dans l'onglet » for the one that is out; nothing for any other. */
+/** « Mettre l'appel en mini-fenêtre » for a tab in a call, « Mettre la page en mini-fenêtre » for any other web page, the entry back for the one out. */
 export function callMenuItems(browser: Browser, tabId: string): Item[] {
   const offer = browser.callEntry(tabId)
   if (offer === 'move') return [entry('app', { label: t('call-window.mettre'), click: () => void browser.openCall(tabId) })]
-  return offer === 'back' ? [entry('app', { label: t('call-window.ramener'), click: () => browser.floatingVideoTab(tabId, 'back') })] : []
+  if (offer === 'move-page') return [entry('app', { label: t('call-window.mettre-page'), click: () => void browser.openCall(tabId) })]
+  if (offer !== 'back' && offer !== 'back-page') return []
+  return [entry('app', { label: offer === 'back' ? t('call-window.ramener') : t('call-window.ramener-page'), click: () => browser.floatingVideoTab(tabId, 'back') })]
 }
 
 /** The entries of "Déplacer vers la fenêtre": one per other normal window (what it shows under its name), then a new window. */

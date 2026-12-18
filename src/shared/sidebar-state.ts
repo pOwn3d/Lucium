@@ -22,6 +22,7 @@ import { cleanProfileOverrides, isProfileId } from './profiles'
 import { isSearchTemplate } from './url'
 import { normalizeSiteDataPrefs } from './site-data'
 import { cleanSiteDataAnimation } from './site-data-overlay'
+import { cleanMiniWindowSites } from './call-window'
 import { cleanSleepHosts, cleanSleepSettings } from './sleep'
 import { cleanDiscoverDay, cleanDiscoverPath } from './discover-tips'
 import { cleanDiscoverSeen } from './discover-marks'
@@ -413,6 +414,7 @@ export function clampSettings(input: Settings): Settings {
     discoverPath: cleanDiscoverPath(settings.discoverPath),
     discoverSeen: cleanDiscoverSeen(settings.discoverSeen),
     ...cleanSleepSettings(settings),
+    miniWindowSites: cleanMiniWindowSites(settings.miniWindowSites),
     ...cleanBlockingSettings(settings),
     cookieBannerSites: cleanCookieSites(settings.cookieBannerSites),
     ...cleanFingerprintSettings(settings),

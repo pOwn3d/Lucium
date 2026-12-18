@@ -451,8 +451,8 @@ function TabRowView({ tab, active, holdsActive, inSplit, runtime, tabbable = act
         <button
           type="button"
           className="tab-button tab-floating hover-only"
-          title={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
-          aria-label={info.callOut ? t('call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
+          title={info.callOut ? t(info.callOut.page ? 'call-window.page-marque' : 'call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
+          aria-label={info.callOut ? t(info.callOut.page ? 'call-window.page-marque' : 'call-window.marque') : t('sidebar.video-flottante-montrer-la-fenetre')}
           onClick={(e) => {
             e.stopPropagation()
             act.floatingVideoTab(tab.id, 'show')

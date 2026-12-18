@@ -90,7 +90,7 @@ export const SETTINGS_KEYS = {
     'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'sleepExcludedHosts', 'sleepExcludedKeepAll',
     'autoArchiveHours', 'tidyPinnedTitles', 'reopenHistory', 'backClosesOpenedTab',
     'tabStateBadges', 'tidyFoldersPosition',
-    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'sitePictureInPictureInLucium',
+    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'sitePictureInPictureInLucium', 'miniWindowSites',
     'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions
@@ -288,6 +288,7 @@ export const NO_CONTROL_KEYS = {
 export const KEPT_ON_RESET = {
   // typed or built by the user
   sleepExcludedHosts: 'a list of sites',
+  miniWindowSites: 'a list of sites',
   siteReadableMode: 'a list of sites',
   blockExceptions: 'a list of sites',
   blockModeSites: 'a list of sites',

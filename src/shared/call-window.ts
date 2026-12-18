@@ -2,6 +2,7 @@
 // under a band that moves the window, brings the tab back or closes (shell/call-window.ts). What may go there, how the menus offer it, where the
 // window and the page go, and what its band may ask, as functions of what they read.
 
+import { cleanSleepHosts, isSiteExcluded } from './sleep'
 import type { Rect } from './window-layout'
 import { acceleratorMatches, effectiveAccelerator, secondAccelerator, type KeyBindings, type KeyLayout } from './keybindings'
 import type { PlatformId } from './platform'
@@ -28,6 +29,22 @@ export interface CallFacts {
 /** Whether a tab is offered as a call: never one of a private window or a private tab, never one a lock hides. */
 export function offersCall(facts: CallFacts): boolean {
   return facts.capturing && !facts.privateWindow && !facts.privateTab && !facts.locked
+}
+
+/**
+ * Whether the page of a tab may be put in the mini window by hand or by the list of sites, call or not: a web page, never one of a private window or
+ * a private tab, never one a lock hides. Apart from `offersCall`, which stays the rule of the calls (File, « Image dans l'image »).
+ */
+export function mayGoToMiniWindow(facts: Omit<CallFacts, 'capturing'> & { url: string }): boolean {
+  return /^https?:\/\//i.test(facts.url) && !facts.privateWindow && !facts.privateTab && !facts.locked
+}
+
+/** The list of the settings as it is read again: host names, without duplicates, bounded (the same entries as the sites kept awake). */
+export const cleanMiniWindowSites = (value: unknown): string[] => cleanSleepHosts(value)
+
+/** Whether leaving a tab on this address opens the mini window: the site or one of its subdomains is listed. */
+export function leavesToMiniWindow(url: string, sites: readonly string[]): boolean {
+  return isSiteExcluded(url, sites)
 }
 
 export interface CallChoice {
@@ -114,6 +131,8 @@ export interface CallWindowState {
   since?: number
   /** The gestures the site offers. */
   commands?: CallControl[]
+  /** The page is not in a call: the band names a page, not a call. */
+  page?: true
 }
 
 /** `ready`: the band listens, and asks for the state it shows. */

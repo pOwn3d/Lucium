@@ -1,7 +1,7 @@
 // A layer of the class Browser (browser.ts; the order of the layers: docs/architecture.md). The snapshot of the window sent to its interface,
 // and the facts of the menus.
 
-import { callLabel, offersCall, type CallChoice } from '@shared/call-window'
+import { callLabel, mayGoToMiniWindow, offersCall, type CallChoice } from '@shared/call-window'
 import { getLockService } from '../lock-service'
 import { tabName } from '@shared/model'
 import { hostOf } from '@shared/url'
@@ -104,10 +104,27 @@ export abstract class BrowserPublish extends BrowserAnnotation {
     return found
   }
 
-  /** What the menu of a tab offers for its call: to take it out, to bring it back, or nothing. */
-  callEntry(tabId: string): 'move' | 'back' | null {
-    if (this.leader.callWindow?.tab() === tabId) return 'back'
-    return this.callChoices().some((call) => call.tabId === tabId) ? 'move' : null
+  /** Whether the page of a tab, call or not, may go to the mini window (shared/call-window.ts `mayGoToMiniWindow`): a tab with a live page. */
+  pageMayGo(tabId: string): boolean {
+    const lock = getLockService()
+    for (const browser of this.leader.group) {
+      if (!browser.pages.has(tabId)) continue
+      const tab = browser.store.get().tabs.find((item) => item.id === tabId)
+      if (!tab) continue
+      const locked = lock?.isAppLocked() === true || lock?.isSpaceLocked(tab.spaceId) === true
+      return mayGoToMiniWindow({ url: tab.url, privateWindow: browser.isPrivate(), privateTab: tab.private === true, locked })
+    }
+    return false
+  }
+
+  /** What the menu of a tab offers for the mini window: to take its call or its page out, to bring it back, or nothing. */
+  callEntry(tabId: string): 'move' | 'move-page' | 'back' | 'back-page' | null {
+    if (this.leader.callWindow?.tab() === tabId) {
+      const page = [...this.leader.group].map((browser) => browser.pages.get(tabId)).find((found) => found !== undefined)
+      return page?.usesCapture?.() === false ? 'back-page' : 'back'
+    }
+    if (this.callChoices().some((call) => call.tabId === tabId)) return 'move'
+    return this.pageMayGo(tabId) ? 'move-page' : null
   }
 
   /** What File offers to translate on the page on screen: nothing for a page in the target language (the common case leaves the key as it was). */

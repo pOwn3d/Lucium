@@ -33,6 +33,7 @@ export interface SettingsSubpageDef {
 export const SUBPAGES: readonly SettingsSubpageDef[] = [
   { id: 'contrast', pane: 'appearance', title: 'settings.sub-contrast', intro: 'settings.sub-contrast-intro', keys: ['siteReadableMode'], at: 'page' },
   { id: 'awake', pane: 'tabs', title: 'settings.sub-awake', intro: 'settings.sub-awake-intro', keys: ['sleepExcludedHosts', 'sleepExcludedKeepAll'], at: 'page' },
+  { id: 'minisites', pane: 'tabs', title: 'settings.sub-minisites', intro: 'settings.sub-minisites-intro', keys: ['miniWindowSites'], at: 'more' },
   { id: 'sitesearches', pane: 'navigation', title: 'settings.sub-sitesearches', intro: 'settings.sub-sitesearches-intro', keys: ['siteSearches'], at: 'page' },
   { id: 'linkroutes', pane: 'navigation', title: 'settings.choisissez-ou-les-liens-s-ouvrent-dans', intro: 'settings.sub-linkroutes-intro', keys: ['linkRoutes'], at: 'page' },
   { id: 'exceptions', pane: 'protection', title: 'settings.sub-exceptions', intro: 'settings.sub-exceptions-intro', keys: ['blockExceptions', 'popupExceptions', 'fingerprintExceptions', 'thirdPartyCookieExceptions', 'unwrapExceptions', 'safeBrowsingExceptions', 'httpsOnlyExceptions'], at: 'page' },
@@ -105,6 +106,8 @@ export function subpageSummary(id: SettingsSubpage, facts: SubpageFacts): string
       return sites(Object.keys(settings.siteReadableMode).length)
     case 'awake':
       return sites(settings.sleepExcludedHosts.length)
+    case 'minisites':
+      return sites(settings.miniWindowSites.length)
     case 'containers':
       return settings.containers.length === 0 ? t('settings.sub-no-container') : tp('settings.sub-containers', settings.containers.length)
     case 'sitesearches':
