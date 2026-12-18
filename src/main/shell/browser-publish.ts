@@ -158,7 +158,8 @@ export abstract class BrowserPublish extends BrowserAnnotation {
     if (messagesView && (snapshot.toast || this.messagesShown)) targets.push(messagesView.webContents)
     this.messagesShown = snapshot.toast !== null
     const cardView = this.tabCardView?.current()
-    if (cardView && snapshot.tabCard) targets.push(cardView.webContents)
+    if (cardView && (snapshot.tabCard || this.tabCardShown)) targets.push(cardView.webContents)
+    this.tabCardShown = snapshot.tabCard !== undefined
     // The layer of panels draws nothing while it is closed, and each snapshot cost it a whole read of the state: it is sent the snapshot only
     // while a panel is open, and the one it missed when the next panel opens (`sendMissedSnapshot`, from openOverlay).
     const overlayOpen = overlayNeedsSnapshot(this.overlayRequest !== null)

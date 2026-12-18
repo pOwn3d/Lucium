@@ -518,6 +518,8 @@ export abstract class BrowserBase {
   /** The card of a hovered tab, and the view it is drawn in; null in a window that has no such view. */
   tabCard: TabCardHost | null = null
   tabCardView: OnDemandView<WebContentsView> | null = null
+  /** The same for the view of the card: without the publication that ends it, it would keep the card it drew. */
+  protected tabCardShown = false
   protected messagesSize: MessagesSize | null = null
   /** Whether the view of the messages was sent a snapshot showing a notice at the last publish: it is sent the one that ends it too. */
   protected messagesShown = false

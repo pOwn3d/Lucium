@@ -555,6 +555,8 @@ export class Browser extends BrowserLayout {
       ...shortcutDeliveryOfSnapshot(),
       sidePanel: this.sidePanel ? { extensionId: this.sidePanel.extensionId, name: this.sidePanel.name } : null,
       ...this.webPanelOfSnapshot(),
+      // The card of a hovered tab: its view draws from this, and the sidebar follows it (held, dismissed).
+      ...this.tabCard?.snapshot(),
       toast: this.toast
         ? {
             id: this.toast.id,
