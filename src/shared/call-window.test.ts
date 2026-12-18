@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CALL_BAND_HEIGHT, CALL_WARNING_HEIGHT, callKey, callLabel, callMenu, callPageBounds, callWindowBounds, cleanMiniWindowSites, leavesToMiniWindow, mayGoToMiniWindow, offersCall, onTopHolds, parseCallCommand, type CallKey, CALL_COMMANDS } from './call-window'
+import { CALL_BAND_HEIGHT, CALL_WARNING_HEIGHT, callKey, callLabel, callMenu, callPageBounds, callWindowBounds, checkFloatingSite, cleanMiniWindowSites, floatingSiteOf, leavesToMiniWindow, PAGE_ASK_HEIGHT, PAGE_BAND_HEIGHT, pageWindowBounds, siteToOffer, mayGoToMiniWindow, offersCall, onTopHolds, parseCallCommand, type CallKey, CALL_COMMANDS } from './call-window'
+import { t } from './i18n'
 import { COMMANDS, keyLayoutOf } from './keybindings'
 
 const call = { capturing: true, privateWindow: false, privateTab: false, locked: false }
@@ -174,5 +175,60 @@ describe('« Fermer ce volet scindé » (⌃⇧-) on the keyboards where « - »
     expect(callKey(press('KeyV', 'V'), 'darwin')).toBeNull()
     // No command that hangs up is on a punctuation key with ⌘⇧: a capture (⌘⇧2) goes to its menu.
     expect(callKey({ ...press('Digit2', '@'), control: false, meta: true }, 'darwin')).toBeNull()
+  })
+})
+
+describe('what the list of the floating window accepts', () => {
+  it('reduces a domain or a pasted address to its site, without « www. »', () => {
+    expect(floatingSiteOf(' WWW.Meet.Google.com ')).toBe('meet.google.com')
+    expect(floatingSiteOf('https://zoom.us/j/8812345?pwd=abc')).toBe('zoom.us')
+  })
+
+  it('refuses a word without a dot, a space, this machine and the pages of Lucium', () => {
+    for (const typed of ['meet', 'meet google', 'meet .com', 'localhost', 'http://localhost:3000/', '127.0.0.1', '127.1', '0.0.0.0', 'printer.local', 'app.localhost', '[::1]', 'lucium://settings', 'lucium:settings', 'about:blank', 'file:///tmp/a.html', 'zoom.us/my room', '']) {
+      expect(floatingSiteOf(typed), typed).toBeNull()
+    }
+  })
+
+  it('says why a site is not added', () => {
+    expect(checkFloatingSite('zoom.us', [])).toEqual({ site: 'zoom.us' })
+    expect(checkFloatingSite('meet google', [])).toEqual({ error: t('floating-site.invalide') })
+    expect(checkFloatingSite('https://zoom.us/j/1', ['zoom.us'])).toEqual({ error: t('floating-site.doublon', { site: 'zoom.us' }) })
+    expect(checkFloatingSite('app.zoom.us', ['zoom.us'])).toEqual({ error: t('sleep.ce-site-est-deja-couvert-par-parent', { parent: 'zoom.us' }) })
+  })
+
+  it('keeps of a saved list the accepted sites, the newest ones when it is too long', () => {
+    expect(cleanMiniWindowSites(['localhost', '127.0.0.1', 'zoom.us'])).toEqual(['zoom.us'])
+    const many = Array.from({ length: 205 }, (_, i) => `s${i}.example`)
+    expect(cleanMiniWindowSites(many)).toEqual(many.slice(5))
+  })
+
+  it('offers a site once, and neither a listed one nor one the list refuses', () => {
+    expect(siteToOffer('https://visio.example/room', [], [])).toBe('visio.example')
+    expect(siteToOffer('https://visio.example/room', [], ['visio.example'])).toBeNull()
+    expect(siteToOffer('https://a.visio.example/', ['visio.example'], [])).toBeNull()
+    expect(siteToOffer('http://localhost:8765/', [], [])).toBeNull()
+  })
+})
+
+describe('where the window of a page goes', () => {
+  const window = { x: 100, y: 50, width: 1000, height: 700 }
+
+  it('opens in the bottom corner of the window of the tab that the sidebar leaves', () => {
+    expect(pageWindowBounds(area, null, window, false)).toEqual({ x: 664, y: 458, width: 420, height: 276 })
+    expect(pageWindowBounds(area, null, window, true)).toEqual({ x: 116, y: 458, width: 420, height: 276 })
+  })
+
+  it('opens where it was last, between 320 and 640 wide', () => {
+    expect(pageWindowBounds(area, { x: 20, y: 30, width: 900, height: 100 }, window, false)).toEqual({ x: 20, y: 30, width: 640, height: 220 })
+  })
+
+  it('leaves the taller band above the page and the question under it', () => {
+    expect(callPageBounds(420, 276, false, false, true, true)).toEqual({ x: 0, y: PAGE_BAND_HEIGHT, width: 420, height: 276 - PAGE_BAND_HEIGHT - PAGE_ASK_HEIGHT })
+  })
+
+  it('reads the three gestures of its band, and nothing else', () => {
+    for (const kind of ['mute', 'always', 'no-thanks']) expect(parseCallCommand({ kind })).toEqual({ kind })
+    expect(parseCallCommand({ kind: 'never' })).toBeNull()
   })
 })

@@ -41,13 +41,13 @@ export function captureMenuItems(capturedBy: string | undefined, stop: () => voi
   return capturedBy === undefined ? [] : [entry('mute', { label: stopLabel(), click: stop })]
 }
 
-/** « Mettre l'appel en mini-fenêtre » for a tab in a call, « Mettre la page en mini-fenêtre » for any other web page, the entry back for the one out. */
+/** « Mettre l'appel en fenêtre flottante » for a tab in a call, « Afficher en fenêtre flottante » for any other web page, the entry back for the one out. */
 export function callMenuItems(browser: Browser, tabId: string): Item[] {
   const offer = browser.callEntry(tabId)
-  if (offer === 'move') return [entry('app', { label: t('call-window.mettre'), click: () => void browser.openCall(tabId) })]
-  if (offer === 'move-page') return [entry('app', { label: t('call-window.mettre-page'), click: () => void browser.openCall(tabId) })]
+  if (offer === 'move') return [firstLevel(entry('mini', { label: t('call-window.mettre'), click: () => void browser.openCall(tabId) }))]
+  if (offer === 'move-page') return [firstLevel(entry('mini', { label: t('call-window.mettre-page'), click: () => void browser.openCall(tabId) }))]
   if (offer !== 'back' && offer !== 'back-page') return []
-  return [entry('app', { label: offer === 'back' ? t('call-window.ramener') : t('call-window.ramener-page'), click: () => browser.floatingVideoTab(tabId, 'back') })]
+  return [firstLevel(entry('mini', { label: offer === 'back' ? t('call-window.ramener') : t('call-window.ramener-page'), click: () => browser.floatingVideoTab(tabId, 'back') }))]
 }
 
 /** The entries of "Déplacer vers la fenêtre": one per other normal window (what it shows under its name), then a new window. */
@@ -230,6 +230,8 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       : []
   const duplicate = entry('dup', { label: t('ctx.dupliquer'), ...key('duplicateTab'), click: act({ type: 'tab/duplicate', id: tab.id }) })
   const closeOthers = entry('close', { label: t('ctx.fermer-les-autres-onglets-du-jour'), click: act({ type: 'tab/close-others', id: tab.id }) }, true)
+  // « How to see this page » (board L01): the floating window comes after the split view, before « Dupliquer ».
+  const floating = callMenuItems(browser, tab.id)
   // The tab of a split view opens with the split view's own entries (MENUS.md § 1.3); the others are in « Plus » when the twelve are exceeded.
   const open: Item[] = split
     ? [
@@ -239,9 +241,10 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
         // « Enregistrer comme vue de travail… », where a person looks for it: on a tab of the split view (it is also in the menu of the split view's options button).
         ...(state.settings.workViewsEnabled && !browser.isPrivate() ? [saveAsWorkView(workViewSaveRefusal(state, split), () => browser.openOverlay({ panel: 'workview', splitId: split.id }))] : []),
         splitAdd,
+        ...floating,
         duplicate
       ]
-    : [splitAdd, ...splitWith, duplicate]
+    : [splitAdd, ...splitWith, ...floating, duplicate]
   const archiveItems: Item[] = tab.pinned
     ? []
     : [
@@ -329,9 +332,7 @@ export function tabMenuItems(target: Extract<MenuTarget, { kind: 'tab' }>, brows
       // The unread count of the site, as the site panel offers it (same action): a private tab or window keeps no site list, and a page without a web host has no site.
       ...(browser.isPrivate() || tab.private === true || autoplayHostOf(tab.url) === null
         ? []
-        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[])),
-      // Not in the designer's list (Annexe B): the call entry only exists while a call is on, so it closes the group.
-      ...callMenuItems(browser, tab.id)
+        : ([{ label: t('ctx.masquer-le-compteur-de-messages-de-ce-site'), type: 'checkbox', checked: unreadOff, click: act({ type: 'unread/site', site: tab.url, off: !unreadOff, tabId: tab.id }) }] satisfies Item[]))
     ]),
     block('', [
       // « Ouvrir dans › »: another browser, an application window, the containers (MENUS.md § 1.1). Nothing when none of them applies.

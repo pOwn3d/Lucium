@@ -415,6 +415,7 @@ export function clampSettings(input: Settings): Settings {
     discoverSeen: cleanDiscoverSeen(settings.discoverSeen),
     ...cleanSleepSettings(settings),
     miniWindowSites: cleanMiniWindowSites(settings.miniWindowSites),
+    miniWindowAsked: cleanMiniWindowSites(settings.miniWindowAsked),
     ...cleanBlockingSettings(settings),
     cookieBannerSites: cleanCookieSites(settings.cookieBannerSites),
     ...cleanFingerprintSettings(settings),

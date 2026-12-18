@@ -220,6 +220,7 @@ export function defaultSettings(): Settings {
     sleepExcludedHosts: [],
     sleepExcludedKeepAll: false,
     miniWindowSites: [],
+    miniWindowAsked: [],
     sleepSkipAudible: true,
     sleepSkipPinned: false,
     sleepNotify: false,

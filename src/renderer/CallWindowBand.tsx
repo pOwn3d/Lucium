@@ -8,6 +8,7 @@ import type { CallWindowCommand, CallWindowState } from '@shared/call-window'
 import { api } from './api'
 import { CallControls } from './CallDrawings'
 import { Icon } from './ui/Icon'
+import { WithSite } from './WithSite'
 
 /** How long the call has lasted, counted here from when it started. */
 function Duration({ since }: { since: number }) {
@@ -22,13 +23,25 @@ function Duration({ since }: { since: number }) {
 export function CallBand({ state, act }: { state: CallWindowState | null; act: (command: CallWindowCommand) => void }) {
   return (
     <>
-      <div className="cw-band">
+      <div className={state?.page ? 'cw-band page' : 'cw-band'}>
         <span className="cw-mark" aria-hidden="true">{(state?.site[0] ?? '·').toUpperCase()}</span>
-        <span className="cw-name">
-          <b>{t(state?.page ? 'call-window.page-en-cours' : 'call-window.en-cours')}</b>
-          {state?.site && <span className="cw-site">{state.site}</span>}
-          {state?.since !== undefined && <Duration since={state.since} />}
-        </span>
+        {state?.page ? (
+          <span className="cw-name">
+            <b>{state.title || state.site}</b>
+            <span className="cw-domain">{state.site}</span>
+          </span>
+        ) : (
+          <span className="cw-name">
+            <b>{t('call-window.en-cours')}</b>
+            {state?.site && <span className="cw-site">{state.site}</span>}
+            {state?.since !== undefined && <Duration since={state.since} />}
+          </span>
+        )}
+        {state?.page && (state.audible || state.muted) && (
+          <button type="button" className="cw-mute" aria-label={t(state.muted ? 'ctx.reactiver-le-son' : 'ctx.couper-le-son')} title={t(state.muted ? 'ctx.reactiver-le-son' : 'ctx.couper-le-son')} onClick={() => act({ kind: 'mute' })}>
+            <Icon name={state.muted ? 'muted' : 'sound'} />
+          </button>
+        )}
         <button type="button" className="cw-back" aria-label={t('floating-video.revenir-a-l-onglet')} title={t('floating-video.revenir-a-l-onglet')} onClick={() => act({ kind: 'back' })}>
           <Icon name="app-window" />
         </button>
@@ -48,6 +61,19 @@ export function CallBand({ state, act }: { state: CallWindowState | null; act: (
       {state?.commands && state.commands.length > 0 && (
         <div className="cw-controls">
           <CallControls commands={state.commands} onCommand={(kind) => kind !== 'share' && act({ kind: 'control', control: kind })} />
+        </div>
+      )}
+      {state?.ask && (
+        <div className="cw-ask">
+          <span>
+            <WithSite id="floating-site.toujours-pour" site={state.ask} />
+          </span>
+          <button type="button" onClick={() => act({ kind: 'no-thanks' })}>
+            {t('floating-site.non-merci')}
+          </button>
+          <button type="button" className="primary" onClick={() => act({ kind: 'always' })}>
+            {t('floating-site.toujours')}
+          </button>
         </div>
       )}
     </>

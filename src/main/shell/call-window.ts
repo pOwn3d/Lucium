@@ -2,10 +2,12 @@
 // above the others (Page.lendView: nothing loads again, nothing is captured, no new permission), so that the site's own microphone, camera and hang up
 // buttons keep working. The window's own page is the band above it (src/renderer/CallWindow.tsx): it moves the window, brings the tab back or closes.
 // Closing never hangs up: the view goes back to its tab as it is. One floating window at a time, video or call, for the whole group of windows.
+// A page that is in no call goes there too (board L04): its own sizes and place, a band with its title, its site and its sound, and once the question
+// « Toujours pour ce site ? » under it.
 
 import { ipcMain, type BrowserWindow, type IpcMainEvent } from 'electron'
 import { Channel } from '@shared/ipc'
-import { callKey, callPageBounds, callWindowBounds, parseCallCommand, type CallControl, type CallControlKind, type CallKey, type CallWindowState } from '@shared/call-window'
+import { CALL_WINDOW_MIN, callKey, callPageBounds, callWindowBounds, PAGE_WINDOW_MAX_WIDTH, PAGE_WINDOW_MIN, pageWindowBounds, parseCallCommand, type CallControl, type CallControlKind, type CallKey, type CallWindowState } from '@shared/call-window'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { shutByLock } from './lock-gate'
 import type { Rect } from '@shared/window-layout'
@@ -30,6 +32,15 @@ export interface CallOwner {
   /** Lucium granted a screen share to a page of the group. */
   screenShared(): boolean
   windowBounds(): Rect | null
+  /** The sidebar of the window of the tab is at its right. */
+  sidebarRight(): boolean
+  /** The title of the tab and its sound, for the band of a page. */
+  pageOf(tabId: string): { title: string; audible: boolean; muted: boolean }
+  toggleMute(tabId: string): void
+  /** The site to ask « Toujours pour ce site ? » about, remembered as asked from then on; null when there is nothing to ask. */
+  offerSite(tabId: string): string | null
+  /** « Toujours »: the site joins the list of the settings. */
+  alwaysFloat(site: string): void
 }
 
 export interface CallWindowDeps {
@@ -63,13 +74,18 @@ interface Out {
   loan: ViewLoan
   /** « Compris » was clicked: no warning until the window is opened again. */
   dismissed: boolean
+  /** The site « Toujours pour ce site ? » is asked about, until it is answered. */
+  ask: string | null
   over: boolean
 }
 
+/** A page that holds no camera, microphone or screen: its window names a page, not a call. */
+const isBarePage = (page: Page): boolean => page.usesCapture?.() === false
+
 export class CallWindow {
   private current: Out | null = null
-  /** Where the window was last, and its size: the next one opens there (in this session). */
-  private remembered: Rect | null = null
+  /** Where the window was last, and its size: the next one of the same kind opens there (in this session). */
+  private readonly remembered: { call: Rect | null; page: Rect | null } = { call: null, page: null }
 
   constructor(private readonly deps: CallWindowDeps) {
     ;(deps.ipc ?? ipcMain).on(Channel.callWindowAction, (event, raw) => {
@@ -84,6 +100,17 @@ export class CallWindow {
       else if (command.kind === 'close') this.end(out, 'quiet')
       // The band is drawn after its first snapshot: it asks for its state once it listens (one sent at load time would be lost).
       else if (command.kind === 'ready') this.push(out)
+      else if (command.kind === 'mute') {
+        out.owner.toggleMute(out.tabId)
+        this.push(out)
+      }
+      else if (command.kind === 'always' || command.kind === 'no-thanks') {
+        if (out.ask === null) return
+        if (command.kind === 'always') out.owner.alwaysFloat(out.ask)
+        out.ask = null
+        this.layout(out)
+        this.push(out)
+      }
       else if (command.kind === 'control') {
         if (out.owner.sessionOf(out.tabId)?.commands.some((offered) => offered.kind === command.control)) out.owner.control(out.tabId, command.control)
       }
@@ -107,9 +134,9 @@ export class CallWindow {
 
   /**
    * Takes the page of `tabId` into the mini window. False, and nothing changed for the tab, when the page cannot be lent (an error page, reader mode,
-   * a page that is gone). A tab already there has its window brought forward.
+   * a page that is gone). A tab already there has its window brought forward. `byHand`: a person asked for it (a page may then offer its site).
    */
-  open(owner: CallOwner, tabId: string, page: Page): boolean {
+  open(owner: CallOwner, tabId: string, page: Page, byHand = true): boolean {
     if (this.current?.tabId === tabId) {
       this.show(true)
       return true
@@ -117,7 +144,15 @@ export class CallWindow {
     if (!page.lendView) return false
     this.deps.beforeOpen()
     if (this.current) this.end(this.current, 'quiet')
-    const win = this.deps.createWindow(callWindowBounds(this.deps.workArea(owner.windowBounds()), this.remembered))
+    const bare = isBarePage(page)
+    const near = owner.windowBounds()
+    const area = this.deps.workArea(near)
+    const win = this.deps.createWindow(bare ? pageWindowBounds(area, this.remembered.page, near, owner.sidebarRight()) : callWindowBounds(area, this.remembered.call))
+    // The window is made with the sizes of a call: a page may be narrower, and no wider than 640.
+    if (bare) {
+      win.setMinimumSize(PAGE_WINDOW_MIN.width, PAGE_WINDOW_MIN.height)
+      win.setMaximumSize(PAGE_WINDOW_MAX_WIDTH, area.height)
+    } else win.setMinimumSize(CALL_WINDOW_MIN.width, CALL_WINDOW_MIN.height)
     this.deps.windows.set(CALL_WINDOW_ID, win)
     let out: Out | null = null
     const loan = page.lendView(CALL_WINDOW_ID, (why) => {
@@ -129,7 +164,7 @@ export class CallWindow {
       win.destroy()
       return false
     }
-    out = { tabId, page, owner, win, loan, dismissed: false, over: false }
+    out = { tabId, page, owner, win, loan, dismissed: false, ask: bare && byHand ? owner.offerSite(tabId) : null, over: false }
     const self = out
     this.current = out
     this.deps.trusted.add(win.webContents.id)
@@ -191,7 +226,7 @@ export class CallWindow {
     this.push(out)
   }
 
-  /** The call of the tab in the window started, changed or ended: the row of its commands follows. */
+  /** The call of the tab in the window started, changed or ended, or its title or its sound did: the band and the row under the page follow. */
   sessionChanged(tabId: string): void {
     const out = this.current
     if (!out || out.tabId !== tabId) return
@@ -216,18 +251,19 @@ export class CallWindow {
   private layout(out: Out): void {
     if (out.over || out.win.isDestroyed()) return
     const { width, height } = out.win.getContentBounds()
-    out.loan.place(callPageBounds(width, height, this.warns(out), (out.owner.sessionOf(out.tabId)?.commands.length ?? 0) > 0))
+    const bare = isBarePage(out.page)
+    out.loan.place(callPageBounds(width, height, this.warns(out), (out.owner.sessionOf(out.tabId)?.commands.length ?? 0) > 0, bare, bare && out.ask !== null))
   }
 
   private push(out: Out): void {
     if (out.over || out.win.isDestroyed() || out.win.webContents.isDestroyed()) return
     const session = out.owner.sessionOf(out.tabId)
-    const state: CallWindowState = { site: out.owner.siteOf(out.tabId), warning: this.warns(out), ...(out.page.usesCapture?.() === false ? { page: true as const } : {}), ...(session ? { since: session.since, commands: session.commands } : {}) }
+    const state: CallWindowState = { site: out.owner.siteOf(out.tabId), warning: this.warns(out), ...(isBarePage(out.page) ? { page: true as const, ...out.owner.pageOf(out.tabId), ...(out.ask === null ? {} : { ask: out.ask }) } : {}), ...(session ? { since: session.since, commands: session.commands } : {}) }
     out.win.webContents.send(Channel.callWindowState, state)
   }
 
   private remember(out: Out): void {
-    if (!out.over && !out.win.isDestroyed()) this.remembered = out.win.getBounds()
+    if (!out.over && !out.win.isDestroyed()) this.remembered[isBarePage(out.page) ? 'page' : 'call'] = out.win.getBounds()
   }
 
   private end(out: Out, how: Ending): void {

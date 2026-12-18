@@ -136,6 +136,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   // The window whose space has no tab open (§ 11, § 4.13): its actions and the keycap of « Nouvel onglet ».
   'empty-window.css': {},
   'find-peek.css': {},
+  'floating-sites.css': {},
   'split-drop.css': {},
   // The ring of the resources at the foot of the sidebar and its panel (the function resource-gauge).
   'resource-panel.css': {},

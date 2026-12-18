@@ -712,7 +712,7 @@ export abstract class BrowserPages extends BrowserTools {
     }
     // The translation of the document before is over (after the runtime above, which no longer shows it: nothing more is published for it). A page that
     // tells another language than the target is translated by itself when « Toujours traduire » says so.
-    if (callSession !== undefined) this.leader.callWindow?.sessionChanged(id)
+    if (callSession !== undefined || audible !== undefined || title !== undefined) this.leader.callWindow?.sessionChanged(id)
     if (fresh) this.forgetTranslation(id)
     if (patch.pageLanguage) this.translateIfAlways(id, patch.pageLanguage)
     if (patch.cookieBanner === 'refused') this.noteRefusedBanner(id)

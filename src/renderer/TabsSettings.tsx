@@ -3,6 +3,7 @@
 // the button that reloads every tab and what the cards of the tabs measure are features to add, in « Fonctions en option » (FeaturesPage.tsx).
 
 import { useState } from 'react'
+import { FloatingSites } from './FloatingSites'
 import type { UiSnapshot } from '@shared/ipc'
 import { activeProfileId } from '@shared/profiles'
 import type { Settings, SleepMode } from '@shared/model'
@@ -33,57 +34,18 @@ export function SleepLevelRow({ snapshot, update, mirror }: PaneProps & { mirror
 
 ;(SleepLevelRow as DrawsRows).rows = ['sleepAfterMinutes']
 
-/** A list of sites of the settings: its entries, each with « Retirer », and the field that adds one, which says why it cannot. */
-function SiteList({ hosts, label, onChange }: { hosts: readonly string[]; label: string; onChange: (hosts: string[]) => void }) {
-  const [draft, setDraft] = useState('')
-  const verdict = draft.trim() === '' ? null : checkSleepHost(draft, hosts)
-  const add = () => {
-    if (!verdict || !('host' in verdict)) return
-    onChange([...hosts, verdict.host])
-    setDraft('')
-  }
-  return (
-    <>
-      {hosts.length === 0 && (
-        <div className="pref-row pref-message" role="status">
-          {t('settings.aucun-site')}
-        </div>
-      )}
-      {hosts.map((host) => (
-        <Row key={host} label={<code>{host}</code>}>
-          <button className="link-button" onClick={() => onChange(hosts.filter((h) => h !== host))} aria-label={t('settings.retirer-name', { name: host })}>
-            {t('settings.retirer')}
-          </button>
-        </Row>
-      ))}
-      <div className="pref-row pref-form">
-        <input
-          className="field"
-          placeholder={t('settings.exemple-org')}
-          aria-label={label}
-          aria-invalid={verdict !== null && 'error' in verdict}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && add()}
-        />
-        <button className="button" disabled={!verdict || 'error' in verdict} onClick={add}>
-          {t('settings.ajouter')}
-        </button>
-      </div>
-      {verdict && 'error' in verdict && (
-        <div className="pref-row pref-message pref-error" role="alert">
-          {verdict.error}
-        </div>
-      )}
-    </>
-  )
-}
-
 /** Putting idle tabs to sleep: the delay, what it does, what it spares, and the sites it never touches. */
 export function SleepSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   const hosts = settings.sleepExcludedHosts
+  const [draft, setDraft] = useState('')
+  const verdict = draft.trim() === '' ? null : checkSleepHost(draft, hosts)
   const off = !(settings.sleepAfterMinutes > 0)
+  const add = () => {
+    if (!verdict || !('host' in verdict)) return
+    update({ sleepExcludedHosts: [...hosts, verdict.host] })
+    setDraft('')
+  }
 
   return (
     <>
@@ -120,7 +82,37 @@ export function SleepSettings({ snapshot, update }: PaneProps) {
       {/* By default the list keeps one tab of each site awake, not all of them: the title says which, as the switch at the bottom sets it. */}
       <Subpage id="awake">
       <Group keys={['sleepExcludedHosts']} title={settings.sleepExcludedKeepAll ? t('settings.sites-gardes-eveilles-tous-leurs-onglets') : t('settings.sites-gardes-eveilles-un-onglet-chacun')} footnote={t('settings.par-defaut-seul-le-dernier-onglet-affiche-de')} more={t('settings.sites-gardes-eveilles-note')}>
-        <SiteList hosts={hosts} label={t('settings.site-a-garder-eveille')} onChange={(sleepExcludedHosts) => update({ sleepExcludedHosts })} />
+        {hosts.length === 0 && (
+          <div className="pref-row pref-message" role="status">
+            {t('settings.aucun-site')}
+          </div>
+        )}
+        {hosts.map((host) => (
+          <Row key={host} label={<code>{host}</code>}>
+            <button className="link-button" onClick={() => update({ sleepExcludedHosts: hosts.filter((h) => h !== host) })} aria-label={t('settings.retirer-name', { name: host })}>
+              {t('settings.retirer')}
+            </button>
+          </Row>
+        ))}
+        <div className="pref-row pref-form">
+          <input
+            className="field"
+            placeholder={t('settings.exemple-org')}
+            aria-label={t('settings.site-a-garder-eveille')}
+            aria-invalid={verdict !== null && 'error' in verdict}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && add()}
+          />
+          <button className="button" disabled={!verdict || 'error' in verdict} onClick={add}>
+            {t('settings.ajouter')}
+          </button>
+        </div>
+        {verdict && 'error' in verdict && (
+          <div className="pref-row pref-message pref-error" role="alert">
+            {verdict.error}
+          </div>
+        )}
         <Check settingKey="sleepExcludedKeepAll" label={t('settings.garder-eveilles-tous-les-onglets-de-ces-sites')} hint={t('settings.aucun-onglet-de-ces-sites-n-est-mis-en-veille')} more={t('settings.desactive-seul-l-onglet-affiche-en-dernier')} checked={settings.sleepExcludedKeepAll} onChange={(sleepExcludedKeepAll) => update({ sleepExcludedKeepAll })} />
       </Group>
       </Subpage>
@@ -195,14 +187,12 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
         <Check settingKey="scrollSync" icon={<RowIcon color="purple">{ROW_ICONS.drag}</RowIcon>} label={t('web-tools-settings.defilement-synchronise-des-volets-d-une-vue')} info={t('web-tools-settings.ajoute-defilement-synchronise-au-menu-des')} checked={settings.scrollSync} onChange={(scrollSync) => update({ scrollSync })} />
         <Check settingKey="rememberScroll" label={t('features.retrouver-la-position-de-defilement-des-onglets')} info={t('features.la-position-de-defilement-d-un-onglet-est-gardee')} checked={settings.rememberScroll} onChange={(rememberScroll) => update({ rememberScroll })} />
         <Check settingKey="localSiteStrip" label={t('features.bande-des-sites-locaux')} hint={t('features.sous-un-site-local-localhost')} checked={settings.localSiteStrip} onChange={(localSiteStrip) => update({ localSiteStrip })} />
-        <SubpageEntry id="minisites" snapshot={snapshot} />
       </Group>
 
-      <Subpage id="minisites">
-      <Group keys={['miniWindowSites']} title={t('settings.sub-minisites')} footnote={t('settings.mini-fenetre-sites-note')}>
-        <SiteList hosts={settings.miniWindowSites} label={t('settings.site-a-mettre-en-mini-fenetre')} onChange={(miniWindowSites) => update({ miniWindowSites })} />
+      <Group keys={['miniWindowSites']} title={t('floating-site.section')} more={t('floating-site.note')} className="floating-sites-group">
+        <FloatingSites sites={settings.miniWindowSites} onChange={(miniWindowSites) => update({ miniWindowSites })} />
       </Group>
-      </Subpage>
+
     </>
   )
 }

@@ -27,7 +27,7 @@ function floatWindow() {
   const win = Object.assign(new FakeWindow(9), {
     webContents: { id: 900, isDestroyed: () => false, on: vi.fn(), send: vi.fn(), focus: vi.fn() },
     setAspectRatio: vi.fn(),
-    setAlwaysOnTop: vi.fn(),
+    setAlwaysOnTop: vi.fn(), setMinimumSize: vi.fn(), setMaximumSize: vi.fn(),
     setVisibleOnAllWorkspaces: vi.fn(),
     showInactive: vi.fn(),
     getContentBounds: () => ({ x: 0, y: 0, width: 480, height: 270 }),
@@ -80,7 +80,7 @@ async function tabThatFloats(what: 'video' | 'call') {
   for (const name of ['isTabLocked', 'destroyPage', 'dropPageState', 'floatTabVideo']) own[name] = shell[name]
   const fake = fakeBrowser(own)
   own['leader'] = fake.self
-  const owner = { showTab: vi.fn(), broughtBack: vi.fn(), tabMuted: () => false, setTabMuted: vi.fn(), floatingChanged: vi.fn(), callChanged: vi.fn(), siteOf: () => 'site.example', spaceOf: () => 'work', screenShared: () => false, sessionOf: () => undefined, control: vi.fn(), windowBounds: () => null }
+  const owner = { showTab: vi.fn(), broughtBack: vi.fn(), tabMuted: () => false, setTabMuted: vi.fn(), floatingChanged: vi.fn(), callChanged: vi.fn(), siteOf: () => 'site.example', spaceOf: () => 'work', screenShared: () => false, sessionOf: () => undefined, control: vi.fn(), windowBounds: () => null, sidebarRight: () => false, pageOf: () => ({ title: '', audible: false, muted: false }), toggleMute: vi.fn(), offerSite: () => null, alwaysFloat: vi.fn() }
   if (what === 'video') expect(await floating.float(owner, 'tab-1', page)).toEqual({ ok: true })
   else expect(call.open(owner, 'tab-1', page)).toBe(true)
   return { fake, floating, call, floatWin, owner, command }

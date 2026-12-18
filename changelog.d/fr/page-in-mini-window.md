@@ -1,3 +1,4 @@
 ### Ajouts
 
-- **Mettre la page en mini-fenêtre** : le menu de tout onglet web détache la page entière dans la petite fenêtre au premier plan, même sans caméra ni micro (réunion Meet ou Zoom suivie sans y parler). Réglages › Onglets et fenêtres › Sites en mini-fenêtre : quitter l’onglet d’un site listé l’ouvre tout seul (liste vide par défaut).
+- **Afficher en fenêtre flottante** : le menu d’un onglet web met sa page dans une fenêtre qui reste au premier plan, même sans caméra ni micro.
+- **Sites en fenêtre flottante** : Réglages › Onglets et fenêtres › Fenêtre flottante ; quitter l’onglet d’un site listé l’ouvre tout seul.

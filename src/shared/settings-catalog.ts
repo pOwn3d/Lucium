@@ -228,6 +228,7 @@ export const FEATURE_ONLY_SWITCHES = {
  * was never there from one that disappeared; a key is added here only with its reason.
  */
 export const NO_CONTROL_KEYS = {
+  miniWindowAsked: 'a memory: the sites « Toujours pour ce site ? » was already asked about in the floating window, so that it is asked once',
   savedLook: 'a memory: the look kept by « Garder mon apparence » of « Mon Lucium », offered there as a style card',
   autoplayPerSite:
     'deprecated: the switch « Un réglage pour chaque site » of the autoplay was a setting of a setting, which the panel of the site made useless; the choices of the sites now always apply and the panel always offers them, so nothing reads the key, which stays so that an older state file loads and keeps it',
@@ -289,6 +290,7 @@ export const KEPT_ON_RESET = {
   // typed or built by the user
   sleepExcludedHosts: 'a list of sites',
   miniWindowSites: 'a list of sites',
+  miniWindowAsked: 'what was already asked, so that it is not asked again',
   siteReadableMode: 'a list of sites',
   blockExceptions: 'a list of sites',
   blockModeSites: 'a list of sites',

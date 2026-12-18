@@ -42,7 +42,7 @@ export type SettingsPaneKey = 'home' | 'appearance' | 'tabs' | 'navigation' | 'p
  * its page opens, on a page of its own. Its rows are drawn there only, so a scene that shows one opens the subpage at its address.
  */
 export type SettingsSubpageKey =
-  | 'contrast' | 'awake' | 'minisites' | 'containers' | 'sitesearches' | 'linkroutes' | 'exceptions' | 'clearonclose' | 'permissions' | 'lockoptions' | 'filterlists'
+  | 'contrast' | 'awake' | 'containers' | 'sitesearches' | 'linkroutes' | 'exceptions' | 'clearonclose' | 'permissions' | 'lockoptions' | 'filterlists'
   | 'network' | 'extensionfolders' | 'translatelists' | 'userscripts' | 'pagewatches' | 'focus' | 'shortcuts' | 'gestureshapes' | 'siteexclusions' | 'sync' | 'securitycheck'
 
 export type Localized<T> = Readonly<Record<Lang, T>>

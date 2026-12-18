@@ -313,6 +313,8 @@ export interface Settings {
   sleepExcludedKeepAll: boolean
   /** Sites whose tab goes to the mini window when it is left (a site covers its subdomains). */
   miniWindowSites: string[]
+  /** Sites « Toujours pour ce site ? » was already asked about: it is asked once. */
+  miniWindowAsked: string[]
   /** A tab that plays sound is left awake. */
   sleepSkipAudible: boolean
   /** A pinned tab is left awake (off: pinned tabs sleep like the others). */

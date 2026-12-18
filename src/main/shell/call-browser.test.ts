@@ -92,7 +92,7 @@ describe('« Image dans l’image » on a tab in a call', () => {
   it('takes the whole page to the mini window, never one video of it', async () => {
     const w = windowWithCalls()
     expect(await w.call('floatTabVideo', 'meet')).toBe(true)
-    expect(w.callWindow.open).toHaveBeenCalledWith({ owner: true }, 'meet', w.pages.get('meet'))
+    expect(w.callWindow.open).toHaveBeenCalledWith({ owner: true }, 'meet', w.pages.get('meet'), true)
     expect(w.floating.float).not.toHaveBeenCalled()
   })
 
@@ -181,7 +181,7 @@ describe('what File and the menu of a tab offer', () => {
   it('takes a page without a camera or a microphone there, and keeps it out of the calls of File', () => {
     const w = windowWithCalls()
     expect(w.call('openCall', 'video')).toBe(true)
-    expect(w.callWindow.open).toHaveBeenCalledWith({ owner: true }, 'video', w.pages.get('video'))
+    expect(w.callWindow.open).toHaveBeenCalledWith({ owner: true }, 'video', w.pages.get('video'), true)
     expect(ids(w)).not.toContain('video')
   })
 
@@ -334,6 +334,21 @@ describe('what the mini window is given of the tab’s window', () => {
     expect(own['callsListener']).toHaveBeenCalled()
     given.callChanged('tab', false)
     expect((own['runtime'] as { tabs: Record<string, object> }).tabs['tab']).not.toHaveProperty('callOut')
+  })
+
+  it('offers the site of a page once, and adds it to the list on « Toujours »', () => {
+    const { own, given } = owner(false)
+    const settings = { miniWindowSites: [] as string[], miniWindowAsked: [] as string[] }
+    own['store'] = { get: () => ({ tabs: [{ id: 'tab', url: 'https://visio.example/room', title: 'Room' }], settings }) }
+    own['ownerOf'] = () => undefined
+    own['dispatch'] = (action: { patch: object }) => void Object.assign(settings, action.patch)
+    expect(given.offerSite('tab')).toBe('visio.example')
+    expect(settings.miniWindowAsked).toEqual(['visio.example'])
+    expect(given.offerSite('tab')).toBeNull()
+    expect(settings.miniWindowSites).toEqual([])
+    given.alwaysFloat('visio.example')
+    given.alwaysFloat('visio.example')
+    expect(settings.miniWindowSites).toEqual(['visio.example'])
   })
 
   it('marks a page that is in no call as a page', () => {

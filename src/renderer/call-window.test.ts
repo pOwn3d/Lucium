@@ -53,11 +53,27 @@ describe('the band of the call mini window', () => {
     expect(sent).toEqual([{ kind: 'back' }, { kind: 'close' }])
   })
 
-  it('names a page, not a call, for a page that is in none', () => {
-    const host = render(createElement(CallBand, { state: { site: 'example.org', warning: false, page: true }, act: () => undefined }))
-    expect(host.textContent).toContain(t('call-window.page-en-cours'))
+  it('heads a page that is in no call with its title and its site, and closes the floating window', () => {
+    const host = render(createElement(CallBand, { state: { site: 'visio.example', warning: false, page: true, title: 'Team meeting' }, act: () => undefined }))
+    expect(host.querySelector('.cw-name b')!.textContent).toBe('Team meeting')
+    expect(host.querySelector('.cw-domain')!.textContent).toBe('visio.example')
     expect(host.textContent).not.toContain(t('call-window.en-cours'))
     expect(host.querySelector('.cw-close')!.getAttribute('aria-label')).toBe(t('call-window.fermer-page'))
+    expect(host.querySelector('.cw-mute'), 'a page that is silent has no sound button').toBeNull()
+    expect(host.querySelector('.cw-ask')).toBeNull()
+  })
+
+  it('cuts or gives back the sound of a page that plays, and asks about its site', () => {
+    const sent: unknown[] = []
+    const act = (command: unknown) => void sent.push(command)
+    const host = render(createElement(CallBand, { state: { site: 'visio.example', warning: false, page: true, audible: true, ask: 'visio.example' }, act }))
+    expect(host.querySelector('.cw-ask b')!.textContent).toBe('visio.example')
+    click(host, t('ctx.couper-le-son'))
+    click(host, t('floating-site.non-merci'))
+    click(host, t('floating-site.toujours'))
+    expect(sent).toEqual([{ kind: 'mute' }, { kind: 'no-thanks' }, { kind: 'always' }])
+    click(render(createElement(CallBand, { state: { site: 'visio.example', warning: false, page: true, muted: true }, act })), t('ctx.reactiver-le-son'))
+    expect(sent.at(-1)).toEqual({ kind: 'mute' })
   })
 
   it('warns while a screen is shared, until « Compris » is asked', () => {

@@ -72,6 +72,23 @@ body.call-window button:focus-visible {
   outline-offset: 1px;
 }
 
+.cw-band.page {
+  height: 40px;
+}
+
+.cw-band.page .cw-name b,
+.cw-domain {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cw-domain {
+  color: var(--text-2);
+  font-size: var(--t-xs);
+}
+
+.cw-mute,
 .cw-back {
   width: var(--target);
   padding: 0;
@@ -136,4 +153,43 @@ body.call-window svg {
 }
 .cw-controls .call-controls {
   padding: 10px 0;
+}
+
+/* « Toujours pour ce site ? », under the page: PAGE_ASK_HEIGHT of shared/call-window.ts. */
+.cw-ask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 var(--sp-2);
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+.cw-ask > span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.cw-ask b {
+  color: var(--text);
+}
+
+body.call-window .cw-ask button {
+  padding: 0 10px;
+  border: 0;
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+body.call-window .cw-ask button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--w-semibold);
 }

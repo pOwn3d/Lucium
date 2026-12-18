@@ -29,7 +29,7 @@ describe('the rows at the top of their page', () => {
     expect(byPane).toEqual({
       home: ['language', 'interfaceTranslated'],
       appearance: ['uiScale', 'interfaceAppearance', 'accentColor', 'sidebarRight', 'compactMode', 'appIcon', 'websiteAppearance', 'readableMode'],
-      tabs: ['sleepAfterMinutes', 'autoArchiveHours', 'restoreWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'],
+      tabs: ['sleepAfterMinutes', 'autoArchiveHours', 'miniWindowSites', 'restoreWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'],
       navigation: ['searchUrlTemplate', 'searchSuggestions', 'commandBarSize', 'commandBarWidthPercent', 'externalLinksInLittleArc', 'modifiedClickBackground'],
       protection: ['blockAds', 'blockCookieBanners', 'refuseCookieBanners', 'stripTrackingParams', 'reduceFingerprint', 'historyOff', 'autoplayPolicy', 'lockEnabled', 'passwordManager'],
       files: ['downloadAskWhere', 'autoBackup'],
