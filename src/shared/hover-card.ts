@@ -3,6 +3,7 @@
 import type { TabResources } from './ipc'
 import type { TabItem, TabRuntime } from './model'
 import { hasDecimalComma, t } from './i18n'
+import { formatProcessor } from './resources'
 
 /** The address as people read it: the host (kept whole, `www.` included) and what follows it, without the scheme or a bare trailing slash. */
 export function splitAddress(url: string): { host: string; rest: string } {
@@ -47,7 +48,7 @@ export function resourcesLine(reading: ResourcesReading): string {
   if (reading.state === 'waiting') return t('hover-card.memoire-processeur')
   const { resources, measures } = reading
   if (!resources) return t('hover-card.memoire-processeur-2')
-  const cpu = measures < 2 ? '…' : t('resources.pourcent', { n: oneDecimal(resources.cpu) })
+  const cpu = measures < 2 ? '…' : formatProcessor(resources.cpu)
   const figures = { memory: formatMemory(resources.memoryMb), cpu }
   return resources.shared ? t('hover-card.memoire-memory-processeur-cpu-processus-partage', figures) : t('hover-card.memoire-memory-processeur-cpu', figures)
 }

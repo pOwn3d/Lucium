@@ -33,8 +33,12 @@ describe('the state of a tab on its card', () => {
 })
 
 describe('the memory line of a card', () => {
+  // 14 logical cores: 4.76 % of one core is shown as 0.3 % of the processor.
+  beforeEach(() => vi.stubGlobal('navigator', { hardwareConcurrency: 14 }))
+  afterEach(() => vi.unstubAllGlobals())
+
   const read = (resources: TabResources | null, measures: number): ResourcesReading => ({ state: 'read', resources, measures })
-  const page: TabResources = { memoryMb: 142, cpu: 0.34, shared: false }
+  const page: TabResources = { memoryMb: 142, cpu: 4.76, shared: false }
 
   it('is off by default, so that the card shows no memory line', () => {
     expect(defaultSettings().showTabMemory).toBe(false)
@@ -49,7 +53,7 @@ describe('the memory line of a card', () => {
   it('gives the memory at the first measure and the processor from the second, which has the first to compare with', () => {
     expect(resourcesLine(read(page, 1))).toBe(frenchSpaces('Mémoire 142 Mo · Processeur …'))
     expect(resourcesLine(read(page, 2))).toBe(frenchSpaces('Mémoire 142 Mo · Processeur 0,3 %'))
-    expect(resourcesLine(read({ ...page, cpu: 0 }, 5))).toBe(frenchSpaces('Mémoire 142 Mo · Processeur 0,0 %'))
+    expect(resourcesLine(read({ ...page, cpu: 0 }, 5))).toBe(frenchSpaces('Mémoire 142 Mo · Processeur 0 %'))
   })
 
   it('holds its place while the first answer is on its way, so that the card does not grow', () => {

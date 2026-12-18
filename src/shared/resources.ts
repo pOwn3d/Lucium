@@ -322,6 +322,17 @@ export function formatPercent(value: number): string {
   return t('resources.pourcent', { n: n > 0 && n < 10 ? decimal(n, 1) : String(Math.round(n)) })
 }
 
+/**
+ * A processor figure as the person reads it: the share of the whole machine. The measures (and every threshold) stay in % of one core; only
+ * what is shown is divided by the logical cores, so that 100 % means all of them busy.
+ */
+export function formatProcessor(percentOfOneCore: number): string {
+  return formatPercent(percentOfOneCore / logicalCores())
+}
+
+/** The logical cores of the machine, as the page of the interface reads them. */
+const logicalCores = (): number => Math.max(1, globalThis.navigator?.hardwareConcurrency || 1)
+
 /** The tooltip (and the accessible name) of the ring: the figures, and what macOS says when memory is short. */
 export function gaugeTip(gauge: MemoryGauge | null | undefined): string {
   if (!gauge) return t('resources.ressources-du-navigateur')
@@ -386,5 +397,5 @@ export function othersHint(others: Pick<OtherProcesses, 'count'>): string {
 
 /** The graphic process on its own line under « Autres processus », or null when it is not among the others (or uses nothing worth a line). */
 export function othersGpuLine(others: Pick<OtherProcesses, 'gpuMemoryMb' | 'gpuCpu'>): string | null {
-  return others.gpuMemoryMb > 0 || others.gpuCpu > 0 ? t('resources.dont-graphique', { memory: formatMemory(others.gpuMemoryMb), cpu: formatPercent(others.gpuCpu) }) : null
+  return others.gpuMemoryMb > 0 || others.gpuCpu > 0 ? t('resources.dont-graphique', { memory: formatMemory(others.gpuMemoryMb), cpu: formatProcessor(others.gpuCpu) }) : null
 }

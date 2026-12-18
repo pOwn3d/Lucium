@@ -10,7 +10,7 @@ import {
   RELEASE_MEASURE_MS,
   RELEASE_UNDO_MS,
   formatMemory,
-  formatPercent,
+  formatProcessor,
   gaugeLevel,
   gaugeLevelName,
   gaugeTip,
@@ -377,7 +377,7 @@ export function ResourcePanelBody({ report, sort = 'memory', onSort, more = fals
             <span>
               {t('resources.sur-total', { memory: formatMemory(report.memoryMb), total: formatMemory(report.gauge.totalMb) })} · {gaugeLevelName(gaugeLevel(report.gauge))}
             </span>
-            <span>{t('resources.d-un-coeur', { cpu: formatPercent(report.cpu) })}</span>
+            <span>{t('resources.du-processeur', { cpu: formatProcessor(report.cpu) })}</span>
           </span>
         </div>
       ) : (
@@ -515,7 +515,7 @@ export function OtherRow({ others, open = true, onToggle }: { others: ResourceVi
       </span>
       <span className="rp-num">
         <span>{formatMemory(others.memoryMb)}</span>
-        <span>{formatPercent(others.cpu)}</span>
+        <span>{formatProcessor(others.cpu)}</span>
       </span>
     </div>
   )
@@ -620,7 +620,7 @@ function FoldAllButton({ folded, onClick }: { folded: boolean; onClick(): void }
 /** One tab: its icon, its name, its host under it (and where it is, when it is elsewhere), its figures, then ☾ and ✕ that show on hover or focus. */
 export function ResourceRow({ tab, row, onShow, onSleep, onClose }: { tab: ResourceTab; row: number; onShow(): void; onSleep(): void; onClose(): void }) {
   const memory = formatMemory(tab.memoryMb)
-  const cpu = formatPercent(tab.cpu)
+  const cpu = formatProcessor(tab.cpu)
   const address = rowAddress(tab.url)
   // The host alone under the name; the whole address (site and path, never the query) is in the tooltip.
   const host = address.split('/')[0]

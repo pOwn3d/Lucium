@@ -56,6 +56,7 @@ const body = (patch: Partial<Parameters<typeof ResourcePanelBody>[0]> = {}): str
   renderToStaticMarkup(createElement(ResourcePanelBody, { report: report(), notice: '', onShow: () => undefined, onSleep: () => undefined, onClose: () => undefined, onRelease: () => undefined, onTaskManager: () => undefined, ...patch }))
 
 beforeEach(() => {
+  vi.stubGlobal('navigator', { hardwareConcurrency: 14 })
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }) })
   setLanguage('fr')
   holder.calls.length = 0
@@ -106,11 +107,11 @@ describe('the panel', () => {
     // The share in words with its level, then the figures: the ring's colour is never the only signal.
     expect(markup).toContain(frenchSpaces('<b>Lucium : 52 % de la mémoire</b>'))
     expect(markup).toContain(frenchSpaces('8,3 Go sur les 16 Go du Mac · très élevé'))
-    expect(markup).toContain(frenchSpaces('33 % d’un cœur'))
+    expect(markup).toContain(frenchSpaces('2,4 % du processeur'))
     expect(markup).toContain('role="meter"')
     expect(markup).toContain('aria-valuenow="52"')
     expect(markup.match(/class="rp-row"/g)).toHaveLength(3)
-    expect(markup).toContain(frenchSpaces('<span>584 Mo</span><span>7,4 %</span>'))
+    expect(markup).toContain(frenchSpaces('<span>584 Mo</span><span>0,5 %</span>'))
   })
 
   it('says it is measuring before the first figures, and that no tab is awake when none is', () => {
@@ -129,8 +130,8 @@ describe('what the rows leave out and the ranking', () => {
     const others = markup.slice(markup.indexOf('class="rp-others"'))
     expect(others).toContain('Autres processus')
     expect(others).toContain(frenchSpaces('Graphique, interface, onglets non listés · 38 processus'))
-    expect(others).toContain(frenchSpaces('Dont processeur graphique : 1,3 Go · 30 %'))
-    expect(others).toContain(frenchSpaces('<span>6,2 Go</span><span>25 %</span>'))
+    expect(others).toContain(frenchSpaces('Dont processeur graphique : 1,3 Go · 2,1 %'))
+    expect(others).toContain(frenchSpaces('<span>6,2 Go</span><span>1,8 %</span>'))
     // It is not a row of a tab: no button, and not counted among the rows the arrow keys walk.
     expect(markup.match(/class="rp-row"/g)).toHaveLength(3)
     // Its only button folds it.
@@ -164,7 +165,7 @@ describe('what the rows leave out and the ranking', () => {
     const markup = body({ onSort: () => undefined })
     expect(markup).toContain('Other processes')
     expect(markup).toContain('Graphics, interface, tabs not listed · 38 processes')
-    expect(markup).toContain('Of which graphics process: 1.3 GB · 30%')
+    expect(markup).toContain('Of which graphics process: 1.3 GB · 2.1%')
     expect(markup).toContain('aria-label="Sort by"')
   })
 })
@@ -283,7 +284,7 @@ describe('a row', () => {
 
   it('names its three buttons: show the tab, put it to sleep, close it', () => {
     const markup = row(tab('Twitch', 584, 7.4, { where: 'Fenêtre 2' }))
-    expect(markup).toContain(frenchSpaces('aria-label="Afficher « Twitch » · 584 Mo · 7,4 % · Fenêtre 2 · twitch.example"'))
+    expect(markup).toContain(frenchSpaces('aria-label="Afficher « Twitch » · 584 Mo · 0,5 % · Fenêtre 2 · twitch.example"'))
     expect(markup).toContain('<span class="rp-address" title="twitch.example">twitch.example</span>')
     expect(row(tab('Page', 10, 0, { url: 'https://www.example.com/a/b?token=1' }))).toContain('<span class="rp-address" title="example.com/a/b">example.com</span>')
     expect(markup).toContain(frenchSpaces('aria-label="Mettre en veille « Twitch »"'))
@@ -404,7 +405,7 @@ describe('the blocks that fold away', () => {
   it('folds « Autres processus » to its name and figures, and « Libérer maintenant » to its title, without losing the result line', () => {
     const markup = body({ notice: 'résultat', onSections: () => undefined, sections: folded({ others: false, release: false }) })
     expect(markup).toMatch(/id="rp-others-body" class="rp-sub-group" hidden=""/)
-    expect(markup).toContain(frenchSpaces('<span>6,2 Go</span><span>25 %</span>'))
+    expect(markup).toContain(frenchSpaces('<span>6,2 Go</span><span>1,8 %</span>'))
     expect(markup).not.toContain('rp-level')
     expect(markup).toContain('id="rp-release-body" hidden=""')
     expect(markup).toContain('>résultat</p>')

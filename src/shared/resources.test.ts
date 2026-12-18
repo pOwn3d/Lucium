@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from './i18n'
 import {
   heldReport,
@@ -39,6 +39,8 @@ const GB = 1024
 
 beforeEach(() => setLanguage('fr'))
 afterEach(() => setLanguage('fr'))
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('the ring at the foot of the sidebar', () => {
   it('fills with the share of the Mac’s memory the browser holds', () => {
@@ -315,8 +317,9 @@ describe('what the rows leave out (« Autres processus »)', () => {
   })
 
   it('names the graphic process on its own, and says nothing of it when it is not among the others', () => {
+    vi.stubGlobal('navigator', { hardwareConcurrency: 14 })
     setLanguage('fr')
-    expect(othersGpuLine(resourceReport(raw, tabs, [], gauge, pids).others)).toBe(frenchSpaces('Dont processeur graphique : 1,2 Go · 30 %'))
+    expect(othersGpuLine(resourceReport(raw, tabs, [], gauge, pids).others)).toBe(frenchSpaces('Dont processeur graphique : 1,2 Go · 2,1 %'))
     expect(othersGpuLine({ gpuMemoryMb: 0, gpuCpu: 0 })).toBeNull()
     expect(othersHint({ count: 3 })).toContain('3 processus')
   })
