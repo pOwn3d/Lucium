@@ -5637,6 +5637,8 @@ export const fr = {
   'resources.tout-deplier': 'Tout déplier',
   'resources.autres-processus-detail.one': 'Graphique, interface, onglets non listés · {count} processus',
   'resources.autres-processus-detail.other': 'Graphique, interface, onglets non listés · {count} processus',
+  'resources.dont-onglets.one': 'Dont {count} autre onglet éveillé : {memory}',
+  'resources.dont-onglets.other': 'Dont {count} autres onglets éveillés : {memory}',
   'resources.dont-graphique': 'Dont processeur graphique : {memory} · {cpu}',
   'resources.voir-plus.one': 'Voir {count} onglet de plus',
   'resources.voir-plus.other': 'Voir {count} onglets de plus',

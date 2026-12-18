@@ -4,6 +4,7 @@ import {
   heldReport,
   othersGpuLine,
   othersHint,
+  othersTabsLine,
   type ResourceReport,
   GAUGE_WARN_PERCENT,
   RESOURCE_TABS_MAX,
@@ -150,7 +151,7 @@ describe('the actions the sidebar asks for', () => {
 
 // The figures come every 2 s, sorted by weight. Under the pointer the rows keep their places: ☾ and ✕ act on the tab a person aimed at.
 describe('heldReport', () => {
-  const NO_OTHERS = { count: 0, memoryMb: 0, cpu: 0, gpuMemoryMb: 0, gpuCpu: 0 }
+  const NO_OTHERS = { count: 0, memoryMb: 0, cpu: 0, gpuMemoryMb: 0, gpuCpu: 0, tabCount: 0, tabMemoryMb: 0 }
   const report = (tabs: ResourceTab[], memoryMb = 1000, byCpu: ResourceTab[] = tabs): ResourceReport => ({ memoryMb, cpu: 10, gauge: memoryGauge(4 * 1024, 16 * 1024, 1), tabs, others: NO_OTHERS, byCpu: { tabs: byCpu, others: NO_OTHERS }, more: { tabs, others: NO_OTHERS }, byCpuMore: { tabs: byCpu, others: NO_OTHERS }, levels: [] })
   const ids = (shown: ResourceReport): string[] => shown.tabs.map((entry) => entry.tabId)
 
@@ -299,7 +300,7 @@ describe('what the rows leave out (« Autres processus »)', () => {
     const report = resourceReport(raw, tabs, [], gauge, pids)
     const listed = report.tabs.reduce((sum, row) => sum + row.memoryMb, 0)
     expect(listed + report.others.memoryMb).toBe(report.memoryMb)
-    expect(report.others).toEqual({ count: 3, memoryMb: 1650, cpu: 35, gpuMemoryMb: 1200, gpuCpu: 30 })
+    expect(report.others).toEqual({ count: 3, memoryMb: 1650, cpu: 35, gpuMemoryMb: 1200, gpuCpu: 30, tabCount: 0, tabMemoryMb: 0 })
   })
 
   it('counts the process of a tab that did not make the list among the others (the five rows only)', () => {
@@ -314,6 +315,20 @@ describe('what the rows leave out (« Autres processus »)', () => {
     const shared = [tab('a', 600), tab('b', 600)]
     const report = resourceReport(raw, shared, [], gauge, new Map([['a', 2], ['b', 2]]))
     expect(report.others.memoryMb).toBe(report.memoryMb - 600)
+  })
+
+  it('says how much of the others is awake tabs that did not make the list, each process once and never one a row holds already', () => {
+    setLanguage('fr')
+    const rawTabs = [2, 3, 4, 5, 6, 7, 8].map((pid) => ({ pid, type: 'Tab', cpu: 0, memoryKb: pid * 100 * 1024 }))
+    const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'frozen'].map((id, i) => tab(id, 1000 - i))
+    // a to e are the rows (processes 8 to 4). f shares the process of a, g and h share process 3, i has process 2; `frozen` has no known process.
+    const owners = new Map([['a', 8], ['b', 7], ['c', 6], ['d', 5], ['e', 4], ['f', 8], ['g', 3], ['h', 3], ['i', 2]])
+    const report = resourceReport(rawTabs, many, [], gauge, owners)
+    expect(report.others).toMatchObject({ tabCount: 3, tabMemoryMb: 500 })
+    expect(report.more.others).toMatchObject({ tabCount: 0, tabMemoryMb: 0 })
+    expect(othersTabsLine(report.others)).toBe(frenchSpaces('Dont 3 autres onglets éveillés : 500 Mo'))
+    expect(othersTabsLine({ tabCount: 1, tabMemoryMb: 500 })).toBe(frenchSpaces('Dont 1 autre onglet éveillé : 500 Mo'))
+    expect(othersTabsLine({ tabCount: 0, tabMemoryMb: 0 })).toBeNull()
   })
 
   it('names the graphic process on its own, and says nothing of it when it is not among the others', () => {

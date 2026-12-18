@@ -5627,6 +5627,8 @@ export const en: Record<MessageKey, string> = {
   'resources.tout-deplier': 'Expand all',
   'resources.autres-processus-detail.one': 'Graphics, interface, tabs not listed · {count} process',
   'resources.autres-processus-detail.other': 'Graphics, interface, tabs not listed · {count} processes',
+  'resources.dont-onglets.one': 'Of which {count} other awake tab: {memory}',
+  'resources.dont-onglets.other': 'Of which {count} other awake tabs: {memory}',
   'resources.dont-graphique': 'Of which graphics process: {memory} · {cpu}',
   'resources.voir-plus.one': 'Show {count} more tab',
   'resources.voir-plus.other': 'Show {count} more tabs',

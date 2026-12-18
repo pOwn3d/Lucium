@@ -17,7 +17,7 @@ import {
   hasMoreTabs,
   heldReport,
   measuredGain,
-  othersGpuLine,
+  othersGpuLine, othersTabsLine,
   othersHint,
   releaseFigures,
   releaseLevelHint,
@@ -500,6 +500,7 @@ export function MoreToggle({ more, hidden, onMore }: { more: boolean; hidden: nu
  */
 export function OtherRow({ others, open = true, onToggle }: { others: ResourceView['others']; open?: boolean; onToggle?: (() => void) | undefined }) {
   const gpu = othersGpuLine(others)
+  const tabs = othersTabsLine(others)
   return (
     <div className="rp-others" data-testid="rp-others">
       <span className="rp-icon" aria-hidden="true" />
@@ -510,6 +511,7 @@ export function OtherRow({ others, open = true, onToggle }: { others: ResourceVi
         </button>
         <span id={OTHERS_BODY_ID} className="rp-sub-group" hidden={!open}>
           <span className="rp-sub">{othersHint(others)}</span>
+          {tabs && <span className="rp-sub">{tabs}</span>}
           {gpu && <span className="rp-sub">{gpu}</span>}
         </span>
       </span>

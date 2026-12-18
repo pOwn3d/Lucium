@@ -36,7 +36,7 @@ const levels = (patch: Partial<Record<ReleasePreview['level'], Partial<ReleasePr
 ]
 const buttons = (markup: string): string[] => markup.match(/<button[^>]*class="rp-level[^"]*"[^>]*>.*?<\/button>/g) ?? []
 const release = (props: Partial<Parameters<typeof ReleaseLevels>[0]> = {}): string => renderToStaticMarkup(createElement(ReleaseLevels, { levels: levels(), running: null, onRelease: () => undefined, ...props }))
-const OTHERS = { count: 38, memoryMb: 6338, cpu: 24.8, gpuMemoryMb: 1280, gpuCpu: 30 }
+const OTHERS = { count: 38, memoryMb: 6338, cpu: 24.8, gpuMemoryMb: 1280, gpuCpu: 30, tabCount: 31, tabMemoryMb: 4096 }
 const report = (patch: Partial<ResourceReport> = {}): ResourceReport => {
   const tabs = [tab('Twitch', 584, 7.4), tab('Perso', 278, 0.2, { where: 'Travail', pinned: true }), tab('Home', 1300, 1, { shared: true })]
   return {
@@ -131,6 +131,7 @@ describe('what the rows leave out and the ranking', () => {
     expect(others).toContain('Autres processus')
     expect(others).toContain(frenchSpaces('Graphique, interface, onglets non listés · 38 processus'))
     expect(others).toContain(frenchSpaces('Dont processeur graphique : 1,3 Go · 2,1 %'))
+    expect(others).toContain(frenchSpaces('Dont 31 autres onglets éveillés : 4 Go'))
     expect(others).toContain(frenchSpaces('<span>6,2 Go</span><span>1,8 %</span>'))
     // It is not a row of a tab: no button, and not counted among the rows the arrow keys walk.
     expect(markup.match(/class="rp-row"/g)).toHaveLength(3)

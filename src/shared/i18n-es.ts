@@ -5627,6 +5627,8 @@ export const es: Record<MessageKey, string> = {
   'resources.tout-deplier': 'Expandir todo',
   'resources.autres-processus-detail.one': 'Gráficos, interfaz y pestañas no listadas · {count} proceso',
   'resources.autres-processus-detail.other': 'Gráficos, interfaz y pestañas no listadas · {count} procesos',
+  'resources.dont-onglets.one': 'De ello, {count} pestaña activa más: {memory}',
+  'resources.dont-onglets.other': 'De ello, {count} pestañas activas más: {memory}',
   'resources.dont-graphique': 'De ello, proceso gráfico: {memory} · {cpu}',
   'resources.voir-plus.one': 'Mostrar {count} pestaña más',
   'resources.voir-plus.other': 'Mostrar {count} pestañas más',

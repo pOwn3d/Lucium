@@ -10,7 +10,7 @@ import { installBridge, mount, type Mounted } from './dom.test-support'
 import panelCss from './resource-panel.css?raw'
 
 const tabs: ResourceTab[] = ['a', 'b', 'c'].map((tabId) => ({ tabId, name: tabId, url: `https://${tabId}.example/`, memoryMb: 100, cpu: 1 }))
-const others = { count: 1, memoryMb: 10, cpu: 0, gpuMemoryMb: 0, gpuCpu: 0 }
+const others = { count: 1, memoryMb: 10, cpu: 0, gpuMemoryMb: 0, gpuCpu: 0, tabCount: 0, tabMemoryMb: 0 }
 const report: ResourceReport = {
   memoryMb: 310,
   cpu: 3,
