@@ -112,7 +112,7 @@ export interface PageEvents {
    * combination Electron lets the shell tell apart (shared/little-modifier.ts). `features` is the feature list the page gave `window.open`
    * (`details.features`): a sign-in window that asks for a size stays out of the mini window a plain `target="_blank"` link opens.
    */
-  openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little', byPage?: boolean, chromium?: string, features?: string): void
+  openWindow(url: string, disposition: 'foreground' | 'background' | 'peek' | 'little' | 'split', byPage?: boolean, chromium?: string, features?: string): void
   /**
    * The error page asks for a mini window, which browses normally. True when this page is private (its window or its tab): the address then
    * stays private, and the shell has dealt with it.
@@ -142,6 +142,8 @@ export interface PageEvents {
   hoverLink?(url: string): void
   /** Whether the page menu of a link offers "Ouvrir sans l’enregistrer" now (the setting is on). Asked each time the menu opens. */
   canOpenUnsaved?(): boolean
+  /** Whether the menu of a link offers « Open in a split view » (`openWindow(url, 'split')`): a tab only, a preview and a mini window have no split view. */
+  canOpenInSplit?(): boolean
   /** Escape was pressed inside this page. Only wired when provided (the Glance preview closes on it). */
   escape?(): void
   /** The page closed itself (`window.close()`): Electron has already destroyed it, so whatever shows it must let it go. */

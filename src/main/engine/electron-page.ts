@@ -808,6 +808,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
         items.push(
           { label: t('engine.ouvrir-le-lien-dans-un-nouvel-onglet'), click: () => events.openWindow(params.linkURL, 'foreground') },
           { label: t('engine.ouvrir-en-arriere-plan'), click: () => events.openWindow(params.linkURL, 'background') },
+          ...(events.canOpenInSplit?.() ? [{ label: t('engine.ouvrir-le-lien-dans-une-vue-scindee'), click: () => events.openWindow(params.linkURL, 'split') }] : []),
           { label: t('engine.apercu-du-lien-coup-d-oeil'), click: () => events.openWindow(params.linkURL, 'peek') },
           { label: t('engine.ouvrir-dans-une-mini-fenetre'), click: () => events.openWindow(params.linkURL, 'little') }
         )
