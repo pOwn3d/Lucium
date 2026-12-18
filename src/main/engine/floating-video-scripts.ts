@@ -26,6 +26,9 @@ export const LIVE_WINDOW_START_SECONDS = 2
 /** A finite duration longer than a week is no recorded video's: a live stream's player reports a made-up one (Twitch: about 34 years). */
 export const LIVE_MAX_DURATION_SECONDS = 604_800
 
+/** How far before the end of what was downloaded a jump to a made-up live stream lands: the very end has nothing to play yet. */
+export const LIVE_EDGE_MARGIN_SECONDS = 2
+
 /** Where the controller of the floating video is kept, in the script's world. */
 const KEY = `Symbol.for('lucium.floating-video')`
 
@@ -39,6 +42,21 @@ const IS_LIVE = `const isLive = (v) => {
     if (v.duration > ${LIVE_MAX_DURATION_SECONDS}) return true
     if (!v.seekable || v.seekable.length === 0) return false
     return v.seekable.start(0) > ${LIVE_WINDOW_START_SECONDS}
+  }`
+
+/**
+ * Where the live edge of a stream is, or null when nothing tells it. A player with a made-up duration makes up the end of its seekable range too
+ * (Twitch: about 34 years), and a jump there leaves the stream: the video freezes and play cannot start it again. Only what was downloaded is real
+ * then, and a jump never goes backwards to reach it.
+ */
+const LIVE_EDGE = `const liveEdge = (v) => {
+    const madeUp = Number.isFinite(v.duration) && v.duration > ${LIVE_MAX_DURATION_SECONDS}
+    const ranges = madeUp ? v.buffered : v.seekable
+    if (!ranges || ranges.length === 0) return null
+    const last = ranges.length - 1
+    if (!madeUp) return ranges.end(last)
+    const edge = Math.max(ranges.start(last), ranges.end(last) - ${LIVE_EDGE_MARGIN_SECONDS})
+    return edge > v.currentTime ? edge : null
   }`
 
 /** The video that floats: the one PIP_ENTER would float (one that plays before a paused one, the largest first). */
@@ -266,13 +284,14 @@ export const FLOAT_UNSTAGE = `(() => {
 /** What the bar shows of the video (shared/floating-video.ts, FloatingVideoFacts), or null when there is none to read. */
 export const FLOAT_FACTS = `(() => {
   ${IS_LIVE}
+  ${LIVE_EDGE}
   const controller = self[${KEY}]
   if (controller && !(controller.video() && controller.video().isConnected)) controller.retry()
   const v = controller ? controller.video() : null
   if (!v || !v.isConnected) return null
   const live = isLive(v)
-  let behindLive = false
-  if (live && v.seekable && v.seekable.length > 0) behindLive = v.seekable.end(v.seekable.length - 1) - v.currentTime > ${FLOATING_LIVE_LAG_SECONDS}
+  const edge = live ? liveEdge(v) : null
+  const behindLive = edge !== null && edge - v.currentTime > ${FLOATING_LIVE_LAG_SECONDS}
   return { paused: v.paused, ended: v.ended, muted: v.muted, volume: v.volume, rate: v.playbackRate, currentTime: v.currentTime, duration: Number.isFinite(v.duration) ? v.duration : null, live, behindLive, protected: !!v.mediaKeys, width: v.videoWidth, height: v.videoHeight }
 })()`
 
@@ -286,6 +305,7 @@ export function floatCommandScript(command: VideoCommand): string {
   const v = controller ? controller.video() : null
   if (!v) return false
   ${IS_LIVE}
+  ${LIVE_EDGE}
   const command = ${JSON.stringify(command)}
   switch (command.kind) {
     case 'toggle':
@@ -314,10 +334,12 @@ export function floatCommandScript(command: VideoCommand): string {
     case 'rate':
       v.playbackRate = command.value
       return true
-    case 'live':
-      if (!v.seekable || v.seekable.length === 0) return false
-      v.currentTime = v.seekable.end(v.seekable.length - 1)
+    case 'live': {
+      const edge = liveEdge(v)
+      if (edge === null) return false
+      v.currentTime = edge
       return true
+    }
   }
   return false
 })()`

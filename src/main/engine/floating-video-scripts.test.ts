@@ -122,6 +122,7 @@ class FakeVideo extends FakeElement {
   duration = 600
   mediaKeys: object | null = null
   seekable = { length: 1, start: () => 0, end: () => 600 }
+  buffered = { length: 0, start: (_index: number) => 0, end: (_index: number) => 0 }
   play = vi.fn(() => {
     this.paused = false
     return Promise.resolve()
@@ -572,7 +573,7 @@ describe('the commands', () => {
     const { world } = page(video)
     run(FLOAT_STAGE, world)
     const command = (c: VideoCommand) => run(floatCommandScript(c), world)
-    return { video, command }
+    return { video, command, world }
   }
 
   it('play and pause', async () => {
@@ -656,6 +657,44 @@ describe('the commands', () => {
     video.currentTime = 400
     expect(command({ kind: 'live' })).toBe(true)
     expect(video.currentTime).toBe(600)
+  })
+
+  /** Twitch's player on a long live: a made-up duration and seekable end (2^30 s), and only what was downloaded to tell where the stream is. */
+  const longLive = (currentTime: number, ...ranges: Array<[number, number]>) => {
+    const { video, command, world } = staged()
+    video.duration = 1_073_741_824
+    video.currentTime = currentTime
+    video.seekable = { length: 1, start: () => 0, end: () => 1_073_741_824 }
+    video.buffered = { length: ranges.length, start: (index) => ranges[index]![0], end: (index) => ranges[index]![1] }
+    return { video, command, facts: () => run(FLOAT_FACTS, world) }
+  }
+
+  it('never jumps to the made-up end of a long live: at its edge, nothing is offered and nothing moves', () => {
+    const { video, command, facts } = longLive(19_551, [19_500, 19_555])
+    expect(facts()).toMatchObject({ live: true, behindLive: false })
+    command({ kind: 'live' })
+    expect(video.currentTime).toBeLessThanOrEqual(19_555)
+    expect(video.currentTime).toBeGreaterThanOrEqual(19_551)
+  })
+
+  it('takes a long live that is behind back to just before the end of what was downloaded', () => {
+    const { video, command, facts } = longLive(19_551, [19_500, 19_560], [19_590, 19_640])
+    expect(facts()).toMatchObject({ behindLive: true })
+    expect(command({ kind: 'live' })).toBe(true)
+    expect(video.currentTime).toBe(19_638)
+  })
+
+  it('stays inside a downloaded range shorter than the margin', () => {
+    const { video, command } = longLive(19_551, [19_639, 19_640])
+    expect(command({ kind: 'live' })).toBe(true)
+    expect(video.currentTime).toBe(19_639)
+  })
+
+  it('offers no jump in a long live with nothing downloaded', () => {
+    const { video, command, facts } = longLive(19_551)
+    expect(facts()).toMatchObject({ live: true, behindLive: false })
+    expect(command({ kind: 'live' })).toBe(false)
+    expect(video.currentTime).toBe(19_551)
   })
 
   it('do nothing when no video floats', () => {
