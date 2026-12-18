@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { takePersistenceNotices } from './persistence-notices'
-import { StateStore, loadState } from './store'
+import { saveBeforeQuit } from './shell/system-quit'
+import { StateStore, WindowView, loadState } from './store'
 import { tempDir } from './temp-dir'
 
 const SAVE_DELAY_MS = 300
@@ -122,5 +123,92 @@ describe('the other writes of the state', () => {
     store.dispatch({ type: 'tab/open', url: 'https://a.fr/' })
     vi.advanceTimersByTime(SAVE_DELAY_MS)
     expect(urlsOnDisk(path)).toEqual(['https://a.fr/'])
+  })
+})
+
+describe('un changement de titre ou d’icône seul', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }))
+
+  const savedTabs = (path: string): Array<{ title: string; faviconUrl?: string }> => (JSON.parse(readFileSync(path, 'utf8')) as { tabs: Array<{ title: string; faviconUrl?: string }> }).tabs
+
+  /** A store with one tab already on disk, its writes synchronous so that the file tells when the timer ran. */
+  const saved = (): { path: string; store: StateStore; id: string } => {
+    const path = join(tempDir('lucium-store-labels-'), 'state.json')
+    const store = new StateStore(loadState(path), path, undefined, { asyncWrites: false })
+    store.dispatch({ type: 'tab/open', url: 'https://a.fr/' })
+    store.flush()
+    return { path, store, id: store.get().tabs[0]!.id }
+  }
+  const retitle = (store: StateStore, id: string, title: string): void => store.dispatch({ type: 'tab/update', id, patch: { title } })
+
+  it('n’écrit pas à 300 ms mais après 10 s de calme', () => {
+    const { path, store, id } = saved()
+    retitle(store, id, 'un')
+    vi.advanceTimersByTime(9_999)
+    expect(savedTabs(path)[0]!.title).not.toBe('un')
+    vi.advanceTimersByTime(1)
+    expect(savedTabs(path)[0]!.title).toBe('un')
+  })
+
+  it('écrit une icône seule après 10 s de calme', () => {
+    const { path, store, id } = saved()
+    store.dispatch({ type: 'tab/update', id, patch: { faviconUrl: 'https://a.fr/icone.png' } })
+    vi.advanceTimersByTime(9_999)
+    expect(savedTabs(path)[0]!.faviconUrl).toBeUndefined()
+    vi.advanceTimersByTime(1)
+    expect(savedTabs(path)[0]!.faviconUrl).toBe('https://a.fr/icone.png')
+  })
+
+  it('écrit au plus tard 15 s après le premier changement quand le titre ne cesse de changer', () => {
+    const { path, store, id } = saved()
+    for (let second = 0; second < 15; second++) {
+      retitle(store, id, `titre ${second}`)
+      vi.advanceTimersByTime(999)
+      expect(savedTabs(path)[0]!.title).not.toContain('titre')
+      vi.advanceTimersByTime(1)
+    }
+    expect(savedTabs(path)[0]!.title).toBe('titre 14')
+  })
+
+  it('reste lent quand le changement vient d’une fenêtre', () => {
+    const { path, store, id } = saved()
+    const window = new WindowView(store, { spaceId: store.get().activeSpaceId, tabs: store.get().activeTabBySpace, layout: {} as never }, new Set(), true)
+    retitle(window, id, 'un')
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect(savedTabs(path)[0]!.title).not.toBe('un')
+  })
+
+  it('un autre changement est toujours écrit à 300 ms', () => {
+    const { path, store } = saved()
+    store.dispatch({ type: 'tab/open', url: 'https://b.fr/' })
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect(savedTabs(path)).toHaveLength(2)
+  })
+
+  it('un titre puis un autre changement sont écrits à 300 ms, et un titre ensuite ne les retarde pas', () => {
+    const { path, store, id } = saved()
+    retitle(store, id, 'un')
+    vi.advanceTimersByTime(1_000)
+    store.dispatch({ type: 'tab/open', url: 'https://b.fr/' })
+    retitle(store, id, 'deux')
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect(savedTabs(path)).toHaveLength(2)
+    expect(savedTabs(path)[0]!.title).toBe('deux')
+  })
+
+  it('après une écriture, un titre seul est de nouveau lent', () => {
+    const { path, store, id } = saved()
+    store.dispatch({ type: 'tab/open', url: 'https://b.fr/' })
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    retitle(store, id, 'un')
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect(savedTabs(path)[0]!.title).not.toBe('un')
+  })
+
+  it('un titre encore en attente est écrit à la fermeture', () => {
+    const { path, store, id } = saved()
+    retitle(store, id, 'un')
+    saveBeforeQuit({ store, history: { flush: () => {} }, pageIndex: { flush: () => {} }, engine: { flushDownloadResume: () => {}, flushStrictTransport: () => {} } })
+    expect(savedTabs(path)[0]!.title).toBe('un')
   })
 })
