@@ -6,7 +6,7 @@
 //   2. the file is read within its size limit, then judged by the pure reader (shared/boost-share.ts), then the site by the public
 //      suffix list, and a refusal is shown with its reason: nothing was written;
 //   3. the person sees what the Tweak holds and says yes, or no, or "without the script";
-//   4. only then is the `boost/import` action dispatched, and the reducer reads the Tweak once more.
+//   4. only then is the `boost/import` action dispatched, and the reducer reads the Tweak once more and stores it switched off.
 //   A file of the community follows the same steps with the stricter reading profile, in two requests: `readCommunityBoostFromPath` answers what the file holds
 //   (the settings window draws it whole in its import sheet, no native dialog), `importCommunityBoostFromPath` installs it switched off, if the file is still the one shown.
 // Nothing is ever fetched: a link is a text, a file is a file.
@@ -140,7 +140,7 @@ async function installFromText(env: ShareEnvironment, text: string, source: 'fil
     return problem(env, title, t('boostshare.cette-retouche-n-a-pas-pu-etre-installee'))
   }
   const waiting = installed.jsEnabled === false
-  const message = `${t('boostshare.retouche-name-installee', { name: installed.name })}${waiting ? t('boostshare.javascript-desactive-suffix') : ''}`
+  const message = `${t('boostshare.communaute-retouche-name-installee-desactivee', { name: installed.name })}${waiting ? t('boostshare.javascript-desactive-suffix') : ''}`
   env.toast(message)
   return { ok: true, message, boostId: installed.id }
 }
@@ -148,7 +148,7 @@ async function installFromText(env: ShareEnvironment, text: string, source: 'fil
 /**
  * A file of several Tweaks, once it is in memory and every Tweak of it has passed the reader: all or nothing at the gate (one that aims at a whole
  * family of sites stops the file, named), then one sheet for the file, then one `boost/import` per Tweak: each is read again by the reducer, which
- * gives it a new id, switches it on and keeps its script off.
+ * gives it a new id and switches it off, script included.
  */
 async function installBundle(env: ShareEnvironment, boosts: SharedBoost[], title: string): Promise<ShareReply> {
   const wide = boosts.findIndex((b) => env.isWideHost(b.host))

@@ -2,7 +2,7 @@
 // the About group of Settings › À propos et mises à jour and the macOS About panel both read them, so the two cannot disagree. Nothing here reaches the
 // network; an address is only ever followed when the user clicks it, and then it is an ordinary tab of the browser.
 
-import { t } from './i18n'
+import { getLanguage, t, type Language } from './i18n'
 import type { LinuxPackaging } from './linux-install'
 import { updatesByHand } from './platform'
 
@@ -29,7 +29,7 @@ export const aboutCopyright = (): string => t('about-window.droits', { year: ABO
 export const aboutFootnote = (): string => t('about.rien-n-est-envoye-a-company', { company: ABOUT_COMPANY })
 
 /** What a link of the About group can ask for. The interface sends one of these words, never an address. */
-export const ABOUT_TARGETS = ['site', 'source', 'issues', 'news', 'licenses'] as const
+export const ABOUT_TARGETS = ['site', 'source', 'issues', 'news', 'licenses', 'tweaks'] as const
 export type AboutTarget = (typeof ABOUT_TARGETS)[number]
 
 /** The word a message from the interface carries, or null when it is anything else (an address, a path, another type). */
@@ -37,10 +37,14 @@ export function parseAboutTarget(raw: unknown): AboutTarget | null {
   return typeof raw === 'string' && (ABOUT_TARGETS as readonly string[]).includes(raw) ? (raw as AboutTarget) : null
 }
 
+/** The online gallery of the Tweaks, a page of the site: a link of Settings, followed on a click. Lucium reads nothing from it by itself. */
+const TWEAK_GALLERY: Readonly<Record<Language, string>> = { fr: 'https://lucium.app/retouches/', en: 'https://lucium.app/en/tweaks/', es: 'https://lucium.app/en/tweaks/' }
+
 const WEB_ADDRESSES = { site: COMPANY_URL, source: REPOSITORY_URL, issues: ISSUES_URL, news: `${REPOSITORY_URL}/releases` } as const
 
 /** The address a link opens in a tab, or null for the licences: a file of the documentation, which the system opens. */
 export function aboutUrl(target: AboutTarget): string | null {
+  if (target === 'tweaks') return TWEAK_GALLERY[getLanguage()]
   return target === 'licenses' ? null : WEB_ADDRESSES[target]
 }
 

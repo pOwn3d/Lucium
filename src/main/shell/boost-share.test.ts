@@ -135,18 +135,19 @@ const stored = (over: Partial<Boost> = {}): Boost => ({ id: 'mine', name: 'Ma Re
 afterEach(() => vi.restoreAllMocks())
 
 describe('importing a Tweak from a file', () => {
-  it('shows the Tweak, and installs it once the person says yes: switched on, with its script, if any, switched off', async () => {
+  it('shows the Tweak, and installs it once the person says yes: switched off, its script too', async () => {
     const w = environment({ files: { [FILE]: boostFileText(SCRIPTED) } })
     const reply = await importBoostFromFile(w.env)
-    expect(reply).toEqual({ ok: true, message: frenchSpaces('Retouche « Avec script » installée · JavaScript désactivé'), boostId: 'import-1' })
+    expect(reply).toEqual({ ok: true, message: frenchSpaces('Retouche « Avec script » installée, désactivée : activez-la quand vous l’avez lue · JavaScript désactivé'), boostId: 'import-1' })
     expect(w.log.previews).toHaveLength(1)
     expect(w.log.previews[0]!.message).toBe(frenchSpaces('Installer la Retouche « Avec script » ?'))
     expect(w.log.previews[0]!.detail).toContain('document.title = "x"')
+    expect(w.log.previews[0]!.detail).toContain('Elle sera installée désactivée')
     expect(w.log.dispatched.map((a) => a.type)).toEqual(['boost/import'])
     expect(w.state.boosts).toEqual([
-      { id: 'import-1', name: 'Avec script', host: 'example.com', enabled: true, css: BOOST.css, js: 'document.title = "x"', jsEnabled: false, zoom: 1.2, zap: ['#ad'], tint: NEUTRAL_TINT, fontFamily: 'inter', textCase: 'upper', invert: true }
+      { id: 'import-1', name: 'Avec script', host: 'example.com', enabled: false, css: BOOST.css, js: 'document.title = "x"', jsEnabled: false, zoom: 1.2, zap: ['#ad'], tint: NEUTRAL_TINT, fontFamily: 'inter', textCase: 'upper', invert: true }
     ])
-    expect(w.log.toasts).toEqual([frenchSpaces('Retouche « Avec script » installée · JavaScript désactivé')])
+    expect(w.log.toasts).toEqual([frenchSpaces('Retouche « Avec script » installée, désactivée : activez-la quand vous l’avez lue · JavaScript désactivé')])
   })
 
   it('asks for a file of the size limit only: that of a file of all the Tweaks, since "Importer une Retouche…" reads those too', async () => {
@@ -170,7 +171,7 @@ describe('importing a Tweak from a file', () => {
 
   it('installs without the script when the person asks for that, and the Tweak has none then', async () => {
     const w = environment({ importChoice: 'install-without-script', files: { [FILE]: boostFileText(SCRIPTED) } })
-    expect(await importBoostFromFile(w.env)).toMatchObject({ ok: true, message: frenchSpaces('Retouche « Avec script » installée') })
+    expect(await importBoostFromFile(w.env)).toMatchObject({ ok: true, message: frenchSpaces('Retouche « Avec script » installée, désactivée : activez-la quand vous l’avez lue') })
     expect(w.state.boosts[0]).toMatchObject({ js: '', css: BOOST.css })
     expect(w.state.boosts[0]).not.toHaveProperty('jsEnabled')
   })
@@ -319,7 +320,7 @@ describe('importing a Tweak from the clipboard', () => {
     const w = environment({ clipboard: ` ${boostLink(SCRIPTED)}\n` })
     const reply = await importBoostFromClipboard(w.env)
     expect(reply).toMatchObject({ ok: true, boostId: 'import-1' })
-    expect(w.state.boosts[0]).toMatchObject({ name: 'Avec script', jsEnabled: false, js: 'document.title = "x"' })
+    expect(w.state.boosts[0]).toMatchObject({ name: 'Avec script', enabled: false, jsEnabled: false, js: 'document.title = "x"' })
   })
 
   it.each<[string, string, RegExp]>([
@@ -789,23 +790,23 @@ describe('a file of all the Tweaks, exported then imported', () => {
   }
   const plain = (b: Boost) => ({ name: b.name, host: b.host, css: b.css, js: b.js, zoom: b.zoom, zap: b.zap, fontFamily: b.fontFamily, textCase: b.textCase, invert: b.invert })
 
-  it('gives the other profile the same Tweaks, switched on, with each script switched off, under new ids', async () => {
+  it('gives the other profile the same Tweaks, switched off, with each script switched off, under new ids', async () => {
     const { to, reply } = await roundTrip('with-script')
-    expect(reply).toEqual({ ok: true, message: '3 Retouches installées · JavaScript désactivé' })
+    expect(reply).toEqual({ ok: true, message: '3 Retouches installées, désactivées · JavaScript désactivé' })
     expect(to.log.previews).toHaveLength(1)
     expect(to.log.previews[0]).toMatchObject({ message: frenchSpaces('Installer 3 Retouches ?'), hasScript: true })
     expect(to.log.dispatched.map((a) => a.type)).toEqual(['boost/import', 'boost/import', 'boost/import'])
     expect(to.state.boosts.map(plain)).toEqual(mine.map(plain).map((b) => (b.name === 'Lecture' && b.css.startsWith('h1') ? { ...b, name: 'Lecture (2)' } : b)))
-    expect(to.state.boosts.every((b) => b.enabled && b.id.startsWith('import-'))).toBe(true)
+    expect(to.state.boosts.every((b) => !b.enabled && b.id.startsWith('import-'))).toBe(true)
     // The script came, and does not run until the person has read it and turned it on.
     expect(to.state.boosts.map((b) => b.jsEnabled)).toEqual([undefined, false, undefined])
     expect(to.state.boosts[1]!.js).toBe('document.title = "b"')
-    expect(to.log.toasts).toEqual(['3 Retouches installées · JavaScript désactivé'])
+    expect(to.log.toasts).toEqual(['3 Retouches installées, désactivées · JavaScript désactivé'])
   })
 
   it('gives the other profile no script when it was left out of the file', async () => {
     const { to, reply } = await roundTrip('without-script')
-    expect(reply).toEqual({ ok: true, message: '3 Retouches installées' })
+    expect(reply).toEqual({ ok: true, message: '3 Retouches installées, désactivées' })
     expect(to.log.previews[0]).toMatchObject({ hasScript: false, scriptDropped: false })
     expect(to.state.boosts.map((b) => b.js)).toEqual(['', '', ''])
     expect(to.state.boosts.map((b) => b.jsEnabled)).toEqual([undefined, undefined, undefined])
@@ -813,7 +814,7 @@ describe('a file of all the Tweaks, exported then imported', () => {
 
   it('leaves the scripts out at the sheet when the person asks for that', async () => {
     const { to, reply } = await roundTrip('with-script', { importChoice: 'install-without-script' })
-    expect(reply).toEqual({ ok: true, message: '3 Retouches installées' })
+    expect(reply).toEqual({ ok: true, message: '3 Retouches installées, désactivées' })
     expect(to.state.boosts.map((b) => b.js)).toEqual(['', '', ''])
   })
 
@@ -888,7 +889,7 @@ describe('a file of all the Tweaks, exported then imported', () => {
   it('installs a full file of the most Tweaks a file may hold', async () => {
     const entries = Array.from({ length: BOOST_BUNDLE_MAX }, (_, i) => ({ ...BOOST, name: `B${i}`, host: `site${i}.example.com` }))
     const to = environment({ files: { [OUT]: JSON.stringify({ format: 1, kind: 'boosts', boosts: entries }) }, openChoice: OUT })
-    expect(await importBoostFromFile(to.env)).toEqual({ ok: true, message: `${BOOST_BUNDLE_MAX} Retouches installées` })
+    expect(await importBoostFromFile(to.env)).toEqual({ ok: true, message: `${BOOST_BUNDLE_MAX} Retouches installées, désactivées` })
     expect(to.state.boosts).toHaveLength(BOOST_BUNDLE_MAX)
   })
 
@@ -900,7 +901,7 @@ describe('a file of all the Tweaks, exported then imported', () => {
     const dispatch = to.env.dispatch
     to.env.dispatch = (action) => (action.type === 'boost/import' && action.boost.name === 'Avec script' ? void to.log.dispatched.push(action) : dispatch(action))
     const reply = await importBoostFromFile(to.env)
-    expect(reply).toEqual({ ok: true, message: '2 Retouches installées sur 3' })
+    expect(reply).toEqual({ ok: true, message: '2 Retouches sur 3 installées, désactivées' })
     expect(to.state.boosts).toHaveLength(2)
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('1 of the 3 Tweaks'))
   })
@@ -1140,10 +1141,10 @@ describe('importing a file of the community', () => {
     expect(w.state.boosts[0]).toMatchObject({ enabled: false })
   })
 
-  it('leaves a Tweak of one’s own, chosen in the dialog, switched on', async () => {
+  it('leaves a Tweak of one’s own, chosen in the dialog, switched off', async () => {
     const w = environment({ files: { [FILE]: boostFileText(BOOST) } })
     await importBoostFromFile(w.env)
-    expect(w.state.boosts[0]).toMatchObject({ enabled: true })
+    expect(w.state.boosts[0]).toMatchObject({ enabled: false })
   })
 })
 

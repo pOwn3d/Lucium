@@ -598,6 +598,7 @@ export function importPreview(boost: SharedBoost, scriptImport: 'ask' | 'never')
   const warnings = invisibleWarnings(boost, hasJs && scriptImport === 'ask')
   if (warnings.length > 0) parts.push('', ...warnings)
   parts.push('', t('boostshare.ce-fichier-ne-declenche-aucune-requete-le-css-est'))
+  parts.push(t('boostshare.communaute-installee-desactivee-a-activer-apres-lecture'))
   if (hasJs && scriptImport === 'ask') parts.push(t('boostshare.le-javascript-n-est-jamais-execute-tant-que'))
   return { message: t('boostshare.installer-la-retouche-name', { name: boost.name }), detail: parts.join('\n'), hasScript: hasJs && scriptImport === 'ask', scriptDropped: hasJs && scriptImport === 'never' }
 }
@@ -834,5 +835,6 @@ export function importBundlePreview(boosts: readonly SharedBoost[], scriptImport
   }
   if (boosts.some((b) => invisibleWarnings(b, scriptImport === 'ask').length > 0)) parts.push('', t('boostshare.une-retouche-de-ce-fichier-contient-des-caracteres-invisibles'))
   parts.push('', t('boostshare.ce-fichier-ne-declenche-aucune-requete-le-css-est'))
+  parts.push(t('boostshare.communaute-installee-desactivee-a-activer-apres-lecture'))
   return { message: tp('boostshare.installer-count-retouches', boosts.length), detail: parts.join('\n'), hasScript: scripted.length > 0 && scriptImport === 'ask', scriptDropped: scripted.length > 0 && scriptImport === 'never' }
 }

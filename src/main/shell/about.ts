@@ -32,7 +32,7 @@ export function applyAboutPanel(version: string = app.getVersion()): AboutPanelO
 export const appliedAboutPanel = (): AboutPanelOptions | null => applied
 
 /**
- * The version for the About group, and its links. A link arrives as one of four words (see parseAboutTarget); the address comes from the
+ * The version for the About group, and its links. A link arrives as one of a few words (see parseAboutTarget); the address comes from the
  * constants of @shared/about, so the interface cannot make the browser open anything else through this channel.
  */
 export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: Browser, win: BrowserWindow, store: StateStore): void {
@@ -71,7 +71,7 @@ export function registerAboutIpc(ipcMain: ScopedIpc, guard: (sender: WebContents
     if (!guard(e.sender, Channel.openAbout)) return
     const target = parseAboutTarget(raw)
     if (!target) {
-      console.warn('[about] ignored a link that is not one of the four:', typeof raw === 'string' ? raw.slice(0, 32) : typeof raw)
+      console.warn('[about] ignored a link that is not a known one:', typeof raw === 'string' ? raw.slice(0, 32) : typeof raw)
       return
     }
     const url = aboutUrl(target)

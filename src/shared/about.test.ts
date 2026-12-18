@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   ABOUT_LICENSE,
   ABOUT_ROWS,
@@ -84,12 +84,26 @@ describe('the rows of the group', () => {
   })
 
   it('cover every target once, each showing where it leads', () => {
-    expect([...ABOUT_ROWS.map((row) => row.target)].sort()).toEqual([...ABOUT_TARGETS].sort())
+    // `tweaks` is the gallery of the Settings group of the Tweaks, not a line of the About group.
+    expect([...ABOUT_ROWS.map((row) => row.target), 'tweaks'].sort()).toEqual([...ABOUT_TARGETS].sort())
     expect(ABOUT_ROWS[0]!.detail).toBe('consilioweb.fr')
     for (const row of ABOUT_ROWS) {
       const url = aboutUrl(row.target)
       expect(row.detail, row.target).toBe(url === null ? LICENSES_DOC : displayAddress(url))
     }
+  })
+})
+
+describe('the gallery of the Tweaks', () => {
+  afterEach(() => setLanguage('fr'))
+
+  it.each([
+    ['fr', 'https://lucium.app/retouches/'],
+    ['en', 'https://lucium.app/en/tweaks/'],
+    ['es', 'https://lucium.app/en/tweaks/']
+  ] as const)('is the page of the site in the language %s', (language, address) => {
+    setLanguage(language)
+    expect(aboutUrl('tweaks')).toBe(address)
   })
 })
 

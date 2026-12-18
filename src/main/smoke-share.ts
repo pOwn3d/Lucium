@@ -157,12 +157,14 @@ export async function smokeShare(ctx: SmokeContext, check: Check): Promise<void>
     const boost = state().boosts.find((b) => b.id === imported.boostId)
     check('share: importing the file shows a preview first (name, site, what it holds, the start of the script), then installs', imported.ok && log.previews.length === 1 && log.previews[0]!.message === frenchSpaces('Installer la Retouche « Partage » ?') && log.previews[0]!.detail.includes(frenchSpaces('Site : 127.0.0.1')) && log.previews[0]!.detail.includes(SCRIPT) && log.previews[0]!.hasScript, JSON.stringify({ imported, preview: log.previews[0]?.message }))
     check(
-      'share: the Tweak is a new one (another id), switched on, with its CSS, zoom, erased elements, font, case and colours',
-      !!boost && boost.id !== original.id && boost.enabled && boost.css === original.css && boost.zoom === 1.2 && JSON.stringify(boost.zap) === '["#ad"]' && boost.fontFamily === 'inter' && boost.textCase === 'upper' && JSON.stringify(boost.tint) === JSON.stringify(original.tint),
+      'share: the Tweak is a new one (another id), switched off, with its CSS, zoom, erased elements, font, case and colours',
+      !!boost && boost.id !== original.id && !boost.enabled && boost.css === original.css && boost.zoom === 1.2 && JSON.stringify(boost.zap) === '["#ad"]' && boost.fontFamily === 'inter' && boost.textCase === 'upper' && JSON.stringify(boost.tint) === JSON.stringify(original.tint),
       JSON.stringify(boost)
     )
     check('share: its script is kept as text and stored switched off', !!boost && boost.js === SCRIPT && boost.jsEnabled === false, JSON.stringify(boost?.jsEnabled))
 
+    // An imported Tweak starts off: the person turns it on, and only then does its stylesheet reach the page.
+    browser.dispatch({ type: 'boost/save', boost: { ...boost!, enabled: true } })
     check('share: the open page shows the effect of the imported CSS at once: colour, picture-free background, element erased, case', await waitFor(async () => (await look(tab)).color === 'rgb(1, 2, 3)'), JSON.stringify(await look(tab)))
     const after = await look(tab)
     check('share: …all of it (the stylesheet, the erased element, the case)', after.probe === 'rgb(0, 128, 0)' && after.ad === 'none' && after.transform === 'uppercase', JSON.stringify(after))

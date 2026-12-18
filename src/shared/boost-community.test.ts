@@ -34,9 +34,9 @@ describe('boost/import with the community profile', () => {
     expect(state.boosts[0]).toMatchObject({ enabled: false })
   })
 
-  it('leaves a Tweak of one’s own as it was: switched on', () => {
-    expect(run(start(), { type: 'boost/import', id: 'own', boost: community() }).boosts[0]).toMatchObject({ enabled: true })
-    expect(run(start(), { type: 'boost/import', id: 'own', boost: community(), profile: 'own' }).boosts[0]).toMatchObject({ enabled: true })
+  it('switches a Tweak of one’s own off too', () => {
+    expect(run(start(), { type: 'boost/import', id: 'own', boost: community() }).boosts[0]).toMatchObject({ enabled: false })
+    expect(run(start(), { type: 'boost/import', id: 'own', boost: community(), profile: 'own' }).boosts[0]).toMatchObject({ enabled: false })
   })
 
   it('reads a profile that is not exactly `own` as the community one: a doubtful profile fails closed', () => {
