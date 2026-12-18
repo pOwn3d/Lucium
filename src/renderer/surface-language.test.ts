@@ -3,7 +3,7 @@
 // api.ts). The registry is emptied, as in a page that has just been loaded.
 
 import { act, createElement } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CATALOGUES, setCatalogueLoader, setLanguage, t, type Catalogue, type Language } from '@shared/i18n'
 import { createInitialState } from '@shared/sidebar'
 import { useSnapshot } from './api'
@@ -66,5 +66,16 @@ describe('the language of a surface', () => {
     await act(async () => arrive())
     await settle()
     expect(page()).toBe('Annuler')
+  })
+})
+
+describe('the modules of the side bar', () => {
+  it('read no text when imported, before any catalogue is there', async () => {
+    // Fresh modules, as in a page just loaded: a translator kept from the test above would hide an early read.
+    vi.resetModules()
+    const logged = vi.spyOn(console, 'error')
+    await import('./Sidebar')
+    expect(logged).not.toHaveBeenCalled()
+    logged.mockRestore()
   })
 })
