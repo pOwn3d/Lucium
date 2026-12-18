@@ -314,6 +314,7 @@ export abstract class BrowserMedia extends BrowserActions {
           this.win.focus()
         }
       },
+      broughtBack: (tabId) => void this.leader.autoPip.returning(tabId),
       tabMuted: (tabId) => this.runtime.tabs[tabId]?.muted === true,
       // The sidebar's speaker follows: the same change as its own button.
       setTabMuted: (tabId, muted) => {

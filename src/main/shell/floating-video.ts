@@ -20,6 +20,11 @@ export const FLOATING_WINDOW_ID = 'floating-video'
 export interface FloatingOwner {
   /** The tab is shown in its window, selected (its page comes back there with the layout this brings); `focus` brings the window to the front. */
   showTab(tabId: string, focus: boolean): void
+  /**
+   * « Revenir à l'onglet »: the video goes back to its tab to be watched there. Said before the tab is shown, which would otherwise take a window
+   * the automatic picture opened, gone when its tab comes back, for one the user closed (shared/auto-pip.ts, AutoPipMemory).
+   */
+  broughtBack(tabId: string): void
   /** Whether the tab's sound is cut (the speaker of its row), and cutting or giving it back as the row's button does. */
   tabMuted(tabId: string): boolean
   setTabMuted(tabId: string, muted: boolean): void
@@ -278,6 +283,7 @@ export class FloatingVideo {
     if (!floating.bar.webContents.isDestroyed()) floating.bar.webContents.close()
     if (!floating.win.isDestroyed()) floating.win.destroy()
     floating.owner.floatingChanged(floating.tabId, false)
+    if (how === 'back') floating.owner.broughtBack(floating.tabId)
     if (how !== 'quiet') floating.owner.showTab(floating.tabId, how === 'back')
   }
 

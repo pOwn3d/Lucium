@@ -100,6 +100,7 @@ function fakeOwner(muted = false) {
   const owner = {
     muted,
     showTab: vi.fn(),
+    broughtBack: vi.fn(),
     tabMuted: vi.fn(() => owner.muted),
     setTabMuted: vi.fn((_tabId: string, value: boolean) => {
       owner.muted = value
@@ -482,6 +483,22 @@ describe('the end of a floating video', () => {
     expect(floating.floatingTab()).toBeNull()
   })
 
+  // The tab shown again asks whether the window the automatic picture opened was closed: it must know first that this one was brought back.
+  it('« Revenir à l’onglet » says the video was brought back before its tab is shown; the close button and ⌘W do not', async () => {
+    const { floating, send, bars } = setup()
+    const owner = fakeOwner()
+    await floating.float(owner, 't', fakePage() as never)
+    send({ kind: 'back' })
+    expect(owner.broughtBack).toHaveBeenCalledWith('t')
+    expect(owner.broughtBack.mock.invocationCallOrder[0]!).toBeLessThan(owner.showTab.mock.invocationCallOrder[0]!)
+    owner.broughtBack.mockClear()
+    await floating.float(owner, 't', fakePage() as never)
+    send({ kind: 'close' })
+    await floating.float(owner, 't', fakePage() as never)
+    bars[2]!.webContents.emit('before-input-event', { preventDefault: vi.fn() }, { type: 'keyDown', meta: true, key: 'w' })
+    expect(owner.broughtBack).not.toHaveBeenCalled()
+  })
+
   it('the close button and ⌘W: the video is paused and its tab shown, its window left where it is', async () => {
     const { floating, send, bars } = setup()
     const page = fakePage()
@@ -548,7 +565,7 @@ describe('one floating window at a time', () => {
     for (const [where, times] of [['page', 1], ['none', 0]] as const) {
       const beforeFloat = vi.fn()
       const floating = new FloatingVideo({ windows: new Map(), trusted: new Set(), createWindow: () => new FakeWindow({ x: 0, y: 0, width: 480, height: 270 }) as never, createBar: () => ({ webContents: new FakeContents(), setBounds: vi.fn() }) as never, workArea: () => ({ x: 0, y: 0, width: 1440, height: 900 }), beforeFloat })
-      const owner = { showTab: vi.fn(), tabMuted: () => false, setTabMuted: vi.fn(), floatingChanged: vi.fn(), siteOf: () => 'x', windowBounds: () => null }
+      const owner = { showTab: vi.fn(), broughtBack: vi.fn(), tabMuted: () => false, setTabMuted: vi.fn(), floatingChanged: vi.fn(), siteOf: () => 'x', windowBounds: () => null }
       await floating.float(owner, 'tab', fakePage({ where }) as never)
       expect(beforeFloat, where).toHaveBeenCalledTimes(times)
     }
