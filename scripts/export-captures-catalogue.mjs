@@ -5,6 +5,7 @@
 // Source: out-captures/features/manifest.json (written by `pnpm captures:site --features`) when it is there; otherwise the PNG files of
 // docs/images/, with the alternative texts the documents of the repository already give them. No text is written here about an image.
 
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -91,6 +92,21 @@ function fromManifest(captures, manifestPath) {
   return { entries: [...entries.values()], missing }
 }
 
+/**
+ * The build the images were taken from, written at the head of the catalogue so that the reader checks it on the first page: the short commit and `git describe`.
+ * `commit` is the one of that build when it is not the one of the folder. Outside a repository, said in words.
+ */
+export function buildOf(root, commit = 'HEAD') {
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  try {
+    const short = git('rev-parse', '--short', '--verify', `${commit}^{commit}`)
+    return `commit ${short}, git describe : ${git('describe', '--tags', '--always', short)}`
+  } catch {
+    if (commit !== 'HEAD') throw new Error(`commit de la build introuvable : ${commit}`)
+    return 'commit non disponible'
+  }
+}
+
 /** The entries of the catalogue, checked: it is never empty, and no image goes without an alternative text. */
 export function collect(root) {
   const captures = join(root, 'out-captures')
@@ -106,8 +122,8 @@ export function collect(root) {
 
 const inMarkdown = (text) => text.replace(/\s+/g, ' ').replace(/[\\[\]<>*_`]/g, '\\$&')
 
-export function toMarkdown({ source, entries }, outDir) {
-  const lines = [`# ${TITLE}`, '', `${entries.length} image(s), d’après \`${source}\`.`]
+export function toMarkdown({ source, entries, build }, outDir) {
+  const lines = [`# ${TITLE}`, '', ...(build ? [`Build : ${inMarkdown(build)}.`, ''] : []), `${entries.length} image(s), d’après \`${source}\`.`]
   for (const entry of entries) {
     const path = encodeURI(posix(relative(outDir, entry.path))).replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'))
     lines.push('', `## ${inMarkdown(entry.name)}`, '', `![${inMarkdown(entry.texts[0].alt)}](${path})`)
@@ -126,7 +142,7 @@ export function toMarkdown({ source, entries }, outDir) {
 const inHtml = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** The same entries as a page that needs no file and no network: the images are in it. */
-export function toHtml({ source, entries }) {
+export function toHtml({ source, entries, build }) {
   const sections = entries.map((entry) => {
     const mime = MIME[entry.path.slice(entry.path.lastIndexOf('.'))]
     const data = readFileSync(entry.path).toString('base64')
@@ -140,7 +156,7 @@ export function toHtml({ source, entries }) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <title>${TITLE}</title>
 <style>body{font:11pt system-ui,sans-serif;margin:0}section{break-inside:avoid;margin-bottom:10mm}img{display:block;max-width:100%;max-height:170mm}h2{font-size:12pt;break-after:avoid}</style>
-</head><body><h1>${TITLE}</h1><p>${entries.length} image(s), d’après ${inHtml(source)}.</p>${sections.join('')}</body></html>`
+</head><body><h1>${TITLE}</h1>${build ? `<p>Build : ${inHtml(build)}.</p>` : ''}<p>${entries.length} image(s), d’après ${inHtml(source)}.</p>${sections.join('')}</body></html>`
 }
 
 async function printPdf(html) {
@@ -156,9 +172,9 @@ async function printPdf(html) {
 }
 
 /** Writes both files, once both are made: a failure leaves no half of a catalogue. */
-export async function exportCatalogue(root, print = printPdf) {
+export async function exportCatalogue(root, print = printPdf, commit = 'HEAD') {
   const outDir = join(root, 'out-captures', 'export')
-  const catalogue = collect(root)
+  const catalogue = { ...collect(root), build: buildOf(root, commit) }
   const markdown = toMarkdown(catalogue, outDir)
   const pdf = await print(toHtml(catalogue))
   mkdirSync(outDir, { recursive: true })
@@ -167,11 +183,12 @@ export async function exportCatalogue(root, print = printPdf) {
   return { outDir, ...catalogue }
 }
 
-// `node scripts/export-captures-catalogue.mjs [root]`: the root is the repository unless another folder is given (the tests do).
+// `node scripts/export-captures-catalogue.mjs [root] [commit]`: the root is the repository unless another folder is given (the tests do), the commit is that of the
+// build captured (HEAD by default).
 if (import.meta.main) {
   try {
     const root = process.argv[2] ?? fileURLToPath(new URL('..', import.meta.url))
-    const { entries, missing, source } = await exportCatalogue(root)
+    const { entries, missing, source } = await exportCatalogue(root, printPdf, process.argv[3])
     console.log(`${entries.length} image(s) cataloguée(s) d’après ${source} : out-captures/export/captures.md et captures.pdf`)
     if (missing.length > 0) console.log(`${missing.length} image(s) du manifeste absente(s), non cataloguée(s) : ${missing.join(', ')}`)
   } catch (error) {

@@ -1,3 +1,4 @@
+import type { SettledConflict } from './sync-conflicts'
 import type { SpaceTheme } from './theme'
 import type { TabCloseAction } from './tab-close'
 import type { DownloadInfo, FindState, PeekState, SidePanelState, WebPanelState, PermissionRequest, RuntimeState, SidebarState } from './model'
@@ -194,6 +195,8 @@ type OverlayPanelRequest =
   /** `clearRange`: the panel opens with the menu of « Effacer une période… » already open (the right click on the history button). */
   | { panel: 'history'; clearRange?: true; /** Opens on « Texte des pages » with these words (« Tout l’historique » of the command bar). */ find?: string }
   | { panel: 'spaces' }
+  /** « Conflit réglé » in the demonstration of the captures (`--demo-state=sync-conflict:settled`): made-up lines of the journal. Main-only: a surface of ours cannot ask for it. */
+  | { panel: 'syncconflict'; entries: SettledConflict[]; now: number }
   | { panel: 'capture' }
   /** The sheet that follows a capture when "Annoter les captures" is on: `id` names the picture the main process holds (width and height are its size in pixels). Main-only: a page or the interface cannot ask for it. */
   | { panel: 'annotate'; id: string; width: number; height: number; private?: true }

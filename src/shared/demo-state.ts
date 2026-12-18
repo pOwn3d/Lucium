@@ -8,6 +8,7 @@ import { t } from './i18n'
 import { IMPORT_SOURCES, importSummary, noReport, parseImportToken, previewSummary, type ImportCategory, type ImportReport, type ImportSourceInfo } from './import-sources'
 import type { OverlayRequest } from './ipc'
 import type { Settings } from './model'
+import type { SettledConflict } from './sync-conflicts'
 import type { PasswordReply, PasswordRequest, PasswordRow, PasswordsView } from './passwords'
 
 /** The switch, as the command line writes it. */
@@ -18,7 +19,8 @@ export const DEMO_STATES = {
   vault: ['unlocked'],
   update: ['offered'],
   import: ['done'],
-  security: ['to-review']
+  security: ['to-review'],
+  'sync-conflict': ['settled']
 } as const
 
 export type DemoZone = keyof typeof DEMO_STATES
@@ -90,11 +92,15 @@ export interface DemoLaunchFacts {
   /** The temporary folder of the system, as a real path. */
   tempRoot: string
   windows?: boolean
+  /** A version that is given to people: the built application, unless it was built for the captures (LUCIUM_DEMO_BUILD=1, electron.vite.config.ts). */
+  published: boolean
 }
 
 /** The whole decision of the launch: no flag leaves the run as it is; a flag asks for a made-up screen, in a temporary profile and outside the engine test, or is refused. */
 export function demoLaunchOf(facts: DemoLaunchFacts): DemoLaunch {
   const flag = demoFlagFromArgv(facts.argv, facts.windows)
+  // A published version has no demonstration: the switch is not read, it ends the launch like any badly written one.
+  if (facts.published && flag.kind !== 'absent') return { kind: 'refused', reason: `${DEMO_SWITCH} is not available in a published version of the application` }
   if (flag.kind !== 'ready') return flag
   if (facts.smoke) return { kind: 'refused', reason: `${DEMO_SWITCH} cannot be combined with --smoke` }
   const refusal = demoProfileRefusal(facts.userData, facts.tempRoot, facts.windows)
@@ -129,6 +135,8 @@ export function demoOverlayRequest(selection: DemoSelection): OverlayRequest | n
       return { panel: 'import' }
     case 'security':
       return { panel: 'settings', pane: 'protection' }
+    case 'sync-conflict':
+      return { panel: 'syncconflict', entries: demoSyncConflicts(), now: DEMO_EPOCH }
     default:
       return null
   }
@@ -176,6 +184,42 @@ export function demoPasswordsView(): PasswordsView {
 /** The reply of the demonstration to a request of the vault panel: `status` shows the made-up vault; nothing else is done (the vault has no file, no keychain, no clipboard). */
 export function demoPasswordReply(request: PasswordRequest): PasswordReply {
   return request.kind === 'status' ? { ok: true, view: demoPasswordsView() } : { ok: false, message: t('demo.read-only'), view: demoPasswordsView() }
+}
+
+// ---------- sync conflict ----------
+
+/** Two conflicts the merge would have settled, the two shapes of the sheet: a tab renamed on both sides (« Comparer ») and a deletion that lost (« Le supprimer partout »). */
+export function demoSyncConflicts(): SettledConflict[] {
+  const at = DEMO_EPOCH - 15 * 60_000
+  const common = { settledAt: DEMO_EPOCH, peer: 'ios' as const, keptAt: at, lostAt: at - 9 * 60_000 }
+  return [
+    {
+      ...common,
+      id: JSON.stringify(['tab', entryId(1), 'customTitle']),
+      kind: 'tab',
+      entityId: entryId(1),
+      field: 'customTitle',
+      reason: 'newer',
+      winner: 'local',
+      label: 'musee.example',
+      kept: { t: 'text', text: 'Expositions 2027' },
+      lost: { t: 'text', text: 'Billets du musée' },
+      restore: { type: 'set', kind: 'tab', id: entryId(1), field: 'customTitle', value: 'Billets du musée' }
+    },
+    {
+      ...common,
+      id: JSON.stringify(['folder', entryId(2), null]),
+      kind: 'folder',
+      entityId: entryId(2),
+      field: null,
+      reason: 'modification-over-deletion',
+      winner: 'local',
+      label: 'recettes.example',
+      kept: { t: 'absent' },
+      lost: { t: 'absent' },
+      restore: { type: 'delete', kind: 'folder', id: entryId(2) }
+    }
+  ]
 }
 
 // ---------- update ----------

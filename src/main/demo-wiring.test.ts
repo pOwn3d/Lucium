@@ -3,7 +3,9 @@
 // real services answer first only when the demonstration is off.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import config from '../../electron.vite.config'
+import { isDemoBuild } from './shell/demo-build'
 
 const source = (file: string): string => readFileSync(join(__dirname, file), 'utf8')
 
@@ -15,6 +17,10 @@ describe('the wiring of --demo-state', () => {
     expect(index).toContain("if (smoke || demoLaunch.kind === 'refused') app.exit(1)")
     expect(index).toContain("demoLaunch.kind !== 'refused' && (demo ? true : isPrimaryInstance(")
     expect(index).toMatch(/demoLaunchOf\(\{[^}]*userData: realPathOf\(app\.getPath\('userData'\)\)[^}]*tempRoot: realPathOf\(tmpdir\(\)\)/)
+  })
+
+  it('tells the decision whether this is a published version: built, and not built for the captures', () => {
+    expect(index).toContain('published: isBuiltApp() && !isDemoBuild() })')
   })
 
   it('closes the network and the keychain before anything starts, only for a demonstration', () => {
@@ -42,5 +48,30 @@ describe('the wiring of --demo-state', () => {
       expect(features, channel).toMatch(new RegExp(`Channel\\.${channel}\\) \\? \\(demoImportAnswer\\('(preview|commit|undo|refuse)', raw\\) \\?\\? `))
     }
     expect(features).toContain('demoImportSourcesAnswer() ?? listImportSources(')
+  })
+})
+
+describe('the build for the captures', () => {
+  const defined = (): unknown => (config as (env: { mode: string; command: 'build' }) => { main: { define: Record<string, string> } })({ mode: 'production', command: 'build' }).main.define['__LUCIUM_DEMO_BUILD__']
+
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('is off unless LUCIUM_DEMO_BUILD=1 is asked for, so that a published build refuses the switch', () => {
+    for (const value of [undefined, '', '0', 'true']) {
+      vi.stubEnv('LUCIUM_DEMO_BUILD', value)
+      expect(defined(), String(value)).toBe('false')
+    }
+    vi.stubEnv('LUCIUM_DEMO_BUILD', '1')
+    expect(defined()).toBe('true')
+    expect(isDemoBuild()).toBe(false)
+  })
+
+  it('cannot be made with an update feed, which every published build carries', () => {
+    vi.stubEnv('LUCIUM_DEMO_BUILD', '1')
+    for (const name of ['MAIN_VITE_UPDATE_FEED', 'MAIN_VITE_UPDATE_FEED_TEST']) {
+      vi.stubEnv(name, 'https://updates.example/feed.json')
+      expect(defined, name).toThrow(/never published/)
+      vi.stubEnv(name, undefined)
+    }
   })
 })

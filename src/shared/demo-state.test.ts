@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { DEMO_HOST_RULES, DEMO_STATES, demoFlagFromArgv, demoImportCommit, demoImportPreview, demoImportSources, demoImportUndo, demoLaunchOf, demoNextVersion, demoOverlayRequest, demoPasswordReply, demoPasswordRows, demoPasswordsView, demoProfileRefusal, demoSettingsPatch, demoUpdateOffer, type DemoSelection, type DemoZone } from './demo-state'
+import { DEMO_HOST_RULES, DEMO_STATES, demoFlagFromArgv, demoImportCommit, demoImportPreview, demoImportSources, demoImportUndo, demoLaunchOf, demoNextVersion, demoOverlayRequest, demoPasswordReply, demoPasswordRows, demoPasswordsView, demoProfileRefusal, demoSettingsPatch, demoSyncConflicts, demoUpdateOffer, type DemoSelection, type DemoZone } from './demo-state'
 import { setKeyPlatform, setLanguage } from './i18n'
 import { parseImportToken } from './import-sources'
 import { defaultSettings } from './model'
 import { parsePasswordRequest } from './passwords'
+import { lastSession, readSettledConflict, viewOf } from './sync-conflicts'
 import { checksToReview, securityCheck, type SecurityFacts } from './security-check'
 
 const EXE = '/Applications/Lucium.app/Contents/MacOS/Lucium'
@@ -25,7 +26,7 @@ describe('--demo-state: the flag is read and refused when it is badly written', 
 
   it('accepts every zone and state of the table, and only those', () => {
     const zones = Object.keys(DEMO_STATES) as DemoZone[]
-    expect(zones.sort()).toEqual(['import', 'security', 'update', 'vault'])
+    expect(zones.sort()).toEqual(['import', 'security', 'sync-conflict', 'update', 'vault'])
     for (const zone of zones) {
       for (const state of DEMO_STATES[zone]) expect(flag(`--demo-state=${zone}:${state}`)).toEqual({ kind: 'ready', selection: { zone, state } })
     }
@@ -83,7 +84,7 @@ describe('--demo-state: only in a temporary data folder', () => {
     expect(demoProfileRefusal(`${TMP}/demo`, '')).not.toBeNull()
   })
 
-  const facts = (over: Partial<Parameters<typeof demoLaunchOf>[0]> = {}) => ({ argv: [EXE, '--demo-state=vault:unlocked', `--user-data-dir=${TMP}/demo`], smoke: false, userData: `${TMP}/demo`, tempRoot: TMP, ...over })
+  const facts = (over: Partial<Parameters<typeof demoLaunchOf>[0]> = {}) => ({ argv: [EXE, '--demo-state=vault:unlocked', `--user-data-dir=${TMP}/demo`], smoke: false, userData: `${TMP}/demo`, tempRoot: TMP, published: false, ...over })
 
   it('is ready for a flag, a temporary profile and no engine test', () => {
     expect(demoLaunchOf(facts())).toEqual({ kind: 'ready', selection: { zone: 'vault', state: 'unlocked' } })
@@ -103,6 +104,15 @@ describe('--demo-state: only in a temporary data folder', () => {
     expect(demoLaunchOf(facts({ smoke: true })).kind).toBe('refused')
     expect(demoLaunchOf(facts({ argv: [EXE, '--demo-state=vault'] })).kind).toBe('refused')
   })
+
+  it('is inactive in a published version: every demonstration switch ends the launch, even in a temporary profile', () => {
+    for (const zone of Object.keys(DEMO_STATES) as DemoZone[]) {
+      const result = demoLaunchOf(facts({ argv: [EXE, `--demo-state=${zone}:${DEMO_STATES[zone][0]}`], published: true }))
+      expect(result.kind, zone).toBe('refused')
+      expect(result.kind === 'refused' && result.reason).toContain('published')
+    }
+    expect(demoLaunchOf(facts({ argv: [EXE], published: true }))).toEqual({ kind: 'absent' })
+  })
 })
 
 describe('--demo-state: no network', () => {
@@ -114,7 +124,7 @@ describe('--demo-state: no network', () => {
 
 describe('--demo-state: the made-up data', () => {
   const everything = (): string =>
-    JSON.stringify([demoPasswordsView(), demoUpdateOffer('1.1.23'), demoImportSources(), demoImportPreview({ source: 'chrome', categories: ['bookmarks', 'history'] }), demoImportCommit('de0de0de-0000-4000-8000-000000000001')])
+    JSON.stringify([demoPasswordsView(), demoUpdateOffer('1.1.23'), demoImportSources(), demoImportPreview({ source: 'chrome', categories: ['bookmarks', 'history'] }), demoImportCommit('de0de0de-0000-4000-8000-000000000001'), demoSyncConflicts()])
 
   it('holds only addresses under the reserved domain .example, and no password', () => {
     const text = everything()
@@ -188,7 +198,15 @@ describe('--demo-state: the made-up data', () => {
     expect(demoSettingsPatch(select('import'))).toEqual({})
   })
 
-  it('opens a panel for three zones and leaves the update to its own sheet', () => {
+  it('tells two settled conflicts that the journal of the synchronisation would accept, one to compare and one deletion', () => {
+    const entries = demoSyncConflicts()
+    for (const entry of entries) expect(readSettledConflict(entry)).toEqual(entry)
+    expect(lastSession(entries)).toHaveLength(2)
+    expect(entries.map((entry) => viewOf(entry).compare).sort()).toEqual([false, true])
+    expect(demoOverlayRequest({ zone: 'sync-conflict', state: 'settled' })).toMatchObject({ panel: 'syncconflict', entries })
+  })
+
+  it('opens a panel for the other zones and leaves the update to its own sheet', () => {
     expect(demoOverlayRequest({ zone: 'vault', state: 'unlocked' })).toEqual({ panel: 'passwords' })
     expect(demoOverlayRequest({ zone: 'import', state: 'done' })).toEqual({ panel: 'import' })
     expect(demoOverlayRequest({ zone: 'security', state: 'to-review' })).toEqual({ panel: 'settings', pane: 'protection' })

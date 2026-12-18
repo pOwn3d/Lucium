@@ -98,6 +98,7 @@ import { dropDevelopmentEnv, isBuiltApp, isSmokeRun, readDevelopmentEnv, refusal
 import { refuseLaunch } from './launch-refusal'
 import { DEMO_HOST_RULES, demoLaunchOf, demoOverlayRequest, demoSettingsPatch, demoUpdateOffer } from '@shared/demo-state'
 import { startDemo } from './shell/demo-answers'
+import { isDemoBuild } from './shell/demo-build'
 import { formatMarker } from '@shared/perf-core'
 import { readState, StateStore, WindowView } from './store'
 import { QUIT_CLEAR_MARKER, launchReplayDeps, replayQuitClear } from './shell/quit-clear'
@@ -129,7 +130,7 @@ const realPathOf = (path: string): string => {
     return path
   }
 }
-const demoLaunch = refused.length === 0 ? demoLaunchOf({ argv: process.argv, smoke, userData: realPathOf(app.getPath('userData')), tempRoot: realPathOf(tmpdir()), windows: process.platform === 'win32' }) : ({ kind: 'absent' } as const)
+const demoLaunch = refused.length === 0 ? demoLaunchOf({ argv: process.argv, smoke, userData: realPathOf(app.getPath('userData')), tempRoot: realPathOf(tmpdir()), windows: process.platform === 'win32', published: isBuiltApp() && !isDemoBuild() }) : ({ kind: 'absent' } as const)
 const demo = demoLaunch.kind === 'ready' ? demoLaunch.selection : null
 if (demoLaunch.kind === 'refused') console.error(`[demo] refused: ${demoLaunch.reason}`)
 if (demo) {
