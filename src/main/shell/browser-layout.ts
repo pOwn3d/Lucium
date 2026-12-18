@@ -343,9 +343,14 @@ export abstract class BrowserLayout extends BrowserPages {
     return uiFactor(this.store.get().settings.uiScale)
   }
 
-  /** What the page card leaves of the window at each side, in CSS pixels of the interface (the command bar is centred between them). */
-  protected pageInsetsCss(): { left: number; right: number; top: number } {
-    return pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))
+  /**
+   * What the page card leaves of the window at each side, in CSS pixels of the interface (the command bar is centred between them). A panel drawn at the factor
+   * of the panels reads them in its own CSS pixels, which that factor makes larger.
+   */
+  protected pageInsetsCss(request: OverlayRequest): { left: number; right: number; top: number } {
+    const insets = pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))
+    const k = panelIsScaled(request) ? this.panelK() : 1
+    return k === 1 ? insets : { left: Math.round(insets.left / k), right: Math.round(insets.right / k), top: Math.round(insets.top / k) }
   }
 
   /** A rectangle of points on the screen, in the CSS pixels of the zoomed interface. */

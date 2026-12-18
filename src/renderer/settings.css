@@ -23,7 +23,7 @@
 
 body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: hidden; font: 13px/16px -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; }
 /* ---- The window: a title bar, then the sidebar (200 px: the search, the pages, « Réglages modifiés ») and the page at its right ---- */
-.settings-shell { position: relative; display: grid; grid-template-rows: 52px minmax(0, 1fr); height: 100%; background: var(--surface); }
+.settings-shell { position: relative; display: grid; grid-template-rows: 52px minmax(0, 1fr); height: 100%; background: var(--surface); --page-t: 52px; }
 .settings-titlebar { position: relative; display: flex; align-items: center; justify-content: center; padding: 0 16px 0 calc(16px + var(--lights-room, 74px)); border-bottom: 1px solid var(--line); background: var(--surface-2); -webkit-app-region: drag; }
 .settings-title { margin: 0; font-size: var(--t-l); line-height: 18px; font-weight: var(--w-semibold); color: var(--text); pointer-events: none; }
 /* "Fermer", at the right of the title bar: a control of the bar, so it is out of the drag region (a click there would move the window) */
@@ -525,7 +525,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .dialog .dialog-list { margin: 0 0 8px; border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-line); }
 .dialog .dialog-list .pref-row { min-height: 35px; }
 .dialog .dialog-list .pref-row:has(.button, .lu-select, input.field) { min-height: 41px; }
-.settings-content > .dialog-backdrop { max-width: none; margin: 0; }
+.settings-content > .dialog-backdrop, .settings-content > .lu-scrim { max-width: none; margin: 0; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .pref-inherit { margin-right: 4px; }

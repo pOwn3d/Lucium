@@ -883,7 +883,7 @@ export abstract class BrowserBase {
   abstract stop(): void
   protected abstract sync(): void
   protected abstract toCss(b: Bounds): Bounds
-  protected abstract pageInsetsCss(): { left: number; right: number; top: number }
+  protected abstract pageInsetsCss(request: OverlayRequest): { left: number; right: number; top: number }
   protected abstract toolbarLine(): boolean
   protected abstract treeParent(openerId: string | undefined): { parentId?: string }
   protected abstract visibleIds(): string[]

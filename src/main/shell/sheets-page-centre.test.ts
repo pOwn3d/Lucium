@@ -10,7 +10,7 @@ describe('sheets and dialogs centred on the page area', () => {
   it('gives the page insets to the panels drawn with the shared Sheet or Dialog, never in full screen', () => {
     const source = read('./browser-overlay.ts')
     expect(source).toContain('PAGE_CENTRED_PANELS.has(request.panel) && !this.fullscreenTab')
-    expect(source).toContain('request = { ...request, page: this.pageInsetsCss() }')
+    expect(source).toContain('request = { ...request, page: this.pageInsetsCss(request) }')
   })
   it('centres every shared sheet on the page, the editors that can hang from an anchor and the « what is new » sheet included', () => {
     for (const panel of ['whatsnew', 'workview', 'workviews', 'windowname', 'autoreload', 'tab', 'favorite', 'leave', 'dialog', 'sitedata', 'cookies', 'share', 'passwords']) expect(PAGE_CENTRED_PANELS.has(panel)).toBe(true)

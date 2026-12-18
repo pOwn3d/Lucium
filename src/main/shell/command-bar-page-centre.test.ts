@@ -7,7 +7,7 @@ describe('command bar centring wiring', () => {
   const overlay = readFileSync(new URL('../../renderer/OverlayHost.tsx', import.meta.url), 'utf8')
   it('gives the page insets to every command bar but the Mini-fenêtre one', () => {
     expect(source).toContain("request.panel === 'commandbar' && request.mode !== 'little'")
-    expect(source).toContain('page: this.pageInsetsCss()')
+    expect(source).toContain('page: this.pageInsetsCss(request)')
     expect(readFileSync(new URL('./browser-layout.ts', import.meta.url), 'utf8')).toContain('pageInsets({ width: this.toCss(this.win.getContentBounds()).width }, this.toCss(this.stageRect()))')
   })
   it('hands them to the card', () => {
