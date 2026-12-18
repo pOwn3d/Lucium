@@ -280,6 +280,13 @@ describe('the rows under the pointer', () => {
 })
 
 describe('a row', () => {
+  it('takes its figures off under ☾ and ✕, so that nothing is drawn under them', () => {
+    const rules = panelCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    for (const state of [':hover', ':focus-within']) {
+      expect(rules).toMatch(new RegExp(`\\.rp-row${state} \\.rp-num[^{}]*\\{[^}]*visibility: hidden`))
+    }
+  })
+
   const row = (t: ResourceTab): string =>
     renderToStaticMarkup(createElement('ul', null, createElement(ResourceRow, { tab: t, row: 0, onShow: () => undefined, onSleep: () => undefined, onClose: () => undefined })))
 

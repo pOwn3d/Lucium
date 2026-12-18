@@ -75,6 +75,8 @@
 /* Sleep and close show only under the pointer or the focus, laid over the figures: a row reads as a name and a host, and nothing moves. They stay in the tab order. */
 .sidebar .rp-act { opacity: 0; }
 .sidebar .rp-row:hover .rp-act, .sidebar .rp-row:focus-within .rp-act { opacity: 1; }
+/* The figures leave while the buttons stand on them: left drawn, their ends showed between and beside ☾ and ✕. Their place is kept. */
+.sidebar .rp-row:hover .rp-num, .sidebar .rp-row:focus-within .rp-num { visibility: hidden; }
 
 .sidebar .rp-sort { display: flex; align-items: center; gap: var(--e-2); margin: 0 0 var(--e-1); color: var(--texte-3); font-size: var(--t-aide); }
 /* The blocks that fold: the title is a button with a chevron, the figures of a folded block stay on its line. */
