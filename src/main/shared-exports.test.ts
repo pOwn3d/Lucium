@@ -86,7 +86,6 @@ const KNOWN: readonly string[] = [
   'sync-conflicts.ts parseJournal',
   'sync-conflicts.ts removeFromJournal',
   'sync-conflicts.ts serializeJournal',
-  'suggestion-layer.ts suggestionBounds',
   'tab-tree.ts TREE_INDENT',
   'tab-tree.ts treeDepth',
   'translate-local.ts batchIndices',

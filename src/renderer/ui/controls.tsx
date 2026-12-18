@@ -198,22 +198,8 @@ export function Checkbox({ label, checked, disabled, ariaLabel, onChange }: Togg
   )
 }
 
-export function Radio({ name, label, checked, disabled, onChange }: ToggleProps & { name: string }) {
-  return (
-    <label className="lu lu-check">
-      <input type="radio" name={name} checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-      {label}
-    </label>
-  )
-}
-
 export type TagTone = 'neutral' | 'accent' | 'info' | 'attention' | 'danger' | 'succes'
 
 export function Tag({ tone = 'neutral', children }: { tone?: TagTone; children: ReactNode }) {
   return <span className={`lu lu-tag ${tone}`}>{children}</span>
-}
-
-/** A plain number after a title ("History 13 pages"), never a coloured pill. */
-export function Counter({ children }: { children: ReactNode }) {
-  return <span className="lu lu-counter">{children}</span>
 }

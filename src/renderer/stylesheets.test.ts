@@ -40,8 +40,6 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'page-text.css': {},
   'site-data.css': {},
   'qr.css': {},
-  // The size suggestion at the bottom centre of the page area (§ 19.5).
-  'suggestion.css': {},
   'json.css': {},
   // The JSON viewer laid in the page of a JSON document (the main process puts tokens.css before it): roles only.
   'json-view.css': {},

@@ -6,6 +6,3 @@ export const TabGlyph = (): ReactNode => <Icon name="tab" />
 export const StarGlyph = (): ReactNode => <Icon name="star" />
 export const ReloadGlyph = (): ReactNode => <Icon name="reload" />
 export const WindowGlyph = (): ReactNode => <Icon name="window" />
-export const PinGlyph = (): ReactNode => <Icon name="location" />
-export const CameraGlyph = (): ReactNode => <Icon name="video" />
-export const BellGlyph = (): ReactNode => <Icon name="bell" />

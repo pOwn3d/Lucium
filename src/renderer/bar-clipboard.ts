@@ -63,19 +63,6 @@ export interface BarPasteField {
   caretToEnd(): void
 }
 
-/**
- * The answer of "Coller" applied to the bar: a notice is only said and the field is left as it is; a text replaces the whole query, is not completed (a
- * browser's field does not complete a paste), the list starts again at its first line, and the caret goes to the end of the field.
- */
-export function applyPaste(pasted: BarPaste, field: BarPasteField): void {
-  if ('notice' in pasted) return field.say(pasted.notice)
-  field.setTyping(false)
-  field.setQuery(pasted.text)
-  field.setSelected(0)
-  field.say({ kind: 'pasted' })
-  field.caretToEnd()
-}
-
 /** The notice on screen and the clock that takes it away: a new notice starts a new clock, and `stop` (when the bar goes) leaves none running. */
 export function noticeClock(show: (notice: BarClipNotice | null) => void, schedule: typeof setTimeout = setTimeout, cancel: typeof clearTimeout = clearTimeout) {
   let timer: ReturnType<typeof setTimeout> | undefined
