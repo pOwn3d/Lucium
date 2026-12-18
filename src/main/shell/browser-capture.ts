@@ -308,6 +308,8 @@ export abstract class BrowserCapture extends BrowserReload {
         forgetRecentSites: () => this.dispatch({ type: 'settings/update', patch: { siteDataRecents: [] } }),
         offeredSearchSites: () => this.store.get().settings.searchDiscoverySeen,
         forgetOfferedSearchSites: () => this.dispatch({ type: 'settings/update', patch: { searchDiscoverySeen: [] } }),
+        askedFloatSites: () => this.store.get().settings.miniWindowAsked,
+        forgetAskedFloatSites: () => this.dispatch({ type: 'settings/update', patch: { miniWindowAsked: [] } }),
         forgetSiteVisits: () => this.dispatch({ type: 'permission/forget-visits' })
       },
       profileId

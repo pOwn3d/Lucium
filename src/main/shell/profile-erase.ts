@@ -74,6 +74,10 @@ export interface BrowsingHistoryDeps {
   offeredSearchSites(): readonly string[]
   /** Empties that list in the settings: a site visited again is offered its search once more. */
   forgetOfferedSearchSites(): void
+  /** The sites « Toujours pour ce site ? » was asked about in the floating window (`miniWindowAsked`): hosts of pages that were visited. */
+  askedFloatSites(): readonly string[]
+  /** Empties that list in the settings: a site floated again is asked about once more. The list the user typed (`miniWindowSites`) stays. */
+  forgetAskedFloatSites(): void
   /** Forgets the days of last visit kept for « Oublier les autorisations des sites non visités »: a trace of the sites visited, like the history. */
   forgetSiteVisits(): void
 }
@@ -83,7 +87,7 @@ export interface BrowsingHistoryDeps {
  * the state file the addresses of sites the user visited and wanted to forget. The list is common to every profile (it cannot tell whose site
  * a name is), so it goes whichever profile's history is erased. It goes even when the history could not be fully erased or the erasure threw:
  * the user asked to forget, and the list is a convenience that costs a few clicks to rebuild. The same goes, for the same reasons, for the sites
- * already offered their search: up to two hundred hosts of visited pages, kept in the state file with no other way to empty them. Answers what
+ * already offered their search and those asked about for the floating window: up to two hundred hosts of visited pages each, kept in the state file with no other way to empty them. Answers what
  * `eraseHistory` answered.
  */
 export function eraseBrowsingHistory(deps: BrowsingHistoryDeps, profileId: string): boolean {
@@ -92,6 +96,7 @@ export function eraseBrowsingHistory(deps: BrowsingHistoryDeps, profileId: strin
   } finally {
     if (deps.recentSites().length > 0) deps.forgetRecentSites()
     if (deps.offeredSearchSites().length > 0) deps.forgetOfferedSearchSites()
+    if (deps.askedFloatSites().length > 0) deps.forgetAskedFloatSites()
     deps.forgetSiteVisits()
     // The texts of the pages translated in this session say what was read as the history does (translation-traces.ts).
     forgetTranslations()

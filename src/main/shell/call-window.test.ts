@@ -38,6 +38,9 @@ class FakeWindow extends EventEmitter {
   }
   isDestroyed = (): boolean => this.destroyed
   getBounds = () => this.bounds
+  setBounds(bounds: { x: number; y: number; width: number; height: number }): void {
+    this.bounds = bounds
+  }
   getContentBounds = () => ({ x: 0, y: 0, width: this.bounds.width, height: this.bounds.height })
   destroy(): void {
     if (this.destroyed) return
@@ -376,6 +379,19 @@ describe('a page that is in no call (board L04)', () => {
     w.call.open(w.owner as never, 'tab', page as never)
     expect(w.owner.offerSite).not.toHaveBeenCalled()
     expect(w.win().setMaximumSize).not.toHaveBeenCalled()
+  })
+
+  it('takes the sizes of a call once the page is given the camera or the microphone (a waiting room)', () => {
+    for (const change of ['shareChanged', 'sessionChanged'] as const) {
+      const o = floated()
+      o.win().bounds = { x: 900, y: 600, width: 320, height: 220 }
+      Object.assign(o.page, { usesCapture: () => true })
+      o.call[change]('tab')
+      expect(o.win().setMinimumSize, change).toHaveBeenLastCalledWith(360, 270)
+      // No maximum any more (0, 0 lifts it), and a window under the new minimum grows, inside the screen.
+      expect(o.win().setMaximumSize, change).toHaveBeenLastCalledWith(0, 0)
+      expect(o.win().bounds, change).toEqual({ x: 900, y: 600, width: 360, height: 270 })
+    }
   })
 
   it('cuts and gives back the sound of its tab', () => {

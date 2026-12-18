@@ -74,6 +74,8 @@ interface Out {
   loan: ViewLoan
   /** « Compris » was clicked: no warning until the window is opened again. */
   dismissed: boolean
+  /** The window has the sizes of a page that is in no call. */
+  bare: boolean
   /** The site « Toujours pour ce site ? » is asked about, until it is answered. */
   ask: string | null
   over: boolean
@@ -164,7 +166,7 @@ export class CallWindow {
       win.destroy()
       return false
     }
-    out = { tabId, page, owner, win, loan, dismissed: false, ask: bare && byHand ? owner.offerSite(tabId) : null, over: false }
+    out = { tabId, page, owner, win, loan, dismissed: false, bare, ask: bare && byHand ? owner.offerSite(tabId) : null, over: false }
     const self = out
     this.current = out
     this.deps.trusted.add(win.webContents.id)
@@ -248,8 +250,19 @@ export class CallWindow {
     return !out.dismissed && out.owner.screenShared()
   }
 
+  /** A page given the camera or the microphone while it is out (a waiting room) is a call from then on: no maximum, the minimum of a call. */
+  private resizeForCall(out: Out): void {
+    if (!out.bare || isBarePage(out.page)) return
+    out.bare = false
+    out.win.setMaximumSize(0, 0)
+    out.win.setMinimumSize(CALL_WINDOW_MIN.width, CALL_WINDOW_MIN.height)
+    const bounds = out.win.getBounds()
+    if (bounds.width < CALL_WINDOW_MIN.width || bounds.height < CALL_WINDOW_MIN.height) out.win.setBounds(callWindowBounds(this.deps.workArea(bounds), bounds))
+  }
+
   private layout(out: Out): void {
     if (out.over || out.win.isDestroyed()) return
+    this.resizeForCall(out)
     const { width, height } = out.win.getContentBounds()
     const bare = isBarePage(out.page)
     out.loan.place(callPageBounds(width, height, this.warns(out), (out.owner.sessionOf(out.tabId)?.commands.length ?? 0) > 0, bare, bare && out.ask !== null))
