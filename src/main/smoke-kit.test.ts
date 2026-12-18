@@ -1142,6 +1142,13 @@ describe('the checks that wait for a window or a bubble', () => {
     expect(bubbles).toContain('askedFromEntry >= 1450')
   })
 
+  it('a panel that Escape left open says where the keyboard was and which keys its page heard', () => {
+    const a11y = source('smoke-a11y.ts')
+    expect(a11y).toMatch(/const before = await keyboard\(\)\s+pressKey\('Escape'\)/)
+    expect(a11y).toContain('after ${await keyboard()}')
+    expect(a11y).toContain('closed === true, escapeDetails[name.slice(7)]')
+  })
+
   it('a failed private Markdown export says whether it copied, and how far its window was', () => {
     expect(source('smoke-markdown.ts')).toContain('copied: privateCopied, windowShown: opened.win.isVisible(), interfaceLoading: opened.win.webContents.isLoading()')
   })

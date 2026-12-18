@@ -324,6 +324,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
   const state = () => store.get()
   const settings = () => state().settings
   const dump: Record<string, unknown> = {}
+  const escapeDetails: Record<string, string> = {}
   // Run after other suites in one process: the window is shown (a hidden or minimized one draws no new frame, and every pixel read here would be an old one).
   if (win.isMinimized()) win.restore()
   if (!win.isVisible()) win.show()
@@ -657,8 +658,14 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
         await sleep(350)
         // (A permission banner and a sign-in box answer to their buttons; their requests here are made up, so there is nothing to answer.)
         if (options?.escape !== false) {
+          // A panel left open says where the keyboard was: which element had the focus before the key, and whether the page was given it.
+          const keyboard = () => evaluate<string>(ui, `JSON.stringify({ focused: document.hasFocus(), active: document.activeElement?.outerHTML.slice(0, 80) ?? null, inDialog: !!document.activeElement?.closest('[role="dialog"], [role="menu"]'), keys: window.__a11yKeys ?? null })`)
+          await evaluate(ui, `window.__a11yKeys = []; window.__a11yKeyLog ??= (window.addEventListener('keydown', (e) => window.__a11yKeys.push(e.key), true), true)`)
+          const before = await keyboard()
           pressKey('Escape')
-          dump[`escape:${name}`] = await waitFor(() => browser.currentPanel() === null, 1500)
+          const closed = await waitFor(() => browser.currentPanel() === null, 1500)
+          dump[`escape:${name}`] = closed
+          if (!closed) escapeDetails[name] = `before ${before} after ${await keyboard()} panel=${browser.currentPanel()}`
         }
         // The audit itself.
         await show()
@@ -883,7 +890,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
       check(`a11y: ${r.name}: nothing is focusable without a role`, r.findings.filter((f) => f.problem === 'focusable-without-role').length === 0, JSON.stringify(r.findings.filter((f) => f.problem === 'focusable-without-role').map((f) => f.html)))
       check(`a11y: ${r.name}: the page language is French and no tab index is above 0`, r.lang === 'fr' && r.positiveTabindex.length === 0, JSON.stringify({ lang: r.lang, positive: r.positiveTabindex }))
     }
-    for (const [name, closed] of Object.entries(dump).filter(([k]) => k.startsWith('escape:'))) check(`a11y: Escape closes the panel “${name.slice(7)}”`, closed === true)
+    for (const [name, closed] of Object.entries(dump).filter(([k]) => k.startsWith('escape:'))) check(`a11y: Escape closes the panel “${name.slice(7)}”`, closed === true, escapeDetails[name.slice(7)])
 
     const sidebar = reports.find((r) => r.name === 'sidebar and toolbar')
     check('a11y: the sidebar can be reached with the Tab key (its tabs, favourites and spaces are stops)', !!sidebar && sidebar.tabStops >= 8, String(sidebar?.tabStops))
