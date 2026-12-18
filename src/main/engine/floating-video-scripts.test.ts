@@ -121,6 +121,8 @@ class FakeVideo extends FakeElement {
   currentTime = 120
   duration = 600
   mediaKeys: object | null = null
+  networkState = 2
+  error: { code: number } | null = null
   seekable = { length: 1, start: () => 0, end: () => 600 }
   buffered = { length: 0, start: (_index: number) => 0, end: (_index: number) => 0 }
   play = vi.fn(() => {
@@ -581,10 +583,30 @@ describe('the commands', () => {
     const { video, command } = staged()
     expect(command({ kind: 'toggle' })).toBe(true)
     expect(video.pause).toHaveBeenCalledTimes(1)
-    await expect(command({ kind: 'toggle' })).resolves.toBe(true)
+    vi.useFakeTimers()
+    const resumed = command({ kind: 'toggle' })
+    video.currentTime += 1
+    await vi.advanceTimersByTimeAsync(2000)
+    await expect(resumed).resolves.toBe(true)
+    vi.useRealTimers()
     expect(video.play).toHaveBeenCalledTimes(1)
     expect(command({ kind: 'pause' })).toBe(true)
     expect(video.paused).toBe(true)
+  })
+
+  it('says what the video is like when play is refused or does not resume it', async () => {
+    vi.useFakeTimers()
+    const { video, command } = staged()
+    video.paused = true
+    video.readyState = 1
+    video.buffered = { length: 1, start: () => 100, end: () => 110 }
+    const stalled = command({ kind: 'toggle' })
+    await vi.advanceTimersByTimeAsync(2000)
+    await expect(stalled).resolves.toBe('the video did not resume (paused false, readyState 1, networkState 2, time 120.0 then 120.0, buffered 100.0-110.0, media error none)')
+    video.paused = true
+    video.play = vi.fn(() => Promise.reject(new DOMException('no', 'NotAllowedError')))
+    await expect(command({ kind: 'toggle' })).resolves.toMatch(/^play\(\) was refused: NotAllowedError \(paused true/)
+    vi.useRealTimers()
   })
 
   it('set the volume within 0 and 1, and give a silent video its sound', () => {

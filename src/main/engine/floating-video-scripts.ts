@@ -58,6 +58,27 @@ const LIVE_JUMP = `const liveJump = (v) => {
     return null
   }`
 
+/**
+ * How long a video asked to play has to move on before the play is written down as failed: a player (Twitch) may take it and stay where it is,
+ * and its promise then settles late or never. Under the engine's own wait for a script (MEDIA_SCRIPT_TIMEOUT_MS).
+ */
+export const PLAY_CHECK_MS = 2000
+
+/** Plays, and answers true once the video moved on, or else what the video is like (for the error log: its state only, nothing of the page). */
+const PLAY = `const play = (v) => new Promise((resolve) => {
+    const from = v.currentTime
+    const failed = (why) => {
+      const ranges = []
+      for (let i = 0; i < v.buffered.length; i++) ranges.push(v.buffered.start(i).toFixed(1) + '-' + v.buffered.end(i).toFixed(1))
+      resolve(why + ' (paused ' + v.paused + ', readyState ' + v.readyState + ', networkState ' + v.networkState + ', time ' + from.toFixed(1) + ' then ' + v.currentTime.toFixed(1) + ', buffered ' + ranges.join(' ') + ', media error ' + (v.error ? v.error.code : 'none') + ')')
+    }
+    const timer = setTimeout(() => (v.currentTime !== from ? resolve(true) : failed('the video did not resume')), ${PLAY_CHECK_MS})
+    Promise.resolve(v.play()).catch((error) => {
+      clearTimeout(timer)
+      failed('play() was refused: ' + (error && error.name))
+    })
+  })`
+
 /** The video that floats: the one PIP_ENTER would float (one that plays before a paused one, the largest first). */
 const CHOOSE = `const choose = () => { ${MEDIA_WALK}
     return all.filter((v) => ${VIDEO_CAN_FLOAT('v')}).sort((a, b) => Number(a.paused) - Number(b.paused) || b.videoWidth * b.videoHeight - a.videoWidth * a.videoHeight)[0] }`
@@ -295,7 +316,7 @@ export const FLOAT_FACTS = `(() => {
 
 /**
  * Does `command` to the floating video, as the bar asked: true when it was done. A jump in time is refused for a live stream or a protected video
- * (see `canSeek`), whatever was asked. The command is one the window built (`VideoCommand`): it is written into the script as data.
+ * (see `canSeek`), whatever was asked. A play that fails answers why, as text (`PLAY`). The command is one the window built (`VideoCommand`): it is written into the script as data.
  */
 export function floatCommandScript(command: VideoCommand): string {
   return `(() => {
@@ -304,10 +325,11 @@ export function floatCommandScript(command: VideoCommand): string {
   if (!v) return false
   ${IS_LIVE}
   ${LIVE_JUMP}
+  ${PLAY}
   const command = ${JSON.stringify(command)}
   switch (command.kind) {
     case 'toggle':
-      if (v.paused || v.ended) return Promise.resolve(v.play()).then(() => true, () => false)
+      if (v.paused || v.ended) return play(v)
       v.pause()
       return true
     case 'pause':

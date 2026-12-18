@@ -350,6 +350,8 @@ export abstract class ElectronPageMedia extends ElectronPageContent {
     try {
       // With a user gesture: the user clicked the bar (a site may refuse to start a video it has not been touched about).
       const done = await withTimeout(this.webContents.executeJavaScriptInIsolatedWorld(FLOATING_WORLD, [{ code: floatCommandScript(command) }], true), MEDIA_SCRIPT_TIMEOUT_MS)
+      // console.error: the line the error log of the application keeps, where a play button that does nothing can be read.
+      if (done !== true && command.kind === 'toggle') console.error(`[pip] page ${this.id}: play or pause failed: ${done === false ? 'no video to drive' : String(done)}`)
       return done === true
     } catch (error) {
       if (!this.gone && !/disposed/i.test(String(error))) console.warn(`[pip] the floating video of page ${this.id} did not take "${command.kind}":`, error instanceof Error ? error.message : String(error))
