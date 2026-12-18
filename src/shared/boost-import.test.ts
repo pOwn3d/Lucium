@@ -21,10 +21,10 @@ const install = (state: SidebarState, boost: SharedBoost, id = 'imported-1'): Si
 const asBoost = (over: Partial<Boost> = {}): Boost => ({ id: 'b', name: 'b', host: 'example.com', enabled: true, css: '', js: '', zoom: 1, zap: [], tint: NEUTRAL_TINT, ...over })
 
 describe('boost/import', () => {
-  it('installs the Tweak under the id it is given, switched on, with everything the file held', () => {
+  it('installs the Tweak under the id it is given, switched off, with everything the file held', () => {
     const state = install(start(), shared())
     expect(state.boosts).toEqual([
-      { id: 'imported-1', name: 'Sombre', host: 'example.com', enabled: true, css: 'body { background: #111 }', js: '', zoom: 1.2, zap: ['#ad'], tint: { hue: 10, saturation: 1, brightness: 1, contrast: 1 }, fontFamily: 'inter', textCase: 'upper', invert: true }
+      { id: 'imported-1', name: 'Sombre', host: 'example.com', enabled: false, css: 'body { background: #111 }', js: '', zoom: 1.2, zap: ['#ad'], tint: { hue: 10, saturation: 1, brightness: 1, contrast: 1 }, fontFamily: 'inter', textCase: 'upper', invert: true }
     ])
   })
 
@@ -36,7 +36,7 @@ describe('boost/import', () => {
 
   it('stores a script switched off, and keeps its text for the person to read', () => {
     const state = install(start(), shared({ js: 'document.title = "x"' }))
-    expect(state.boosts[0]).toMatchObject({ js: 'document.title = "x"', jsEnabled: false, enabled: true })
+    expect(state.boosts[0]).toMatchObject({ js: 'document.title = "x"', jsEnabled: false, enabled: false })
   })
 
   it('has no switched-off script to store when there is no script', () => {
@@ -79,7 +79,7 @@ describe('boost/import', () => {
 
   it('does not carry a field the action holds beyond the Tweak’s own', () => {
     const state = run(start(), { type: 'boost/import', id: 'imported-1', boost: { ...shared(), enabled: false, jsEnabled: true, id: 'steal', settings: { boostsEnabled: false } } as unknown as SharedBoost })
-    expect(state.boosts[0]).toMatchObject({ id: 'imported-1', enabled: true })
+    expect(state.boosts[0]).toMatchObject({ id: 'imported-1', enabled: false })
     expect(state.boosts[0]).not.toHaveProperty('settings')
     expect(state.settings.boostsEnabled).toBe(true)
   })

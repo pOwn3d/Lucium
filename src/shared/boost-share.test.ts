@@ -866,6 +866,7 @@ describe('what is said before the Tweaks of a file are installed', () => {
     expect(preview.detail).toContain('aucune requête')
     expect(preview).toMatchObject({ hasScript: false, scriptDropped: false })
     expect(importBundlePreview(list(1), 'ask').message).toBe(frenchSpaces('Installer 1 Retouche ?'))
+    expect(preview.detail).toContain(frenchSpaces('Elle sera installée désactivée : vous l’activerez après l’avoir lue.'))
   })
 
   it('marks the Tweaks that carry a script and says what becomes of them, by the setting', () => {
