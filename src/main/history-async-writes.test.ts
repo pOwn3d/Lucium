@@ -145,6 +145,15 @@ describe('le délai d’écriture de l’historique', () => {
     expect(readFileSync(path, 'utf8')).toContain('https://a.fr/')
   })
 
+  it('écrit la première visite 30 s après, même quand d’autres la suivent toutes les 5 s', () => {
+    const { history, path } = synchronous()
+    for (let visit = 0; visit < 6; visit++) {
+      history.record(`https://a.fr/${visit}`, 'A', visit + 1)
+      vi.advanceTimersByTime(5_000)
+    }
+    expect(readFileSync(path, 'utf8')).toContain('https://a.fr/0')
+  })
+
   it('n’attend pas 30 s pour un effacement, même quand une visite attend déjà', () => {
     const { history, path } = synchronous()
     history.record('https://a.fr/', 'A', 1)

@@ -185,6 +185,21 @@ describe('un changement de titre ou d’icône seul', () => {
     expect(savedTabs(path)).toHaveLength(2)
   })
 
+  it('une adresse qui change avec son titre est écrite à 300 ms', () => {
+    const { path, store, id } = saved()
+    store.dispatch({ type: 'tab/update', id, patch: { url: 'https://a.fr/page', title: 'un' } })
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect(urlsOnDisk(path)).toEqual(['https://a.fr/page'])
+  })
+
+  it('un nom d’espace changé par replace, sans toucher aux onglets, est écrit à 300 ms', () => {
+    const { path, store } = saved()
+    const state = store.get()
+    store.replace({ ...state, spaces: state.spaces.map((space) => ({ ...space, name: 'Travail' })) })
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect((JSON.parse(readFileSync(path, 'utf8')) as { spaces: Array<{ name: string }> }).spaces[0]!.name).toBe('Travail')
+  })
+
   it('un titre puis un autre changement sont écrits à 300 ms, et un titre ensuite ne les retarde pas', () => {
     const { path, store, id } = saved()
     retitle(store, id, 'un')
