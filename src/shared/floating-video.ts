@@ -7,7 +7,7 @@ import type { Rect } from './window-layout'
 
 /** The bar hides this long after the last movement of the pointer (or the last key) over the window. */
 export const FLOATING_BAR_HIDE_MS = 2000
-/** Narrower than this, the bar keeps only pause, sound and « Revenir à l'onglet » (and the top, the live pill and the close button). */
+/** Narrower than this, the bar keeps only pause, the sound, full screen, « Revenir à l'onglet » and the close button. */
 export const FLOATING_COMPACT_WIDTH = 360
 /** A jump of ←, →, −10 s and +10 s. */
 export const FLOATING_SEEK_SECONDS = 10
@@ -47,9 +47,9 @@ export interface FloatingVideoFacts {
 
 /** What the bar is sent: the window, the tab and, when it was found, the video. */
 export interface FloatingVideoState {
-  /** The site of the tab (its host), shown at the top. */
+  /** The site of the tab (its host). */
   site: string
-  /** The title of the tab, at the foot between the two times (planche A01); absent, the site stands there. */
+  /** The title of the tab, between the two times (planche A01); absent, the site stands there. */
   title?: string
   /** « Garder au premier plan »: the window stays above the others. */
   pinned: boolean

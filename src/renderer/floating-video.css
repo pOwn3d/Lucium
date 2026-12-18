@@ -1,8 +1,9 @@
 @import './palette.css';
 /*
- * The controls of Lucium's floating video window (FloatingVideoBar.tsx), refonte A01: over the whole window, transparent, so the video shows and is never
- * touched; a shade at the top and at the foot, and a dark ground behind each command, keep the white text readable. The window has no frame and 12 px corners (the system's). They fade in as
- * the pointer moves and out 2 s after it stops (0.2 s; at once when less motion is asked for), and the pointer hides with them.
+ * The controls of Lucium's floating video window (FloatingVideoBar.tsx): over the whole window, transparent, so the video shows and is never
+ * touched; one bar at the foot, as in 1.1.20, with a shade behind it and a dark ground that keeps the white text readable. The window has no frame and
+ * 12 px corners (the system's). The bar fades in as the pointer moves and out 2 s after it stops (0.2 s; at once when less motion is asked for), and
+ * the pointer hides with it.
  */
 
 html,
@@ -39,7 +40,7 @@ body.floating-video {
   transition: opacity 0.2s ease;
 }
 .fv-shade {
-  background: linear-gradient(180deg, var(--fixed-000000-75), transparent 36%, transparent 54%, var(--fixed-000000-75));
+  background: linear-gradient(180deg, transparent 54%, var(--fixed-000000-75));
 }
 .fv.shown .fv-shade,
 .fv.shown .fv-bar,
@@ -81,36 +82,22 @@ body.floating-video {
   -webkit-app-region: no-drag;
 }
 
-.fv-head {
+/* The one bar, at the foot: a dark ground of its own (at least 70 %), so that every command, time and title reads over a white, a yellow or a black
+   video alike. */
+.fv-foot {
   position: absolute;
   left: 10px;
   right: 10px;
-  top: 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.fv-middle {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 18px;
-  transform: translateY(-50%);
-}
-.fv-foot {
-  position: absolute;
-  left: 12px;
-  right: 12px;
   bottom: 10px;
   box-sizing: border-box;
-  padding: 6px 10px 4px;
-  border-radius: 10px;
-  /* A dark ground of its own (at least 70 %): time, title, speed and progress read over a white, a yellow or a black video alike. */
+  padding: 6px 8px;
+  border-radius: 12px;
   background: var(--fixed-000000-75);
+}
+.fv-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .fv-line {
   display: flex;
@@ -136,10 +123,11 @@ body.floating-video {
   border-radius: 2px;
   background: var(--fixed-ffffff);
 }
-.fv.compact .fv-head {
+.fv.compact .fv-foot {
   left: 6px;
   right: 6px;
-  top: 6px;
+  bottom: 6px;
+  padding: 4px 6px;
 }
 
 .fv-spacer {
@@ -169,37 +157,23 @@ button.fv-live.behind:hover {
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: none;
-  border-radius: 7px;
-  /* Every command has its own dark ground, whatever the video behind it. */
-  background: var(--fixed-000000-75);
+  border-radius: 8px;
+  /* The dark ground is the bar's. */
+  background: transparent;
   color: var(--fixed-ffffff);
-}
-.fv-jump {
-  width: 36px;
-  height: 36px;
-  border-radius: 18px;
-}
-.fv-play {
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
 }
 .fv.compact .fv-icon {
   width: 26px;
   height: 26px;
 }
-.fv.compact .fv-play {
-  width: 36px;
-  height: 36px;
-}
 .fv-icon:hover:not(:disabled),
 .fv-icon[aria-pressed='true'] {
-  /* A lighter layer over the dark ground, not instead of it: the white icon stays at 4.5:1 over a white video. */
-  background: linear-gradient(var(--fixed-ffffff-20), var(--fixed-ffffff-20)), var(--fixed-000000-75);
+  /* Light enough to keep the white icon at 4.5:1 on the bar over a white video. */
+  background: var(--fixed-ffffff-20);
 }
 .fv-icon:disabled {
   opacity: 0.4;
@@ -214,16 +188,15 @@ button.fv-live.behind:hover {
 .fv-sound {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 4px 0 0;
-  border-radius: 14px;
-  background: var(--fixed-000000-75);
-}
-.fv-sound .fv-icon {
-  background: transparent;
+  gap: 4px;
+  /* In a window too narrow for every command, the slider gives way first: none of the buttons is cut off. */
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 .fv-slider {
+  flex: 0 1 70px;
+  min-width: 32px;
   width: 70px;
   height: 4px;
   margin: 0 4px 0 0;
@@ -290,6 +263,21 @@ button.fv-live.behind:hover {
 .fv-time {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+@media (max-width: 419px) {
+  .fv-foot {
+    left: 6px;
+    right: 6px;
+    padding: 6px;
+  }
+  .fv-controls {
+    gap: 2px;
+  }
+  .fv-icon {
+    width: 28px;
+    height: 28px;
+  }
 }
 
 /* The video is being looked for: a notice of its own, shown whether the controls are or not. */
