@@ -26,7 +26,7 @@ export const LIVE_WINDOW_START_SECONDS = 2
 /** A finite duration longer than a week is no recorded video's: a live stream's player reports a made-up one (Twitch: about 34 years). */
 export const LIVE_MAX_DURATION_SECONDS = 604_800
 
-/** How far before the end of what was downloaded a jump to a made-up live stream lands: the very end has nothing to play yet. */
+/** How far before its live edge a jump in a live stream lands: the very end has nothing to play yet. */
 export const LIVE_EDGE_MARGIN_SECONDS = 2
 
 /** Where the controller of the floating video is kept, in the script's world. */
@@ -45,18 +45,20 @@ const IS_LIVE = `const isLive = (v) => {
   }`
 
 /**
- * Where the live edge of a stream is, or null when nothing tells it. A player with a made-up duration makes up the end of its seekable range too
- * (Twitch: about 34 years), and a jump there leaves the stream: the video freezes and play cannot start it again. Only what was downloaded is real
- * then, and a jump never goes backwards to reach it.
+ * Where « back to live » lands, or null when no jump is safe: then none is offered. A made-up duration (Twitch: 2^30 s) means the player drives its
+ * own timeline: nothing tells the live edge (what was downloaded ahead of the playhead is the read-ahead, not lateness), and a jump froze it for good
+ * even inside what was downloaded. Elsewhere the video has to be really behind, and everything from the playhead to the landing point downloaded.
  */
-const LIVE_EDGE = `const liveEdge = (v) => {
-    const madeUp = Number.isFinite(v.duration) && v.duration > ${LIVE_MAX_DURATION_SECONDS}
-    const ranges = madeUp ? v.buffered : v.seekable
-    if (!ranges || ranges.length === 0) return null
-    const last = ranges.length - 1
-    if (!madeUp) return ranges.end(last)
-    const edge = Math.max(ranges.start(last), ranges.end(last) - ${LIVE_EDGE_MARGIN_SECONDS})
-    return edge > v.currentTime ? edge : null
+const LIVE_JUMP = `const liveJump = (v) => {
+    if (Number.isFinite(v.duration) && v.duration > ${LIVE_MAX_DURATION_SECONDS}) return null
+    if (!v.seekable || v.seekable.length === 0 || !v.buffered) return null
+    const edge = v.seekable.end(v.seekable.length - 1)
+    if (!(edge - v.currentTime > ${FLOATING_LIVE_LAG_SECONDS})) return null
+    const landing = edge - ${LIVE_EDGE_MARGIN_SECONDS}
+    for (let i = 0; i < v.buffered.length; i++) {
+      if (v.buffered.start(i) <= v.currentTime && v.currentTime <= v.buffered.end(i)) return landing <= v.buffered.end(i) ? landing : null
+    }
+    return null
   }`
 
 /** The video that floats: the one PIP_ENTER would float (one that plays before a paused one, the largest first). */
@@ -284,14 +286,13 @@ export const FLOAT_UNSTAGE = `(() => {
 /** What the bar shows of the video (shared/floating-video.ts, FloatingVideoFacts), or null when there is none to read. */
 export const FLOAT_FACTS = `(() => {
   ${IS_LIVE}
-  ${LIVE_EDGE}
+  ${LIVE_JUMP}
   const controller = self[${KEY}]
   if (controller && !(controller.video() && controller.video().isConnected)) controller.retry()
   const v = controller ? controller.video() : null
   if (!v || !v.isConnected) return null
   const live = isLive(v)
-  const edge = live ? liveEdge(v) : null
-  const behindLive = edge !== null && edge - v.currentTime > ${FLOATING_LIVE_LAG_SECONDS}
+  const behindLive = live && liveJump(v) !== null
   return { paused: v.paused, ended: v.ended, muted: v.muted, volume: v.volume, rate: v.playbackRate, currentTime: v.currentTime, duration: Number.isFinite(v.duration) ? v.duration : null, live, behindLive, protected: !!v.mediaKeys, width: v.videoWidth, height: v.videoHeight }
 })()`
 
@@ -305,7 +306,7 @@ export function floatCommandScript(command: VideoCommand): string {
   const v = controller ? controller.video() : null
   if (!v) return false
   ${IS_LIVE}
-  ${LIVE_EDGE}
+  ${LIVE_JUMP}
   const command = ${JSON.stringify(command)}
   switch (command.kind) {
     case 'toggle':
@@ -335,9 +336,9 @@ export function floatCommandScript(command: VideoCommand): string {
       v.playbackRate = command.value
       return true
     case 'live': {
-      const edge = liveEdge(v)
-      if (edge === null) return false
-      v.currentTime = edge
+      const landing = liveJump(v)
+      if (landing === null) return false
+      v.currentTime = landing
       return true
     }
   }

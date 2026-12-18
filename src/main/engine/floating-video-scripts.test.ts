@@ -558,6 +558,7 @@ describe('what the bar reads', () => {
     run(FLOAT_STAGE, world)
     expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true, duration: null, behindLive: false })
     stream.currentTime = 500
+    stream.buffered = { length: 1, start: () => 480, end: () => 600 }
     expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true, behindLive: true })
   })
 
@@ -651,54 +652,54 @@ describe('the commands', () => {
     expect(video.currentTime).toBe(120)
   })
 
-  it('take a live stream back to its live edge', () => {
-    const { video, command } = staged()
-    video.duration = Infinity
-    video.currentTime = 400
-    expect(command({ kind: 'live' })).toBe(true)
-    expect(video.currentTime).toBe(600)
-  })
-
-  /** Twitch's player on a long live: a made-up duration and seekable end (2^30 s), and only what was downloaded to tell where the stream is. */
-  const longLive = (currentTime: number, ...ranges: Array<[number, number]>) => {
+  /** A live stream whose timeline can be trusted (infinite duration, a real seekable end of 600 s), with what was downloaded of it. */
+  const liveStream = (currentTime: number, ...ranges: Array<[number, number]>) => {
     const { video, command, world } = staged()
-    video.duration = 1_073_741_824
+    video.duration = Infinity
     video.currentTime = currentTime
-    video.seekable = { length: 1, start: () => 0, end: () => 1_073_741_824 }
     video.buffered = { length: ranges.length, start: (index) => ranges[index]![0], end: (index) => ranges[index]![1] }
     return { video, command, facts: () => run(FLOAT_FACTS, world) }
   }
 
-  it('never jumps to the made-up end of a long live: at its edge, nothing is offered and nothing moves', () => {
-    const { video, command, facts } = longLive(19_551, [19_500, 19_555])
-    expect(facts()).toMatchObject({ live: true, behindLive: false })
-    command({ kind: 'live' })
-    expect(video.currentTime).toBeLessThanOrEqual(19_555)
-    expect(video.currentTime).toBeGreaterThanOrEqual(19_551)
-  })
-
-  it('takes a long live that is behind back to just before the end of what was downloaded', () => {
-    const { video, command, facts } = longLive(19_551, [19_500, 19_560], [19_590, 19_640])
+  it('take a live stream back to just before its live edge, when all the way there is downloaded', () => {
+    const { video, command, facts } = liveStream(400, [380, 600])
     expect(facts()).toMatchObject({ behindLive: true })
     expect(command({ kind: 'live' })).toBe(true)
-    expect(video.currentTime).toBe(19_638)
+    expect(video.currentTime).toBe(598)
   })
 
-  it('never takes a long live backwards, when it already plays past the margin', () => {
-    const { video, command } = longLive(19_554, [19_500, 19_555])
-    expect(command({ kind: 'live' })).toBe(false)
-    expect(video.currentTime).toBe(19_554)
-  })
-
-  it('stays inside a downloaded range shorter than the margin', () => {
-    const { video, command } = longLive(19_551, [19_639, 19_640])
-    expect(command({ kind: 'live' })).toBe(true)
-    expect(video.currentTime).toBe(19_639)
-  })
-
-  it('offers no jump in a long live with nothing downloaded', () => {
-    const { video, command, facts } = longLive(19_551)
+  it('offer no jump in a live stream played at its edge, and move nothing', () => {
+    const { video, command, facts } = liveStream(595, [500, 600])
     expect(facts()).toMatchObject({ live: true, behindLive: false })
+    expect(command({ kind: 'live' })).toBe(false)
+    expect(video.currentTime).toBe(595)
+  })
+
+  it.each([
+    ['the edge is past what was downloaded', [[380, 450]]],
+    ['the edge is downloaded but across a hole', [[380, 450], [590, 600]]],
+    ['only a range ahead of the playhead is downloaded', [[590, 600]]],
+    ['nothing is downloaded', []]
+  ] as Array<[string, Array<[number, number]>]>)('never leave what is loaded in a live stream: no jump when %s', (_case, ranges) => {
+    const { video, command, facts } = liveStream(400, ...ranges)
+    expect(facts()).toMatchObject({ live: true, behindLive: false })
+    expect(command({ kind: 'live' })).toBe(false)
+    expect(video.currentTime).toBe(400)
+  })
+
+  // Twitch's player on a long live: a made-up duration and seekable end (2^30 s). What it downloads ahead of the playhead is its read-ahead, not the
+  // viewer's lateness, and a jump froze it for good even inside that: nothing is offered.
+  it.each([
+    ['played normally, with half a minute read ahead', 1_073_741_824, [[19_500, 19_581]]],
+    ['with a later range after a hole', 1_073_741_824, [[19_500, 19_560], [19_590, 19_640]]],
+    ['even with a seekable end that was downloaded', 19_581, [[19_500, 19_581]]]
+  ] as Array<[string, number, Array<[number, number]>]>)('offers no jump in a live with a made-up duration, %s', (_case, seekableEnd, ranges) => {
+    const { video, command, world } = staged()
+    video.duration = 1_073_741_824
+    video.currentTime = 19_551
+    video.seekable = { length: 1, start: () => 0, end: () => seekableEnd }
+    video.buffered = { length: ranges.length, start: (index) => ranges[index]![0], end: (index) => ranges[index]![1] }
+    expect(run(FLOAT_FACTS, world)).toMatchObject({ live: true, behindLive: false })
     expect(command({ kind: 'live' })).toBe(false)
     expect(video.currentTime).toBe(19_551)
   })
