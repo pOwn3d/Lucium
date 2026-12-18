@@ -129,6 +129,10 @@ export interface Settings {
   forceReduceTransparency: boolean
   /** A card with the full title and address appears when the pointer rests on a tab. */
   hoverCards: boolean
+  /** The card that comes to a pointer resting on a tab (its name and its actions). */
+  tabCard: boolean
+  /** The picture of the page on that card, when the preview is on. */
+  tabCardImage: boolean
   /** Sites may ask to share the screen or a window in a call (getDisplayMedia); off, every such request is refused with no question. */
   allowScreenShare: boolean
   /** The card of a tab also gives the memory and processor its page uses (off by default). */

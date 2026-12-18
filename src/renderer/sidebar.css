@@ -464,6 +464,8 @@
 }
 /* With the preview the card has a width of its own: it must not change when the picture arrives, or its place (pulled back inside the sidebar) would be wrong. */
 .sidebar .hover-card.actionable { pointer-events: auto; }
+/* A bridge nobody sees from the row to the card: over the gap above or below it, and left of it, where a pointer going straight down passes. */
+.sidebar .hover-card.actionable::before { content: ''; position: absolute; z-index: -1; top: -6px; right: 0; bottom: -6px; left: -14px; }
 .sidebar .hover-card-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .sidebar .hover-card-actions button { min-height: 26px; padding: 0 8px; border: 1px solid var(--ligne); border-radius: var(--r-moyen); background: var(--surface); color: var(--texte); font: inherit; font-size: var(--t-aide); }
 .sidebar .hover-card-head { display: flex; align-items: flex-start; gap: 6px; }

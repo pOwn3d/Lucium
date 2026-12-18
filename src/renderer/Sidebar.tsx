@@ -276,7 +276,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
   const markKey = useRef('')
   const markTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const foreign = snapshot.foreignDrag !== undefined && snapshot.foreignDrag.token !== dismissedDrag ? snapshot.foreignDrag : null
-  const hover = useHoverCard()
+  const hover = useHoverCard(state.settings.tabCard)
   const list = useRef<HTMLDivElement>(null)
   const listContent = useRef<HTMLDivElement>(null)
   const scrolls = useScrolls(list, listContent)
@@ -1150,7 +1150,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
           </div>
         </footer>
         {hoveredTab && hover.anchor && !drag && (
-          <HoverCard key={hoveredTab.id} tab={hoveredTab} anchor={hover.anchor} runtime={runtime.tabs[hoveredTab.id]} onEnter={hover.keep} onLeave={hover.hide} onAction={(action) => cardAction(hoveredTab, action)} sidebarWidth={sidebarWidth} sidebarLeft={sidebarLeft({ width: window.innerWidth, sidebarWidth, sidebarRight: right, floating: FLOATING })} preview={state.settings.hoverCards} resources={state.settings.showTabMemory} badges={state.settings.tabStateBadges} />
+          <HoverCard key={hoveredTab.id} tab={hoveredTab} anchor={hover.anchor} runtime={runtime.tabs[hoveredTab.id]} onEnter={hover.keep} onLeave={hover.cardLeave} onAction={(action) => cardAction(hoveredTab, action)} sidebarWidth={sidebarWidth} sidebarLeft={sidebarLeft({ width: window.innerWidth, sidebarWidth, sidebarRight: right, floating: FLOATING })} preview={state.settings.hoverCards} image={state.settings.tabCardImage} resources={state.settings.showTabMemory} badges={state.settings.tabStateBadges} />
         )}
         {!FLOATING && sidebarVisible && <ResizeHandle right={right} width={sidebarWidth} max={drawnSidebarWidth(SIDEBAR_WIDTH_MAX, window.innerWidth, pageMargin(state.settings))} />}
       </aside>

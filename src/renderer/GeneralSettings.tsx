@@ -256,11 +256,25 @@ export function InterfaceSettings({ snapshot, update }: PaneProps) {
         onChange={(forceReduceTransparency) => update({ forceReduceTransparency })}
       />
       <Check
+        settingKey="tabCard"
+        label={t('settings.afficher-l-infobulle-d-un-onglet')}
+        hint={t('settings.l-infobulle-d-un-onglet-montre-son-nom')}
+        checked={settings.tabCard}
+        onChange={(tabCard) => update({ tabCard })}
+      />
+      <Check
         settingKey="hoverCards"
         label={t('settings.afficher-les-apercus-au-survol-des-onglets')}
         hint={t('settings.la-carte-d-un-onglet-survole-montre-son')} more={t('settings.survolez-un-onglet-de-la-barre-laterale-une')}
         checked={settings.hoverCards}
         onChange={(hoverCards) => update({ hoverCards })}
+      />
+      <Check
+        settingKey="tabCardImage"
+        label={t('settings.image-de-la-page-dans-l-infobulle')}
+        hint={t('settings.une-vignette-de-la-page-quand-les-apercus')}
+        checked={settings.tabCardImage}
+        onChange={(tabCardImage) => update({ tabCardImage })}
       />
       <Check
         settingKey="showZoomIndicator"

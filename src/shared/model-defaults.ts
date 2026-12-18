@@ -139,6 +139,8 @@ export function defaultSettings(): Settings {
     spaceImages: false,
     webPanels: false,
     hoverCards: true,
+    tabCard: true,
+    tabCardImage: true,
     allowScreenShare: true,
     showTabMemory: false,
     dockUnreadBadge: false,
