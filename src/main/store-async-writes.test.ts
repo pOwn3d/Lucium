@@ -196,6 +196,22 @@ describe('un changement de titre ou d’icône seul', () => {
     expect(savedTabs(path)[0]!.title).toBe('deux')
   })
 
+  it('écrit à 300 ms une navigation, qui change l’adresse avec le titre', () => {
+    const { path, store, id } = saved()
+    store.dispatch({ type: 'tab/update', id, patch: { url: 'https://b.fr/', title: 'un' } })
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect(urlsOnDisk(path)).toEqual(['https://b.fr/'])
+  })
+
+  it('écrit à 300 ms un réglage changé depuis une fenêtre, sans action', () => {
+    const { path, store } = saved()
+    const window = new WindowView(store, { spaceId: store.get().activeSpaceId, tabs: store.get().activeTabBySpace, layout: {} as never }, new Set(), true)
+    const hoverCards = !window.get().settings.hoverCards
+    window.replace({ ...window.get(), settings: { ...window.get().settings, hoverCards } })
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    expect((JSON.parse(readFileSync(path, 'utf8')) as { settings: { hoverCards: boolean } }).settings.hoverCards).toBe(hoverCards)
+  })
+
   it('après une écriture, un titre seul est de nouveau lent', () => {
     const { path, store, id } = saved()
     store.dispatch({ type: 'tab/open', url: 'https://b.fr/' })
