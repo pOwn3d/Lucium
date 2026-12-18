@@ -1135,6 +1135,17 @@ describe('the checks that wait for a window or a bubble', () => {
     expect(media).not.toContain('const waited = Date.now() - restAt')
   })
 
+  it('the pointer leaves « next » before the move that is timed: the row that unfolds lands under the pointer that opened the bar', () => {
+    const media = source('smoke-iso-media.ts')
+    const bubbles = media.slice(media.indexOf('bubbles: after about 1.5 s'))
+    expect(bubbles).toMatch(/\.mp-header`\)\)\?\.h === 32\)[\s\S]*await hoverOn\(\(await button\(musicTab, 'mp-toggle'\)\)!\)[\s\S]*const restAt = Date\.now\(\)/)
+    expect(bubbles).toContain('askedFromEntry >= 1450')
+  })
+
+  it('a failed private Markdown export says whether it copied, and how far its window was', () => {
+    expect(source('smoke-markdown.ts')).toContain('copied: privateCopied, windowShown: opened.win.isVisible(), interfaceLoading: opened.win.webContents.isLoading()')
+  })
+
   it('the private window of the Markdown check waits for the bar to hold the keyboard before it presses a key', () => {
     expect(source('smoke-markdown.ts')).toContain("keyboardIn(() => focusInfo(privateTab), 'bar', waitFor)")
   })
