@@ -57,6 +57,17 @@ afterEach(() => {
   windows.followsLinks = false
 })
 
+describe('captureActivePage', () => {
+  it('saves and copies nothing when the full-page capture gave nothing (cancelled)', async () => {
+    const holdCapture = vi.fn(() => null)
+    const browser = { followPaneFocus: () => {}, capturingPrivately: () => false, capture: async () => null, holdCapture }
+    expect(await captureActivePage(browser as never, true)).toBeNull()
+    expect(holdCapture).not.toHaveBeenCalled()
+    expect(clipboardWrite).not.toHaveBeenCalled()
+    expect(existsSync(join(pictures.dir, 'Lucium'))).toBe(false)
+  })
+})
+
 describe('saveCapture', () => {
   it('keeps both of two captures of the same kind taken in the same second', async () => {
     const first = await saveCapture(Buffer.from('first'), '-zone')

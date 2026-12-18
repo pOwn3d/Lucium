@@ -100,6 +100,13 @@ describe('the notice of a full-page capture', () => {
     expect(w.calls).toEqual([])
   })
 
+  it('gives nothing when cancelled after the picture was already made', async () => {
+    const w = world()
+    w.finish()
+    w.press('Escape')
+    expect(await w.made).toBeNull()
+  })
+
   it('passes on a failure that is no cancel', async () => {
     const made = cancellableCapture({ show: () => 1, revise: () => {}, dismiss: () => {}, cut: () => {}, keys: [] }, { capture: () => Promise.reject(new Error('shot failed')) })
     await expect(made).rejects.toThrow('shot failed')

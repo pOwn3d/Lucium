@@ -684,6 +684,12 @@ describe('the commands', () => {
     expect(video.currentTime).toBe(19_638)
   })
 
+  it('never takes a long live backwards, when it already plays past the margin', () => {
+    const { video, command } = longLive(19_554, [19_500, 19_555])
+    expect(command({ kind: 'live' })).toBe(false)
+    expect(video.currentTime).toBe(19_554)
+  })
+
   it('stays inside a downloaded range shorter than the margin', () => {
     const { video, command } = longLive(19_551, [19_639, 19_640])
     expect(command({ kind: 'live' })).toBe(true)
