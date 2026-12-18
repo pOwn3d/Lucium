@@ -235,9 +235,12 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return
     const target = event.target as HTMLElement
     const at = target.closest<HTMLElement>('[data-row]')
+    // Only the panel itself and its rows take these keys: on the other buttons they scroll, as in any list too long for its box.
+    if (!at && target !== event.currentTarget) return
     const from = at ? Number(at.dataset['row']) : null
     const to = stepProcessRow(tabs.map((_, index) => index), from, event.key)
-    if (to === null) return
+    // At an end of the list there is no row further: the key stays the browser's, which scrolls to what is above or below the rows.
+    if (to === null || to === from) return
     event.preventDefault()
     cell(to, from === null ? 0 : (Number(target.dataset['col'] ?? 0) as Column))?.focus()
   }
