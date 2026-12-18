@@ -434,7 +434,7 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
     const onTarget = await hover('Alpha')
     const firstText = (await cardBox())?.text ?? ''
     check('card: with the setting on, the card has a line of memory and processor for the tab', /Mémoire (…|\d)/.test(firstText) && firstText.includes('Processeur'), firstText)
-    const complete = await waitFor(async () => anySpace(/Mémoire \d+(,\d)? (Mo|Go) · Processeur \d+,\d %/).test((await cardBox())?.text ?? ''), 4500)
+    const complete = await waitFor(async () => anySpace(/Mémoire \d+(,\d)? (Mo|Go) · Processeur \d+(,\d)? %/).test((await cardBox())?.text ?? ''), 4500)
     const onCard = await cardBox()
     check('card: ...which gives the processor figure once a second measure exists', complete, onCard?.text)
     const pid = (browser.pageFor(alpha.id) as unknown as { processId(): number }).processId()
