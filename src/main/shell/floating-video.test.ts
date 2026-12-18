@@ -342,6 +342,49 @@ describe('the bar', () => {
     expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ pinned: false }))
   })
 
+  // The bar mounts after the first snapshot: what was sent when its page finished loading found nobody listening. Its first message is
+  // `watch` off (it is not on screen yet), sent once it has subscribed, and no pointer ever moves over an automatic picture left alone.
+  it('sends its state to the bar as soon as it has subscribed, without any movement of the pointer', async () => {
+    const { floating, send, flush, bars } = setup()
+    const page = fakePage()
+    await floating.float(fakeOwner(), 't', page as never)
+    bars[0]!.webContents.emit('did-finish-load')
+    await flush()
+    bars[0]!.webContents.send.mockClear()
+    send({ kind: 'watch', on: false })
+    await flush()
+    expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ facts: recorded() }))
+  })
+
+  it('goes on reading a video it has not read yet although the bar is hidden, and stops once it has, or once the video no longer floats', async () => {
+    vi.useFakeTimers()
+    try {
+      const { floating, send, bars } = setup()
+      const page = fakePage({ facts: null })
+      await floating.float(fakeOwner(), 't', page as never)
+      bars[0]!.webContents.emit('did-finish-load')
+      send({ kind: 'watch', on: false })
+      await vi.advanceTimersByTimeAsync(FLOATING_WATCH_MS * 3)
+      page.facts = recorded({ currentTime: 42 })
+      await vi.advanceTimersByTimeAsync(FLOATING_WATCH_MS)
+      expect(bars[0]!.webContents.send).toHaveBeenLastCalledWith(Channel.floatingVideoState, expect.objectContaining({ facts: recorded({ currentTime: 42 }) }))
+      page.floatingVideoFacts.mockClear()
+      await vi.advanceTimersByTimeAsync(FLOATING_WATCH_MS * 3)
+      expect(page.floatingVideoFacts).not.toHaveBeenCalled()
+
+      const unread = fakePage({ facts: null })
+      await floating.float(fakeOwner(), 'u', unread as never)
+      bars[1]!.webContents.emit('did-finish-load')
+      await vi.advanceTimersByTimeAsync(FLOATING_WATCH_MS)
+      send({ kind: 'close' })
+      unread.floatingVideoFacts.mockClear()
+      await vi.advanceTimersByTimeAsync(FLOATING_WATCH_MS * 3)
+      expect(unread.floatingVideoFacts).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps showing the video it read last when a reading comes back empty, and says nothing is found only before the first one', async () => {
     const { floating, send, flush, bars } = setup()
     const page = fakePage({ facts: null })

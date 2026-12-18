@@ -20,7 +20,7 @@ export const FLOATING_MIN_WIDTH = 240
 export const FLOATING_EDGE = 16
 /** A live stream played further behind its live edge than this can go back to it (the pill « EN DIRECT » becomes a button). */
 export const FLOATING_LIVE_LAG_SECONDS = 10
-/** How often the window reads its video while the bar is on screen (and only then). */
+/** How often the window reads its video while the bar is on screen, or while nothing has been read of it yet. */
 export const FLOATING_WATCH_MS = 500
 
 /** What the window reads of its video (engine/floating-video-scripts.ts, FLOAT_FACTS). */
@@ -61,7 +61,7 @@ export interface FloatingVideoState {
   facts: FloatingVideoFacts | null
 }
 
-/** What the bar asks of the window. `watch` says whether the bar is on screen: the video is read only while it is. */
+/** What the bar asks of the window. `watch` says whether the bar is on screen: once read, the video is read again only while it is. */
 export type FloatingVideoCommand =
   | { kind: 'toggle' }
   | { kind: 'mute' }

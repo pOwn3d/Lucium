@@ -243,7 +243,8 @@ export function FloatingVideoBar({ act }: { act: (command: FloatingVideoCommand)
   latest.current = state
 
   useEffect(() => api().onFloatingVideoState(setState), [])
-  // The video is read only while the bar is on screen: a window nobody looks at costs nothing.
+  // Once read, the video is read again only while the bar is on screen: a window nobody looks at costs nothing. Kept after the subscription above:
+  // this first message is what has the state sent to a bar that just mounted.
   useEffect(() => act({ kind: 'watch', on: visible }), [visible, act])
   useEffect(() => {
     document.title = state?.site ? t('floating-video.titre', { site: state.site }) : t('floating-video.titre-sans-site')
