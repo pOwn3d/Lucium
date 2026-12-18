@@ -854,6 +854,8 @@ export const es: Record<MessageKey, string> = {
   'capture.copiee-dans-le-presse-papiers': 'Copiada en el portapapeles.',
   'capture.l-image-envoyee-par-la-feuille-n-est-pas-valide': 'La imagen enviada por la hoja no es válida.',
   'capture.page-coupee': 'Esta página es enormemente alta: la captura se detiene en {max} píxeles para no agotar la memoria.',
+  'capture.page-entiere-en-cours': 'Capturando la página entera…',
+  'capture.annuler-echap': 'Cancelar (Esc)',
   'capture.la-capture-de-la-page-n-a-pas-pu-etre-faite': 'No se pudo capturar la página. Los detalles están en el registro.',
   'capture.la-capture-de-la-zone-n-a-pas-pu-etre-faite': 'No se pudo capturar la zona. Los detalles están en el registro.',
   'capture.la-capture-n-a-pas-pu-etre-copiee': 'No se pudo copiar la captura.',

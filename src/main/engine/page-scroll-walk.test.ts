@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { makePage } from './electron-page.test-support'
-import { CAPTURE_MAX_HEIGHT } from './electron-page-scripts'
+import { CAPTURE_MAX_HEIGHT, STOP_CAPTURE_SCRIPT, prepareFullCaptureScript } from './electron-page-scripts'
 
 vi.mock('electron', async () => (await import('./electron-page.test-support')).electronStub())
 vi.mock('./png-stitch', () => ({ stitchPngs: async (strips: Buffer[]) => Buffer.concat(strips) }))
@@ -184,5 +184,22 @@ describe('the full-page capture of a page that scrolls in a block', () => {
     const { fake, shot } = await capture({ content: () => 3000, plain: true, at: 500 })
     expect(shot.height).toBe(WINDOW)
     expect(fake.root.scrollTop).toBe(500)
+  })
+})
+
+describe('the walk of a cancelled capture', () => {
+  it('ends at its next step once told to stop, and the next capture walks again', async () => {
+    const fake = fakePage({ content: () => 30_000, plain: true })
+    let steps = 0
+    const moved = Object.getOwnPropertyDescriptor(fake.root, 'scrollTop')!
+    Object.defineProperty(fake.root, 'scrollTop', { get: moved.get, set: (value: number) => { steps++; moved.set!.call(fake.root, value) } })
+    const walk = fake.run(prepareFullCaptureScript(CAPTURE_MAX_HEIGHT))
+    await fake.run(STOP_CAPTURE_SCRIPT)
+    await walk
+    // The first step, the move to the bottom that ends every walk, and the place given back.
+    expect(steps).toBe(3)
+    steps = 0
+    await fake.run(prepareFullCaptureScript(CAPTURE_MAX_HEIGHT))
+    expect(steps).toBeGreaterThan(30)
   })
 })

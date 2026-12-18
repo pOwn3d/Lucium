@@ -858,6 +858,8 @@ export const fr = {
   'capture.copiee-dans-le-presse-papiers': 'Copiée dans le presse-papiers.',
   'capture.l-image-envoyee-par-la-feuille-n-est-pas-valide': 'L’image envoyée par la feuille n’est pas valide.',
   'capture.page-coupee': 'Cette page est démesurément haute : la capture s’arrête à {max} pixels pour ne pas saturer la mémoire.',
+  'capture.page-entiere-en-cours': 'Capture de la page entière…',
+  'capture.annuler-echap': 'Annuler (Échap)',
   'capture.la-capture-de-la-page-n-a-pas-pu-etre-faite': 'La capture de la page n’a pas pu être faite. Le détail est dans le journal.',
   'capture.la-capture-de-la-zone-n-a-pas-pu-etre-faite': 'La capture de la zone n’a pas pu être faite. Le détail est dans le journal.',
   'capture.la-capture-n-a-pas-pu-etre-copiee': 'La capture n’a pas pu être copiée.',

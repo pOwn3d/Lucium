@@ -854,6 +854,8 @@ export const en: Record<MessageKey, string> = {
   'capture.copiee-dans-le-presse-papiers': 'Copied to the clipboard.',
   'capture.l-image-envoyee-par-la-feuille-n-est-pas-valide': 'The image sent by the sheet isn’t valid.',
   'capture.page-coupee': 'This page is enormously tall: the capture stops at {max} pixels so as not to run out of memory.',
+  'capture.page-entiere-en-cours': 'Capturing the whole page…',
+  'capture.annuler-echap': 'Cancel (Esc)',
   'capture.la-capture-de-la-page-n-a-pas-pu-etre-faite': 'The page couldn’t be captured. The details are in the log.',
   'capture.la-capture-de-la-zone-n-a-pas-pu-etre-faite': 'The capture of the area could not be made. The details are in the log.',
   'capture.la-capture-n-a-pas-pu-etre-copiee': 'The capture couldn’t be copied.',

@@ -871,6 +871,7 @@ export abstract class BrowserBase {
   protected abstract sendMissedSnapshot(): void
   protected abstract requestFilter(): RequestBlocker | null
   abstract showToast(message: string, action?: { label: string; run: () => void; second?: { label: string; run: () => void; cross?: boolean } }, durationMs?: number, more?: ToastMore): void
+  abstract dismissToastById(id: number): void
   abstract reviseToast(id: number, message: string, more?: ToastMore & { second?: { label: string; run: () => void } }): boolean
   abstract snapshot(): UiSnapshot
   protected abstract splitPanes(stage: Bounds, split: SplitView): Bounds[]
