@@ -115,6 +115,8 @@ describe('the texts of the interface', () => {
     'space-manage.descendre-aide', 'space-manage.monter-aide', 'space-manage.glissez-une-ligne', 'settings.rechercher-un-reglage-f-ou', 'settings.raccourci-recherche',
     'toolbar.contraste-de-la-page-description', 'window-share.raccourcis', 'page-annotate.note-raccourci', 'page-annotate.note-raccourci-partage', 'page-annotate.aide-maintien', 'window-share.raccourci-passage', 'window-share.raccourci-pris', 'window-share.raccourci-pris-annotation',
     'settings.annoter-depuis-toute-application', 'settings.annoter-depuis-toute-application-aide', 'settings.touches-d-une-lettre-pour-annoter-aide', 'littlearc.ouvrir-dans-la-fenetre-principale-o', 'littlearc.ouvrir-dans-name-o',
+    // The keys of a list of the Settings, not commands of the table.
+    'tab-card.clavier',
     'guide.quitter', 'guide.quitter-sujet', 'features.demande-une-confirmation-avant-q',
     // A click held with a modifier, not a shortcut.
     'features.un-clic-sur-un-lien-avec-enfoncees-ouvre-une', 'arc-guide.coup-d-oeil-texte', 'features.coup-d-oeil-avec-maj-clic-sur-un-lien', 'settings.coup-d-oeil-avec-maj-clic-sur-un-lien', 'little-arc-settings.le-delai-avant-l-archivage-d-une-fenetre', 'little-arc-settings.maintenez-et-en-cliquant-sur-un-lien', 'little-arc-settings.ouvrir-un-lien-dans-une-mini-fenetre-avec-clic',

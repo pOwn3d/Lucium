@@ -319,8 +319,7 @@ describe('the bar above the page', () => {
 })
 
 describe('the hover card', () => {
-  const anchor = { tabId: 'a', top: 100, bottom: 136, x: 50 }
-  const card = (badges: boolean, info: TabRuntime, resources = false): string => html(createElement(HoverCard, { tab, anchor, runtime: info, sidebarWidth: 323, preview: true, resources, badges }))
+  const card = (badges: boolean, info: TabRuntime, resources = false): string => html(createElement(HoverCard, { tab, runtime: info, preview: true, resources, badges }))
 
   // The legend of the marks left the card (mockup N05): each mark of a row says what it is on the pointer.
   it('has a line for a failed load when the marks are on, and no legend', () => {
@@ -331,7 +330,7 @@ describe('the hover card', () => {
 
   // Mockup N05: « Épinglé » is a badge beside the name, said once (the status line does not repeat it).
   it('says « Épinglé » once, in a badge beside the name of a pinned tab, and nothing for another', () => {
-    const pinned = html(createElement(HoverCard, { tab: { ...tab, pinned: true }, anchor, runtime: awake, sidebarWidth: 323, preview: true, resources: false, badges: true }))
+    const pinned = html(createElement(HoverCard, { tab: { ...tab, pinned: true }, runtime: awake, preview: true, resources: false, badges: true }))
     expect(pinned).toContain('<span class="hover-card-pinned">Épinglé</span>')
     expect(pinned.match(/Épinglé/g)).toHaveLength(1)
     expect(card(true, awake)).not.toContain('Épinglé')
@@ -340,22 +339,22 @@ describe('the hover card', () => {
   it('says "mémoire libérée" for a sleeping page instead of dashes, and "Gelé" in the status of a frozen one', () => {
     expect(card(true, { ...awake, awake: false }, true)).toContain('Mémoire libérée')
     expect(card(true, { ...awake, awake: false }, true)).not.toContain('Mémoire —')
-    expect(card(true, { ...awake, awake: false, frozen: true })).toContain('<div class="hover-card-status">Gelé</div>')
+    expect(card(true, { ...awake, awake: false, frozen: true })).toContain('>notes.local · Gelé</div>')
   })
 
   it('is a group named by the title of the tab, not a tooltip: a tooltip holds no control, and the card has its buttons', () => {
-    const markup = html(createElement(HoverCard, { tab, anchor, runtime: awake, sidebarWidth: 323, preview: true, resources: false, badges: true, onAction: () => undefined }))
+    const markup = html(createElement(HoverCard, { tab, runtime: awake, preview: true, resources: false, badges: true, entries: [{ id: 'close', label: 'Fermer l’onglet' }], onRun: () => undefined }))
     expect(markup).not.toContain('role="tooltip"')
     const named = /^<div class="hover-card[^"]*" role="group" aria-labelledby="([^"]+)"/.exec(markup)?.[1]
     expect(named).toBeTruthy()
     expect(markup).toContain(`<div id="${named}" class="hover-card-title">`)
-    expect(markup).toMatch(/<button type="button">Fermer l’onglet<\/button>/)
+    expect(markup).toMatch(/<button type="button" data-command="close" class="tab-card-button close" aria-label="Fermer l’onglet" data-tip="Fermer l’onglet">/)
   })
 
   it('is the card it was with the marks off: no note, "En veille" for a frozen page too, dashes for a sleeping one', () => {
     const off = card(false, { ...awake, awake: false, frozen: true, failed: true }, true)
     expect(off).not.toContain('hover-card-note')
-    expect(off).toContain('<div class="hover-card-status">En veille</div>')
+    expect(off).toContain('>notes.local · En veille · …</div>')
     expect(off).not.toContain('Mémoire libérée')
   })
 })

@@ -109,6 +109,8 @@ export default defineConfig(({ mode }) => (refuseFeedInEnvFiles(mode), {
           'drawn-menu': resolve(__dirname, 'src/renderer/drawn-menu.html'),
           // The messages of the window (§ 4.9), laid over the page at its bottom left while one shows.
           messages: resolve(__dirname, 'src/renderer/messages.html'),
+          // The card of a hovered tab, beside the sidebar, over the page.
+          tabCard: resolve(__dirname, 'src/renderer/tab-card.html'),
           'call-window': resolve(__dirname, 'src/renderer/call-window.html'),
           settings: resolve(__dirname, 'src/renderer/settings.html'),
           taskmanager: resolve(__dirname, 'src/renderer/taskmanager.html'),

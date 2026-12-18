@@ -128,6 +128,9 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'drawn-menu.css': {},
   'window-menu-bar.css': {},
   'messages.css': {},
+  // The card of a hovered tab, in its view beside the sidebar, and its setting.
+  'tab-card.css': {},
+  'tab-card-settings.css': {},
   'call-window.css': {},
   // The place of a page whose call is in the mini window: the empty state of the new interface and the notes under it.
   'call-away.css': {},

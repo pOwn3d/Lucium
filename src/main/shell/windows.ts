@@ -69,6 +69,8 @@ export interface Chrome {
   floating: OnDemandView<WebContentsView>
   /** The view of the notice over the page (shell/browser-layout.ts), made while a notice shows. Absent in a test. */
   messages?: OnDemandView<WebContentsView>
+  /** The view of the card of a hovered tab (shell/tab-card-host.ts), made while a card is asked for. Absent in a test. */
+  tabCard?: OnDemandView<WebContentsView>
 }
 
 export interface WindowManagerDeps {
@@ -458,6 +460,8 @@ export class WindowManager {
     const trusted = new Set([win.webContents.id, chrome.overlay.webContents.id])
     chrome.floating.trust(trusted)
     chrome.messages?.trust(trusted)
+    chrome.tabCard?.trust(trusted)
+    if (chrome.tabCard) browser.setTabCardView(chrome.tabCard)
     // Only a window that has the view of the notices gives it to its browser (a test's chrome has none).
     if (chrome.messages) browser.setMessageView(chrome.messages)
     const releaseIpc = registerIpc(browser, store, win, trusted)
@@ -502,6 +506,7 @@ export class WindowManager {
       if (!chrome.overlay.webContents.isDestroyed()) chrome.overlay.webContents.close()
       chrome.floating.release()
       chrome.messages?.release()
+      chrome.tabCard?.release()
       if (this.focusedId === id) this.focusedId = MAIN_WINDOW_ID
       this.notify()
     })

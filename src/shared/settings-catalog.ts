@@ -79,7 +79,7 @@ export const SETTINGS_KEYS = {
   // Accessibilité · Interface · Taille des fenêtres et des panneaux · Barre latérale · Fenêtre · Sites web
   appearance: [
     'uiScale', 'minimumFontSize', 'panelSizes', 'forceReduceMotion', 'forceHighContrast', 'forceReduceTransparency',
-    'tabCard', 'hoverCards', 'tabCardImage', 'interfaceAppearance', 'accentColor', 'showZoomIndicator', 'fullUrlInToolbar',
+    'hoverCards', 'interfaceAppearance', 'accentColor', 'showZoomIndicator', 'fullUrlInToolbar',
     'sidebarRight', 'compactMode', 'mediaPlayer', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad',
     'windowVibrancy', 'sidebarOpacity', 'windowBorder', 'cardOutline',
     'appIcon',
@@ -90,6 +90,7 @@ export const SETTINGS_KEYS = {
     'sleepAfterMinutes', 'sleepAwakeMax', 'sleepFreezeAfterMinutes', 'sleepMode', 'sleepSkipAudible', 'sleepSkipPinned', 'sleepNotify', 'loadAllTabsAtLaunch', 'sleepExcludedHosts', 'sleepExcludedKeepAll',
     'autoArchiveHours', 'tidyPinnedTitles', 'reopenHistory', 'backClosesOpenedTab',
     'tabStateBadges', 'tidyFoldersPosition',
+    'tabCard', 'tabCardImage', 'tabCardActions',
     'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'sitePictureInPictureInLucium', 'miniWindowSites',
     'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
@@ -465,7 +466,8 @@ export const ANCHOR_PANE: Readonly<Record<SettingsAnchor, SettingsPage>> = {
   panelsize: 'appearance',
   autoarchive: 'profiles',
   backups: 'files',
-  pageindex: 'protection'
+  pageindex: 'protection',
+  tabcard: 'tabs'
 }
 
 /** The anchors that moved with the sidebar, and the category that held them before: `#general/about`, `#navigation/shortcuts` lead to their new page. */
@@ -504,6 +506,7 @@ const ANCHOR_LABEL_KEYS: Readonly<Record<SettingsAnchor, MessageKey>> = {
   panelsize: 'panel-size.titre',
   autoarchive: 'settings-profiles.archiver-les-onglets-apres',
   backups: 'backup-settings.copies-automatiques',
+  tabcard: 'tab-card.titre',
   pageindex: 'page-text.recherche-dans-les-pages'
 }
 

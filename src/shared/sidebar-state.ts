@@ -38,6 +38,7 @@ import { cleanBackupSettings } from './backup-settings'
 import { cleanPrivateIdle } from './private-lock'
 import { cleanLockedSpaces } from './lock'
 import { cleanExtensionBarSettings } from './extension-overflow'
+import { cleanTabCardActions } from './tab-card'
 import { cleanWebToolsSettings } from './web-tools'
 import { cleanKeyExtSettings } from './key-ext-settings'
 import { cleanFocusSettings } from './focus-mode'
@@ -451,6 +452,7 @@ export function clampSettings(input: Settings): Settings {
     ...cleanPdfLayout(settings),
     lastSeenVersion: cleanVersion(settings.lastSeenVersion),
     ...cleanExtensionBarSettings(settings),
+    tabCardActions: cleanTabCardActions(settings.tabCardActions),
     ...cleanWebToolsSettings(settings),
     ...cleanKeyExtSettings(settings),
     passwordTouchIdOnFill: settings.passwordTouchIdOnFill === true,

@@ -103,6 +103,13 @@ export const Channel = {
   toastHold: 'lucium:toast-hold',
   /** The view of the messages (shell/browser-layout.ts) tells how big its stack is, so that the main process lays it no bigger (shared/message-view.ts). */
   messagesSize: 'lucium:messages-size',
+  /** The card of a hovered tab (shell/tab-card-host.ts): the sidebar asks for it, moves it or lets it go; its view tells its size and the pointer, and what is clicked on it. */
+  tabCard: 'lucium:tab-card',
+  tabCardSize: 'lucium:tab-card-size',
+  tabCardPointer: 'lucium:tab-card-pointer',
+  tabCardRun: 'lucium:tab-card-run',
+  tabCardFocus: 'lucium:tab-card-focus',
+  tabCardEscape: 'lucium:tab-card-escape',
   whatsNewDismiss: 'lucium:whats-new-dismiss',
   listProcesses: 'lucium:list-processes',
   killProcess: 'lucium:kill-process',

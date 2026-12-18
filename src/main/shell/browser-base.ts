@@ -2,6 +2,7 @@
 // in one another. The class is cut into layers by responsibility (docs/architecture.md): each layer extends the one below it and adds
 // methods only, so every field is set up here, in the order it always was.
 
+import type { TabCardHost } from './tab-card-host'
 import type { PhonePreview } from '@shared/phone-preview'
 import type { ThemePreview } from '@shared/theme-preview'
 import { ShareQuestions } from './share-picker'
@@ -514,6 +515,9 @@ export abstract class BrowserBase {
    * test. `messagesSize` is what its stack last said it measures (shared/message-view.ts), null until it does.
    */
   protected messagesView: OnDemandView<WebContentsView> | null = null
+  /** The card of a hovered tab, and the view it is drawn in; null in a window that has no such view. */
+  tabCard: TabCardHost | null = null
+  tabCardView: OnDemandView<WebContentsView> | null = null
   protected messagesSize: MessagesSize | null = null
   /** Whether the view of the messages was sent a snapshot showing a notice at the last publish: it is sent the one that ends it too. */
   protected messagesShown = false

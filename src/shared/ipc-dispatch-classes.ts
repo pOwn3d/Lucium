@@ -38,7 +38,7 @@ export const INTERFACE_SETTING_KEYS = [
   'searchUrlTemplate', 'privateSearchUrlTemplate', 'siteSearches', 'linkRoutes', 'sidebarVisible', 'sidebarWidth', 'sidePanelWidth', 'interfaceAppearance', 'accentColor', 'savedLook',
   'websiteAppearance', 'peekWithShift', 'littleArcArchiveHours', 'fullUrlInToolbar', 'showReloadAllButton', 'reloadAllWakes', 'dragWindowFromToolbar',
   'suggestionsNoticeSeen', 'welcomeDone', 'firstLaunchDone', 'arcGuideSeen', 'whatsNewSheet', 'profileCopyBeforeUpdate', 'lastSeenVersion',
-  'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'tabCard', 'tabCardImage', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',
+  'forceHighContrast', 'forceReduceMotion', 'forceReduceTransparency', 'hoverCards', 'tabCard', 'tabCardImage', 'tabCardActions', 'allowScreenShare', 'showTabMemory', 'dockUnreadBadge', 'tabStateBadges',
   'downloadStatusChip', 'favoriteNames', 'resourceGauge', 'pauseVideoOnLoad', 'showToolbar', 'sidebarRight', 'spaceImages', 'webPanels', 'appIcon',
   'warnBeforeQuitting', 'autoUpdate', 'windowsAutoUpdate', 'updateChannel', 'chromeNativeHosts', 'littleArcShortcut', 'boostsEnabled', 'boostScriptImport',
   'boostSharing', 'tidyPinnedTitles', 'tidyFoldersPosition', 'tidyDownloads', 'blockAds', 'blockTrackers', 'blockCookieBanners', 'refuseCookieBanners', 'cookieBannerSites', 'cookieRefusalNoticeSeen', 'blockCosmetic',

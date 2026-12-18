@@ -1,6 +1,7 @@
 // `window.lucium`: everything the interface can ask of the main process, as the preload exposes it. Moved out of ipc.ts as it was;
 // ipc.ts still exports it.
 
+import type { TabCardAnchor, TabCardCommand, TabCardRequest, TabCardSize } from './tab-card'
 import type { AboutUpdateState } from './about'
 import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
@@ -213,6 +214,15 @@ export interface LuciumApi {
   toastHold(id: number, held: boolean): void
   /** The view of the messages: how big its stack is in CSS pixels, its band of shadow included (the main process checks it, shared/message-view.ts). */
   messagesSize(size: { width: number; height: number }): void
+  /** The sidebar: the card of the tab the pointer rests on, or null when there is none any more (shared/tab-card.ts). */
+  tabCard(request: TabCardRequest | null): void
+  /** The sidebar: the keyboard goes into the card (Tab on its row). */
+  tabCardFocus(): void
+  /** The view of the card: its size, the pointer on it or off it, a click on a button (the main process checks each), Escape. */
+  tabCardSize(size: TabCardSize): void
+  tabCardPointer(inside: boolean): void
+  tabCardRun(tabId: string, command: TabCardCommand | 'more', anchor?: TabCardAnchor): void
+  tabCardEscape(): void
   /** "Ne plus montrer" of the sheet of the news: the setting `whatsNewSheet` goes off, and a notice offers to undo it. */
   whatsNewDismiss(): void
   /** The processes of the application, for the task manager. */

@@ -19,14 +19,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, screen, session, type Session, type WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
-import { CARD_MARGIN, CARD_OFFSET, CARD_ROW_GAP } from '@shared/hover-card'
 import { createDisplayMediaHandler } from './engine/display-media'
 import { displayGrants } from './engine/display-grant'
 import { getWindowManager } from './shell/windows'
 import type { Browser } from './shell/browser'
 import type { SmokeContext } from './smoke'
 import { noteCheck, openSiteSections, recorderOf, sleep, waiterOf } from './smoke-kit'
-import { anySpace } from './smoke-kit'
+import { anySpace, tabCardProbe } from './smoke-kit'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
 
@@ -381,7 +380,16 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
 
     const evaluate = <T>(script: string) => chrome.executeJavaScript(script) as Promise<T>
     const rowRect = (name: string) => evaluate<Box | null>(`(() => { const el = [...document.querySelectorAll('.tab')].find((t) => t.querySelector('.tab-title')?.textContent === ${JSON.stringify(name)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()`)
-    const cardBox = () => evaluate<(Box & { text: string }) | null>(`(() => { const el = document.querySelector('.hover-card'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, text: el.innerText } })()`)
+    const card = tabCardProbe(browser)
+    const cardBox = () => card.box()
+    // The card has a console of its own: what it writes there is read with what the window writes.
+    const heard = new Set<object>()
+    const listenToCard = () => {
+      const live = card.view()
+      if (!live || heard.has(live)) return
+      heard.add(live)
+      ;(live as unknown as { webContents: Electron.WebContents }).webContents.on('console-message', onConsole)
+    }
     const mouse = (type: 'mouseMove', x: number, y: number) => chrome.sendInputEvent({ type, x: Math.round(x), y: Math.round(y) } as Electron.MouseInputEvent)
     const park = async () => {
       mouse('mouseMove', 800, 500)
@@ -398,6 +406,7 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
         mouse('mouseMove', target.x, target.y)
         if (await waitFor(async () => (await cardBox()) !== null, 2600)) break
       }
+      listenToCard()
       return target
     }
     // The calls to the main process that give the figures, counted.
@@ -435,8 +444,7 @@ export async function smokeRuntime(ctx: SmokeContext, check: Check): Promise<voi
     check('card: the memory shown is the one Electron reports for the tab\'s own process', !!metric && Number.isFinite(shownMb) && Math.abs(shownMb - metricMb) <= Math.max(30, metricMb * 0.5), `${shownMb} Mo shown / ${metricMb.toFixed(0)} Mo measured for pid ${pid}`)
     check('card: ...and it was asked for more than once while the card stayed open', measured >= 2, String(measured))
     check('card: the line adds one row to the card and nothing else moves (same corner as the card without it)', !!offCard && !!onCard && near(onCard.h - offCard.h, 17, 1.5) && onTarget.rect.y === offTarget.rect.y, `${offCard?.h} -> ${onCard?.h}`)
-    check(`card: ...which starts ${CARD_OFFSET} px right of the pointer (pulled back inside the sidebar), ${CARD_ROW_GAP} px under the row, which it never covers`, !!onCard && near(onCard.x, Math.max(CARD_MARGIN, Math.min(onTarget.x + CARD_OFFSET, 323 - CARD_MARGIN - onCard.w)), 2) && near(onCard.y, onTarget.rect.y + onTarget.rect.h + CARD_ROW_GAP, 1.5), `${onCard && JSON.stringify(onCard)} / pointer ${onTarget.x},${onTarget.y} / row ${JSON.stringify(onTarget.rect)}`)
-    check('card: ...and stays inside the sidebar', !!onCard && onCard.x >= 0 && onCard.x + onCard.w <= 323, JSON.stringify(onCard))
+    check('card: ...which opens against the edge of the sidebar, level with its row, and never covers the sidebar', !!onCard && near(onCard.x, 323, 2) && near(onCard.y, onTarget.rect.y - 2, 2), `${onCard && JSON.stringify(onCard)} / row ${JSON.stringify(onTarget.rect)}`)
     // The card is gone: no more measures.
     await park()
     await waitFor(async () => (await cardBox()) === null, 2000)

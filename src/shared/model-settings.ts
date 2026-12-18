@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { TabCardActionId } from './tab-card'
 import type { CookieChoice } from './cookie-choice'
 import type { AccentId } from './accent'
 import type { Look } from './appearance'
@@ -133,6 +134,8 @@ export interface Settings {
   tabCard: boolean
   /** The picture of the page on that card, when the preview is on. */
   tabCardImage: boolean
+  /** The actions of that card, in order (shared/tab-card.ts); « Fermer » is always there and is not listed. */
+  tabCardActions: TabCardActionId[]
   /** Sites may ask to share the screen or a window in a call (getDisplayMedia); off, every such request is refused with no question. */
   allowScreenShare: boolean
   /** The card of a tab also gives the memory and processor its page uses (off by default). */

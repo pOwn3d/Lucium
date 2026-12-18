@@ -2,6 +2,7 @@
 // -download, -split, -space, -folder): an entry with its icon, the blocks a menu is set in and the template made of them, the copy to the
 // clipboard, the system's sharing, and moving tabs to another space.
 
+import type { TabCardCommand } from '@shared/tab-card'
 import { clipboard, dialog, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import { movesAcrossProfiles } from '@shared/dnd'
 import { changesSession } from '@shared/tab-transfer'
@@ -53,6 +54,16 @@ export function keepSubmenu(item: Item): Item {
   KEEP_SUBMENU_ENTRIES.add(item)
   return item
 }
+
+const CARD_COMMANDS = new WeakMap<Item, TabCardCommand>()
+
+/** `item`, also the command `command` of the card of a hovered tab (shell/tab-card-actions.ts). */
+export function forCard(command: TabCardCommand, item: Item): Item {
+  CARD_COMMANDS.set(item, command)
+  return item
+}
+
+export const cardCommandOf = (item: Item): TabCardCommand | undefined => CARD_COMMANDS.get(item)
 
 /** `item`, kept on the first level of the menu drawn by Lucium (« Archiver l'onglet », « Fermer l'onglet »: SPEC § 17). The system's menu is not cut. */
 export function firstLevel(item: Item): Item {

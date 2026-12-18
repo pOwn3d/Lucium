@@ -415,7 +415,7 @@ export abstract class BrowserLayout extends BrowserPages {
     this.uiZoom = k
     this.layerZoom = layer
     this.keepRoomForZoom(k)
-    for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k], [this.messagesView?.current()?.webContents, k]] as const) {
+    for (const [wc, factor] of [[this.win.webContents, k], [this.overlay.webContents, layer], [this.floating.current()?.webContents, k], [this.messagesView?.current()?.webContents, k], [this.tabCardView?.current()?.webContents, k]] as const) {
       if (wc && !wc.isDestroyed() && Math.abs(wc.getZoomFactor() - factor) > 0.001) wc.setZoomFactor(factor)
     }
   }
@@ -594,6 +594,25 @@ export abstract class BrowserLayout extends BrowserPages {
     if (live && this.win.contentView.children.includes(live)) this.win.contentView.removeChildView(live)
   }
 
+  /** The view of the card of a hovered tab: kept while a card is asked for, laid beside the sidebar, over the page. `allowed`: nothing else covers the window. */
+  private layoutTabCard(onTop: View[], allowed: boolean): void {
+    const host = this.tabCardView
+    const card = this.tabCard
+    if (!host || !card) return
+    if (!allowed) card.drop()
+    host.want(card.isOpen())
+    const bounds = card.bounds()
+    if (bounds) {
+      const view = host.ensure()
+      view.setBounds(bounds)
+      // Its menu is drawn in a view above it: raising the card again would put it over its own menu.
+      if (!card.hasMenu()) onTop.push(view)
+      return
+    }
+    const live = host.current()
+    if (live && this.win.contentView.children.includes(live)) this.win.contentView.removeChildView(live)
+  }
+
   /** Where the traffic lights are meant to be and whether they show (the engine test reads it: Electron has no getter). */
   trafficLights(): { visible: boolean; position: { x: number; y: number } } {
     const { sidebarVisible } = this.store.get().settings
@@ -673,6 +692,7 @@ export abstract class BrowserLayout extends BrowserPages {
       this.win.contentView.removeChildView(floatingView)
     }
 
+    this.layoutTabCard(onTop, fullscreenPage === undefined && !this.overlayRequest && (settings.sidebarVisible || this.floatVisible))
     if (this.overlayRequest) {
       if (this.overlayRequest.panel === 'peek') this.overlayRequest = { panel: 'peek', rect: this.toCss(this.peekRect()), stage: this.toCss(stage) }
       this.overlay.setBounds(this.overlayBounds(this.overlayRequest))

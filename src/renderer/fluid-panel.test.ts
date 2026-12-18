@@ -52,6 +52,7 @@ const WINDOWS: Record<string, { fluid: true } | { why: string }> = {
   'overlay.html': { why: 'the layer over the main window: its panels (Retouches, Téléchargements, Historique, Archive, Notes, feuilles) are scaled as a whole by Browser.overlayZoom' },
   'drawn-menu.html': { why: 'a menu drawn at a fixed width by the shell' },
   'messages.html': { why: 'a transparent view as big as the stack of messages, sized by the shell' },
+  'tab-card.html': { why: 'a card of fixed width beside the sidebar, sized by the shell' },
   'page-annotate-command.html': { why: 'a palette of fixed width opened over the page' },
   'window-share-command.html': { why: 'a palette of fixed width opened over the page' },
   'window-share-view.html': { why: 'a transparent view of a shared window: it holds no text of the interface' }

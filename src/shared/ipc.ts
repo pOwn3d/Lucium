@@ -1,4 +1,5 @@
 import type { SettledConflict } from './sync-conflicts'
+import type { TabCardCommand } from './tab-card'
 import type { SpaceTheme } from './theme'
 import type { TabCloseAction } from './tab-close'
 import type { DownloadInfo, FindState, PeekState, SidePanelState, WebPanelState, PermissionRequest, RuntimeState, SidebarState } from './model'
@@ -65,7 +66,7 @@ export type SettingsPane = (typeof SETTINGS_PANES)[number]
  * jour » (Aide › État de Lucium…, the notice of an internal error). `guide` is no group: it opens the complete configuration
  * (« Régler en quelques questions » for every category, shared/settings-guide.ts), so that the menu and the sheets reach it the way they reach a group.
  */
-export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups', 'pageindex'] as const
+export const SETTINGS_ANCHORS = ['icon', 'about', 'status', 'engine', 'links', 'shortcuts', 'permissions', 'sitedata', 'lock', 'downloads', 'extensions', 'guide', 'panelsize', 'autoarchive', 'backups', 'pageindex', 'tabcard'] as const
 
 /**
  * The subpages of the Settings (shared/settings-subpages.ts): a list or an editor on a page of its own, opened by a row of its category that says its
@@ -520,7 +521,32 @@ export interface ToastProgress {
 }
 
 /** Everything the UI surfaces need to render, pushed on every change. */
+/** A command of the card of a hovered tab, as its view draws it. */
+export interface TabCardEntry {
+  id: TabCardCommand
+  label: string
+  /** The keys of its shortcut, on the card of the tab on screen alone. */
+  keys?: string[]
+}
+
+/** The card of a hovered tab (shell/tab-card-host.ts): which tab, what it offers, and whether something holds it open. */
+export interface TabCardSnapshot {
+  tabId: string
+  entries: TabCardEntry[]
+  /** The pointer is on the card, the keyboard is in it, or its menu is open: the sidebar keeps it. */
+  held: boolean
+  /** Where the card is from the sidebar. */
+  side: 'left' | 'right'
+  /** The keyboard was given to the card: its first button takes the focus. */
+  keyboard: boolean
+  /** Its menu is open. */
+  menu: boolean
+}
+
 export interface UiSnapshot {
+  tabCard?: TabCardSnapshot
+  /** Counts the times the card went by its own doing; `tabId`: the row the keyboard goes back to (Escape). */
+  tabCardDismissed?: { count: number; tabId?: string }
   state: SidebarState
   /** A theme is being looked at (shared/theme-preview.ts): `state` shows it on that space, and this is the theme that is saved. */
   themePreview?: { spaceId: string; saved: SpaceTheme }

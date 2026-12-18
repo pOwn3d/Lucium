@@ -1,0 +1,100 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createInitialState, reduce, type Action } from '@shared/sidebar'
+import type { SidebarState } from '@shared/model'
+import { t } from '@shared/i18n'
+
+vi.mock('electron', () => {
+  const inert = (prop: string | symbol): boolean => typeof prop === 'symbol' || prop === 'then' || prop === '__esModule'
+  const stub: unknown = new Proxy(function () {}, { get: (_t, prop) => (inert(prop) ? undefined : stub), apply: () => stub })
+  const target: Record<string, unknown> = { Menu: { buildFromTemplate: (template: unknown) => template } }
+  return new Proxy(target, { get: (t, prop: string) => (prop in t ? t[prop] : inert(prop) ? undefined : stub) })
+})
+
+const { tabCardCommands, underButton } = await import('./tab-card-actions')
+
+let n = 0
+const ctx = { now: 1, newId: () => `id${++n}` }
+const run = (s: SidebarState, ...actions: Action[]): SidebarState => actions.reduce((acc, a) => reduce(acc, a, ctx), s)
+
+/** Two Today tabs, the first one on screen, the actions given on the card. */
+function fixture(tabCardActions: string[], settings: Partial<SidebarState['settings']> = {}) {
+  let s = run(createInitialState(ctx), { type: 'settings/update', patch: { tabCardActions: tabCardActions as never, ...settings } })
+  s = run(s, { type: 'tab/open', url: 'https://a.example.org/', background: true }, { type: 'tab/open', url: 'https://b.example.org/', background: true })
+  const [a, b] = s.tabs.map((tab) => tab.id) as [string, string]
+  return { s: run(s, { type: 'tab/select', id: a }), a, b }
+}
+
+function commands(state: SidebarState, tabId: string, own: Record<string, unknown> = {}) {
+  const calls: unknown[][] = []
+  const base: Record<string, unknown> = {
+    isPrivate: () => false,
+    isTabLocked: () => false,
+    isWindowLocked: () => false,
+    windowMoveChoices: () => [],
+    windowSidebar: () => ({}),
+    snapshot: () => ({ runtime: { tabs: {} }, extensions: [], downloads: [] }),
+    livePageIds: () => state.tabs.map((tab) => tab.id),
+    sleepStateOf: () => 'awake',
+    isShown: () => false,
+    isScrollSynced: () => false,
+    ...own
+  }
+  const browser = new Proxy(base, { get: (target, name: string) => (name in target ? target[name] : (...args: unknown[]) => void calls.push([name, ...args])) })
+  const entries = tabCardCommands(browser as never, { get: () => state } as never, {} as never, tabId)
+  return { entries, ids: entries?.map((entry) => entry.id), label: (id: string) => entries?.find((entry) => entry.id === id)?.label, run: (id: string) => entries?.find((entry) => entry.id === id)?.run?.(), calls }
+}
+
+describe('what the card of a tab offers', () => {
+  it('is the chosen actions in their order, then « Fermer l’onglet », with the labels of the right-click menu', () => {
+    const { s, b } = fixture(['copy', 'pin', 'duplicate'])
+    const card = commands(s, b)
+    expect(card.ids).toEqual(['copy', 'pin', 'duplicate', 'close'])
+    expect(card.label('copy')).toBe(t('ctx.copier-le-lien'))
+    expect(card.label('close')).toBe(t('ctx.fermer-l-onglet'))
+  })
+
+  it('shows keys on the card of the tab on screen alone', () => {
+    const { s, a, b } = fixture(['copy'])
+    expect(commands(s, a).entries![0]!.keys?.length).toBeGreaterThan(0)
+    expect(commands(s, b).entries![0]!.keys).toBeUndefined()
+  })
+
+  it('gives no card for a tab that is gone, locked, or with the setting off', () => {
+    const { s, b } = fixture(['pin'])
+    expect(commands(s, 'nobody').entries).toBeNull()
+    expect(commands(s, b, { isTabLocked: () => true }).entries).toBeNull()
+    expect(commands(s, b, { isWindowLocked: () => true }).entries).toBeNull()
+    expect(commands(fixture(['pin'], { tabCard: false }).s, fixture(['pin']).b).entries).toBeNull()
+  })
+
+  it('leaves out what does not apply: no sound to cut, no page to reload, nothing to archive on a pinned tab', () => {
+    const { s, b } = fixture(['mute', 'reload', 'archive'])
+    expect(commands(s, b, { livePageIds: () => [] }).ids).toEqual(['archive', 'close'])
+    expect(commands(run(s, { type: 'tab/pin', id: b }), b).ids).toEqual(['reload', 'close'])
+  })
+
+  it('offers to wake a sleeping tab and to thaw a frozen one in place of « Mettre en veille »', () => {
+    const { s, b } = fixture(['sleep', 'reload'])
+    const asleep = commands(s, b, { sleepStateOf: () => 'asleep' })
+    expect([asleep.label('sleep'), asleep.ids]).toEqual([t('sleep.reveiller'), ['sleep', 'close']])
+    asleep.run('sleep')
+    expect(asleep.calls).toContainEqual(['dispatch', { type: 'tab/select', id: b }])
+    const frozen = commands(s, b, { sleepStateOf: () => 'frozen' })
+    expect(frozen.label('sleep')).toBe(t('sleep.degeler'))
+    frozen.run('sleep')
+    expect(frozen.calls).toContainEqual(['thawTab', b])
+  })
+
+  it('reloads that tab, and opens its address in a mini window, never from a private window', () => {
+    const { s, b } = fixture(['reload', 'little'])
+    const card = commands(s, b)
+    card.run('reload')
+    card.run('little')
+    expect(card.calls.filter(([name]) => name === 'reloadTab' || name === 'openLittle')).toEqual([['reloadTab', b], ['openLittle', 'https://b.example.org/']])
+    expect(commands(s, b, { isPrivate: () => true }).ids).not.toContain('little')
+  })
+
+  it('hangs a menu under the button, at the zoom of the interface', () => {
+    expect(underButton({ x: 100, y: 50 }, { x: 10, y: 200, height: 30 }, 2)).toEqual({ x: 120, y: 514 })
+  })
+})

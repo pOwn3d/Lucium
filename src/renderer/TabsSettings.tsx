@@ -12,6 +12,7 @@ import { ArchiveRow } from './CurrentProfileSettings'
 import { FeatureSwitch } from './FeaturesSettings'
 import { PRESETS } from '@shared/settings-presets'
 import { PresetRow } from './PresetSettings'
+import { TabCardSettings } from './TabCardSettings'
 import { Check, Choice, Group, ROW_ICONS, Row, RowIcon, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
@@ -142,6 +143,8 @@ export function TabsSettings({ snapshot, update }: PaneProps) {
           />
         </Row>
       </Group>
+
+      <TabCardSettings snapshot={snapshot} update={update} />
 
       <Group title={t('settings.autres-reglages-des-onglets')}>
         <Check

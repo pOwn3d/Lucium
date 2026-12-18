@@ -25,7 +25,7 @@ import type { Settings } from '@shared/model'
 import { showMenu } from './shell/context-menus'
 import { setImageChooserForTest } from './shell/space-images-electron'
 import type { SmokeContext } from './smoke'
-import { chooseInDropDown, noteCheck, recorderOf, requestAnswered, sleep, steadyValue, waiterOf, opensslCommand, FACTS, onMac } from './smoke-kit'
+import { chooseInDropDown, noteCheck, recorderOf, requestAnswered, sleep, steadyValue, tabCardProbe, waiterOf, opensslCommand, FACTS, onMac } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -607,17 +607,18 @@ export async function smokeSpaces2(ctx: SmokeContext, check: Check): Promise<voi
       await sleep(300)
     }
 
-    // The hover card stays inside the sidebar.
+    // The hover card opens beside the sidebar, on the side of the page.
     const row = await rectOf(chrome, '.sidebar .tab', 0)
     check('mirror: a tab row is in the sidebar, for the check of its hover card', !!row)
     if (row) {
       mouse(chrome, 'mouseMove', W / 2, 500)
       await sleep(100)
       mouse(chrome, 'mouseMove', centre(row).x, centre(row).y)
-      const shown = await waitFor(async () => (await rectOf(chrome, '.sidebar .hover-card')) !== null, 4000)
-      const hover = await rectOf(chrome, '.sidebar .hover-card')
+      const probe = tabCardProbe(browser)
+      const shown = await waitFor(async () => (await probe.box()) !== null, 4000)
+      const hover = await probe.box()
       const sb = await rectOf(chrome, 'aside.sidebar')
-      check('mirror: the hover card of a tab opens inside the sidebar, not off its edge', shown && !!hover && !!sb && hover.x >= sb.x && hover.x + hover.width <= sb.x + sb.width + 0.5, `${show(hover)} in ${show(sb)}`)
+      check('mirror: the hover card of a tab opens beside the sidebar, without covering it', shown && !!hover && !!sb && (hover.x >= sb.x + sb.width - 0.5 || hover.x + hover.w <= sb.x + 0.5), `${JSON.stringify(hover)} against ${show(sb)}`)
       mouse(chrome, 'mouseMove', W / 4, 500)
       await sleep(200)
     }

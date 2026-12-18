@@ -2,6 +2,7 @@
 // valid, and never keep what is not. These tests feed `normalize` / `parseSavedState` (the whole path of `loadState`) with old
 // files, wrong types in every setting, inconsistent structures, hostile keys, and check the result against the model's invariants.
 
+import { isTabCardAction } from './tab-card'
 import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { cleanBlockExceptions, normalizeBlockHost } from './blocker'
@@ -223,6 +224,7 @@ function rich(): SidebarState {
     hoverCards: false,
     tabCard: false,
     tabCardImage: false,
+    tabCardActions: ['archive', 'copy'],
     allowScreenShare: false,
     showTabMemory: true,
     dockUnreadBadge: true,
@@ -569,6 +571,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   hoverCards: bool,
   tabCard: bool,
   tabCardImage: bool,
+  tabCardActions: (v) => Array.isArray(v) && unique(v) && v.every(isTabCardAction),
   allowScreenShare: bool,
   showTabMemory: bool,
   dockUnreadBadge: bool,

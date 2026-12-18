@@ -2,10 +2,15 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { TabCardHost } from './tab-card-host'
+import { tabCardCommands } from './tab-card-actions'
+import { showDrawnTemplate } from './drawn-context-menu'
+import { popupShareMenu } from './share-menu'
 import { withThemePreview } from '@shared/theme-preview'
 import { holdsOwnLookups } from '@shared/extension-proxy'
 import { totalmem } from 'node:os'
-import { Notification, app, dialog, session, nativeImage } from 'electron'
+import { Menu, Notification, app, dialog, session, nativeImage, type WebContentsView } from 'electron'
+import type { OnDemandView } from './on-demand-view'
 import type { UiSnapshot } from '@shared/ipc'
 import type { DownloadInfo, PeekState, SidebarState } from '@shared/model'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
@@ -681,6 +686,38 @@ export class Browser extends BrowserLayout {
   }
 
   /** The drag of tabs going on in another window of the group, for this window's list to take a drop of it. Nothing without another window, in a private window, or for this window's own drag. */
+  /** The view that draws the card of a hovered tab beside the sidebar, and what it offers (shell/tab-card-host.ts). */
+  setTabCardView(view: OnDemandView<WebContentsView>): void {
+    this.tabCardView = view
+    view.onMade((made) => made.webContents.once('did-finish-load', () => this.syncUiZoom(true)))
+    this.tabCard = new TabCardHost({
+      zoom: () => this.k(),
+      contentSize: () => this.win.getContentBounds(),
+      floating: () => {
+        const floating = this.floating.current()
+        return floating ? { id: floating.webContents.id, x: floating.getBounds().x, y: floating.getBounds().y } : null
+      },
+      baseId: () => this.win.webContents.id,
+      viewId: () => view.current()?.webContents.id,
+      commands: (tabId) => tabCardCommands(this, this.store, this.win, tabId),
+      changed: () => {
+        this.layout()
+        this.publish()
+      },
+      hotEdge: (inside) => this.hotEdge(inside),
+      focusCard: () => view.current()?.webContents.focus(),
+      focusSidebar: (floating) => (floating ? this.floating.current()?.webContents : this.win.webContents)?.focus(),
+      menu: (items, at, closed) => {
+        if (!showDrawnTemplate(this.win, items, false, at, undefined, closed)) Menu.buildFromTemplate(items).popup({ window: this.win, x: at.x, y: at.y, callback: closed })
+      },
+      share: (item, at) => {
+        if (item) popupShareMenu(item, { window: this.win, x: at.x, y: at.y })
+      },
+      chooseActions: () => this.openOverlay({ panel: 'settings', pane: 'tabs', anchor: 'tabcard' }),
+      chooseLabel: () => t('tab-card.choisir-les-actions')
+    })
+  }
+
   private foreignDragOfSnapshot(): Pick<UiSnapshot, 'foreignDrag'> {
     if (this.isPrivate() || this.group.size < 2) return {}
     const drag = this.leader.tabDrags.live()

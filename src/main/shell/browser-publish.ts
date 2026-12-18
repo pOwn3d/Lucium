@@ -143,6 +143,8 @@ export abstract class BrowserPublish extends BrowserAnnotation {
 
   protected publishHere(): void {
     for (const listener of this.publishListeners) listener()
+    // What the card of a tab offers is worked out before the snapshot that carries it; a tab that went takes its card off the window.
+    if (this.tabCard?.refresh()) this.layout()
     const snapshot = this.snapshot()
     // The floating sidebar draws nothing while it is hidden: it is sent the snapshot only while it shows, and once more when it stops.
     const showingNow = snapshot.floating !== undefined
@@ -155,6 +157,8 @@ export abstract class BrowserPublish extends BrowserAnnotation {
     const messagesView = this.messagesView?.current()
     if (messagesView && (snapshot.toast || this.messagesShown)) targets.push(messagesView.webContents)
     this.messagesShown = snapshot.toast !== null
+    const cardView = this.tabCardView?.current()
+    if (cardView && snapshot.tabCard) targets.push(cardView.webContents)
     // The layer of panels draws nothing while it is closed, and each snapshot cost it a whole read of the state: it is sent the snapshot only
     // while a panel is open, and the one it missed when the next panel opens (`sendMissedSnapshot`, from openOverlay).
     const overlayOpen = overlayNeedsSnapshot(this.overlayRequest !== null)

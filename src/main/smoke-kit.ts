@@ -9,6 +9,29 @@ import type { SidebarState } from '@shared/model'
 import { spacedWindowTitle } from '@shared/window-names'
 import { PLATFORM_FACTS, platformOf, type PlatformFacts, type PlatformId } from '@shared/platform'
 
+/** The part of the window a check needs to look at the card of a hovered tab, which is drawn in a view of its own beside the sidebar (renderer/tab-card.tsx). */
+interface CardOwner {
+  tabCard: { isOpen(): boolean } | null
+  tabCardView: { current(): { webContents: { executeJavaScript(script: string): Promise<unknown> }; getBounds(): { x: number; y: number } } | null } | null
+}
+
+/** Looks at the card of a hovered tab: null while there is none. Its box is in the coordinates of the window; `text` is all it says, the bubble of its line and the names of its buttons included. */
+export function tabCardProbe(browser: CardOwner) {
+  const view = () => (browser.tabCard?.isOpen() ? (browser.tabCardView?.current() ?? null) : null)
+  const evaluate = async <T>(script: string): Promise<T | null> => {
+    const live = view()
+    return live ? ((await live.webContents.executeJavaScript(script)) as T) : null
+  }
+  const box = async (): Promise<{ x: number; y: number; w: number; h: number; text: string } | null> => {
+    const found = await evaluate<{ x: number; y: number; w: number; h: number; text: string } | null>(
+      `(() => { const el = document.querySelector('.hover-card'); if (!el) return null; const r = el.getBoundingClientRect(); const said = [el.innerText, el.querySelector('.hover-card-line')?.title ?? '', ...[...el.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'))]; return { x: r.x, y: r.y, w: r.width, h: r.height, text: said.filter(Boolean).join('\\n') } })()`
+    )
+    const at = view()?.getBounds()
+    return found && at ? { ...found, x: found.x + at.x, y: found.y + at.y } : null
+  }
+  return { view, evaluate, box, text: async (): Promise<string> => (await box())?.text ?? '' }
+}
+
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** True as soon as `condition` holds, looked at every `stepMs`; after `timeoutMs`, the answer of one last look. */

@@ -386,6 +386,11 @@
     "hoverCards": true,
     "tabCard": true,
     "tabCardImage": true,
+    "tabCardActions": [
+      "pin",
+      "sleep",
+      "copy"
+    ],
     "allowScreenShare": true,
     "showTabMemory": false,
     "dockUnreadBadge": false,

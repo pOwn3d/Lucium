@@ -49,7 +49,11 @@ const store = { get: () => state, subscribe: () => () => {}, root: () => store, 
 
 /** The lock of the application: on or off as the test says, and how many times a handler asked it. */
 const lock = { locked: false, asked: 0, windowLocked: false, spaces: [] as string[] }
+/** What the card of a hovered tab was told, with the id of the surface that told it (shell/tab-card-host.ts judges it). */
+const card: Array<[string, ...unknown[]]> = []
+const tabCard = Object.fromEntries(['set', 'focus', 'setSize', 'pointer', 'run', 'escape'].map((name) => [name, (...args: unknown[]) => void card.push([name, ...args])]))
 const browser = fakeBrowser({
+  tabCard,
   snapshot: () => ({ state: { ...state, tabs: [] }, runtime: { tabs: {} }, extensions: [] }),
   navigationHistory: () => [],
   isPrivate: () => false,
@@ -515,5 +519,31 @@ describe('the ids the interface names', () => {
       await message(UI, channel, ...argsOf(wrong))
       expect(browser.names(), `${channel}: ${typeof wrong}`).not.toContain(call)
     }
+  })
+})
+
+describe('the channels of the card of a hovered tab', () => {
+  const sent: Array<[string, string, unknown[]]> = [
+    [Channel.tabCard, 'set', [{ tabId: 'tab-1' }, UI]],
+    [Channel.tabCardFocus, 'focus', [UI]],
+    [Channel.tabCardSize, 'setSize', [{ tabId: 'tab-1' }, UI]],
+    [Channel.tabCardPointer, 'pointer', [{ tabId: 'tab-1' }, UI]],
+    [Channel.tabCardRun, 'run', [{ tabId: 'tab-1' }, UI]],
+    [Channel.tabCardEscape, 'escape', [UI]]
+  ]
+
+  it('reach the card with the surface that spoke, and nothing from a stranger or while locked', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const [channel, name, args] of sent) {
+      card.length = 0
+      sendFrom(STRANGER, channel, { tabId: 'tab-1' })
+      lock.locked = true
+      sendFrom(UI, channel, { tabId: 'tab-1' })
+      lock.locked = false
+      expect(card, channel).toEqual([])
+      sendFrom(UI, channel, { tabId: 'tab-1' })
+      expect(card, channel).toEqual([[name, ...args]])
+    }
+    vi.restoreAllMocks()
   })
 })
