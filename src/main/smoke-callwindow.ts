@@ -65,7 +65,7 @@ async function smokeCallWindow({ browser, store, engine, win }: SmokeContext, ch
     const height = () => page.executeJavaScript('innerHeight') as Promise<number>
     const born = (await call()).born
 
-    check('a tab that was given nothing is not offered', browser.callChoices().length === 0 && browser.callEntry(id) === null)
+    check('a tab that was given nothing has no call: its menu offers to move the page only', browser.callChoices().length === 0 && browser.callEntry(id) === 'move-page', String(browser.callEntry(id)))
     inside.pages.get(id)!.noteCapture()
     check('a tab given the camera is offered, in File too', browser.callChoices().map((c) => c.tabId).join() === id && browser.menuFacts().calls?.length === 1, JSON.stringify(browser.callChoices()))
 

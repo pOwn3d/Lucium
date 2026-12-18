@@ -16,7 +16,7 @@ import { activeProfileId } from '@shared/profiles'
 import type { HardwareGrantRow } from '@shared/web-hardware'
 import type { SmokeContext } from './smoke'
 import { runningGates } from './shell/feature-gate'
-import { noteCheck, recorderOf, sleep, waiterOf } from './smoke-kit'
+import { noteCheck, onMac, recorderOf, sleep, waiterOf } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -158,7 +158,7 @@ export async function smokeWebHardware(ctx: SmokeContext, check: Check): Promise
     const picked = await emitSelect(ses, 'select-hid-device', [FAKE_PAD, FAKE_FIDO, FAKE_KEYBOARD], wc.mainFrame)
     const menu = shown.at(-1)?.labels ?? []
     check('hardware pick: the event is claimed and the page gets the device that was clicked', picked.prevented && picked.answer === 'smoke-pad', JSON.stringify(picked))
-    check('hardware pick: the list names the site in its first line, and that line is not a device', menu[0] === frenchSpaces(`« 127.0.0.1:${port} (cet ordinateur) » veut se connecter à un appareil HID`), menu[0])
+    check('hardware pick: the list names the site in its first line, and that line is not a device', menu[0] === frenchSpaces(`« 127.0.0.1:${port} (${onMac('ce Mac', 'cet ordinateur')}) » veut se connecter à un appareil HID`), menu[0])
     check('hardware pick: the list offers the pad, not the security key or the keyboard, and says that two were left out', menu.some((l) => l.startsWith('Manette de test')) && !menu.some((l) => /FIDO|Clavier de test/.test(l)) && menu.some((l) => l.startsWith('2 appareils protégés ne sont jamais proposé')), JSON.stringify(menu))
     check('hardware pick: the list ends with “Annuler”', menu.at(-1) === 'Annuler')
     check('hardware pick: the device is registered for this site', grants().length === 1 && grants()[0]!.kind === 'hid' && grants()[0]!.origin === base, JSON.stringify(grants()))
