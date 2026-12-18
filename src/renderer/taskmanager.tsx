@@ -194,7 +194,7 @@ export function TaskManager() {
               </button>
             </span>
           ) : (
-            <>{tp('taskmanager.processus-mo', rows.length, { mb: total })} · {t('taskmanager.rafraichissement')}</>
+            <span className="task-count">{tp('taskmanager.processus-mo', rows.length, { mb: total })} · {t('taskmanager.rafraichissement')}</span>
           )}
         </span>
         <span className="task-actions">

@@ -391,7 +391,7 @@ describe('the windows of their own', () => {
   const WINDOWS: Record<'settings' | 'extensions' | 'taskManager' | 'about', WindowSizes> = {
     settings: { width: 780, height: 760, minWidth: 684, minHeight: 520 },
     extensions: { width: 820, height: 640, minWidth: 560, minHeight: 420 },
-    taskManager: { width: 720, height: 480, minWidth: 420, minHeight: 260 },
+    taskManager: { width: 720, height: 480, minWidth: 420, minHeight: 300 },
     about: { width: 340, height: 520 }
   }
   const AREAS = [
