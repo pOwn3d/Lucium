@@ -1,5 +1,7 @@
 # Étude : synchroniser les Mac d'une même personne, sans compte ni serveur
 
+> **Mise à jour du 21 décembre 2026.** Le chef de projet a élargi la règle : la synchronisation par un dossier sans serveur ni compte est permise entre **tous** les appareils d'une même personne (Mac, Windows, iPhone), avec les mêmes trois conditions (aucun service nommé et dossier au choix de la personne ; Réglages et README disent ce qui est écrit ; interrupteur éteint par défaut). Les cookies, les données d'authentification et les mots de passe ne sont jamais synchronisés. Construits : le dossier entre Mac et la synchronisation Mac ↔ iPhone sur le réseau local. Prévus, pas construits : le dossier sous Windows, Windows avec l'iPhone, trois appareils ou plus. Le reste de l'étude, écrit pour les Mac, n'est pas modifié.
+
 Étude du 14 décembre 2026 (carte 1590). **Étude seule : aucun code, aucun test lancé, aucune fenêtre ouverte.** Elle compare trois voies, chiffre celle qu'elle recommande et propose des cartes filles (du texte : aucune carte n'est créée). La décision de lancer le chantier est celle du chef de projet.
 
 **Sujet.** Faire suivre les espaces, les onglets, les onglets épinglés et quelques réglages d'un Mac à l'autre Mac de la même personne, sans compte, sans serveur du projet ni d'une entreprise, et sans que rien ne sorte du Mac sans un choix explicite de la personne (`GOVERNANCE.fr.md` principe 5 ; `AGENTS.md` §5 : toute connexion nouvelle est coupée par défaut, a son interrupteur et figure au tableau des connexions du README).
