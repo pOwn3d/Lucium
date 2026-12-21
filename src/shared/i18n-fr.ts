@@ -5678,6 +5678,8 @@ export const fr = {
   'resources.fermer-garder-epingle-name': 'Fermer « {name} » et le garder épinglé',
   'resources.archiver-name': 'Archiver « {name} »',
   'resources.processus-partage': 'Processus partagé avec un autre onglet : ces chiffres sont ceux du processus',
+  'resources.enregistrer-etat': 'Enregistrer l’état',
+  'resources.enregistrer-etat-detail': 'Fichier local : mémoire par processus, nombre d’onglets et version. Aucun titre ni adresse.',
   'resources.gestionnaire-complet': 'Gestionnaire de tâches',
   'resources.rien-a-endormir': 'Aucun onglet à mettre en veille : ceux qui restent sont affichés ou protégés.',
   'resources.veille-impossible': 'L’onglet n’a pas pu être mis en veille.',

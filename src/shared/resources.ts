@@ -177,7 +177,7 @@ function heldTabs(previous: readonly ResourceTab[], next: readonly ResourceTab[]
 }
 
 /** A button of the panel, as the sidebar asks for it. */
-export type ResourceAction = { kind: 'sleep' | 'close' | 'show'; tabId: string } | { kind: 'sleep-level'; level: ReleaseLevel } | { kind: 'undo-level' } | { kind: 'task-manager' }
+export type ResourceAction = { kind: 'sleep' | 'close' | 'show'; tabId: string } | { kind: 'sleep-level'; level: ReleaseLevel } | { kind: 'undo-level' } | { kind: 'task-manager' } | { kind: 'save-state' }
 
 /** How a run of « Libérer maintenant » ended: how many tabs went to sleep, and why the others stayed awake (by reason, never by title or address). */
 export interface ReleaseOutcome {
@@ -215,7 +215,7 @@ const TAB_ID_MAX = 256
 export function parseResourceAction(raw: unknown): ResourceAction | null {
   if (typeof raw !== 'object' || raw === null) return null
   const { kind, tabId } = raw as { kind?: unknown; tabId?: unknown }
-  if (kind === 'undo-level' || kind === 'task-manager') return { kind }
+  if (kind === 'undo-level' || kind === 'task-manager' || kind === 'save-state') return { kind }
   const { level } = raw as { level?: unknown }
   if (kind === 'sleep-level') return typeof level === 'string' && (RELEASE_LEVELS as readonly string[]).includes(level) ? { kind, level: level as ReleaseLevel } : null
   if ((kind === 'sleep' || kind === 'close' || kind === 'show') && typeof tabId === 'string' && tabId.length > 0 && tabId.length <= TAB_ID_MAX) return { kind, tabId }

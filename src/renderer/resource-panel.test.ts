@@ -519,3 +519,12 @@ describe('the readability of the panel (graphic designer, 17 Dec)', () => {
     expect(title()).toBe('Lucium: 52 % de la memoria')
   })
 })
+
+describe('the button « Enregistrer l’état »', () => {
+  it('is at the foot of the panel, waits for the figures, and asks on a press', () => {
+    const onSaveState = vi.fn()
+    expect(body({ onSaveState })).toMatch(/<button[^>]*data-action="resources-save-state"[^>]*>/)
+    expect(body({ onSaveState, report: null })).toMatch(/<button(?=[^>]*data-action="resources-save-state")(?=[^>]*disabled)[^>]*>/)
+    expect(onSaveState).not.toHaveBeenCalled()
+  })
+})
