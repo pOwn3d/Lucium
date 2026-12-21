@@ -149,6 +149,7 @@ La fusion est la même et les marques sont celles du Mac : un changement venu d'
 ### 5.6 Une phrase partagée, jamais écrite
 
 - À la création du groupe, la phrase est demandée **deux fois** (comme `chooseSealPhrase`, `space-transfer.ts:18`). Pour rejoindre, un Mac doit **ouvrir avec succès au moins un fichier** déjà présent dans le dossier avant d'écrire le sien : une faute de frappe ne crée pas un second groupe qui n'entend personne.
+- **Suite (21/12) : le code d'appairage décrit dans `synchronisation.md` §33.5 est cette phrase générée.** Il remplace la phrase saisie pour un groupe neuf ; la phrase reste pour un groupe qui en a déjà une.
 - Pour la synchronisation, l'étude recommande une phrase **générée par Lucium** (groupes de caractères comme le code à saisir de l'appairage, `synchronisation.md` §4.3), à recopier sur l'autre Mac, ou une phrase de la personne d'au moins 12 caractères : le fichier restera dans un dossier qu'un tiers peut copier, et les 8 caractères de `PASSPHRASE_MIN` (`export-crypto.ts:38`) sont un minimum pour un fichier qu'on garde chez soi.
 - Elle n'est dans aucun fichier : ni `sync.json`, ni les bases, ni un journal (`export-crypto.ts:14`, `export-file.ts:157` ne journalisent que le genre d'erreur). Deux façons de s'en servir, à trancher (Q2) : la redemander à chaque lecture (pas d'automatisme) ou la garder **en mémoire seulement** jusqu'à la fermeture de Lucium, effacée au verrouillage.
 

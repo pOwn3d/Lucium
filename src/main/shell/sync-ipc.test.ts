@@ -7,7 +7,7 @@ import { Channel } from '@shared/ipc'
 import { setKeyPlatform, t } from '@shared/i18n'
 import type { SyncReply, SyncStatus } from '@shared/sync-ipc'
 import { MacSyncError } from '../mac-sync-file'
-import type { MacFolderSync } from '../sync/mac-folder'
+import { FolderCodeError, type MacFolderSync } from '../sync/mac-folder'
 import { setSyncService } from '../sync/registry'
 import { SyncServiceError, type SyncService } from '../sync/sync-service'
 import type { ScopedIpc } from './ipc-scope'
@@ -227,6 +227,35 @@ describe('the folder of the Macs, on the same channel', () => {
     expect(logged.join('\n')).toContain('Error')
     expect(logged.join('\n')).not.toContain('secret phrase')
     expect(logged.join('\n')).not.toContain('SomeService')
+  })
+
+  it('gives the code in the reply of the three requests that make or show it, and in no other', async () => {
+    const { service } = fakeService()
+    const { folder, calls } = fakeFolder({ startGroup: async () => 'CODE-NEW', shownCode: () => 'CODE-SHOWN', rotateCode: () => 'CODE-ROTATED', joinWithCode: async (code: string) => void calls.push(['joinWithCode', code]) })
+    expect(await handleSyncRequest(service, { kind: 'folder-code-new' }, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW, code: 'CODE-NEW' })
+    expect(await handleSyncRequest(service, { kind: 'folder-code-show' }, folder)).toMatchObject({ ok: true, code: 'CODE-SHOWN' })
+    expect(await handleSyncRequest(service, { kind: 'folder-code-rotate' }, folder)).toMatchObject({ ok: true, code: 'CODE-ROTATED' })
+    const joined = await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z' }, folder)
+    expect(joined).toEqual({ ok: true, status: STATUS, folder: VIEW })
+    expect(calls).toEqual([['joinWithCode', 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z']])
+    expect(await handleSyncRequest(service, { kind: 'folder-forget' }, folder)).not.toHaveProperty('code')
+  })
+
+  it('says each refusal about the code in the person’s words, none of which holds a code, and logs no code when a request fails', async () => {
+    const logged: string[] = []
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(' ')))
+    const { service } = fakeService()
+    for (const kind of ['invalid', 'locked', 'not-empty', 'held', 'no-group'] as const) {
+      const { folder } = fakeFolder({ joinWithCode: async () => { throw new FolderCodeError(kind) } })
+      const reply = await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z' }, folder)
+      expect(reply).toMatchObject({ ok: false, message: t(`sync.folder-code-error.${kind}`) })
+      expect(reply).not.toHaveProperty('code')
+    }
+    const broken = fakeFolder({ joinWithCode: async () => { throw new Error('ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z in /Users/me/Service') } })
+    expect(await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z' }, broken.folder)).toMatchObject({ ok: false, message: t('sync.error.internal') })
+    expect(logged.join('\n')).toContain('Error')
+    expect(logged.join('\n')).not.toContain('ABCDE')
+    expect(logged.join('\n')).not.toContain('Service')
   })
 
   it('says it is not available when no folder was made', async () => {
