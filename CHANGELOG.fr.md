@@ -2,6 +2,41 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.26] - 2026-12-21
+
+On peut regarder dans un dossier fermé sans l’ouvrir, suivre les demandes de fusion GitLab dans les dossiers en direct, ouvrir les liens e-mail dans sa messagerie web et enregistrer l’état des ressources dans un fichier local. La synchronisation par dossier demande maintenant le code d’appairage et la phrase, et plusieurs protections sont renforcées : imports, téléchargements, extensions, icônes de site, pages locales et effacement des données.
+
+### Ajouts
+
+- **Regarder dans un dossier fermé** : posez le pointeur sur un dossier fermé de la barre latérale, ou rejoignez-le au clavier, et une carte liste ses onglets (titres et sites). Tapez pour chercher par titre ou adresse, cliquez un onglet pour l’afficher sans ouvrir le dossier ; Échap ferme la carte.
+- **Demandes de fusion GitLab dans les dossiers en direct** : un dossier en direct peut suivre les demandes de fusion ouvertes d’un projet de gitlab.com ou d’un hôte GitLab que vous nommez, ou, avec un jeton d’accès personnel gardé scellé par le trousseau de ce Mac, les vôtres. Le jeton est facultatif et ne va qu’à cet hôte ; les dossiers en direct restent désactivés par défaut.
+- **Enregistrer l’état des ressources** : un bouton du panneau des ressources écrit un fichier local avec la mémoire de chaque processus, le nombre d’onglets et la version, sans aucun titre ni adresse.
+- **Liens e-mail dans votre messagerie web** : dans Réglages › Navigation, donnez l’adresse de votre messagerie web et un clic sur un lien e-mail l’y ouvre. Éteint par défaut.
+
+### Changements
+
+- **Synchronisation par dossier en deux étapes** : le premier appareil choisit le dossier et saisit une phrase une seule fois, puis Lucium affiche un code d’appairage à copier. L’appareil suivant colle le code et saisit la même phrase : il faut les deux pour ouvrir le dossier.
+- **Les anciens groupes par dossier se rejoignent toujours** : un groupe créé avant la 1.1.26 n’a qu’une phrase ou qu’un code d’appairage. Le lien « Mon groupe n’a pas de code », sous le champ du code, le rejoint avec cette seule moitié.
+
+### Corrections
+
+- **Panneau Mots de passe après un verrouillage automatique** : quand le coffre se verrouille seul alors que le panneau reste ouvert, le panneau se vide en quinze secondes au plus, sans attendre que la fenêtre reprenne le focus.
+- **Page qui lit une permission en boucle** : le navigateur n’est plus interrogé qu’une fois par seconde et par permission, si bien qu’une page qui lit `Notification.permission` sans arrêt ne ralentit plus l’interface.
+- **Sélecteur de partage d’écran** : la feuille attend une demi-seconde avant de prendre une réponse, et la touche Entrée maintenue ne partage jamais ; une touche ou un clic parasite à son ouverture ne peut plus partager tout l’écran.
+- **Échap dans l’éditeur de Retouches** : la touche referme de nouveau l’éditeur quand le clavier n’y est plus, par exemple après avoir renommé une Retouche.
+
+### Sécurité
+
+- **Clés privées dans les pull requests** : l’analyse des secrets échoue aussi sur une clé privée (`.p8` d’Apple, `.p12`, clé SSH) qu’aucun service ne peut vérifier.
+- **Effacer les données oublie les exceptions de certificat** : tout effacer, ou supprimer un profil, oublie désormais aussi les sites acceptés avec « Continuer quand même » (dans le profil et dans ses conteneurs) et coupe les connexions ouvertes : ils sont redemandés.
+- **Version d’extension contrôlée avant l’installation** : un paquet dont la version du manifeste n’est pas faite d’un à quatre nombres séparés par des points est refusé avant d’être décompressé.
+- **Noms de téléchargement** : les caractères qui réordonnent un nom à l’écran ne sont plus affichés ni gardés dans le nom proposé, un fichier ne peut plus faire passer son extension pour une autre.
+- **Signets importés** : un signet ou une adresse d’historique qui contient un mot de passe (`https://nom:motdepasse@hôte/`) est écarté au lieu d’être copié.
+- **Imports depuis d’autres navigateurs** : un fichier de signets imbriqué à l’excès, ou de plus de 16 Mo (8 Mo pour une session), est refusé avant d’être lu.
+- **Import de l’historique** : une base d’historique dont la table est une table virtuelle est refusée.
+- **Pages locales et votre machine** : un script d’une page ouverte depuis un fichier ne peut plus envoyer d’écriture (toute méthode autre que GET et HEAD) vers votre ordinateur ou votre réseau local ; la requête est refusée avant de partir. Un formulaire envoyé par la page part toujours, comme depuis n’importe quel site.
+- **Icônes de site** : le téléchargement d’une icône n’envoie jamais les cookies du profil à un autre hôte que celui de la page, et une redirection n’est suivie que vers un hôte public ou celui de la page, trois sauts au plus.
+
 ## [1.1.25] - 2026-12-21
 
 Un appel en cours peut passer en fenêtre flottante quand on quitte son onglet, chaque espace peut avoir son propre moteur de recherche, et les raccourcis de site acceptent un mot-clé qui commence par une virgule et une liste de 200. La synchronisation entre appareils gagne un code d’appairage et se prépare pour Windows et l’iPhone (pas encore essayée). Les exports restent privés, les adresses synchronisées ne portent aucun identifiant, et l’application construite vérifie au lancement les scripts qu’elle garde à côté de son archive.
