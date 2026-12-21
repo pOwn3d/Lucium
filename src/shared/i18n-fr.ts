@@ -3436,6 +3436,7 @@ export const fr = {
   'menu.replier-le-dossier-de-l-onglet': 'Replier le dossier de l’onglet',
   'menu.redemarrer-sans-extensions': 'Redémarrer sans extensions',
   'menu.restaurer-les-donnees': 'Restaurer les données…',
+  'menu.synchronisation-entre-appareils': 'Synchronisation entre appareils…',
   'menu.exporter-pour-un-autre-mac': 'Exporter pour un autre Mac…',
   'menu.fusionner-depuis-un-fichier': 'Fusionner depuis un fichier…',
   'menu.resumer-court': 'Résumé court de la page',

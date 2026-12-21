@@ -3432,6 +3432,7 @@ export const es: Record<MessageKey, string> = {
   'menu.remplir-l-identifiant-et-le-mot-de-passe': 'Rellenar usuario y contraseña',
   'menu.replier-le-dossier-de-l-onglet': 'Contraer la carpeta de la pestaña',
   'menu.restaurer-les-donnees': 'Restaurar datos…',
+  'menu.synchronisation-entre-appareils': 'Sincronización entre dispositivos…',
   'menu.exporter-pour-un-autre-mac': 'Exportar para otro Mac…',
   'menu.fusionner-depuis-un-fichier': 'Fusionar desde un archivo…',
   'menu.resumer-court': 'Resumen breve de la página',

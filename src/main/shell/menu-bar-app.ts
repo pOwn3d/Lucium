@@ -130,6 +130,8 @@ export function helpMenu({ browser, actions, state, platform, acc, alone, kept, 
       { label: t('menu.configuration-rapide'), click: () => browser.openOverlay(GUIDED_SETUP_REQUEST) },
       { label: t('arc-guide.vous-venez-d-arc'), click: () => browser.openOverlay(ARC_GUIDE_REQUEST) },
       { label: t('menu.restaurer-les-donnees'), ...kept, click: actions.restoreData },
+      // The synchronisation page (the iPhone, and the folder shared by the computers of one person), the same on every system. Greyed out in a private window, which has no part in it.
+      { label: t('menu.synchronisation-entre-appareils'), ...kept, click: () => browser.openOverlay({ panel: 'settings', pane: 'files', anchor: 'sync' }) },
       ...macFile,
       { type: 'separator' },
       { label: t('menu.etat-d-lucium'), click: alone(() => browser.openOverlay({ panel: 'settings', pane: 'about', anchor: 'status' })) },

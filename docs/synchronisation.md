@@ -1466,3 +1466,16 @@ Le canal est celui de la page (`lucium:sync`). Cinq demandes, chacune vérifiée
 ### 33.4 Limites
 
 Quatre Mac au plus. Un tiers qui peut écrire dans le dossier peut arrêter la synchronisation en y déposant des fichiers ; un porteur de la phrase peut se faire passer pour un Mac. Aucune donnée locale n'est perdue dans ces cas. **Pas encore essayé sur de vrais Mac** : un dossier dont les fichiers sont retirés du disque et retéléchargés à la demande, un disque réseau, la mise en veille pendant une écriture (carte 7 de l'étude).
+
+### 33.5 Sous Windows (carte 1954, 21 décembre 2026)
+
+**État : prévu, code prêt, jamais essayé sur un PC.** Le moteur du dossier, la page des Réglages et les demandes de la page n'ont aucune condition de plateforme : ce sont les mêmes qu'au Mac, avec les textes « ordinateur » (§33.1). Ce que la carte 1954 a ajouté, tout est joué par des tests qui donnent la plateforme au code (`'win32'`), sans lancer d'application :
+
+| Point | Ce que fait le code | Preuve |
+|---|---|---|
+| Entrée de menu | Aide › « Synchronisation entre appareils… » ouvre *Réglages › Téléchargements et fichiers › Synchronisation* sur macOS, Windows et Linux (grisée en fenêtre privée). Les deux entrées du fichier passé à la main (§32) restent à macOS seul : leurs phrases disent « ce Mac » | `src/main/shell/sync-menu-entry.test.ts` |
+| Chemin du dossier | `isFolderPath(chemin, plateforme)` : sous Windows, seuls une lettre de lecteur (`C:\…`, `C:/…`) ou un partage réseau (`\\serveur\partage\…`) sont pris ; `\dir`, `/dir` (lecteur courant) et `C:dir` (relatif au lecteur) sont refusés, comme toute partie `..` ou `.` et tout caractère de contrôle. Un chemin de macOS est refusé sous Windows, un chemin de lecteur l'est ailleurs | `sync-store.test.ts`, `mac-folder.test.ts` (« a folder on a Windows PC ») |
+| Écriture | le fichier est écrit à côté puis renommé sur place ; sous Windows, un refus `EPERM`, `EACCES` ou `EBUSY` (antivirus, client d'un dossier infonuagique) est retenté après 10, 50, 100, 200 et 400 ms, puis l'erreur est journalisée par son code et la lecture suivante réessaie (`durable-write.ts`, `renameOver`) | `held-rename.test.ts` (le fichier du dossier y est ajouté) |
+
+**Ce qui n'est pas vérifié** : la clé d'identité scellée par `safeStorage` (DPAPI) sous Windows, la boîte de choix de dossier, un lecteur réseau, un dossier recopié par un client qui retire les fichiers du disque (sous Windows, aucun fichier n'est pris pour un fichier « pas encore téléchargé » : Node n'y voit pas l'attribut), la casse des noms de fichier (deux identifiants qui ne différeraient que par la casse seraient un seul fichier), et l'essai entre un Mac et un PC (qui n’a pas encore réussi : sa cause reste à trouver). **Aucune phrase de ce document ne dit que cela marche sous Windows avant l'essai du chef.**
+
