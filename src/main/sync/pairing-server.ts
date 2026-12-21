@@ -21,6 +21,7 @@
 // The code of an outcome is the one of the catalogue (§7.6); the listener counts the failures per address.
 
 import { randomBytes } from 'node:crypto'
+import type { HostPlatform } from '@shared/sync-platform'
 import { CODE_NONCE_BYTES, CONFIRM_MS, HANDSHAKE_TIMEOUT_MS, NONCE_BYTES } from './limits'
 import { commitmentOpens } from './pairing-commit'
 import { comparisonCode } from './pairing-compare'
@@ -41,7 +42,7 @@ export interface PairingRequestInfo {
 
 export interface PairingContext {
   /** This Mac: its identifier, the name its person sees, and the fingerprint of its certificate. */
-  device: { id: string; name: string; fingerprint: Buffer }
+  device: { id: string; name: string; fingerprint: Buffer; /** What this computer says it is in `pair.accept`; absent: a Mac. */ platform?: HostPlatform }
   /** The secret of the QR on screen, with its window. */
   secret: PairingSecret
   /** The fingerprint of the certificate the iPhone presented in the TLS handshake (what is pinned, not what it says). */
@@ -138,7 +139,7 @@ export async function runPairing(channel: Channel, ctx: PairingContext): Promise
 
     const peer: PeerRecord = { id: request.device.id, name: request.device.name, platform: 'ios', fingerprint: ctx.peerFingerprint.toString('hex'), pairedAt: ctx.now(), lastSessionAt: null }
     const proof = acceptProof({ secret: ctx.secret.secret, fingerprintMac: ctx.device.fingerprint, fingerprintPhone: ctx.peerFingerprint, nonceMac, noncePhone, idMac: ctx.device.id, idPhone: request.device.id })
-    await channel.send({ t: 'pair.accept', device: { id: ctx.device.id, name: ctx.device.name, platform: 'mac' }, proof, hosts: ctx.hosts(), port: ctx.port() })
+    await channel.send({ t: 'pair.accept', device: { id: ctx.device.id, name: ctx.device.name, platform: ctx.device.platform ?? 'mac' }, proof, hosts: ctx.hosts(), port: ctx.port() })
 
     // The iPhone's person compares the code and decides; nothing is kept before they have said yes (§4.6). The silence the channel puts up with is made as long as the time
     // they are given, and the Mac's person can still give up.

@@ -7618,6 +7618,7 @@ export const en: Record<MessageKey, string> = {
   'sync.listening-failed.hors-mac': 'This computer should be waiting for your iPhone but is not listening right now. The message above says why.',
   'sync.listening-hint': 'The iPhone connects to this Mac, never the other way round, and picks its own pace (from 30 seconds to 15 minutes). Only a paired iPhone can connect, over an encrypted link, and only from your local network. This Mac stops listening when you lock Lucium, when you turn synchronization off or when you forget the last iPhone.',
   'sync.listening-hint.hors-mac': 'The iPhone connects to this computer, never the other way round, and picks its own pace (from 30 seconds to 15 minutes). Only a paired iPhone can connect, over an encrypted link, and only from your local network. This computer stops listening when you lock Lucium, when you turn synchronization off or when you forget the last iPhone.',
+  'sync.firewall-windows': 'Windows may ask whether Lucium can use the private network: choose Allow for a network set as “Private”. Lucium adds no firewall rule itself. If the question does not appear and the iPhone cannot connect, an administrator of this PC has to allow Lucium in Windows Security, under Firewall, with “Allow an app”.',
   'sync.categories-title': 'What is synchronized',
   'sync.category-structure': 'Spaces, folders, favorites and pinned tabs',
   'sync.category-structure-hint': 'What you arranged yourself.',

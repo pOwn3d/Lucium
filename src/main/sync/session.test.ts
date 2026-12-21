@@ -470,6 +470,34 @@ describe('what a session checks before it writes', () => {
     expect(out).toMatchObject({ ok: false, code: 'timeout' })
   })
 
+  it('a Windows PC says its hosts and its port in its hello like a Mac, and keeps an address with credentials that comes from the iPhone out like a Mac (the guard does not depend on the system)', async () => {
+    const pc = new Device(MAC_ID, 'windows', {})
+    const sockets = await socketPair()
+    const pcChannel = new Channel(sockets.server, { phase: 'session', role: 'mac' })
+    const phoneChannel = new Channel(sockets.client, { phase: 'session', role: 'ios' })
+    const running = pc.run(pcChannel, PHONE_ID)
+    const hello = await phoneChannel.receive()
+    expect(hello).toMatchObject({ t: 'hello', device: { platform: 'windows' }, hosts: ['mac.local'], port: 49213 })
+    await phoneChannel.send({ t: 'error', code: 'internal', fatal: true } as never)
+    const left = setTimeout(() => phoneChannel.destroy(), 400)
+    await running
+    clearTimeout(left)
+    sockets.close()
+
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const windows = new Device(MAC_ID, 'windows', { spaces: [{ id: 'sp-main' }] })
+    const phone = new Device(PHONE_ID, 'ios', { spaces: [{ id: 'sp-main' }], favorites: [{ id: 'fav-ok', url: 'https://ok.example/' }] })
+    windows.edit((s) => s)
+    phone.edit((s) => s)
+    phone.state = { ...phone.state, favorites: [...phone.state.favorites, { id: 'fav-cred', url: 'https://user:pass@a.example/', title: 'x', profileId: 'default' }] }
+    phone.marks.update((await import('./state-view')).trackedViewOf(phone.state), phone.clock)
+    const result = await sync(windows, phone)
+    expect(result.mac).toMatchObject({ ok: true })
+    // The iPhone strips the credentials on the way out (§10.6); whatever reaches the PC carries none, and the guard on the way in is the one of the Mac.
+    expect(windows.state.favorites.map((f) => f.url).join(' ')).not.toMatch(/user:pass/)
+    log.mockRestore()
+  })
+
   it('goes on when the error is only a warning', async () => {
     const out = await hostileError('clock-skew', false)
     expect(out).not.toMatchObject({ code: 'clock-skew' })

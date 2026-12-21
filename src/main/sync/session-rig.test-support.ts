@@ -15,6 +15,7 @@ import { MarkBook } from './marks'
 import { runSession, type SessionDeps, type SessionResult } from './session'
 import { admittedTodayTabs, trackedViewOf } from './state-view'
 import { socketPair } from './sync-net.test-support'
+import type { DevicePlatform } from '@shared/sync-platform'
 
 export const MAC_ID = 'mac-device-0000000001'
 export const PHONE_ID = 'iphone-device-0000001'
@@ -70,7 +71,7 @@ export class Device {
 
   constructor(
     readonly id: string,
-    readonly platform: 'mac' | 'ios',
+    readonly platform: DevicePlatform,
     seed: Seed,
     categories: SyncCategory[] = ['structure']
   ) {

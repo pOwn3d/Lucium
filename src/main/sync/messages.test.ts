@@ -23,6 +23,17 @@ describe('parseMessage: what comes out', () => {
     return JSON.stringify({ ...base, ...extra })
   }
 
+  it('reads the platform of a device: mac, ios and windows are accepted; linux and a wrong spelling are refused', () => {
+    const base = JSON.parse(hello()) as { device: Record<string, unknown> }
+    for (const platform of ['mac', 'ios', 'windows']) {
+      const parsed = parseMessage(JSON.stringify({ ...base, device: { ...base.device, platform } }))
+      expect(parsed.ok, platform).toBe(true)
+    }
+    for (const platform of ['linux', 'Windows', 'win32', '', 7, null]) {
+      expect(parseMessage(JSON.stringify({ ...base, device: { ...base.device, platform } })).ok, String(platform)).toBe(false)
+    }
+  })
+
   it('gives back a typed message with the fields its type knows, and drops an unknown one', () => {
     const parsed = parseMessage(hello({ futureField: { a: [1, 2, 3] } }))
     expect(parsed.ok).toBe(true)

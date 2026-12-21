@@ -14,6 +14,8 @@
 // The exchange of data itself (the session, §8) is a flow handed in (`runSession`): until it exists, a device that connects is told `internal`, honestly.
 
 import { randomInt, randomBytes } from 'node:crypto'
+import { platformOf, type PlatformId } from '@shared/platform'
+import { firewallAdviceOf, hostPlatformOf } from '@shared/sync-platform'
 import { encodeQr } from '@shared/qr'
 import { NEEDS_STRUCTURE, SYNC_CATEGORIES, type SyncCategory, type SyncLastExchange, type SyncPairingView, type SyncProblem, type SyncStatus } from '@shared/sync-ipc'
 import { BaseStore } from './bases'
@@ -62,6 +64,8 @@ export interface SyncServiceDeps {
   clock: SafeClock
   hostEnv: () => HostEnvironment
   deviceName: () => string
+  /** The system this runs on, given by the caller so that a test plays Windows on a Mac; absent, the real one. */
+  platform?: PlatformId
   now: () => number
   /** Whether the application is locked now: nothing opens while it is. */
   isLocked: () => boolean
@@ -149,6 +153,10 @@ export class SyncService {
     })
   }
 
+  private platformId(): PlatformId {
+    return this.deps.platform ?? platformOf(process.platform)
+  }
+
   private changed(): void {
     this.deps.onChange?.()
   }
@@ -164,6 +172,7 @@ export class SyncService {
       enabled: config.enabled,
       categories: config.categories,
       listening: this.listening.state().open,
+      firewall: firewallAdviceOf(this.platformId()),
       pairing: pairing === null || pairing.view.qr === '' ? null : { ...pairing.view, remainingMs: pairing.secret.remainingMs() },
       confirm: confirm === null ? null : { name: confirm.name, code: confirm.code, address: confirm.address, waiting: confirm.waiting, remainingMs: Math.max(0, confirm.until - this.deps.clock.elapsed()) },
       devices: config.peers.map((peer) => ({ id: peer.id, name: readableName(peer.name), platform: peer.platform, pairedAt: peer.pairedAt, lastSessionAt: peer.lastSessionAt })),
@@ -435,6 +444,7 @@ export class SyncService {
     return {
       identity,
       deviceName: this.deps.deviceName,
+      hostPlatform: hostPlatformOf(this.platformId()),
       limiter: this.limiter,
       findPeer: (fingerprint) => this.deps.store.findByFingerprint(fingerprint),
       openPairing: () => {
@@ -594,7 +604,7 @@ export class SyncService {
     try {
       const store = this.deps.store
       const result = await runExchange(channel, peer.id, {
-        device: { id: deviceId, name: this.deps.deviceName(), platform: 'mac' },
+        device: { id: deviceId, name: this.deps.deviceName(), platform: hostPlatformOf(this.platformId()) },
         host: ports.host,
         marks,
         saveMarks: () => files.save(marks),

@@ -137,6 +137,7 @@ function Panel() {
         <>
           <Group title={t('sync.listening-title')} footnote={t('sync.listening-hint')}>
             <Row label={<span className={status.listening ? 'sync-notice' : 'muted'} role="status">{t(status.listening ? 'sync.listening-on' : status.devices.length > 0 ? 'sync.listening-failed' : 'sync.listening-off')}</span>} />
+            {status.firewall === 'windows-prompt' && <Row label={<span className="muted">{t('sync.firewall-windows')}</span>} />}
           </Group>
           <Group title={t('sync.categories-title')} footnote={t('sync.categories-never')}>
             {SYNC_CATEGORIES.flatMap((category) => {
