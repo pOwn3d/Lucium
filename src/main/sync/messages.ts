@@ -13,6 +13,7 @@
 import { ALPN, MAX_CATEGORIES, MAX_DEVICE_ID_CHARS, MAX_DEVICE_NAME_CHARS, MAX_ENTITIES_PER_PART, MAX_HOSTS, MAX_FRAME_VALUES, MAX_JSON_DEPTH, MAX_PARTS, MAX_STRING_BYTES, PROTOCOL_VERSION } from './limits'
 import { isErrorCode, type ErrorCode, type Verdict } from './error-codes'
 import { isInheritedName } from '@shared/sync-snapshot'
+import { isDevicePlatform, type DevicePlatform } from '@shared/sync-platform'
 
 export { ALPN }
 
@@ -21,7 +22,7 @@ export { ALPN }
 export interface DeviceInfo {
   id: string
   name: string
-  platform: 'mac' | 'ios'
+  platform: DevicePlatform
 }
 
 /** One thing of the state on the wire: a kind, an id, the synchronised fields (and every unknown one: they cross, §11.6) and one mark per field. */
@@ -216,7 +217,7 @@ function readDevice(value: unknown): DeviceInfo | null {
   const { id, name, platform } = value
   if (typeof id !== 'string' || !DEVICE_ID.test(id) || id.length > MAX_DEVICE_ID_CHARS) return null
   if (typeof name !== 'string' || name.length === 0 || [...name].length > MAX_DEVICE_NAME_CHARS) return null
-  if (platform !== 'mac' && platform !== 'ios') return null
+  if (!isDevicePlatform(platform)) return null
   return { id, name, platform }
 }
 

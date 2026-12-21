@@ -79,7 +79,7 @@ async function iphone(
   options: {
     secret?: Buffer
     fingerprintPhone?: Buffer
-    platform?: 'ios' | 'mac'
+    platform?: 'ios' | 'mac' | 'windows'
     wrongProof?: boolean
     decision?: 'accept' | 'refuse' | 'silent'
     onAccept?: () => void
@@ -415,6 +415,22 @@ describe('runPairing: what it refuses', () => {
     expect(outcome).toMatchObject({ outcome: 'failed', code: 'pairing-refused' })
     expect(log).toHaveBeenCalledWith(expect.stringContaining('counts as a refusal'), expect.anything())
     log.mockRestore()
+  })
+
+  it('says it is a Windows PC in its accept when it is one, and still pairs an iPhone only: a device that says it is a PC is refused', async () => {
+    const s = setup({ device: { id: 'mac-device-0000000001', name: 'PC de test', fingerprint: MAC_FP, platform: 'windows' } })
+    let seen: Awaited<ReturnType<typeof iphone>> | null = null
+    const outcome = await run(s, async (phone) => {
+      seen = await iphone(s, phone)
+    })
+    expect(outcome.outcome).toBe('paired')
+    const { reply } = seen as unknown as Awaited<ReturnType<typeof iphone>>
+    if (reply.t !== 'pair.accept') throw new Error(`expected an accept, got ${reply.t}`)
+    expect(reply.device.platform).toBe('windows')
+    const other = setup()
+    const refused = await run(other, async (phone) => void (await iphone(other, phone, { platform: 'windows' })))
+    expect(refused).toMatchObject({ outcome: 'failed', code: 'bad-message' })
+    expect(other.added).toEqual([])
   })
 
   it('pairs an iPhone only: a device that says it is a Mac is refused after the secret is spent', async () => {

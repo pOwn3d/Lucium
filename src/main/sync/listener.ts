@@ -17,6 +17,7 @@
 // The checks that decide are not here but passed in (the list of devices, the open pairing, the session), so that each is tested alone.
 
 import { createHash } from 'node:crypto'
+import type { HostPlatform } from '@shared/sync-platform'
 import { createServer, type AddressInfo, type Server, type Socket } from 'node:net'
 import { createSecureContext, TLSSocket, type SecureContext } from 'node:tls'
 import { ALPN, HANDSHAKE_TIMEOUT_MS, IDLE_TIMEOUT_MS, MAX_CONNECTIONS, MAX_PAIRING_CONNECTIONS, PAIRING_REQUEST_GRACE_MS, PROTOCOL_VERSION, SESSION_MAX_MS } from './limits'
@@ -37,6 +38,8 @@ export interface ListenerDeps {
   identity: SyncIdentity
   /** The name this Mac gives itself (what the iPhone shows). */
   deviceName: () => string
+  /** What this computer says it is in `pair.accept` (§4): `windows` on a PC; absent, a Mac. */
+  hostPlatform?: HostPlatform
   limiter: AddressLimiter
   /** The paired device of a fingerprint, in lower-case hexadecimal, or undefined. */
   findPeer: (fingerprint: string) => PeerRecord | undefined
@@ -283,7 +286,7 @@ export class SyncListener {
       place.requested = true
       offer.onRequest?.()
     }
-    void runPairing(channel, { ...offer, onRequest, device: { id: this.deps.identity.deviceId, name: this.deps.deviceName(), fingerprint: this.deps.identity.fingerprint }, peerFingerprint, peerAddress: address }).then((outcome) => {
+    void runPairing(channel, { ...offer, onRequest, device: { id: this.deps.identity.deviceId, name: this.deps.deviceName(), fingerprint: this.deps.identity.fingerprint, platform: this.deps.hostPlatform ?? 'mac' }, peerFingerprint, peerAddress: address }).then((outcome) => {
       if (outcome.outcome === 'failed') this.deps.limiter.recordFailure(address)
       this.deps.onPairingEnded?.(outcome)
     })

@@ -470,6 +470,34 @@ describe('what a session checks before it writes', () => {
     expect(out).toMatchObject({ ok: false, code: 'timeout' })
   })
 
+  it('a Windows PC says its platform, its hosts and its port in its hello, as a Mac does', async () => {
+    const pc = new Device(MAC_ID, 'windows', {})
+    const sockets = await socketPair()
+    const pcChannel = new Channel(sockets.server, { phase: 'session', role: 'mac' })
+    const phoneChannel = new Channel(sockets.client, { phase: 'session', role: 'ios' })
+    const running = pc.run(pcChannel, PHONE_ID)
+    const hello = await phoneChannel.receive()
+    expect(hello).toMatchObject({ t: 'hello', device: { platform: 'windows' }, hosts: ['mac.local'], port: 49213 })
+    await phoneChannel.send({ t: 'error', code: 'internal', fatal: true } as never)
+    const left = setTimeout(() => phoneChannel.destroy(), 400)
+    await running
+    clearTimeout(left)
+    sockets.close()
+  })
+
+  it('a Windows PC sends no credential in an address to the iPhone: the guard on the way out is the one of the Mac', async () => {
+    const windows = new Device(MAC_ID, 'windows', { spaces: [{ id: 'sp-main' }], favorites: [{ id: 'fav-ok', url: 'https://ok.example/' }] })
+    const phone = new Device(PHONE_ID, 'ios', { spaces: [{ id: 'sp-main' }] })
+    windows.edit((s) => s)
+    phone.edit((s) => s)
+    windows.state = { ...windows.state, favorites: [...windows.state.favorites, { id: 'fav-cred', url: 'https://user:pass@a.example/?token=abc123', title: 'x', profileId: 'default' }] }
+    windows.marks.update((await import('./state-view')).trackedViewOf(windows.state), windows.clock)
+    const result = await sync(windows, phone)
+    expect(result.mac).toMatchObject({ ok: true })
+    expect(phone.state.favorites.map((f) => f.id)).toContain('fav-cred')
+    expect(phone.state.favorites.map((f) => f.url).join(' ')).not.toMatch(/user:pass|abc123/)
+  })
+
   it('goes on when the error is only a warning', async () => {
     const out = await hostileError('clock-skew', false)
     expect(out).not.toMatchObject({ code: 'clock-skew' })

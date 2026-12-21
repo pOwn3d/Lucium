@@ -7618,6 +7618,7 @@ export const es: Record<MessageKey, string> = {
   'sync.listening-failed.hors-mac': 'Este equipo debería estar esperando a tu iPhone, pero ahora mismo no está a la escucha. El mensaje de arriba explica el motivo.',
   'sync.listening-hint': 'El iPhone se conecta a este Mac, nunca al revés, y elige su propio ritmo (de 30 segundos a 15 minutos). Solo puede conectarse un iPhone vinculado, mediante un enlace cifrado y únicamente desde tu red local. Este Mac deja de escuchar cuando bloqueas Lucium, cuando desactivas la sincronización o cuando olvidas el último iPhone.',
   'sync.listening-hint.hors-mac': 'El iPhone se conecta a este equipo, nunca al revés, y elige su propio ritmo (de 30 segundos a 15 minutos). Solo puede conectarse un iPhone vinculado, mediante un enlace cifrado y únicamente desde tu red local. Este equipo deja de escuchar cuando bloqueas Lucium, cuando desactivas la sincronización o cuando olvidas el último iPhone.',
+  'sync.firewall-windows': 'Windows puede preguntar si Lucium puede usar la red privada: elija Permitir para una red configurada como «Privada». Lucium no añade por sí mismo ninguna regla al cortafuegos. Si la pregunta no aparece y el iPhone no se conecta, un administrador de este PC debe permitir Lucium en Seguridad de Windows, en Firewall, con «Permitir una aplicación».',
   'sync.categories-title': 'Qué se sincroniza',
   'sync.category-structure': 'Espacios, carpetas, favoritos y pestañas fijadas',
   'sync.category-structure-hint': 'Lo que organizaste por tu cuenta.',

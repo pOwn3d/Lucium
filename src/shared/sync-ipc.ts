@@ -5,6 +5,7 @@
 // Pure: no Electron, no Node.
 
 import { PASSPHRASE_MAX_LENGTH } from './ipc'
+import type { FirewallAdvice } from './sync-platform'
 
 /**
  * The categories the person ticks (§10.1). A category passes only when both devices ticked it. `todayTabs` (§27, card 508) is the data side of the shared Today tabs: its
@@ -182,6 +183,8 @@ export interface SyncStatus {
   categories: Record<SyncCategory, boolean>
   /** Whether the Mac listens now: the switch is on, the application is unlocked, and an iPhone is paired (or a pairing is open). There is no window to open any more (§6.1). */
   listening: boolean
+  /** What the person may have to allow in the firewall of the system so that the iPhone reaches this computer (`windows-prompt`: the question of Windows); Lucium adds no rule. */
+  firewall: FirewallAdvice
   pairing: SyncPairingView | null
   confirm: SyncConfirmView | null
   devices: SyncDeviceView[]

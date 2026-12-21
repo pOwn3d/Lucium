@@ -7625,6 +7625,7 @@ export const fr = {
   'sync.listening-failed.hors-mac': 'Cet ordinateur devrait attendre votre iPhone mais n’écoute pas pour l’instant. Le message ci-dessus dit pourquoi.',
   'sync.listening-hint': 'L’iPhone se connecte à ce Mac, jamais l’inverse, et choisit lui-même son rythme (de 30 secondes à 15 minutes). Seul un iPhone appairé peut se connecter, par une liaison chiffrée, et seulement depuis votre réseau local. Ce Mac cesse d’écouter quand vous verrouillez Lucium, quand vous coupez la synchronisation ou quand vous oubliez le dernier iPhone.',
   'sync.listening-hint.hors-mac': 'L’iPhone se connecte à cet ordinateur, jamais l’inverse, et choisit lui-même son rythme (de 30 secondes à 15 minutes). Seul un iPhone appairé peut se connecter, par une liaison chiffrée, et seulement depuis votre réseau local. Cet ordinateur cesse d’écouter quand vous verrouillez Lucium, quand vous coupez la synchronisation ou quand vous oubliez le dernier iPhone.',
+  'sync.firewall-windows': 'Windows peut demander si Lucium peut utiliser le réseau privé : choisissez Autoriser pour un réseau réglé sur « Privé ». Lucium n’ajoute lui-même aucune règle au pare-feu. Si la question n’apparaît pas et que l’iPhone ne se connecte pas, un administrateur de ce PC doit autoriser Lucium dans Sécurité Windows, rubrique Pare-feu, avec « Autoriser une application ».',
   'sync.categories-title': 'Ce qui est synchronisé',
   'sync.category-structure': 'Espaces, dossiers, favoris et onglets épinglés',
   'sync.category-structure-hint': 'Ce que vous avez rangé vous-même.',

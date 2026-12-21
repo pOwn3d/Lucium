@@ -58,7 +58,7 @@ public enum SyncPairingClient {
         try await channel.send(.pairReveal(nonce: codeNonce))
         // 4. The Mac's person answers, which may take a minute.
         guard case .pairAccept(let mac, let proof, let hosts, let port) = try await expectAnswer(channel, timeout: confirmationTimeout) else { throw SyncFailure(.badMessage, "no accept") }
-        guard mac.platform == .mac else {
+        guard mac.platform.listens else {
             await channel.close()
             throw SyncFailure(.badMessage, "the answer does not come from a Mac")
         }

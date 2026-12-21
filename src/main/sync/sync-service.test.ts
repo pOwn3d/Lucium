@@ -989,3 +989,43 @@ describe('SyncService: through the real door, over the loopback', () => {
     expect(await closed).toMatch(/closed|error/)
   })
 })
+
+describe('SyncService on a Windows PC (the platform is handed in, so a Mac plays it)', () => {
+  it('opens the door under the same conditions as on a Mac: off by default, off while locked, off with no iPhone paired, and says it is a Windows PC', async () => {
+    const r = rig({ platform: 'win32' })
+    expect(r.service.status()).toMatchObject({ enabled: false, listening: false })
+    await r.service.setEnabled(true)
+    expect(r.door.starts).toEqual([])
+    r.store.addPeer(iphone(1))
+    r.locked.on = true
+    await r.service.reconcileListening()
+    expect(r.door.starts).toEqual([])
+    r.locked.on = false
+    await r.service.reconcileListening()
+    expect(r.door.starts).toHaveLength(1)
+    expect(r.service.status().listening).toBe(true)
+    expect(r.door.deps?.hostPlatform).toBe('windows')
+  })
+
+  it('does not open the door while the switch is off, whatever is paired', async () => {
+    const r = rig({ platform: 'win32' })
+    r.store.addPeer(iphone(1))
+    await r.service.reconcileListening()
+    expect(r.door.starts).toEqual([])
+    expect(r.service.status().listening).toBe(false)
+  })
+
+  it('asks the person to answer the question of the firewall on Windows, and adds no rule: the advice is shown on Windows only', () => {
+    expect(rig({ platform: 'win32' }).service.status().firewall).toBe('windows-prompt')
+    expect(rig({ platform: 'darwin' }).service.status().firewall).toBe('none')
+    expect(rig({ platform: 'linux' }).service.status().firewall).toBe('none')
+    expect(rig({ platform: 'darwin' }).door.deps).toBeNull()
+  })
+
+  it('keeps the Mac saying mac', async () => {
+    const r = rig({ platform: 'darwin' })
+    r.store.addPeer(iphone(1))
+    await r.service.setEnabled(true)
+    expect(r.door.deps?.hostPlatform).toBe('mac')
+  })
+})
