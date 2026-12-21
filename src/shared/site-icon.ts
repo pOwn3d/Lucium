@@ -63,11 +63,20 @@ const PROFILE_ID = /^[A-Za-z0-9_-]{1,32}$/
  * any address as an icon, and the download goes with the cookies of a profile. So the icon must be one the page could declare (`iconAllowedFor`),
  * and it must be on the public Internet or on the host of the page itself (the icon of a page of the local network is on that page's host).
  */
-function mayStandFor(iconUrl: string, pageUrl: string): boolean {
+export function mayStandFor(iconUrl: string, pageUrl: string): boolean {
   if (!iconAllowedFor(iconUrl, pageUrl)) return false
   const icon = new URL(iconUrl)
   return isPublicHost(icon.hostname) || iconTarget(pageUrl)?.host === icon.host
 }
+
+/** The cookies of the profile go only to the host of the page itself (port included): any other host, a sub-domain too, is a third party and gets none. */
+export function iconCredentials(iconUrl: string, pageUrl: string): 'include' | 'omit' {
+  const target = iconTarget(iconUrl)
+  return target !== null && target.host === iconTarget(pageUrl)?.host ? 'include' : 'omit'
+}
+
+/** Redirections followed for one icon, each one judged as the first address was. */
+export const ICON_REDIRECTS_MAX = 3
 
 /**
  * Who the state says an icon belongs to, or null when nothing of the state shows it: the tab that carries it (the profile of its space), then
