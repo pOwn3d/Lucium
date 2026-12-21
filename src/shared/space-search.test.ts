@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SEARCH_ENGINES, defaultSettings } from './model'
-import { PRIVATE_PROFILE_ID, activeSearch, spaceSearch } from './profiles'
+import { PRIVATE_PROFILE_ID, activeSearch, automationSearchUrl, spaceSearch } from './profiles'
 import { createInitialState, normalize, reduce, type Action } from './sidebar'
 
 const ctx = { now: 1, newId: (() => { let n = 0; return () => `id${++n}` })() }
@@ -67,5 +67,11 @@ describe('the search engine of a space', () => {
     const state = twoSpaces()
     const bad = { ...state, spaces: state.spaces.map((s) => (s.id === 'second' ? { ...s, searchUrlTemplate: 'https://nope.example/' } : s)) }
     expect(spaceSearch(normalize(bad), 'second').url).toBe(PROFILE)
+  })
+
+  it('keeps the engine of the profile for the lucium:// automations, whatever the space has', () => {
+    const state = run(twoSpaces(), { type: 'space/search', id: 'second', url: ENGINE })
+    expect(activeSearch(state).url).toBe(ENGINE)
+    expect(automationSearchUrl(state)).toBe(PROFILE)
   })
 })

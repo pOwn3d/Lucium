@@ -5,7 +5,7 @@
 
 import { app } from 'electron'
 import { routeFor } from '@shared/routing'
-import { activeSearch } from '@shared/profiles'
+import { automationSearchUrl } from '@shared/profiles'
 import { isAutomationUrl } from '@shared/automation-url'
 import { communityFileFromArgv } from '@shared/boost-share'
 import type { LaunchWindow } from '@shared/launch-flags'
@@ -71,7 +71,7 @@ export function installExternalLinks({ browser, store, lock, little, windowManag
         focusMain()
         browser.openOverlay({ panel: 'commandbar', mode: 'new', initial: '' })
       },
-      searchTemplate: () => activeSearch(store.get()).url,
+      searchTemplate: () => automationSearchUrl(store.get()),
       now: () => Date.now()
     })
   )

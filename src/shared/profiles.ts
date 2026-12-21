@@ -85,6 +85,9 @@ export const isSpaceEngine = (value: unknown): value is string =>
  */
 export const activeSearch = (state: SidebarState): { url: string; suggestions: boolean } => spaceSearch(state, state.activeSpaceId)
 
+/** The engine the `lucium://` automations search with: the one of the profile of the active space, never the space's own (automation-url.ts). */
+export const automationSearchUrl = (state: SidebarState): string => profileSearch(state.settings, activeProfileId(state)).url
+
 /** The search of one space (the address bar of its tabs): its own engine, else its profile's (see `activeSearch`). */
 export function spaceSearch(state: SidebarState, spaceId: string): { url: string; suggestions: boolean } {
   const profileId = profileOfSpace(state, spaceId)
