@@ -236,7 +236,7 @@ describe('what a local page asks the web to read', () => {
     const hosts = [
       '127.0.0.1:8384', '127.1.2.3', 'localhost', 'app.localhost', '[::1]', '192.168.1.1', '10.0.0.2', '172.16.4.4', '169.254.169.254', '[fd00::1]', 'box.local',
       // The other ways to write the same places.
-      'localhost.', '127.1', '2130706433', '0.0.0.0', '[::]', '[::ffff:127.0.0.1]', '[::ffff:192.168.1.1]', 'nas', 'router.'
+      'localhost.', '127.1', '2130706433', '0.0.0.0', '0.1.2.3', '[::]', '[::ffff:127.0.0.1]', '[::ffff:192.168.1.1]', 'nas', 'router.'
     ]
     for (const host of hosts) expect(ask({ url: `http://${host}/x`, method: 'DELETE' }), host).toBe(REFUSED_WRITE)
     for (const method of ['POST', 'PUT', 'PATCH', 'OPTIONS', 'PROPFIND']) expect(ask({ method }), method).toBe(REFUSED_WRITE)
@@ -247,7 +247,7 @@ describe('what a local page asks the web to read', () => {
 
   it('leaves as it was a read of this machine, a write to a site of the web, and a write of a web page', () => {
     for (const method of ['GET', 'HEAD', 'get']) expect(ask({ method }), method).toEqual({ credentials: false })
-    for (const url of ['https://api.example/me', 'http://93.184.216.34/x', 'http://[2001:db8::1]/x', 'https://site.example./x']) expect(ask({ url, method: 'DELETE' }), url).toEqual({ credentials: false })
+    for (const url of ['https://api.example/me', 'http://93.184.216.34/x', 'http://[2001:db8::1]/x', 'https://site.example./x', 'https://0.gravatar.com/x']) expect(ask({ url, method: 'DELETE' }), url).toEqual({ credentials: false })
     expect(ask({ method: 'DELETE', frameOrigin: 'https://site.example', topUrl: 'https://site.example/' })).toBeNull()
   })
 

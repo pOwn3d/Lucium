@@ -237,7 +237,7 @@ function reachesOwnNetwork(address: string): boolean {
   // Under http(s) the parser rewrites every IPv4 form to four numbers; an IPv6 host keeps its brackets.
   const host = url.hostname.replace(/\.$/, '')
   if (host.startsWith('[')) return host === '[::]' || host.startsWith('[::ffff:') || isOwnNetworkUrl(address)
-  if (!host.includes('.') || host.startsWith('0.')) return true
+  if (!host.includes('.') || /^0\.\d+\.\d+\.\d+$/.test(host)) return true
   url.hostname = host
   return isOwnNetworkUrl(url.href)
 }
