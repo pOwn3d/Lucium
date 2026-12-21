@@ -342,8 +342,10 @@ function mergeOrder(base: SyncSnapshot | null, local: SyncSnapshot, remote: Sync
     const reorderedLocal = reordered(ol)
     const reorderedRemote = reordered(or)
     let chosen: readonly string[] = ob
-    if (reorderedLocal && reorderedRemote && ol.length === or.length && ol.every((id, index) => id === or[index])) {
-      chosen = ol // the same reorder on both sides is not a conflict
+    if (ol.length === or.length && ol.every((id, index) => id === or[index])) {
+      // The same list on both sides is not a conflict, reordered or not: a third device may have put a tab in the middle of both, and a list that the base does not know
+      // that tab in is not « the base's order » (the tab would go to the end, and the next meeting with the third device would move it again).
+      chosen = ol
     } else if (reorderedLocal && reorderedRemote) {
       // Two different reorders: the list with the greater mark wins (at equal marks, the greater canonical text); what the other side added goes to the end.
       const remoteWins = sl === sr ? compareUtf16(canonicalJson(or), canonicalJson(ol)) > 0 : compareUtf16(sr, sl) > 0
