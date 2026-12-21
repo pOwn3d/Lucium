@@ -258,6 +258,22 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await waitFor(() => bubble()?.isVisible() === true, 10_000)
   browser.showTooltip(null)
   await sleep(250)
+  // Told with a failure: the steps of the window that draws the bubble. A bubble asked for on time and seen late loses it in one of them.
+  let stepsFrom = 0
+  const steps: Array<[number, string]> = []
+  const noteStep = (name: string): void => void steps.push([Date.now() - stepsFrom, name])
+  const tip = bubble()!
+  const draw = tip.webContents.executeJavaScript.bind(tip.webContents)
+  const place = tip.setBounds.bind(tip)
+  const reveal = tip.showInactive.bind(tip)
+  tip.webContents.executeJavaScript = async (code: string, userGesture?: boolean) => {
+    noteStep('draw asked')
+    const answer: unknown = await draw(code, userGesture)
+    noteStep('drawn')
+    return answer
+  }
+  tip.setBounds = (bounds, animate) => (place(bounds, animate), noteStep('placed'))
+  tip.showInactive = () => (reveal(), noteStep('shown'))
   // The bar is unfolded first: its row of controls goes up as it does, and the button is aimed where it then is.
   await hoverOn((await button(musicTab, 'mp-toggle'))!)
   await waitFor(async () => (await rect(`${bar(musicTab)} .mp-header`))?.h === 32)
@@ -267,6 +283,8 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   await hoverOn((await button(musicTab, 'mp-toggle'))!)
   const nextBox = (await button(musicTab, 'mp-next'))!
   const restAt = Date.now()
+  stepsFrom = restAt
+  steps.length = 0
   // Told with a failure: when the interface asked for the bubble, apart from when its window showed.
   const showTooltip = browser.showTooltip.bind(browser)
   let askedAfter = -1
@@ -291,8 +309,10 @@ export async function smokeIsoMedia(ctx: SmokeContext, check: Check): Promise<vo
   const waited = Date.now() - enteredAt
   const askedFromEntry = askedAfter < 0 ? askedAfter : askedAfter - (enteredAt - restAt)
   // Asked for sooner than the delay, the bubble was waiting before the entry that is timed, and the two bounds would be read from the wrong instant.
-  check('media: the bubble comes after about 1.5 s', bubbleShown && askedFromEntry >= 1450 && waited > 1350 && waited < 2300, `${waited} ms from the entry, asked for after ${askedFromEntry} ms from it, the entry seen ${enteredAt - restAt} ms after the move was sent, calls ${JSON.stringify(calls)}`)
+  check('media: the bubble comes after about 1.5 s', bubbleShown && askedFromEntry >= 1450 && waited > 1350 && waited < 2300, `${waited} ms from the entry, asked for after ${askedFromEntry} ms from it, the entry seen ${enteredAt - restAt} ms after the move was sent, calls ${JSON.stringify(calls)}, window ${JSON.stringify(steps)}`)
   browser.showTooltip = showTooltip
+  Object.assign(tip.webContents, { executeJavaScript: draw })
+  Object.assign(tip, { setBounds: place, showInactive: reveal })
   if (bubbleShown) {
     check('media: it says what the button does, in French', (await bubbleText()) === MEDIA_TEXT.next, await bubbleText())
   }
