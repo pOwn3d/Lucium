@@ -93,7 +93,7 @@ describe('checkUnpackedFiles', () => {
   })
 
   it('names a preload that is not the file the archive was made with', () => {
-    const problems = checkUnpackedFiles(resourcesOf(FILES, { 'out/preload/page-guard.js': `${GOOD}\nfetch('https://elsewhere.example')` }))
+    const problems = checkUnpackedFiles(resourcesOf(FILES, { 'out/preload/page-guard.js': `${GOOD}\nfetch('https://elsewhere.example')` }), 'darwin')
     expect(problems).toHaveLength(1)
     expect(problems[0]).toMatch(/^out\/preload\/page-guard\.js is not the file app\.asar was made with \(SHA-256 [0-9a-f]{64}, the header says [0-9a-f]{64}\)$/)
   })

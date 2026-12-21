@@ -23,12 +23,14 @@ afterEach(() => {
 })
 
 describe('the store of the registered user scripts', () => {
-  it('writes the whole JSON and leaves no temporary file', () => {
+  it('writes the whole JSON in mode 600 (where the system has modes) and leaves no temporary file', () => {
     const root = join(fresh(), 'kept')
     const value = { scripts: [{ id: 'one', js: [{ code: 'x' }] }] }
     storeIn(() => root).write('default', EXT, value)
     const file = join(root, `default.${EXT}.json`)
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(value)
+    // POSIX modes do not exist on Windows (the file is always 0o666 there): the owner-only mode is asserted where the system keeps it.
+    if (process.platform !== 'win32') expect(statSync(file).mode & 0o777).toBe(0o600)
     expect(existsSync(`${file}.tmp`)).toBe(false)
   })
 
@@ -40,13 +42,6 @@ describe('the store of the registered user scripts', () => {
     store.write('default', EXT, { scripts: [] })
     expect(readFileSync(file, 'utf8')).toBe('{"scripts":[]}')
     expect(existsSync(`${file}.tmp`)).toBe(false)
-  })
-
-  // POSIX modes do not exist on Windows (the file is always 0o666 there): the owner-only mode is asserted where the system keeps it.
-  it.skipIf(process.platform === 'win32')('writes the file in mode 600', () => {
-    const root = fresh()
-    storeIn(() => root).write('default', EXT, { scripts: [] })
-    expect(statSync(join(root, `default.${EXT}.json`)).mode & 0o777).toBe(0o600)
   })
 
   it('does not follow a link put where the temporary file goes', () => {
