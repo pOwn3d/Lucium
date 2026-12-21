@@ -1,11 +1,12 @@
 // The tokens of the GitLab live folders: sealed by the keychain of this Mac before they are written, never opened but to look, never in a message or a log.
 // The keychain is a stand-in that seals by xor-ing with a key of its own (what safeStorage does with the key of the keychain item: another machine cannot open it).
 
-import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SecretBox } from '../sync/secret-box'
+import { expectMode } from '../windows.test-support'
 import { LIVE_TOKENS_FILE, LiveTokenError, LiveTokens } from './live-tokens'
 
 // Made-up strings of the shape of a token, to look for them where they must never be.
@@ -43,14 +44,16 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('keeping the token of a host', () => {
-  it('seals it before it writes: the file (0600) holds the sealed bytes, never the token, and the token comes back through the keychain only', () => {
+  it('seals it before it writes: the file (0600 where the system has modes) holds the sealed bytes, never the token, and the token comes back through the keychain only', () => {
     const box = keychain()
     const tokens = make(box)
     tokens.set('gitlab.example.fr', TOKEN)
     const text = readFileSync(path, 'utf8')
     expect(text).not.toContain(TOKEN)
     expect(Buffer.from(JSON.parse(text).tokens['gitlab.example.fr'], 'base64').includes(Buffer.from(TOKEN))).toBe(false)
-    expect(statSync(path).mode & 0o777).toBe(0o600)
+    // Only the file is left: the temporary one it was written under is gone.
+    expect(readdirSync(dir)).toEqual([LIVE_TOKENS_FILE])
+    expectMode(path, 0o600)
     expect(box.sealed).toBe(1)
     expect(tokens.get('gitlab.example.fr')).toBe(TOKEN)
     expect(box.opened).toBe(1)
