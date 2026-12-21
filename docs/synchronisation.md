@@ -1509,3 +1509,21 @@ Quatre Mac au plus. Un tiers qui peut écrire dans le dossier peut arrêter la s
 | iPhone (Swift) | `SyncDeviceInfo.Platform` connaît `windows` ; l'iPhone accepte un appareil qui écoute (`mac` ou `windows`) à l'appairage et en séance. Écrit sans être compilé | `SyncMessageContractTests.swift` (non lancé) |
 
 **Ce qui n'est pas vérifié** : la clé d'identité scellée par `safeStorage` sous Windows ; la question du pare-feu (sa forme, son apparition sans droits d'administrateur, un réseau « Public ») ; la compilation et le test Swift ; une séance réelle entre un PC et un iPhone. **Aucune phrase de ce document ne dit que cela marche avant l'essai du chef.** Les vecteurs communs (`ios/Contracts/*.json`) ne contiennent pas encore de cas `windows` : ajoutés avec la première compilation côté iPhone.
+
+
+## 35. Trois appareils : convergence (carte 1956, 21 décembre 2026)
+
+**État : prouvé par des tests purs (séances sur de vraies prises, banc `session-rig.test-support.ts`), jamais essayé avec un Mac, un PC et un iPhone réels.** `src/main/sync/sync-three-devices.test.ts` joue un Mac, un PC (`windows`) et un iPhone qui se rencontrent deux à deux, dans les six ordres, sur deux tours.
+
+| Propriété | Ce que le test fixe |
+|---|---|
+| Union, sans doublon | les onglets des trois se retrouvent partout, une seule fois ; deux onglets faits à part avec la même adresse restent deux onglets |
+| Même état dans tous les sens | six ordres de rencontre, même état d'onglets et même ordre sur les trois |
+| Un champ changé sur les trois à la fois | le même gagnant partout (la marque la plus récente) |
+| Suppression | portée aux trois, jamais ressuscitée ; une modification sur un appareil l'emporte sur la suppression faite sur un autre |
+| Repos | une rencontre de plus, sans changement, n'écrit rien |
+| Ni cookie ni authentification | un champ nommé comme un cookie, une session, un mot de passe ou un jeton ne part pas (`isCredentialFieldName`) et n'entre pas ; adresses : mêmes refus et mêmes jetons retirés (§10.6) pour ce qui vient de chacun des trois |
+
+**Défaut trouvé et corrigé** : une liste qui reçoit un onglet par un troisième appareil (l'onglet est dans les deux listes, absent de la base du lien) était fusionnée comme « l'ordre de la base » : l'onglet allait en fin de liste, puis l'autre rencontre le remettait au début, sans qu'une personne ait rien touché. La fusion garde la liste quand les deux côtés ont la même (`mergeOrder`, et son jumeau Swift `SyncMerge.swift`, écrit sans être compilé ; le corpus `ios/Contracts/sync-merge-draws.json` est réécrit).
+
+**Ce qui n'est pas vérifié** : le Swift (non compilé ici) ; le lien Mac–PC par dossier joué comme une séance (même fusion, autre transport : `mac-folder.test.ts` couvre le dossier à lui seul) ; l'essai du chef avec les trois appareils.

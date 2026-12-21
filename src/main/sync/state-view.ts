@@ -10,7 +10,7 @@
 import { isListedTab, type SidebarState } from '@shared/model'
 import type { SyncCategory } from '@shared/sync-ipc'
 import { ZERO_STAMP, type SyncEntity, type SyncFields, type SyncSnapshot } from '@shared/sync-snapshot'
-import { sendableAddress } from '@shared/sync-address'
+import { isCredentialFieldName, sendableAddress } from '@shared/sync-address'
 import { admitTabs, roundActiveAt, TODAY_TAB_KIND, type TodayCandidate } from '@shared/sync-today'
 import { ARCHIVE_PER_SPACE_SENT, SYNCED_SETTINGS, classesOf, isKind, type SyncKind } from './field-classes'
 import { earlier, listKindOf, type MarkBook, type TrackedView } from './marks'
@@ -27,7 +27,7 @@ function followedFields(kind: SyncKind, entity: Entity): Record<string, unknown>
   const classes = classesOf(kind)
   return Object.fromEntries(
     Object.entries(record(entity))
-      .filter(([name, value]) => name !== 'id' && value !== undefined && !classes.local.includes(name) && !classes.seed.includes(name))
+      .filter(([name, value]) => name !== 'id' && value !== undefined && !isCredentialFieldName(name) && !classes.local.includes(name) && !classes.seed.includes(name))
       .map(([name, value]) => [name, ADDRESS_FIELDS.includes(name) ? sendableAddress(value) : value])
   )
 }

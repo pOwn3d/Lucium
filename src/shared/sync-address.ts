@@ -73,3 +73,9 @@ export function sendableAddress<T>(value: T): T | string {
   strip(url)
   return url.href === before ? value : url.href
 }
+
+/**
+ * Whether the NAME of a field of an entity says it holds an authentication (a cookie, a session, a password, a token, a secret). A field a later version adds crosses as
+ * it is (§11.6), but never one of these: the model has none, so one that shows up came from a state or a device that does not keep to the closed lists (§10.5).
+ */
+export const isCredentialFieldName = (name: string): boolean => /cookie|session|passw|token|secret|credential|auth(?!or)/i.test(name)
