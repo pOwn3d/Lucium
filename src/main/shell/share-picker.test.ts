@@ -2,9 +2,10 @@
 // is not trusted, so each test below is a way a message could be wrong: a question that is not asked, one that is answered twice, a source that was not offered,
 // a sound that was not offered, pictures asked again, a sender that is not the window's interface.
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ShareChoice } from '@shared/display-media'
 import { Channel } from '@shared/ipc'
+import { PERMISSION_ARM_MS } from '@shared/permissions'
 import type { ShareAnswer } from '../engine/port-page-events'
 import { registerSharePickerIpc, ShareQuestions, SHARE_THUMBNAIL_IDS_MAX } from './share-picker'
 
@@ -15,14 +16,20 @@ const CHOICES: ShareChoice[] = [
 const ASK = { site: 'meet.example', choices: CHOICES, initialId: 'screen:1:0', lastId: null, audioOffered: true }
 
 /** A question of the page `p1`, and what it resolved with. */
-function ask(options: { platform?: string; audioRequested?: boolean; thumbnails?: (ids: string[]) => Promise<Record<string, string>>; choices?: ShareChoice[]; pageId?: string } = {}) {
+function ask(options: { platform?: string; audioRequested?: boolean; thumbnails?: (ids: string[]) => Promise<Record<string, string>>; choices?: ShareChoice[]; pageId?: string; early?: boolean } = {}) {
   const questions = new ShareQuestions()
   const answers: Array<ShareAnswer | null> = []
   const request = questions.add(options.pageId ?? 'p1', { ...ASK, choices: options.choices ?? CHOICES }, { platform: options.platform ?? 'win32', audioRequested: options.audioRequested ?? true, thumbnails: options.thumbnails ?? (async () => ({})), resolve: (a) => void answers.push(a) })
+  // The sheet answers once it has been open for PERMISSION_ARM_MS: the tests below answer after that, but for the ones that ask for `early`.
+  if (!options.early) vi.advanceTimersByTime(PERMISSION_ARM_MS)
   return { questions, request, answers }
 }
 
-afterEach(() => vi.restoreAllMocks())
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }))
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 describe('the answer of the sheet', () => {
   it('gives the page the source picked, once', () => {
@@ -61,6 +68,26 @@ describe('the answer of the sheet', () => {
     expect(withAudio('darwin', true, 'screen:1:0', true)).toBe(false)
     expect(withAudio('linux', true, 'screen:1:0', true)).toBe(false)
     for (const odd of ['true', 1, {}, null, undefined]) expect(withAudio('win32', true, 'screen:1:0', odd)).toBe(false)
+  })
+})
+
+describe('the wait before the sheet answers', () => {
+  it('ignores an answer that comes before PERMISSION_ARM_MS and keeps the question open', () => {
+    const { questions, request, answers } = ask({ early: true })
+    expect(questions.answer(request.id, 'screen:1:0', false)).toBe(false)
+    vi.advanceTimersByTime(PERMISSION_ARM_MS - 1)
+    expect(questions.answer(request.id, 'screen:1:0', false)).toBe(false)
+    expect(answers).toEqual([])
+    expect(questions.has(request.id)).toBe(true)
+    vi.advanceTimersByTime(1)
+    expect(questions.answer(request.id, 'window:5:0', false)).toBe(true)
+    expect(answers).toEqual([{ id: 'window:5:0', audio: false }])
+  })
+
+  it('refuses at once, even during the wait', () => {
+    const { questions, request, answers } = ask({ early: true })
+    questions.cancel(request.id)
+    expect(answers).toEqual([null])
   })
 })
 
