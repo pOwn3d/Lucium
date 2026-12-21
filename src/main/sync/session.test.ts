@@ -470,7 +470,7 @@ describe('what a session checks before it writes', () => {
     expect(out).toMatchObject({ ok: false, code: 'timeout' })
   })
 
-  it('a Windows PC says its hosts and its port in its hello like a Mac, and keeps an address with credentials that comes from the iPhone out like a Mac (the guard does not depend on the system)', async () => {
+  it('a Windows PC says its platform, its hosts and its port in its hello, as a Mac does', async () => {
     const pc = new Device(MAC_ID, 'windows', {})
     const sockets = await socketPair()
     const pcChannel = new Channel(sockets.server, { phase: 'session', role: 'mac' })
@@ -483,19 +483,19 @@ describe('what a session checks before it writes', () => {
     await running
     clearTimeout(left)
     sockets.close()
+  })
 
-    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const windows = new Device(MAC_ID, 'windows', { spaces: [{ id: 'sp-main' }] })
-    const phone = new Device(PHONE_ID, 'ios', { spaces: [{ id: 'sp-main' }], favorites: [{ id: 'fav-ok', url: 'https://ok.example/' }] })
+  it('a Windows PC sends no credential in an address to the iPhone: the guard on the way out is the one of the Mac', async () => {
+    const windows = new Device(MAC_ID, 'windows', { spaces: [{ id: 'sp-main' }], favorites: [{ id: 'fav-ok', url: 'https://ok.example/' }] })
+    const phone = new Device(PHONE_ID, 'ios', { spaces: [{ id: 'sp-main' }] })
     windows.edit((s) => s)
     phone.edit((s) => s)
-    phone.state = { ...phone.state, favorites: [...phone.state.favorites, { id: 'fav-cred', url: 'https://user:pass@a.example/', title: 'x', profileId: 'default' }] }
-    phone.marks.update((await import('./state-view')).trackedViewOf(phone.state), phone.clock)
+    windows.state = { ...windows.state, favorites: [...windows.state.favorites, { id: 'fav-cred', url: 'https://user:pass@a.example/?token=abc123', title: 'x', profileId: 'default' }] }
+    windows.marks.update((await import('./state-view')).trackedViewOf(windows.state), windows.clock)
     const result = await sync(windows, phone)
     expect(result.mac).toMatchObject({ ok: true })
-    // The iPhone strips the credentials on the way out (§10.6); whatever reaches the PC carries none, and the guard on the way in is the one of the Mac.
-    expect(windows.state.favorites.map((f) => f.url).join(' ')).not.toMatch(/user:pass/)
-    log.mockRestore()
+    expect(phone.state.favorites.map((f) => f.id)).toContain('fav-cred')
+    expect(phone.state.favorites.map((f) => f.url).join(' ')).not.toMatch(/user:pass|abc123/)
   })
 
   it('goes on when the error is only a warning', async () => {
