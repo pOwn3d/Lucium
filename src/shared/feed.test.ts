@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FEED_DEPTH_MAX, FEED_SCAN_MAX, decodeXml, feedDate, parseFeed, parseGithub } from './feed'
+import { FEED_DEPTH_MAX, FEED_SCAN_MAX, decodeXml, feedDate, parseFeed, parseGithub, parseGitlab } from './feed'
 import { LIVE_ITEMS_MAX, LIVE_TITLE_MAX } from './live-folders'
 
 const NOW = Date.parse('2026-10-24T12:00:00Z')
@@ -186,5 +186,47 @@ describe('parseGithub, an address that begins like the repository', () => {
       { name: 'Dedans', html_url: 'https://github.com/owner/repo/releases/../releases/tag/v1' }
     ])
     expect(parseGithub(answer, 'owner/repo', 'releases', Date.UTC(2026, 9, 28))).toEqual([{ title: 'Dedans', url: 'https://github.com/owner/repo/releases/tag/v1' }])
+  })
+})
+
+describe('parseGitlab', () => {
+  const project = { kind: 'gitlab', host: 'gitlab.example.fr', mode: 'project', project: 'groupe/projet' } as const
+  const mine = { kind: 'gitlab', host: 'gitlab.example.fr', mode: 'mine' } as const
+  const json = (value: unknown): string => JSON.stringify(value)
+  const mr = (over: Record<string, unknown> = {}) => ({ iid: 7, title: 'Ajoute la barre', web_url: 'https://gitlab.example.fr/groupe/projet/-/merge_requests/7', updated_at: '2026-10-20T08:00:00Z', references: { full: 'groupe/projet!7' }, ...over })
+
+  it('reads the number, the title, the date and the address of each request; "mine" adds the project it belongs to', () => {
+    expect(parseGitlab(json([mr()]), project, NOW)).toEqual([{ title: '!7 Ajoute la barre', url: 'https://gitlab.example.fr/groupe/projet/-/merge_requests/7', at: Date.parse('2026-10-20T08:00:00Z') }])
+    expect(parseGitlab(json([mr()]), mine, NOW)?.[0]?.title).toBe('groupe/projet!7 Ajoute la barre')
+    // A reference that is not one is not shown: the number stands alone.
+    expect(parseGitlab(json([mr({ references: { full: 'x y<script>!7' } })]), mine, NOW)?.[0]?.title).toBe('!7 Ajoute la barre')
+  })
+
+  it('keeps only an https page of a merge request on the host of the folder: a hostile answer cannot send a row elsewhere', () => {
+    const hostile = [
+      mr({ web_url: 'https://evil.example/groupe/projet/-/merge_requests/7' }),
+      mr({ web_url: 'http://gitlab.example.fr/groupe/projet/-/merge_requests/7' }),
+      mr({ web_url: 'https://gitlab.example.fr.evil.example/groupe/projet/-/merge_requests/7' }),
+      mr({ web_url: 'https://gitlab.example.fr:8443/groupe/projet/-/merge_requests/7' }),
+      mr({ web_url: 'https://user:pw@gitlab.example.fr/groupe/projet/-/merge_requests/7' }),
+      mr({ web_url: 'https://gitlab.example.fr/groupe/projet/-/issues/7' }),
+      mr({ web_url: 'javascript:alert(1)' }),
+      mr({ web_url: 42 }),
+      mr({ iid: 'sept' }),
+      mr({ iid: 0 }),
+      mr({ title: '   ' }),
+      null,
+      'texte'
+    ]
+    expect(parseGitlab(json(hostile), project, NOW)).toEqual([])
+  })
+
+  it('bounds what it reads: the items kept, the length of a title, and a text that is no list says so', () => {
+    const many = Array.from({ length: 100 }, (_, i) => mr({ iid: i + 1, web_url: `https://gitlab.example.fr/groupe/projet/-/merge_requests/${i + 1}` }))
+    expect(parseGitlab(json(many), project, NOW)).toHaveLength(LIVE_ITEMS_MAX)
+    expect(parseGitlab(json([mr({ title: 'x'.repeat(5000) })]), project, NOW)?.[0]?.title.length).toBeLessThanOrEqual(LIVE_TITLE_MAX)
+    expect(parseGitlab(json([mr({ title: 'a\u0000b\nc' })]), project, NOW)?.[0]?.title).toBe('!7 a b c')
+    for (const text of ['<html>Sign in</html>', '', '{"message":"401 Unauthorized"}', 'null', '42']) expect(parseGitlab(text, project, NOW), text).toBeNull()
+    expect(parseGitlab(json([]), project, NOW)).toEqual([])
   })
 })

@@ -187,6 +187,7 @@ const api: LuciumApi = {
   sessionBlockedCount: () => ipcRenderer.invoke(Channel.sessionBlockedCount),
   ollamaTest: (url) => ipcRenderer.invoke(Channel.ollamaTest, url),
   ollamaModels: (url) => ipcRenderer.invoke(Channel.ollamaModels, url),
+  liveToken: (request) => ipcRenderer.invoke(Channel.liveToken, request),
   sessionBlockedByKind: () => ipcRenderer.invoke(Channel.sessionBlockedByKind),
   resetSessionBlockedCount: () => ipcRenderer.invoke(Channel.resetSessionBlockedCount),
   updateFilterLists: () => ipcRenderer.invoke(Channel.updateFilterLists),

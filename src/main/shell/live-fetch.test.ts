@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LIVE_BODY_MAX, LIVE_REDIRECTS_MAX, type LiveSource } from '@shared/live-folders'
+import { t } from '@shared/i18n'
 import { decodeBody, lookAt } from './live-fetch'
 import type { FetchLike } from './favicon-resolver'
 
@@ -153,5 +154,114 @@ describe('a look at a GitHub repository', () => {
     const out = await lookAt(net.fetchLike, REPO, { allowHost: () => true })
     expect(out.ok).toBe(false)
     expect(net.asked.map((a) => a.url)).toEqual([url])
+  })
+})
+
+// The merge requests of a GitLab (AGENTS.md §5: the exception of the personal access token). The token, when there is one, goes to the host the person
+// named and to no other, over https; it is read from the store only for a "mine" folder; a refusal says so in a sentence, never an empty list.
+describe('a look at a GitLab', () => {
+  const PROJECT: LiveSource = { kind: 'gitlab', host: 'gitlab.example.fr', mode: 'project', project: 'groupe/sous-groupe/projet' }
+  const MINE: LiveSource = { kind: 'gitlab', host: 'gitlab.example.fr', mode: 'mine' }
+  // Not a token: a made-up string of the shape of one, to look for it in what must never hold it.
+  const SECRET = 'glpat-not-a-real-token-0000'
+  const PROJECT_URL = 'https://gitlab.example.fr/api/v4/projects/groupe%2Fsous-groupe%2Fprojet/merge_requests?state=opened&order_by=updated_at&sort=desc&per_page=15'
+  const MINE_URL = 'https://gitlab.example.fr/api/v4/merge_requests?scope=created_by_me&state=opened&order_by=updated_at&sort=desc&per_page=15'
+  const MRS = JSON.stringify([
+    { iid: 12, title: 'Corrige la barre', web_url: 'https://gitlab.example.fr/groupe/sous-groupe/projet/-/merge_requests/12', updated_at: '2026-10-20T10:00:00Z', references: { full: 'groupe/sous-groupe/projet!12' } },
+    { iid: 3, title: 'Autre hôte', web_url: 'https://evil.example/groupe/projet/-/merge_requests/3' }
+  ])
+  const json = { 'content-type': 'application/json' }
+
+  it('lists the open merge requests of a project with no token and no header but Accept, and keeps only the addresses of that host', async () => {
+    const net = network({ [PROJECT_URL]: { body: MRS, headers: json } })
+    const tokens = vi.fn(() => SECRET)
+    const out = await lookAt(net.fetchLike, PROJECT, { now: () => NOW, token: tokens })
+    expect(out).toEqual({ ok: true, title: '', items: [{ title: '!12 Corrige la barre', url: 'https://gitlab.example.fr/groupe/sous-groupe/projet/-/merge_requests/12', at: Date.parse('2026-10-20T10:00:00Z') }] })
+    expect(net.asked.map((a) => a.url)).toEqual([PROJECT_URL])
+    expect(Object.keys(net.asked[0]!.headers).map((h) => h.toLowerCase())).toEqual(['accept'])
+    // The store is never opened for a public project.
+    expect(tokens).not.toHaveBeenCalled()
+  })
+
+  it('sends the token of "mine" to the named host, in one header, and names the project of each request', async () => {
+    const net = network({ [MINE_URL]: { body: MRS, headers: json } })
+    const tokens = vi.fn(() => SECRET)
+    const out = await lookAt(net.fetchLike, MINE, { now: () => NOW, token: tokens })
+    expect(out.ok && out.items.map((i) => i.title)).toEqual(['groupe/sous-groupe/projet!12 Corrige la barre'])
+    expect(tokens).toHaveBeenCalledOnce()
+    expect(tokens).toHaveBeenCalledWith('gitlab.example.fr')
+    expect(net.asked).toHaveLength(1)
+    expect(net.asked[0]!.url).toBe(MINE_URL)
+    expect(net.asked[0]!.headers['PRIVATE-TOKEN']).toBe(SECRET)
+    // …and in no address.
+    expect(net.asked[0]!.url).not.toContain(SECRET)
+  })
+
+  it('does not ask the store for the token of a feed or a GitHub repository', async () => {
+    const tokens = vi.fn(() => SECRET)
+    await lookAt(network({ [FEED.url]: { body: RSS } }).fetchLike, FEED, { now: () => NOW, token: tokens })
+    await lookAt(network({ 'https://api.github.com/repos/owner/repo/releases?per_page=15': { body: RELEASES } }).fetchLike, REPO, { now: () => NOW, token: tokens })
+    expect(tokens).not.toHaveBeenCalled()
+  })
+
+  it('refuses a redirect to another host, with no request to it and so no token sent there', async () => {
+    for (const target of ['https://other.example/api/v4/merge_requests', 'https://gitlab.example.fr:8443/api/v4/merge_requests', 'http://gitlab.example.fr/api/v4/merge_requests', 'https://sub.gitlab.example.fr/x']) {
+      const net = network({ [MINE_URL]: redirect(target) })
+      const out = await lookAt(net.fetchLike, MINE, { now: () => NOW, token: () => SECRET })
+      // Another host or port is "not supported"; https to http is "refused" (a redirect never downgrades). Either way nothing more is asked.
+      expect(out, target).toEqual({ ok: false, error: expect.stringMatching(/^Redirection (refusée|vers une adresse non prise en charge)\.$/) })
+      expect(net.asked.map((a) => a.url), target).toEqual([MINE_URL])
+    }
+  })
+
+  it('follows a redirect that stays on the host, token included', async () => {
+    const net = network({ [MINE_URL]: redirect('/api/v4/merge_requests?scope=created_by_me&state=opened&per_page=15'), 'https://gitlab.example.fr/api/v4/merge_requests?scope=created_by_me&state=opened&per_page=15': { body: MRS } })
+    const out = await lookAt(net.fetchLike, MINE, { now: () => NOW, token: () => SECRET })
+    expect(out.ok).toBe(true)
+    expect(net.asked.map((a) => a.headers['PRIVATE-TOKEN'])).toEqual([SECRET, SECRET])
+  })
+
+  it('refuses a host that is not on the public Internet, and one the test did not allow', async () => {
+    for (const host of ['localhost.localdomain', '127.0.0.1', '192.168.1.10', '10.0.0.5']) {
+      const source: LiveSource = { kind: 'gitlab', host, mode: 'project', project: 'a/b' }
+      const net = network({}, { body: MRS })
+      const out = await lookAt(net.fetchLike, source, { now: () => NOW })
+      expect(out, host).toEqual({ ok: false, error: 'Adresse non prise en charge (réseau local ou schéma inconnu).' })
+      expect(net.asked, host).toEqual([])
+    }
+  })
+
+  it('says "mine" needs a token before any request when none is kept, and when the keychain cannot open the one it holds', async () => {
+    const none = network({}, { body: MRS })
+    expect(await lookAt(none.fetchLike, MINE, { token: () => null })).toEqual({ ok: false, error: t('live-fetch.jeton-gitlab-absent') })
+    expect(await lookAt(none.fetchLike, MINE, {})).toEqual({ ok: false, error: t('live-fetch.jeton-gitlab-absent') })
+    const refusing = {
+      token: () => {
+        throw new Error('keychain says no')
+      }
+    }
+    expect(await lookAt(none.fetchLike, MINE, refusing)).toEqual({ ok: false, error: t('live-fetch.trousseau-ne-peut-pas-ouvrir-le-jeton') })
+    expect(none.asked).toEqual([])
+  })
+
+  it('answers a refused token with a sentence, not an empty list, and carries the token in no message', async () => {
+    const refused = await lookAt(network({ [MINE_URL]: { status: 401, body: '{"message":"401 Unauthorized"}' } }).fetchLike, MINE, { token: () => SECRET })
+    expect(refused).toEqual({ ok: false, error: t('live-fetch.jeton-gitlab-refuse-http-401') })
+    const forbidden = await lookAt(network({ [MINE_URL]: { status: 403 } }).fetchLike, MINE, { token: () => SECRET })
+    expect(forbidden).toEqual({ ok: false, error: t('live-fetch.jeton-gitlab-sans-droit-http-403') })
+    const missing = await lookAt(network({ [PROJECT_URL]: { status: 404 } }).fetchLike, PROJECT, {})
+    expect(missing).toEqual({ ok: false, error: 'Projet introuvable ou privé (HTTP 404).' })
+    for (const out of [refused, forbidden, missing]) expect(JSON.stringify(out)).not.toContain(SECRET)
+  })
+
+  it('says so when the answer is not a list (a login page, another server), and never logs the token', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const page = await lookAt(network({ [MINE_URL]: { body: '<html>Sign in</html>', headers: { 'content-type': 'text/html' } } }).fetchLike, MINE, { token: () => SECRET })
+    expect(page).toEqual({ ok: false, error: 'Cette adresse ne répond pas comme un GitLab.' })
+    const down = await lookAt(network({ [MINE_URL]: new Error(`connect failed with PRIVATE-TOKEN ${SECRET}`) }).fetchLike, MINE, { token: () => SECRET })
+    expect(down.ok).toBe(false)
+    // The network error is hostile text for a log: it is logged by its message (the real net never repeats a request header there). The folder says only that the server does not answer.
+    expect(JSON.stringify(down)).not.toContain(SECRET)
+    expect(warn).toHaveBeenCalled()
   })
 })

@@ -4,7 +4,7 @@
 // never by a private one. A look is a GET without cookie (live-fetch.ts); its answer goes to the reducer as `livefolder/result`.
 
 import type { Folder } from '@shared/model'
-import { LIVE_GAP_MS, nextDueFolder, nextWakeAt, type LiveSource } from '@shared/live-folders'
+import { LIVE_GAP_MS, liveSourceLabel, nextDueFolder, nextWakeAt, type LiveSource } from '@shared/live-folders'
 import type { Action } from '@shared/sidebar'
 import type { LookResult } from './live-fetch'
 import { t } from '@shared/i18n'
@@ -110,14 +110,14 @@ export class LiveFolderService {
       result = await this.host.look(source, this.controller.signal)
     } catch (error) {
       // `look` should not reject; if it does, the folder says so and the log keeps the cause.
-      this.host.log('error', `[live-folders] ${source.kind === 'feed' ? source.url : source.repo} could not be read: ${error instanceof Error ? error.message : String(error)}`)
+      this.host.log('error', `[live-folders] ${liveSourceLabel(source)} could not be read: ${error instanceof Error ? error.message : String(error)}`)
       result = { ok: false, error: t('live-folders.lecture-impossible') }
     } finally {
       this.running = false
       this.lastLookAt = this.host.now()
     }
     if (this.stopped) return true
-    if (!result.ok) this.host.log('warn', `[live-folders] ${source.kind === 'feed' ? source.url : source.repo}: ${result.error}`)
+    if (!result.ok) this.host.log('warn', `[live-folders] ${liveSourceLabel(source)}: ${result.error}`)
     // The reducer ignores the answer when the folder was deleted or its source changed while the request was under way.
     this.host.dispatch(result.ok ? { type: 'livefolder/result', id: due.id, source, items: result.items } : { type: 'livefolder/result', id: due.id, source, failure: result.error })
     this.seen = null

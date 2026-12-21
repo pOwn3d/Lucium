@@ -58,6 +58,7 @@ import { processMeter } from './process-meter'
 import { registerResourceIpc } from './resource-ipc'
 import { registerLockIpc } from './lock-ipc'
 import { registerSyncIpc } from './sync-ipc'
+import { registerLiveTokenIpc } from './live-token-ipc'
 import { registerFileLibraryIpc } from './file-library-ipc'
 import { registerPasswordIpc } from './password-ipc'
 import { getLockService } from '../lock-service'
@@ -790,6 +791,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   registerAnnotateIpc(ipcMain, guard, browser, win)
   registerLockIpc(ipcMain, guard, browser)
   registerSyncIpc(ipcMain, guard, browser, win)
+  registerLiveTokenIpc(ipcMain, guard, browser, store)
   registerFileLibraryIpc(ipcMain, guard, browser)
   registerPasswordIpc(ipcMain, guard, browser)
   registerCertificateIpc(ipcMain, guard, browser)

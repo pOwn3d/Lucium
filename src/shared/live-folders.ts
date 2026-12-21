@@ -1,5 +1,7 @@
 // Live folders ("Dossiers en direct", setting `liveFolders`): a folder of the sidebar that fills itself with the latest items of a feed
-// (RSS, Atom) or of a public GitHub repository. No account, no token, nothing sent but a plain GET, and only for the folders the user made.
+// (RSS, Atom), of a public GitHub repository, or the open merge requests of a GitLab (a public project, or "mine" with a personal access token
+// the person put in the keychain: the token is never in this state, see main/shell/live-tokens.ts). Nothing sent but a plain GET, and only for
+// the folders the user made.
 // Pure rules shared by the reducer (sidebar.ts), the scheduler (main/shell/live-folders.ts) and the sheet that makes one; the reading of
 // the answers is in feed.ts. Everything an answer holds is hostile: text is bounded and made printable, addresses are checked again.
 
@@ -16,7 +18,18 @@ export const GITHUB_WHATS: ReadonlyArray<{ what: GithubWhat; label: string }> = 
   { what: 'pulls', get label() { return t('live-folders.demandes-de-fusion-ouvertes') } }
 ]
 
-export type LiveSource = { kind: 'feed'; url: string } | { kind: 'github'; repo: string; what: GithubWhat }
+/** What a GitLab folder lists: the open merge requests of one project (no login), or the ones the token's owner opened ("mine", needs a token). */
+export type GitlabMode = 'project' | 'mine'
+
+/**
+ * The state keeps the host and the mode, nothing else about GitLab: never a token (it stays sealed in the keychain of this Mac, one per host).
+ * `host` is `host[:port]` as `URL.host` spells it (lower case, no default port), chosen by the person; the requests go to it over https only.
+ */
+export type GitlabSource = { kind: 'gitlab'; host: string; mode: 'mine' } | { kind: 'gitlab'; host: string; mode: 'project'; project: string }
+
+export type LiveSource = { kind: 'feed'; url: string } | { kind: 'github'; repo: string; what: GithubWhat } | GitlabSource
+
+export const GITLAB_DEFAULT_HOST = 'gitlab.com'
 
 /** One item of a live folder: what the sidebar shows (a title) and opens (an address). `at` is the date the feed gave it, in milliseconds. */
 export interface LiveItem {
@@ -72,6 +85,27 @@ export function isGithubRepo(value: unknown): value is string {
   return name !== '.' && name !== '..' && !name.endsWith('.git')
 }
 
+const GITLAB_HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?::\d{1,5})?$/
+const GITLAB_SEGMENT = /^[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,254})$/
+export const GITLAB_PROJECT_MAX = 500
+
+/**
+ * A GitLab host as the state keeps it: `host[:port]` of a name with at least one dot (no `localhost`, no bare label), lower case, spelled
+ * as `URL.host` would give it (so no `:443`, no unicode name: the punycode form). Whether it is on the public Internet is judged at the look.
+ */
+export function isGitlabHost(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 260 || !GITLAB_HOST.test(value) || !URL.canParse(`https://${value}`)) return false
+  const port = value.split(':')[1]
+  return new URL(`https://${value}`).host === value && (port === undefined || (Number(port) >= 1 && Number(port) <= 65535))
+}
+
+/** `group/project` or `group/subgroup/project` as GitLab spells a project path: two to twenty segments, none a dot path or ending in `.git` or `.atom`. */
+export function isGitlabProject(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > GITLAB_PROJECT_MAX) return false
+  const parts = value.split('/')
+  return parts.length >= 2 && parts.length <= 20 && parts.every((part) => GITLAB_SEGMENT.test(part) && part !== '..' && !part.endsWith('.git') && !part.endsWith('.atom'))
+}
+
 /** An http(s) address with no login in it, of a length a sidebar can keep. */
 export function isFeedUrl(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > LIVE_URL_MAX || /\p{Cc}/u.test(value) || !URL.canParse(value)) return false
@@ -86,6 +120,11 @@ export function cleanLiveSource(raw: unknown): LiveSource | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
   const entry = raw as Record<string, unknown>
   if (entry['kind'] === 'feed') return isFeedUrl(entry['url']) ? { kind: 'feed', url: new URL(entry['url']).href } : null
+  if (entry['kind'] === 'gitlab') {
+    if (!isGitlabHost(entry['host'])) return null
+    if (entry['mode'] === 'mine') return { kind: 'gitlab', host: entry['host'], mode: 'mine' }
+    return entry['mode'] === 'project' && isGitlabProject(entry['project']) ? { kind: 'gitlab', host: entry['host'], mode: 'project', project: entry['project'] } : null
+  }
   if (entry['kind'] === 'github') return isGithubRepo(entry['repo']) && typeof entry['what'] === 'string' && WHATS.has(entry['what']) ? { kind: 'github', repo: entry['repo'], what: entry['what'] as GithubWhat } : null
   return null
 }
@@ -106,7 +145,7 @@ export function parseLiveSource(input: string, what: GithubWhat = 'releases'): L
   const text = input.trim()
   if (text === '' || text.length > LIVE_URL_MAX) return null
   if (isGithubRepo(text)) return { kind: 'github', repo: text, what }
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : /^github\.com\//i.test(text) ? `https://${text}` : text
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : /^(?:github\.com|gitlab\.com)\//i.test(text) ? `https://${text}` : text
   if (!URL.canParse(withScheme)) return null
   const url = new URL(withScheme)
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
@@ -117,12 +156,40 @@ export function parseLiveSource(input: string, what: GithubWhat = 'releases'): L
     const found = GITHUB_PATH_WHAT.find(([pattern]) => pattern.test(rest[0] ?? ''))
     return { kind: 'github', repo, what: found ? found[1] : what }
   }
+  // gitlab.com is a GitLab by its name (a self-hosted one is chosen in the sheet, `gitlabSource`). The page of a feed of it (`….atom`, `?format=atom`) stays a feed.
+  if (/^gitlab\.com$/i.test(url.hostname) && url.protocol === 'https:' && url.search === '' && !url.pathname.endsWith('.atom') && url.username === '' && url.password === '') {
+    const source = gitlabSource(url.host, 'project', url.pathname)
+    if (source) return source
+  }
   return cleanLiveSource({ kind: 'feed', url: text })
+}
+
+/**
+ * The GitLab source a person described: a host (`gitlab.example.com`, or an https address of it), a mode, and for `project` its path
+ * (`group/project`, or the address of its page, `/-/merge_requests` and the rest after `/-/` dropped). Null when it is not a usable one.
+ */
+export function gitlabSource(hostText: string, mode: GitlabMode, projectText = ''): GitlabSource | null {
+  const typed = hostText.trim()
+  if (typed === '' || typed.length > LIVE_URL_MAX) return null
+  const asUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(typed) ? typed : `https://${typed}`
+  if (!URL.canParse(asUrl)) return null
+  const url = new URL(asUrl)
+  // Only https, no login, and the host alone: whatever follows it in a pasted address is not part of it.
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '' || !isGitlabHost(url.host)) return null
+  if (mode === 'mine') return { kind: 'gitlab', host: url.host, mode: 'mine' }
+  const path = projectText.trim().replace(/^\/+/, '')
+  // A page of the project (`/-/merge_requests`, `/-/issues`…): everything from the `/-/` on is not the project.
+  const project = (path.includes('/-/') ? path.slice(0, path.indexOf('/-/')) : path).replace(/\/+$/, '').replace(/\.git$/, '')
+  return isGitlabProject(project) ? { kind: 'gitlab', host: url.host, mode: 'project', project } : null
 }
 
 /** The address the look asks for. */
 export function liveRequestUrl(source: LiveSource): string {
   if (source.kind === 'feed') return source.url
+  if (source.kind === 'gitlab') {
+    const query = `state=opened&order_by=updated_at&sort=desc&per_page=${LIVE_ITEMS_MAX}`
+    return source.mode === 'mine' ? `https://${source.host}/api/v4/merge_requests?scope=created_by_me&${query}` : `https://${source.host}/api/v4/projects/${encodeURIComponent(source.project)}/merge_requests?${query}`
+  }
   const base = `https://api.github.com/repos/${source.repo}`
   switch (source.what) {
     case 'releases':
@@ -139,13 +206,25 @@ export function liveRequestUrl(source: LiveSource): string {
   }
 }
 
-/** The headers of the look. Nothing that identifies the user: no cookie, no login, no referrer (the request is made without them). */
+/**
+ * The headers of the look. Nothing that identifies the user: no cookie, no login, no referrer (the request is made without them). The token of a
+ * GitLab "mine" folder is not here: it is added at the look, to the one host the person named (main/shell/live-fetch.ts), never kept in a value of the state.
+ */
 export function liveRequestHeaders(source: LiveSource): Record<string, string> {
+  if (source.kind === 'gitlab') return { Accept: 'application/json' }
   return source.kind === 'github' ? { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } : { Accept: 'application/atom+xml, application/rss+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5' }
+}
+
+/** What a source is called in a log line or a field: the address of a feed, `owner/name` of a repository, the host (and project) of a GitLab. Never a token. */
+export function liveSourceLabel(source: LiveSource): string {
+  if (source.kind === 'feed') return source.url
+  if (source.kind === 'github') return source.repo
+  return source.mode === 'mine' ? `${source.host} (mine)` : `${source.host}/${source.project}`
 }
 
 /** The name given to a new live folder when the person left it blank. */
 export function defaultLiveName(source: LiveSource): string {
+  if (source.kind === 'gitlab') return source.mode === 'mine' ? `${source.host} · ${t('live-folders.mes-demandes-de-fusion').toLowerCase()}` : `${source.project} · ${t('live-folders.demandes-de-fusion-ouvertes').toLowerCase()}`
   if (source.kind === 'github') return `${source.repo} · ${GITHUB_WHATS.find((w) => w.what === source.what)!.label.toLowerCase()}`
   const host = URL.canParse(source.url) ? new URL(source.url).host.replace(/^www\./, '') : ''
   return liveText(host || source.url, 60) || t('live-folders.flux')
