@@ -18,6 +18,11 @@ describe('toHistoryEntries', () => {
     expect(entries.map((e) => [e.url, e.title, e.visitCount])).toEqual([['https://new.example/', 'https://new.example/', 1], ['https://old.example/', 'Old', 2]])
   })
 
+  it('leaves out a page whose address holds a password', () => {
+    const entries = toHistoryEntries([{ url: 'https://alice:SECRET@intranet.example/', title: 'x', visits: 1, ms: NOW - 1 }], NOW)
+    expect(entries).toEqual([])
+  })
+
   it('merges a page that appears twice: visits added, latest visit and a real title kept', () => {
     const [entry] = toHistoryEntries(
       [

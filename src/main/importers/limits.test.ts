@@ -26,6 +26,11 @@ describe('isWebUrl', () => {
     for (const bad of [undefined, null, 42, {}, ['https://a.example/']]) expect(isWebUrl(bad)).toBe(false)
   })
 
+  it('refuses an address that carries a name or a password: it would reach the state, the history, the export and the synchronization', () => {
+    for (const bad of ['https://alice:SECRET@intranet.example/', 'http://alice@intranet.example/', 'https://:SECRET@intranet.example/x']) expect(isWebUrl(bad), bad).toBe(false)
+    expect(isWebUrl('https://intranet.example/path?next=a@b')).toBe(true)
+  })
+
   it('refuses an address longer than the limit (2 MB were accepted), and accepts one that just fits', () => {
     const prefix = 'https://a.example/'
     expect(isWebUrl(prefix + 'a'.repeat(2_000_000))).toBe(false)
