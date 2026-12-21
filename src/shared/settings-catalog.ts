@@ -91,7 +91,7 @@ export const SETTINGS_KEYS = {
     'autoArchiveHours', 'tidyPinnedTitles', 'reopenHistory', 'backClosesOpenedTab',
     'tabStateBadges', 'tidyFoldersPosition',
     'tabCard', 'tabCardImage', 'tabCardActions',
-    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'sitePictureInPictureInLucium', 'miniWindowSites',
+    'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'autoPictureInPictureCalls', 'sitePictureInPictureInLucium', 'miniWindowSites',
     'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions

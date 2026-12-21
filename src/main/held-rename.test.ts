@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HELD_RENAME_WAITS_MS, replaceFileDurably } from './durable-write'
 import { writeFileAtomic, writeFileAtomicAsync } from './persist'
+import { nodeFolderFs } from './sync/mac-folder'
 import { tempDir } from './temp-dir'
 
 const refusal = vi.hoisted(() => ({ left: 0, code: 'EPERM', asked: 0 }))
@@ -42,7 +43,9 @@ const fileWith = (text: string): string => {
 const writers: ReadonlyArray<[string, (path: string, text: string) => unknown]> = [
   ['writeFileAtomic', (path, text) => writeFileAtomic(path, text)],
   ['writeFileAtomicAsync', (path, text) => writeFileAtomicAsync(path, text, () => true)],
-  ['replaceFileDurably', (path, text) => replaceFileDurably(path, text)]
+  ['replaceFileDurably', (path, text) => replaceFileDurably(path, text)],
+  // The file of the synchronisation folder, which an antivirus or the client of a cloud folder may hold open on a PC.
+  ['nodeFolderFs.write (the folder of the synchronisation)', (path, text) => nodeFolderFs.write(path, text)]
 ]
 
 describe.each(writers)('%s over a file held open by another process (Windows)', (_name, write) => {

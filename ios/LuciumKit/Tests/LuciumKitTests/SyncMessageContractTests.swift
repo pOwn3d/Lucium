@@ -201,6 +201,22 @@ struct SyncMessageContractTests {
         #expect(throws: SyncFailure.self) { try SyncMessageCodec.encode(.pairNonce(nonce: nonce), number: 1) }
     }
 
+    @Test func aWindowsPCIsAListeningDeviceAndLinuxIsNotAPlatform() throws {
+        // Written for card 1955, not compiled where it was written: the first run is on a Mac with Xcode.
+        func hello(platform: String) throws -> Data {
+            let device = ["id": "pc-0001", "name": "PC", "platform": platform]
+            return try JSONSerialization.data(withJSONObject: ["v": 1, "t": "pair.accept", "n": 2, "device": device, "proof": String(repeating: "A", count: 43), "hosts": ["pc.local"], "port": 49213] as [String: Any])
+        }
+        guard case .success(let envelope) = SyncMessageCodec.decode(try hello(platform: "windows")), case .pairAccept(let device, _, _, _) = envelope.message else {
+            Issue.record("a windows accept was refused")
+            return
+        }
+        #expect(device.platform == .windows)
+        #expect(device.platform.listens)
+        #expect(!SyncDeviceInfo.Platform.ios.listens)
+        if case .success = SyncMessageCodec.decode(try hello(platform: "linux")) { Issue.record("a linux device was read") }
+    }
+
     @Test func aNonceOrAProofThatIsAnotherWritingOfTheSameBytesIsRefused() throws {
         // 22 characters for 16 bytes leave 4 bits over: they must be zero, or the same nonce has two writings (and a proof two transcriptions).
         let device = ["id": "phone-0001", "name": "iPhone", "platform": "ios"]

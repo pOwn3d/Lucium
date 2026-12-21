@@ -547,6 +547,21 @@ Une valeur reçue est **rebornée comme à la lecture d'un fichier** (`cleanPriv
 | État d'interface : `activeSpaceId`, `activeTabBySpace`, largeurs, fenêtres, panneaux, `splits`, `workViews`, `sessions`, `commandBarUsage`, `liveFolders` | propre à l'appareil ; `commandBarUsage` est un **compteur d'usage** : il ne sort pas de l'appareil |
 | Les clés de synchronisation elles-mêmes, la liste des appareils | jamais |
 
+### 10.6 Les adresses : ni identifiant, ni jeton (carte 1951)
+
+Un onglet épinglé, un favori, un onglet archivé et un onglet d'« Aujourd'hui » portent une adresse (`url`, `anchorUrl`), et une adresse peut être une authentification : `https://nom:mot@hôte/`, un lien de connexion magique, un lien de réinitialisation, un retour OAuth (`?token=…`, `#access_token=…`). La liste fermée de champs ne le voit pas : une seule fonction, `cleanSyncAddress` (`src/shared/sync-address.ts`), sert des deux côtés.
+
+| Cas | À l'envoi (`sendableAddress`) | À la réception (`filterEntity`, `gateTodayTabs`) |
+|---|---|---|
+| Autre chose que `http:` ou `https:` | tel quel (l'autre côté le refuse) | refusée : `invalid-url` |
+| Nom d'utilisateur ou mot de passe dans l'adresse (`user:pass@`) | retirés (un refus à l'envoi se lirait comme une suppression chez l'autre appareil) | refusée : `invalid-url`, l'entité de la base tient lieu (§8.5) |
+| Paramètre de la requête ou du fragment dont le nom est un jeton connu | retiré | retiré |
+| Adresse sans rien de tout cela | inchangée, à l'octet près | inchangée |
+
+Les noms retirés (sans tenir compte de la casse, ni des échappements `%xx`) : `token`, `access_token`, `id_token`, `refresh_token`, `auth`, `authorization`, `bearer`, `jwt`, `key`, `api_key`, `apikey`, `sig`, `signature`, `code`, `password`, `passwd`, `pwd`, `pass`, `secret`, `client_secret`, `session`, `session_id`, `sessionid`, `sid`, `ticket`, `otp`, `magic`, `nonce`, `credential(s)`, `x-amz-*` et `x-goog-*` de signature, et tout nom qui finit par `token`, `secret`, `password` ou `signature`. Un fragment qui n'est pas une liste `a=b` (`#section`) reste.
+
+Limites : la liste est une liste de noms, pas une preuve qu'une adresse est sans secret (un jeton dans le chemin, `/reset/AbC123`, n'est pas reconnu) ; le titre est un texte libre et n'est pas touché. Le test de garde `src/main/sync/sync-no-credentials.test.ts` échoue si un champ hors des listes de son genre, un genre de cookie, de session ou de mot de passe, ou une adresse avec identifiant ou jeton sort ou entre.
+
 ## 11. Fusion à trois voies
 
 ### 11.1 Les entrées
@@ -1446,6 +1461,7 @@ Deux à quatre Mac d'une même personne écrivent chacun **un** fichier scellé 
 | **Synchroniser mes Mac par un dossier** | **désactivé par défaut** ; désactivé, rien n'est écrit, lu ni listé, et le trousseau n'est pas sollicité |
 | **Choisir un dossier…** | la boîte du système ; la page ne nomme aucun chemin elle-même |
 | **Phrase secrète** | 12 caractères au moins ; saisie une fois pour rejoindre, deux fois avec « Premier Mac de ce dossier » ; gardée **en mémoire seulement**, oubliée au verrouillage et à la fermeture (ou avec « Oublier la phrase ») ; effacée de la page dès qu'elle est envoyée |
+| **Code du groupe** | **le chemin simple (§33.5)** : « Créer un groupe avec un code » sur le premier appareil (Lucium tire le code), « Rejoindre avec un code » sur les autres (le code se colle) ; « Afficher le code », « Copier le code », « Changer le code ». La phrase secrète ci-dessus reste pour un groupe déjà créé avec elle |
 | **Ligne d'état** | pas de dossier, pas de phrase, verrouillé, dossier introuvable, trop de fichiers, phrase qui n'ouvre rien, identité illisible, profil copié, ou date de la dernière lecture |
 | **Mac lus dans le dossier** | pour chaque fichier : le nom du Mac (isolé du texte autour), son état, sa version, sa date et le nom du fichier ; dessous, le nom du fichier de ce Mac |
 | **Conflits** | le nombre et la date de la dernière fusion qui en avait ; la valeur écartée n'est conservée nulle part |
@@ -1461,8 +1477,69 @@ La catégorie `structure` seule (comme au §32) : espaces (nom, emoji, icône, t
 
 ### 33.3 Les demandes de la page
 
-Le canal est celui de la page (`lucium:sync`). Cinq demandes, chacune vérifiée par `parseSyncRequest` (`src/shared/sync-ipc.ts`) et refusée en fenêtre privée ou application verrouillée : `folder-enable`, `folder-choose` (sans chemin), `folder-passphrase` (`confirmation` nulle pour rejoindre, identique à la phrase pour commencer un groupe), `folder-forget`, `folder-new-identity`. La phrase n'est dans aucun journal ; une erreur du dossier n'est journalisée que par son code, jamais avec le chemin.
+Le canal est celui de la page (`lucium:sync`). Cinq demandes, chacune vérifiée par `parseSyncRequest` (`src/shared/sync-ipc.ts`) et refusée en fenêtre privée ou application verrouillée : `folder-enable`, `folder-choose` (sans chemin), `folder-passphrase` (`confirmation` nulle pour rejoindre, identique à la phrase pour commencer un groupe), `folder-forget`, `folder-new-identity`. Quatre demandes de plus pour le code (§33.5) : `folder-code-new`, `folder-code-show`, `folder-code-rotate` (aucun champ) et `folder-code-join` (le seul champ est le code collé : 26 caractères une fois les espaces et tirets ôtés, relus par le processus principal). La phrase n'est dans aucun journal ; une erreur du dossier n'est journalisée que par son code, jamais avec le chemin.
 
 ### 33.4 Limites
 
 Quatre Mac au plus. Un tiers qui peut écrire dans le dossier peut arrêter la synchronisation en y déposant des fichiers ; un porteur de la phrase peut se faire passer pour un Mac. Aucune donnée locale n'est perdue dans ces cas. **Pas encore essayé sur de vrais Mac** : un dossier dont les fichiers sont retirés du disque et retéléchargés à la demande, un disque réseau, la mise en veille pendant une écriture (carte 7 de l'étude).
+
+### 33.5 Le code d'appairage du dossier (carte « Synchro : code d'appairage sans serveur », 21 décembre 2026)
+
+**Décision du chef (21/12)** : aucun serveur, aucun compte. Le premier appareil **affiche un code**, le second le **colle**. Le code est la phrase du groupe : les fichiers du dossier sont scellés avec lui (`mac-sync-file.ts`, scrypt puis AES-256-GCM, inchangés). **Ce n'est donc pas un jeton d'invitation mais la clé du groupe** : celui qui le connaît et lit le dossier déchiffre. Ni « durée de validité » ni « usage unique » ne sont possibles sans serveur ; on n'en promet pas.
+
+| Point | Règle | Où |
+|---|---|---|
+| Forme | 16 octets de `randomBytes` (128 bits), écrits comme le code de l'iPhone (§4.3) : 26 caractères en groupes de cinq. La personne **ne le choisit jamais** : aucune demande de la page n'en porte un pour créer ou changer un groupe | `folder-code.ts` |
+| Lecture | casse, espaces et tirets ignorés ; le texte scellé est toujours la forme canonique (deux machines scellent et ouvrent avec les mêmes caractères) ; bits de bourrage non nuls ou autre caractère : refusé **avant** tout accès au disque | `readFolderCode` |
+| Créer | `folder-code-new` : refusé (`not-empty`) si le dossier contient déjà un groupe, sans rien écrire ni garder ; refusé (`held`) si l'appareil a déjà une phrase ou un code | `MacFolderSync.startGroup` |
+| Rejoindre | `folder-code-join` : le code doit **ouvrir au moins un fichier du groupe** avant que l'appareil écrive le sien (règle de la phrase, §33.1) ; un code faux écrit **rien** | `joinWithCode` |
+| Essais | `MAX_INVALID_PROOFS` (5) codes de bonne forme qui n'ouvrent rien, depuis le dernier qui a ouvert le groupe : le code est oublié et les essais sont refusés `REFUSAL_MS` (60 s). Les valeurs sont celles de `limits.ts`. **Compté en mémoire** : un redémarrage remet à zéro. Cela freine la page ; contre quelqu'un qui détient une copie d'un fichier, ce sont les 128 bits (et le coût de scrypt) qui protègent, pas ce compteur | `joinWithCode` |
+| Changer le code | `folder-code-rotate`, depuis un appareil **du groupe** (un fichier du groupe s'est ouvert). Cet appareil scelle son fichier avec le nouveau code **tout de suite**. Les autres appareils ne lisent plus ce fichier, et celui-ci ne lit plus les leurs, **jusqu'à ce qu'on leur donne le nouveau code** (« Rejoindre avec un code ») ; **rien n'est perdu** sur aucun, car chacun garde son état. **Limite** : l'ancien code ouvre encore les fichiers écrits avec lui, tant que leur appareil n'a pas pris le nouveau ; un appareil qu'on veut évincer l'est quand **chaque** appareil restant a pris le nouveau code et réécrit son fichier. Un fichier ancien copié par un tiers (historique d'un service de recopie) reste lisible avec l'ancien code | `rotateCode` |
+| Mémoire | comme la phrase : **en mémoire seulement**, oublié au verrouillage et à la fermeture ; la personne le range dans son gestionnaire de mots de passe et le recolle (la page le dit) | `forgetPassphrase` |
+
+**Hygiène du secret.** Jamais écrit (ni `sync.json`, ni marques, ni bases, ni fichier du dossier), jamais dans l'état affiché (la vue ne dit que `hasCode`, oui ou non), jamais dans un journal ni un message d'erreur, jamais dans une adresse, jamais envoyé : aucune connexion n'est ajoutée. Il ne passe que dans la réponse de `folder-code-new`, `folder-code-show` et `folder-code-rotate`, à la page qui l'a demandé, qui le garde dans l'état de son composant et rien d'autre ; le champ où l'on colle est vidé dès l'envoi. Les tests le cherchent dans tous les fichiers, états, vues, journaux et messages. **Ce que Lucium ne peut pas garantir** : un presse-papiers lu par un autre programme, un code transmis par un canal qui n'est pas sûr (il se transmet comme un mot de passe), un code resté dans un gestionnaire de mots de passe d'un tiers. Le bouton « Copier le code » ne vide pas le presse-papiers à retardement : la page demande de le faire.
+
+### 33.6 Sous Windows (carte 1954, 21 décembre 2026)
+
+**État : prévu, code prêt, jamais essayé sur un PC.** Le moteur du dossier, la page des Réglages et les demandes de la page n'ont aucune condition de plateforme : ce sont les mêmes qu'au Mac, avec les textes « ordinateur » (§33.1). Ce que la carte 1954 a ajouté, tout est joué par des tests qui donnent la plateforme au code (`'win32'`), sans lancer d'application :
+
+| Point | Ce que fait le code | Preuve |
+|---|---|---|
+| Entrée de menu | Aide › « Synchronisation entre appareils… » ouvre *Réglages › Téléchargements et fichiers › Synchronisation* sur macOS, Windows et Linux (grisée en fenêtre privée). Les deux entrées du fichier passé à la main (§32) restent à macOS seul : leurs phrases disent « ce Mac » | `src/main/shell/sync-menu-entry.test.ts` |
+| Chemin du dossier | `isFolderPath(chemin, plateforme)` : sous Windows, seuls une lettre de lecteur (`C:\…`, `C:/…`) ou un partage réseau (`\\serveur\partage\…`) sont pris ; `\dir`, `/dir` (lecteur courant) et `C:dir` (relatif au lecteur) sont refusés, comme toute partie `..` ou `.` et tout caractère de contrôle. Un chemin de macOS est refusé sous Windows, un chemin de lecteur l'est ailleurs | `sync-store.test.ts`, `mac-folder.test.ts` (« a folder on a Windows PC ») |
+| Écriture | le fichier est écrit à côté puis renommé sur place ; sous Windows, un refus `EPERM`, `EACCES` ou `EBUSY` (antivirus, client d'un dossier infonuagique) est retenté après 10, 50, 100, 200 et 400 ms, puis l'erreur est journalisée par son code et la lecture suivante réessaie (`durable-write.ts`, `renameOver`) | `held-rename.test.ts` (le fichier du dossier y est ajouté) |
+
+**Ce qui n'est pas vérifié** : la clé d'identité scellée par `safeStorage` (DPAPI) sous Windows, la boîte de choix de dossier, un lecteur réseau, un dossier recopié par un client qui retire les fichiers du disque (sous Windows, aucun fichier n'est pris pour un fichier « pas encore téléchargé » : Node n'y voit pas l'attribut), la casse des noms de fichier (deux identifiants qui ne différeraient que par la casse seraient un seul fichier), et l'essai entre un Mac et un PC (qui n’a pas encore réussi : sa cause reste à trouver). **Aucune phrase de ce document ne dit que cela marche sous Windows avant l'essai du chef.**
+
+## 34. Entre un PC Windows et l'iPhone, en réseau local (carte 1955, 21 décembre 2026)
+
+**État : prévu, code prêt, jamais essayé sur un PC ni sur un iPhone.** Choix du chef (21/12, L1) : le PC écoute comme le Mac (§6.1), l'iPhone s'y connecte, même protocole `lucium-sync/1`, aucun serveur et aucun compte. Il faut encore l'amendement de `AGENTS.md` §5 (carte 1952), qui n'est pas dans ce dossier.
+
+| Point | Ce que fait le code | Preuve |
+|---|---|---|
+| Contrat | `platform` d'un appareil vaut `mac`, `ios` ou `windows` (`src/shared/sync-platform.ts`) ; `linux` et toute autre valeur sont refusés à la lecture d'un `hello` ou d'un `pair.accept`. Un PC dit `windows` dans ses messages ; Linux continue de dire `mac` (le rôle d'écoute) | `messages.test.ts`, `sync-platform.test.ts` |
+| Appairage | seul un iPhone s'appaire par un code : un appareil qui dit `windows` ou `mac` dans sa demande est refusé, et le `pair.accept` du PC dit `windows` | `pairing-server.test.ts` |
+| Écoute | mêmes conditions que le Mac (§6.1) : interrupteur allumé, Lucium déverrouillé, au moins un iPhone appairé ; le système est passé au service (`deps.platform`), donc testé sur un Mac | `sync-service.test.ts` |
+| Adresses venues de l'iPhone | la même garde que le Mac : filtre de la source (§6.2) et refus d'une adresse avec identifiant ou mot de passe, jetons retirés (§10.6) ; rien ne dépend du système | `session.test.ts` (séance avec un PC) |
+| Pare-feu | **Lucium n'ajoute aucune règle** (ni `netsh`, ni PowerShell, ni API du pare-feu : un test lit `src/`). Windows pose lui-même la question au premier démarrage de l'écoute ; la page des Réglages dit de répondre « Autoriser » pour un réseau « Privé », sans droits d'administrateur quand la personne répond pour elle. Si la question n'apparaît pas, ou si le réseau est « Public », un administrateur du PC doit autoriser Lucium (Sécurité Windows, rubrique Pare-feu, « Autoriser une application ») | `sync-platform.test.ts`, `sync-service.test.ts` |
+| iPhone (Swift) | `SyncDeviceInfo.Platform` connaît `windows` ; l'iPhone accepte un appareil qui écoute (`mac` ou `windows`) à l'appairage et en séance. Écrit sans être compilé | `SyncMessageContractTests.swift` (non lancé) |
+
+**Ce qui n'est pas vérifié** : la clé d'identité scellée par `safeStorage` sous Windows ; la question du pare-feu (sa forme, son apparition sans droits d'administrateur, un réseau « Public ») ; la compilation et le test Swift ; une séance réelle entre un PC et un iPhone. **Aucune phrase de ce document ne dit que cela marche avant l'essai du chef.** Les vecteurs communs (`ios/Contracts/*.json`) ne contiennent pas encore de cas `windows` : ajoutés avec la première compilation côté iPhone.
+
+
+## 35. Trois appareils : convergence (carte 1956, 21 décembre 2026)
+
+**État : prouvé par des tests purs (séances sur de vraies prises, banc `session-rig.test-support.ts`), jamais essayé avec un Mac, un PC et un iPhone réels.** `src/main/sync/sync-three-devices.test.ts` joue un Mac, un PC (`windows`) et un iPhone qui se rencontrent deux à deux, dans les six ordres, sur deux tours.
+
+| Propriété | Ce que le test fixe |
+|---|---|
+| Union, sans doublon | les onglets des trois se retrouvent partout, une seule fois ; deux onglets faits à part avec la même adresse restent deux onglets |
+| Même état dans tous les sens | six ordres de rencontre, même état d'onglets et même ordre sur les trois |
+| Un champ changé sur les trois à la fois | le même gagnant partout (la marque la plus récente) |
+| Suppression | portée aux trois, jamais ressuscitée ; une modification sur un appareil l'emporte sur la suppression faite sur un autre |
+| Repos | une rencontre de plus, sans changement, n'écrit rien |
+| Ni cookie ni authentification | un champ nommé comme un cookie, une session, un mot de passe ou un jeton ne part pas (`isCredentialFieldName`) et n'entre pas ; adresses : mêmes refus et mêmes jetons retirés (§10.6) pour ce qui vient de chacun des trois |
+
+**Défaut trouvé et corrigé** : une liste qui reçoit un onglet par un troisième appareil (l'onglet est dans les deux listes, absent de la base du lien) était fusionnée comme « l'ordre de la base » : l'onglet allait en fin de liste, puis l'autre rencontre le remettait au début, sans qu'une personne ait rien touché. La fusion garde la liste quand les deux côtés ont la même (`mergeOrder`, et son jumeau Swift `SyncMerge.swift`, écrit sans être compilé ; le corpus `ios/Contracts/sync-merge-draws.json` est réécrit).
+
+**Ce qui n'est pas vérifié** : le Swift (non compilé ici) ; le lien Mac–PC par dossier joué comme une séance (même fusion, autre transport : `mac-folder.test.ts` couvre le dossier à lui seul) ; l'essai du chef avec les trois appareils.

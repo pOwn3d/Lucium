@@ -28,12 +28,13 @@ import type { MarkBook } from './marks'
 import type { SnapshotPart, WireEntity, WireRemoval, WireTombstone } from './messages'
 import { admittedTodayTabs, unsharedTodayTabs, snapshotOf, trackedViewOf, withheldSpaces } from './state-view'
 import { randomBytes } from 'node:crypto'
+import type { DevicePlatform } from '@shared/sync-platform'
 
 // The host, and the Today tabs closed under the person's eyes, belong to applying a snapshot; they are still read from here.
 export { shownTabsClosed, type ClosedShownTab, type SessionHost } from './apply-snapshot'
 
 export interface SessionDeps {
-  device: { id: string; name: string; platform: 'mac' | 'ios' }
+  device: { id: string; name: string; platform: DevicePlatform }
   host: SessionHost
   marks: MarkBook
   saveMarks: () => void
@@ -315,7 +316,7 @@ export async function runSession(channel: Channel, peerId: string, deps: Session
       appVersion: deps.appVersion,
       now: deps.now(),
       ...(deps.differences === false ? {} : { diff: DIFF_VERSION }),
-      ...(deps.device.platform === 'mac' ? { hosts: deps.hosts(), ...(deps.port !== undefined ? { port: deps.port() } : {}) } : {})
+      ...(deps.device.platform !== 'ios' ? { hosts: deps.hosts(), ...(deps.port !== undefined ? { port: deps.port() } : {}) } : {})
     })
     const warn = (code: ErrorCode): void => deps.onWarning?.(peerId, code)
     const hello = await expect(channel, 'hello', warn)

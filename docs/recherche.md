@@ -8,7 +8,7 @@ Historique, onglets ouverts, onglets archivés, pages à lire plus tard : activ�
 
 ## Mots-clés « ! »
 
-`!w comète` ou `comète !w` cherche dans Wikipédia ; `!w` seul ouvre le site ; `!` seul liste les mots-clés, Tab en fait une pastille. Les recherches dans un site de l'utilisateur passent avant la liste intégrée (un mot-clé personnel `w` remplace `!w`). Un mot-clé inconnu est du texte pour le moteur de recherche. Clé `searchBangs`, activée par défaut. Rien n'est envoyé pour résoudre un mot-clé.
+`!w comète` ou `comète !w` cherche dans Wikipédia ; `!w` seul ouvre le site ; `!` seul liste les mots-clés, Tab en fait une pastille. Les recherches dans un site de l'utilisateur passent avant la liste intégrée (un mot-clé personnel `w` remplace `!w`). Un mot-clé inconnu est du texte pour le moteur de recherche. Un site peut avoir plusieurs mots-clés (une ligne par mot-clé) ; chacun fait 1 à 12 lettres ou chiffres, avec une virgule permise devant (« ,net »), qui ne s'écrit pas avec « ! ». Clé `searchBangs`, activée par défaut. Rien n'est envoyé pour résoudre un mot-clé.
 
 Liste intégrée, 46 mots-clés : `g` Google, `img` Google Images, `gm` Google Maps, `tr` Google Traduction, `gmeet` Google Meet, `gdocs` Google Docs, `gsheets` Google Sheets, `gslides` Google Slides, `gdrive` Google Drive, `gmail` Gmail, `gcal` Google Calendar, `ddg` DuckDuckGo, `b` Bing, `brave` Brave Search, `qw` Qwant, `eco` Ecosia, `yt` YouTube, `tw` Twitter/X, `fb` Facebook, `ig` Instagram, `li` LinkedIn, `tiktok` TikTok, `gh` GitHub, `so` Stack Overflow, `mdn` MDN, `npm` npm, `pypi` PyPI, `caniuse` Can I use, `hn` Hacker News, `w` Wikipédia, `wen` Wikipedia (anglais), `wikt` Wiktionnaire, `osm` OpenStreetMap, `imdb` IMDb, `rd` Reddit, `az` Amazon.fr, `amz` Amazon.com, `ebay` eBay, `aliexpress` AliExpress, `discord` Discord, `zoom` Zoom, `trello` Trello, `notion` Notion, `figma` Figma, `jira` Jira Cloud, `twitch` Twitch (source : `src/shared/bangs.ts`).
 
@@ -25,6 +25,8 @@ Réglages › Navigation › « Moteur des fenêtres privées » (clé `privateS
 Dans la barre de commandes, un mot qui commence par `#` filtre les signets par étiquette (`#cui` pour `cuisine` : le début suffit, la casse et les accents ne comptent pas ; `#cuisine #dev` demande les deux). Un autre mot cherche dans le titre, l'adresse, la note et les étiquettes. Il faut la bibliothèque de signets active, et rien n'est proposé en fenêtre privée.
 
 **Mot-clé de signet : décision du 22 novembre 2026 (option B).** Un signet n'a pas de champ « mot-clé » : l'état, le nettoyage `state-clean.ts`, la synchronisation iOS et `docs/ios.md` restent inchangés. Pour ouvrir un site en tapant un mot, on utilise « Recherche dans un site » (Réglages › Navigation, groupe « Recherche dans un site » : le mot-clé seul ouvre le site) ; pour retrouver un signet, `#étiquette` ou quelques mots de son titre.
+
+La liste tient 200 entrées (`SITE_SEARCHES_MAX`). Pleine, le formulaire et la feuille « Créer un raccourci pour ce site… » le disent et n'ajoutent rien ; « Rétablir les recherches par défaut » ne rend que ce qui tient.
 
 ## Calculatrice
 

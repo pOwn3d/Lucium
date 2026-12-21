@@ -16,7 +16,7 @@ import { countdown } from './SyncSettings'
 
 let mounted: Mounted | null = null
 
-const OFF: SyncStatus = { available: true, enabled: false, categories: { structure: true, settings: false, archive: false, todayTabs: false }, listening: false, pairing: null, confirm: null, devices: [], identityReplaced: false, justPaired: null, lastExchange: null, closedShown: null, problem: null }
+const OFF: SyncStatus = { firewall: 'none', available: true, enabled: false, categories: { structure: true, settings: false, archive: false, todayTabs: false }, listening: false, pairing: null, confirm: null, devices: [], identityReplaced: false, justPaired: null, lastExchange: null, closedShown: null, problem: null }
 const ON: SyncStatus = { ...OFF, enabled: true }
 
 const snapshot = (): UiSnapshot => ({ state: createInitialState({ now: 1, newId: () => 'id' }), extensions: [], downloads: [], runtime: { tabs: {} }, platform: 'darwin' }) as unknown as UiSnapshot
@@ -408,6 +408,8 @@ describe('between the Macs, through a folder', () => {
     enabled: false,
     path: null,
     hasPassphrase: false,
+    hasCode: false,
+    codeLockedMs: null,
     ownFile: null,
     status: { state: 'off', read: 0, unreadable: 0, notDownloaded: 0, oldVersions: 0, files: [], wrote: false, at: null, ...state },
     lastConflicts: null,
@@ -463,6 +465,43 @@ describe('between the Macs, through a folder', () => {
     await click(button(page, t('sync.folder-passphrase-use')))
     expect(sent()[1]).toEqual({ kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: 'a phrase long enough' })
     expect(field(page, 'confirmation')!.value).toBe('')
+  })
+
+  it('shows the code the main process drew, copies it on request, and drops it from the page when hidden', async () => {
+    let held = false
+    const code = 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z'
+    const b = bridge(() => OFF, (request) => {
+      if (request.kind === 'folder-code-new') held = true
+      return request.kind === 'folder-code-new' || request.kind === 'folder-code-rotate' ? { ok: true, status: OFF, folder: view({ enabled: true, path: '/d', hasPassphrase: held, hasCode: held }), code } : { ok: true, status: OFF, folder: view({ enabled: true, path: '/d', hasPassphrase: held, hasCode: held }) }
+    })
+    const written: string[] = []
+    installBridge({ sync: b.sync, writeClipboardText: async (text: string) => (written.push(text), true) })
+    const page = await openPage('#files/sync')
+    expect(page.querySelector('[data-folder="code-shown"]')).toBeNull()
+    await click(button(page, t('sync.folder-code-new')))
+    expect(b.requests).toContainEqual({ kind: 'folder-code-new' })
+    expect(page.querySelector('[data-folder="code-shown"]')?.textContent).toBe(code)
+    await click(button(page, t('sync.folder-code-copy')))
+    expect(written).toEqual([code])
+    // The new group holds a code: it can be changed, and there is nothing to type to join.
+    expect(field(page, 'code')).toBeNull()
+    await click(button(page, t('sync.folder-code-rotate')))
+    expect(b.requests).toContainEqual({ kind: 'folder-code-rotate' })
+    // Hidden on request: the page keeps nothing of it.
+    await click(button(page, t('sync.folder-code-hide')))
+    expect(page.querySelector('[data-folder="code-shown"]')).toBeNull()
+    expect(page.textContent).not.toContain(code)
+  })
+
+  it('sends the pasted code once to join and wipes the field at once; a text that is empty is not sent', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Disk' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+    await type(field(page, 'code')!, 'abcde fghij klmno pqrst uvwxy z')
+    await click(button(page, t('sync.folder-code-join-button')))
+    expect(b.requests.filter((request) => request.kind === 'folder-code-join')).toEqual([{ kind: 'folder-code-join', code: 'abcde fghij klmno pqrst uvwxy z' }])
+    expect(field(page, 'code')!.value).toBe('')
+    expect(field(page, 'code')!.type).toBe('password')
   })
 
   it('lists the Macs read with their state and file, their name isolated from the text around it', async () => {

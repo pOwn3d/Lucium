@@ -8,7 +8,7 @@ import { BUILTIN_BANGS } from '@shared/bangs'
 import type { UiSnapshot } from '@shared/ipc'
 import { COMMAND_BAR_SHAPES, COMMAND_BAR_SIZES, COMMAND_BAR_WIDTH_PERCENT_MAX, COMMAND_BAR_WIDTH_PERCENT_MIN, COMMAND_BAR_WIDTH_PERCENT_STEP, SEARCH_ENGINES, type CommandBarShape, type CommandBarSize, type Settings, type SiteSearch } from '@shared/model'
 import { activeProfileId } from '@shared/profiles'
-import { restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, siteSearchProblemText } from '@shared/site-search'
+import { restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, siteSearchProblemText, SITE_SEARCHES_MAX } from '@shared/site-search'
 import { ArcDialog } from './ArcDialog'
 import { EngineRows } from './CurrentProfileSettings'
 import { OmniboxKeywordSettings } from './KeyExtSettings'
@@ -43,7 +43,7 @@ export function DefaultSiteSearches({ list, update }: { list: readonly SiteSearc
   const undo = done && sameSiteSearches(list, done.after) ? done : null
   return (
     <>
-      <Row label={plan.added === 0 ? t('search-settings.recherches-par-defaut-toutes-la') : tp('search-settings.recherches-par-defaut-manquantes', plan.added)}>
+      <Row label={plan.added > 0 ? tp('search-settings.recherches-par-defaut-manquantes', plan.added) : list.length >= SITE_SEARCHES_MAX ? siteSearchProblemText('full') : t('search-settings.recherches-par-defaut-toutes-la')}>
         <button className="button" disabled={plan.added === 0} onClick={() => setAsking(true)}>
           {t('search-settings.retablir-les-recherches-par-defaut')}
         </button>
@@ -147,8 +147,10 @@ export function CommandBarSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   const [draft, setDraft] = useState({ keyword: '', name: '', url: '' })
   // Said under the form while the button is grey: the user had to guess that the address needed `%s`.
-  const problem = draft.keyword === '' && draft.name === '' && draft.url === '' ? null : siteSearchProblem(draft, settings.siteSearches)
-  const valid = siteSearchProblem(draft, settings.siteSearches) === null
+  // A full list is said before anything is typed.
+  const found = siteSearchProblem(draft, settings.siteSearches)
+  const problem = found !== 'full' && draft.keyword === '' && draft.name === '' && draft.url === '' ? null : found
+  const valid = found === null
   const add = () => {
     if (!valid) return
     update({ siteSearches: [...settings.siteSearches, { keyword: draft.keyword.toLowerCase(), name: draft.name.trim(), url: draft.url }] })

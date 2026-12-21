@@ -3,7 +3,7 @@
 // a private window is not the session of a profile: it is given no preload and its pages are answered nothing.
 
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { accessOf, type ActiveTabGrants } from '@shared/extension-access'
 import { USER_SCRIPT_LIMITS } from '@shared/extension-user-scripts'
@@ -11,6 +11,7 @@ import { SIGN_IN_PRELOAD_EXCLUDES } from '@shared/google-sign-in'
 import { isProfileId } from '@shared/profiles'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { USER_SCRIPTS_CHANNEL, type UserWorldSetup } from '@shared/user-scripts-wire'
+import { replaceFileDurably } from '../durable-write'
 import { ExtensionUserScripts, type UserDocument, type UserScriptsHost, type UserTab } from './user-scripts'
 
 const PRELOAD_ID = 'lucium-user-scripts'
@@ -45,7 +46,7 @@ function keptFile(keptDir: string, profileId: string, extensionId: string): stri
   return join(keptDir, `${profileId}.${extensionId}.json`)
 }
 
-const storeIn = (keptDir: () => string): UserScriptsHost['store'] => ({
+export const storeIn = (keptDir: () => string): UserScriptsHost['store'] => ({
   read(profileId, extensionId) {
     try {
       return JSON.parse(readFileSync(keptFile(keptDir(), profileId, extensionId), 'utf8')) as unknown
@@ -59,8 +60,8 @@ const storeIn = (keptDir: () => string): UserScriptsHost['store'] => ({
       const file = keptFile(keptDir(), profileId, extensionId)
       if (value === null) return rmSync(file, { force: true })
       mkdirSync(keptDir(), { recursive: true })
-      writeFileSync(`${file}.tmp`, JSON.stringify(value), { mode: 0o600 })
-      renameSync(`${file}.tmp`, file)
+      // Written to the disk before it replaces the file: a power cut must not leave the extension without its scripts.
+      replaceFileDurably(file, JSON.stringify(value))
     } catch (error) {
       // The scripts of this run go on from memory; what the log says is that they will not be there at the next one.
       console.error(`[userscripts] what ${extensionId} registered could not be kept:`, reasonOf(error))

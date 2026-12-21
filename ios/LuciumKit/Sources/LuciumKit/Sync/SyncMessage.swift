@@ -2,7 +2,13 @@ import Foundation
 
 /// One of the two devices, as it says who it is in `hello`, `pair.request` and `pair.accept` (docs/synchronisation.md §3.2).
 public struct SyncDeviceInfo: Equatable, Sendable {
-    public enum Platform: String, Sendable { case mac, ios }
+    public enum Platform: String, Sendable {
+        case mac, ios
+        /// A PC that listens like a Mac (carte 1955); `linux` is not a value of the contract and is refused when read.
+        case windows
+        /// Whether it is a computer that listens (a Mac or a Windows PC), the side an iPhone pairs with.
+        public var listens: Bool { self != .ios }
+    }
 
     /// 1 to 64 characters of `[A-Za-z0-9_-]`: 16 random bytes in base64url, made on the device and bound to its certificate at the pairing.
     public let id: String

@@ -21,7 +21,7 @@ public enum SyncFieldClasses {
     }
 
     public static let classes: [Kind: Classes] = [
-        .space: Classes(synced: ["id", "name", "emoji", "theme", "profileId", "hideHeader", "iconKind", "iconLetter", "iconSymbol", "iconColor", "iconRound"], seed: [], local: ["image", "background", "webPanels"]),
+        .space: Classes(synced: ["id", "name", "emoji", "theme", "profileId", "hideHeader", "iconKind", "iconLetter", "iconSymbol", "iconColor", "iconRound"], seed: [], local: ["image", "background", "webPanels", "searchUrlTemplate"]),
         .folder: Classes(synced: ["id", "spaceId", "name", "parentId", "atBottom", "atTodayStart", "noWake", "icon", "symbol", "color"], seed: ["collapsed"], local: ["live"]),
         .tab: Classes(synced: ["id", "spaceId", "pinned", "anchorUrl", "customTitle", "icon", "folderId", "keepAwake"], seed: ["url", "title"],
                       local: ["image", "faviconUrl", "deadKept", "autoReload", "container", "windowKey", "openerId", "parentId", "treeCollapsed", "favoriteId", "createdAt", "lastActiveAt", "private"]),

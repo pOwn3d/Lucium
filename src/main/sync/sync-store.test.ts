@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { tempDir } from '../temp-dir'
-import { DEFAULT_CATEGORIES, MAX_PEERS, PORT_MAX, PORT_MIN, SyncStore, type PeerRecord } from './sync-store'
+import { DEFAULT_CATEGORIES, isFolderPath, MAX_PEERS, PORT_MAX, PORT_MIN, SyncStore, type PeerRecord } from './sync-store'
 
 const peer = (n: number, extra: Partial<PeerRecord> = {}): PeerRecord => ({ id: `iphone-${n}`, name: `iPhone ${n}`, platform: 'ios', fingerprint: n.toString(16).padStart(64, '0'), pairedAt: 1_790_000_000_000 + n, lastSessionAt: null, ...extra })
 const fresh = (): { path: string; dir: string } => {
@@ -202,16 +202,18 @@ describe('SyncStore: a file that is not one of ours', () => {
 describe('SyncStore: the shared folder of the Macs', () => {
   it('is OFF with no folder, no identifier and no sequence by default, and keeps what is set across a restart', () => {
     const { path } = fresh()
+    // A path of this system: the dialog gives a drive path on Windows, where a POSIX one is not absolute.
+    const folder = process.platform === 'win32' ? 'C:\\Users\\example\\Dossier partagé' : '/Users/example/Dossier partagé'
     const store = new SyncStore(path)
     expect(store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
     store.setMacFolderEnabled(true)
-    store.setMacFolderPath('/Users/example/Dossier partagé')
+    store.setMacFolderPath(folder)
     store.setMacFolderIdentity('c2VhbGVk')
     store.recordMacFolderWritten(3)
     store.recordMacFolderWritten(2)
     store.recordMacFolderSeen('mac-b', 7)
     store.recordMacFolderSeen('mac-b', 5)
-    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: '/Users/example/Dossier partagé', sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
+    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: folder, sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
     // A new identifier starts its own sequence.
     store.setMacFolderIdentity('YXV0cmU=')
     expect(store.macFolder().sequence).toBe(0)
@@ -229,6 +231,37 @@ describe('SyncStore: the shared folder of the Macs', () => {
     const store = new SyncStore(fresh().path)
     store.setMacFolderPath(folder)
     expect(store.macFolder().path).toBe(folder)
+  })
+
+  // The folder of a Windows PC, played from any machine: the system is handed in (AGENTS.md §1: no application is started for it).
+  it.each([
+    ['a drive path', 'C:\\Users\\example\\Dossier partagé'],
+    ['a drive path with slashes', 'D:/Sync/Lucium'],
+    ['the root of a drive', 'E:\\'],
+    ['a network share (UNC)', '\\\\nas\\partage\\Lucium'],
+    ['a name with spaces, accents and a dot inside', 'C:\\Users\\Zoé\\OneDrive - Société\\Lucium v1.2']
+  ])('takes %s as a folder on Windows', (_name, folder) => {
+    expect(isFolderPath(folder, 'win32')).toBe(true)
+  })
+
+  it.each([
+    ['a path of macOS', '/Users/example/Dossier'],
+    ['a path with no drive (the current drive moves)', '\\Users\\example'],
+    ['a drive-relative path', 'C:Users\\example'],
+    ['a relative path', 'Dossier\\Lucium'],
+    ['a share with no folder name', '\\\\nas'],
+    ['a parent part', 'C:\\Users\\..\\Autre'],
+    ['a parent part with slashes', 'C:/Users/../Autre'],
+    ['a current-folder part', 'C:\\Users\\.\\example'],
+    ['a control character', 'C:\\Users\\a\nb']
+  ])('refuses %s as a folder on Windows', (_name, folder) => {
+    expect(isFolderPath(folder, 'win32')).toBe(false)
+  })
+
+  it('does not take a drive path for a folder on macOS or Linux, where it is a relative name', () => {
+    expect(isFolderPath('C:\\Users\\example', 'darwin')).toBe(false)
+    expect(isFolderPath('C:\\Users\\example', 'linux')).toBe(false)
+    expect(isFolderPath('/Users/example/Dossier', 'darwin')).toBe(true)
   })
 
   it.each([

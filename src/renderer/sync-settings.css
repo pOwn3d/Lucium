@@ -9,6 +9,8 @@
 .sync-confirm .sync-confirm-text { margin: 0; user-select: text; overflow-wrap: anywhere; }
 .sync-confirm .sync-confirm-code { margin: 0; user-select: text; }
 .sync-confirm .sync-code { font-family: var(--mono); font-size: 1.25em; letter-spacing: 0.12em; }
+/* The pairing code of the folder: selectable, so that it can be copied by hand too. */
+.sync-code[data-folder='code-shown'] { font-family: var(--mono); font-size: 1.1em; letter-spacing: 0.1em; user-select: all; }
 .sync-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .sync-notice { color: var(--text-2); }
 .sync-problem { color: var(--danger-ink); }

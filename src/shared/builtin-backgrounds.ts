@@ -1,6 +1,6 @@
 // The videos Lucium comes with for the background of a space (« Vidéos de Lucium » in the Fond panel). They are made for Lucium
 // (resources/backgrounds/README.md) and shipped in the application's resources. A space names one in its background as it names a user's file
-// (`value`), and main/media-storage.ts reads it from the resources, never writes it and never deletes it. The Windows package carries none of them.
+// (`value`), and main/media-storage.ts reads it from the resources, never writes it and never deletes it. Every package carries them (electron-builder.yml).
 
 import { TEXT_COLORS, VEIL_COLORS, type SpaceBackground } from './space-media'
 
@@ -27,11 +27,12 @@ export function isBuiltinBackgroundFile(name: string): boolean {
 }
 
 /**
- * Whether a system has the videos Lucium comes with. Windows does not: they are under no free licence (NOTICE-MEDIA.md), so its package leaves the whole
- * folder out (electron-builder.yml). The caller hands the platform in (`process.platform`, or the one of the snapshot).
+ * Whether a system has the videos Lucium comes with: all three do (decision of the project lead, card 1947), the same list under `mac`, `win` and `linux`
+ * of electron-builder.yml, which windows-backgrounds-packaging.test.ts keeps equal. Kept as the one place a system without them would be named; the caller
+ * hands the platform in (`process.platform`, or the one of the snapshot).
  */
-export function shipsBuiltinBackgrounds(platform: string): boolean {
-  return platform !== 'win32'
+export function shipsBuiltinBackgrounds(_platform: string): boolean {
+  return true
 }
 
 /**

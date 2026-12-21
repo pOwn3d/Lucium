@@ -6,10 +6,11 @@
 // defaults: OFF, nothing paired. A device is known by its fingerprint: the name it gave is only what the person reads, and never what recognises it.
 
 import { existsSync } from 'node:fs'
-import { isAbsolute } from 'node:path'
+import { posix, win32 } from 'node:path'
 import { replaceFileDurably } from '../durable-write'
 import { readTextBounded, setAsideOrHold, SMALL_FILE_MAX_BYTES } from '../persist'
 import { DEFAULT_SYNC_CATEGORIES, SYNC_CATEGORIES, type SyncCategory } from '@shared/sync-ipc'
+import { platformOf, type PlatformId } from '@shared/platform'
 import { MAX_DEVICE_ID_CHARS, MAX_DEVICE_NAME_CHARS } from './limits'
 
 const VERSION = 1
@@ -74,11 +75,20 @@ const FINGERPRINT = /^[0-9a-f]{64}$/
 const folderDefaults = (): MacFolderConfig => ({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
 const defaults = (): SyncConfig => ({ version: VERSION, enabled: false, categories: { ...DEFAULT_CATEGORIES }, port: null, peers: [], macFolder: folderDefaults() })
 
-/** An absolute path the dialog of the system gave: no control character, no `..` part, bounded. */
-export function isFolderPath(value: unknown): value is string {
+/**
+ * A drive path (`C:\…`, `C:/…`) or a network path (`\\server\share\…`): the two shapes the dialog of Windows gives. `win32.isAbsolute` alone also takes `\dir` and `/dir`,
+ * which name a folder of whatever drive happens to be current: the folder of a synchronisation must not move with it.
+ */
+const WINDOWS_FOLDER = /^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+)/
+
+/**
+ * An absolute path the dialog of the system gave: no control character, no `..` part, bounded. `platform` says which system's rules read it (the one this process runs on
+ * unless a test plays another): a path is absolute for Windows or for the others, whatever machine the test runs on.
+ */
+export function isFolderPath(value: unknown, platform: PlatformId = platformOf(process.platform)): value is string {
   return (
     typeof value === 'string' &&
-    isAbsolute(value) &&
+    (platform === 'win32' ? WINDOWS_FOLDER.test(value) && win32.isAbsolute(value) : posix.isAbsolute(value)) &&
     value.length <= MAX_FOLDER_PATH_CHARS &&
     !/[\u0000-\u001f\u007f]/.test(value) &&
     !value.split(/[\\/]/).some((part) => part === '..' || part === '.')
@@ -92,12 +102,12 @@ const isSequence = (value: unknown): value is number => typeof value === 'number
  * person told (`SyncStore.read`). Starting the folder again from its defaults on its own would forget the identifier (the next one is another file in the folder, one of the
  * four), the sequences (a file of the past is taken again) and the Macs seen, without a word.
  */
-function readMacFolder(value: unknown): MacFolderConfig {
+function readMacFolder(value: unknown, platform: PlatformId): MacFolderConfig {
   if (value === undefined) return folderDefaults()
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('the settings of the folder are not an object')
   const { enabled, path, sealedId, sequence, seen } = value as Record<string, unknown>
   if (typeof enabled !== 'boolean') throw new Error('the switch of the folder is not a boolean')
-  if (path !== null && !isFolderPath(path)) throw new Error('the folder is not an absolute path')
+  if (path !== null && !isFolderPath(path, platform)) throw new Error('the folder is not an absolute path')
   if (sealedId !== null && (typeof sealedId !== 'string' || sealedId.length > SEALED_ID_MAX_CHARS || !/^[A-Za-z0-9+/]+={0,2}$/.test(sealedId))) throw new Error('the sealed identifier is not base64')
   if (!isSequence(sequence)) throw new Error('the sequence of the folder is not a whole number')
   if (typeof seen !== 'object' || seen === null || Array.isArray(seen) || Object.keys(seen).length > MAX_FOLDER_SEEN) throw new Error('seen is not a short record')
@@ -122,7 +132,7 @@ function readPeer(value: unknown): PeerRecord | null {
 }
 
 /** The configuration a text holds. Throws on anything that is not a file of this version: the caller sets the file aside. */
-function parseConfig(text: string): SyncConfig {
+function parseConfig(text: string, platform: PlatformId): SyncConfig {
   const raw: unknown = JSON.parse(text)
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error('not an object')
   const r = raw as Record<string, unknown>
@@ -139,20 +149,24 @@ function parseConfig(text: string): SyncConfig {
   if (peers.some((peer) => peer === null)) throw new Error('a device of the list is not valid')
   const list = peers as PeerRecord[]
   if (new Set(list.map((peer) => peer.fingerprint)).size !== list.length || new Set(list.map((peer) => peer.id)).size !== list.length) throw new Error('a device is listed twice')
-  return { version: VERSION, enabled: r['enabled'] === true, categories, port, peers: list, macFolder: readMacFolder(r['macFolder']) }
+  return { version: VERSION, enabled: r['enabled'] === true, categories, port, peers: list, macFolder: readMacFolder(r['macFolder'], platform) }
 }
 
 export class SyncStore {
   private current: SyncConfig
 
-  constructor(private readonly path: string) {
+  /** `platform`: the system whose paths the folder follows; a test plays another (the real one by default). */
+  constructor(
+    private readonly path: string,
+    private readonly platform: PlatformId = platformOf(process.platform)
+  ) {
     this.current = this.read()
   }
 
   private read(): SyncConfig {
     if (!existsSync(this.path)) return defaults()
     try {
-      return parseConfig(readTextBounded(this.path, SMALL_FILE_MAX_BYTES))
+      return parseConfig(readTextBounded(this.path, SMALL_FILE_MAX_BYTES), this.platform)
     } catch (error) {
       // Never silently discarded: the file is moved aside (and the person told, persistence-notices.ts), and the synchronisation starts again OFF with nothing paired.
       setAsideOrHold(this.path, error, 'sync')
@@ -245,7 +259,7 @@ export class SyncStore {
 
   /** The folder the dialog of the system gave. Throws on a path that is not absolute and plain. */
   setMacFolderPath(path: string | null): void {
-    if (path !== null && !isFolderPath(path)) throw new Error('the folder is not an absolute path')
+    if (path !== null && !isFolderPath(path, this.platform)) throw new Error('the folder is not an absolute path')
     this.change((draft) => void (draft.macFolder.path = path))
   }
 

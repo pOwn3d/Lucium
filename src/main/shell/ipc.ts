@@ -2,7 +2,6 @@ import { parsePhonePreview } from '@shared/phone-preview'
 import { isSiteAddress } from '@shared/site-search'
 import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
-import { writeFileSync } from 'node:fs'
 import { BrowserWindow, clipboard, dialog, ipcMain as electronIpc, net, type WebContents } from 'electron'
 import { parseCaptureThen } from '@shared/annotate'
 import {
@@ -33,7 +32,7 @@ import { parseCycleKey } from '@shared/tab-cycle'
 import { parseKeyLayout } from '@shared/keybindings'
 import { runLocalSiteAction } from './local-site-actions'
 import { setKeyboardLayout } from './keyboard-layout'
-import { activeProfileId, isProfileId, profileSearch } from '@shared/profiles'
+import { activeSearch, isProfileId } from '@shared/profiles'
 import { typedStaysPrivate } from '@shared/command-bar'
 import { parsePurgeRequest } from '@shared/profile-purge'
 import { isExtensionId } from '@shared/extension-review'
@@ -64,7 +63,7 @@ import { registerPasswordIpc } from './password-ipc'
 import { getLockService } from '../lock-service'
 import { startClearEverything } from './clear-everything'
 import { ExportCryptoError, PASSPHRASE_MAX, exportErrorMessage } from '../export-crypto'
-import { exportText, parseExportRequest } from '../export-file'
+import { exportText, parseExportRequest, writeExportFile } from '../export-file'
 import { registerPrivacyIpc } from './privacy-ipc'
 import { registerCertificateIpc } from './certificate-ipc'
 import { getWindowManager } from './window-manager-holder'
@@ -360,7 +359,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
       // The state of every window: with windows of their own, this window's view lists its tabs only, and the file is what a restore reads back.
       const { text, encrypted } = await exportText(persistableState(store.root().get()), passphrase)
       // Only the user reads a file that holds a whole browsing session.
-      writeFileSync(saved.filePath, text, { mode: 0o600 })
+      writeExportFile(saved.filePath, text)
       noteExport(saved.filePath)
       return { ok: true, path: saved.filePath, encrypted }
     } catch (error) {
@@ -568,7 +567,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   ipcMain.handle(Channel.suggest, (e, query: unknown) => {
     const state = store.get()
-    const { url: searchUrlTemplate, suggestions } = profileSearch(state.settings, activeProfileId(state))
+    const { url: searchUrlTemplate, suggestions } = activeSearch(state)
     if (!guard(e.sender, Channel.suggest) || typeof query !== 'string' || !suggestions) return []
     // What is typed in a private window, or over a private tab, goes nowhere. Decided here: the interface is not trusted to have held its question back.
     if (typedStaysPrivate(state, browser.isPrivate())) return []

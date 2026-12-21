@@ -8,12 +8,12 @@ import { cleanAutoReload } from './auto-reload'
 import { cleanClosedHistory } from './closed-history'
 import { isContainerId } from './container-id'
 import { isWindowKey } from './window-tabs'
-import { isProfileId } from './profiles'
+import { isProfileId, isSpaceEngine } from './profiles'
 import { SPLIT_MAX_PANES, SPLIT_MIN_RATIO, equalRatios, isGridCount } from './split'
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 import { hostOf, isViewSourceUrl } from './url'
 import { isInternalPageUrl } from './internal-page'
-import { isSearchAddress } from './site-search'
+import { isSearchAddress, SITE_SEARCHES_MAX } from './site-search'
 import { t } from './i18n'
 import { rememberSiteHosts } from './site-data'
 import { isSpaceImageName } from './space-image'
@@ -163,6 +163,7 @@ export function cleanSpaces(raw: unknown): Space[] {
     if (isSpaceIconKind(kind) && (kind === 'emoji' || (kind === 'letter' && space.iconLetter !== undefined) || (kind === 'image' && space.image !== undefined) || (kind === 'symbol' && space.iconSymbol !== undefined))) space.iconKind = kind
     const webPanels = cleanWebPanels(entry['webPanels'])
     if (webPanels.length > 0) space.webPanels = webPanels
+    if (isSpaceEngine(entry['searchUrlTemplate'])) space.searchUrlTemplate = entry['searchUrlTemplate']
     const background = cleanSpaceBackground(entry['background'])
     if (background) space.background = background
     out.push(space)
@@ -619,7 +620,7 @@ export function withForeignFields<T extends { settings: object }>(state: T, fore
   return { ...foreign.top, ...state, settings: { ...foreign.settings, ...state.settings } }
 }
 
-export const SITE_SEARCHES_MAX = 50
+export { SITE_SEARCHES_MAX }
 const KEYWORD = /^[^\s\p{Cc}]{1,30}$/u
 
 /** The quick searches and shortcuts of the command bar: a keyword nobody else has, a name, and an address (with `%s` it takes the query, without it the keyword opens the site). */

@@ -113,3 +113,29 @@ describe('parseSyncRequest: the folder of the Macs', () => {
     ]) expect(parseSyncRequest(request), JSON.stringify(request).slice(0, 80)).toBeNull()
   })
 })
+
+describe('parseSyncRequest: the pairing code of the folder', () => {
+  const code = 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z'
+
+  it('takes the three requests that carry no field, and the one that carries the code pasted', () => {
+    for (const request of [{ kind: 'folder-code-new' }, { kind: 'folder-code-show' }, { kind: 'folder-code-rotate' }, { kind: 'folder-code-join', code }, { kind: 'folder-code-join', code: ' abcde fghij klmno pqrst uvwxy z\n' }]) expect(parseSyncRequest(request)).toEqual(request)
+  })
+
+  it('refuses what is not exactly one of them: a field more, a code chosen by the page, a text that cannot be a code', () => {
+    for (const request of [
+      { kind: 'folder-code-new', code },
+      { kind: 'folder-code-show', extra: 1 },
+      // The code is made by the main process: no request carries one to use for a new group or for a rotation.
+      { kind: 'folder-code-rotate', code },
+      { kind: 'folder-code-join' },
+      { kind: 'folder-code-join', code: '' },
+      { kind: 'folder-code-join', code: 42 },
+      { kind: 'folder-code-join', code: null },
+      { kind: 'folder-code-join', code: 'a phrase that is not a code' },
+      { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-1' },
+      { kind: 'folder-code-join', code: `${code}${'A'.repeat(100)}` },
+      { kind: 'folder-code-join', code, confirmation: code },
+      Object.create({ kind: 'folder-code-new' }) as unknown
+    ]) expect(parseSyncRequest(request), JSON.stringify(request)?.slice(0, 80)).toBeNull()
+  })
+})

@@ -7,7 +7,7 @@ import { nativeImage, screen } from 'electron'
 import { Channel, type CommandBarMode, type OverlayRequest } from '@shared/ipc'
 import { PROMPT_CANCELLED } from '@shared/page-dialog'
 import { instantLinkUrls, knownOnlyPrivately } from '@shared/command-bar'
-import { activeProfileId, profileSearch } from '@shared/profiles'
+import { activeProfileId, spaceSearch } from '@shared/profiles'
 import { canOpenInPrivate, privateEntryButtons } from '@shared/private-window'
 import { visibleTabIds } from '@shared/window-selection'
 import { canOpenWhileLocked, editsLockedSpace } from '@shared/lock'
@@ -322,9 +322,9 @@ export abstract class BrowserOverlay extends BrowserSite {
     return this.overlayRequest
   }
 
-  /** The search engine of a profile (each profile keeps its own). */
-  protected searchTemplateFor(profileId: string): string {
-    return profileSearch(this.store.get().settings, profileId).url
+  /** The search engine of a space: its own, else its profile's (each profile keeps its own). */
+  protected searchTemplateFor(spaceId: string): string {
+    return spaceSearch(this.store.get(), spaceId).url
   }
 
   /**
@@ -345,7 +345,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     }
     if (instant) {
       // ⇧↩: the first result of each search. Only web addresses come out of it, so the renderer can ask freely.
-      const urls = instantLinkUrls(input, this.searchTemplateFor(activeProfileId(this.store.get())))
+      const urls = instantLinkUrls(input, this.searchTemplateFor(this.store.get().activeSpaceId))
       this.closeOverlay()
       urls.forEach((url, i) => this.dispatch({ type: 'tab/open', url, background: i > 0, ...(privately ? { private: true } : {}) }))
       return
@@ -365,7 +365,7 @@ export abstract class BrowserOverlay extends BrowserSite {
       return
     }
     // The renderer is not trusted: resolve again here so only web URLs or searches get through.
-    const resolved = resolveInput(input, this.searchTemplateFor(activeProfileId(this.store.get())))
+    const resolved = resolveInput(input, this.searchTemplateFor(this.store.get().activeSpaceId))
     // Closing the bar gives up the split view it was opened for: what it was for is read first.
     const pending = mode === 'split' ? this.pendingSplit : null
     this.closeOverlay()

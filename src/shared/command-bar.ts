@@ -4,7 +4,7 @@ import { settingsPaneLabel } from './settings-catalog'
 import { extensionsPageOf } from './settings-target'
 import { chromePageOf } from './chrome-pages'
 import { DEFAULT_SITE_SEARCHES, SEARCH_ENGINES, tabName, type HistoryEntry, type SidebarState, type SiteSearch } from './model'
-import { activeProfileId, profileSearch } from './profiles'
+import { activeProfileId, activeSearch } from './profiles'
 import { allBangs, bangSearchFor, bangSite } from './bangs'
 import { calculatorRow } from './calc'
 import { USAGE_KEY_PREFIX, activeTab } from './sidebar'
@@ -219,7 +219,7 @@ export function rankCandidates(
   // `chrome://history`, `chrome://settings/privacy`, `arc://flags`…: the page of Lucium that stands for it, or a row that says there is none. Alone: no search, no tab.
   const chromePage = site || bang || omnibox || extensionsPage ? null : chromePageOf(q, { private: options.private === true, settings: state.settings })
   if (chromePage) return [{ kind: 'internal', id: 'internal', label: chromePage.label, detail: chromePage.detail, ...(chromePage.request ? { request: chromePage.request } : {}) }]
-  const resolved = site || bang || omnibox || extensionsPage ? null : resolveInput(q, profileSearch(state.settings, activeProfileId(state)).url)
+  const resolved = site || bang || omnibox || extensionsPage ? null : resolveInput(q, activeSearch(state).url)
   if (resolved) {
     result.push({
       kind: 'open',

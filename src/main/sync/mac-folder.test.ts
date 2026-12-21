@@ -2,17 +2,20 @@
 // read real sealed files in one real temporary folder. What is asserted is what a person would see: the same spaces and tabs on every Mac whatever the order of the readings,
 // nothing written while the switch is off, nothing written outside the folder, and every abuse of §7 refused with nothing of it taken.
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SidebarState, TabItem } from '@shared/model'
+import type { PlatformId } from '@shared/platform'
 import { reduce } from '@shared/sidebar'
 import type { ScryptParams } from '../export-crypto'
 import { MacSyncError, type MacSyncLimits } from '../mac-sync-file'
 import { tempDir } from '../temp-dir'
 import { BaseStore } from './bases'
-import { MARKS_DELAY_MS, MacFolderSync, folderFileName, nodeFolderFs, type FolderFs, type FolderRead, type FolderStatus, type FolderTimers } from './mac-folder'
+import { FolderCodeError, MARKS_DELAY_MS, MacFolderSync, folderFileName, nodeFolderFs, type FolderFs, type FolderRead, type FolderStatus, type FolderTimers } from './mac-folder'
+import { newFolderCode } from './folder-code'
+import { MAX_INVALID_PROOFS, REFUSAL_MS } from './limits'
 import { MarkStore } from './mark-store'
 import type { SecretBox } from './secret-box'
 import { NOW, stateOf, type Seed } from './session-rig.test-support'
@@ -86,10 +89,11 @@ class Mac {
     seed: Seed,
     readonly shared: string,
     public machine = id,
-    fs: FolderFs = nodeFolderFs
+    fs: FolderFs = nodeFolderFs,
+    platform?: PlatformId
   ) {
     this.state = stateOf(seed)
-    this.store = new SyncStore(join(this.data, 'sync.json'))
+    this.store = new SyncStore(join(this.data, 'sync.json'), platform)
     this.folder = this.make(fs)
   }
 
@@ -256,6 +260,61 @@ describe('three Macs in one folder converge, whatever the order of the readings'
     expect(readdirSync(root).sort()).toEqual(['Dossier partagé', 'voisin.txt'])
     expect(readFileSync(join(root, 'voisin.txt'), 'utf8')).toBe('à ne pas toucher')
     expect(readdirSync(folder).sort()).toEqual(macs.map((mac) => folderFileName(mac.id)).sort())
+  })
+})
+
+// A PC of Windows, played from any machine (AGENTS.md §1: no application is started; the platform is handed to the store, the disk is a memory one). What is asserted is
+// what the folder does with the paths of Windows: a drive path with spaces and accents is taken, the file lands inside it under its plain name, and a path of another system
+// or one with a `..` part is refused with nothing read or written.
+describe('a folder on a Windows PC', () => {
+  /** A disk in memory: the files of one folder, keyed by the path the folder builds. */
+  const memoryDisk = (folder: string): FolderFs & { files: Map<string, string>; touched: string[] } => {
+    const files = new Map<string, string>()
+    const touched: string[] = []
+    return {
+      files,
+      touched,
+      isFolder: (path) => path === folder,
+      list: (path) => (path === folder ? [...files.keys()].map((key) => key.slice(join(folder, 'x').length - 1)) : null),
+      read: (path) => {
+        touched.push(path)
+        const text = files.get(path)
+        return text === undefined ? { ok: false, reason: 'gone' } : { ok: true, bytes: Buffer.from(text) }
+      },
+      write: (path, text) => void (touched.push(path), files.set(path, text))
+    }
+  }
+  const FOLDER = 'C:\\Users\\Zoé\\OneDrive - Société\\Lucium'
+
+  it('is taken as a drive path, written inside as lucium-sync-<id>.json only, and read by the other PC', async () => {
+    const disk = memoryDisk(FOLDER)
+    const a = new Mac('pc-a', { spaces: [{ id: 'sa', name: 'Travail' }], tabs: [{ id: 'ta', spaceId: 'sa' }] }, FOLDER, 'pc-a', disk, 'win32')
+    const b = new Mac('pc-b', { spaces: [{ id: 'sb', name: 'Maison' }], tabs: [{ id: 'tb', spaceId: 'sb' }] }, FOLDER, 'pc-b', disk, 'win32')
+    expect(await a.join({ create: true })).toMatchObject({ state: 'ok' })
+    expect(await b.join({ create: false })).toMatchObject({ state: 'ok' })
+    await a.read(NOW + 10_000)
+    expect(a.store.macFolder().path).toBe(FOLDER)
+    expect([...disk.files.keys()].sort()).toEqual([join(FOLDER, 'lucium-sync-pc-a.json'), join(FOLDER, 'lucium-sync-pc-b.json')])
+    expect(disk.touched.every((path) => path.startsWith(FOLDER))).toBe(true)
+    expect(a.view()).toEqual(b.view())
+    expect(a.view()).toMatchObject({ spaces: [['sa', 'Travail'], ['sb', 'Maison']] })
+  })
+
+  it.each([
+    ['a path of macOS', '/Users/example/Lucium'],
+    ['a path with no drive', '\\Users\\example\\Lucium'],
+    ['a path that climbs', 'C:\\Users\\example\\..\\Autre']
+  ])('refuses %s as the folder: nothing is chosen, read or written', async (_name, bad) => {
+    const disk = memoryDisk(bad)
+    const a = new Mac('pc-a', { spaces: [{ id: 'sa', name: 'Travail' }], tabs: [{ id: 'ta', spaceId: 'sa' }] }, bad, 'pc-a', disk, 'win32')
+    a.folder.start()
+    a.folder.setEnabled(true)
+    await expect(a.folder.chooseFolder(async () => bad)).rejects.toThrow('absolute path')
+    a.folder.setPassphrase(PHRASE, { create: true })
+    expect(await a.folder.readNow()).toMatchObject({ state: 'no-folder' })
+    expect(a.store.macFolder().path).toBeNull()
+    expect(disk.touched).toEqual([])
+    expect(disk.files.size).toBe(0)
   })
 })
 
@@ -860,5 +919,230 @@ describe('what the page of the settings needs (card 5)', () => {
     mac.folder.setPassphrase(PHRASE, { create: true })
     await vi.waitFor(() => expect(logged.join('\n')).toContain('the reading of the folder failed: EACCES'))
     expect(logged.join('\n')).not.toContain(shared)
+  })
+})
+
+describe('the pairing code (docs/synchronisation.md §33.5)', () => {
+  /** Switched on, in the shared folder, with no passphrase: the code does the rest. */
+  const open = async (mac: Mac): Promise<void> => {
+    mac.folder.start()
+    mac.folder.setEnabled(true)
+    await mac.folder.chooseFolder(async () => mac.shared)
+  }
+  const refusal = async (run: () => Promise<unknown> | unknown): Promise<string> => {
+    try {
+      await run()
+    } catch (error) {
+      if (error instanceof FolderCodeError) return error.kind
+      throw error
+    }
+    return 'accepted'
+  }
+  const filesOf = (folder: string): string[] => readdirSync(folder).sort()
+
+  it('the first Mac draws a code and writes at once; the second one pastes it, opens the file and the two converge', async () => {
+    const { folder } = sharedFolder()
+    const [a, b] = three(folder) as [Mac, Mac]
+    await open(a)
+    const code = await a.folder.startGroup()
+    expect(code).toMatch(/^[A-Z2-7]{5}(-[A-Z2-7]{5}){4}-[A-Z2-7]$/)
+    expect(filesOf(folder)).toEqual([folderFileName('mac-a')])
+    expect(a.folder.view()).toMatchObject({ hasPassphrase: true, hasCode: true, status: { state: 'ok' } })
+    await open(b)
+    // What a person pastes: lower case, spaces for dashes.
+    await b.folder.joinWithCode(` ${code.toLowerCase().replace(/-/g, ' ')} `)
+    expect(b.folder.view()).toMatchObject({ hasCode: true, status: { state: 'ok', read: 1 } })
+    expect(filesOf(folder)).toEqual([folderFileName('mac-a'), folderFileName('mac-b')])
+    await a.read(NOW + 1000)
+    expect(b.view()).toEqual(a.view())
+    expect(a.view()).toEqual({ spaces: [['sa', 'Travail'], ['sb', 'Maison']].sort(), tabs: expect.any(Array) })
+  })
+
+  it('a code that opens nothing, or that is not a code, writes nothing to the folder and joins nothing', async () => {
+    const { folder } = sharedFolder()
+    const fs = spyFs()
+    const a = new Mac('mac-a', {}, folder)
+    await open(a)
+    await a.folder.startGroup()
+    const b = new Mac('mac-b', {}, folder, 'mac-b', fs)
+    await open(b)
+    const calls = fs.calls.length
+    for (const bad of ['', '   ', 'pas un code', 'ABCDE-FGHIJ', 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-1']) expect(await refusal(() => b.folder.joinWithCode(bad)), bad).toBe('invalid')
+    // A text that is not a code never reaches the disk, nor sets a passphrase.
+    expect(fs.calls.length).toBe(calls)
+    expect(b.folder.hasPassphrase()).toBe(false)
+    await b.folder.joinWithCode(newFolderCode())
+    expect(b.folder.view().status).toMatchObject({ state: 'not-joined', wrote: false, read: 0 })
+    expect(filesOf(folder)).toEqual([folderFileName('mac-a')])
+    expect(b.applied).toEqual([])
+  })
+
+  it('a pasted code never starts a group, even in an empty folder: only Lucium draws one, so nothing is written', async () => {
+    const { folder } = sharedFolder()
+    const b = new Mac('mac-b', {}, folder)
+    await open(b)
+    await b.folder.joinWithCode(newFolderCode())
+    expect(b.folder.view().status).toMatchObject({ state: 'not-joined', wrote: false })
+    expect(filesOf(folder)).toEqual([])
+  })
+
+  it(`refuses new tries for REFUSAL_MS after ${MAX_INVALID_PROOFS} wrong codes, even with the right one, then lets the person try again`, async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await open(a)
+    const code = await a.folder.startGroup()
+    const b = new Mac('mac-b', {}, folder)
+    await open(b)
+    for (let wrong = 1; wrong < MAX_INVALID_PROOFS; wrong++) {
+      await b.folder.joinWithCode(newFolderCode())
+      expect(b.folder.view().codeLockedMs).toBeNull()
+    }
+    await b.folder.joinWithCode(newFolderCode())
+    expect(b.folder.view()).toMatchObject({ hasPassphrase: false, codeLockedMs: REFUSAL_MS })
+    expect(await refusal(() => b.folder.joinWithCode(code))).toBe('locked')
+    expect(b.folder.hasPassphrase()).toBe(false)
+    expect(filesOf(folder)).toEqual([folderFileName('mac-a')])
+    b.clock += REFUSAL_MS
+    expect(b.folder.view().codeLockedMs).toBeNull()
+    await b.folder.joinWithCode(code)
+    expect(b.folder.view().status.state).toBe('ok')
+    expect(existsSync(b.file())).toBe(true)
+  })
+
+  it('counts the wrong codes since the last one that opened the group, not since the start', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await open(a)
+    const code = await a.folder.startGroup()
+    const b = new Mac('mac-b', {}, folder)
+    await open(b)
+    for (let round = 0; round < 3; round++) {
+      for (let wrong = 1; wrong < MAX_INVALID_PROOFS; wrong++) await b.folder.joinWithCode(newFolderCode())
+      await b.folder.joinWithCode(code)
+      expect(b.folder.view().status.state).toBe('ok')
+    }
+    expect(b.folder.view().codeLockedMs).toBeNull()
+  })
+
+  it('a code does not start a group in a folder that already holds one: nothing is written and nothing is kept', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await open(a)
+    await a.folder.startGroup()
+    const b = new Mac('mac-b', {}, folder)
+    await open(b)
+    expect(await refusal(() => b.folder.startGroup())).toBe('not-empty')
+    expect(b.folder.hasPassphrase()).toBe(false)
+    expect(filesOf(folder)).toEqual([folderFileName('mac-a')])
+    // A Mac that already holds a group's phrase or code does not lose it to a second « start ».
+    expect(await refusal(() => a.folder.startGroup())).toBe('held')
+    expect(a.folder.view().hasCode).toBe(true)
+  })
+
+  it('rotation: the new code is the one the files are sealed with; a Mac with the old code reads nothing of it, loses nothing, and joins again with the new one', async () => {
+    const { folder } = sharedFolder()
+    const [a, b, c] = three(folder) as [Mac, Mac, Mac]
+    await open(a)
+    const first = await a.folder.startGroup()
+    await open(b)
+    await b.folder.joinWithCode(first)
+    await a.read(NOW + 500)
+    const second = a.folder.rotateCode()
+    expect(second).not.toBe(first)
+    expect(a.folder.shownCode()).toBe(second)
+    expect((await a.read(NOW + 1000)).wrote).toBe(false)
+    // B still has the old code: the file of A does not open for it, and what B holds is untouched.
+    const before = b.view()
+    expect((await b.read(NOW + 2000)).files).toEqual([{ id: 'mac-a', state: 'wrong-passphrase' }])
+    expect(b.view()).toEqual(before)
+    // The old code still opens what was sealed with it and not yet written again: the file of B. Rotation evicts nobody until every Mac has the new code (§33.5).
+    await open(c)
+    await c.folder.joinWithCode(first)
+    expect(c.folder.view().status).toMatchObject({ state: 'ok', read: 1 })
+    c.folder.forgetPassphrase()
+    await c.folder.readNow()
+    expect(existsSync(c.file())).toBe(true)
+    rmSync(c.file())
+    // B takes the new code: both read and write again, and their changes cross.
+    await b.folder.joinWithCode(second)
+    expect(b.folder.view().status.state).toBe('ok')
+    expect(b.folder.view().status.files).toMatchObject([{ id: 'mac-a', state: 'read' }])
+    // Every file of the folder is now sealed with the new code: a Mac with the OLD code opens nothing and writes nothing.
+    c.folder.forgetPassphrase()
+    await c.folder.joinWithCode(first)
+    expect(c.folder.view().status).toMatchObject({ state: 'not-joined', wrote: false, read: 0 })
+    expect(existsSync(c.file())).toBe(false)
+    b.edit('tb', { customTitle: 'après la rotation' }, NOW + 4000)
+    await b.read(NOW + 4100)
+    await a.read(NOW + 5000)
+    expect(a.tab('tb')?.customTitle).toBe('après la rotation')
+    // And the new Mac, with the new code, joins.
+    await c.folder.joinWithCode(second)
+    expect(c.folder.view().status.state).toBe('ok')
+  })
+
+  it('rotation is for a Mac that is in the group, and so is showing the code', async () => {
+    const { folder } = sharedFolder()
+    const a = new Mac('mac-a', {}, folder)
+    await open(a)
+    expect(await refusal(() => a.folder.rotateCode())).toBe('no-group')
+    expect(await refusal(() => a.folder.shownCode())).toBe('no-group')
+    // A passphrase that opened no file proves nothing: a Mac that only typed it cannot start rotating.
+    const b = new Mac('mac-b', {}, folder)
+    await open(b)
+    b.folder.setPassphrase(PHRASE, { create: true })
+    await b.folder.readNow()
+    const c = new Mac('mac-c', {}, folder)
+    await open(c)
+    c.folder.setPassphrase(OTHER_PHRASE, { create: false })
+    await c.folder.readNow()
+    expect(await refusal(() => c.folder.rotateCode())).toBe('no-group')
+    // A group made with a phrase has no code to show, but it can move to one by a rotation.
+    expect(await refusal(() => b.folder.shownCode())).toBe('no-group')
+    expect(b.folder.rotateCode()).toMatch(/^[A-Z2-7]{5}-/)
+    expect(b.folder.view().hasCode).toBe(true)
+  })
+
+  it('the code is forgotten at the lock and at the quit, like a phrase: nothing is read or written until it is entered again', async () => {
+    const { folder } = sharedFolder()
+    const fs = spyFs()
+    const a = new Mac('mac-a', {}, folder, 'mac-a', fs)
+    await open(a)
+    const code = await a.folder.startGroup()
+    a.folder.lockChanged(true)
+    expect(a.folder.view()).toMatchObject({ hasPassphrase: false, hasCode: false })
+    expect(await refusal(() => a.folder.shownCode())).toBe('no-group')
+    a.folder.lockChanged(false)
+    const calls = fs.calls.length
+    expect((await a.read(NOW + 1000)).state).toBe('no-passphrase')
+    expect(fs.calls.length).toBe(calls)
+    await a.folder.joinWithCode(code)
+    expect(a.folder.view().status.state).toBe('ok')
+  })
+
+  it('is written nowhere: neither sync.json, the marks, the bases, the files, the status, the view, a log line nor an error message', async () => {
+    const { folder } = sharedFolder()
+    const [a, b] = three(folder) as [Mac, Mac]
+    await open(a)
+    const first = await a.folder.startGroup()
+    await open(b)
+    const typed = newFolderCode()
+    await b.folder.joinWithCode(typed)
+    await b.folder.joinWithCode(first)
+    const second = a.folder.rotateCode()
+    await a.read(NOW + 1000)
+    await b.read(NOW + 2000)
+    const messages = [await refusal(() => b.folder.joinWithCode('pas un code')), await refusal(() => b.folder.startGroup())]
+    const everything = [
+      ...[a, b].flatMap((mac) => readdirSync(mac.data).map((name) => readFileSync(join(mac.data, name), 'utf8'))),
+      ...readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8')),
+      JSON.stringify([a.folder.status(), b.folder.status(), a.folder.view(), b.folder.view()]),
+      ...logged,
+      ...messages
+    ].join('\n')
+    for (const code of [first, second, typed]) {
+      expect(everything).not.toContain(code)
+      expect(everything).not.toContain(code.replace(/-/g, ''))
+    }
   })
 })

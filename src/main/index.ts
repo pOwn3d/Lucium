@@ -98,6 +98,7 @@ import { installPrepareBeforeQuit, installUpdateQuitCheck } from './shell/update
 import { currentUpdateSources } from './shell/update-source'
 import { dropDevelopmentEnv, isBuiltApp, isSmokeRun, readDevelopmentEnv, refusalMessage, refusedSwitches, smokeWindowOptions } from './runtime'
 import { refuseLaunch } from './launch-refusal'
+import { checkUnpackedFiles, tamperedMessage } from './unpacked-integrity'
 import { DEMO_HOST_RULES, demoLaunchOf, demoOverlayRequest, demoSettingsPatch, demoUpdateOffer } from '@shared/demo-state'
 import { startDemo } from './shell/demo-answers'
 import { isDemoBuild } from './shell/demo-build'
@@ -120,6 +121,13 @@ const refused = refusedSwitches(process.argv)
 if (refused.length > 0) {
   console.error(refusalMessage(refused))
   refuseLaunch(refused)
+}
+// The built application also refuses to start when a script app.asar leaves outside itself (the preloads) is not the file the archive was made with: the fuse
+// of the archive does not read those (unpacked-integrity.ts). Nothing else of the launch runs: no instance lock, no profile read.
+const tampered = isBuiltApp() && refused.length === 0 ? checkUnpackedFiles(process.resourcesPath) : []
+if (tampered.length > 0) {
+  console.error(tamperedMessage(tampered))
+  app.exit(1)
 }
 // The engine test: from the sources only (runtime.ts).
 const smoke = isSmokeRun(process.argv)
@@ -212,11 +220,11 @@ app.on('open-file', (event, path) => {
 // The engine test needs a data folder of its own (--user-data-dir=): without one it is refused, and ends with code 1.
 // A refused launch asks for no lock: it must not take the place of the application, nor hand anything to the one that runs.
 // The demonstration runs in a data folder of its own, beside the application of the person, as the engine test does: it asks for no lock.
-const primaryInstance = refused.length === 0 && demoLaunch.kind !== 'refused' && (demo ? true : isPrimaryInstance(smoke, () => app.requestSingleInstanceLock(), process.argv))
+const primaryInstance = refused.length === 0 && tampered.length === 0 && demoLaunch.kind !== 'refused' && (demo ? true : isPrimaryInstance(smoke, () => app.requestSingleInstanceLock(), process.argv))
 if (!primaryInstance) {
-  // A refused launch is already on its way out (`refuseLaunch`, above, which may be waiting for its box): it is neither ended twice nor quit as a second instance.
+  // A refused launch (a switch, or an unpacked script that is not the one built) is already on its way out (`refuseLaunch` or `app.exit`, above, which may be waiting for its box): it is neither ended twice nor quit as a second instance.
   if (smoke || demoLaunch.kind === 'refused') app.exit(1)
-  else if (refused.length === 0) app.quit()
+  else if (refused.length === 0 && tampered.length === 0) app.quit()
 }
 
 // No client certificate of the keychain is presented to a server that asks, and a notice in the window of the page says so (see

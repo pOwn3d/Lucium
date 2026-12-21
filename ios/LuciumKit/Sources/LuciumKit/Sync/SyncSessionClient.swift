@@ -105,7 +105,7 @@ public enum SyncSessionClient {
             await channel.close()
             throw SyncFailure(.badMessage, "the first message of a session is hello")
         }
-        guard remote.device.id == peer.id, remote.device.platform == .mac else {
+        guard remote.device.id == peer.id, remote.device.platform.listens else {
             await channel.sendBestEffort(.error(code: .fingerprintMismatch, fatal: true, supported: nil, detail: "the identifier does not belong to this certificate"), why: "the identifier is not the registered one")
             await channel.close()
             throw SyncFailure(.fingerprintMismatch, "the identifier does not belong to the certificate")

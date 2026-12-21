@@ -1,13 +1,19 @@
 // Settings › Synchronisation, the part between the Macs of one person (docs/synchronisation.md §19): the switch, the folder, the passphrase, the state of the folder
 // and the Macs read in it, with what is written there and what never is. The folder itself lives in the main process (src/main/sync/mac-folder.ts): this part draws
 // the view it is given and asks. The passphrase typed here goes with one request and is wiped from the page at once; it is not logged, stored or shown again.
+// The pairing code (§33.5) is drawn by the main process: the page shows it only while the person asked for it, keeps it in this component's state and nowhere else (no
+// storage, no address, no log), and wipes the field where one is pasted as soon as it is sent.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getLanguage, t, tp } from '@shared/i18n'
 import { PASSPHRASE_MAX_LENGTH } from '@shared/ipc'
 import type { FolderFileReport, FolderView, SyncRequest } from '@shared/sync-ipc'
 import { passphraseProblem } from '@shared/ui-logic'
+import { api } from './api'
 import { Check, Group, Row } from './settings-parts'
+
+/** Sends one request; answers the code the reply carried (only the requests of the code get one), or null. */
+type Ask = (request: SyncRequest) => Promise<string | null>
 
 /** The least length the seal takes (`MAC_SYNC_PASSPHRASE_MIN` of the main process, held together by a test). */
 export const FOLDER_PASSPHRASE_MIN = 12
@@ -62,7 +68,7 @@ function FileRow({ file }: { file: FolderFileReport }) {
 }
 
 /** The phrase of the group, typed once to join and twice to start a group. */
-function Passphrase({ ask }: { ask: (request: SyncRequest) => Promise<void> }) {
+function Passphrase({ ask }: { ask: Ask }) {
   const [starting, setStarting] = useState(false)
   const [passphrase, setPassphrase] = useState('')
   const [again, setAgain] = useState('')
@@ -92,7 +98,70 @@ function Passphrase({ ask }: { ask: (request: SyncRequest) => Promise<void> }) {
   )
 }
 
-export function MacFolderSettings({ folder, ask }: { folder: FolderView; ask: (request: SyncRequest) => Promise<void> }) {
+/** The code of the group: drawn on the first device and shown there, pasted on the others. The code on the sheet is the state of this component only. */
+function GroupCode({ folder, ask }: { folder: FolderView; ask: Ask }) {
+  const [code, setCode] = useState<string | null>(null)
+  const [pasted, setPasted] = useState('')
+  const [copied, setCopied] = useState(false)
+  // The code is forgotten by the main process at the lock and at the quit: the sheet goes with it.
+  useEffect(() => {
+    if (!folder.hasCode) setCode(null)
+  }, [folder.hasCode])
+  const fetchCode = async (request: SyncRequest) => {
+    const got = await ask(request)
+    setCopied(false)
+    if (got !== null) setCode(got)
+  }
+  const join = () => {
+    void ask({ kind: 'folder-code-join', code: pasted })
+    // The code does not stay in the page.
+    setPasted('')
+  }
+  const copy = async () => {
+    if (code !== null) setCopied(await api().writeClipboardText(code))
+  }
+  const needsCode = !folder.hasPassphrase || folder.status.state === 'not-joined' || folder.status.files.some((file) => file.state === 'wrong-passphrase')
+  return (
+    <>
+      {folder.path !== null && !folder.hasPassphrase && (
+        <Row label={t('sync.folder-code-new')} hint={t('sync.folder-code-new-hint')}>
+          <button type="button" className="button" onClick={() => void fetchCode({ kind: 'folder-code-new' })}>
+            {t('sync.folder-code-new')}
+          </button>
+        </Row>
+      )}
+      {folder.path !== null && needsCode && (
+        <Row label={t('sync.folder-code-join-label')} hint={t('sync.folder-code-join-hint')} className="lock-form">
+          <input className="field" type="password" data-folder="code" aria-label={t('sync.folder-code-input')} autoComplete="off" spellCheck={false} maxLength={64} value={pasted} onChange={(e) => setPasted(e.target.value)} />
+          <button type="button" className="button" disabled={pasted.trim() === ''} onClick={join}>
+            {t('sync.folder-code-join-button')}
+          </button>
+        </Row>
+      )}
+      {folder.hasCode && (
+        <Row label={t('sync.folder-code-title')} hint={t('sync.folder-code-held')}>
+          <button type="button" className="button" onClick={() => (code === null ? void fetchCode({ kind: 'folder-code-show' }) : setCode(null))}>
+            {code === null ? t('sync.folder-code-show') : t('sync.folder-code-hide')}
+          </button>
+          <button type="button" className="button" onClick={() => void fetchCode({ kind: 'folder-code-rotate' })}>
+            {t('sync.folder-code-rotate')}
+          </button>
+        </Row>
+      )}
+      {folder.hasCode && code === null && <Row label={<span className="muted">{t('sync.folder-code-rotate-hint')}</span>} />}
+      {code !== null && (
+        <Row label={<span className="sync-code" data-folder="code-shown">{code}</span>} hint={t('sync.folder-code-shown-hint')}>
+          <button type="button" className="button" onClick={() => void copy()}>
+            {copied ? t('sync.folder-code-copied') : t('sync.folder-code-copy')}
+          </button>
+        </Row>
+      )}
+      {!folder.hasPassphrase && <Row label={<span className="muted">{t('sync.folder-code-or-phrase')}</span>} />}
+    </>
+  )
+}
+
+export function MacFolderSettings({ folder, ask }: { folder: FolderView; ask: Ask }) {
   const { enabled, status } = folder
   const stuck = status.state === 'identity-unreadable' || status.state === 'clone' || status.state === 'too-many-files'
   return (
@@ -114,8 +183,9 @@ export function MacFolderSettings({ folder, ask }: { folder: FolderView; ask: (r
           </Row>
         )}
         {enabled && <Row label={<span className={status.state === 'ok' ? 'sync-notice' : stuck ? 'sync-problem' : 'muted'} role="status">{stateText(folder)}</span>} />}
+        {enabled && <GroupCode folder={folder} ask={ask} />}
         {enabled && folder.path !== null && (!folder.hasPassphrase || status.state === 'not-joined') && <Passphrase ask={ask} />}
-        {enabled && folder.hasPassphrase && (
+        {enabled && folder.hasPassphrase && !folder.hasCode && (
           <Row label={t('sync.folder-passphrase')} hint={t('sync.folder-passphrase-held')}>
             <button type="button" className="button" onClick={() => void ask({ kind: 'folder-forget' })}>
               {t('sync.folder-passphrase-forget')}

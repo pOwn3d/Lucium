@@ -82,6 +82,8 @@ export type Action =
   | { type: 'space/apply-themes'; entries: Array<{ id: string; theme: Partial<SpaceTheme> }> }
   | { type: 'space/move'; id: string; toIndex: number }
   | { type: 'space/header'; id: string; visible: boolean }
+  /** The search engine of a space: one of the list or an address with `%s`; `null` goes back to the engine of its profile. Anything else changes nothing. */
+  | { type: 'space/search'; id: string; url: string | null }
   /**
    * The picture of a space (a file of the pictures folder, by its name), or none (`null`: the emoji again). Setting one is the main process' alone (it is
    * the one that makes the file) and makes the picture the space's icon; removing one is always allowed.
