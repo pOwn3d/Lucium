@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { initialChoice, searchChoices, thumbnailIds, type ShareChoice, type SharePickerRequest } from '@shared/display-media'
 import { commandHeld } from '@shared/keybindings'
+import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { t } from '@shared/i18n'
 import { api } from './api'
 import { usePlatform } from './use-platform'
@@ -90,8 +91,17 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
   const selected = order.find((c) => c.id === selectedId) ?? order[0] ?? null
   const audioBox = request.audioOffered && selected?.kind === 'screen'
 
+  // The main process ignores an answer for PERMISSION_ARM_MS after the sheet opens (shell/share-picker.ts): the sheet does not send one either, so a
+  // key held down or a click that lands as it is drawn shares nothing. Cancel and Escape stay immediate. The wait is counted for each question.
+  const [armedFor, setArmedFor] = useState<string | null>(null)
+  const armed = armedFor === request.id
+  useEffect(() => {
+    const timer = setTimeout(() => setArmedFor(request.id), PERMISSION_ARM_MS)
+    return () => clearTimeout(timer)
+  }, [request.id])
+
   const share = (choice: ShareChoice | null = selected) => {
-    if (choice) act.answerShare(request.id, choice.id, audioBox && choice.kind === 'screen' && audio)
+    if (choice && armed) act.answerShare(request.id, choice.id, audioBox && choice.kind === 'screen' && audio)
   }
   const move = (to: ShareChoice | undefined) => {
     if (!to) return
@@ -116,6 +126,11 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
       return
     }
     if (e.key === 'Enter' && !e.nativeEvent.isComposing && (!(target instanceof HTMLButtonElement) || target.getAttribute('role') === 'option')) {
+      // A key held down repeats Enter: only a fresh press shares.
+      if (e.repeat) {
+        e.preventDefault()
+        return
+      }
       if (selected) {
         e.preventDefault()
         share()
@@ -164,7 +179,7 @@ export function SharePicker({ request }: { request: SharePickerRequest }) {
             {t('menu.annuler')}
           </Button>
           {/* No key drawn in the sheet (design handoff § 4.1 and § 14): the keyboard works as before, its keys are not written. */}
-          <Button type="submit" variant="primary" dataAction="share" disabled={selected === null}>
+          <Button type="submit" variant="primary" dataAction="share" disabled={selected === null || !armed}>
             {t('share-picker.partager')}
           </Button>
         </>
