@@ -8,6 +8,7 @@ const recorder = (name: string) => ({
   clearCache: async () => void asked.push({ session: name, call: 'clearCache' }),
   clearData: async (options?: unknown) => void asked.push({ session: name, call: 'clearData', options }),
   clearAuthCache: async () => void asked.push({ session: name, call: 'clearAuthCache' }),
+  closeAllConnections: async () => void asked.push({ session: name, call: 'closeAllConnections' }),
   getStoragePath: () => null
 })
 
@@ -33,7 +34,7 @@ describe('the session of the interface', () => {
     await methods['clearProfileData']!.call(engine(), 'travail')
     expect(ofInterface()).toEqual([{ call: 'clearData', options: { dataTypes: ['cache', 'cookies'] } }])
     expect(asked.at(-1)!.session).toBe('interface')
-    expect(asked.filter((entry) => entry.session !== 'interface').map((entry) => entry.call)).toEqual(['clearData', 'clearAuthCache'])
+    expect(asked.filter((entry) => entry.session !== 'interface').map((entry) => entry.call)).toEqual(['clearData', 'clearAuthCache', 'closeAllConnections'])
   })
 
   it('loses them when a profile is deleted too', async () => {

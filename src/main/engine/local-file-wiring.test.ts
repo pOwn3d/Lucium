@@ -190,7 +190,7 @@ describe('a host that asks for strict transport security, in the hook of the ans
     expect(strictTransportHosts.isStrict(privateWindow, 'banque.exemple.fr')).toBe(false)
 
     // « Effacer les données » of the profile: the hosts go with the rest, for this run and for the next.
-    const cleared = Object.assign(restarted, { clearData: async () => undefined, clearAuthCache: async () => undefined })
+    const cleared = Object.assign(restarted, { clearData: async () => undefined, clearAuthCache: async () => undefined, closeAllConnections: async () => undefined })
     holder.partitions.set('persist:profile-p1', cleared)
     await methods['clearProfileData']!.call(Object.assign(idleEngine(), { loaded: new Map(), resume: null }), 'p1')
     expect(strictTransportHosts.isStrict(restarted, 'banque.exemple.fr')).toBe(false)
