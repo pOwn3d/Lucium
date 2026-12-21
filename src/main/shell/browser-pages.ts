@@ -285,7 +285,7 @@ export abstract class BrowserPages extends BrowserTools {
       searchSelection: (text) => {
         // In the space the tab is in now, with the search engine of that space's profile.
         const now = this.tabNow(tab)
-        const resolved = resolveInput(text, this.searchTemplateFor(profileOfSpace(this.store.get(), now.spaceId)))
+        const resolved = resolveInput(text, this.searchTemplateFor(now.spaceId))
         if (resolved && !isNavigableUrl(resolved.url)) return this.showToast(t('browser.adresse-invalide'))
         if (resolved) this.dispatch({ type: 'tab/open', url: resolved.url, spaceId: now.spaceId, ...(now.private === true ? { private: true } : this.inheritedContainer(now, resolved.url)), ...this.treeParent(tab.id) })
       },

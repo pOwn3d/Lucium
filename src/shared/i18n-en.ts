@@ -5202,6 +5202,8 @@ export const en: Record<MessageKey, string> = {
   'space-create.tous-les-emojis': 'All emoji…',
   'space-customize.fond-video-pause': 'Pause the video background',
   'space-customize.fond-video-lire': 'Play the video background',
+  'space-customize.moteur-de-recherche': 'Search engine',
+  'space-customize.moteur-celui-du-profil': 'The profile’s engine',
   'space-customize.mettre-de-cote': 'Set Aside',
   'space-customize.mettre-de-cote-aide': 'Sets the Space aside with its tabs; reopen it from “Manage Spaces”, Spaces › Reopen a Space Set Aside or File › Sessions…',
   'space-customize.mettre-de-cote-garde-les-onglets-supprimer-les-ferme': 'Setting aside keeps the tabs; deleting closes them.',

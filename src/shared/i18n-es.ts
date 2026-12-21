@@ -5202,6 +5202,8 @@ export const es: Record<MessageKey, string> = {
   'space-create.tous-les-emojis': 'Todos los emojis…',
   'space-customize.fond-video-pause': 'Pausar el fondo de video',
   'space-customize.fond-video-lire': 'Reproducir el fondo de video',
+  'space-customize.moteur-de-recherche': 'Motor de búsqueda',
+  'space-customize.moteur-celui-du-profil': 'El del perfil',
   'space-customize.mettre-de-cote': 'Apartar',
   'space-customize.mettre-de-cote-aide': 'Aparta el espacio con sus pestañas; vuelve a abrirlo desde «Gestionar espacios», Espacios › Reabrir un espacio apartado o Archivo › Sesiones…',
   'space-customize.mettre-de-cote-garde-les-onglets-supprimer-les-ferme': 'Apartar conserva las pestañas; eliminar las cierra.',

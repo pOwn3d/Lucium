@@ -10,7 +10,7 @@ import { littleCenteredBounds, littleWindowSize } from '@shared/little-window'
 import type { Rect } from '@shared/peek'
 import { trayBounds, trayRows, withDownload } from '@shared/little-tray'
 import { LITTLE_BUBBLE, bubbleAfter, bubbleDownload, bubbleExtra } from '@shared/little-bubble'
-import { activeProfileId, profileSearch } from '@shared/profiles'
+import { activeSearch } from '@shared/profiles'
 import { isNavigableUrl, resolveInput } from '@shared/url'
 import { isPageOpenUrl } from '@shared/external-links'
 import { isMainFrameSender } from '@shared/surface-guard'
@@ -432,7 +432,7 @@ export class LittleArc {
   private go(little: LittleWindow, input: string): void {
     const state = this.deps.store.get()
     // The window's UI is not trusted: resolve again here, so that only what the command bar itself would open is loaded (never javascript: and the like).
-    const resolved = resolveInput(input, profileSearch(state.settings, activeProfileId(state)).url)
+    const resolved = resolveInput(input, activeSearch(state).url)
     if (!resolved) return
     // An address that cannot be read: said in a box on this window (it has no notice), never loaded (the page would throw).
     if (!isNavigableUrl(resolved.url)) return this.tellToolsFailed(little, t('browser.adresse-invalide'))

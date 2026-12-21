@@ -47,6 +47,8 @@ export interface Space {
   webPanels?: WebPanel[]
   /** Background for the space sidebar: color, image, GIF, or video (see space-media.ts). Absent = color from theme. */
   background?: SpaceBackground
+  /** The search engine of this space: an address with `%s` (a SEARCH_ENGINES one or a valid template). Absent = the engine of its profile (profiles.ts `activeSearch`). Local to the device. */
+  searchUrlTemplate?: string
 }
 
 /** One site of a space's side panels: what the menu lists and the address the panel loads. */

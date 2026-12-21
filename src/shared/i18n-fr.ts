@@ -5212,6 +5212,8 @@ export const fr = {
   'space-create.tous-les-emojis': 'Tous les émojis…',
   'space-customize.fond-video-pause': 'Mettre le fond vidéo en pause',
   'space-customize.fond-video-lire': 'Lire le fond vidéo',
+  'space-customize.moteur-de-recherche': 'Moteur de recherche',
+  'space-customize.moteur-celui-du-profil': 'Celui du profil',
   'space-customize.mettre-de-cote': 'Mettre de côté',
   'space-customize.mettre-de-cote-aide': 'Met l’espace de côté avec ses onglets ; il se rouvre depuis « Gérer les espaces », Espaces › Rouvrir un espace mis de côté ou Fichier › Sessions…',
   'space-customize.mettre-de-cote-garde-les-onglets-supprimer-les-ferme': 'Mettre de côté garde les onglets ; supprimer les ferme.',

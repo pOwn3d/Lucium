@@ -336,7 +336,7 @@ export function staysOverLockedSpace(panel: string): boolean {
  * visible, changing the sites kept beside its pages, or changing what it is recognised by (its name, its icon, its theme, its picture, its header).
  * Its place in the list is not among them: `space/move` stays free.
  */
-const REFUSED_ON_LOCKED_SPACE = new Set(['space/delete', 'space/duplicate', 'space/aside', 'space/panel-add', 'space/panel-remove', 'space/update', 'space/background-position', 'space/header', 'space/image'])
+const REFUSED_ON_LOCKED_SPACE = new Set(['space/delete', 'space/duplicate', 'space/aside', 'space/panel-add', 'space/panel-remove', 'space/update', 'space/background-position', 'space/header', 'space/image', 'space/search'])
 /** Actions that copy the tabs of the space on screen into something that shows. */
 const COPY_OF_ACTIVE_SPACE = new Set(['session/save', 'readlater/add'])
 /**
