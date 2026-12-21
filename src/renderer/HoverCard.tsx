@@ -23,7 +23,9 @@ export const CARD_TIP_DELAY_MS = 400
 const QUIET_MS = 100
 
 interface Anchor {
+  /** The tab; with `folder`, the closed folder (its card lists its tabs). */
   tabId: string
+  folder?: true
   top: number
   bottom: number
   /** The two sides of the sidebar the row is in: the card goes against the one that faces the page. */
@@ -31,9 +33,9 @@ interface Anchor {
   right: number
 }
 
-/** The keyboard going from the row of the card into the card: Tab, alone. */
-const tabIntoCard = (event: Event, tabId: string | null): boolean => {
-  if (tabId === null || !(event instanceof KeyboardEvent) || event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false
+/** The keyboard going from the row of the card into the card: Tab, alone; for the card of a folder also the down arrow (mockup I01, note 6). */
+const tabIntoCard = (event: Event, tabId: string | null, folder = false): boolean => {
+  if (tabId === null || !(event instanceof KeyboardEvent) || !(event.key === 'Tab' || (folder && event.key === 'ArrowDown')) || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false
   return event.target instanceof Element && event.target.closest('[data-id]')?.getAttribute('data-id') === tabId
 }
 
@@ -48,6 +50,7 @@ export function useHoverCard(enabled = true) {
   const hiddenAt = useRef(0)
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null)
   const shownTab = useRef<string | null>(null)
+  const shownFolder = useRef(false)
   const onCard = useRef(false)
   const quiet = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -62,6 +65,7 @@ export function useHoverCard(enabled = true) {
     if (visible.current) hiddenAt.current = Date.now()
     visible.current = false
     shownTab.current = null
+    shownFolder.current = false
     onCard.current = false
     setAnchor(null)
   }, [cancel])
@@ -89,21 +93,26 @@ export function useHoverCard(enabled = true) {
     closeSoon()
   }, [closeSoon])
 
-  const start = useCallback((tabId: string, row: HTMLElement) => {
+  /**
+   * `folder`: the row is a closed folder, and the card lists its tabs. `now`: the keyboard came to the row, the card shows without waiting
+   * (the pointer waits, like for a tab).
+   */
+  const start = useCallback((tabId: string, row: HTMLElement, { folder = false, now = false }: { folder?: boolean; now?: boolean } = {}) => {
     cancel(timer)
     cancel(closing)
     // Setting `tabCard`: off, resting on a row shows nothing. The focus Escape gives back to a row opens nothing either.
     if (!enabled || quiet.current) return
     onCard.current = false
     // Back on the row of the card that is there: it stays where it is.
-    if (shownTab.current === tabId) return
-    const delay = visible.current ? SWITCH_DELAY_MS : Date.now() - hiddenAt.current < WARM_WINDOW_MS ? WARM_DELAY_MS : HOVER_DELAY_MS
+    if (shownTab.current === tabId && shownFolder.current === folder) return
+    const delay = now ? 0 : visible.current ? SWITCH_DELAY_MS : Date.now() - hiddenAt.current < WARM_WINDOW_MS ? WARM_DELAY_MS : HOVER_DELAY_MS
     timer.current = setTimeout(() => {
       const rect = row.getBoundingClientRect()
       const sidebar = (row.closest('.sidebar') ?? row).getBoundingClientRect()
       visible.current = true
       shownTab.current = tabId
-      setAnchor({ tabId, top: rect.top, bottom: rect.bottom, left: sidebar.left, right: sidebar.right })
+      shownFolder.current = folder
+      setAnchor({ tabId, ...(folder ? { folder: true as const } : {}), top: rect.top, bottom: rect.bottom, left: sidebar.left, right: sidebar.right })
     }, delay)
   }, [cancel, enabled])
 
@@ -124,7 +133,7 @@ export function useHoverCard(enabled = true) {
     const dismiss = (event: Event) => {
       // A click in the view of the card takes the focus from this one: that is not going elsewhere.
       if (event.type === 'blur' && onCard.current) return
-      if (tabIntoCard(event, shownTab.current)) {
+      if (tabIntoCard(event, shownTab.current, shownFolder.current)) {
         event.preventDefault()
         onCard.current = true
         cancel(closing)
@@ -167,7 +176,7 @@ export function useTabCardLink(hover: ReturnType<typeof useHoverCard>, snapshot:
       return
     }
     sent.current = true
-    api().tabCard({ tabId: wanted.tabId, top: wanted.top, edge: right ? wanted.left : wanted.right, side: right ? 'left' : 'right' })
+    api().tabCard({ tabId: wanted.tabId, ...(wanted.folder ? { folder: true as const } : {}), top: wanted.top, edge: right ? wanted.left : wanted.right, side: right ? 'left' : 'right' })
   }, [wanted, right])
   // The sidebar goes (hidden, space changed): its card goes with it.
   useEffect(
@@ -178,7 +187,7 @@ export function useTabCardLink(hover: ReturnType<typeof useHoverCard>, snapshot:
     []
   )
 
-  const held = snapshot.tabCard?.held === true && snapshot.tabCard.tabId === anchor?.tabId
+  const held = snapshot.tabCard?.held === true && snapshot.tabCard.tabId === anchor?.tabId && snapshot.tabCard.folder === anchor?.folder
   const wasHeld = useRef(false)
   useEffect(() => {
     if (held === wasHeld.current) return

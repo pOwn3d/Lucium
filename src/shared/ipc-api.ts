@@ -221,7 +221,7 @@ export interface LuciumApi {
   /** The view of the card: its size, the pointer on it or off it, a click on a button (the main process checks each), Escape. */
   tabCardSize(size: TabCardSize): void
   tabCardPointer(inside: boolean): void
-  tabCardRun(tabId: string, command: TabCardCommand | 'more', anchor?: TabCardAnchor): void
+  tabCardRun(tabId: string, command: TabCardCommand | 'more' | 'open', anchor?: TabCardAnchor, target?: string): void
   /** The view of the card has lost the focus. */
   tabCardBlur(): void
   tabCardEscape(): void

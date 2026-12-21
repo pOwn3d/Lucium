@@ -568,6 +568,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
     clearSelection: () => setSelection(NO_SELECTION),
     hoverStart: (tab: TabItem, row: HTMLElement) => hover.start(tab.id, row),
     hoverEnd: hover.leave,
+    folderHoverStart: (folder: Folder, row: HTMLElement, now: boolean) => hover.start(folder.id, row, { folder: true, now }),
     ...(tree ? { tree: true } : {})
   }
   const rowsUi = useStableUi(ui)

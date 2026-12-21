@@ -47,3 +47,35 @@ body.tab-card-view { font: 13px/16px var(--police, -apple-system, BlinkMacSystem
 
 @keyframes hover-card-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hover-card { animation: none; } }
+
+/* The card of a closed folder (FolderHoverCard.tsx; mockups I01 and I02): 300 px, its list scrolls from 420 px. Colours by the roles of tokens.css only. */
+.tab-card-box.folder { width: 300px; }
+.folder-card {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 300px; max-height: 420px; border-radius: 12px; background: var(--surface); color: var(--texte);
+  box-shadow: 0 0 0 1px var(--ligne), var(--ombre); animation: hover-card-in 0.12s ease-out;
+}
+.folder-card-head { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px 6px; }
+.folder-card-name { min-width: 0; flex: 1; font-weight: var(--g-fort); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-card-count { flex: none; font-size: 11.5px; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.folder-card-search { display: flex; align-items: center; gap: 6px; height: 30px; margin: 0 8px 4px; padding: 0 8px; border-radius: 7px; background: var(--surface-2); color: var(--texte-2); }
+.folder-card-search:focus-within { outline: var(--focus-width) solid var(--accent); outline-offset: 0; }
+.folder-card-search .lu-icon svg { width: 14px; height: 14px; }
+.folder-card-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--texte); font: inherit; font-size: 12.5px; }
+.folder-card-list { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 0 6px; }
+.folder-card-row { display: flex; align-items: center; gap: 9px; box-sizing: border-box; width: calc(100% - 10px); min-height: 38px; margin: 0 5px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--texte); text-align: left; font: inherit; }
+.folder-card-row:hover { background: var(--surface-2); }
+.folder-card-row:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 0; background: var(--accent-soft); }
+.folder-card-row:focus-visible .folder-card-title { color: var(--accent-text); font-weight: var(--g-fort); }
+.folder-card-icon { display: grid; place-items: center; flex: none; width: 16px; height: 16px; }
+.folder-card-icon .favicon, .folder-card-icon svg { width: 16px; height: 16px; border-radius: 4px; }
+.folder-card-icon .favicon.monogram { display: grid; place-items: center; color: var(--texte-inverse); font-size: 10px; font-weight: var(--g-fort); }
+.folder-card-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.folder-card-title { font-size: 12.5px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-card-host { font-size: 11.5px; line-height: 15px; color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.folder-card mark { border-radius: 3px; background: var(--accent-soft); color: var(--accent-text); }
+.folder-card-heading { display: flex; align-items: center; gap: 6px; padding: 8px 13px 2px; font-size: 11.5px; font-weight: var(--g-fort); color: var(--texte-2); }
+.folder-card-heading .lu-icon svg { width: 12px; height: 12px; }
+.folder-card-message { margin: 0; padding: 12px 14px; font-size: 12.5px; color: var(--texte-2); }
+.folder-card-message span { display: block; margin-top: 2px; font-size: 11.5px; }
+.folder-card-foot { display: flex; gap: 12px; padding: 7px 12px; border-top: 1px solid var(--ligne); font-size: 11.5px; color: var(--texte-2); }
+@media (prefers-reduced-motion: reduce) { .folder-card { animation: none; } }
