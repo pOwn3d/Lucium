@@ -8,6 +8,38 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.25] - 2026-12-21
+
+A call in progress can go to the floating window when you leave its tab, each space can have its own search engine, and site shortcuts take a keyword that starts with a comma and a list of up to 200. Synchronization between devices gets a pairing code and is ready for Windows and the iPhone (not tried there yet). Exports are kept private, synchronized addresses carry no credential, and the built application checks the scripts it keeps beside its archive at launch.
+
+### Added
+
+- **Call in the floating window**: leaving the tab of a call in progress moves its page to the floating window, never in private browsing or on a locked space; a setting turns it off.
+- **Site shortcuts**: a keyword may start with a comma, so one site can answer to both “net” and “,net” (one line per keyword).
+- **Site shortcuts**: the list now holds up to 200 (50 before), and an addition refused because it is full is now said.
+- **A search engine for each space**: the customisation panel of a space lets you pick its own search engine for the command bar and the address bar; "The profile's engine" goes back to the profile's one. Private windows and automations are unchanged, and the choice stays on this Mac.
+- **Pairing code for the synchronization folder**: the first device draws a random 128-bit code and shows it; the others paste it to join the group, with no server and no account. The code is the key of the group: kept in memory only, never written or sent. “Change the code” draws a new one. A passphrase still works for an older group.
+- **Sync by folder, ready for Windows**: Help › « Sync Between Devices… » opens the synchronisation page on every system, and a folder on a drive (`C:\…`) or a network share is accepted. Not tried on a PC yet: the test between a Mac and Windows is still to be done.
+- **Windows PC to iPhone on the local network, ready**: the synchronisation contract accepts a Windows PC next to the Mac, and the settings page tells the person to answer Windows’ firewall question (Lucium adds no firewall rule itself). Not tried on a PC or an iPhone yet: the test is still to be done.
+- **Background videos on Windows**: the twenty-two videos of Lucium for the background of a space, and their posters, are now in the Windows package, as on macOS and Linux.
+
+### Changed
+
+- **Synchronization rule widened**: the folder synchronization, without server or account, is now allowed between all the devices of one person. The folder on Windows and three devices or more are planned, not built.
+
+### Fixed
+
+- **Language of the error page**: the page shown when a site does not load now declares the language of the interface, so a screen reader reads it with the right voice in English and Spanish.
+- **Sharing sheet in the wrong language**: « Share with … » is now drawn in the language of the interface from its first opening, instead of showing English for a moment.
+- **Synchronisation between three devices no longer shuffles your tabs**: when a Mac, a Windows PC and an iPhone meet two by two, the order of the tabs is the same everywhere and stops moving once nothing changes. A field named like a cookie, a session, a password or a token is never sent nor accepted by the synchronisation.
+- **Extension user scripts survive a power cut**: what an extension registers with user scripts is now written to the disk before it replaces the saved file.
+
+### Security
+
+- **Exports kept private**: an exported data file or space is now always readable by you alone, even when it replaces an older file, and a failed export no longer destroys the previous one.
+- **Synchronised addresses carry no credential**: an address with a user name and a password is no longer sent or accepted by the synchronisation, and the parameters that hold a token (`token`, `access_token`, `code`, `key`, `sig`, `session`…) are taken off, in both directions.
+- **Scripts beside the archive checked at launch**: the built application now compares the scripts that `app.asar` leaves outside itself (the page preloads) with the SHA-256 the archive keeps of them, and does not start if one was changed. On macOS only for now.
+
 ## [1.1.24] - 2026-12-18
 
 A link can open in a split view, any web page can go to the floating window, the card of a hovered tab moves beside the sidebar with quick actions you choose, and each space can set the speed of its video background. The floating video has all its controls in one bar again, the processor figures now show the share of the whole processor, and Lucium writes less often to the disk and downloads lighter.
