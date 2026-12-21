@@ -202,16 +202,18 @@ describe('SyncStore: a file that is not one of ours', () => {
 describe('SyncStore: the shared folder of the Macs', () => {
   it('is OFF with no folder, no identifier and no sequence by default, and keeps what is set across a restart', () => {
     const { path } = fresh()
+    // A path of this system: the dialog gives a drive path on Windows, where a POSIX one is not absolute.
+    const folder = process.platform === 'win32' ? 'C:\\Users\\example\\Dossier partagé' : '/Users/example/Dossier partagé'
     const store = new SyncStore(path)
     expect(store.macFolder()).toEqual({ enabled: false, path: null, sealedId: null, sequence: 0, seen: {} })
     store.setMacFolderEnabled(true)
-    store.setMacFolderPath('/Users/example/Dossier partagé')
+    store.setMacFolderPath(folder)
     store.setMacFolderIdentity('c2VhbGVk')
     store.recordMacFolderWritten(3)
     store.recordMacFolderWritten(2)
     store.recordMacFolderSeen('mac-b', 7)
     store.recordMacFolderSeen('mac-b', 5)
-    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: '/Users/example/Dossier partagé', sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
+    expect(new SyncStore(path).macFolder()).toEqual({ enabled: true, path: folder, sealedId: 'c2VhbGVk', sequence: 3, seen: { 'mac-b': 7 } })
     // A new identifier starts its own sequence.
     store.setMacFolderIdentity('YXV0cmU=')
     expect(store.macFolder().sequence).toBe(0)
