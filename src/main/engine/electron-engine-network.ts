@@ -50,7 +50,7 @@ import { cookiesBlockedFor, withoutCookieHeader, withoutSetCookie } from '@share
 import { netResourceType, redirectedAnswer } from '@shared/net-rules'
 import { isStorePage } from '@shared/web-store'
 import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNote, sessionNets, type FrameDocument, type HookRequest, type WebRequestEvent } from './extension-net'
-import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, sharedWithLocalPage } from './local-file-guard'
+import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, REFUSED_WRITE, sharedWithLocalPage } from './local-file-guard'
 import { certificateExceptions, sessionDecisions } from './error-pages'
 import { noteStrictTransportAnswer, strictTransportHosts } from './strict-transport'
 import { strictTransportStore } from './strict-transport-store'
@@ -802,7 +802,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   }
 
   /** The headers of a web request are leaving: a read of a local page is remembered until its answer comes. False when the request must not leave. */
-  private noteLocalPageRead(details: { id: number; url: string; resourceType: string; requestHeaders?: Record<string, string | string[]>; webContents?: WebContents | undefined; frame?: { origin: string } | null | undefined; initiatorOrigin?: string | undefined }): boolean {
+  private noteLocalPageRead(details: { id: number; url: string; method: string; resourceType: string; requestHeaders?: Record<string, string | string[]>; webContents?: WebContents | undefined; frame?: { origin: string } | null | undefined; initiatorOrigin?: string | undefined }): boolean {
     try {
       const owner = details.webContents
       const topUrl = owner && !owner.isDestroyed() ? owner.getURL() : null
@@ -814,10 +814,15 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         console.warn('[engine] cannot read the frame behind a web request, so it is judged on the top document of its page:', error instanceof Error ? error.message : error)
         frameOrigin = null
       }
-      const read = localPageRead({ url: details.url, resourceType: details.resourceType, frameOrigin, topUrl, initiatorOrigin: details.initiatorOrigin, requestHeaders: details.requestHeaders })
+      const read = localPageRead({ url: details.url, method: details.method, resourceType: details.resourceType, frameOrigin, topUrl, initiatorOrigin: details.initiatorOrigin, requestHeaders: details.requestHeaders })
       if (read === REFUSED_READ) {
         this.localPageReads.forget(details.id)
         console.warn(`[engine] refused a ${details.resourceType} request of the web that a local file made with no page behind it (a shared worker)`)
+        return false
+      }
+      if (read === REFUSED_WRITE) {
+        this.localPageReads.forget(details.id)
+        console.warn(`[engine] refused a ${details.method} request of a local page to this machine or the local network`)
         return false
       }
       // A request sent again (a redirect) is judged again under the same id.

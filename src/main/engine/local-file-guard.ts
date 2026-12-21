@@ -22,6 +22,7 @@
 
 import { realpath } from 'node:fs/promises'
 import { posix, win32 } from 'node:path'
+import { isOwnNetworkUrl } from '@shared/error-pages'
 import type { PlatformId } from '@shared/platform'
 import { currentPlatform } from '../platform'
 
@@ -185,6 +186,7 @@ type Headers = Record<string, string | string[]> | undefined
 /** A request of a page for a web address, as the `onBeforeSendHeaders` hook sees it. */
 export interface WebRequestOfPage {
   url: string
+  method: string
   /** Electron's `resourceType`. */
   resourceType: string
   /** The origin of the frame that asks (`WebFrameMain.origin`), or null when the request names no frame (a worker). */
@@ -222,18 +224,37 @@ const ONLY_SHOWN: ReadonlySet<string> = new Set(['image', 'stylesheet', 'script'
 /** The request is of a local file with no page behind it, and must not leave. */
 export const REFUSED_READ = 'refused'
 
+/** The request writes to this machine or to the local network, and must not leave. */
+export const REFUSED_WRITE = 'refused-write'
+
+/**
+ * Whether an address leads to this machine or to the local network. More than `isOwnNetworkUrl`: the other ways to write the same places, which
+ * a page would pick to get past the refusal (a final dot, 0.0.0.0, `::`, an IPv4 address written as IPv6, a name with no dot).
+ */
+function reachesOwnNetwork(address: string): boolean {
+  if (!URL.canParse(address)) return false
+  const url = new URL(address)
+  // Under http(s) the parser rewrites every IPv4 form to four numbers; an IPv6 host keeps its brackets.
+  const host = url.hostname.replace(/\.$/, '')
+  if (host.startsWith('[')) return host === '[::]' || host.startsWith('[::ffff:') || isOwnNetworkUrl(address)
+  if (!host.includes('.') || host.startsWith('0.')) return true
+  url.hostname = host
+  return isOwnNetworkUrl(url.href)
+}
+
 /**
  * Whether a document of a local file is asking the web for an answer it would read: `fetch`, XMLHttpRequest, an event stream, a module, a font,
  * an image asked for with `crossorigin`, the script of a worker. Answers what to remember of the request until its answer comes; `REFUSED_READ`
  * for a request that names neither frame nor page and that a local file issued (a shared worker of a local page: nothing says which page, so
- * nothing is let out, as for the files of the disk); or null for a request that is not judged: one of a web document (a frame of a site inside
+ * nothing is let out, as for the files of the disk); `REFUSED_WRITE` for a request of a local file that is neither GET nor HEAD and goes to
+ * this machine or the local network (no preflight protects the service there: the write would be done, only its answer kept); or null for a request that is not judged: one of a web document (a frame of a site inside
  * a local page included), a navigation, a websocket, or what a page only shows.
  *
  * The mode the request names (`Sec-Fetch-Mode`) exempts nothing by itself: a page chooses it (`fetch(url, { mode: 'same-origin' })`), and with
  * universal access Chromium sends such a request to any site and hands the answer back. Only `navigate` and `websocket`, which no `fetch` can
  * name, and `no-cors` for the kinds a page shows, are left alone.
  */
-export function localPageRead(request: WebRequestOfPage): LocalPageRead | typeof REFUSED_READ | null {
+export function localPageRead(request: WebRequestOfPage): LocalPageRead | typeof REFUSED_READ | typeof REFUSED_WRITE | null {
   if (!/^https?:/i.test(request.url)) return null
   // The frame that asks is the witness. A request that names no frame (a worker) is judged on the top document of its page.
   const asker = request.frameOrigin ?? request.topUrl
@@ -242,6 +263,7 @@ export function localPageRead(request: WebRequestOfPage): LocalPageRead | typeof
   if (request.resourceType === 'mainFrame' || request.resourceType === 'subFrame') return null
   const mode = headerOf(request.requestHeaders, 'sec-fetch-mode')?.toLowerCase() ?? null
   if (mode === 'navigate' || mode === 'websocket') return null
+  if (!/^(GET|HEAD)$/i.test(request.method) && reachesOwnNetwork(request.url)) return REFUSED_WRITE
   const shown = mode === null ? !READ_BY_THE_PAGE.has(request.resourceType) : mode === 'no-cors' && ONLY_SHOWN.has(request.resourceType)
   if (shown) return null
   return { credentials: headerOf(request.requestHeaders, 'cookie') !== null || headerOf(request.requestHeaders, 'authorization') !== null }

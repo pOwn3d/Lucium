@@ -585,7 +585,7 @@ describe('the checks of corrections no engine had seen', () => {
     const secret = 'CROSS-ORIGIN-SECRET'
 
     it('the guard stops a request that names neither frame nor page only when its origin is the one of a file: the engine check measures that origin', () => {
-      const request = { url: 'http://127.0.0.1:1/shared-secret', resourceType: 'xhr', frameOrigin: null, topUrl: null, requestHeaders: {} }
+      const request = { url: 'http://127.0.0.1:1/shared-secret', method: 'GET', resourceType: 'xhr', frameOrigin: null, topUrl: null, requestHeaders: {} }
       expect(localPageRead({ ...request, initiatorOrigin: 'file://' })).toBe(REFUSED_READ)
       // Any other origin is not judged: such a request leaves, and the check is red on the server that saw it.
       expect(localPageRead({ ...request, initiatorOrigin: 'null' })).toBeNull()
