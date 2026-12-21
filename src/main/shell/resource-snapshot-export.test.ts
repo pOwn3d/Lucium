@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@shared/i18n'
+import { posix } from '../windows.test-support'
 
 const h = vi.hoisted(() => ({ answer: { canceled: false, filePath: '/chosen/state.json' } as { canceled: boolean; filePath?: string }, write: vi.fn(async (..._args: unknown[]) => undefined), dialog: vi.fn(), noted: vi.fn() }))
 vi.mock('electron', () => ({
-  app: { getVersion: () => '1.1.26', getPath: () => '/home/Downloads' },
+  app: { getVersion: () => '1.1.26', getPath: () => '/downloads' },
   dialog: { showSaveDialog: (...args: unknown[]) => (h.dialog(...args), Promise.resolve(h.answer)) }
 }))
 vi.mock('node:fs/promises', () => ({ writeFile: h.write }))
@@ -22,7 +23,7 @@ beforeEach(() => {
 describe('saving the state of the resources', () => {
   it('proposes Downloads, then writes only the file the person chose and says where', async () => {
     await run()
-    expect(h.dialog.mock.calls[0]![1]).toMatchObject({ defaultPath: expect.stringMatching(/^\/home\/Downloads\/lucium-etat-.*\.json$/) })
+    expect(posix((h.dialog.mock.calls[0]![1] as { defaultPath: string }).defaultPath)).toMatch(/^\/downloads\/lucium-etat-.*\.json$/)
     expect(h.write).toHaveBeenCalledTimes(1)
     expect(h.write.mock.calls[0]![0]).toBe('/chosen/state.json')
     expect(JSON.parse(h.write.mock.calls[0]![1] as string)).toMatchObject({ lucium: '1.1.26', tabs: { open: 2, awake: 1 } })
