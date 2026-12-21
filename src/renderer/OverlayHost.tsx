@@ -4,7 +4,7 @@ import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, draw
 import { pageMargin } from '@shared/window-look'
 import { sidebarPlacement } from '@shared/window-sidebar'
 import type { OverlayRequest } from '@shared/ipc'
-import { api, followSnapshots, useSnapshot } from './api'
+import { api, followSnapshots, languageWait, useSnapshot } from './api'
 import { followRequests } from './overlay-requests'
 import { useWindowScheme } from './card-scheme'
 import { CommandBar } from './CommandBar'
@@ -156,13 +156,24 @@ export function OverlayHost() {
     const unfollow = followSnapshots()
     // `null` is the main process saying that the panel is closed: the layer draws nothing, so the panel is unmounted (its state, its listeners
     // and its timers go, and its clean-up runs) instead of staying there, out of sight, until the next panel.
+    // A panel asked for while the catalogue of the state's language is still loading waits for it: it would be drawn in the previous language. Only
+    // the latest request is drawn.
+    let latest = 0
     const off = followRequests((next) => {
       forgetCloseTimer()
-      setRequest(next)
-      setVersion((v) => v + 1)
-      setClosing(false)
+      const mine = ++latest
+      const show = () => {
+        if (mine !== latest) return
+        setRequest(next)
+        setVersion((v) => v + 1)
+        setClosing(false)
+      }
+      const wait = next === null ? null : languageWait()
+      if (wait) void wait.then(show)
+      else show()
     })
     return () => {
+      latest += 1
       forgetCloseTimer()
       off()
       unfollow()

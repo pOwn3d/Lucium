@@ -33,6 +33,8 @@ let source: LuciumApi | null = null
 /** The snapshot waiting for the catalogue of its language, and the number of the last one received: only the latest is shown. */
 let received = 0
 let delivering: Promise<void> = Promise.resolve()
+/** True while a snapshot waits for its catalogue: what is drawn now would be drawn in the language the view had before. */
+let languagePending = false
 
 function deliver(snapshot: UiSnapshot): void {
   current = snapshot
@@ -43,10 +45,19 @@ function deliver(snapshot: UiSnapshot): void {
 function publish(snapshot: UiSnapshot): void {
   const number = ++received
   if (isCatalogueLoaded(resolveLanguage(snapshot.state.settings, navigator.language))) return deliver(snapshot)
+  languagePending = true
   delivering = loadLanguageOf(snapshot.state.settings, navigator.language).then(() => {
     // A catalogue that did not load leaves the language the view has: the snapshot is drawn all the same.
-    if (number === received) deliver(snapshot)
+    if (number === received) {
+      languagePending = false
+      deliver(snapshot)
+    }
   })
+}
+
+/** Null when the language of the last snapshot is in place; else what to wait for before drawing anything that reads texts (the layer of panels). */
+export function languageWait(): Promise<void> | null {
+  return languagePending ? delivering : null
 }
 
 /**

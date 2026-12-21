@@ -282,6 +282,12 @@ async function isoPanelsChecks(ctx: SmokeContext, check: Check, atEnd: (step: ()
   cleanup.push(white)
   await sleep(500)
 
+  // The sheet of sharing, asked for the first time: its title is in the language of the interface from its first frame (LUC-1933).
+  await openPanel({ panel: 'share', request: { id: 'share-language', site: 'meet.example', choices: [], initialId: null, lastId: null, audioOffered: false } }, '[role="dialog"]')
+  const shareTitle = await evaluate<string>(ui, `document.querySelector('[role="dialog"] h2')?.textContent ?? ''`)
+  check('share sheet: the title is in the language of the interface at its first opening', shareTitle.replace(/\u00a0/g, ' ') === t('share-picker.titre', { site: 'meet.example' }).replace(/\u00a0/g, ' '), shareTitle)
+  browser.closeOverlay()
+
   // ---------------------------------------------------------------------------------------------------------------------------
   // Site control center, over the white page that is still the current tab
   // ---------------------------------------------------------------------------------------------------------------------------
