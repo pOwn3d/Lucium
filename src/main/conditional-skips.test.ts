@@ -23,6 +23,7 @@ const CONDITIONAL: Readonly<Record<string, { count: number; waitsFor: string }>>
   'src/main/engine/storage-hosts.test.ts': { count: 1, waitsFor: 'Windows: chmod 000 does not make a folder unlistable there' },
   'src/main/engine/strict-transport-store.test.ts': { count: 3, waitsFor: 'Windows: chmod 500 does not make a folder refuse a file there' },
   'src/main/engine/web-store.test.ts': { count: 2, waitsFor: 'Windows: a path under a file is reported as not found (not ENOTDIR), and chmod 500 refuses nothing' },
+  'src/main/export-write.test.ts': { count: 1, waitsFor: 'Windows excluded: the owner-only mode (0600) of the file is not kept there' },
   'src/main/feed-key-build.test.ts': { count: 1, waitsFor: 'Windows excluded: the bash script of the build with a shell stand-in is the maintainer\'s release tooling, run on the maintainer\'s Mac' },
   'src/main/helper-signature.test.ts': { count: 1, waitsFor: 'macOS and its codesign' },
   'src/main/homebrew-cask.test.ts': { count: 2, waitsFor: 'Windows excluded: the script writes the cask of a macOS disk image from the maintainer\'s Mac' },

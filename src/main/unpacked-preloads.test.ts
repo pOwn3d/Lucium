@@ -23,8 +23,9 @@ function packaged(resolved: string): string {
 /** Every file the main process asks for in app.asar.unpacked by rewriting a path; a way of writing it this cannot read fails. */
 function readOutside(): string[] {
   const sources = readdirSync(MAIN, { recursive: true, encoding: 'utf8' }).filter(
-    // verify-app.ts reads the bundle it checks, from outside the application.
-    (file) => file.endsWith('.ts') && !/(\.test|test-support)\.ts$|^smoke|^verify-app\.ts$/.test(posix(file))
+    // verify-app.ts reads the bundle it checks, from outside the application; unpacked-integrity.ts compares each file of app.asar.unpacked with the hash
+    // of the sealed header (the list of files comes from that header, not from a path written in the code, and a test of its own covers it).
+    (file) => file.endsWith('.ts') && !/(\.test|test-support)\.ts$|^smoke|^verify-app\.ts$|^unpacked-integrity\.ts$/.test(posix(file))
   )
   return sources.flatMap((source) => {
     const file = join(MAIN, source)
