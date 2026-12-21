@@ -7,6 +7,7 @@ import { trayRows } from '@shared/little-tray'
 import { bubbleDownload } from '@shared/little-bubble'
 import { downloadProgress, downloadStatus, fileExtension } from '@shared/downloads-view'
 import { addressLabel, hostOf } from '@shared/url'
+import { displayFileName } from '@shared/file-names'
 import { resolveAppearance } from '@shared/theme'
 import { api } from './api'
 import { CommandBar } from './CommandBar'
@@ -382,14 +383,14 @@ function DownloadsTray() {
                 <path d="M5 1.750h12.500L26 10.250V30.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3.750a2 2 0 0 1 2-2Z" />
                 <path d="M17.500 1.750v6.500a2 2 0 0 0 2 2H26" />
               </svg>
-              {fileExtension(d.filename) && <span className="lt-ext">{fileExtension(d.filename)}</span>}
+              {fileExtension(displayFileName(d.filename)) && <span className="lt-ext">{fileExtension(displayFileName(d.filename))}</span>}
             </span>
             <span className="lt-main">
-              <span className="lt-name" title={d.filename}>
-                {d.filename}
+              <span className="lt-name" title={displayFileName(d.filename)}>
+                {displayFileName(d.filename)}
               </span>
               <span className="lt-status">{downloadStatus(d)}</span>
-              {running && <progress value={progress ?? undefined} max={1} aria-label={t('littlearc.progression-de-filename', { filename: d.filename })} />}
+              {running && <progress value={progress ?? undefined} max={1} aria-label={t('littlearc.progression-de-filename', { filename: displayFileName(d.filename) })} />}
             </span>
             {d.state === 'completed' && (
               <>
