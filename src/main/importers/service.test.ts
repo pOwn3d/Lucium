@@ -8,7 +8,7 @@ import type { HistoryEntry } from '@shared/model'
 import { parsePlist } from '@shared/plist'
 import { createInitialState, reduce, type Action, type Ctx } from '@shared/sidebar'
 import { MAX_IMPORTED_LINKS, defaultCategories } from '@shared/import-sources'
-import { ImportService, MAX_IMPORT_FILE_BYTES, MAX_SESSION_BYTES, plutilToXml, type ImportDeps } from './service'
+import { ImportService, MAX_IMPORT_FILE_BYTES, MAX_JSON_FILE_BYTES, MAX_SESSION_BYTES, plutilToXml, type ImportDeps } from './service'
 import { TEST_BROWSERS, fakeApplications } from './app-bundles.test-support'
 import { frenchSpaces } from '@shared/french-typography'
 import { onWindows } from '../windows.test-support'
@@ -288,6 +288,28 @@ describe('ImportService with files that are too big or too long', () => {
     const report = await service().run({ source: 'brave', profile: 'Default', categories: ['bookmarks'] })
     expect(report.ok).toBe(false)
     expect(report.message).toContain(frenchSpaces('Bookmarks : le fichier est trop volumineux'))
+    expect(actions).toEqual([])
+  })
+
+  it('says that a JSON bookmarks file bigger than 16 MB is too big, without reading it', async () => {
+    put(`${SUPPORT}/BraveSoftware/Brave-Browser/Default/Bookmarks`, (path) => {
+      writeFileSync(path, '{}')
+      truncateSync(path, MAX_JSON_FILE_BYTES + 1)
+    })
+    const report = await service().run({ source: 'brave', profile: 'Default', categories: ['bookmarks'] })
+    expect(report.ok).toBe(false)
+    expect(report.message).toContain(frenchSpaces('Bookmarks : le fichier est trop volumineux (16 Mo, au plus 16 Mo)'))
+    expect(actions).toEqual([])
+  })
+
+  it.each([
+    ['Chromium', 'brave', `${SUPPORT}/BraveSoftware/Brave-Browser/Default/Bookmarks`],
+    ['Arc', 'arc', `${SUPPORT}/Arc/StorableSidebar.json`]
+  ])('refuses 5 MB of nested brackets in a %s file before parsing it', async (_, source, file) => {
+    put(file, '['.repeat(5_000_000))
+    const report = await service().run({ source, profile: 'Default', categories: source === 'arc' ? ['sidebar'] : ['bookmarks'] } as never)
+    expect(report.ok).toBe(false)
+    expect(report.message).toContain('trop imbriqué ou trop gros')
     expect(actions).toEqual([])
   })
 
@@ -677,8 +699,15 @@ describe('importing from Zen', () => {
     write(bomb)
     const { svc, box } = live()
     const report = await svc.run({ source: 'zen', categories: ['sidebar'] })
-    expect(report.message).toMatch(/trop volumineux \(33\sMo, au plus 32\sMo\)/)
+    expect(report.message).toMatch(/trop volumineux \(9\sMo, au plus 8\sMo\)/)
     expect(box.dispatched).toEqual([])
+  })
+
+  it('refuses 5 MB of nested brackets in a Zen session before parsing it', async () => {
+    write(mozLz4('['.repeat(5_000_000)))
+    const report = await live().svc.run({ source: 'zen', categories: ['sidebar'] })
+    expect(report.ok).toBe(false)
+    expect(report.message).toContain('trop imbriqué ou trop gros')
   })
 
   it('reads a session that unfolds to just the limit', async () => {
