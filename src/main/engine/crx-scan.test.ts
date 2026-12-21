@@ -108,6 +108,16 @@ describe('scanCrx', () => {
     expect(rejection(huge)).toBe('bad-manifest')
   })
 
+  it('refuses a manifest whose version is not a Chrome version, before the library names a folder with it', () => {
+    const withVersion = (version: unknown) => crxOf(zipOf([{ name: 'manifest.json', data: JSON.stringify({ manifest_version: 3, name: 'Exemple', version }) }]))
+    for (const bad of ['', '../x', '1.0 ', '1.0\n', '1..0', '1.2.3.4.5', 'v1', '1.0_0', 1, null, ['1.0'], { a: 1 }]) {
+      expect(rejection(withVersion(bad)), JSON.stringify(bad)).toBe('bad-manifest')
+    }
+    expect(rejection(crxOf(zipOf([{ name: 'manifest.json', data: JSON.stringify({ manifest_version: 3, name: 'Sans version' }) }])))).toBe('bad-manifest')
+    expect(rejection(crxOf(zipOf([{ name: 'manifest.json', data: 'null' }])))).toBe('bad-manifest')
+    for (const fine of ['1', '1.0', '2.1.0.4']) expect(rejection(withVersion(fine)), fine).toBeNull()
+  })
+
   it('does not trust the sizes in the directory for the manifest it inflates', () => {
     // The directory claims a small manifest, the data inflates to far more, and it is valid JSON: only the bound of the inflation stops it.
     const padded = JSON.stringify({ manifest_version: 3, name: 'Gros', version: '1', pad: ' '.repeat(MANIFEST_MAX_BYTES * 4) })

@@ -247,6 +247,9 @@ export function scanCrx(buffer: Buffer, options: CrxScanOptions = {}): CrxScan {
   } catch {
     throw new CrxRejected('bad-manifest', 'the manifest is not valid JSON')
   }
+  // The store library names a folder `${version}_0` from this field and renames into it: only a Chrome version (one to four numbers) may reach it.
+  const version = typeof manifest === 'object' && manifest !== null ? (manifest as { version?: unknown }).version : undefined
+  if (typeof version !== 'string' || !/^\d+(\.\d+){0,3}$/.test(version)) throw new CrxRejected('bad-manifest', 'the manifest version is missing or is not a Chrome version')
   // Last, so that what the structure refuses is named for what it is; nothing of the package is handed on before it is vouched for.
   return { extensionId: verifySignatures(header, zip, extensionId, options.publisherKeys), manifest, entries: total, unpackedBytes: unpacked }
 }
