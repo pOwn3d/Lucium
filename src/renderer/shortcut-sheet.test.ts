@@ -63,16 +63,24 @@ describe('the sheet of a shortcut for a site', () => {
   it('says them in French when the interface is in French, and the help when nothing is wrong', () => {
     const french = { interfaceTranslated: false }
     expect(helpLine(sheet({ ...french, siteSearches: taken }, 'https://www.twitch.tv/'))).toBe(frenchSpaces('Ce mot-clé existe déjà : choisissez-en un autre.'))
-    expect(sheet({ ...english, siteSearches: [] }, 'https://---.example/')).toContain('The keyword must be 1 to 12 letters or digits, with no space.')
+    expect(sheet({ ...english, siteSearches: [] }, 'https://---.example/')).toContain('The keyword must be 1 to 12 letters or digits, with no space; only a comma may come before them.')
     expect(sheet({ ...english, siteSearches: [] }, 'https://www.twitch.tv/')).toContain('Type the keyword in the command bar to open the site directly.')
+  })
+
+  it('says the list is full and switches « Créer » off, rather than losing the shortcut', () => {
+    const full = Array.from({ length: 200 }, (_, i) => ({ keyword: `k${i}`, name: 'N', url: 'https://n.example/' }))
+    const markup = sheet({ ...english, siteSearches: full }, 'https://www.twitch.tv/')
+    expect(helpLine(markup)).toBe('The list is full (200 shortcuts): remove one to add another.')
+    expect(markup).toMatch(/<button type="submit"[^>]*disabled/)
   })
 
   it('states a rule the way the Settings do: both forms check a draft with one rule and read its message in one place', () => {
     // The sheet said « des lettres et des chiffres (12 au plus) » and « un site web (https://) » where the Settings said « 1 à 12 lettres ou
     // chiffres, sans espace » and « commencer par https:// et ne pas contenir d’espace », for the same refusal.
-    const problems: SiteSearchProblem[] = ['keyword', 'taken', 'name', 'address']
+    const problems: SiteSearchProblem[] = ['full', 'keyword', 'taken', 'name', 'address']
     expect(problems.map(siteSearchProblemText)).toEqual([
-      frenchSpaces('Le mot-clé doit faire 1 à 12 lettres ou chiffres, sans espace.'),
+      frenchSpaces('La liste est pleine (200 raccourcis) : retirez-en un pour en ajouter un autre.'),
+      frenchSpaces('Le mot-clé doit faire 1 à 12 lettres ou chiffres, sans espace ; seule une virgule peut les précéder.'),
       frenchSpaces('Ce mot-clé existe déjà : choisissez-en un autre.'),
       frenchSpaces('Donnez un nom à ce raccourci.'),
       frenchSpaces('L’adresse doit commencer par https:// et ne pas contenir d’espace.')

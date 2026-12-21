@@ -4,6 +4,9 @@
 import { DEFAULT_SITE_SEARCHES, type SiteSearch } from './model'
 import { t } from './i18n'
 
+/** How many searches and shortcuts the list holds. Past it, the cleaners drop entries: every place that adds one must refuse first. */
+export const SITE_SEARCHES_MAX = 200
+
 /** The address of a site search or shortcut: web address, no space, no control character. `%s` is optional. */
 export const isSiteAddress = (value: unknown): value is string => typeof value === 'string' && value.length <= 2048 && /^https:\/\/\S+$/i.test(value) && !/\p{Cc}/u.test(value)
 
@@ -24,7 +27,7 @@ export function isSearchAddress(value: unknown): value is string {
 /** Whether the address takes what is typed after the keyword. */
 export const takesTerm = (url: string): boolean => url.includes('%s')
 
-export type SiteSearchProblem = 'keyword' | 'taken' | 'name' | 'address'
+export type SiteSearchProblem = 'full' | 'keyword' | 'taken' | 'name' | 'address'
 
 /**
  * What stops a site search from being saved, in words: one message per problem, the same in the Settings and in the sheet « Créer un raccourci
@@ -32,6 +35,8 @@ export type SiteSearchProblem = 'keyword' | 'taken' | 'name' | 'address'
  */
 export function siteSearchProblemText(problem: SiteSearchProblem): string {
   switch (problem) {
+    case 'full':
+      return t('settings-profiles.raccourci-full', { max: SITE_SEARCHES_MAX })
     case 'keyword':
       return t('settings-profiles.raccourci-keyword')
     case 'taken':
@@ -45,7 +50,9 @@ export function siteSearchProblemText(problem: SiteSearchProblem): string {
 
 /** What stops a draft from being added, in the order the form is filled in; null when it can be added. */
 export function siteSearchProblem(draft: SiteSearch, existing: readonly SiteSearch[]): SiteSearchProblem | null {
-  if (!/^[a-z0-9]{1,12}$/i.test(draft.keyword)) return 'keyword'
+  if (existing.length >= SITE_SEARCHES_MAX) return 'full'
+  // A leading comma is allowed (",net" beside "net"): 1 to 12 letters or digits after it, and nowhere else.
+  if (!/^,?[a-z0-9]{1,12}$/i.test(draft.keyword)) return 'keyword'
   if (existing.some((s) => s.keyword === draft.keyword.toLowerCase())) return 'taken'
   if (draft.name.trim() === '') return 'name'
   if (!isSiteAddress(draft.url)) return 'address'
@@ -56,11 +63,13 @@ export function siteSearchProblem(draft: SiteSearch, existing: readonly SiteSear
  * What « Rétablir les recherches par défaut » makes of the list (Settings › Navigation › Recherche dans un site): the user's own searches as they are and in
  * their order, then the default searches whose keyword is not in the list, in their order. A keyword the user gave to a search of their own keeps theirs.
  * `added` is how many come back: 0, and there is nothing to do (the button is grey). The list is never emptied nor reordered by it.
+ * Only what the list has room for comes back.
  */
 export function restoreDefaultSiteSearches(current: readonly SiteSearch[], defaults: readonly SiteSearch[] = DEFAULT_SITE_SEARCHES): { list: SiteSearch[]; added: number } {
   const taken = new Set(current.map((search) => search.keyword.toLowerCase()))
   const missing = defaults.filter((search) => !taken.has(search.keyword.toLowerCase()))
-  return { list: [...current, ...missing.map((search) => ({ ...search }))], added: missing.length }
+  const fitting = missing.slice(0, Math.max(0, SITE_SEARCHES_MAX - current.length))
+  return { list: [...current, ...fitting.map((search) => ({ ...search }))], added: fitting.length }
 }
 
 /** Whether two lists of searches are the same, entry by entry (the undo of a restore is offered only while the list is still the one it made). */
