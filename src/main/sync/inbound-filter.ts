@@ -28,6 +28,7 @@ import type { WireEntity } from './messages'
 import { SEARCH_ENGINES } from '@shared/model'
 import { PROFILE_NAME_MAX } from '@shared/sidebar'
 import type { SyncEntity, SyncSnapshot } from '@shared/sync-snapshot'
+import { cleanSyncAddress } from '@shared/sync-address'
 import { gateTodayTabs, TODAY_TAB_KIND, type TodayRefusal } from '@shared/sync-today'
 
 export type Refusal = 'never-synced' | 'not-synced' | 'invalid-value' | 'not-pinned' | 'private' | 'invalid-url' | 'future-mark' | 'too-many-tombstones' | TodayRefusal
@@ -111,7 +112,13 @@ export function filterEntity(entity: Pick<WireEntity, 'kind' | 'id' | 'fields'>)
   }
   const local = classesOf(entity.kind).local
   const fields = Object.fromEntries(Object.entries(entity.fields).filter(([name]) => !local.includes(name)))
-  for (const name of URL_FIELDS[entity.kind] ?? []) if (fields[name] !== undefined && !isWebAddress(fields[name])) return { accepted: false, reason: 'invalid-url' }
+  // An address with a user name or a password is refused; the token parameters of the others are taken off (docs/synchronisation.md §10.6).
+  for (const name of URL_FIELDS[entity.kind] ?? []) {
+    if (fields[name] === undefined) continue
+    const address = cleanSyncAddress(fields[name])
+    if (address === null) return { accepted: false, reason: 'invalid-url' }
+    fields[name] = address
+  }
   return { accepted: true, fields }
 }
 
