@@ -89,7 +89,7 @@ describe('readUnpackedSeals', () => {
 
 describe('checkUnpackedFiles', () => {
   it('finds nothing wrong with the package as it was built', () => {
-    expect(checkUnpackedFiles(resourcesOf(FILES))).toEqual([])
+    expect(checkUnpackedFiles(resourcesOf(FILES), 'darwin')).toEqual([])
   })
 
   it('names a preload that is not the file the archive was made with', () => {
@@ -101,19 +101,35 @@ describe('checkUnpackedFiles', () => {
   it('names a preload that was taken away', () => {
     const resources = resourcesOf(FILES)
     rmSync(join(resources, 'app.asar.unpacked', 'out', 'preload', 'page-guard.js'))
-    expect(checkUnpackedFiles(resources)).toEqual(['out/preload/page-guard.js is not in app.asar.unpacked'])
+    expect(checkUnpackedFiles(resources, 'darwin')).toEqual(['out/preload/page-guard.js is not in app.asar.unpacked'])
   })
 
   it('does not judge a native module (signed after the archive is made) nor a file whose hash the header does not keep', () => {
     const resources = resourcesOf([...FILES, { path: 'out/preload/nohash.js', unpacked: true, hash: null }], { 'node_modules/koffi/koffi.node': 'signed afterwards', 'out/preload/nohash.js': 'anything' })
-    expect(checkUnpackedFiles(resources)).toEqual([])
+    expect(checkUnpackedFiles(resources, 'darwin')).toEqual([])
   })
 
   it('refuses a folder with no archive, or one that is not an archive', () => {
     const none = resourcesOf(FILES, {}, null)
-    expect(checkUnpackedFiles(none)).toEqual([`${join(none, 'app.asar')} is missing or is not an asar archive`])
+    expect(checkUnpackedFiles(none, 'darwin')).toEqual([`${join(none, 'app.asar')} is missing or is not an asar archive`])
     writeFileSync(join(none, 'app.asar'), 'not an archive at all, but longer than sixteen bytes')
-    expect(checkUnpackedFiles(none)).toHaveLength(1)
+    expect(checkUnpackedFiles(none, 'darwin')).toHaveLength(1)
+  })
+})
+
+describe('checkUnpackedFiles outside macOS', () => {
+  // The check was proved on the macOS package only: a Linux package was refused at launch ("app.asar is missing or is not an asar archive").
+  it.each(['linux', 'win32'])('makes no check on %s: a folder with no archive is not a problem there', (platform) => {
+    const none = join(work, `no-check-${platform}`)
+    mkdirSync(none, { recursive: true })
+    expect(checkUnpackedFiles(none, platform)).toEqual([])
+    expect(checkUnpackedFiles(resourcesOf(FILES, { 'out/preload/page-guard.js': 'changed' }), platform)).toEqual([])
+  })
+
+  it('still checks on macOS', () => {
+    const none = join(work, 'no-check-darwin')
+    mkdirSync(none, { recursive: true })
+    expect(checkUnpackedFiles(none, 'darwin')).toHaveLength(1)
   })
 })
 

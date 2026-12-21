@@ -96,8 +96,14 @@ export function unpackedFileProblems(seals: readonly UnpackedSeal[], read: (path
   return problems
 }
 
-/** What is wrong with the files of `resources` (the folder of app.asar) left outside the archive; empty when all is as the archive was made. */
-export function checkUnpackedFiles(resources: string): string[] {
+/**
+ * What is wrong with the files of `resources` (the folder of app.asar) left outside the archive; empty when all is as the archive was made.
+ * Only on macOS: that is the one system where the check was proved on a real package (the one verified at /Applications/Lucium.app). On Linux the first
+ * packages (x64, arm64, Fedora) were refused at launch with "app.asar is missing or is not an asar archive", and Windows has not been tried: the check
+ * stays off there until it is shown on a real package of each, and `pnpm verify:app` still compares the files on the package before it is handed out.
+ */
+export function checkUnpackedFiles(resources: string, platform: string = process.platform): string[] {
+  if (platform !== 'darwin') return []
   const seals = readUnpackedSeals(join(resources, 'app.asar'))
   if (seals === null) return [`${join(resources, 'app.asar')} is missing or is not an asar archive`]
   return unpackedFileProblems(seals, (path) => {
