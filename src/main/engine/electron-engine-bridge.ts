@@ -212,6 +212,11 @@ export abstract class ElectronEngineBridge extends ElectronEngineBase {
     this.popupPolicy = allowed
   }
 
+  /** The web mail service the user chose for `mailto:` links (null: the system's), asked at each click so that a change of the setting holds at once; set once by the browser. */
+  setMailHandler(template: () => string | null): void {
+    this.mailHandler = template
+  }
+
   /** Registers how a mini window is opened from an error page; set once by the shell. */
   setMiniWindowOpener(opener: (url: string, pageId: string) => void): void {
     this.miniOpener = opener

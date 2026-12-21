@@ -362,6 +362,8 @@
       }
     ],
     "linkRoutes": [],
+    "mailtoWebHandler": false,
+    "mailtoWebHandlerUrl": "",
     "sidebarVisible": true,
     "sidebarWidth": 280,
     "sidePanelWidth": 380,

@@ -118,6 +118,8 @@ export function defaultSettings(): Settings {
     privateSearchUrlTemplate: '',
     siteSearches: DEFAULT_SITE_SEARCHES,
     linkRoutes: [],
+    mailtoWebHandler: false,
+    mailtoWebHandlerUrl: '',
     sidebarVisible: true,
     sidebarWidth: SIDEBAR_WIDTH_DEFAULT,
     sidePanelWidth: 380,

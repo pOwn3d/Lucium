@@ -261,7 +261,7 @@ export function fakePageEvents(extra: Record<string, unknown> = {}) {
  * A real ElectronPage over fakes, made after the test file has put its mocks in place (the modules are loaded here, not at the top).
  * `networkSettled` is what the page waits for before it navigates (the engine gives it `beforeNavigation`).
  */
-export async function makePage(options: { events?: Record<string, unknown>; networkSettled?: () => Promise<void> | undefined; popupPolicy?: (url: string) => boolean; lendHost?: (windowId: string) => unknown; relocate?: (windowId: string | undefined) => unknown; askAppLink?: (scheme: string, clicked: boolean, asker?: unknown) => Promise<boolean>; documentPip?: unknown; minimumFontSize?: number } = {}) {
+export async function makePage(options: { events?: Record<string, unknown>; networkSettled?: () => Promise<void> | undefined; popupPolicy?: (url: string) => boolean; lendHost?: (windowId: string) => unknown; relocate?: (windowId: string | undefined) => unknown; askAppLink?: (scheme: string, clicked: boolean, asker?: unknown) => Promise<boolean>; documentPip?: unknown; minimumFontSize?: number; mailHandler?: () => string | null } = {}) {
   const { ElectronPage } = await import('./electron-page')
   const { HttpsUpgrades } = await import('./https-upgrade')
   const { PopupWindows } = await import('./popup-windows')
@@ -287,7 +287,9 @@ export async function makePage(options: { events?: Record<string, unknown>; netw
     options.popupPolicy ? () => options.popupPolicy : undefined,
     options.lendHost as never,
     options.askAppLink,
-    options.documentPip as never
+    options.documentPip as never,
+    undefined,
+    options.mailHandler
   )
   return { page, wc, win, events, view }
 }

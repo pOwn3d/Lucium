@@ -218,6 +218,8 @@ export abstract class ElectronEngineBase {
   protected miniOpener: ((url: string, pageId: string) => void) | undefined
   protected problemReporter: ((pageId: string) => (() => void) | undefined) | undefined
   protected popupPolicy: ((url: string) => boolean) | undefined
+  /** The address of the user's web mail service for `mailto:` links, asked at each click; null: the system's mail application. */
+  protected mailHandler: () => string | null = () => null
   protected readonly profiles = new Map<string, Profile>()
   /** WebHID, WebUSB and Web Serial for the profiles' sessions; owns nothing while the setting is off (see web-hardware.ts). */
   protected readonly hardware = new WebHardware({

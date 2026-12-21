@@ -523,6 +523,8 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   siteSearches: (v) =>
     Array.isArray(v) && v.length <= 50 && unique(v.map((s) => (isRecord(s) ? s['keyword'] : s))) &&
     v.every((s) => isRecord(s) && keysOf(s).sort().join() === 'keyword,name,url' && typeof s['keyword'] === 'string' && /^[^\s\p{Cc}]{1,30}$/u.test(s['keyword']) && text(s['name']) && s['name'].trim() !== '' && s['name'].length <= 60 && template(s['url'])),
+  mailtoWebHandler: (v) => typeof v === 'boolean',
+  mailtoWebHandlerUrl: (v) => v === '' || (typeof v === 'string' && /^https:\/\/\S+$/.test(v) && v.includes('%s') && text(v)),
   linkRoutes: (v) => Array.isArray(v) && v.length <= 200 && v.every((r) => isRecord(r) && keysOf(r).sort().join() === 'host,spaceId' && typeof r['host'] === 'string' && /^\S{1,253}$/u.test(r['host']) && text(r['host']) && typeof r['spaceId'] === 'string' && r['spaceId'] !== ''),
   sidebarVisible: bool,
   sidebarWidth: num(SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MAX),

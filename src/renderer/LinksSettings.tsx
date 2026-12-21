@@ -3,7 +3,7 @@
 // background, and the routes that send a link from another app to a space. The two ways other programs hand Lucium a page (a site as an application,
 // the lucium:// addresses) are features to add, in « Fonctions en option ».
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { UiSnapshot } from '@shared/ipc'
 import type { LinkRoute, Settings } from '@shared/model'
 import { routeTargetLabel } from '@shared/sessions'
@@ -14,6 +14,7 @@ import { LittleArcSettings } from './LittleArcSettings'
 import { Check, Choice, Group, Place, Row, Subpage, SubpageEntry, type DrawsRows } from './settings-parts'
 import { Select } from './ui/Select'
 import { t } from '@shared/i18n'
+import { isMailHandlerTemplate } from '@shared/mail-handler'
 
 // Functions, not constants: the words are read when the pane is drawn, in the language of the moment.
 // The row names the action (close and archive the forgotten mini windows): each delay reads "After …", as the archive of the tabs does.
@@ -111,6 +112,55 @@ export function AnnotateShortcutRow({ snapshot, update }: PaneProps) {
 }
 ;(AnnotateShortcutRow as DrawsRows).rows = ['annotateGlobalShortcut']
 
+/**
+ * The web mail service of the `mailto:` links (shared/mail-handler.ts): the switch, and the address the user gives. What is typed is kept only when it is
+ * usable (or empty), so the saved value never is a half-typed address; a text that is not usable is said under the field and leaves the saved one as it was.
+ */
+function MailServiceRows({ settings, update }: { settings: Settings; update: (patch: Partial<Settings>) => void }) {
+  const saved = settings.mailtoWebHandlerUrl
+  const [draft, setDraft] = useState(saved)
+  // A way back to the default (« Rétablir ») or a change from elsewhere shows in the field.
+  useEffect(() => setDraft(saved), [saved])
+  const refused = draft.trim() !== '' && !isMailHandlerTemplate(draft.trim())
+  return (
+    <>
+      <Check
+        settingKey="mailtoWebHandler"
+        label={t('settings.mailto-service-ouvrir')}
+        hint={t('settings.mailto-service-ouvrir-aide')}
+        more={t('settings.mailto-service-ouvrir-plus')}
+        checked={settings.mailtoWebHandler}
+        onChange={(mailtoWebHandler) => update({ mailtoWebHandler })}
+      />
+      <Row settingKey="mailtoWebHandlerUrl" label={t('settings.mailto-service-adresse')} hint={t('settings.mailto-service-adresse-aide')}>
+        <input
+          className="field"
+          type="url"
+          spellCheck={false}
+          placeholder={t('settings.mailto-service-adresse-exemple')}
+          aria-label={t('settings.mailto-service-adresse')}
+          aria-invalid={refused}
+          value={draft}
+          onChange={(e) => {
+            const typed = e.target.value
+            setDraft(typed)
+            const value = typed.trim()
+            if (value === '' || isMailHandlerTemplate(value)) update({ mailtoWebHandlerUrl: value })
+          }}
+        />
+      </Row>
+      {refused && (
+        <div className="pref-row pref-message" role="alert">
+          {t('settings.mailto-service-adresse-refusee')}
+        </div>
+      )}
+    </>
+  )
+}
+
+// The rows the component draws, for the test of the structure and the search of the settings.
+;(MailServiceRows as DrawsRows).rows = ['mailtoWebHandler', 'mailtoWebHandlerUrl']
+
 export function LinksSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   return (
@@ -168,6 +218,7 @@ export function LinksSettings({ snapshot, update }: PaneProps) {
           checked={settings.blankLinkBackground}
           onChange={(blankLinkBackground) => update({ blankLinkBackground })}
         />
+        <MailServiceRows settings={settings} update={update} />
         <SubpageEntry id="linkroutes" snapshot={snapshot} />
       </Group>
       <Subpage id="linkroutes">
