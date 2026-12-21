@@ -121,6 +121,40 @@ describe('what was typed while the vault was open', () => {
   })
 })
 
+describe('a vault that locks itself while the panel stays in front', () => {
+  const entries = [{ id: 'a', host: 'example.com', username: 'ann', passkey: false, totp: false }] as unknown as PasswordsView['entries']
+
+  it('is seen locked within fifteen seconds, with no focus event, and the list is gone', async () => {
+    vi.useFakeTimers()
+    const container = await panel(view({ vault: 'unlocked', entries }))
+    expect(container.textContent).toContain('example.com')
+    held = view({ vault: 'locked' })
+    await settle(() => void vi.advanceTimersByTime(15_000))
+    expect(container.textContent).not.toContain('example.com')
+  })
+
+  it('keeps what is shown when the look fails, and says it in the log', async () => {
+    vi.useFakeTimers()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const container = await panel(view({ vault: 'unlocked', entries }))
+    passwords.mockRejectedValueOnce(new Error('boom'))
+    await settle(() => void vi.advanceTimersByTime(15_000))
+    expect(container.textContent).toContain('example.com')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[passwords]'), 'Error')
+    warn.mockRestore()
+  })
+
+  it('looks no more once the panel is gone', async () => {
+    vi.useFakeTimers()
+    await panel(view({ vault: 'unlocked' }))
+    mounted?.unmount()
+    mounted = null
+    const calls = passwords.mock.calls.length
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(passwords.mock.calls.length).toBe(calls)
+  })
+})
+
 describe('the window of the passwords', () => {
   it('is the shared sheet, with no form inside the form of the sheet, whatever the section open', async () => {
     const container = await panel(view({ vault: 'unlocked', contact: { enabled: true, saved: false } }))

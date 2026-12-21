@@ -23,6 +23,9 @@ const ROWS_SHOWN = 200
 const SECTIONS = ['add', 'contact', 'files', 'vault'] as const
 type Section = (typeof SECTIONS)[number]
 const sectionId = (id: Section): string => `pw-section-${id}`
+/** How often the open panel looks at the vault again, to notice that it locked itself. */
+const STATUS_POLL_MS = 15_000
+
 const sectionLabel = (id: Section): string => (id === 'add' ? t('passwords-panel.ajouter') : id === 'contact' ? t('contact.section') : id === 'files' ? t('passwords-panel.importer-exporter') : t('passwords-panel.coffre'))
 
 const errorText = ipcErrorText
@@ -129,6 +132,24 @@ export function PasswordsPanel() {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [ask])
+
+  // The vault locks itself while this window stays in front (the idle time): nothing tells the panel, so it looks again by itself, quietly.
+  // It does not go through `ask`: no busy state, no message cleared, and a failed look keeps what is shown. A status request does not
+  // count as a use of the vault, so the idle lock is not pushed back by this.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'hidden') return
+      api()
+        .passwords({ kind: 'status' })
+        .then((reply) => {
+          if (live.current) setView(reply.view)
+        })
+        .catch((error: unknown) => {
+          console.warn('[passwords] the silent status look failed:', error instanceof Error ? error.name : typeof error)
+        })
+    }, STATUS_POLL_MS)
+    return () => clearInterval(timer)
+  }, [])
 
   // The filter appears after the sheet (the vault was locked, or its first answer was not there yet): it takes the focus then.
   const searchable = view?.enabled === true && view.vault === 'unlocked' && view.entries.length > 0
