@@ -253,15 +253,25 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
     if (menuCard.current) focusFirstEntry(menuCard.current)
     return () => focusBack.current()
   }, [menu])
-  const onKeyDown = (e: ReactKeyboardEvent) => {
-    if (e.key !== 'Escape') return
+  // Escape is heard on the window, not on the editor: the focus falls back on the document when the element that had it goes (a field left with
+  // Return, a button of a question that is answered), and the key would then reach no one. A field or a dialog that keeps Escape to itself stops it first.
+  const onEscape = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return
     e.preventDefault()
-    if (menu) setMenu(false)
+    if (confirmDelete) setConfirmDelete(false)
+    else if (menu) setMenu(false)
     else if (advanced) setAdvanced(false)
     else if (renaming) setRenaming(false)
     else if (view !== 'main') setView('main')
     else close()
   }
+  const escapeRef = useRef(onEscape)
+  escapeRef.current = onEscape
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => escapeRef.current(e)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const codeView = view !== 'main'
   // A click anywhere else in the panel puts the popovers away; their own buttons stop the event and toggle them.
@@ -279,7 +289,7 @@ function BoostForm({ normalized, id, existing, siblings, others, top, zap, shari
   }
 
   return (
-    <div className={`bx-host ${zap ? 'bx-zapping' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && !confirmDelete && !zap && close()} onKeyDown={onKeyDown}>
+    <div className={`bx-host ${zap ? 'bx-zapping' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && !confirmDelete && !zap && close()}>
       <div ref={panel} tabIndex={-1} className={`bx ${codeView ? 'bx-wide' : ''}`} style={zap ? undefined : ({ top, '--bx-top': `${top}px` } as CSSProperties)} role="dialog" aria-label={t('boost-editor.retouche')} onMouseDown={dismissPopovers}>
         <div className="bx-card">
           <header className="bx-head">

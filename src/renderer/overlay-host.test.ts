@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SITE_POPOVER_MOTION } from '@shared/command-bar'
 import { t } from '@shared/i18n'
 import type { LuciumApi, OverlayRequest, UiSnapshot } from '@shared/ipc'
+import { NEUTRAL_TINT } from '@shared/model'
 import type { Note } from '@shared/notes'
 import { createInitialState } from '@shared/sidebar'
 import { OverlayHost, PanelBoundary } from './OverlayHost'
@@ -242,5 +243,75 @@ describe('what the request says of a panel (boards B02)', () => {
     await settle(() => show({ panel: 'filelibrary', kind: 'capture' }))
     await settle(() => wait(20))
     expect(container.ownerDocument.querySelector('.filelibrary [role="radio"][aria-checked="true"]')?.textContent).toBe(t('file-library.captures'))
+  })
+})
+
+describe('Escape in the Tweak editor', () => {
+  const snapshot = { state: createInitialState({ now: 0, newId: () => 'x' }) } as unknown as UiSnapshot
+
+  async function editor(): Promise<HTMLElement> {
+    const container = host({ getSnapshot: async () => snapshot, dispatch: vi.fn(async () => undefined) })
+    await settle(() => show({ panel: 'boost', host: 'exemple.fr' }))
+    expect(container.querySelector('.bx[role="dialog"]')).not.toBeNull()
+    return container
+  }
+
+  /** The key goes where the keyboard is: to the body when nothing has the focus. */
+  async function escape(): Promise<void> {
+    await settle(() => void (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })))
+  }
+
+  it('closes it with the focus it takes on opening', async () => {
+    await editor()
+    await escape()
+    expect(closeOverlay).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes it when nothing has the focus any more', async () => {
+    await editor()
+    await settle(() => (document.activeElement as HTMLElement).blur())
+    expect(document.activeElement).toBe(document.body)
+    await escape()
+    expect(closeOverlay).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the Code view first, and closes at the next press', async () => {
+    const container = await editor()
+    await click(button(container, t('boost-editor.code')))
+    await settle(() => (document.activeElement as HTMLElement | null)?.blur())
+    await escape()
+    expect(closeOverlay).not.toHaveBeenCalled()
+    expect(container.querySelector('.bx-text')).toBeNull()
+    await escape()
+    expect(closeOverlay).toHaveBeenCalledTimes(1)
+  })
+
+  /** The editor on a Tweak that is saved: its title menu can delete it. */
+  async function savedEditor(): Promise<HTMLElement> {
+    const state = createInitialState({ now: 0, newId: () => 'x' })
+    const saved = { id: 'a', name: 'Lecture', host: 'exemple.fr', enabled: true, css: '', js: '', zoom: 1, zap: [], tint: NEUTRAL_TINT }
+    const container = host({ getSnapshot: async () => ({ state: { ...state, boosts: [saved] } }) as unknown as UiSnapshot, dispatch: vi.fn(async () => undefined) })
+    await settle(() => show({ panel: 'boost', host: 'exemple.fr', id: 'a' }))
+    await click(container.querySelector('.bx-title')!)
+    return container
+  }
+
+  it('gives up a deletion it was asking about, not the editor, when nothing has the focus', async () => {
+    const container = await savedEditor()
+    await click(button(container, t('site-panel.supprimer-cette-retouche')))
+    expect(container.textContent).toContain(t('boost-editor.cette-action-est-irreversible'))
+    await settle(() => (document.activeElement as HTMLElement | null)?.blur())
+    await escape()
+    expect(container.textContent).not.toContain(t('boost-editor.cette-action-est-irreversible'))
+    expect(closeOverlay).not.toHaveBeenCalled()
+  })
+
+  it('leaves the field of the name without closing', async () => {
+    const container = await savedEditor()
+    await click(button(container, t('boost-editor.renommer-cette-retouche')))
+    ;(container.querySelector('.bx-rename') as HTMLInputElement).focus()
+    await escape()
+    expect(container.querySelector('.bx-rename')).toBeNull()
+    expect(closeOverlay).not.toHaveBeenCalled()
   })
 })
