@@ -2,6 +2,38 @@
 
 Les changements visibles de Lucium, en français. C'est ce texte que la feuille « Nouveautés » de l'application montre quand l'interface est en français ; la référence est [CHANGELOG.md](CHANGELOG.md), en anglais, publié avec chaque version. Chaque ligne a son équivalent anglais, avec un titre en gras suivi de deux-points. Une pull request n’écrit pas ici : elle ajoute ses lignes dans [changelog.d/](changelog.d/README.md), un fichier par changement, assemblés à la sortie.
 
+## [1.1.25] - 2026-12-21
+
+Un appel en cours peut passer en fenêtre flottante quand on quitte son onglet, chaque espace peut avoir son propre moteur de recherche, et les raccourcis de site acceptent un mot-clé qui commence par une virgule et une liste de 200. La synchronisation entre appareils gagne un code d’appairage et se prépare pour Windows et l’iPhone (pas encore essayée). Les exports restent privés, les adresses synchronisées ne portent aucun identifiant, et l’application construite vérifie au lancement les scripts qu’elle garde à côté de son archive.
+
+### Ajouts
+
+- **Appel en fenêtre flottante** : quitter l’onglet d’un appel en cours fait passer sa page dans la fenêtre flottante, jamais en navigation privée ni sur un espace verrouillé ; un réglage permet de le couper.
+- **Raccourcis de site** : un mot-clé peut commencer par une virgule, un même site répond ainsi à « net » et à « ,net » (une ligne par mot-clé).
+- **Raccourcis de site** : la liste en contient désormais jusqu’à 200 (50 auparavant), et un ajout refusé parce qu’elle est pleine est maintenant signalé.
+- **Un moteur de recherche par espace** : le panneau de personnalisation d’un espace permet de choisir son moteur pour la barre de commande et la barre d’adresse ; « Celui du profil » revient au moteur du profil. Les fenêtres privées et les automatismes ne changent pas, et le choix reste sur ce Mac.
+- **Code d’appairage pour le dossier de synchronisation** : le premier appareil tire un code de 128 bits et l’affiche ; les autres le collent pour rejoindre le groupe, sans serveur ni compte. Le code est la clé du groupe : gardé en mémoire seulement, jamais écrit ni envoyé. « Changer le code » en tire un nouveau. La phrase secrète marche toujours pour un ancien groupe.
+- **Synchro par dossier, prête pour Windows** : Aide › « Synchronisation entre appareils… » ouvre la page de synchronisation sur tous les systèmes, et un dossier d’un lecteur (`C:\…`) ou d’un partage réseau est accepté. Pas encore essayé sur un PC : l’essai entre un Mac et Windows reste à faire.
+- **PC Windows vers iPhone en réseau local, prêt** : le contrat de synchronisation accepte un PC Windows à côté du Mac, et la page des réglages dit de répondre à la question du pare-feu de Windows (Lucium n’ajoute lui-même aucune règle). Pas encore essayé sur un PC ni sur un iPhone : l’essai reste à faire.
+- **Vidéos de fond sous Windows** : les vingt-deux vidéos de Lucium pour le fond d’un espace, et leurs vignettes, sont désormais dans le paquet Windows, comme sur macOS et Linux.
+
+### Changements
+
+- **Règle de synchronisation élargie** : la synchronisation par un dossier, sans serveur ni compte, est permise entre tous les appareils d’une même personne. Le dossier sous Windows et trois appareils ou plus sont prévus, pas construits.
+
+### Corrections
+
+- **Langue de la page d’erreur** : la page affichée quand un site ne se charge pas déclare désormais la langue de l’interface ; un lecteur d’écran la lit avec la bonne voix en anglais et en espagnol.
+- **Feuille de partage dans la mauvaise langue** : « Partager avec … » s’affiche dans la langue de l’interface dès sa première ouverture, au lieu de montrer de l’anglais un instant.
+- **La synchronisation à trois appareils ne rebat plus vos onglets** : quand un Mac, un PC Windows et un iPhone se rencontrent deux à deux, l’ordre des onglets est le même partout et ne bouge plus tant que rien ne change. Un champ dont le nom évoque un cookie, une session, un mot de passe ou un jeton n’est jamais envoyé ni accepté par la synchronisation.
+- **Scripts utilisateur des extensions après une coupure** : ce qu’une extension enregistre est désormais écrit sur le disque avant de remplacer le fichier gardé.
+
+### Sécurité
+
+- **Exports gardés privés** : un fichier de données ou d’espace exporté n’est plus lisible que par vous, même lorsqu’il remplace un ancien fichier, et un export qui échoue ne détruit plus le précédent.
+- **Les adresses synchronisées ne portent aucun identifiant** : une adresse avec un nom d’utilisateur et un mot de passe n’est plus envoyée ni acceptée par la synchronisation, et les paramètres qui contiennent un jeton (`token`, `access_token`, `code`, `key`, `sig`, `session`…) sont retirés, dans les deux sens.
+- **Scripts à côté de l’archive vérifiés au lancement** : l’application construite compare désormais les scripts que `app.asar` laisse en dehors (les preloads des pages) avec l’empreinte SHA-256 que l’archive en garde, et ne démarre pas si l’un d’eux a été modifié. Sur macOS seulement pour l’instant.
+
 ## [1.1.24] - 2026-12-18
 
 Un lien peut s’ouvrir en vue scindée, toute page web peut passer en fenêtre flottante, la carte d’un onglet survolé s’ouvre à côté de la barre latérale avec les actions rapides de votre choix, et chaque espace peut régler la vitesse de son fond vidéo. La vidéo flottante retrouve toutes ses commandes dans une seule barre, les chiffres du processeur donnent désormais la part du processeur entier, et Lucium écrit moins souvent sur le disque et se télécharge plus léger.
