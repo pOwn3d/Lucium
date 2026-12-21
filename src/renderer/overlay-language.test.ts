@@ -5,7 +5,7 @@
 
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setLanguage } from '@shared/i18n'
+import { CATALOGUES, setLanguage } from '@shared/i18n'
 import type { OverlayRequest, UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import { OverlayHost } from './OverlayHost'
@@ -93,5 +93,41 @@ describe('the language of the layer of panels', () => {
     act(() => show({ panel: 'leave', request: { id: 'q1', site: 'a.example' } } as unknown as OverlayRequest))
     expect(buttons(container).sort()).toEqual(['Leave⌘↩', 'Stay↩'])
     expect(container.querySelector('.lu-dialog-text')?.textContent).toMatch(/^This site asks you to confirm/)
+  })
+
+  // The catalogue of a language is loaded when its first state arrives (api.ts, publish): the state is shown once it is, and a panel asked for in
+  // the meantime used to be drawn at once, in the language the layer had before. The sheet of sharing was seen in English one time out of five.
+  describe.each([
+    ['en', 'Share with meet.example'],
+    ['fr', 'Partager avec meet.example']
+  ] as const)('a panel asked for while the catalogue of its language is still loading (%s)', (language, title) => {
+    const SHARE = { panel: 'share', request: { id: 's1', site: 'meet.example', choices: [], initialId: null, lastId: null, audioOffered: false } } as unknown as OverlayRequest
+
+    it('is never drawn in another language, from its first frame', async () => {
+      const catalogues = CATALOGUES as Record<string, unknown>
+      const kept = catalogues[language]
+      // The layer reads the other language until the one asked for is in.
+      setLanguage(language === 'en' ? 'fr' : 'en')
+      for (let round = 0; round < 50; round += 1) {
+        delete catalogues[language]
+        const container = layer(null)
+        await settle()
+        const seen: string[] = []
+        const watch = new MutationObserver(() => seen.push(heading(container)))
+        watch.observe(container, { childList: true, subtree: true, characterData: true })
+        act(() => {
+          push(snapshotIn(language))
+          show(SHARE)
+        })
+        await settle()
+        watch.disconnect()
+        expect(heading(container)).toBe(title)
+        expect(seen.filter((one) => one !== '' && one !== title)).toEqual([])
+        mounted?.unmount()
+        mounted = null
+        await settle()
+        catalogues[language] = kept
+      }
+    })
   })
 })
