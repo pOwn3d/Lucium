@@ -33,6 +33,7 @@ import {
   type ErrorAction,
   type ErrorPageModel
 } from '@shared/error-pages'
+import { getLanguage } from '@shared/i18n'
 import { isNavigableUrl } from '@shared/url'
 import type { LoadFailure } from '@shared/dead-tabs'
 import { certificateErrorListener, type CertificateLike } from './certificate-error'
@@ -286,7 +287,7 @@ export class PageErrors {
     // Only into the document Chromium commits for a failed load (`chrome-error:`): checked in the document itself, at the moment of the
     // write, because by the time this runs a page that loaded since may be the one on screen, and it must not be overwritten.
     this.wc
-      .executeJavaScript(`(() => { if (location.protocol !== 'chrome-error:') return false; document.documentElement.lang = 'fr'; document.documentElement.innerHTML = ${JSON.stringify(markup)}; document.querySelector('a[autofocus]')?.focus({ preventScroll: true }); return true })()`)
+      .executeJavaScript(`(() => { if (location.protocol !== 'chrome-error:') return false; document.documentElement.lang = ${JSON.stringify(getLanguage())}; document.documentElement.innerHTML = ${JSON.stringify(markup)}; document.querySelector('a[autofocus]')?.focus({ preventScroll: true }); return true })()`)
       .then((written: unknown) => {
         if (written !== true) console.warn('[engine] dropped an error page: the document on screen is not the one that failed')
       })
