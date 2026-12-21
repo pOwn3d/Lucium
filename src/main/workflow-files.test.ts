@@ -55,6 +55,17 @@ describe('.github/workflows/secret-scanning.yml', () => {
     expect(first).toMatch(/Secrets detected[\s\S]*exit 1/)
   })
 
+  it('fails the build on a private key, which no service can verify: gitleaks, one rule, the same range, the archive checked by its sha256', () => {
+    expect(first).toMatch(/- name: gitleaks, private keys\n {8}if: \$\{\{ !cancelled\(\) \}\}\n/)
+    expect(first).toMatch(/GITLEAKS_SHA256: [0-9a-f]{64}\n/)
+    expect(first).toMatch(/echo "\$GITLEAKS_SHA256  \$work\/gitleaks\.tar\.gz" \| sha256sum -c -/)
+    expect(first).toMatch(/args=\(git --no-banner --redact --enable-rule private-key\)/)
+    expect(first).toMatch(/BASE: \$\{\{ steps\.range\.outputs\.base \}\}\n/)
+    expect(first).toMatch(/if \[ -n "\$BASE" \]; then args\+=\(--log-opts "\$BASE\.\.HEAD"\); fi/)
+    // It must fail on a finding: no `--exit-code 0`, no `|| true`.
+    expect(first).not.toMatch(/--exit-code|\|\| true|continue-on-error/)
+  })
+
   it('adds a second pass without --only-verified, which has no --fail and does not use the action that forces it', () => {
     expect(second.length).toBeGreaterThan(300)
     expect(second).not.toMatch(/only-verified|--results=verified/)
