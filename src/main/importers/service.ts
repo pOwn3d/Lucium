@@ -35,6 +35,7 @@ import { convertArcSidebar } from './arc'
 import { convertChromeBookmarks } from './chrome'
 import { desktopAppNames } from './desktop-names'
 import { convertFirefoxBookmarks } from './firefox'
+import { parseBoundedJson } from './json-depth'
 import { convertNetscapeBookmarks } from './netscape'
 import type { BookmarkImport } from './bookmark-tree'
 import { toHistoryEntries } from './history'
@@ -71,11 +72,14 @@ interface Imported {
  */
 export const MAX_IMPORT_FILE_BYTES = 100 * 1024 * 1024
 
+/** Biggest JSON file (Chromium bookmarks, Arc sidebar) the import parses: a real one weighs a few megabytes, and the parse holds the main process. */
+export const MAX_JSON_FILE_BYTES = 16 * 1024 * 1024
+
 /**
  * Biggest session read from a `.jsonlz4` file, compressed or not. A tighter limit than the other files': a few hundred kilobytes of LZ4
  * can unfold into any size, and parsing 100 MB of nested JSON takes the whole process down (32 MB costs about 1.3 GB while it is parsed).
  */
-export const MAX_SESSION_BYTES = 32 * 1024 * 1024
+export const MAX_SESSION_BYTES = 8 * 1024 * 1024
 
 /** Biggest `Local State` read for the names of a Chromium browser's profiles: the real one weighs a few kilobytes, and the sheet reads it each time it opens. */
 export const MAX_LOCAL_STATE_BYTES = 16 * 1024 * 1024
@@ -237,7 +241,7 @@ export class ImportService {
         if (dir === null) return []
         let names: Record<string, { name?: unknown }> = {}
         try {
-          const state = JSON.parse(decodeFileText(readBounded(join(dir, 'Local State'), MAX_LOCAL_STATE_BYTES))) as { profile?: { info_cache?: Record<string, { name?: unknown }> } }
+          const state = parseBoundedJson(decodeFileText(readBounded(join(dir, 'Local State'), MAX_LOCAL_STATE_BYTES))) as { profile?: { info_cache?: Record<string, { name?: unknown }> } }
           names = state.profile?.info_cache ?? {}
         } catch {
           // Without the list of names the folder names are shown.
@@ -690,8 +694,8 @@ export class ImportService {
       }
       if (category === 'sidebar') {
         const converted = await attempt(files[0]!, () => {
-          if (arc) return convertArcSidebar(JSON.parse(decodeFileText(readBounded(files[0]!))), this.deps.ctx())
-          const session = convertZenSession(JSON.parse(readMozLz4(readBounded(files[0]!, MAX_SESSION_BYTES), MAX_SESSION_BYTES).toString('utf8')), this.deps.ctx())
+          if (arc) return convertArcSidebar(parseBoundedJson(decodeFileText(readBounded(files[0]!, MAX_JSON_FILE_BYTES))), this.deps.ctx())
+          const session = convertZenSession(parseBoundedJson(readMozLz4(readBounded(files[0]!, MAX_SESSION_BYTES), MAX_SESSION_BYTES).toString('utf8')), this.deps.ctx())
           if (!session) throw new ImportReadError(t('import.format-de-session-inconnu'))
           zen!.unpinned = session.report.unpinned
           splitsLeft = session.report.splits
@@ -851,7 +855,7 @@ export class ImportService {
       case 'other':
         throw new Error(`${def.kind} is not imported here`)
       case 'chromium':
-        return fromTree(convertChromeBookmarks(JSON.parse(decodeFileText(readBounded(path))), ctx, named(spaceName), identity))
+        return fromTree(convertChromeBookmarks(parseBoundedJson(decodeFileText(readBounded(path, MAX_JSON_FILE_BYTES))), ctx, named(spaceName), identity))
       case 'safari': {
         const toXml = this.deps.plistToXml ?? plutilToXml
         return fromTree(convertSafariBookmarks(parsePlist(await toXml(readBounded(path))), ctx, identity, spaceName))
