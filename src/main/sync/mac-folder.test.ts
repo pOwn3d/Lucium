@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SidebarState, TabItem } from '@shared/model'
+import type { PlatformId } from '@shared/platform'
 import { reduce } from '@shared/sidebar'
 import type { ScryptParams } from '../export-crypto'
 import { MacSyncError, type MacSyncLimits } from '../mac-sync-file'
@@ -88,10 +89,11 @@ class Mac {
     seed: Seed,
     readonly shared: string,
     public machine = id,
-    fs: FolderFs = nodeFolderFs
+    fs: FolderFs = nodeFolderFs,
+    platform?: PlatformId
   ) {
     this.state = stateOf(seed)
-    this.store = new SyncStore(join(this.data, 'sync.json'))
+    this.store = new SyncStore(join(this.data, 'sync.json'), platform)
     this.folder = this.make(fs)
   }
 
@@ -258,6 +260,61 @@ describe('three Macs in one folder converge, whatever the order of the readings'
     expect(readdirSync(root).sort()).toEqual(['Dossier partagé', 'voisin.txt'])
     expect(readFileSync(join(root, 'voisin.txt'), 'utf8')).toBe('à ne pas toucher')
     expect(readdirSync(folder).sort()).toEqual(macs.map((mac) => folderFileName(mac.id)).sort())
+  })
+})
+
+// A PC of Windows, played from any machine (AGENTS.md §1: no application is started; the platform is handed to the store, the disk is a memory one). What is asserted is
+// what the folder does with the paths of Windows: a drive path with spaces and accents is taken, the file lands inside it under its plain name, and a path of another system
+// or one with a `..` part is refused with nothing read or written.
+describe('a folder on a Windows PC', () => {
+  /** A disk in memory: the files of one folder, keyed by the path the folder builds. */
+  const memoryDisk = (folder: string): FolderFs & { files: Map<string, string>; touched: string[] } => {
+    const files = new Map<string, string>()
+    const touched: string[] = []
+    return {
+      files,
+      touched,
+      isFolder: (path) => path === folder,
+      list: (path) => (path === folder ? [...files.keys()].map((key) => key.slice(join(folder, 'x').length - 1)) : null),
+      read: (path) => {
+        touched.push(path)
+        const text = files.get(path)
+        return text === undefined ? { ok: false, reason: 'gone' } : { ok: true, bytes: Buffer.from(text) }
+      },
+      write: (path, text) => void (touched.push(path), files.set(path, text))
+    }
+  }
+  const FOLDER = 'C:\\Users\\Zoé\\OneDrive - Société\\Lucium'
+
+  it('is taken as a drive path, written inside as lucium-sync-<id>.json only, and read by the other PC', async () => {
+    const disk = memoryDisk(FOLDER)
+    const a = new Mac('pc-a', { spaces: [{ id: 'sa', name: 'Travail' }], tabs: [{ id: 'ta', spaceId: 'sa' }] }, FOLDER, 'pc-a', disk, 'win32')
+    const b = new Mac('pc-b', { spaces: [{ id: 'sb', name: 'Maison' }], tabs: [{ id: 'tb', spaceId: 'sb' }] }, FOLDER, 'pc-b', disk, 'win32')
+    expect(await a.join({ create: true })).toMatchObject({ state: 'ok' })
+    expect(await b.join({ create: false })).toMatchObject({ state: 'ok' })
+    await a.read(NOW + 10_000)
+    expect(a.store.macFolder().path).toBe(FOLDER)
+    expect([...disk.files.keys()].sort()).toEqual([join(FOLDER, 'lucium-sync-pc-a.json'), join(FOLDER, 'lucium-sync-pc-b.json')])
+    expect(disk.touched.every((path) => path.startsWith(FOLDER))).toBe(true)
+    expect(a.view()).toEqual(b.view())
+    expect(a.view()).toMatchObject({ spaces: [['sa', 'Travail'], ['sb', 'Maison']] })
+  })
+
+  it.each([
+    ['a path of macOS', '/Users/example/Lucium'],
+    ['a path with no drive', '\\Users\\example\\Lucium'],
+    ['a path that climbs', 'C:\\Users\\example\\..\\Autre']
+  ])('refuses %s as the folder: nothing is chosen, read or written', async (_name, bad) => {
+    const disk = memoryDisk(bad)
+    const a = new Mac('pc-a', { spaces: [{ id: 'sa', name: 'Travail' }], tabs: [{ id: 'ta', spaceId: 'sa' }] }, bad, 'pc-a', disk, 'win32')
+    a.folder.start()
+    a.folder.setEnabled(true)
+    await expect(a.folder.chooseFolder(async () => bad)).rejects.toThrow('absolute path')
+    a.folder.setPassphrase(PHRASE, { create: true })
+    expect(await a.folder.readNow()).toMatchObject({ state: 'no-folder' })
+    expect(a.store.macFolder().path).toBeNull()
+    expect(disk.touched).toEqual([])
+    expect(disk.files.size).toBe(0)
   })
 })
 
