@@ -8,7 +8,7 @@ import { Channel } from '@shared/ipc'
 import { parseSyncRequest, type SyncProblem, type SyncReply, type SyncRequest } from '@shared/sync-ipc'
 import { t, type MessageKey } from '@shared/i18n'
 import { MAC_SYNC_PASSPHRASE_MIN, MacSyncError } from '../mac-sync-file'
-import type { MacFolderSync } from '../sync/mac-folder'
+import { FolderCodeError, type FolderCodeProblem, type MacFolderSync } from '../sync/mac-folder'
 import { getMacFolderSync, getSyncService } from '../sync/registry'
 import { SyncServiceError, type SyncService } from '../sync/sync-service'
 import type { ScopedIpc } from './ipc-scope'
@@ -25,6 +25,15 @@ const PROBLEM_TEXT: Record<SyncProblem, MessageKey> = {
   internal: 'sync.error.internal'
 }
 
+/** The sentence of each refusal about the code. None holds a code. */
+const CODE_PROBLEM_TEXT: Record<FolderCodeProblem, MessageKey> = {
+  invalid: 'sync.folder-code-error.invalid',
+  locked: 'sync.folder-code-error.locked',
+  'not-empty': 'sync.folder-code-error.not-empty',
+  held: 'sync.folder-code-error.held',
+  'no-group': 'sync.folder-code-error.no-group'
+}
+
 /** The folder of the Macs, with the way to ask the person for it: the dialog of the system, null when they cancel. */
 export interface FolderDeps {
   sync: MacFolderSync
@@ -35,7 +44,8 @@ type FolderRequest = Extract<SyncRequest, { kind: `folder-${string}` }>
 
 const isFolderRequest = (request: SyncRequest): request is FolderRequest => request.kind.startsWith('folder-')
 
-async function handleFolderRequest({ sync, choose }: FolderDeps, request: FolderRequest): Promise<void> {
+/** Answers the code for the three requests that give it; the reply carries it to the page that asked, and nothing else does. */
+async function handleFolderRequest({ sync, choose }: FolderDeps, request: FolderRequest): Promise<string | undefined> {
   switch (request.kind) {
     case 'folder-enable':
       sync.setEnabled(request.on)
@@ -55,13 +65,24 @@ async function handleFolderRequest({ sync, choose }: FolderDeps, request: Folder
       sync.newIdentity()
       await sync.readNow()
       break
+    case 'folder-code-new':
+      return sync.startGroup()
+    case 'folder-code-show':
+      return sync.shownCode()
+    case 'folder-code-rotate':
+      return sync.rotateCode()
+    case 'folder-code-join':
+      await sync.joinWithCode(request.code)
+      break
   }
+  return undefined
 }
 
 /** What one request does to the service, and the state to draw afterwards. A failure the service names is told in the person's words; any other is logged and told as `internal`. */
 export async function handleSyncRequest(service: SyncService, request: SyncRequest, folder?: FolderDeps): Promise<SyncReply> {
   const state = () => ({ status: service.status(), ...(folder ? { folder: folder.sync.view() } : {}) })
   try {
+    let code: string | undefined
     switch (request.kind) {
       case 'status':
         break
@@ -89,11 +110,12 @@ export async function handleSyncRequest(service: SyncService, request: SyncReque
       default:
         if (isFolderRequest(request)) {
           if (!folder) return { ok: false, message: t(PROBLEM_TEXT.unavailable), ...state() }
-          await handleFolderRequest(folder, request)
+          code = await handleFolderRequest(folder, request)
         }
     }
-    return { ok: true, ...state() }
+    return { ok: true, ...state(), ...(code !== undefined ? { code } : {}) }
   } catch (error) {
+    if (error instanceof FolderCodeError) return { ok: false, message: t(CODE_PROBLEM_TEXT[error.kind]), ...state() }
     if (error instanceof SyncServiceError) return { ok: false, message: t(PROBLEM_TEXT[error.problem]), ...state() }
     if (error instanceof MacSyncError && error.kind === 'weak-passphrase') return { ok: false, message: t('mac-sync.la-phrase-doit-faire-au-moins-min-caracteres', { min: MAC_SYNC_PASSPHRASE_MIN }), ...state() }
     // For the folder, the name or the code of the error only: the request may hold the passphrase, and a message of the disk holds a path.

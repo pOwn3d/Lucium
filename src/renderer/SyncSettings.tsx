@@ -63,17 +63,20 @@ function useSync(watch: boolean) {
   const [message, setMessage] = useState('')
   const live = useRef(true)
 
-  const ask = useCallback(async (request: SyncRequest): Promise<void> => {
+  const ask = useCallback(async (request: SyncRequest): Promise<string | null> => {
     try {
       const reply = await api().sync(request)
-      if (!live.current) return
+      if (!live.current) return null
       if (reply.status !== null) setStatus(reply.status)
       if (reply.folder !== undefined) setFolder(reply.folder)
       setMessage(reply.ok ? '' : reply.message)
+      // The pairing code of the folder, for the requests that give it: handed to the one who asked, kept nowhere here.
+      return reply.ok && reply.code !== undefined ? reply.code : null
     } catch (error) {
       // The main process did not answer (the window is closing, the channel refused): the sentence says so, and the log has the rest.
       console.warn('[sync] the request of the page failed:', error)
       if (live.current) setMessage(t('sync.error.internal'))
+      return null
     }
   }, [])
 

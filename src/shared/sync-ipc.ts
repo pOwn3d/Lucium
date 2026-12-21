@@ -44,6 +44,15 @@ export type SyncRequest =
   | { kind: 'folder-passphrase'; passphrase: string; confirmation: string | null }
   | { kind: 'folder-forget' }
   | { kind: 'folder-new-identity' }
+  // ---- the pairing code of the folder (docs/synchronisation.md §33.5): 128 bits made by the main process, never chosen by the person ----
+  /** Starts a group in the empty folder with a code Lucium draws; the reply carries the code. */
+  | { kind: 'folder-code-new' }
+  /** The code again, while this Mac still holds it in memory (the reply carries it). */
+  | { kind: 'folder-code-show' }
+  /** A new code for the group: this Mac seals with it from now on; the other Macs enter it to read this one again. The reply carries it. */
+  | { kind: 'folder-code-rotate' }
+  /** The code typed or pasted on the second Mac, to join the group. Read again by the main process. */
+  | { kind: 'folder-code-join'; code: string }
 
 /** What became of one file of the folder at the last reading. */
 export type FolderFileState =
@@ -104,6 +113,10 @@ export interface FolderView {
   enabled: boolean
   path: string | null
   hasPassphrase: boolean
+  /** The group of this Mac is sealed with a code Lucium drew (never the code itself: a yes or no). */
+  hasCode: boolean
+  /** The milliseconds before a code may be tried again after too many wrong ones, or null. */
+  codeLockedMs: number | null
   ownFile: string | null
   status: FolderStatus
   /** The last merge that found the same element changed on two Macs: how many, and when. The value set aside is kept nowhere. */
@@ -184,11 +197,14 @@ export interface SyncStatus {
   problem: SyncProblem | null
 }
 
-export type SyncReply = { ok: true; status: SyncStatus; folder?: FolderView } | { ok: false; message: string; status: SyncStatus | null; folder?: FolderView }
+/** `code`: only the reply to a request of the code that gives it (new, show, rotate); the page keeps it while its sheet is open and nowhere else. */
+export type SyncReply = { ok: true; status: SyncStatus; folder?: FolderView; code?: string } | { ok: false; message: string; status: SyncStatus | null; folder?: FolderView }
 
 const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 /** A text of a passphrase's size; its least length is the business of the seal (`checkMacSyncPassphrase`), which says it in words. */
 const isPhrase = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= PASSPHRASE_MAX_LENGTH
+/** What a pasted code may be made of: the letters and digits of the alphabet, spaces and dashes, 26 characters once those are taken out. The main process reads it for real (`readFolderCode`). */
+const isCodeText = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 64 && /^[A-Za-z2-7\s-]+$/.test(value) && value.replace(/[\s-]+/g, '').length === 26
 const hasOnly = (value: Record<string, unknown>, keys: readonly string[]): boolean => Object.keys(value).every((key) => keys.includes(key))
 
 /**
@@ -209,7 +225,14 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
     case 'folder-choose':
     case 'folder-forget':
     case 'folder-new-identity':
+    case 'folder-code-new':
+    case 'folder-code-show':
+    case 'folder-code-rotate':
       return hasOnly(request, ['kind']) ? { kind } : null
+    case 'folder-code-join': {
+      const code = own('code')
+      return hasOnly(request, ['kind', 'code']) && isCodeText(code) ? { kind, code } : null
+    }
     case 'folder-enable':
       return hasOnly(request, ['kind', 'on']) && typeof own('on') === 'boolean' ? { kind, on: own('on') as boolean } : null
     case 'folder-passphrase': {
