@@ -19,7 +19,7 @@ export const INTERFACE_ACTION_TYPES = [
   'reminder/add', 'reminder/cancel', 'reminder/fire', 'reminder/open', 'session/delete', 'session/rename', 'session/restore', 'session/save',
   'settings/update', 'siteclear/site', 'sleep/exclude-site', 'space/apply-themes', 'space/aside', 'space/background-position', 'space/create', 'space/delete',
   'space/duplicate',
-  'space/header', 'space/move', 'space/panel-add', 'space/panel-remove', 'space/reopen', 'space/select', 'space/update', 'split/create', 'split/grid',
+  'space/header', 'space/move', 'space/panel-add', 'space/panel-remove', 'space/reopen', 'space/search', 'space/select', 'space/update', 'split/create', 'split/grid',
   'split/layout', 'split/move', 'split/orientation', 'split/ratios', 'split/remove', 'tab/archive', 'tab/archive-group', 'tab/auto-reload',
   'tab/back-to-anchor', 'tab/back-to-origin', 'tab/close', 'tab/close-others', 'tab/duplicate', 'tab/forget-origin', 'tab/icon', 'tab/keep-awake', 'tab/move',
   'tab/move-to-space', 'tab/open', 'tab/pin', 'tab/remove-pinned', 'tab/rename', 'tab/replace-anchor', 'tab/select', 'tab/separate', 'tab/set-container',

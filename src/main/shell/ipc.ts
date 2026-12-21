@@ -33,7 +33,7 @@ import { parseCycleKey } from '@shared/tab-cycle'
 import { parseKeyLayout } from '@shared/keybindings'
 import { runLocalSiteAction } from './local-site-actions'
 import { setKeyboardLayout } from './keyboard-layout'
-import { activeProfileId, isProfileId, profileSearch } from '@shared/profiles'
+import { activeSearch, isProfileId } from '@shared/profiles'
 import { typedStaysPrivate } from '@shared/command-bar'
 import { parsePurgeRequest } from '@shared/profile-purge'
 import { isExtensionId } from '@shared/extension-review'
@@ -568,7 +568,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   ipcMain.handle(Channel.suggest, (e, query: unknown) => {
     const state = store.get()
-    const { url: searchUrlTemplate, suggestions } = profileSearch(state.settings, activeProfileId(state))
+    const { url: searchUrlTemplate, suggestions } = activeSearch(state)
     if (!guard(e.sender, Channel.suggest) || typeof query !== 'string' || !suggestions) return []
     // What is typed in a private window, or over a private tab, goes nowhere. Decided here: the interface is not trusted to have held its question back.
     if (typedStaysPrivate(state, browser.isPrivate())) return []

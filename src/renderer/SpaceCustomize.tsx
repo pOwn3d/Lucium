@@ -10,6 +10,7 @@ import { builtinBackground, drawnBackground } from '@shared/builtin-backgrounds'
 import { byHand, isUserFile, userFileBackground, withAutoVeil } from '@shared/auto-veil'
 import type { SpaceEditorFocus } from '@shared/ipc'
 import type { Action } from '@shared/sidebar'
+import { SEARCH_ENGINES } from '@shared/model'
 import { PROFILE_NAME_LIMIT, knownProfiles, planProfileCreation, profileLabel, profileLabels, validateProfileName } from '@shared/profiles'
 import { asideRefusal } from '@shared/sessions'
 import { appearanceLabel, changedSince, colorSummary, iconSummary, pictureNote, revertPatch, snapshotOf, swatchName, type CustomizeSnapshot } from '@shared/space-customize'
@@ -34,6 +35,9 @@ const NEW_PROFILE = '__new__'
 /** How long the sheet says that the changes were undone. */
 const SAID_MS = 3000
 const APPEARANCES: readonly Appearance[] = ['auto', 'light', 'dark']
+
+/** The value of the engine list that stands for « the engine of the profile ». */
+const SAME_ENGINE = ''
 
 export type Section = 'color' | 'icon' | 'profile'
 
@@ -386,6 +390,12 @@ export function SpaceCustomize({ spaceId, focus = 'name', openedAs }: { spaceId:
             value={profileValue}
             onChange={chooseProfile}
             options={[...profiles.map((id) => ({ value: id, label: profileLabel(state.settings, id) })), { value: NEW_PROFILE, label: t('ctx.nouveau-profil') }]}
+          />
+          <Select
+            label={t('space-customize.moteur-de-recherche')}
+            value={space.searchUrlTemplate === undefined ? SAME_ENGINE : (SEARCH_ENGINES.find((e) => e.url === space.searchUrlTemplate)?.name ?? SAME_ENGINE)}
+            onChange={(name) => void act.dispatch({ type: 'space/search', id: space.id, url: name === SAME_ENGINE ? null : (SEARCH_ENGINES.find((e) => e.name === name)?.url ?? null) })}
+            options={[{ value: SAME_ENGINE, label: t('space-customize.moteur-celui-du-profil') }, ...SEARCH_ENGINES.map((e) => ({ value: e.name, label: e.name }))]}
           />
           {profileValue === NEW_PROFILE && (
             <>

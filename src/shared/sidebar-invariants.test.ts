@@ -20,7 +20,7 @@ import { FOLDER_MAX_DEPTH, folderDepth, type FolderSide } from './folders'
 import { LIVE_FOLDERS_MAX } from './live-folders'
 import { SESSIONS_MAX, asideOf } from './sessions'
 import { SPLIT_MAX_PANES, SPLIT_MIN_RATIO } from './split'
-import { STATE_VERSION, type SidebarState, type SplitArrangement } from './model'
+import { SEARCH_ENGINES, STATE_VERSION, type SidebarState, type SplitArrangement } from './model'
 import type { JoinZone } from './split-grid'
 import { favoriteProfile } from './favorite-scope'
 import { knownProfiles } from './profiles'
@@ -216,6 +216,7 @@ const GENERATORS: Generators = {
   'space/apply-themes': (g) => ({ type: 'space/apply-themes', entries: Array.from({ length: g.int(4) }, () => ({ id: g.spaceId(), theme: g.theme() })) }),
   'space/move': (g) => ({ type: 'space/move', id: g.spaceId(), toIndex: g.maybeIndex() }),
   'space/header': (g) => ({ type: 'space/header', id: g.spaceId(), visible: g.chance(0.5) }),
+  'space/search': (g) => ({ type: 'space/search', id: g.spaceId(), url: g.chance(0.5) ? null : SEARCH_ENGINES[0]!.url }),
   'space/image': (g) => ({ type: 'space/image', id: g.spaceId(), image: g.chance(0.4) ? null : g.pick(['0123456789abcdef01234567.png', 'bad.png']) }),
   'space/panel-add': (g) => ({ type: 'space/panel-add', id: g.spaceId(), panelId: g.pick(['p1', 'p2', 'p3', '']), url: g.goodUrl(), ...(g.chance(0.5) ? { title: g.text() } : {}) }),
   'space/panel-remove': (g) => {
@@ -882,7 +883,7 @@ function report(failure: Failure): string {
 // The shared sources are also type-checked for the interface, which has no Node types: the environment is read through the global.
 const env: Record<string, string | undefined> = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}
 const SEED = env['PROP_SEED'] !== undefined ? Number(env['PROP_SEED']) : undefined
-const SEEDS = Number(env['PROP_SEEDS'] ?? 60)
+const SEEDS = Number(env['PROP_SEEDS'] ?? 80)
 const STEPS = Number(env['PROP_STEPS'] ?? 300)
 
 /** Actions the shell handles itself: the reducer leaves the state as it is. */

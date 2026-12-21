@@ -8,7 +8,7 @@ import { cleanAutoReload } from './auto-reload'
 import { cleanClosedHistory } from './closed-history'
 import { isContainerId } from './container-id'
 import { isWindowKey } from './window-tabs'
-import { isProfileId } from './profiles'
+import { isProfileId, isSpaceEngine } from './profiles'
 import { SPLIT_MAX_PANES, SPLIT_MIN_RATIO, equalRatios, isGridCount } from './split'
 import { cleanTheme, defaultTheme, themeFromHue } from './theme'
 import { hostOf, isViewSourceUrl } from './url'
@@ -163,6 +163,7 @@ export function cleanSpaces(raw: unknown): Space[] {
     if (isSpaceIconKind(kind) && (kind === 'emoji' || (kind === 'letter' && space.iconLetter !== undefined) || (kind === 'image' && space.image !== undefined) || (kind === 'symbol' && space.iconSymbol !== undefined))) space.iconKind = kind
     const webPanels = cleanWebPanels(entry['webPanels'])
     if (webPanels.length > 0) space.webPanels = webPanels
+    if (isSpaceEngine(entry['searchUrlTemplate'])) space.searchUrlTemplate = entry['searchUrlTemplate']
     const background = cleanSpaceBackground(entry['background'])
     if (background) space.background = background
     out.push(space)

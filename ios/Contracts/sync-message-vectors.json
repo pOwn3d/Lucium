@@ -3053,7 +3053,8 @@
       "local": [
         "image",
         "background",
-        "webPanels"
+        "webPanels",
+        "searchUrlTemplate"
       ]
     },
     "folder": {

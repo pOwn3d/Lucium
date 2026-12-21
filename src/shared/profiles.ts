@@ -1,4 +1,5 @@
 import type { Settings, SidebarState } from './model'
+import { SEARCH_ENGINES } from './model-defaults'
 import type { Action } from './sidebar'
 import { isSearchTemplate } from './url'
 import { cleanProxySetting, type ProxySetting } from './proxy'
@@ -72,6 +73,25 @@ export function profileSearch(settings: Settings, profileId: string): { url: str
   // The private and guest windows have an engine of their own when the user picked one; otherwise they follow the default like everything else.
   if (profileId === PRIVATE_PROFILE_ID && settings.privateSearchUrlTemplate !== '') return { url: settings.privateSearchUrlTemplate, suggestions: settings.searchSuggestions }
   return { url: own?.searchUrlTemplate ?? settings.searchUrlTemplate, suggestions: own?.searchSuggestions ?? settings.searchSuggestions }
+}
+
+/** Whether a space engine is acceptable: one of the list, or an http(s) address with `%s`. */
+export const isSpaceEngine = (value: unknown): value is string =>
+  typeof value === 'string' && (SEARCH_ENGINES.some((e) => e.url === value) || (value.length <= 2048 && /^https?:\/\//i.test(value) && value.includes('%s')))
+
+/**
+ * The search the command bar and the address bar use now: the engine of the active space when it has one, else the one of its profile, else the default.
+ * Private and guest windows keep their own engine, and the automations keep the engine of the profile (`profileSearch`).
+ */
+export const activeSearch = (state: SidebarState): { url: string; suggestions: boolean } => spaceSearch(state, state.activeSpaceId)
+
+/** The search of one space (the address bar of its tabs): its own engine, else its profile's (see `activeSearch`). */
+export function spaceSearch(state: SidebarState, spaceId: string): { url: string; suggestions: boolean } {
+  const profileId = profileOfSpace(state, spaceId)
+  const base = profileSearch(state.settings, profileId)
+  const own = state.spaces.find((s) => s.id === spaceId)?.searchUrlTemplate
+  if (profileId === PRIVATE_PROFILE_ID || own === undefined || !isSpaceEngine(own)) return base
+  return { ...base, url: own }
 }
 
 export const profileArchiveHours = (settings: Settings, profileId: string): number => settings.profiles[profileId]?.autoArchiveHours ?? settings.autoArchiveHours

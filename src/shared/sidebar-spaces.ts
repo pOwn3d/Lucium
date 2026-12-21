@@ -13,7 +13,7 @@ import { LIVE_FOLDERS_MAX, isLiveFolder } from './live-folders'
 import { withoutWindowKeys } from './window-tabs'
 import { cleanRetiredProfiles } from './profile-retire'
 import { pruneUsageProfiles } from './command-bar-usage'
-import { PROFILE_NAME_LIMIT, isProfileId, newProfileId, profileLabels, takenProfileIds, validateProfileName, consentsOf, DISABLED_EXTENSIONS_MAX } from './profiles'
+import { PROFILE_NAME_LIMIT, isSpaceEngine, isProfileId, newProfileId, profileLabels, takenProfileIds, validateProfileName, consentsOf, DISABLED_EXTENSIONS_MAX } from './profiles'
 import { LOCK_SETTING_KEYS, cleanLockedSpaces } from './lock'
 import { markUsed, revertMissing } from './profile-recovery'
 import { FOLDER_MAX_DEPTH, canMoveFolder, folderDepth, folderPlacement, folderSubtreeIds, isFolderSide, sideOfFolder, withSide, type FolderSide } from './folders'
@@ -396,6 +396,18 @@ export function reduceSpaces(state: SidebarState, action: Action, ctx: Ctx, agai
           return { ...sp, hideHeader: !action.visible }
         })
       }
+    case 'space/search': {
+      const space = state.spaces.find((sp) => sp.id === action.id)
+      if (!space) return state
+      if (action.url === null) {
+        if (space.searchUrlTemplate === undefined) return state
+        const { searchUrlTemplate: _forgotten, ...rest } = space
+        return { ...state, spaces: state.spaces.map((sp) => (sp.id === space.id ? rest : sp)) }
+      }
+      if (!isSpaceEngine(action.url) || space.searchUrlTemplate === action.url) return state
+      const url = action.url
+      return { ...state, spaces: state.spaces.map((sp) => (sp.id === space.id ? { ...sp, searchUrlTemplate: url } : sp)) }
+    }
     case 'space/image': {
       const space = state.spaces.find((sp) => sp.id === action.id)
       if (!space) return state

@@ -2,7 +2,7 @@
 
 import type { CommandBarMode } from './ipc'
 import { SEARCH_ENGINES, type HistoryEntry, type RuntimeState, type SidebarState } from './model'
-import { activeProfileId, profileSearch } from './profiles'
+import { activeSearch } from './profiles'
 import { hasIcon } from './favicon'
 import { quoted, t, tp } from './i18n'
 import { relativeAgo } from './relative-time'
@@ -132,7 +132,7 @@ function previewOfKind(candidate: Candidate, ctx: PreviewContext): CandidatePrev
     }
     case 'open': {
       if (candidate.search === true || candidate.id === 'open:site' || candidate.id === 'open:bang') {
-        const engine = SEARCH_ENGINES.find((e) => e.url === profileSearch(state.settings, activeProfileId(state)).url)?.name
+        const engine = SEARCH_ENGINES.find((e) => e.url === activeSearch(state).url)?.name
         return make({
           glyph: 'search',
           title: quoted(candidate.label),
