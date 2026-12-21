@@ -11,7 +11,7 @@
 
 import { setBounded } from '@shared/bounded'
 import { FAVICON_FILE_MAX, acceptIcon, iconAllowedFor } from '@shared/favicon'
-import { iconAddressOf, servedIconType, type SiteIconOwner } from '@shared/site-icon'
+import { ICON_REDIRECTS_MAX, iconAddressOf, iconCredentials, mayStandFor, servedIconType, type SiteIconOwner } from '@shared/site-icon'
 
 export interface SiteIconLimits {
   /** Copies kept; the least lately asked go first. */
@@ -35,8 +35,8 @@ export interface SiteIconLimits {
 export const SITE_ICON_LIMITS: SiteIconLimits = { copies: 512, bytes: 32 * 1024 * 1024, declared: 2000, failures: 2000, retryAfterMs: 10 * 60_000, timeoutMs: 8000, concurrency: 6, waiting: 600 }
 
 export interface SiteIconDeps {
-  /** A GET through the session of the profile, with its cookies. It rejects when the signal aborts. */
-  fetch(profileId: string, url: string, signal: AbortSignal): Promise<Response>
+  /** A GET through the session of the profile, with the cookies only when `credentials` is 'include'. It never follows a redirection (the copies judge each hop). It rejects when the signal aborts. */
+  fetch(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit'): Promise<Response>
   /** Whether the blocker of the profile's pages would stop this picture on that page. */
   blocked(iconUrl: string, pageUrl: string): boolean
   /** Who the state says shows the icon (a tab restored and not loaded yet, a favourite, a bookmark), or null. */
@@ -179,30 +179,55 @@ export class SiteIconCopies {
 
   /** The copy, null when the address gives none (it is then left alone for a while), or 'later' when it was not asked at all for want of a place. */
   private async attempt(address: string, owner: SiteIconOwner): Promise<Copy | null | 'later'> {
-    // What a page may have as its icon, whoever named it: never an http picture for an https page.
-    if (!iconAllowedFor(address, owner.pageUrl)) return null
-    try {
-      if (this.deps.blocked(address, owner.pageUrl)) return null
-    } catch (error) {
-      // No icon costs a letter in a row; an unjudged one would cost a request the blocker may have refused.
-      this.deps.warn(`[icons] the blocker failed on an icon, so it is not downloaded (${errorName(error)})`)
-      return null
-    }
     if (!(await this.turn())) return 'later'
     try {
-      const response = await this.deps.fetch(owner.profileId, address, AbortSignal.timeout(this.limits.timeoutMs))
-      if (!response.ok) {
-        await response.body?.cancel()
-        return null
+      const signal = AbortSignal.timeout(this.limits.timeoutMs)
+      let url = address
+      for (let hop = 0; ; hop++) {
+        if (!this.hopAllowed(url, owner.pageUrl)) return null
+        const response = await this.deps.fetch(owner.profileId, url, signal, iconCredentials(url, owner.pageUrl))
+        if (response.status >= 300 && response.status < 400) {
+          await response.body?.cancel()
+          const next = response.headers.get('location')
+          if (hop >= ICON_REDIRECTS_MAX || next === null || !URL.canParse(next, url)) {
+            this.deps.warn(`[icons] an icon redirects too far or without a target, so it is not downloaded`)
+            return null
+          }
+          url = new URL(next, url).href
+          continue
+        }
+        if (!response.ok) {
+          await response.body?.cancel()
+          return null
+        }
+        const bytes = await readBounded(response, FAVICON_FILE_MAX)
+        return bytes === null ? null : this.store(address, bytes, response.headers.get('content-type'))
       }
-      const bytes = await readBounded(response, FAVICON_FILE_MAX)
-      return bytes === null ? null : this.store(address, bytes, response.headers.get('content-type'))
     } catch (error) {
       // A site that is slow, gone or refused only leaves the letter of the row. The line names the kind of failure, never the address.
       this.deps.warn(`[icons] an icon could not be downloaded (${errorName(error)})`)
       return null
     } finally {
       this.release()
+    }
+  }
+
+  /**
+   * Whether one address of the chain (the icon, then each redirection) may be asked: what a page may have as its icon, whoever named it (never
+   * an http picture for an https page), on the public Internet or on the host of the page (never another host of the local network), and
+   * not stopped by the blocker of the page. The refusal is logged without the address.
+   */
+  private hopAllowed(url: string, pageUrl: string): boolean {
+    if (!mayStandFor(url, pageUrl)) {
+      this.deps.warn('[icons] an icon address is not allowed for its page (a private host or not a web picture), so it is not downloaded')
+      return false
+    }
+    try {
+      return !this.deps.blocked(url, pageUrl)
+    } catch (error) {
+      // No icon costs a letter in a row; an unjudged one would cost a request the blocker may have refused.
+      this.deps.warn(`[icons] the blocker failed on an icon, so it is not downloaded (${errorName(error)})`)
+      return false
     }
   }
 

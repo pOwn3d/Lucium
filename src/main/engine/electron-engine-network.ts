@@ -167,18 +167,18 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   /** What the copies are given of the engine: the session of a profile, the blocker of the pages, and what the shell says of the state. */
   protected siteIconDeps(): SiteIconDeps {
     return {
-      fetch: (profileId, url, signal) => this.fetchSiteIcon(profileId, url, signal),
+      fetch: (profileId, url, signal, credentials) => this.fetchSiteIcon(profileId, url, signal, credentials),
       blocked: (iconUrl, pageUrl) => this.siteIconBlocked(iconUrl, pageUrl),
       owner: (iconUrl) => this.siteIconOwners?.(iconUrl) ?? null,
       warn: (line) => console.warn(line)
     }
   }
 
-  /** The request of an icon: a GET of the session of the profile, with its cookies and without a Referer (the page that shows the icon is nobody's business but the user's). */
-  protected fetchSiteIcon(profileId: string, url: string, signal: AbortSignal): Promise<Response> {
+  /** The request of an icon: a GET of the session of the profile, with its cookies only for the host of the page (the copies say so), never following a redirection (each hop is judged by the copies), and without a Referer (the page that shows the icon is nobody's business but the user's). */
+  protected fetchSiteIcon(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit'): Promise<Response> {
     // A profile that a space uses: its session is the one a tab of that space has (the shell names no other, and the state is checked the same way).
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(profileId)) return Promise.reject(new Error('unknown profile'))
-    return this.ensureProfile(profileId).session.fetch(url, { signal, credentials: 'include', referrerPolicy: 'no-referrer', headers: { accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5' } })
+    return this.ensureProfile(profileId).session.fetch(url, { signal, credentials, redirect: 'manual', referrerPolicy: 'no-referrer', headers: { accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5' } })
   }
 
   /** Whether the blocker of the pages stops this icon on that page: cancelled, or sent to a stand-in, the address is not to be contacted (as in declared-icon.ts). */
