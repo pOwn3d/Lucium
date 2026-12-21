@@ -222,14 +222,14 @@ Ce que le dépôt permet d'établir, média par média. Ce qui ne l'est pas est 
 | Icônes de la nouvelle interface (136) | `src/renderer/ui/icons/lucium-*.svg` | Icônes Lucium (136 pictogrammes SVG) : dessinées pour Lucium par ConsilioWEB avec l'aide de Claude (Anthropic), sans reprise d'un jeu existant ; © ConsilioWEB, distribuées sous GPL-3.0-or-later. Pas encore utilisées par un écran ; `src/renderer/ui/icons.test.ts` vérifie qu'elles ne contiennent que des formes | **GPL-3.0-or-later**, publication décidée par ConsilioWEB (13 décembre 2026) |
 | Icône de l'extension de sonde | `compat/surface-probe/icon.png` (128 px) | Dessinée point par point par `scripts/probe-icon/probe-icon.ts` (`pnpm icons:probe`) : une tuile grise, un anneau et un point. Aucune image d'un tiers ; `scripts/probe-icon/probe-icon.test.ts` compare le fichier au dessin | GPL-3.0-or-later, comme le code |
 | Polices | `resources/fonts/*.woff2` | Voir « Polices des Retouches » | SIL Open Font License 1.1 |
-| Vidéos de fond et leurs vignettes | `resources/backgrounds/lucium-*.mp4`, `lucium-*.jpg` (22 + 22) | Neuf générées le 6 novembre 2026, cinq les 4 et 5 décembre 2026, huit le 17 décembre 2026, avec le service Higgsfield (abonnement payant du mainteneur) ; modèles et réglages dans `resources/backgrounds/README.md` | **Aucune licence libre** (ni GPL, ni Creative Commons). Absentes du paquet Windows. Voir ci-dessous |
+| Vidéos de fond et leurs vignettes | `resources/backgrounds/lucium-*.mp4`, `lucium-*.jpg` (22 + 22) | Neuf générées le 6 novembre 2026, cinq les 4 et 5 décembre 2026, huit le 17 décembre 2026, avec le service Higgsfield (abonnement payant du mainteneur) ; modèles et réglages dans `resources/backgrounds/README.md` | **Aucune licence libre** (ni GPL, ni Creative Commons). Dans les paquets macOS, Windows et Linux (décision du 21 décembre 2026, carte 1947). Voir ci-dessous |
 | Film de présentation du site | hors dépôt (`out-film/`, non suivi ; publié sur le site) | Fabriqué par `scripts/site-film/` à partir de captures de l'application | Le film n'est pas dans le dépôt. Sa musique : voir « Musique du film » ci-dessous |
 
 ### Vidéos de fond : générées par IA, sans licence libre
 
 Les vingt-deux vidéos et leurs vignettes sont des sorties d'un service de génération par IA (Higgsfield, abonnement payant du mainteneur). Décision du mainteneur, le 11 novembre 2026, prise pour les neuf vidéos qui existaient alors (pour les cinq de décembre, voir plus bas) :
 
-- elles restent dans le dépôt et dans l'application pour macOS et Linux ; **le paquet Windows n'en contient aucune** (décision du 23 novembre 2026, `electron-builder.yml`) ;
+- elles restent dans le dépôt et dans l'application pour macOS, Windows et Linux (décision du 21 décembre 2026, carte 1947, qui renverse celle du 23 novembre 2026 ; `electron-builder.yml`) ;
 - elles ne sont **ni sous GPL-3.0-or-later, ni sous une licence Creative Commons**, ni sous aucune autre licence libre, et le projet ne promet à personne le droit de les réutiliser ;
 - la notice est à part, dans les deux langues : `NOTICE-MEDIA.fr.md` et `NOTICE-MEDIA.md` ; `NOTICE`, livré avec l'application, en porte le résumé ;
 - les fichiers ne sont pas réencodés : les conditions du service interdisent de retirer les signaux de provenance d'un fichier généré.
