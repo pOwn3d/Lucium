@@ -34,6 +34,14 @@ describe('what the surfaces say about the card', () => {
     for (const wrong of [null, 'x', { ...request, tabId: '' }, { ...request, tabId: 'a'.repeat(101) }, { ...request, top: NaN }, { ...request, edge: '270' }, { ...request, edge: 1e9 }, { ...request, side: 'up' }]) expect(parseTabCardRequest(wrong), JSON.stringify(wrong)).toBeNull()
   })
 
+  it('takes the card of a closed folder, and a click that shows one of its tabs by name', () => {
+    expect(parseTabCardRequest({ ...request, tabId: 'f1', folder: true })).toEqual({ ...request, tabId: 'f1', folder: true })
+    expect(parseTabCardRequest({ ...request, folder: false })).toBeNull()
+    expect(parseTabCardRun({ tabId: 'f1', command: 'open', target: 't9' })).toEqual({ tabId: 'f1', command: 'open', anchor: null, target: 't9' })
+    // « open » without a tab, a tab without « open », and a tab that is no name are refused.
+    for (const wrong of [{ tabId: 'f1', command: 'open' }, { tabId: 'f1', command: 'pin', target: 't9' }, { tabId: 'f1', command: 'open', target: '' }, { tabId: 'f1', command: 'open', target: 9 }]) expect(parseTabCardRun(wrong), JSON.stringify(wrong)).toBeNull()
+  })
+
   it('takes a size in whole CSS pixels within the bounds of a card', () => {
     expect(parseTabCardSize({ width: 280, height: 200 })).toEqual({ width: 280, height: 200 })
     for (const wrong of [null, { width: 280 }, { width: 0, height: 200 }, { width: 280.5, height: 200 }, { width: 281 + 100, height: 200 }, { width: 280, height: TAB_CARD.maxHeight + 1 }]) expect(parseTabCardSize(wrong), JSON.stringify(wrong)).toBeNull()

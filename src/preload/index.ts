@@ -126,7 +126,7 @@ const api: LuciumApi = {
   tabCardFocus: () => ipcRenderer.send(Channel.tabCardFocus),
   tabCardSize: (size) => ipcRenderer.send(Channel.tabCardSize, size),
   tabCardPointer: (inside) => ipcRenderer.send(Channel.tabCardPointer, inside),
-  tabCardRun: (tabId, command, anchor) => ipcRenderer.send(Channel.tabCardRun, { tabId, command, anchor }),
+  tabCardRun: (tabId, command, anchor, target) => ipcRenderer.send(Channel.tabCardRun, { tabId, command, anchor, ...(target !== undefined ? { target } : {}) }),
   tabCardBlur: () => ipcRenderer.send(Channel.tabCardBlur),
   tabCardEscape: () => ipcRenderer.send(Channel.tabCardEscape),
   whatsNewDismiss: () => ipcRenderer.send(Channel.whatsNewDismiss),

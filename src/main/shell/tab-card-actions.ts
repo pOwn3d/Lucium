@@ -42,6 +42,17 @@ function marked(items: MenuItemConstructorOptions[], found = new Map<TabCardComm
 }
 
 /**
+ * What the card of a closed folder offers: no button, so an empty list while the folder is there, closed, and its space and the window are unlocked;
+ * null otherwise (the card goes, as the card of a tab does when its space locks).
+ */
+export function folderCardCommands(browser: Browser, store: StateStore, folderId: string): [] | null {
+  const state = store.get()
+  const folder = state.folders.find((entry) => entry.id === folderId)
+  if (!folder || !folder.collapsed || !state.settings.tabCard || browser.isTabLocked(folder) || browser.isWindowLocked() || getLockService()?.isAppLocked()) return null
+  return []
+}
+
+/**
  * What the card of the tab `tabId` offers: the actions the person chose that apply to it, in their order, then « Fermer ». Null when there is no card
  * to give (the tab is gone, or its space is locked).
  */

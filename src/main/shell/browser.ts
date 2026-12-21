@@ -3,7 +3,7 @@
 // docs/architecture.md).
 
 import { TabCardHost } from './tab-card-host'
-import { tabCardCommands } from './tab-card-actions'
+import { folderCardCommands, tabCardCommands } from './tab-card-actions'
 import { showDrawnTemplate } from './drawn-context-menu'
 import { popupShareMenu } from './share-menu'
 import { withThemePreview } from '@shared/theme-preview'
@@ -63,6 +63,7 @@ import { webAppRequest, type WebAppRequest } from '@shared/web-apps'
 import { addBounded } from '@shared/bounded'
 import { gateWebHardware } from './hardware-gate'
 import { getLockService } from '../lock-service'
+import { folderCardTabToSelect } from '@shared/folder-hover-card'
 import { getPasswordService } from './password-service'
 import { annotateToolbarFlag } from '@shared/page-annotate'
 import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
@@ -701,7 +702,8 @@ export class Browser extends BrowserLayout {
       },
       baseId: () => this.win.webContents.id,
       viewId: () => view.current()?.webContents.id,
-      commands: (tabId) => tabCardCommands(this, this.store, this.win, tabId),
+      commands: (id, folder) => (folder ? folderCardCommands(this, this.store, id) : tabCardCommands(this, this.store, this.win, id)),
+      openTab: (folderId, tabId) => this.openFolderCardTab(folderId, tabId),
       changed: () => {
         this.layout()
         this.publish()
@@ -718,6 +720,13 @@ export class Browser extends BrowserLayout {
       chooseActions: () => this.openOverlay({ panel: 'settings', pane: 'tabs', anchor: 'tabcard' }),
       chooseLabel: () => t('tab-card.choisir-les-actions')
     })
+  }
+
+  /** Puts on screen a tab picked on the card of a folder: the tab must be in that folder or one inside it, and the folder is not opened. */
+  private openFolderCardTab(folderId: string, tabId: string): void {
+    const id = folderCardTabToSelect(this.store.get(), folderId, tabId, (tab) => this.isTabLocked(tab))
+    if (id === null) return console.warn('[tab card] ignored a tab that is not in the folder of the card')
+    this.dispatch({ type: 'tab/select', id })
   }
 
   private foreignDragOfSnapshot(): Pick<UiSnapshot, 'foreignDrag'> {

@@ -13,7 +13,7 @@ vi.mock('electron', () => {
   return new Proxy(target, { get: (t, prop: string) => (prop in t ? t[prop] : inert(prop) ? undefined : stub) })
 })
 
-const { tabCardCommands, underButton } = await import('./tab-card-actions')
+const { folderCardCommands, tabCardCommands, underButton } = await import('./tab-card-actions')
 
 let n = 0
 const ctx = { now: 1, newId: () => `id${++n}` }
@@ -133,5 +133,35 @@ describe('what the card of a tab offers', () => {
 
   it('hangs a menu under the button, at the zoom of the interface', () => {
     expect(underButton({ x: 100, y: 50 }, { x: 10, y: 200, height: 30 }, 2)).toEqual({ x: 120, y: 514 })
+  })
+})
+
+describe('what the card of a closed folder offers', () => {
+  const folderCard = (state: SidebarState, folderId: string, own: Record<string, unknown> = {}) =>
+    folderCardCommands({ isTabLocked: () => false, isWindowLocked: () => false, ...own } as never, { get: () => state } as never, folderId)
+  const withFolder = (collapsed: boolean, settings: Partial<SidebarState['settings']> = {}) => {
+    const s = run(createInitialState(ctx), { type: 'settings/update', patch: settings }, { type: 'folder/create', name: 'Lectures' })
+    const id = s.folders[0]!.id
+    return { s: collapsed === s.folders[0]!.collapsed ? s : run(s, { type: 'folder/toggle', id }), id }
+  }
+
+  it('is no button at all while the folder is there and closed', () => {
+    const { s, id } = withFolder(true)
+    expect(folderCard(s, id)).toEqual([])
+  })
+
+  it('goes when the folder is open, gone, the setting is off, or the window is locked', () => {
+    const { s, id } = withFolder(true)
+    expect(folderCard(withFolder(false).s, withFolder(false).id)).toBeNull()
+    expect(folderCard(s, 'nobody')).toBeNull()
+    expect(folderCard(withFolder(true, { tabCard: false }).s, withFolder(true, { tabCard: false }).id)).toBeNull()
+    expect(folderCard(s, id, { isWindowLocked: () => true })).toBeNull()
+  })
+
+  it('goes when the space of the folder is locked, as the card of a tab does', () => {
+    const { s, id } = withFolder(true)
+    const asked: unknown[] = []
+    expect(folderCard(s, id, { isTabLocked: (one: unknown) => (asked.push(one), true) })).toBeNull()
+    expect(asked).toEqual([s.folders[0]])
   })
 })
