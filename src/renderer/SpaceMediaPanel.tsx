@@ -24,7 +24,7 @@ interface SpaceMediaPanelProps {
   /** Lucium's « Réduire les animations » (`forceReduceMotion`): with the system's, a video background is still until the user plays it. */
   forceReduceMotion?: boolean
   disabled?: boolean
-  /** The system of the window, from the snapshot: without the videos Lucium comes with (Windows), their group is not drawn. Absent: macOS. */
+  /** The system of the window, from the snapshot: a system without the videos Lucium comes with (none today) does not draw their group. Absent: macOS. */
   platform?: PlatformId
   /** How a file the user adds is measured (background-probe.ts); a test gives its own. */
   measure?: (bytes: MediaBytes, mimeType: string) => Promise<MeasuredLook>

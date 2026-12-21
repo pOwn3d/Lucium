@@ -8,7 +8,7 @@ Certains médias distribués avec Lucium ou publiés avec lui n'ont été ni des
 
 | Média | Où | Distribué |
 |---|---|---|
-| Vingt-deux vidéos de fond et leurs vingt-deux vignettes | `resources/backgrounds/lucium-*.mp4` et `lucium-*.jpg` | Dans ce dépôt et dans l'application pour macOS et Linux (les « Vidéos de Lucium » du fond d'un espace). **Absentes du paquet Windows.** |
+| Vingt-deux vidéos de fond et leurs vingt-deux vignettes | `resources/backgrounds/lucium-*.mp4` et `lucium-*.jpg` | Dans ce dépôt et dans l'application pour macOS, Windows et Linux (les « Vidéos de Lucium » du fond d'un espace). |
 | La musique du film de présentation | Ni dans ce dépôt, ni dans l'application | Avec le film, sur [lucium.app](https://lucium.app) |
 
 ## D'où ils viennent

@@ -4,7 +4,6 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { frenchSpaces } from '@shared/french-typography'
-import { t } from '@shared/i18n'
 import { createInitialState } from '@shared/sidebar'
 import { tempDir } from '../temp-dir'
 import { runSpaceBackgroundMediaRequest, type MediaRequestEnv } from './space-background-media-service'
@@ -48,11 +47,7 @@ describe('the videos Lucium comes with', () => {
     return runSpaceBackgroundMediaRequest(env, { op: 'read', filename })
   }
 
-  it('are read on macOS and Linux', async () => {
-    for (const platform of ['darwin', 'linux']) expect(await read(platform, 'lucium-village.mp4'), platform).toMatchObject({ ok: true, mimeType: 'video/mp4' })
-  })
-
-  it('are refused on Windows, the video and its picture, with a reply and no exception', async () => {
-    for (const filename of ['lucium-village.mp4', 'lucium-village.jpg']) expect(await read('win32', filename), filename).toEqual({ ok: false, message: t('space-media.nom-invalide') })
+  it('are read on macOS, Windows and Linux', async () => {
+    for (const platform of ['darwin', 'linux', 'win32']) expect(await read(platform, 'lucium-village.mp4'), platform).toMatchObject({ ok: true, mimeType: 'video/mp4' })
   })
 })
