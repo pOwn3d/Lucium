@@ -165,19 +165,26 @@ function FirstDevice({ folder, ask, onCode, onJoin, message }: { folder: FolderV
   )
 }
 
-/** The next device: the code pasted and the phrase of the first one, typed once. The folder is the one of this device, chosen here. */
+/**
+ * The next device: the code pasted and the phrase of the first one, typed once. The folder is the one of this device, chosen here. A group begun before 1.1.26 has only one
+ * of the two (the phrase for 1.1.22 to 1.1.24, the code for 1.1.25): the link under the code field says so, and then only what is typed is sent, by the request the engine
+ * already knows for it. Nothing is weakened: the phrase is wiped at once, the refusal is the constant sentence of the engine.
+ */
 function JoinGroup({ folder, ask, onFirst, message }: { folder: FolderView; ask: Ask; onFirst: () => void; message: string }) {
   const [pasted, setPasted] = useState('')
   const [passphrase, setPassphrase] = useState('')
+  const [older, setOlder] = useState(false)
   const recognised = isCodeText(pasted)
-  const ready = recognised && folder.path !== null && passphrase !== ''
+  // In an older group each one is optional but not both missing; a code that is typed must still be a code.
+  const ready = folder.path !== null && (older ? (pasted.trim() === '' || recognised) && (recognised || passphrase !== '') : recognised && passphrase !== '')
   const join = () => {
     if (!ready) return
     const sent = { code: pasted, passphrase }
     // Neither stays in the page.
     setPasted('')
     setPassphrase('')
-    void ask({ kind: 'folder-code-join', ...sent })
+    if (older && !recognised) void ask({ kind: 'folder-passphrase', passphrase: sent.passphrase, confirmation: null })
+    else void ask({ kind: 'folder-code-join', code: sent.code, passphrase: older && sent.passphrase === '' ? null : sent.passphrase })
   }
   return (
     <>
@@ -191,6 +198,11 @@ function JoinGroup({ folder, ask, onFirst, message }: { folder: FolderView; ask:
         <input className="field sync-code-field" type="text" data-folder="code" aria-label={t('sync.folder-code-input')} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={64} value={pasted} onChange={(e) => setPasted(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && join()} />
       </Row>
       {recognised && <Row label={<span className="sync-notice" role="status">{t('sync.folder-code-recognised')}</span>} />}
+      <Row label={older ? <span className="pref-hint">{t('sync.folder-older-hint')}</span> : ''}>
+        <button type="button" className="link-button" aria-pressed={older} onClick={() => setOlder(!older)}>
+          {older ? t('sync.folder-older-back') : t('sync.folder-older')}
+        </button>
+      </Row>
       <PhraseField label={t('sync.folder-passphrase')} hint={t('sync.folder-phrase-same-hint')} value={passphrase} onChange={setPassphrase} onEnter={join} gauge={false} />
       {message && <Row label={<span className="sync-problem" role="alert">{message}</span>} />}
       <Row label="">
