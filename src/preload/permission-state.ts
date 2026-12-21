@@ -54,13 +54,24 @@ export function mainWorldPermissionState(undecided: (name: string) => boolean): 
 
 const NAMES: ReadonlySet<string> = new Set(QUERIED_NAMES)
 
+/** How long an answer of the browser is kept: a page that reads in a loop asks the main process once a second, and an answer given by the user is seen at most this late. */
+const CACHE_MS = 1000
+/** Per permission name; lives in this module, so it is the page's own and goes with it on navigation. */
+const cache = new Map<string, { at: number; value: boolean }>()
+
 /** Whether nobody answered yet for this permission and the site of this page. False for a name that is not asked about, and when the browser cannot be reached. */
 export function undecided(name: string): boolean {
   if (!NAMES.has(name)) return false
+  const now = Date.now()
+  const kept = cache.get(name)
+  // `now >= kept.at` also drops an answer kept before the clock was set back.
+  if (kept && now >= kept.at && now - kept.at < CACHE_MS) return kept.value
   try {
-    return ipcRenderer.sendSync(PERMISSION_STATE.undecided, name) === true
+    const value = ipcRenderer.sendSync(PERMISSION_STATE.undecided, name) === true
+    cache.set(name, { at: now, value })
+    return value
   } catch (error) {
-    // The page reads what Chromium says ("denied"); the console says why.
+    // The page reads what Chromium says ("denied"); the console says why. A failure is not kept: the next read asks again.
     console.warn('[lucium] the state of a permission could not be asked of the browser:', error instanceof Error ? error.message : String(error))
     return false
   }
