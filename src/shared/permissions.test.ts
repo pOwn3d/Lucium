@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { reduce, createInitialState } from './sidebar'
 import { SITE_PERMISSIONS_MAX } from './state-clean'
@@ -79,7 +80,7 @@ describe('routePermission', () => {
     })
 
     it('has a place for every permission the installed engine can ask for', () => {
-      const types = readFileSync(join(__dirname, '..', '..', 'node_modules', 'electron', 'electron.d.ts'), 'utf8')
+      const types = readFileSync(join(dirname(createRequire(import.meta.url).resolve('electron/package.json')), 'electron.d.ts'), 'utf8')
       const names = new Set<string>()
       for (const handler of ['setPermissionRequestHandler', 'setPermissionCheckHandler']) {
         const union = new RegExp(`${handler}\\(handler: \\(\\(webContents: [^,]+, permission: ([^,]+),`).exec(types)?.[1]
