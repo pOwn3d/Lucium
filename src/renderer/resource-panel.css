@@ -107,7 +107,7 @@
 .sidebar .rp-notice { margin: var(--e-1) 0 0; color: var(--texte-2); font-size: var(--t-aide); }
 .sidebar .rp-notice:empty { display: none; }
 
-.sidebar .rp-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); margin-top: var(--e-2); padding-top: var(--e-2); border-top: 1px solid var(--ligne); }
+.sidebar .rp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e-2); margin-top: var(--e-2); padding-top: var(--e-2); border-top: 1px solid var(--ligne); }
 .sidebar .rp-release { margin-top: var(--e-2); padding-top: var(--e-2); border-top: 1px solid var(--ligne); }
 .sidebar .rp-release-title { margin: 0 0 var(--e-1); font-size: var(--t-aide); font-weight: var(--g-fort); }
 /* The three strengths one under the other: the width of the panel is too short for three columns that each say what they take and how much. */

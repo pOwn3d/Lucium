@@ -5648,6 +5648,8 @@ export const es: Record<MessageKey, string> = {
   'resources.fermer-garder-epingle-name': 'Cerrar «{name}» y mantenerla fijada',
   'resources.archiver-name': 'Archivar «{name}»',
   'resources.processus-partage': 'Proceso compartido con otra pestaña: estas cifras corresponden a todo el proceso',
+  'resources.enregistrer-etat': 'Guardar el estado',
+  'resources.enregistrer-etat-detail': 'Archivo local: memoria por proceso, número de pestañas y versión. Sin títulos ni direcciones.',
   'resources.gestionnaire-complet': 'Administrador de tareas',
   'resources.rien-a-endormir': 'No hay pestañas que poner en reposo: las que quedan están a la vista o protegidas.',
   'resources.veille-impossible': 'No se pudo poner la pestaña en reposo.',

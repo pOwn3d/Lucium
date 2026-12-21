@@ -320,6 +320,7 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
         onHold={hold}
         batch={batch}
         onSleepShown={(shown) => void sleepShown(shown)}
+        onSaveState={() => void ask({ kind: 'save-state' })}
         onTaskManager={() => {
           void ask({ kind: 'task-manager' })
           onClose()
@@ -355,6 +356,8 @@ export interface ResourcePanelBodyProps {
   onRelease(preview: ReleasePreview): void
   onUndo?(): void
   onTaskManager(): void
+  /** « Enregistrer l'état » (absent: no button). */
+  onSaveState?(): void
   /** Puts the tabs of the rows to sleep, all of them; `batch` while it runs. */
   onSleepShown?(tabs: ResourceTab[]): void
   batch?: boolean
@@ -363,7 +366,7 @@ export interface ResourcePanelBodyProps {
 }
 
 /** What the panel draws from its figures: the totals, the share of the Mac's memory, the heaviest tabs, the notice and the two buttons of the foot. */
-export function ResourcePanelBody({ report, sort = 'memory', onSort, more = false, onMore, sections = DEFAULT_SECTIONS, onSections, notice, running = null, undoable = false, onDismiss, onShow, onSleep, onClose, onRelease, onUndo, onTaskManager, onSleepShown, batch = false, onHold }: ResourcePanelBodyProps) {
+export function ResourcePanelBody({ report, sort = 'memory', onSort, more = false, onMore, sections = DEFAULT_SECTIONS, onSections, notice, running = null, undoable = false, onDismiss, onShow, onSleep, onClose, onRelease, onUndo, onTaskManager, onSaveState, onSleepShown, batch = false, onHold }: ResourcePanelBodyProps) {
   const view = report ? viewOf(report, sort, more) : null
   const tabs = view?.tabs ?? []
   return (
@@ -450,6 +453,11 @@ export function ResourcePanelBody({ report, sort = 'memory', onSort, more = fals
         {onDismiss && <IconButton icon="close" dataAction="resources-dismiss" label={t('resources.masquer-resultat')} onClick={onDismiss} />}
       </div>
       <div className="rp-foot">
+        {onSaveState && (
+          <Button variant="text" dataAction="resources-save-state" title={t('resources.enregistrer-etat-detail')} disabled={!report} onClick={onSaveState}>
+            {t('resources.enregistrer-etat')}
+          </Button>
+        )}
         <Button variant="text" dataAction="resources-task-manager" onClick={onTaskManager}>
           {t('resources.gestionnaire-complet')}
         </Button>

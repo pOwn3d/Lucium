@@ -42,6 +42,12 @@ export class ResourceWatch {
     return this.current
   }
 
+  /** The measure the open panels show, for « Enregistrer l'état »; null without an open panel (an older measure is not « now ») and while locked. */
+  figures(): { raw: readonly RawProcess[]; pressure: boolean } | null {
+    if (this.paused() || !this.running() || !this.last) return null
+    return { raw: this.last, pressure: this.current?.pressure === true }
+  }
+
   /** Whether the 2 s refresh is armed: a panel is open in some window. */
   running(): boolean {
     return this.timer !== null

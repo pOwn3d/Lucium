@@ -5648,6 +5648,8 @@ export const en: Record<MessageKey, string> = {
   'resources.fermer-garder-epingle-name': 'Close “{name}” and keep it pinned',
   'resources.archiver-name': 'Archive “{name}”',
   'resources.processus-partage': 'Process shared with another tab: these figures are for the whole process',
+  'resources.enregistrer-etat': 'Save state',
+  'resources.enregistrer-etat-detail': 'Local file: memory per process, number of tabs and version. No titles or addresses.',
   'resources.gestionnaire-complet': 'Task manager',
   'resources.rien-a-endormir': 'No tab to put to sleep: those left are on screen or protected.',
   'resources.veille-impossible': 'The tab could not be put to sleep.',
