@@ -784,7 +784,7 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     pressKey('Escape')
     check('a11y: Escape closes the Tweak editor when nothing has the focus', unfocused && (await waitFor(() => browser.currentPanel() === null, 1500)), `unfocused=${unfocused} panel=${browser.currentPanel()}`)
     browser.closeOverlay()
-    await sleep(120)
+    await waitFor(rootEmpty, 3000)
     await overlay('permission request', { panel: 'permission', request: { id: 'a11y-1', origin: base, permission: 'geolocation' } }, 'button', { escape: false })
     await overlay('sign-in request', { panel: 'auth', request: { id: 'a11y-2', host: '127.0.0.1', realm: 'Zone test', scheme: 'basic', isProxy: false, secure: false } }, 'input, button', { escape: false })
 

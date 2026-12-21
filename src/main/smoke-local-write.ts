@@ -16,7 +16,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BrowserWindow, webContents as allWebContents, type WebContents } from 'electron'
 import type { SmokeContext } from './smoke'
-import { noteCheck, recorderOf, reportFact, sleep, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
+import { noteCheck, recorderOf, reportFact, waiterOf, type CheckFn, type CheckRecord } from './smoke-kit'
 import { settled } from './smoke-probe-kit'
 
 const waitFor = waiterOf(8000, 60)
@@ -65,6 +65,8 @@ function askScript(sender: Sender, port: number): string {
         else await over(new Promise((done) => { addEventListener('message', done, { once: true }); const f = document.createElement('iframe'); f.srcdoc = '<script>' + send + '.then(() => parent.postMessage(1, "*"))</' + 'script>'; document.body.append(f) }))
       } catch (error) { console.warn(ask.name, String(error)) }
     }
+    // The witness: a read, which leaves from every sender, made after all the rest. Once the service has it, what was sent before has had its turn.
+    await over(fetch('http://127.0.0.1:${port}/' + ${JSON.stringify(sender)} + '/witness').catch(() => 0))
     return 'done'
   })()`
 }
@@ -95,9 +97,9 @@ export async function smokeLocalWrite(ctx: SmokeContext, check: CheckFn): Promis
 
   const run = async (sender: Sender, page: WebContents): Promise<void> => {
     const answer = await settled(page.executeJavaScript(askScript(sender, port)), (why) => `the script of the page: ${why}`, 60_000)
-    // A beacon has no answer to wait for.
-    await sleep(700)
-    check(`${sender}: the page made its requests`, answer === 'done', String(answer))
+    // A beacon has no answer to wait for: the witness sent after it is waited for instead.
+    const heard = await waitFor(() => got(sender, 'witness', 'GET'))
+    check(`${sender}: the page made its requests`, answer === 'done' && heard, `${String(answer)} witness=${heard}`)
   }
   const got = (sender: Sender, name: string, method: string): boolean => seen.some((s) => s.path === `/${sender}/${name}` && s.method === method)
   const said = (sender: Sender, name: string): string => seen.filter((s) => s.path === `/${sender}/${name}`).map((s) => `${s.method} (origin ${s.origin ?? 'none'})`).join(', ') || 'nothing'
