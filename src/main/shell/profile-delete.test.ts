@@ -9,14 +9,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createInitialState, reduce, type Action } from '@shared/sidebar'
 import type { SidebarState } from '@shared/model'
 
-const holder = vi.hoisted(() => ({ userData: '', sessions: new Map<string, { clearData: ReturnType<typeof vi.fn>; clearAuthCache: ReturnType<typeof vi.fn>; getStoragePath: () => string | null }>() }))
+const holder = vi.hoisted(() => ({ userData: '', sessions: new Map<string, { clearData: ReturnType<typeof vi.fn>; clearAuthCache: ReturnType<typeof vi.fn>; closeAllConnections: ReturnType<typeof vi.fn>; getStoragePath: () => string | null }>() }))
 vi.mock('electron', async () =>
   (await import('../engine/electron-page.test-support')).electronStub({
     app: { getPath: (name: string) => (name === 'userData' ? holder.userData : `/tmp/lucium-test-${name}`) },
     session: {
       defaultSession: { clearData: vi.fn(async () => undefined), clearCache: vi.fn(async () => undefined) },
       fromPartition: (name: string) => {
-        if (!holder.sessions.has(name)) holder.sessions.set(name, { clearData: vi.fn(async () => undefined), clearAuthCache: vi.fn(async () => undefined), getStoragePath: () => null })
+        if (!holder.sessions.has(name)) holder.sessions.set(name, { clearData: vi.fn(async () => undefined), clearAuthCache: vi.fn(async () => undefined), closeAllConnections: vi.fn(async () => undefined), getStoragePath: () => null })
         return holder.sessions.get(name)
       }
     }
@@ -73,6 +73,7 @@ describe('the engine, for a deleted profile', () => {
     // No `excludeOrigins`: "Effacer les données de navigation" keeps the extensions' storage (clearProfileData), a deletion does not.
     expect(ses.clearData).toHaveBeenCalledExactlyOnceWith()
     expect(ses.clearAuthCache).toHaveBeenCalledOnce()
+    expect(ses.closeAllConnections).toHaveBeenCalledOnce()
     expect(fake.webStore.uninstall).toHaveBeenCalledExactlyOnceWith('travail', STORE_ID)
     expect(existsSync(join(root, 'WebStoreExtensions', 'travail'))).toBe(false)
     expect(fake.resume.forgetProfile).toHaveBeenCalledWith('travail')

@@ -778,6 +778,13 @@ export async function smokeA11y(ctx: SmokeContext, check: Check): Promise<void> 
     await overlay('automatic reload', { panel: 'autoreload', tabId }, 'input, button')
     await overlay('theme editor', { panel: 'theme', spaceId }, 'button, input')
     await overlay('Tweak editor', { panel: 'boost', host: '127.0.0.1' }, 'button, input')
+    // The focus falls back on the document when the element that had it goes (a field left with Return): the Tweak editor still hears Escape.
+    browser.openOverlay({ panel: 'boost', host: '127.0.0.1' })
+    const unfocused = (await waitFor(async () => (await evaluate<number>(ui, `document.querySelectorAll('#root .bx').length`)) > 0, 4000)) && (await evaluate<boolean>(ui, `(document.activeElement?.blur(), document.activeElement === document.body)`))
+    pressKey('Escape')
+    check('a11y: Escape closes the Tweak editor when nothing has the focus', unfocused && (await waitFor(() => browser.currentPanel() === null, 1500)), `unfocused=${unfocused} panel=${browser.currentPanel()}`)
+    browser.closeOverlay()
+    await waitFor(rootEmpty, 3000)
     await overlay('permission request', { panel: 'permission', request: { id: 'a11y-1', origin: base, permission: 'geolocation' } }, 'button', { escape: false })
     await overlay('sign-in request', { panel: 'auth', request: { id: 'a11y-2', host: '127.0.0.1', realm: 'Zone test', scheme: 'basic', isProxy: false, secure: false } }, 'input, button', { escape: false })
 

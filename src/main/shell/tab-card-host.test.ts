@@ -17,7 +17,8 @@ function setup(entries: TabCardCommandEntry[] = [{ id: 'pin', label: 'Pin', run:
     floating: () => ({ id: FLOAT, x: 5, y: 0 }),
     baseId: () => BASE,
     viewId: () => VIEW,
-    commands: vi.fn(() => commands),
+    commands: vi.fn((_id: string, _folder?: boolean) => commands),
+    openTab: vi.fn(),
     changed: vi.fn(),
     hotEdge: vi.fn(),
     focusCard: vi.fn(),
@@ -67,6 +68,45 @@ describe('who may speak of the card', () => {
     card.host.set(request, BASE)
     card.run('close', 't2')
     expect(run).not.toHaveBeenCalled()
+    expect(said).toHaveBeenCalled()
+  })
+})
+
+describe('the card of a closed folder', () => {
+  const folder = { ...request, tabId: 'f1', folder: true as const }
+
+  it('has no button, tells the sidebar it is a folder, and goes when the folder is not closed any more', () => {
+    const card = setup([])
+    card.host.set(folder, BASE)
+    expect(card.deps.commands).toHaveBeenCalledWith('f1', true)
+    expect(card.host.snapshot().tabCard).toMatchObject({ tabId: 'f1', folder: true, entries: [] })
+    card.gone()
+    expect(card.host.refresh()).toBe(true)
+    expect(card.host.isOpen()).toBe(false)
+  })
+
+  it('shows the tab the view names and closes, and takes nothing else from the card of a folder', () => {
+    const said = warn()
+    const card = setup([])
+    card.host.set(folder, BASE)
+    card.host.run({ tabId: 'f1', command: 'close' }, VIEW)
+    card.host.run({ tabId: 'f1', command: 'pin' }, VIEW)
+    expect(card.deps.openTab).not.toHaveBeenCalled()
+    expect(card.host.isOpen()).toBe(true)
+    expect(said).toHaveBeenCalledTimes(2)
+    card.host.run({ tabId: 'f1', command: 'open', target: 't7' }, BASE)
+    expect(card.deps.openTab).not.toHaveBeenCalled()
+    card.host.run({ tabId: 'f1', command: 'open', target: 't7' }, VIEW)
+    expect(card.deps.openTab).toHaveBeenCalledWith('f1', 't7')
+    expect(card.host.isOpen()).toBe(false)
+  })
+
+  it('refuses « open » on the card of a tab', () => {
+    const said = warn()
+    const card = setup()
+    card.host.set(request, BASE)
+    card.host.run({ tabId: 't1', command: 'open', target: 't2' }, VIEW)
+    expect(card.deps.openTab).not.toHaveBeenCalled()
     expect(said).toHaveBeenCalled()
   })
 })

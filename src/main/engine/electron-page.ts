@@ -13,6 +13,7 @@ import { ElectronChromeExtensions } from 'electron-chrome-extensions'
 import { PAGE_RADIUS } from '@shared/split'
 import { extensionMenuGroups } from './ece-router'
 import { ERROR_SCHEME, displaySite, parseErrorAction } from '@shared/error-pages'
+import { mailHandlerAddress } from '@shared/mail-handler'
 import { GESTURE_WINDOW_MS, OPEN_GESTURE_WINDOW_MS, APP_SCHEME_MAX, appLinkOf, clickedFrameOpens, externalLinkOf, frameLinkClick, linkAsker, originOfFrame, isPageOpenUrl, isSavableImageUrl, schemeOf, type FocusedFrame, type LinkAsker } from '@shared/external-links'
 import { PageErrors } from './error-pages'
 import { isEncryptedProxy } from './network'
@@ -93,7 +94,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     /** The windows of document Picture-in-Picture (the floating window of a call); none: such a request is refused, without a tab. */
     private readonly documentPip?: DocumentPipWindows,
     /** How « Signaler un problème… » is opened for a page, once the shell has registered it. */
-    private readonly getProblemReporter: () => ((pageId: string) => (() => void) | undefined) | undefined = () => undefined
+    private readonly getProblemReporter: () => ((pageId: string) => (() => void) | undefined) | undefined = () => undefined,
+    /** The address of the web mail service the user chose for `mailto:` links (shared/mail-handler.ts), or null: they go to the system. */
+    private readonly getMailHandler: () => string | null = () => null
   ) {
     super(id, view, win, events, relocate, networkSettled, lendHost)
     const wc = view.webContents
@@ -614,6 +617,9 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       console.warn(`[engine] ignored a ${schemeOf(link)} link that no click explains`)
       return
     }
+    // A service the user chose for mail takes the link in a tab of its own; without one the link goes to the system. The address is not logged.
+    const service = mailHandlerAddress(this.getMailHandler(), link)
+    if (service) return void events.openWindow(service, 'foreground', true)
     // Through a promise so that a failure that is thrown and one that is rejected end the same way.
     void Promise.resolve()
       .then(() => shell.openExternal(link))

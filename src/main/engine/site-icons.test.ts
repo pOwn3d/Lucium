@@ -41,10 +41,12 @@ interface Asked {
 function world(options: { answers?: (url: string) => Response | Promise<Response>; blocked?: (iconUrl: string, pageUrl: string) => boolean; owner?: (iconUrl: string) => SiteIconOwner | null; limits?: Partial<SiteIconLimits> } = {}) {
   const asked: Asked[] = []
   const warnings: string[] = []
+  const credentials: string[] = []
   let now = 1_000_000
   const copies = new SiteIconCopies({
-    fetch: async (profileId, url) => {
+    fetch: async (profileId, url, _signal, credential) => {
       asked.push({ profileId, url })
+      credentials.push(credential)
       return (options.answers ?? (() => answer(PNG)))(url)
     },
     blocked: options.blocked ?? (() => false),
@@ -54,7 +56,7 @@ function world(options: { answers?: (url: string) => Response | Promise<Response
     ...(options.limits ? { limits: options.limits } : {})
   })
   const get = (icon: string): Promise<Response> => copies.serve(iconSource(icon) as string)
-  return { copies, asked, warnings, get, later: (ms: number) => void (now += ms) }
+  return { copies, asked, warnings, credentials, get, later: (ms: number) => void (now += ms) }
 }
 
 const bytesOf = async (response: Response): Promise<number[]> => [...new Uint8Array(await response.arrayBuffer())]
@@ -135,6 +137,113 @@ describe('the blocker of the profile', () => {
     expect((await get(ICON)).status).toBe(404)
     expect(asked).toEqual([])
     expect(warnings).toEqual(['[icons] the blocker failed on an icon, so it is not downloaded (TypeError)'])
+  })
+})
+
+const redirect = (to: string | null, status = 302): Response => new Response(null, { status, headers: to === null ? {} : { location: to } })
+
+describe('the address an icon is asked at', () => {
+  it('is never a host of the local network other than the page itself: nothing is asked', async () => {
+    for (const lan of ['http://192.168.1.1/favicon.ico', 'https://10.0.0.5/f.png', 'https://172.16.3.4/f.png', 'https://169.254.1.1/f.png', 'https://127.0.0.1/f.png', 'https://localhost/f.png', 'https://[::1]/f.png']) {
+      const { copies, asked, get, warnings } = world()
+      copies.declare(lan, OWNER)
+      expect((await get(lan)).status, lan).toBe(404)
+      expect(asked, lan).toEqual([])
+      expect(warnings.join('\n')).not.toContain(lan)
+    }
+  })
+
+  it('is the host of the page when the page is itself on the local network', async () => {
+    const lan = 'http://192.168.1.1/favicon.ico'
+    const { copies, asked, get, credentials } = world()
+    copies.declare(lan, { profileId: 'travail', pageUrl: 'http://192.168.1.1/admin' })
+    expect((await get(lan)).status).toBe(200)
+    expect(asked).toHaveLength(1)
+    expect(credentials).toEqual(['include'])
+  })
+})
+
+describe('the cookies of an icon request', () => {
+  it('go to the host of the page and to no other host, a sub-domain or another port included', async () => {
+    for (const [icon, expected] of [
+      [ICON, 'include'],
+      ['https://static.journal.example/f.png', 'omit'],
+      ['https://cdn.example/f.png', 'omit'],
+      ['https://journal.example:8443/f.png', 'omit']
+    ] as const) {
+      const { copies, get, credentials } = world()
+      copies.declare(icon, OWNER)
+      expect((await get(icon)).status, icon).toBe(200)
+      expect(credentials, icon).toEqual([expected])
+    }
+  })
+})
+
+describe('the redirections of an icon', () => {
+  const FIRST = 'https://cdn.example/f.png'
+
+  it('are not followed to a host of the local network: the target is never asked, and the log does not name it', async () => {
+    const target = 'http://192.168.1.1/admin/logo.png'
+    const { copies, asked, get, warnings } = world({ answers: (url) => (url === FIRST ? redirect(target) : answer(PNG)) })
+    copies.declare(FIRST, OWNER)
+    expect((await get(FIRST)).status).toBe(404)
+    expect(asked.map((entry) => entry.url)).toEqual([FIRST])
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).not.toContain('192.168')
+  })
+
+  it('are followed to a public host, and each hop has its own cookies: the page host keeps them, a third party gets none', async () => {
+    const back = 'https://journal.example/real.png'
+    const { copies, asked, get, credentials } = world({ answers: (url) => (url === FIRST ? redirect(back) : answer(PNG)) })
+    copies.declare(FIRST, OWNER)
+    expect((await get(FIRST)).status).toBe(200)
+    expect(asked.map((entry) => entry.url)).toEqual([FIRST, back])
+    expect(credentials).toEqual(['omit', 'include'])
+  })
+
+  it('are followed through a relative Location', async () => {
+    const { copies, asked, get } = world({ answers: (url) => (url === ICON ? redirect('/other.png', 301) : answer(PNG)) })
+    copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(200)
+    expect(asked.map((entry) => entry.url)).toEqual([ICON, 'https://journal.example/other.png'])
+  })
+
+  it('stop at the fourth hop: nothing is served and the log says why', async () => {
+    const { copies, asked, get, warnings } = world({ answers: (url) => redirect(`${url}x`) })
+    copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(404)
+    expect(asked).toHaveLength(4)
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain('redirects')
+  })
+
+  it('are three at most: the third hop still gives the icon', async () => {
+    let calls = 0
+    const { copies, get } = world({ answers: (url) => (++calls <= 3 ? redirect(`${url}x`) : answer(PNG)) })
+    copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(200)
+    expect(calls).toBe(4)
+  })
+
+  it('are refused without a target', async () => {
+    const { copies, get } = world({ answers: () => redirect(null) })
+    copies.declare(ICON, OWNER)
+    expect((await get(ICON)).status).toBe(404)
+  })
+
+  it('are judged by the blocker at each hop', async () => {
+    const back = 'https://tracker.example/real.png'
+    const { copies, asked, get } = world({ answers: (url) => (url === FIRST ? redirect(back) : answer(PNG)), blocked: (iconUrl) => iconUrl === back })
+    copies.declare(FIRST, OWNER)
+    expect((await get(FIRST)).status).toBe(404)
+    expect(asked.map((entry) => entry.url)).toEqual([FIRST])
+  })
+
+  it('may not downgrade an https page to an http picture', async () => {
+    const { copies, asked, get } = world({ answers: (url) => (url === FIRST ? redirect('http://cdn.example/f.png') : answer(PNG)) })
+    copies.declare(FIRST, OWNER)
+    expect((await get(FIRST)).status).toBe(404)
+    expect(asked).toHaveLength(1)
   })
 })
 

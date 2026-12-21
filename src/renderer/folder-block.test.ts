@@ -4,7 +4,8 @@
 
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Folder } from '@shared/model'
 import { setLanguage, t } from '@shared/i18n'
 import { mount } from './dom.test-support'
@@ -142,6 +143,50 @@ describe('renaming in place (planche A13)', () => {
     const help = mounted.container.querySelector('.rename-help')!
     expect(help.textContent).toBe(t('sidebar.aide-renommer-dossier'))
     expect(field.getAttribute('aria-describedby')).toBe(help.id)
+    mounted.unmount()
+  })
+})
+
+describe('the card of the tabs of a folder, from its row', () => {
+  const started = vi.fn()
+  const withCard: SidebarUi = { ...ui, folderHoverStart: started }
+  afterEach(() => {
+    started.mockClear()
+    vi.restoreAllMocks()
+  })
+  const draw = (folder: Folder) => {
+    const mounted = mount(createElement(SidebarUiContext.Provider, { value: withCard }, createElement(FolderBlock, { folder, first: true, children: null })))
+    return { mounted, button: mounted.container.querySelector<HTMLButtonElement>('button.folder-title')! }
+  }
+  const pointer = (button: HTMLElement): void => act(() => void button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })))
+  const focus = (button: HTMLElement, visible: boolean): void => {
+    vi.spyOn(button, 'matches').mockImplementation((selector) => selector === ':focus-visible' && visible)
+    act(() => void button.dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
+  }
+
+  it('starts for a pointer that enters a closed folder, to wait (now = false)', () => {
+    const { mounted, button } = draw(base)
+    pointer(button)
+    expect(started).toHaveBeenCalledTimes(1)
+    expect(started).toHaveBeenCalledWith(base, button, false)
+    mounted.unmount()
+  })
+
+  it('starts at once for the keyboard focus of a closed folder (now = true), and not for a focus the pointer gave', () => {
+    const { mounted, button } = draw(base)
+    focus(button, false)
+    expect(started).not.toHaveBeenCalled()
+    focus(button, true)
+    expect(started).toHaveBeenCalledTimes(1)
+    expect(started).toHaveBeenCalledWith(base, button, true)
+    mounted.unmount()
+  })
+
+  it('does nothing for an open folder, whose tabs are in view: no pointer, no focus', () => {
+    const { mounted, button } = draw({ ...base, collapsed: false })
+    pointer(button)
+    focus(button, true)
+    expect(started).not.toHaveBeenCalled()
     mounted.unmount()
   })
 })

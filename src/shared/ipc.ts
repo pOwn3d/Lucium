@@ -531,7 +531,9 @@ export interface TabCardEntry {
 
 /** The card of a hovered tab (shell/tab-card-host.ts): which tab, what it offers, and whether something holds it open. */
 export interface TabCardSnapshot {
+  /** The tab; with `folder`, the closed folder the card is for. */
   tabId: string
+  folder?: true
   entries: TabCardEntry[]
   /** The pointer is on the card, the keyboard is in it, or its menu is open: the sidebar keeps it. */
   held: boolean

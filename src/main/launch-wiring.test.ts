@@ -3,11 +3,12 @@
 // shared/toast.test.ts and shared/whats-new.test.ts, the sheets' markup in src/renderer/launch-sheets.test.ts.
 
 import { readFileSync } from 'node:fs'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Channel, type OverlayRequest } from '@shared/ipc'
 import { t } from '@shared/i18n'
 import { canOpenWhileLocked } from '@shared/lock'
 import { canOpenInPrivate } from '@shared/private-window'
+import { PERMISSION_ARM_MS } from '@shared/permissions'
 import { createInitialState } from '@shared/sidebar'
 import { GUIDED_SETUP_REQUEST } from '@shared/settings-guide'
 import { nothing, standIn } from './stand-in.test-support'
@@ -196,11 +197,17 @@ const askShare = (self: ReturnType<typeof sharing>) => shellMethods['askShare']!
 const shareIdOf = (self: ReturnType<typeof sharing>): string => (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request.id
 
 describe('« Partager avec … »', () => {
+  // The sheet answers once it has been open for PERMISSION_ARM_MS (shell/share-picker.ts): the answers below come after that.
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }))
+  afterEach(() => vi.useRealTimers())
+  const armed = () => vi.advanceTimersByTime(PERMISSION_ARM_MS)
+
   it('opens the sheet with the last choice lit and the sound offered, and the page gets the answer of the sheet, once', async () => {
     const self = sharing(true)
     const answer = askShare(self)
     const request = (self.overlayRequest as Extract<OverlayRequest, { panel: 'share' }>).request
     expect(request).toMatchObject({ site: 'meet.example', initialId: 'window:5:0', lastId: 'window:5:0', audioOffered: true })
+    armed()
     shellMethods['answerShare']!.call(self, request.id, 'screen:1:0', true)
     shellMethods['answerShare']!.call(self, request.id, 'window:5:0', false)
     await expect(answer).resolves.toEqual({ id: 'screen:1:0', audio: true })
@@ -222,6 +229,7 @@ describe('« Partager avec … »', () => {
     const self = sharing(true)
     const answer = askShare(self)
     const id = shareIdOf(self)
+    armed()
     shellMethods['answerShare']!.call(self, id, 'window:404:0', false)
     expect(self.overlayRequest?.panel).toBe('share')
     shellMethods['answerShare']!.call(self, id, 'screen:1:0', false)

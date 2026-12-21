@@ -1,6 +1,6 @@
 // The check of what the Settings page « Synchronisation » may ask (docs/synchronisation.md §13.1, AGENTS.md §6: the main process revalidates every IPC message).
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SYNC_CATEGORIES, parseSyncRequest, SYNC_CATEGORIES } from './sync-ipc'
+import { DEFAULT_SYNC_CATEGORIES, FOLDER_PHRASE_LIMIT, parseSyncRequest, SYNC_CATEGORIES } from './sync-ipc'
 
 describe('parseSyncRequest: what is accepted', () => {
   it.each([
@@ -117,25 +117,43 @@ describe('parseSyncRequest: the folder of the Macs', () => {
 describe('parseSyncRequest: the pairing code of the folder', () => {
   const code = 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z'
 
-  it('takes the three requests that carry no field, and the one that carries the code pasted', () => {
-    for (const request of [{ kind: 'folder-code-new' }, { kind: 'folder-code-show' }, { kind: 'folder-code-rotate' }, { kind: 'folder-code-join', code }, { kind: 'folder-code-join', code: ' abcde fghij klmno pqrst uvwxy z\n' }]) expect(parseSyncRequest(request)).toEqual(request)
+  it('takes the two requests that carry no field, the one that carries the phrase typed once, and the one that carries the code pasted with its phrase', () => {
+    for (const request of [
+      { kind: 'folder-code-new', passphrase: 'quatre mots que je retiendrai' },
+      { kind: 'folder-code-show' },
+      { kind: 'folder-code-rotate' },
+      { kind: 'folder-code-join', code, passphrase: 'quatre mots que je retiendrai' },
+      { kind: 'folder-code-join', code: ' abcde fghij klmno pqrst uvwxy z\n', passphrase: 'x'.repeat(FOLDER_PHRASE_LIMIT) },
+      // A group begun by 1.1.25 has the code alone.
+      { kind: 'folder-code-join', code, passphrase: null }
+    ]) expect(parseSyncRequest(request)).toEqual(request)
   })
 
   it('refuses what is not exactly one of them: a field more, a code chosen by the page, a text that cannot be a code', () => {
     for (const request of [
-      { kind: 'folder-code-new', code },
+      // A new group needs its phrase; the page chooses no code, and a phrase that would push code and phrase past the limit of the seal is refused here.
+      { kind: 'folder-code-new' },
+      { kind: 'folder-code-new', passphrase: '' },
+      { kind: 'folder-code-new', passphrase: null },
+      { kind: 'folder-code-new', passphrase: 'x'.repeat(FOLDER_PHRASE_LIMIT + 1) },
+      { kind: 'folder-code-new', passphrase: 'quatre mots', code },
       { kind: 'folder-code-show', extra: 1 },
       // The code is made by the main process: no request carries one to use for a new group or for a rotation.
       { kind: 'folder-code-rotate', code },
       { kind: 'folder-code-join' },
-      { kind: 'folder-code-join', code: '' },
-      { kind: 'folder-code-join', code: 42 },
-      { kind: 'folder-code-join', code: null },
-      { kind: 'folder-code-join', code: 'a phrase that is not a code' },
-      { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-1' },
-      { kind: 'folder-code-join', code: `${code}${'A'.repeat(100)}` },
-      { kind: 'folder-code-join', code, confirmation: code },
-      Object.create({ kind: 'folder-code-new' }) as unknown
+      { kind: 'folder-code-join', code },
+      { kind: 'folder-code-join', passphrase: 'quatre mots que je retiendrai' },
+      { kind: 'folder-code-join', code: '', passphrase: null },
+      { kind: 'folder-code-join', code: 42, passphrase: null },
+      { kind: 'folder-code-join', code: null, passphrase: null },
+      { kind: 'folder-code-join', code: 'a phrase that is not a code', passphrase: null },
+      { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-1', passphrase: null },
+      { kind: 'folder-code-join', code: `${code}${'A'.repeat(100)}`, passphrase: null },
+      { kind: 'folder-code-join', code, passphrase: '' },
+      { kind: 'folder-code-join', code, passphrase: 7 },
+      { kind: 'folder-code-join', code, passphrase: 'x'.repeat(FOLDER_PHRASE_LIMIT + 1) },
+      { kind: 'folder-code-join', code, passphrase: null, confirmation: code },
+      Object.create({ kind: 'folder-code-new', passphrase: 'quatre mots que je retiendrai' }) as unknown
     ]) expect(parseSyncRequest(request), JSON.stringify(request)?.slice(0, 80)).toBeNull()
   })
 })

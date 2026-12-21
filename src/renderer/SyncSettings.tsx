@@ -61,6 +61,8 @@ function useSync(watch: boolean) {
   const [status, setStatus] = useState<SyncStatus | null>(null)
   const [folder, setFolder] = useState<FolderView | null>(null)
   const [message, setMessage] = useState('')
+  // The refusal of a request of the folder is kept apart: the reading of the state every second must not wipe it before the person has read it.
+  const [folderMessage, setFolderMessage] = useState('')
   const live = useRef(true)
 
   const ask = useCallback(async (request: SyncRequest): Promise<string | null> => {
@@ -69,13 +71,14 @@ function useSync(watch: boolean) {
       if (!live.current) return null
       if (reply.status !== null) setStatus(reply.status)
       if (reply.folder !== undefined) setFolder(reply.folder)
-      setMessage(reply.ok ? '' : reply.message)
+      if (request.kind.startsWith('folder-')) setFolderMessage(reply.ok ? '' : reply.message)
+      else setMessage(reply.ok ? '' : reply.message)
       // The pairing code of the folder, for the requests that give it: handed to the one who asked, kept nowhere here.
       return reply.ok && reply.code !== undefined ? reply.code : null
     } catch (error) {
       // The main process did not answer (the window is closing, the channel refused): the sentence says so, and the log has the rest.
       console.warn('[sync] the request of the page failed:', error)
-      if (live.current) setMessage(t('sync.error.internal'))
+      if (live.current) (request.kind.startsWith('folder-') ? setFolderMessage : setMessage)(t('sync.error.internal'))
       return null
     }
   }, [])
@@ -95,7 +98,7 @@ function useSync(watch: boolean) {
     }
   }, [ask, watch])
 
-  return { status, folder, message, ask }
+  return { status, folder, message, folderMessage, ask }
 }
 
 /** The QR as a drawing, from the encoder of the project: nothing is sent to a service. A white square whatever the theme: a reader needs a light margin. */
@@ -119,7 +122,7 @@ export function SyncEntry({ snapshot }: { snapshot: UiSnapshot }) {
 }
 
 function Panel() {
-  const { status, folder, message, ask } = useSync(true)
+  const { status, folder, message, folderMessage, ask } = useSync(true)
   // The box « Partager aussi les onglets d'Aujourd'hui » of the question (§27.8, [Q9]): unticked every time a question opens.
   const [shareToday, setShareToday] = useState(false)
   const questionOpen = status?.confirm != null
@@ -226,7 +229,7 @@ function Panel() {
           )}
         </>
       )}
-      {folder !== null && <MacFolderSettings folder={folder} ask={ask} />}
+      {folder !== null && <MacFolderSettings folder={folder} ask={ask} message={folderMessage} />}
     </>
   )
 }

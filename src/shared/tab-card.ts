@@ -60,6 +60,8 @@ export function moveEntry<T>(list: readonly T[], from: number, to: number): T[] 
 
 export const TAB_CARD = {
   width: 280,
+  /** The card of a closed folder is wider: a title and a host on two lines (mockup I01). */
+  folderWidth: 300,
   /** The transparent band the shadow is drawn in, on every side but the one against the sidebar: a view takes the clicks of its whole box. */
   shadow: 20,
   /** The card starts this much above its row. */
@@ -81,7 +83,10 @@ export const TAB_CARD_FIRST_SIZE: TabCardSize = { width: TAB_CARD.width, height:
  * from that edge). CSS pixels of the sidebar's view.
  */
 export interface TabCardRequest {
+  /** The tab; with `folder`, the id of the closed folder the card is for (the card of its tabs, shared/folder-hover-card.ts). */
   tabId: string
+  /** The card is the one of a closed folder: it has no button, only its list of tabs. */
+  folder?: true
   top: number
   edge: number
   side: TabCardSide
@@ -92,9 +97,9 @@ const isTabId = (value: unknown): value is string => typeof value === 'string' &
 
 export function parseTabCardRequest(raw: unknown): TabCardRequest | null {
   if (typeof raw !== 'object' || raw === null) return null
-  const { tabId, top, edge, side } = raw as Record<string, unknown>
-  if (!isTabId(tabId) || !isNumber(top) || !isNumber(edge) || (side !== 'left' && side !== 'right')) return null
-  return { tabId, top, edge, side }
+  const { tabId, folder, top, edge, side } = raw as Record<string, unknown>
+  if (!isTabId(tabId) || !isNumber(top) || !isNumber(edge) || (side !== 'left' && side !== 'right') || (folder !== undefined && folder !== true)) return null
+  return { tabId, ...(folder === true ? { folder } : {}), top, edge, side }
 }
 
 export function parseTabCardSize(raw: unknown): TabCardSize | null {
@@ -108,15 +113,17 @@ export function parseTabCardSize(raw: unknown): TabCardSize | null {
 export type TabCardAnchor = { x: number; y: number; width: number; height: number }
 
 /** The message of a click on the card: the tab it is for, what to do, and the button (for the actions that open a menu; `more`: the fifth place). */
-export function parseTabCardRun(raw: unknown): { tabId: string; command: TabCardCommand | 'more'; anchor: TabCardAnchor | null } | null {
+export function parseTabCardRun(raw: unknown): { tabId: string; command: TabCardCommand | 'more' | 'open'; anchor: TabCardAnchor | null; target?: string } | null {
   if (typeof raw !== 'object' || raw === null) return null
-  const { tabId, command, anchor } = raw as Record<string, unknown>
-  if (!isTabId(tabId) || !(command === 'close' || command === 'more' || isTabCardAction(command))) return null
-  if (anchor === undefined || anchor === null) return { tabId, command, anchor: null }
+  const { tabId, command, anchor, target } = raw as Record<string, unknown>
+  if (!isTabId(tabId) || !(command === 'close' || command === 'more' || command === 'open' || isTabCardAction(command))) return null
+  // « open » is the card of a folder showing one of its tabs: it names that tab, and only it does.
+  if ((command === 'open') !== (target !== undefined) || (target !== undefined && !isTabId(target))) return null
+  if (anchor === undefined || anchor === null) return { tabId, command, anchor: null, ...(target !== undefined ? { target } : {}) }
   if (typeof anchor !== 'object') return null
   const { x, y, width, height } = anchor as Record<string, unknown>
   if (!isNumber(x) || !isNumber(y) || !isNumber(width) || !isNumber(height)) return null
-  return { tabId, command, anchor: { x, y, width, height } }
+  return { tabId, command, anchor: { x, y, width, height }, ...(target !== undefined ? { target } : {}) }
 }
 
 /**

@@ -14,7 +14,7 @@ import { MacSyncError, type MacSyncLimits } from '../mac-sync-file'
 import { tempDir } from '../temp-dir'
 import { BaseStore } from './bases'
 import { FolderCodeError, MARKS_DELAY_MS, MacFolderSync, folderFileName, nodeFolderFs, type FolderFs, type FolderRead, type FolderStatus, type FolderTimers } from './mac-folder'
-import { newFolderCode } from './folder-code'
+import { FOLDER_PHRASE_MAX, newFolderCode } from './folder-code'
 import { MAX_INVALID_PROOFS, REFUSAL_MS } from './limits'
 import { MarkStore } from './mark-store'
 import type { SecretBox } from './secret-box'
@@ -1144,5 +1144,99 @@ describe('the pairing code (docs/synchronisation.md §33.5)', () => {
       expect(everything).not.toContain(code)
       expect(everything).not.toContain(code.replace(/-/g, ''))
     }
+  })
+
+  describe('the phrase typed once with the code (the files are sealed with both)', () => {
+    const PHRASE = 'quatre mots que je retiendrai'
+
+    it('the second device opens the group with the code AND the phrase: the code alone, the phrase alone and a wrong phrase open nothing and write nothing', async () => {
+      const { folder } = sharedFolder()
+      const [a, b] = three(folder) as [Mac, Mac]
+      await open(a)
+      const code = await a.folder.startGroup(PHRASE)
+      expect(a.folder.view()).toMatchObject({ hasPassphrase: true, hasCode: true, status: { state: 'ok' } })
+      await open(b)
+      // The code alone (a group begun by 1.1.25 would open with it), a wrong phrase, and the phrase with another code: none opens a file of the group.
+      for (const [input, phrase] of [[code, null], [code, 'une autre phrase longue'], [newFolderCode(), PHRASE]] as const) {
+        await b.folder.joinWithCode(input, phrase)
+        expect(b.folder.view().status, `${input} ${phrase}`).toMatchObject({ state: 'not-joined', wrote: false, read: 0 })
+        expect(filesOf(folder)).toEqual([folderFileName('mac-a')])
+        b.folder.forgetPassphrase()
+      }
+      await b.folder.joinWithCode(` ${code.toLowerCase().replace(/-/g, ' ')} `, PHRASE)
+      expect(b.folder.view()).toMatchObject({ hasCode: true, status: { state: 'ok', read: 1 } })
+      expect(filesOf(folder)).toEqual([folderFileName('mac-a'), folderFileName('mac-b')])
+      await a.read(NOW + 1000)
+      expect(b.view()).toEqual(a.view())
+    })
+
+    it('a phrase too short or too long is refused before anything is drawn, kept or written, and says nothing of it', async () => {
+      const { folder } = sharedFolder()
+      const a = new Mac('mac-a', {}, folder)
+      await open(a)
+      for (const bad of ['courte', 'x'.repeat(FOLDER_PHRASE_MAX + 1)]) {
+        const error = await a.folder.startGroup(bad).then(() => null, (e: unknown) => e)
+        expect(error).toBeInstanceOf(MacSyncError)
+        expect((error as MacSyncError).kind).toBe('weak-passphrase')
+        expect((error as MacSyncError).message).not.toContain(bad.slice(0, 5))
+        expect(a.folder.view()).toMatchObject({ hasPassphrase: false, hasCode: false })
+        expect(filesOf(folder)).toEqual([])
+      }
+      // Joining with a phrase that short cannot be right either: refused at once, nothing kept, and it does not count as a wrong try.
+      await expect(a.folder.joinWithCode(newFolderCode(), 'courte')).rejects.toMatchObject({ kind: 'weak-passphrase' })
+      expect(a.folder.view()).toMatchObject({ hasPassphrase: false, hasCode: false })
+    })
+
+    it('a new code keeps the phrase: the others enter the new code with the same phrase, and the old code with the phrase opens nothing any more', async () => {
+      const { folder } = sharedFolder()
+      const [a, b] = three(folder) as [Mac, Mac]
+      await open(a)
+      const first = await a.folder.startGroup(PHRASE)
+      await open(b)
+      await b.folder.joinWithCode(first, PHRASE)
+      await a.read(NOW + 500)
+      const second = a.folder.rotateCode()
+      await a.read(NOW + 1000)
+      expect((await b.read(NOW + 2000)).files).toEqual([{ id: 'mac-a', state: 'wrong-passphrase' }])
+      // The new code alone is not enough (the phrase is part of the secret), and with the phrase it opens.
+      await b.folder.joinWithCode(second, null)
+      expect(b.folder.view().status).toMatchObject({ state: 'not-joined' })
+      b.folder.forgetPassphrase()
+      await b.folder.joinWithCode(second, PHRASE)
+      expect(b.folder.view().status).toMatchObject({ state: 'ok' })
+      expect(b.folder.view().status.files).toMatchObject([{ id: 'mac-a', state: 'read' }])
+    })
+
+    it('reads the same phrase typed with composed or decomposed letters (a Mac and a PC do not type é the same way)', async () => {
+      const { folder } = sharedFolder()
+      const [a, b] = three(folder) as [Mac, Mac]
+      await open(a)
+      const code = await a.folder.startGroup('la phrase de l\u00e9a est secr\u00e8te')
+      await open(b)
+      await b.folder.joinWithCode(code, 'la phrase de le\u0301a est secre\u0300te')
+      expect(b.folder.view().status).toMatchObject({ state: 'ok', read: 1 })
+    })
+
+    it('the phrase is written nowhere either: not in the folder, the settings, the status, the view, a log line or an error message', async () => {
+      const { folder } = sharedFolder()
+      const [a, b] = three(folder) as [Mac, Mac]
+      await open(a)
+      const code = await a.folder.startGroup(PHRASE)
+      await open(b)
+      await b.folder.joinWithCode(code, 'une phrase qui ne marche pas')
+      await b.folder.joinWithCode(code, PHRASE)
+      a.folder.rotateCode()
+      await a.read(NOW + 1000)
+      await b.read(NOW + 2000)
+      const messages = [await refusal(() => b.folder.startGroup(PHRASE)), await refusal(() => b.folder.joinWithCode('pas un code', PHRASE))]
+      const everything = [
+        ...[a, b].flatMap((mac) => readdirSync(mac.data).map((name) => readFileSync(join(mac.data, name), 'utf8'))),
+        ...readdirSync(folder).map((name) => readFileSync(join(folder, name), 'utf8')),
+        JSON.stringify([a.folder.status(), b.folder.status(), a.folder.view(), b.folder.view()]),
+        ...logged,
+        ...messages
+      ].join('\n')
+      for (const phrase of [PHRASE, 'une phrase qui ne marche pas']) expect(everything).not.toContain(phrase)
+    })
   })
 })

@@ -10,6 +10,7 @@ vi.mock('electron', () => ({ ipcRenderer }))
 const { mainWorldPermissionState, undecided } = await import('./permission-state')
 
 const g = globalThis as Record<string, any>
+let clock = 0
 
 /** A page at this protocol where Chromium answers `real` for every permission. `status(name)` is what `permissions.query` would resolve with. */
 function page(protocol: string, real: { value: string }) {
@@ -37,6 +38,9 @@ function page(protocol: string, real: { value: string }) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-01-01T00:00:00Z').getTime() + clock)
+  clock += 10_000 // each test starts after the cache of the one before has expired
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   ipcRenderer.sendSync.mockReset()
 })
@@ -45,6 +49,7 @@ afterEach(() => {
   delete g['PermissionStatus']
   delete g['location']
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe('what a page reads of a permission', () => {
@@ -127,6 +132,35 @@ describe('the question the preload puts to the browser', () => {
       ['lucium-permission-undecided', 'camera'],
       ['lucium-permission-undecided', 'geolocation']
     ])
+  })
+
+  it('is asked once a second and per name, however many times the page reads', () => {
+    ipcRenderer.sendSync.mockReturnValue(true)
+    for (let i = 0; i < 1000; i++) expect(undecided('notifications')).toBe(true)
+    expect(ipcRenderer.sendSync).toHaveBeenCalledTimes(1)
+    expect(undecided('camera')).toBe(true)
+    expect(ipcRenderer.sendSync).toHaveBeenCalledTimes(2)
+  })
+
+  it('sees an answer given by the user one second later', () => {
+    ipcRenderer.sendSync.mockReturnValueOnce(true).mockReturnValueOnce(false)
+    expect(undecided('notifications')).toBe(true)
+    vi.advanceTimersByTime(999)
+    expect(undecided('notifications')).toBe(true)
+    vi.advanceTimersByTime(1)
+    expect(undecided('notifications')).toBe(false)
+    expect(ipcRenderer.sendSync).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not keep a failure: the next read asks again', () => {
+    ipcRenderer.sendSync.mockImplementationOnce(() => {
+      throw new Error('channel closed')
+    })
+    ipcRenderer.sendSync.mockReturnValueOnce(true)
+    expect(undecided('notifications')).toBe(false)
+    expect(undecided('notifications')).toBe(true)
+    expect(ipcRenderer.sendSync).toHaveBeenCalledTimes(2)
+    expect(console.warn).toHaveBeenCalledTimes(1)
   })
 
   it('is not asked for any other name: the page reads what Chromium says', () => {

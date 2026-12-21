@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
+import { demoFlagFromArgv, demoLaunchOf } from '@shared/demo-state'
 import { getLanguage, setLanguage } from '@shared/i18n'
 import { settingsPath } from '@shared/settings-path'
 import { drmEngineProblem } from './drm-engine-guard'
@@ -18,6 +19,7 @@ import { onWindows, posix } from './windows.test-support'
 import {
   CUSTOM_ICON_NOTE,
   OFFICIAL_TEAM_ID,
+  DEMO_REFUSED_MARK,
   LAUNCH_REFUSED_MARK,
   REFUSED_LAUNCHES,
   PRELOAD_MAX_BYTES,
@@ -186,7 +188,10 @@ const ASAR: AsarFile[] = [
 const FEED_KEYS = ['q83vEjRWeJCrze8SNFZ4kKvN7xI0VniQq83vEjRWeJA=', 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=']
 const HELPERS = ['Lucium Helper.app', 'Lucium Helper (GPU).app', 'Lucium Helper (Plugin).app', 'Lucium Helper (Renderer).app']
 const NOTICES: Array<[string, number]> = [['LICENSE', 35_000], ['NOTICE', 2_000], ['ADDITIONAL-PERMISSION.txt', 2_066], ['THIRD-PARTY-NOTICES.txt', 200_000], ['LICENSE.electron.txt', 1_100], ['LICENSES.chromium.html', 15_000_000]]
-const REFUSAL = (name: string): string => `${LAUNCH_REFUSED_MARK}: this application does not start with --${name} (development and test switches, accepted only by a run from the sources)\n`
+const REFUSAL = (name: string): string =>
+  name === 'demo-state'
+    ? `${DEMO_REFUSED_MARK}: --demo-state is not available in a published version of the application\n`
+    : `${LAUNCH_REFUSED_MARK}: this application does not start with --${name} (development and test switches, accepted only by a run from the sources)\n`
 
 function fakeApp(change: Fake = {}) {
   const app = join(work, `package-${++made}`, 'Lucium.app')
@@ -367,10 +372,10 @@ const STATIC_CHECKS = [
 ]
 
 describe('a package that is right', () => {
-  it('passes every check, then is started twice and refuses both switches', async () => {
+  it('passes every check, then is started three times and refuses the three switches', async () => {
     const v = await verified()
     expect(v.failed).toEqual([])
-    expect(v.result.checks.map((check) => check.name)).toEqual([...STATIC_CHECKS, 'refuses --smoke', 'refuses --remote-debugging-port'])
+    expect(v.result.checks.map((check) => check.name)).toEqual([...STATIC_CHECKS, 'refuses --smoke', 'refuses --remote-debugging-port', 'refuses --demo-state'])
     expect(v.result).toMatchObject({ problems: 0, launched: true })
     expect(v.said.every((line) => line.startsWith('  ok  '))).toBe(true)
   })
@@ -634,10 +639,10 @@ describe('the team', () => {
 describe('the launches that must be refused', () => {
   it('start the executable of the bundle with the switch and a throw-away data folder of their own, removed afterwards', async () => {
     const v = await verified()
-    expect(v.launches.map((launch) => launch.args.slice(0, -1))).toEqual([['--smoke'], ['--remote-debugging-port=0']])
-    expect(v.launches.map((launch) => launch.executable)).toEqual([join(v.app, 'Contents', 'MacOS', 'Lucium'), join(v.app, 'Contents', 'MacOS', 'Lucium')])
+    expect(v.launches.map((launch) => launch.args.slice(0, -1))).toEqual([['--smoke'], ['--remote-debugging-port=0'], ['--demo-state=vault:unlocked']])
+    expect(v.launches.map((launch) => launch.executable)).toEqual(Array(3).fill(join(v.app, 'Contents', 'MacOS', 'Lucium')))
     expect(v.launches.map((launch) => launch.args.at(-1))).toEqual(v.folders.map((folder) => `--user-data-dir=${folder}`))
-    expect(new Set(v.folders).size).toBe(2)
+    expect(new Set(v.folders).size).toBe(3)
     expect(v.launches.every((launch) => launch.timeoutMs === 20_000)).toBe(true)
     expect(v.removed).toEqual(v.folders)
     for (const folder of v.folders) expect(existsSync(folder)).toBe(false)
@@ -657,14 +662,16 @@ describe('the launches that must be refused', () => {
     ['the app crashes: code 1, but for another reason', { launches: { smoke: { stderr: 'Error: Cannot find module ./smoke-run\n' } } }, 'refuses --smoke', /^the app did not say that it refuses --smoke \("\[launch\] refused: …"\): it left for another reason, or the switch was read$/],
     ['the app is killed by a signal', { launches: { smoke: { code: null } } }, 'refuses --smoke', /the app left with no exit code with --smoke, expected 1/],
     ['the app refuses another switch than the one it was given', { launches: { 'remote-debugging-port': { stderr: REFUSAL('smoke') } } }, 'refuses --remote-debugging-port', /the app did not say that it refuses --remote-debugging-port/],
-    ['the app opens the debugging port before it leaves', { devToolsPort: true }, 'refuses --remote-debugging-port', /a DevToolsActivePort file was written in the data folder: the debugging port was opened/]
+    ['the app opens the debugging port before it leaves', { devToolsPort: true }, 'refuses --remote-debugging-port', /a DevToolsActivePort file was written in the data folder: the debugging port was opened/],
+    ['the build was made for the captures: it accepts --demo-state and keeps running', { launches: { 'demo-state': { code: null, stderr: '', timedOut: true, elapsedMs: 20_003 } } }, 'refuses --demo-state', /the app was still running after 20 s with --demo-state: it did not refuse the switch \(it was stopped\)\nthe app did not say that it refuses --demo-state \("\[demo\] refused: …"\)/],
+    ['the app refuses --demo-state as it refuses --smoke (the wrong line)', { launches: { 'demo-state': { stderr: REFUSAL('smoke') } } }, 'refuses --demo-state', /the app did not say that it refuses --demo-state \("\[demo\] refused: …"\)/]
   ]
   it.each(cases)('fail when %s', async (_name, change, name, detail) => {
     const v = await verified(change)
     expect(v.names).toEqual([name])
     expect(v.detailOf(name)).toMatch(detail)
-    // Both launches are made, whatever the first did, and both folders are removed.
-    expect(v.launches).toHaveLength(2)
+    // The three launches are made, whatever the first did, and their folders are removed.
+    expect(v.launches).toHaveLength(3)
     expect(v.removed).toEqual(v.folders)
   })
 
@@ -679,12 +686,23 @@ describe('the launches that must be refused', () => {
     const runtime = readFileSync(here('src/main/runtime.ts'), 'utf8')
     const refused = /export const REFUSED_SWITCHES: readonly string\[\] = \[([^\]]+)\]/.exec(runtime)?.[1] ?? ''
     for (const launch of REFUSED_LAUNCHES) {
-      expect(refused, launch.name).toContain(`'${launch.name}'`)
       expect(launch.args[0]?.startsWith(`--${launch.name}`)).toBe(true)
+      // `--demo-state` is not one of the switches of runtime.ts: demoLaunchOf refuses it, with a line of its own (next test).
+      if (launch.mark === undefined) expect(refused, launch.name).toContain(`'${launch.name}'`)
     }
     // The launch writes the line `refusalMessage` makes (runtime.ts), which opens with the mark verify:app looks for and names every refused switch.
     expect(readFileSync(here('src/main/index.ts'), 'utf8')).toContain('console.error(refusalMessage(refused))')
     expect(runtime).toContain(`const base = \`${LAUNCH_REFUSED_MARK}: this application does not start with \${switches} (development and test switches, accepted only by a run from the sources)\``)
+  })
+
+  it('has a line of its own for --demo-state: a published version does not carry the demonstration of the captures', () => {
+    const demo = REFUSED_LAUNCHES.find((launch) => launch.name === 'demo-state')
+    expect(demo).toMatchObject({ args: ['--demo-state=vault:unlocked'], mark: DEMO_REFUSED_MARK })
+    // The zone and the state of the launch are ones the application knows, and the line it writes is the one this check reads.
+    expect(demoFlagFromArgv(demo?.args ?? [])).toMatchObject({ kind: 'ready' })
+    expect(demoLaunchOf({ argv: demo?.args ?? [], smoke: false, userData: '/tmp/x', tempRoot: '/tmp', published: true })).toEqual({ kind: 'refused', reason: expect.stringContaining('is not available in a published version') })
+    expect(readFileSync(here('src/main/index.ts'), 'utf8')).toContain('console.error(`[demo] refused: ${demoLaunch.reason}`)')
+    expect(DEMO_REFUSED_MARK).toBe('[demo] refused')
   })
 
   it('judge a launch on its code, its words, its time and what it left', () => {

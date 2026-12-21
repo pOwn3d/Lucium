@@ -51,7 +51,8 @@ function setup(options: { on?: boolean; trusted?: boolean } = {}) {
     closeTabAnywhere: vi.fn(() => true),
     showTabAnywhere: vi.fn(() => true),
     releaseLevel: vi.fn((): Promise<ReleaseOutcome> => Promise.resolve(OUTCOME)),
-    undoRelease: vi.fn(() => Promise.resolve(2))
+    undoRelease: vi.fn(() => Promise.resolve(2)),
+    saveResourceState: vi.fn((): Promise<void> => Promise.resolve())
   } satisfies ResourceHost
   const guard = vi.fn(() => options.trusted !== false)
   const release = registerResourceIpc(ipc, guard, host)
@@ -250,5 +251,55 @@ describe('the buttons of the panel', () => {
       expect(t.host.sleepTabAnywhere).not.toHaveBeenCalled()
       expect(t.host.closeTabAnywhere).not.toHaveBeenCalled()
     }
+  })
+})
+
+describe('« Enregistrer l’état »', () => {
+  const save = { kind: 'save-state' }
+
+  it('hands the figures of the open panel to the browser, on the click only', async () => {
+    const t = setup()
+    const sidebar = contents(31)
+    t.panel(sidebar, true)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(t.host.saveResourceState).not.toHaveBeenCalled()
+    await t.act(sidebar, save)
+    expect(t.host.saveResourceState).toHaveBeenCalledExactlyOnceWith(RAW, false)
+  })
+
+  it('saves nothing without an open panel, for a refused sender or with the function off', async () => {
+    const closed = setup()
+    closed.panel(contents(32), true)
+    closed.panel(contents(32), false)
+    for (const t of [closed, setup({ trusted: false }), setup({ on: false })]) {
+      expect(await t.act(contents(32), save)).toBeNull()
+      expect(t.host.saveResourceState).not.toHaveBeenCalled()
+    }
+  })
+
+  it('opens one dialog at a time, and takes the next click once it is answered', async () => {
+    const t = setup()
+    const sidebar = contents(33)
+    t.panel(sidebar, true)
+    let answer = (): void => undefined
+    t.host.saveResourceState.mockImplementationOnce(() => new Promise<void>((resolve) => (answer = resolve)))
+    const first = t.act(sidebar, save)
+    await t.act(sidebar, save)
+    expect(t.host.saveResourceState).toHaveBeenCalledTimes(1)
+    answer()
+    await first
+    await t.act(sidebar, save)
+    expect(t.host.saveResourceState).toHaveBeenCalledTimes(2)
+  })
+
+  it('logs a save that fails and takes the next click', async () => {
+    const t = setup()
+    const sidebar = contents(34)
+    t.panel(sidebar, true)
+    t.host.saveResourceState.mockRejectedValueOnce(new Error('no window'))
+    expect(await t.act(sidebar, save)).toBeNull()
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('Enregistrer'), 'no window')
+    await t.act(sidebar, save)
+    expect(t.host.saveResourceState).toHaveBeenCalledTimes(2)
   })
 })

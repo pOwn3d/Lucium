@@ -4,10 +4,10 @@
   "defaultMarginPercent": 25,
   "reference": {
     "machine": "Mac16,5",
-    "os": "macOS 27.2.1",
+    "os": "macOS 27.3",
     "cpu": "Apple M4 Max",
     "memoryGb": 36,
-    "electron": "45.2.1"
+    "electron": "45.5.0"
   },
   "scenarios": {
     "startup-cold": {
@@ -40,71 +40,71 @@
     },
     "tabs-10": {
       "rssTotalMb": {
-        "baseline": 1688.4
+        "baseline": 1600.1
       },
       "rssMainMb": {
-        "baseline": 274.4
+        "baseline": 293.6
       },
       "rssRendererMb": {
-        "baseline": 1239.1
+        "baseline": 1151.8
       },
       "rssGpuMb": {
-        "baseline": 121.7
+        "baseline": 109.3
       },
       "rssUtilityMb": {
-        "baseline": 53.8
+        "baseline": 46.3
       },
       "processCount": {
         "baseline": 15
       },
       "cpuMeanPct": {
-        "baseline": 1
+        "baseline": 0.5
       }
     },
     "tabs-50": {
       "rssTotalMb": {
-        "baseline": 5753.7
+        "baseline": 5248.1
       },
       "rssMainMb": {
-        "baseline": 297.4
+        "baseline": 325.4
       },
       "rssRendererMb": {
-        "baseline": 5198.6
+        "baseline": 4721.2
       },
       "rssGpuMb": {
-        "baseline": 171.9
+        "baseline": 149.4
       },
       "rssUtilityMb": {
-        "baseline": 59.3
+        "baseline": 51.9
       },
       "processCount": {
         "baseline": 55
       },
       "cpuMeanPct": {
-        "baseline": 3.7
+        "baseline": 0.7
       }
     },
     "features-off": {
       "rssTotalMb": {
-        "baseline": 1633.9
+        "baseline": 1548.7
       },
       "rssMainMb": {
-        "baseline": 251
+        "baseline": 284.4
       },
       "rssRendererMb": {
-        "baseline": 1226.7
+        "baseline": 1127.7
       },
       "rssGpuMb": {
-        "baseline": 102.5
+        "baseline": 90.8
       },
       "rssUtilityMb": {
-        "baseline": 53.6
+        "baseline": 46.2
       },
       "processCount": {
         "baseline": 15
       },
       "cpuMeanPct": {
-        "baseline": 0.4
+        "baseline": 0.5
       }
     },
     "features-on": {

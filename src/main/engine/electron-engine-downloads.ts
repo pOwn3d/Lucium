@@ -16,7 +16,7 @@ import { earlyQuarantine, quarantineDownload } from './download-quarantine'
 import { DownloadResume, defaultRandom, describeError, realResumeFs, type ProbeRequest, type ResumePorts, type Tracker } from './download-resume'
 import { singleStreamActive } from './single-stream'
 import { RESUME_FILE, type ItemView, type ProbeAnswer } from '@shared/download-resume'
-import { suggestedFileName } from '@shared/file-names'
+import { displayFileName, suggestedFileName } from '@shared/file-names'
 import { currentPlatform } from '../platform'
 import { isExecutableDownload } from '@shared/open-with'
 import { warnsBeforeSaving } from '@shared/download-warning'
@@ -216,7 +216,7 @@ export abstract class ElectronEngineDownloads extends ElectronEnginePermissions 
       // A link the user asked to open without keeping. A file that could run is kept like any other: it is never opened from here.
       const asked = policy.openUnsaved && !requested && !resumed && this.unsaved.take(ses, [item.getURL(), ...item.getURLChain()])
       const temporary = asked && !isExecutableDownload(item.getFilename(), mimeType)
-      const proposed = wanted ?? namer?.(item.getFilename(), item.getURL()) ?? item.getFilename()
+      const proposed = displayFileName(wanted ?? namer?.(item.getFilename(), item.getURL()) ?? item.getFilename())
       // The place the user is asked for: not for a file an extension named, nor one opened without keeping.
       const ask = !requested && !temporary && !resumed ? policy.ask : null
       // A file that can run is not written to its place before the user has said yes (never on a resumption, nor for a file kept in the temporary folder).

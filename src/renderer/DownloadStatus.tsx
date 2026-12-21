@@ -9,6 +9,7 @@ import { offersResume, shownDownload, type DownloadButtons } from '@shared/downl
 import { nextSpeedBook, speedOf, withSpeed, type SpeedBook } from '@shared/download-speed'
 import { bubbleDelay, bubbleView, chipAnnouncement, chipLabel, chipView, dismiss, holdBubble, initialStatus, observe, releaseBubble, sameStatus, type BubbleView, type ChipView, type StatusState } from '@shared/download-status'
 import { t } from '@shared/i18n'
+import { displayFileName } from '@shared/file-names'
 import { revealLabel } from '@shared/platform'
 import { useDrawnPlatform } from './use-platform'
 import { CloseGlyph, RetryGlyph, TickGlyph, WarnGlyph } from './sidebar-icons'
@@ -110,7 +111,7 @@ export function DownloadChip({ view, speed = null, panelLabel, onOpenPanel, onCa
         {view.state === 'progress' && view.count > 1 && <span className="footer-count">{view.count}</span>}
       </button>
       {view.state === 'progress' && view.subject && (
-        <button type="button" className="dlc-cancel" aria-label={t('download-status.annuler-name', { name: view.subject.filename })} onClick={() => onCancel(view.subject!.id)}>
+        <button type="button" className="dlc-cancel" aria-label={t('download-status.annuler-name', { name: displayFileName(view.subject.filename) })} onClick={() => onCancel(view.subject!.id)}>
           <CloseGlyph />
           <span>{t('download-status.annuler-le-telechargement')}</span>
         </button>

@@ -595,6 +595,17 @@ describe('time and power', () => {
     expect(s.vault.isUnlocked()).toBe(false)
   })
 
+  it('does not push the idle lock back when the panel only asks for the status', async () => {
+    vi.useFakeTimers()
+    const s = setup()
+    const window = new FakeWindow()
+    await ask(s, window, { kind: 'create', phrase: PHRASE })
+    await vi.advanceTimersByTimeAsync(PASSWORD_LIMITS.autoLockMs - 1000)
+    await ask(s, window, { kind: 'status' })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(s.vault.isUnlocked()).toBe(false)
+  })
+
   it('locks when the Mac sleeps or locks its screen, and listens only while the vault is open', async () => {
     vi.useFakeTimers()
     const s = setup()

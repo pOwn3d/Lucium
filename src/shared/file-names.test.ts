@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { suggestedFileName } from './file-names'
+import { displayFileName, suggestedFileName } from './file-names'
 
 const bytes = (text: string): number => new TextEncoder().encode(text).length
 
@@ -120,5 +120,25 @@ describe('suggestedFileName on Windows (rules written from the documentation, no
 
   it('keeps a name made of "CON" cut by the length unchanged in kind: a long stem is not a device', () => {
     expect(suggestedFileName(`CON${'x'.repeat(300)}.txt`, win).startsWith('CONx')).toBe(true)
+  })
+})
+
+describe('displayFileName', () => {
+  it('drops the characters that reorder the text on screen, U+202A to U+202E and U+2066 to U+2069', () => {
+    expect(displayFileName('fi\u202Efdp.exe')).toBe('fifdp.exe')
+    expect(displayFileName('\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069a.txt')).toBe('a.txt')
+  })
+
+  it('keeps the left-to-right and right-to-left marks', () => {
+    expect(displayFileName('a\u200eb\u200f.txt')).toBe('a\u200eb\u200f.txt')
+  })
+
+  it('answers an empty text for what is not a text', () => {
+    expect(displayFileName(undefined)).toBe('')
+    expect(displayFileName(42)).toBe('')
+  })
+
+  it('returns an ordinary name unchanged', () => {
+    expect(displayFileName('Rapport 2026.pdf')).toBe('Rapport 2026.pdf')
   })
 })

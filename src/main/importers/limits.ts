@@ -14,12 +14,18 @@ export const MAX_URL_LENGTH = 8192
 
 const CONTROL = /\p{Cc}/u
 
+/** An address with a name and a password in it (`https://alice:secret@host/`): kept, the password would reach the state, the history, the CSV export and the synchronization folder. Left out, as the drop of a link does (dropped-links.ts). */
+const hasLogin = (value: string): boolean => {
+  const url = new URL(value)
+  return url.username !== '' || url.password !== ''
+}
+
 /**
  * A web address (http or https) that the engine can open: it goes through `isNavigableUrl`, the single gate of every path that opens a
  * tab, and is limited to http(s) because `file:` and `about:` bookmarks are not web pages. A bare prefix check let `https://` through.
  */
 export const isWebUrl = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= MAX_URL_LENGTH && /^https?:\/\//i.test(value) && !CONTROL.test(value) && isNavigableUrl(value)
+  typeof value === 'string' && value.length <= MAX_URL_LENGTH && /^https?:\/\//i.test(value) && !CONTROL.test(value) && isNavigableUrl(value) && !hasLogin(value)
 
 /**
  * The bidirectional formatting characters (embeddings, overrides and isolates): one U+202E in a title turns "fdp.exe" into "exe.pdf" on

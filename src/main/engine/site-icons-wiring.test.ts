@@ -40,16 +40,22 @@ describe('the request of an icon', () => {
   it('goes through the session of the profile that shows the icon, with its cookies and without a Referer', async () => {
     const { engine, asked } = profiles()
     const signal = AbortSignal.timeout(1000)
-    await methods['fetchSiteIcon']!.call(engine, 'travail', ICON, signal)
+    await methods['fetchSiteIcon']!.call(engine, 'travail', ICON, signal, 'include')
     expect(asked).toHaveLength(1)
     expect(asked[0]).toMatchObject({ profileId: 'travail', url: ICON })
-    expect(asked[0]!.init).toMatchObject({ credentials: 'include', referrerPolicy: 'no-referrer', signal })
+    expect(asked[0]!.init).toMatchObject({ credentials: 'include', redirect: 'manual', referrerPolicy: 'no-referrer', signal })
+  })
+
+  it('carries no cookie when the copies say so, and never follows a redirection by itself', async () => {
+    const { engine, asked } = profiles()
+    await methods['fetchSiteIcon']!.call(engine, 'travail', ICON, AbortSignal.timeout(1000), 'omit')
+    expect(asked[0]!.init).toMatchObject({ credentials: 'omit', redirect: 'manual' })
   })
 
   it('is refused for a profile whose name could not be one: no session is made for it', async () => {
     const { engine, asked, made } = profiles()
     for (const odd of ['../../Library', 'persist:autre', '', 'a'.repeat(33)]) {
-      await expect(methods['fetchSiteIcon']!.call(engine, odd, ICON, AbortSignal.timeout(1000)), odd).rejects.toThrow('unknown profile')
+      await expect(methods['fetchSiteIcon']!.call(engine, odd, ICON, AbortSignal.timeout(1000), 'include'), odd).rejects.toThrow('unknown profile')
     }
     expect(made).toEqual([])
     expect(asked).toEqual([])
@@ -76,7 +82,7 @@ describe('the blocker of the pages, asked about an icon', () => {
 })
 
 describe('what the copies are given of the engine', () => {
-  type Deps = { fetch(profileId: string, url: string, signal: AbortSignal): unknown; blocked(iconUrl: string, pageUrl: string): boolean; owner(iconUrl: string): SiteIconOwner | null }
+  type Deps = { fetch(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit'): unknown; blocked(iconUrl: string, pageUrl: string): boolean; owner(iconUrl: string): SiteIconOwner | null }
 
   it('is the session of the profile, the blocker of the pages, and what the shell says of the state', () => {
     const calls: unknown[][] = []
@@ -87,10 +93,10 @@ describe('what the copies are given of the engine', () => {
     })
     const deps = methods['siteIconDeps']!.call(engine) as Deps
     const signal = AbortSignal.timeout(1000)
-    expect(deps.fetch('travail', ICON, signal)).toBe('answer')
+    expect(deps.fetch('travail', ICON, signal, 'omit')).toBe('answer')
     expect(deps.blocked(ICON, PAGE)).toBe(true)
     expect(calls).toEqual([
-      ['fetch', 'travail', ICON, signal],
+      ['fetch', 'travail', ICON, signal, 'omit'],
       ['blocked', ICON, PAGE]
     ])
     // Until the shell says who shows an icon, nobody does.

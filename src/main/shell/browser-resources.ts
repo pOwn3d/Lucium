@@ -2,6 +2,7 @@
 // list (the pages, their processes, what each tab uses), and their commands on a tab of any window (sleep, close, show). Cut out of
 // browser-commands.ts as it was.
 
+import { totalmem } from 'node:os'
 import type { TabResources } from '@shared/ipc'
 import { tabResourcesOf, type RawProcess, type RendererHost } from '@shared/processes'
 import { releasePreviews, type ReleasePreview, type ResourceTab } from '@shared/resources'
@@ -12,6 +13,7 @@ import { tabName } from '@shared/model'
 import { t } from '@shared/i18n'
 import { BrowserCommands } from './browser-commands'
 import { LAUNCH_WAKE_GAP_MS } from './browser-base'
+import { saveResourceSnapshot } from './resource-snapshot-export'
 import { memoryPressure } from './sleep-pressure'
 
 export abstract class BrowserResources extends BrowserCommands {
@@ -131,6 +133,25 @@ export abstract class BrowserResources extends BrowserCommands {
    * from this window: the name of the window a tab lives in when it is another one, its space when it is not the one this window shows. `levels`
    * previews the three strengths of « Libérer maintenant » over every window of the group, without asking any page; `pids` gives the process of each tab.
    */
+  saveResourceState(raw: readonly RawProcess[], pressure: boolean): Promise<void> {
+    return saveResourceSnapshot({ win: this.win, toast: (message) => this.showToast(message), processes: raw, tabs: this.resourceTabCounts(), totalMemoryMb: totalmem() / 1024 / 1024, memoryPressure: pressure })
+  }
+
+  /** How many tabs are open and awake, over every window of the group: numbers only, and not the tabs of a locked space. */
+  resourceTabCounts(): { open: number; awake: number } {
+    const open = this.store.root().get().tabs.filter((tab) => !this.isTabLocked(tab)).length
+    let awake = 0
+    for (const browser of this.group) {
+      if (browser.win.isDestroyed()) continue
+      const tabs = browser.store.get().tabs
+      for (const id of browser.pages.keys()) {
+        const tab = tabs.find((t) => t.id === id)
+        if (tab && !browser.frozen.has(id) && !browser.isTabLocked(tab)) awake += 1
+      }
+    }
+    return { open, awake }
+  }
+
   resourceTabs(raw: readonly RawProcess[]): { tabs: ResourceTab[]; levels: ReleasePreview[]; pids: Map<string, number> } {
     const byPid = new Map(raw.filter((p) => p.type === 'Tab').map((p) => [p.pid, p]))
     const here = this.store.get()

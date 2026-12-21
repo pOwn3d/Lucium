@@ -20,6 +20,7 @@ import { normalizeAppIcon } from './icons'
 import { favoriteProfile, pruneFavoriteProfiles, scopeFavorites } from './favorite-scope'
 import { cleanProfileOverrides, isProfileId } from './profiles'
 import { isSearchTemplate } from './url'
+import { isMailHandlerTemplate } from './mail-handler'
 import { normalizeSiteDataPrefs } from './site-data'
 import { cleanSiteDataAnimation } from './site-data-overlay'
 import { cleanMiniWindowSites } from './call-window'
@@ -403,6 +404,7 @@ export function clampSettings(input: Settings): Settings {
     privateSearchUrlTemplate: isSearchTemplate(settings.privateSearchUrlTemplate) ? settings.privateSearchUrlTemplate : defaults.privateSearchUrlTemplate,
     siteSearches: cleanSavedSiteSearches(settings.siteSearches),
     linkRoutes: cleanLinkRoutes(settings.linkRoutes),
+    mailtoWebHandlerUrl: settings.mailtoWebHandlerUrl === '' || isMailHandlerTemplate(settings.mailtoWebHandlerUrl) ? settings.mailtoWebHandlerUrl : defaults.mailtoWebHandlerUrl,
     keyBindings: cleanBindings(settings.keyBindings),
     profileNames: cleanProfileNames(settings.profileNames),
     profiles: cleanProfileOverrides(settings.profiles),

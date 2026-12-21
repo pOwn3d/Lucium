@@ -14,7 +14,7 @@ import type { SmokeContext } from './smoke'
 import { MARKDOWN_WORLD } from './engine/markdown-picker'
 import { setMarkdownUi, type MarkdownUi } from './shell/markdown-export'
 import { getWindowManager } from './shell/windows'
-import { closeLeftoverPanels, keyboardIn, noteCheck, recorderOf, sleep, waiterOf, testArchive, readArchiveEntry } from './smoke-kit'
+import { answerWithin, closeLeftoverPanels, keyboardIn, noteCheck, recorderOf, sleep, waiterOf, testArchive, readArchiveEntry } from './smoke-kit'
 import { frenchSpaces } from '@shared/french-typography'
 
 type Check = (name: string, ok: boolean, detail?: string) => void
@@ -447,6 +447,10 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     // are not the ones a person would type.
     if (!privateTab.isFocused()) privateTab.focus()
     const privateKeyboard = await keyboardIn(() => focusInfo(privateTab), 'bar', waitFor)
+    // Chromium drops the keys sent to a page that has not drawn a frame yet, and a window just opened may not have: two animation frames of the page say it has.
+    const privatePainted = (await answerWithin(inPage<boolean>(privateTab, 'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))'), 4000)).answered
+    // Told with a failure: the keys the page heard. A key that never arrived makes « Entrée » press the button before the one aimed at.
+    await inWorld(privateTab, `void (window.__smokeKeys = [], addEventListener('keydown', (e) => window.__smokeKeys.push(e.key), true))`)
     await sleep(120)
     const askedBefore = asked.length
     await pressBarButton(privateTab, BLOCKS.save)
@@ -454,11 +458,12 @@ export async function smokeMarkdown(ctx: SmokeContext, check: Check): Promise<vo
     await withinLimit(privateRun)
     // An export that ends without asking anything took another button, or none: « Copier » leaves a text in the clipboard, a lost key leads there.
     const privateCopied = (await copied()).length
+    const privateHeard = await inWorld<string[]>(privateTab, 'window.__smokeKeys')
     check(
       'markdown: a private window can save, and its images go with its own session, not the cookies of the profile',
       existsSync(privateZip) && imageRequests.some((r) => r.path === '/img/cat.png' && !r.cookie.includes('sid=')),
       // Said when it fails: where the keyboard was, what the keys did, and what the export asked.
-      JSON.stringify({ cat: imageRequests.find((r) => r.path === '/img/cat.png'), requests: imageRequests.map((r) => r.path), zip: existsSync(privateZip), keyboardInBar: privateKeyboard, windowFocused: opened.win.isFocused(), keys: focusTrace.slice(-4), asked: asked.slice(askedBefore), copied: privateCopied, windowShown: opened.win.isVisible(), interfaceLoading: opened.win.webContents.isLoading() })
+      JSON.stringify({ cat: imageRequests.find((r) => r.path === '/img/cat.png'), requests: imageRequests.map((r) => r.path), zip: existsSync(privateZip), keyboardInBar: privateKeyboard, windowFocused: opened.win.isFocused(), keys: focusTrace.slice(-4), asked: asked.slice(askedBefore), copied: privateCopied, windowShown: opened.win.isVisible(), interfaceLoading: opened.win.webContents.isLoading(), painted: privatePainted, heard: privateHeard })
     )
     opened.win.close()
     await waitFor(() => manager.privateWindows().length === 0, 8000)

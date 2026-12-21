@@ -7,6 +7,7 @@ import type { LibraryReply, LibraryRequest } from './file-library'
 import type { LocalSiteAction } from './local-site'
 import type { BlockedHost } from './blocked-hosts'
 import type { OllamaModelList } from './ollama'
+import type { LiveTokenReply, LiveTokenRequest } from './live-token'
 import type { TranslateRequest, TranslateView } from './translate-local'
 import type { HistoryEntry } from './model'
 import type { DISCOVER_BACK } from './discover'
@@ -221,7 +222,7 @@ export interface LuciumApi {
   /** The view of the card: its size, the pointer on it or off it, a click on a button (the main process checks each), Escape. */
   tabCardSize(size: TabCardSize): void
   tabCardPointer(inside: boolean): void
-  tabCardRun(tabId: string, command: TabCardCommand | 'more', anchor?: TabCardAnchor): void
+  tabCardRun(tabId: string, command: TabCardCommand | 'more' | 'open', anchor?: TabCardAnchor, target?: string): void
   /** The view of the card has lost the focus. */
   tabCardBlur(): void
   tabCardEscape(): void
@@ -320,6 +321,8 @@ export interface LuciumApi {
   ollamaTest(url: string): Promise<{ ok: true; models: string[] } | { ok: false; error: string }>
   /** The models installed on the Ollama server at `url`, full names (tag included); the request is made by the main process. */
   ollamaModels(url: string): Promise<OllamaModelList>
+  /** The token of a GitLab live folder, per host: `set` hands it over once (sealed by the keychain of this Mac), `has` says whether one is kept, `clear` forgets it. Never read back. */
+  liveToken(request: LiveTokenRequest): Promise<LiveTokenReply>
   /** The session's blocks split by what stopped them: ad lists, cookie-banner lists. */
   sessionBlockedByKind(): Promise<{ ads: number; banners: number }>
   /** Puts the session total of the privacy dashboard back to zero. */

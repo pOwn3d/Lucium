@@ -2,7 +2,7 @@
 // is made by the hook of the sessions of pages). The engine check of the same rule, in Electron: src/main/smoke-runtime.ts ("a local page reads nothing else of the disk").
 
 import { describe, expect, it, vi } from 'vitest'
-import { answerLocalFile, isWideFolder, localFileVerdict, localPageRead, localPathSegments, PendingReads, REFUSED_READ, sharedWithLocalPage, stillInside } from './local-file-guard'
+import { answerLocalFile, isWideFolder, localFileVerdict, localPageRead, localPathSegments, PendingReads, REFUSED_READ, sharedWithLocalPage, stillInside, REFUSED_WRITE } from './local-file-guard'
 
 // The rule is judged as macOS writes the paths whatever the machine of the run (a Windows runner included): the Windows cases name 'win32'.
 const HOME = '/Users/me'
@@ -164,7 +164,7 @@ describe('what a local page asks the web to read', () => {
   /** A request as Chromium sends it: it names the way it was made (`Sec-Fetch-Mode`). */
   const ask = (over: Partial<Parameters<typeof localPageRead>[0]> & { mode?: string | null } = {}) => {
     const { mode = 'cors', ...rest } = over
-    return localPageRead({ url: SECRET, resourceType: 'xhr', frameOrigin: 'file://', topUrl: LOCAL, requestHeaders: mode === null ? {} : { 'Sec-Fetch-Mode': mode }, ...rest })
+    return localPageRead({ url: SECRET, method: 'GET', resourceType: 'xhr', frameOrigin: 'file://', topUrl: LOCAL, requestHeaders: mode === null ? {} : { 'Sec-Fetch-Mode': mode }, ...rest })
   }
 
   it('is a read to judge: fetch, XMLHttpRequest, a module, a font or an image asked for with `crossorigin`', () => {
@@ -230,6 +230,25 @@ describe('what a local page asks the web to read', () => {
     expect(ask({ mode: null, resourceType: 'font' })).toEqual({ credentials: false })
     expect(ask({ mode: null, resourceType: 'image' })).toBeNull()
     expect(ask({ mode: null, resourceType: 'script' })).toBeNull()
+  })
+
+  it('is a write refused before it leaves, towards this machine or the local network: no preflight protects the service there', () => {
+    const hosts = [
+      '127.0.0.1:8384', '127.1.2.3', 'localhost', 'app.localhost', '[::1]', '192.168.1.1', '10.0.0.2', '172.16.4.4', '169.254.169.254', '[fd00::1]', 'box.local',
+      // The other ways to write the same places.
+      'localhost.', '127.1', '2130706433', '0.0.0.0', '0.1.2.3', '[::]', '[::ffff:127.0.0.1]', '[::ffff:192.168.1.1]', 'nas', 'router.'
+    ]
+    for (const host of hosts) expect(ask({ url: `http://${host}/x`, method: 'DELETE' }), host).toBe(REFUSED_WRITE)
+    for (const method of ['POST', 'PUT', 'PATCH', 'OPTIONS', 'PROPFIND']) expect(ask({ method }), method).toBe(REFUSED_WRITE)
+    // Whatever the kind of request and the mode: a beacon, a ping, a worker of the page.
+    expect(ask({ method: 'POST', resourceType: 'ping', mode: 'no-cors' })).toBe(REFUSED_WRITE)
+    expect(ask({ method: 'DELETE', frameOrigin: null })).toBe(REFUSED_WRITE)
+  })
+
+  it('leaves as it was a read of this machine, a write to a site of the web, and a write of a web page', () => {
+    for (const method of ['GET', 'HEAD', 'get']) expect(ask({ method }), method).toEqual({ credentials: false })
+    for (const url of ['https://api.example/me', 'http://93.184.216.34/x', 'http://[2001:db8::1]/x', 'https://site.example./x', 'https://0.gravatar.com/x']) expect(ask({ url, method: 'DELETE' }), url).toEqual({ credentials: false })
+    expect(ask({ method: 'DELETE', frameOrigin: 'https://site.example', topUrl: 'https://site.example/' })).toBeNull()
   })
 
   it('is nothing for an address that is not of the web', () => {

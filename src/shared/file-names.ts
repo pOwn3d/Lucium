@@ -23,6 +23,14 @@ const FALLBACK_NAME = 'téléchargement'
 // Control characters (C0, DEL, C1), line and paragraph separators, and the bidirectional formatting characters (U+202E turns "fdp.exe" into "exe.pdf" on screen).
 const UNSAFE_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu
 
+// The bidirectional formatting characters only. The marks U+200E and U+200F stay: they belong to right-to-left names.
+const BIDI_FORMATTING = /[\u202a-\u202e\u2066-\u2069]/gu
+
+/** A name as it is shown or offered: without the characters that reorder it on screen ("fi\u202Efdp.exe" would read "fiexe.pdf"). Not a sanitizer for the disk, see `suggestedFileName`. */
+export function displayFileName(raw: unknown): string {
+  return typeof raw === 'string' ? raw.replace(BIDI_FORMATTING, '') : ''
+}
+
 // What Windows refuses in a name (the slashes are already taken as separators). Each becomes an underscore: the name stays readable.
 const WINDOWS_FORBIDDEN_CHARS = /[<>:"|?*]/g
 // The names Windows reads as a device, whatever follows the first dot ("nul.tar.gz" is the device too), in any case (Microsoft, "Naming Files, Paths, and

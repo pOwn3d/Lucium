@@ -6,12 +6,15 @@
 import type { WebContents } from 'electron'
 import { canShareAudio, type SharePickerRequest } from '@shared/display-media'
 import { Channel } from '@shared/ipc'
+import { PERMISSION_ARM_MS } from '@shared/permissions'
 import type { ShareAnswer } from '../engine/port-page-events'
 import type { ScopedIpc } from './ipc-scope'
 
 /** What a question holds while the sheet is open. */
 interface Pending {
   pageId: string
+  /** When the question was asked (the sheet opens right after): an answer that comes sooner than PERMISSION_ARM_MS is a stray key or click. */
+  askedAt: number
   offered: ReadonlySet<string>
   /** Whether the sound of the computer may be answered for a source: the page asked, the system gives it, and it is a display. */
   audioFor(id: string): boolean
@@ -42,6 +45,7 @@ export class ShareQuestions {
     const kinds = new Map(request.choices.map((c) => [c.id, c.kind] as const))
     this.pending.set(request.id, {
       pageId,
+      askedAt: Date.now(),
       offered: new Set(kinds.keys()),
       audioFor: (id) => {
         const kind = kinds.get(id)
@@ -60,13 +64,15 @@ export class ShareQuestions {
 
   /**
    * The answer of the sheet. A question this window does not wait for (already answered, or never asked) is ignored; so is a source that was not offered,
-   * which leaves the question open (the sheet stays, the user picks again). The sound counts only when the box was offered for that source and the answer
+   * which leaves the question open (the sheet stays, the user picks again); so is an answer that comes less than `PERMISSION_ARM_MS` after the question. The sound counts only when the box was offered for that source and the answer
    * says `true` (anything else is "without"). Returns whether the question was answered.
    */
   answer(id: unknown, picked: unknown, audio: unknown): boolean {
     if (typeof id !== 'string') return false
     const pending = this.pending.get(id)
     if (!pending) return false
+    // Too early: not an answer, the question stays open (as « Autoriser » of a permission bubble does).
+    if (Date.now() - pending.askedAt < PERMISSION_ARM_MS) return false
     if (typeof picked !== 'string' || !pending.offered.has(picked)) {
       console.warn('[share-picker] ignored an answer for a source that was not offered')
       return false

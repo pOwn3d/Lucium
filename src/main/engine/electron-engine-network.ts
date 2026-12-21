@@ -50,7 +50,7 @@ import { cookiesBlockedFor, withoutCookieHeader, withoutSetCookie } from '@share
 import { netResourceType, redirectedAnswer } from '@shared/net-rules'
 import { isStorePage } from '@shared/web-store'
 import { authChallenge, ExtensionNet, listenerLogins, NET_LIMITS, ruleGivenUpNote, sessionNets, type FrameDocument, type HookRequest, type WebRequestEvent } from './extension-net'
-import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, sharedWithLocalPage } from './local-file-guard'
+import { answerLocalFile, LOCAL_FILE_PATTERN, localPageRead, REFUSED_READ, REFUSED_WRITE, sharedWithLocalPage } from './local-file-guard'
 import { certificateExceptions, sessionDecisions } from './error-pages'
 import { noteStrictTransportAnswer, strictTransportHosts } from './strict-transport'
 import { strictTransportStore } from './strict-transport-store'
@@ -167,18 +167,18 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   /** What the copies are given of the engine: the session of a profile, the blocker of the pages, and what the shell says of the state. */
   protected siteIconDeps(): SiteIconDeps {
     return {
-      fetch: (profileId, url, signal) => this.fetchSiteIcon(profileId, url, signal),
+      fetch: (profileId, url, signal, credentials) => this.fetchSiteIcon(profileId, url, signal, credentials),
       blocked: (iconUrl, pageUrl) => this.siteIconBlocked(iconUrl, pageUrl),
       owner: (iconUrl) => this.siteIconOwners?.(iconUrl) ?? null,
       warn: (line) => console.warn(line)
     }
   }
 
-  /** The request of an icon: a GET of the session of the profile, with its cookies and without a Referer (the page that shows the icon is nobody's business but the user's). */
-  protected fetchSiteIcon(profileId: string, url: string, signal: AbortSignal): Promise<Response> {
+  /** The request of an icon: a GET of the session of the profile, with its cookies only for the host of the page (the copies say so), never following a redirection (each hop is judged by the copies), and without a Referer (the page that shows the icon is nobody's business but the user's). */
+  protected fetchSiteIcon(profileId: string, url: string, signal: AbortSignal, credentials: 'include' | 'omit'): Promise<Response> {
     // A profile that a space uses: its session is the one a tab of that space has (the shell names no other, and the state is checked the same way).
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(profileId)) return Promise.reject(new Error('unknown profile'))
-    return this.ensureProfile(profileId).session.fetch(url, { signal, credentials: 'include', referrerPolicy: 'no-referrer', headers: { accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5' } })
+    return this.ensureProfile(profileId).session.fetch(url, { signal, credentials, redirect: 'manual', referrerPolicy: 'no-referrer', headers: { accept: 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5' } })
   }
 
   /** Whether the blocker of the pages stops this icon on that page: cancelled, or sent to a stand-in, the address is not to be contacted (as in declared-icon.ts). */
@@ -333,8 +333,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts })
     // HTTP authentication (the box a 401 opens) is cached outside the data `clearData` covers: a cleared profile must not stay signed in.
     await ses.clearAuthCache()
-    // The hosts held to strict transport security tell which sites were visited (by a digest of their name): they go with the rest.
-    strictTransportStore.forget(ses)
+    // The hosts held to strict transport security tell which sites were visited (by a digest of their name), and the invalid certificates let
+    // through are decisions of the session: they go with the rest, once the connections that carried them are closed.
+    await ses.closeAllConnections()
+    sessionDecisions.forget(ses)
     // The addresses recorded for a resumption hold tokens of that profile's sign-ins: they are erased with the rest.
     this.resume?.forgetProfile(profileId)
     this.siteIcons.clear()
@@ -359,7 +361,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         const ses = session.fromPartition(containerPartition(key))
         await clearProfileSession(ses, { extensionOrigins: [], keepHosts })
         await ses.clearAuthCache()
-        strictTransportStore.forget(ses)
+        await ses.closeAllConnections()
+        sessionDecisions.forget(ses)
       })
     )
     const failure = results.find((result) => result.status === 'rejected')
@@ -377,7 +380,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     await rm(profileDirectory(join(app.getPath('userData'), STORE_DIR), profileId), { recursive: true, force: true })
     await ses.clearData()
     await ses.clearAuthCache()
-    strictTransportStore.forget(ses)
+    await ses.closeAllConnections()
+    sessionDecisions.forget(ses)
     this.siteIcons.clear()
     this.resume?.forgetProfile(profileId)
     await clearInterfaceTraces(session.defaultSession)
@@ -802,7 +806,7 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
   }
 
   /** The headers of a web request are leaving: a read of a local page is remembered until its answer comes. False when the request must not leave. */
-  private noteLocalPageRead(details: { id: number; url: string; resourceType: string; requestHeaders?: Record<string, string | string[]>; webContents?: WebContents | undefined; frame?: { origin: string } | null | undefined; initiatorOrigin?: string | undefined }): boolean {
+  private noteLocalPageRead(details: { id: number; url: string; method: string; resourceType: string; requestHeaders?: Record<string, string | string[]>; webContents?: WebContents | undefined; frame?: { origin: string } | null | undefined; initiatorOrigin?: string | undefined }): boolean {
     try {
       const owner = details.webContents
       const topUrl = owner && !owner.isDestroyed() ? owner.getURL() : null
@@ -814,10 +818,15 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         console.warn('[engine] cannot read the frame behind a web request, so it is judged on the top document of its page:', error instanceof Error ? error.message : error)
         frameOrigin = null
       }
-      const read = localPageRead({ url: details.url, resourceType: details.resourceType, frameOrigin, topUrl, initiatorOrigin: details.initiatorOrigin, requestHeaders: details.requestHeaders })
+      const read = localPageRead({ url: details.url, method: details.method, resourceType: details.resourceType, frameOrigin, topUrl, initiatorOrigin: details.initiatorOrigin, requestHeaders: details.requestHeaders })
       if (read === REFUSED_READ) {
         this.localPageReads.forget(details.id)
         console.warn(`[engine] refused a ${details.resourceType} request of the web that a local file made with no page behind it (a shared worker)`)
+        return false
+      }
+      if (read === REFUSED_WRITE) {
+        this.localPageReads.forget(details.id)
+        console.warn(`[engine] refused a ${details.method} request of a local page to this machine or the local network`)
         return false
       }
       // A request sent again (a redirect) is judged again under the same id.

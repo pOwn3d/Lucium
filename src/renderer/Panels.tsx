@@ -31,6 +31,7 @@ import './find-peek.css'
 import './find-bar.css'
 import './prompt-panel.css'
 import { FileName } from './FileName'
+import { displayFileName } from '@shared/file-names'
 import { COPIED_MS, useTransient } from './transient'
 import { useSystemDark } from './system-dark'
 import { HostText } from './HostText'
@@ -279,7 +280,7 @@ export function DownloadsPanel() {
                     className="dlpop-name"
                     role="button"
                     tabIndex={0}
-                    title={t('panels.ouvrir-au-double-clic', { name: d.filename })}
+                    title={t('panels.ouvrir-au-double-clic', { name: displayFileName(d.filename) })}
                     onDoubleClick={() => act.downloadAction(d.id, 'open')}
                     onClick={(e) => e.detail === 0 && act.downloadAction(d.id, 'open')}
                     onKeyDown={(e) => {
@@ -292,12 +293,12 @@ export function DownloadsPanel() {
                     <FileName name={d.filename} />
                   </div>
                 ) : (
-                  <div className="dlpop-name" title={d.filename}>
+                  <div className="dlpop-name" title={displayFileName(d.filename)}>
                     <FileName name={d.filename} />
                   </div>
                 )}
                 <div className="dlpop-status">{left ? `${line} · ${left}` : line}</div>
-                {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: d.filename })} />}
+                {d.state === 'progressing' && <progress value={progress ?? undefined} max={1} aria-label={t('panels.progression-de-filename', { filename: displayFileName(d.filename) })} />}
               </div>
               <div className="dlpop-actions">
                 {pausable && canPauseDownload(d) && (

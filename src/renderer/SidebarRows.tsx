@@ -64,6 +64,8 @@ export interface SidebarUi {
   /** The card of a row: `point` is where the pointer rests, or the middle of the row when the keyboard brought the focus to it. */
   hoverStart(tab: TabItem, row: HTMLElement, point: { clientX: number }): void
   hoverEnd(): void
+  /** The card of a closed folder (FolderHoverCard.tsx): `now` when the keyboard brought the focus to its row, the pointer waits. Absent: no card. */
+  folderHoverStart?(folder: Folder, row: HTMLElement, now: boolean): void
   /** The tab tree is on: the rows say whether they are pinned (a drop on a pinned tab never means "under it"). Absent: the rows are the default ones. */
   tree?: boolean
 }
@@ -84,7 +86,7 @@ export function useSidebarUi(): SidebarUi {
 export function useStableUi(next: SidebarUi): SidebarUi {
   const latest = useRef(next)
   latest.current = next
-  const calls = useRef<Pick<SidebarUi, 'clickRow' | 'menuRow' | 'dragStartRow' | 'dragStartFolder' | 'dragEnd' | 'moveRow' | 'clearSelection' | 'hoverStart' | 'hoverEnd'> | null>(null)
+  const calls = useRef<Pick<SidebarUi, 'clickRow' | 'menuRow' | 'dragStartRow' | 'dragStartFolder' | 'dragEnd' | 'moveRow' | 'clearSelection' | 'hoverStart' | 'hoverEnd' | 'folderHoverStart'> | null>(null)
   calls.current ??= {
     clickRow: (tab, event) => latest.current.clickRow(tab, event),
     menuRow: (tab, event) => latest.current.menuRow(tab, event),
@@ -94,7 +96,8 @@ export function useStableUi(next: SidebarUi): SidebarUi {
     moveRow: (tab, direction) => latest.current.moveRow?.(tab, direction),
     clearSelection: () => latest.current.clearSelection(),
     hoverStart: (tab, row, event) => latest.current.hoverStart(tab, row, event),
-    hoverEnd: () => latest.current.hoverEnd()
+    hoverEnd: () => latest.current.hoverEnd(),
+    folderHoverStart: (folder, row, now) => latest.current.folderHoverStart?.(folder, row, now)
   }
   const key = rowsContextKey(next)
   return useMemo(() => {
@@ -737,6 +740,11 @@ export function FolderBlock({ folder, holdsActive, held, feed, first, side, coun
           aria-expanded={!folder.collapsed}
           onClick={() => void act.dispatch({ type: 'folder/toggle', id: folder.id })}
           onDoubleClick={() => setEditing(true)}
+          // A closed folder shows the card of its tabs to a pointer that rests on it (the delay of a tab's card) and at once to the keyboard.
+          onMouseEnter={folder.collapsed ? (e) => ui.folderHoverStart?.(folder, e.currentTarget, false) : undefined}
+          onMouseLeave={folder.collapsed ? ui.hoverEnd : undefined}
+          onFocus={folder.collapsed ? (e) => e.currentTarget.matches(':focus-visible') && ui.folderHoverStart?.(folder, e.currentTarget, true) : undefined}
+          onBlur={folder.collapsed ? ui.hoverEnd : undefined}
           // F2 renames it too, from the keyboard (the double-click and the menu are the pointer's and the menu's); the Menu key and Shift+F10 open the menu.
           onKeyDown={(e) => {
             if (opensMenu(e)) {

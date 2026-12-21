@@ -135,6 +135,8 @@ export const Channel = {
   ollamaTest: 'lucium:ollama-test',
   /** The models installed on the Ollama server of the settings (its /api/tags), asked on a click of the AI settings only. */
   ollamaModels: 'lucium:ollama-models',
+  /** The personal access token of a GitLab live folder (request and reply in shared/live-token.ts): sealed by the main process, never read back. */
+  liveToken: 'lucium:live-token',
   resetSessionBlockedCount: 'lucium:reset-session-blocked-count',
   updateFilterLists: 'lucium:update-filter-lists',
   addFilterListFile: 'lucium:add-filter-list-file',

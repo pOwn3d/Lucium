@@ -3,7 +3,7 @@
 // docs/architecture.md).
 
 import { TabCardHost } from './tab-card-host'
-import { tabCardCommands } from './tab-card-actions'
+import { folderCardCommands, tabCardCommands } from './tab-card-actions'
 import { showDrawnTemplate } from './drawn-context-menu'
 import { popupShareMenu } from './share-menu'
 import { withThemePreview } from '@shared/theme-preview'
@@ -25,6 +25,7 @@ import { MAIN_WINDOW_KEY, tabsOfEverySpace } from '@shared/window-tabs'
 import { redactForLock, redactSnapshotForLock, runtimeOfTabs } from '@shared/lock'
 import { lockedWindowView } from '@shared/private-lock'
 import { isBlockingExempt } from '@shared/blocker'
+import { mailHandlerTemplate } from '@shared/mail-handler'
 import { extensionTabPage } from '@shared/chrome-pages'
 import { rememberedDecision } from '@shared/permissions'
 import type { ExtensionTabHooks } from '../engine/types'
@@ -59,10 +60,12 @@ import { unreadPageCount } from '@shared/dock-badge'
 import { memoryPressure } from './sleep-pressure'
 import { processMeter } from './process-meter'
 import { lookAt } from './live-fetch'
+import { liveTokenStore } from './live-tokens-electron'
 import { webAppRequest, type WebAppRequest } from '@shared/web-apps'
 import { addBounded } from '@shared/bounded'
 import { gateWebHardware } from './hardware-gate'
 import { getLockService } from '../lock-service'
+import { folderCardTabToSelect } from '@shared/folder-hover-card'
 import { getPasswordService } from './password-service'
 import { annotateToolbarFlag } from '@shared/page-annotate'
 import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
@@ -165,6 +168,8 @@ export class Browser extends BrowserLayout {
     if (!this.isSecondary()) {
       // The sites the user let open windows without a click (the notice's « Toujours autoriser sur ce site »); the same host rule as the blocker's exceptions.
       this.engine.setPopupPolicy((url) => isBlockingExempt(url, this.store.get().settings.popupExceptions))
+      // The web mail service the user chose for `mailto:` links, if any; one choice for every window (the pages of a private context follow it).
+      this.engine.setMailHandler(() => mailHandlerTemplate(this.store.get().settings))
       this.engine.setPermissionPolicy({
         lookup: (origin, permission) => rememberedDecision(this.store.get().sitePermissions, origin, permission),
         ask: (origin, permission, pageId, detail) => this.askPermission(origin, permission, pageId, detail),
@@ -279,7 +284,8 @@ export class Browser extends BrowserLayout {
             state: () => ({ enabled: this.store.get().settings.liveFolders, folders: this.store.get().folders }),
             // Held back too while a VPN extension routes a profile (shared/extension-proxy.ts).
             paused: () => batterySaver().active() || holdsOwnLookups(this.store.get().settings),
-            look: (source, signal) => lookAt(fetchLike, source, { signal, ...(this.liveAllowHost ? { allowHost: this.liveAllowHost } : {}) }),
+            // The token is asked only for a "mine" GitLab folder, when the look is made (live-fetch.ts); the store is made then, never before.
+            look: (source, signal) => lookAt(fetchLike, source, { signal, token: (host) => liveTokenStore().get(host), ...(this.liveAllowHost ? { allowHost: this.liveAllowHost } : {}) }),
             dispatch: (action) => this.dispatch(action),
             now: () => Date.now(),
             startDelayMs: () => this.liveStartDelayMs(),
@@ -701,7 +707,8 @@ export class Browser extends BrowserLayout {
       },
       baseId: () => this.win.webContents.id,
       viewId: () => view.current()?.webContents.id,
-      commands: (tabId) => tabCardCommands(this, this.store, this.win, tabId),
+      commands: (id, folder) => (folder ? folderCardCommands(this, this.store, id) : tabCardCommands(this, this.store, this.win, id)),
+      openTab: (folderId, tabId) => this.openFolderCardTab(folderId, tabId),
       changed: () => {
         this.layout()
         this.publish()
@@ -718,6 +725,13 @@ export class Browser extends BrowserLayout {
       chooseActions: () => this.openOverlay({ panel: 'settings', pane: 'tabs', anchor: 'tabcard' }),
       chooseLabel: () => t('tab-card.choisir-les-actions')
     })
+  }
+
+  /** Puts on screen a tab picked on the card of a folder: the tab must be in that folder or one inside it, and the folder is not opened. */
+  private openFolderCardTab(folderId: string, tabId: string): void {
+    const id = folderCardTabToSelect(this.store.get(), folderId, tabId, (tab) => this.isTabLocked(tab))
+    if (id === null) return console.warn('[tab card] ignored a tab that is not in the folder of the card')
+    this.dispatch({ type: 'tab/select', id })
   }
 
   private foreignDragOfSnapshot(): Pick<UiSnapshot, 'foreignDrag'> {

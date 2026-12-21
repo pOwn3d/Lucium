@@ -683,3 +683,12 @@ describe('the watch of the group', () => {
     }
   })
 })
+
+describe('the number of tabs of « Enregistrer l’état »', () => {
+  it('counts the open and awake tabs of every window, without those a lock hides', () => {
+    const [main] = group({ tabs: [tab('a'), tab('b'), tab('asleep'), tab('hidden')], pages: { a: 2, b: 3, hidden: 4 }, frozen: ['b'], locked: ['hidden'] }, { tabs: [tab('c')], pages: { c: 5 } })
+    const view = (main!.fields['store'] as { get(): { tabs: TabItem[] } }).get()
+    Object.assign(main!.fields['store'] as object, { root: () => ({ get: () => ({ tabs: view.tabs }) }) })
+    expect(shell['resourceTabCounts']!.call(main!.self)).toEqual({ open: 4, awake: 2 })
+  })
+})

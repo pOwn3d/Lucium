@@ -100,7 +100,7 @@ export const SETTINGS_KEYS = {
     'searchUrlTemplate', 'privateSearchUrlTemplate', 'searchSuggestions', 'suggestHistory', 'suggestTabs', 'goToOpenTab', 'suggestArchive', 'suggestReadLater',
     'commandBarSize', 'commandBarShape', 'commandBarWidthPercent', 'searchBangs', 'commandBarCalc', 'searchDiscovery', 'siteSearches', 'omniboxKeywords',
     'externalLinksInLittleArc', 'littleArcArchiveHours', 'littleArcNewTabLinks', 'littleArcModifier', 'littleDownloadBubble',
-    'peekWithShift', 'peekOnExternalLinks', 'modifiedClickBackground', 'blankLinkBackground', 'linkRoutes'
+    'peekWithShift', 'peekOnExternalLinks', 'modifiedClickBackground', 'blankLinkBackground', 'linkRoutes', 'mailtoWebHandler', 'mailtoWebHandlerUrl'
   ],
   // Bloqueur · Protections · Historique et cookies · Effacement · Autorisations des sites · Verrouillage des espaces · Gestionnaire de mots de passe
   // · Listes de filtres · DNS chiffré · Proxy

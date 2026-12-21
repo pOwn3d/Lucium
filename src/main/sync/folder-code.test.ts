@@ -8,7 +8,9 @@ vi.mock('node:crypto', async (importOriginal) => {
   return { ...real, randomBytes: vi.fn(real.randomBytes) }
 })
 
-import { newFolderCode, readFolderCode } from './folder-code'
+import { FOLDER_PHRASE_LIMIT } from '@shared/sync-ipc'
+import { PASSPHRASE_MAX } from '../export-crypto'
+import { FOLDER_PHRASE_MAX, folderSecret, newFolderCode, readFolderCode } from './folder-code'
 
 describe('newFolderCode', () => {
   it('draws 16 bytes from the generator of the system, and shows them as 26 characters in groups of five', () => {
@@ -44,5 +46,26 @@ describe('readFolderCode', () => {
     ['a very long text', 'A'.repeat(5000)]
   ])('refuses %s', (_name, input) => {
     expect(readFolderCode(input)).toBeNull()
+  })
+})
+
+describe('folderSecret', () => {
+  it('is the code alone for a group begun by 1.1.25, and the code and the phrase together for a group begun with one', () => {
+    const code = newFolderCode()
+    expect(folderSecret(code, null)).toBe(code)
+    expect(folderSecret(code, 'quatre mots que je retiendrai')).toBe(`${code}\nquatre mots que je retiendrai`)
+    // Neither is enough: the secret changes with each of the two.
+    expect(folderSecret(code, 'quatre mots que je retiendrai')).not.toBe(folderSecret(code, 'quatre mots que je retiendrais'))
+    expect(folderSecret(newFolderCode(), 'quatre mots que je retiendrai')).not.toBe(folderSecret(code, 'quatre mots que je retiendrai'))
+  })
+
+  it('takes a phrase typed with composed or decomposed letters for the same one', () => {
+    const code = newFolderCode()
+    expect(folderSecret(code, 'secr\u00e8te phrase de l\u00e9a')).toBe(folderSecret(code, 'secre\u0300te phrase de le\u0301a'))
+  })
+
+  it('stays under the limit of the seal with the longest phrase the page may send, and the page and the engine agree on that phrase', () => {
+    expect(FOLDER_PHRASE_LIMIT).toBe(FOLDER_PHRASE_MAX)
+    expect(folderSecret(newFolderCode(), 'x'.repeat(FOLDER_PHRASE_MAX)).length).toBeLessThanOrEqual(PASSPHRASE_MAX)
   })
 })

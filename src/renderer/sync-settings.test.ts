@@ -5,11 +5,14 @@
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
+import { en } from '@shared/i18n-en'
+import { es } from '@shared/i18n-es'
+import { fr } from '@shared/i18n-fr'
 import type { UiSnapshot } from '@shared/ipc'
 import { createInitialState } from '@shared/sidebar'
 import type { FolderView, SyncReply, SyncRequest, SyncStatus } from '@shared/sync-ipc'
 import { MAC_SYNC_PASSPHRASE_MIN } from '../main/mac-sync-file'
-import { FOLDER_PASSPHRASE_MIN } from './MacFolderSettings'
+import { FOLDER_PASSPHRASE_MIN, groupedCode } from './MacFolderSettings'
 import { button, click, installBridge, mount, settle, type Mounted } from './dom.test-support'
 import { SettingsView } from './SettingsWindow'
 import { countdown } from './SyncSettings'
@@ -425,10 +428,14 @@ describe('between the Macs, through a folder', () => {
   }
   const field = (page: Element, name: string) => page.querySelector<HTMLInputElement>(`main input[data-folder="${name}"]`)
 
-  it('is off by default: its switch, what is written and what never is, and nothing else', async () => {
+  const PHRASE = 'quatre mots que je retiendrai'
+  const CODE = 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z'
+
+  it('is off by default: its switch, what is synchronised and what never is, and nothing else', async () => {
     const b = folderBridge(() => view())
     const page = await openPage('#files/sync')
-    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-disclosure') } as Element))
+    const text = textOf(page)
+    for (const key of ['sync.folder-synced-title', 'sync.folder-synced-spaces', 'sync.folder-never-title', 'sync.folder-never-cookies', 'sync.folder-never-passwords', 'sync.folder-how'] as const) expect(text).toContain(textOf({ textContent: t(key) } as Element))
     const on = page.querySelector<HTMLInputElement>(`main input[aria-label="${t('sync.folder-switch-label')}"]`)!
     expect(on.checked).toBe(false)
     expect(page.textContent).not.toContain(t('sync.folder-choose'))
@@ -437,71 +444,248 @@ describe('between the Macs, through a folder', () => {
     expect(b.requests).toContainEqual({ kind: 'folder-enable', on: true })
   })
 
+  it('names no service in any text of the folder, in the three catalogues (AGENTS.md §5: Lucium names none)', () => {
+    for (const [language, catalogue] of Object.entries({ fr, en, es })) {
+      const texts = Object.entries(catalogue).filter(([key]) => key.startsWith('sync.folder'))
+      expect(texts.length, language).toBeGreaterThan(40)
+      for (const [key, text] of texts) expect(text, `${language} ${key}`).not.toMatch(/icloud|onedrive|dropbox|google drive|nextcloud|syncthing|\bbox\.com/i)
+    }
+  })
+
   it('asks for the folder by the dialog of the system: the page names no path', async () => {
     const b = folderBridge(() => view({ enabled: true }, { state: 'no-folder' }))
     const page = await openPage('#files/sync')
     await click(button(page, t('sync.folder-choose')))
     expect(b.requests).toContainEqual({ kind: 'folder-choose' })
-    expect(field(page, 'passphrase')).toBeNull()
   })
 
-  it('sends the phrase once to join, twice to start a group, and keeps none of it in the page', async () => {
-    const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Disk' }, { state: 'no-passphrase' }))
+  it('first device, step 1: the folder and the phrase typed ONCE, with a gauge whose word says the level; « Continuer » waits for both', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: null }, { state: 'no-folder' }))
     const page = await openPage('#files/sync')
-    const sent = () => b.requests.filter((request) => request.kind === 'folder-passphrase')
-    await type(field(page, 'passphrase')!, 'short')
-    await click(button(page, t('sync.folder-passphrase-use')))
-    expect(sent()).toEqual([])
-    await type(field(page, 'passphrase')!, 'a phrase long enough')
-    await click(button(page, t('sync.folder-passphrase-use')))
-    expect(sent()).toEqual([{ kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: null }])
-    expect(field(page, 'passphrase')!.value).toBe('')
-    await click(boxes(page).find((box) => box.closest('.pref-row')?.textContent?.includes(t('sync.folder-first-label')))!)
-    await type(field(page, 'passphrase')!, 'a phrase long enough')
-    await type(field(page, 'confirmation')!, 'a phrase long enouhg')
-    await click(button(page, t('sync.folder-passphrase-use')))
-    expect(sent()).toHaveLength(1)
-    await type(field(page, 'confirmation')!, 'a phrase long enough')
-    await click(button(page, t('sync.folder-passphrase-use')))
-    expect(sent()[1]).toEqual({ kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: 'a phrase long enough' })
-    expect(field(page, 'confirmation')!.value).toBe('')
+    expect(textOf(page)).toContain(t('sync.folder-step-1'))
+    // One field for the phrase, none to confirm it, and no box « Premier appareil ».
+    expect(page.querySelectorAll('main input[data-folder="passphrase"]')).toHaveLength(1)
+    expect(field(page, 'confirmation')).toBeNull()
+    // Only the two switches of the page (the iPhone's and the folder's): no box « premier appareil ».
+    expect(boxes(page)).toHaveLength(2)
+    expect(button(page, t('sync.folder-continue')).disabled).toBe(true)
+    const word = () => page.querySelector('main .sync-gauge-word')?.textContent
+    await type(field(page, 'passphrase')!, 'court')
+    expect(word()).toBe(t('sync.folder-gauge-short'))
+    await type(field(page, 'passphrase')!, 'douze lettres')
+    expect(word()).toBe(t('sync.folder-gauge-fair'))
+    await type(field(page, 'passphrase')!, 'une phrase de seize')
+    expect(word()).toBe(t('sync.folder-gauge-strong'))
+    await type(field(page, 'passphrase')!, PHRASE)
+    expect(word()).toBe(t('sync.folder-gauge-very-strong'))
+    // Long enough but no folder yet: not sent.
+    expect(button(page, t('sync.folder-continue')).disabled).toBe(true)
+    expect(b.requests.filter((request) => request.kind === 'folder-code-new')).toEqual([])
+    // The phrase is hidden, and shown on request.
+    expect(field(page, 'passphrase')!.type).toBe('password')
+    await click(button(page, t('sync.folder-phrase-show')))
+    expect(field(page, 'passphrase')!.type).toBe('text')
   })
 
-  it('shows the code the main process drew, copies it on request, and drops it from the page when hidden', async () => {
+  it('first device, step 2: « Continuer » sends the phrase once, wipes it from the page, and shows the code big, copied with dashes', async () => {
     let held = false
-    const code = 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z'
     const b = bridge(() => OFF, (request) => {
       if (request.kind === 'folder-code-new') held = true
-      return request.kind === 'folder-code-new' || request.kind === 'folder-code-rotate' ? { ok: true, status: OFF, folder: view({ enabled: true, path: '/d', hasPassphrase: held, hasCode: held }), code } : { ok: true, status: OFF, folder: view({ enabled: true, path: '/d', hasPassphrase: held, hasCode: held }) }
+      const answer = { ok: true as const, status: OFF, folder: view({ enabled: true, path: '/d', hasPassphrase: held, hasCode: held }, { state: held ? 'ok' : 'no-passphrase', at: 1 }) }
+      return request.kind === 'folder-code-new' || request.kind === 'folder-code-rotate' ? { ...answer, code: request.kind === 'folder-code-new' ? CODE : 'ZYXWV-UTSRQ-PONML-KJIHG-FEDCB-A' } : answer
     })
     const written: string[] = []
     installBridge({ sync: b.sync, writeClipboardText: async (text: string) => (written.push(text), true) })
     const page = await openPage('#files/sync')
     expect(page.querySelector('[data-folder="code-shown"]')).toBeNull()
-    await click(button(page, t('sync.folder-code-new')))
-    expect(b.requests).toContainEqual({ kind: 'folder-code-new' })
-    expect(page.querySelector('[data-folder="code-shown"]')?.textContent).toBe(code)
+    await type(field(page, 'passphrase')!, PHRASE)
+    await click(button(page, t('sync.folder-continue')))
+    expect(b.requests.filter((request) => request.kind === 'folder-code-new')).toEqual([{ kind: 'folder-code-new', passphrase: PHRASE }])
+    expect(textOf(page)).toContain(t('sync.folder-step-2'))
+    expect(field(page, 'passphrase')).toBeNull()
+    expect(page.textContent).not.toContain(PHRASE)
+    // In groups of four, to be read aloud; the copy carries dashes.
+    expect(page.querySelector('[data-folder="code-shown"]')?.textContent).toBe('ABCD EFGH IJKL MNOP QRST UVWX YZ')
     await click(button(page, t('sync.folder-code-copy')))
-    expect(written).toEqual([code])
-    // The new group holds a code: it can be changed, and there is nothing to type to join.
-    expect(field(page, 'code')).toBeNull()
+    expect(written).toEqual(['ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ'])
+    expect(textOf(page)).toContain(t('sync.folder-code-pasted-hint'))
+    // No promise the engine cannot keep (a life of 24 hours, an old code that stops working).
+    expect(textOf(page)).not.toMatch(/24 ?h|expire|invalid/i)
     await click(button(page, t('sync.folder-code-rotate')))
     expect(b.requests).toContainEqual({ kind: 'folder-code-rotate' })
-    // Hidden on request: the page keeps nothing of it.
-    await click(button(page, t('sync.folder-code-hide')))
+    expect(page.querySelector('[data-folder="code-shown"]')?.textContent).toBe('ZYXW VUTS RQPO NMLK JIHG FEDC BA')
+    // « Terminé »: the page keeps nothing of the code.
+    await click(button(page, t('sync.folder-done')))
     expect(page.querySelector('[data-folder="code-shown"]')).toBeNull()
-    expect(page.textContent).not.toContain(code)
+    expect(page.textContent).not.toContain('ZYXW')
   })
 
-  it('sends the pasted code once to join and wipes the field at once; a text that is empty is not sent', async () => {
+  it('first device in at most 4 gestures: the switch, the folder, the phrase, Continuer; the code is drawn by Lucium', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    expect(boxes(page)).toHaveLength(2)
+    await type(field(page, 'passphrase')!, PHRASE)
+    await click(button(page, t('sync.folder-continue')))
+    expect(b.requests.filter((request) => request.kind.startsWith('folder-')).map((request) => request.kind)).toEqual(['folder-code-new'])
+  })
+
+  it('refuses a phrase of 11 characters and sends nothing', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    await type(field(page, 'passphrase')!, 'onze lettre')
+    expect(button(page, t('sync.folder-continue')).disabled).toBe(true)
+    await act(async () => {
+      field(page, 'passphrase')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    expect(b.requests.filter((request) => request.kind === 'folder-code-new')).toEqual([])
+  })
+
+  it('« Annuler » turns the switch off again', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-cancel')))
+    expect(b.requests).toContainEqual({ kind: 'folder-enable', on: false })
+  })
+
+  it('joins in two gestures once the folder is chosen: the code pasted and the phrase, in one request, both wiped from the page', async () => {
     const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Disk' }, { state: 'no-passphrase' }))
     const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-have-code')))
     expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+    expect(page.textContent).not.toContain(t('sync.folder-code-recognised'))
+    // A text that cannot be a code is not recognised; the right one is, with or without dashes.
+    await type(field(page, 'code')!, 'ABCDE-FGHIJ')
+    expect(page.textContent).not.toContain(t('sync.folder-code-recognised'))
     await type(field(page, 'code')!, 'abcde fghij klmno pqrst uvwxy z')
+    expect(page.textContent).toContain(t('sync.folder-code-recognised'))
+    // The code alone does not join: the phrase is asked, once (a group begun before 1.1.26 says so by the link, below).
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+    expect(page.querySelectorAll('main input[data-folder="passphrase"]')).toHaveLength(1)
+    await type(field(page, 'passphrase')!, PHRASE)
     await click(button(page, t('sync.folder-code-join-button')))
-    expect(b.requests.filter((request) => request.kind === 'folder-code-join')).toEqual([{ kind: 'folder-code-join', code: 'abcde fghij klmno pqrst uvwxy z' }])
+    expect(b.requests.filter((request) => request.kind === 'folder-code-join')).toEqual([{ kind: 'folder-code-join', code: 'abcde fghij klmno pqrst uvwxy z', passphrase: PHRASE }])
     expect(field(page, 'code')!.value).toBe('')
-    expect(field(page, 'code')!.type).toBe('password')
+    expect(field(page, 'passphrase')!.value).toBe('')
+  })
+
+  it('a group begun before 1.1.26: the link says it, then the phrase alone (1.1.22 to 1.1.24) joins by the old request, the code never sent, the phrase wiped', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Disk' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-have-code')))
+    // Without the link the phrase alone joins nothing.
+    await type(field(page, 'passphrase')!, PHRASE)
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+    await click(button(page, t('sync.folder-older')))
+    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-older-hint') } as Element))
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(false)
+    await click(button(page, t('sync.folder-code-join-button')))
+    expect(b.requests.filter((request) => request.kind.startsWith('folder-') && request.kind !== 'folder-code-show')).toEqual([{ kind: 'folder-passphrase', passphrase: PHRASE, confirmation: null }])
+    expect(field(page, 'passphrase')!.value).toBe('')
+    expect(page.textContent).not.toContain(PHRASE)
+  })
+
+  it('a group begun by 1.1.25 with the code alone: the link, then the code alone joins with a null phrase', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Disk' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-have-code')))
+    await type(field(page, 'code')!, CODE)
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+    await click(button(page, t('sync.folder-older')))
+    await click(button(page, t('sync.folder-code-join-button')))
+    expect(b.requests.filter((request) => request.kind === 'folder-code-join' || request.kind === 'folder-passphrase')).toEqual([{ kind: 'folder-code-join', code: CODE, passphrase: null }])
+    expect(field(page, 'code')!.value).toBe('')
+  })
+
+  it('an older group with both given sends both; with nothing, with a folder not chosen or with a text that is no code, nothing is sent; the link goes back', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Disk' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-have-code')))
+    await click(button(page, t('sync.folder-older')))
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+    await type(field(page, 'code')!, 'ABCDE-FGHIJ')
+    await type(field(page, 'passphrase')!, PHRASE)
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+    await type(field(page, 'code')!, CODE)
+    await click(button(page, t('sync.folder-code-join-button')))
+    expect(b.requests.filter((request) => request.kind === 'folder-code-join')).toEqual([{ kind: 'folder-code-join', code: CODE, passphrase: PHRASE }])
+    await click(button(page, t('sync.folder-older-back')))
+    expect(textOf(page)).not.toContain(textOf({ textContent: t('sync.folder-older-hint') } as Element))
+    await type(field(page, 'passphrase')!, PHRASE)
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+  })
+
+  it('an older group with no folder chosen joins nothing', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: null }, { state: 'no-folder' }))
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-have-code')))
+    await click(button(page, t('sync.folder-older')))
+    await type(field(page, 'passphrase')!, PHRASE)
+    expect(button(page, t('sync.folder-code-join-button')).disabled).toBe(true)
+    expect(b.requests.filter((request) => request.kind === 'folder-passphrase' || request.kind === 'folder-code-join')).toEqual([])
+  })
+
+  it('joins from the keyboard with Enter, and goes back to « premier appareil » by the link', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Disk' }, { state: 'no-passphrase' }))
+    const page = await openPage('#files/sync')
+    await click(button(page, t('sync.folder-have-code')))
+    await type(field(page, 'code')!, CODE)
+    await type(field(page, 'passphrase')!, PHRASE)
+    await act(async () => {
+      field(page, 'passphrase')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    expect(b.requests.filter((request) => request.kind === 'folder-code-join')).toHaveLength(1)
+    await click(button(page, t('sync.folder-no-code')))
+    expect(textOf(page)).toContain(t('sync.folder-step-1'))
+  })
+
+  it('shows what the engine said when it refused, and keeps it while the state is read again', async () => {
+    vi.useFakeTimers()
+    const refused = (request: SyncRequest): SyncReply | null => (request.kind === 'folder-code-new' ? { ok: false, message: t('sync.folder-code-error.not-empty'), status: OFF, folder: view({ enabled: true, path: '/d' }, { state: 'no-passphrase' }) } : null)
+    bridge(() => OFF, (request) => refused(request) ?? { ok: true, status: OFF, folder: view({ enabled: true, path: '/d' }, { state: 'no-passphrase' }) })
+    const page = await openPage('#files/sync')
+    await type(field(page, 'passphrase')!, PHRASE)
+    await click(button(page, t('sync.folder-continue')))
+    expect(page.querySelector('main [role="alert"]')?.textContent).toBe(t('sync.folder-code-error.not-empty'))
+    // Refused or not, the phrase did not stay in the page.
+    expect(field(page, 'passphrase')!.value).toBe('')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000)
+    })
+    expect(page.querySelector('main [role="alert"]')?.textContent).toBe(t('sync.folder-code-error.not-empty'))
+  })
+
+  it('says a wrong code or phrase, and offers the way in again, with no word of an expired code', async () => {
+    folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true }, { state: 'not-joined', files: [{ id: 'b', state: 'wrong-passphrase' }] }))
+    const page = await openPage('#files/sync')
+    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-not-joined') } as Element))
+    expect(field(page, 'code')).not.toBeNull()
+    expect(textOf(page)).not.toMatch(/24 ?h|expir/i)
+  })
+
+  it('says the folder is gone, and offers to choose where it is now', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/Volumes/Gone', hasPassphrase: true, hasCode: true }, { state: 'folder-missing' }))
+    const page = await openPage('#files/sync')
+    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-missing') } as Element))
+    await click(button(page, t('sync.folder-choose')))
+    expect(b.requests).toContainEqual({ kind: 'folder-choose' })
+  })
+
+  it('running: « Ajouter un appareil » shows the code again, and « Se retirer » forgets the phrase and turns the switch off', async () => {
+    const b = bridge(() => OFF, (request) => ({ ok: true, status: OFF, folder: view({ enabled: true, path: '/d', hasPassphrase: true, hasCode: true }, { state: 'ok', at: 1 }), ...(request.kind === 'folder-code-show' ? { code: CODE } : {}) }))
+    const page = await openPage('#files/sync')
+    expect(page.querySelector('[data-folder="code-shown"]')).toBeNull()
+    await click(button(page, t('sync.folder-add-device-button')))
+    expect(b.requests).toContainEqual({ kind: 'folder-code-show' })
+    expect(page.querySelector('[data-folder="code-shown"]')?.textContent).toBe('ABCD EFGH IJKL MNOP QRST UVWX YZ')
+    await click(button(page, t('sync.folder-done')))
+    await click(button(page, t('sync.folder-leave-button')))
+    const kinds = b.requests.filter((request) => request.kind.startsWith('folder-')).map((request) => request.kind)
+    expect(kinds.slice(-2)).toEqual(['folder-forget', 'folder-enable'])
+  })
+
+  it('groups a code by four, with spaces to read it and dashes to copy it', () => {
+    expect(groupedCode(CODE, ' ')).toBe('ABCD EFGH IJKL MNOP QRST UVWX YZ')
+    expect(groupedCode(CODE.toLowerCase(), '-')).toBe('abcd-efgh-ijkl-mnop-qrst-uvwx-yz')
   })
 
   it('lists the Macs read with their state and file, their name isolated from the text around it', async () => {

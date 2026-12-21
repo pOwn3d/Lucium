@@ -139,8 +139,9 @@ function withCopy<T>(path: string, tables: readonly string[], read: (db: Databas
     try {
       distrustDatabase(db)
       for (const table of tables) {
-        const found = db.prepare('SELECT type FROM sqlite_master WHERE name = ?').get(table) as { type?: unknown } | undefined
-        if (found?.type !== 'table') throw new ImportReadError(t('sqlite.la-table-table-manque-ce-n-est-pas-le-fichier', { table }))
+        const found = db.prepare('SELECT type, sql FROM sqlite_master WHERE name = ?').get(table) as { type?: unknown; sql?: unknown } | undefined
+        // A virtual table (fts5, rtree…) has the type `table` too: only the statement tells an ordinary one, which loads no module.
+        if (found?.type !== 'table' || typeof found.sql !== 'string' || !/^\s*CREATE\s+TABLE\b/i.test(found.sql)) throw new ImportReadError(t('sqlite.la-table-table-manque-ce-n-est-pas-le-fichier', { table }))
       }
       // The journal a browser left is rolled back by now: the rest only reads.
       stopWrites(db)

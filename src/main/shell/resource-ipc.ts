@@ -23,6 +23,8 @@ export interface ResourceHost {
   releaseLevel(level: ReleaseLevel): Promise<ReleaseOutcome>
   /** « Annuler »: wakes the tabs of the last run that are still asleep; resolves how many. */
   undoRelease(): Promise<number>
+  /** « Enregistrer l'état »: asks where, then writes the file of these figures (shell/resource-snapshot-export.ts) and says how it went. */
+  saveResourceState(raw: readonly RawProcess[], pressure: boolean): Promise<void>
 }
 
 /** The part of a web contents an open panel holds on to. */
@@ -44,6 +46,9 @@ export function registerResourceIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
     open.delete(id)
     undo?.()
   }
+
+  /** One save dialog at a time in this window. */
+  let saving = false
 
   ipcMain.on(Channel.resourcePanel, (e, wanted: unknown) => {
     // Closing is never refused (a panel that goes must not leave the refresh running); opening is the guard's, and the function's.
@@ -113,6 +118,19 @@ export function registerResourceIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
         })
         watch.refresh()
         return woken === null ? null : { woken }
+      }
+      case 'save-state': {
+        const figures = watch.figures()
+        if (!figures || saving) {
+          console.warn(`[resources] the state was not saved: ${saving ? 'a save dialog is already open' : 'no panel is open'}`)
+          return null
+        }
+        saving = true
+        await browser
+          .saveResourceState(figures.raw, figures.pressure)
+          .catch((error: unknown) => console.warn('[resources] « Enregistrer l’état » failed:', error instanceof Error ? error.message : String(error)))
+          .finally(() => (saving = false))
+        return null
       }
       case 'task-manager':
         if (taskManagerOpener) taskManagerOpener()

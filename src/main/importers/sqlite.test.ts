@@ -173,6 +173,11 @@ describe('files that are not what they claim to be', () => {
     expect(() => readChromiumHistory(path)).toThrow(/trop volumineux/)
   })
 
+  it('refuses a virtual table that wears the name of the real one (fts5 has the type "table" too)', () => {
+    const path = make('History-virtual', 'CREATE VIRTUAL TABLE urls USING fts5(url, title)')
+    expect(() => readChromiumHistory(path)).toThrow(/table/)
+  })
+
   it('refuses a folder in place of the file', () => {
     const folder = join(dir, 'History-folder')
     mkdirSync(folder)

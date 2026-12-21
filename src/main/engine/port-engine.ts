@@ -73,6 +73,8 @@ export interface EnginePages {
   setPermissionPolicy(policy: PermissionPolicy): void
   /** Which pages may open windows without a click (the user's « Toujours autoriser sur ce site »). */
   setPopupPolicy(allowed: (url: string) => boolean): void
+  /** The address of the web mail service the user chose for `mailto:` links (shared/mail-handler.ts), or null for the system's mail application. */
+  setMailHandler(template: () => string | null): void
   /**
    * Document Picture-in-Picture (`documentPictureInPicture.requestWindow()`, the floating window of a call), which Electron does not show (feature
    * `document-pip`). On, a page a click explains gets its window: the one Chromium made, in a small window of the application above the others, which

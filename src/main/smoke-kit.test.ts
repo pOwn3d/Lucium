@@ -1156,4 +1156,16 @@ describe('the checks that wait for a window or a bubble', () => {
   it('the private window of the Markdown check waits for the bar to hold the keyboard before it presses a key', () => {
     expect(source('smoke-markdown.ts')).toContain("keyboardIn(() => focusInfo(privateTab), 'bar', waitFor)")
   })
+
+  it('it also waits for the page to have drawn a frame, and says which keys the page heard when it fails', () => {
+    const markdown = source('smoke-markdown.ts')
+    expect(markdown).toMatch(/const privatePainted = [\s\S]*requestAnimationFrame\(\(\) => requestAnimationFrame[\s\S]*await pressBarButton\(privateTab, BLOCKS\.save\)/)
+    expect(markdown).toContain('painted: privatePainted, heard: privateHeard')
+  })
+
+  it('a late bubble says which step of its window took the time', () => {
+    const media = source('smoke-iso-media.ts')
+    for (const step of ['draw asked', 'drawn', 'placed', 'shown']) expect(media).toContain(`noteStep('${step}')`)
+    expect(media).toContain('window ${JSON.stringify(steps)}')
+  })
 })

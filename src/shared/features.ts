@@ -1259,6 +1259,7 @@ export const NOT_OPTIONAL_SETTINGS: Partial<Record<BooleanSettingKey | 'blockTra
   lockTouchId: 'option du verrouillage (lock) : Touch ID quand il est disponible',
   modifiedClickBackground: 'mode d’ouverture des liens (⌘-clic, clic du milieu), pas une fonction : le réglage choisit seulement si l’onglet s’ouvre au premier plan',
   blankLinkBackground: 'mode d’ouverture des liens (target="_blank"), pas une fonction : le réglage choisit seulement si l’onglet s’ouvre au premier plan',
+  mailtoWebHandler: 'mode d’ouverture des liens e-mail, pas une fonction : le réglage choisit seulement si un lien `mailto:` va au service de messagerie web de l’adresse donnée ou à l’application du système ; Lucium n’ajoute aucun appel réseau (l’onglet qui s’ouvre est une page comme une autre)',
   suggestHistory: 'source des propositions de la barre de commandes : l’historique',
   suggestTabs: 'source des propositions de la barre de commandes : les onglets',
   suggestArchive: 'source des propositions de la barre de commandes : l’archive',
