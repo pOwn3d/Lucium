@@ -8,7 +8,7 @@
 // disk image, not on an installed copy. This reads the bundle itself and trusts nothing the build said.
 //
 // It never opens a window. Everything is read (`codesign -d`, `spctl`, `stapler validate`, `plutil`, the files), except the last check: the app
-// is started twice with a switch it must refuse (`--smoke`, `--remote-debugging-port`), on a throw-away data folder, and must leave with code 1
+// is started three times with a switch it must refuse (`--smoke`, `--remote-debugging-port`, `--demo-state`), on a throw-away data folder, and must leave with code 1
 // and say why before it makes anything. That check is not made on an app that failed a check before it: an app that is not the expected build is
 // not started.
 import { spawn, spawnSync } from 'node:child_process'
@@ -524,18 +524,25 @@ export function fuseProblems(wire: FuseWire, names: readonly string[], want: Rea
 /** What the app writes before it leaves when it was started with a switch it refuses (src/main/index.ts). */
 export const LAUNCH_REFUSED_MARK = '[launch] refused'
 
-/** The switches the checks start the app with: each is refused by a built app (REFUSED_SWITCHES of src/main/runtime.ts). */
-export const REFUSED_LAUNCHES: readonly { name: string; args: string[] }[] = [
+/** What the app writes when it refuses `--demo-state` (src/main/index.ts): a build handed out must not carry the demonstration of the captures (LUCIUM_DEMO_BUILD=1). */
+export const DEMO_REFUSED_MARK = '[demo] refused'
+
+/**
+ * The switches the checks start the app with: each is refused by a built app (REFUSED_SWITCHES of src/main/runtime.ts, and `--demo-state` by demoLaunchOf). `mark` is the
+ * line the refusal opens with when it is not `LAUNCH_REFUSED_MARK`. A bundle built for the captures accepts `--demo-state`: it opens a window instead of leaving, and fails here.
+ */
+export const REFUSED_LAUNCHES: readonly { name: string; args: string[]; mark?: string }[] = [
   { name: 'smoke', args: ['--smoke'] },
-  { name: 'remote-debugging-port', args: ['--remote-debugging-port=0'] }
+  { name: 'remote-debugging-port', args: ['--remote-debugging-port=0'] },
+  { name: 'demo-state', args: ['--demo-state=vault:unlocked'], mark: DEMO_REFUSED_MARK }
 ]
 
 /** Why a launch was not the refusal that is expected: code 1, said, before the time is up, and nothing of the switch took effect. */
-export function launchProblems(result: LaunchResult, name: string, left: { devToolsPort: boolean }): string[] {
+export function launchProblems(result: LaunchResult, name: string, left: { devToolsPort: boolean }, mark: string = LAUNCH_REFUSED_MARK): string[] {
   const problems: string[] = []
   if (result.timedOut) problems.push(`the app was still running after ${Math.round(result.elapsedMs / 1000)} s with --${name}: it did not refuse the switch (it was stopped)`)
   else if (result.code !== 1) problems.push(`the app left with ${result.code === null ? 'no exit code' : `code ${result.code}`} with --${name}, expected 1`)
-  if (!result.stderr.includes(LAUNCH_REFUSED_MARK) || !result.stderr.includes(`--${name}`)) problems.push(`the app did not say that it refuses --${name} ("${LAUNCH_REFUSED_MARK}: …"): it left for another reason, or the switch was read`)
+  if (!result.stderr.includes(mark) || !result.stderr.includes(`--${name}`)) problems.push(`the app did not say that it refuses --${name} ("${mark}: …"): it left for another reason, or the switch was read`)
   if (left.devToolsPort) problems.push('a DevToolsActivePort file was written in the data folder: the debugging port was opened')
   return problems
 }
@@ -801,11 +808,11 @@ export async function verifyApp(input: VerifyInput, deps: VerifyDeps): Promise<V
   else if (before > 0) deps.say(`  --    refused switches: not checked, the app was not started: ${before} check(s) failed above, and an app that is not the expected build is not run`)
   else {
     launched = true
-    for (const { name: switchName, args } of REFUSED_LAUNCHES) {
+    for (const { name: switchName, args, mark } of REFUSED_LAUNCHES) {
       const folder = deps.makeTempDir()
       try {
         const result = await deps.launch(join(contents, 'MacOS', name), [...args, `--user-data-dir=${folder}`], input.launchTimeoutMs)
-        add(verdict(`refuses --${switchName}`, launchProblems(result, switchName, { devToolsPort: existsSync(join(folder, 'DevToolsActivePort')) }), `left with code 1 in ${result.elapsedMs} ms and said so, before it made anything`))
+        add(verdict(`refuses --${switchName}`, launchProblems(result, switchName, { devToolsPort: existsSync(join(folder, 'DevToolsActivePort')) }, mark), `left with code 1 in ${result.elapsedMs} ms and said so, before it made anything`))
       } finally {
         deps.removeDir(folder)
       }
