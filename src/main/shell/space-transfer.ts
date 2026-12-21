@@ -2,12 +2,12 @@
 // another Mac as a file, sealed with a passphrase if the user wants. Nothing leaves the machine by itself: the user picks where the file is written and
 // which file is read. What the file holds and leaves out is shared/space-transfer.ts; the file itself is main/space-transfer-file.ts.
 
-import { writeFileSync } from 'node:fs'
 import { app, dialog, type BrowserWindow } from 'electron'
 import { persistableState } from '@shared/sidebar'
 import { spaceTransferRefusal } from '@shared/space-transfer'
 import { t } from '@shared/i18n'
 import { ExportCryptoError, PASSPHRASE_MIN, exportErrorMessage } from '../export-crypto'
+import { writeExportFile } from '../export-file'
 import { getLockService } from '../lock-service'
 import { readSpaceTransfer, spaceTransferText } from '../space-transfer-file'
 import type { StateStore } from '../store'
@@ -42,7 +42,7 @@ export async function exportSpace(browser: Browser, store: StateStore, win: Brow
     const made = await spaceTransferText(state, spaceId, passphrase, getLockService()?.lockedSpaces() ?? [])
     if (!made.ok) return void dialog.showErrorBox(t('space-transfer.exportation-impossible'), made.message)
     // The file holds the pages of the space: only the user reads it.
-    writeFileSync(saved.filePath, made.text, { mode: 0o600 })
+    writeExportFile(saved.filePath, made.text)
     noteExport(saved.filePath)
     browser.showToast(t(made.encrypted ? 'space-transfer.espace-name-exporte-dans-path-chiffre' : 'space-transfer.espace-name-exporte-dans-path', { name: made.name, path: saved.filePath }))
   } catch (error) {

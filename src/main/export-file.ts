@@ -10,7 +10,16 @@ import { isRecord } from '@shared/record'
 import { EXPORT_FILE_MAX, ExportCryptoError, checkEnvelope, decryptExport, encryptExport, fromBase64, exportErrorMessage, isEncryptedExport, type EncryptOptions } from './export-crypto'
 import { capturesForExport, notesForExport } from './notes-store'
 import { t, tp } from '@shared/i18n'
+import { replaceFileDurably } from './durable-write'
 import { phraseConfirmationMessage, phraseConfirmationProblem, type PhraseConfirmationProblem } from '@shared/phrase-confirmation'
+
+/**
+ * Writes an export owner-only (0600) whatever the file under that name was before ("Replace" keeps the rights of the old file, which `mode` does not
+ * change), a link at the name refused, and the old export kept when the write fails: it is written beside it, then moved over it.
+ */
+export function writeExportFile(path: string, text: string): void {
+  replaceFileDurably(path, text)
+}
 
 /**
  * The text of the file for the state: sealed with the passphrase when there is one, plain JSON as before otherwise. The quick notes (notes.json, not part
