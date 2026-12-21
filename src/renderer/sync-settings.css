@@ -9,8 +9,23 @@
 .sync-confirm .sync-confirm-text { margin: 0; user-select: text; overflow-wrap: anywhere; }
 .sync-confirm .sync-confirm-code { margin: 0; user-select: text; }
 .sync-confirm .sync-code { font-family: var(--mono); font-size: 1.25em; letter-spacing: 0.12em; }
-/* The pairing code of the folder: selectable, so that it can be copied by hand too. */
-.sync-code[data-folder='code-shown'] { font-family: var(--mono); font-size: 1.1em; letter-spacing: 0.1em; user-select: all; }
+/* The pairing code of the folder (step 2): big, in fixed-width letters, selectable so that it can be copied by hand too and read aloud in groups of four. */
+.sync-code-big { display: block; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-m); background: var(--surface-3); font-family: var(--mono); font-size: 26px; font-weight: var(--w-semibold); line-height: 1.3; word-spacing: 0.4em; overflow-wrap: anywhere; user-select: all; }
+.sync-code-field { font-family: var(--mono); width: 100%; max-width: 360px; }
+/* The gauge of the phrase: four segments, the word says the level and the colour only backs it up. */
+.sync-gauge { display: grid; gap: var(--sp-1); }
+.sync-gauge-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-1); max-width: 280px; }
+.sync-gauge-bar span { height: 4px; border-radius: 2px; background: var(--line-strong); }
+.sync-gauge[data-level='1'] .sync-gauge-bar span.on { background: var(--danger); }
+.sync-gauge[data-level='2'] .sync-gauge-bar span.on { background: var(--warn); }
+.sync-gauge[data-level='3'] .sync-gauge-bar span.on, .sync-gauge[data-level='4'] .sync-gauge-bar span.on { background: var(--ok); }
+.sync-gauge-word { font-weight: var(--w-semibold); }
+.sync-gauge[data-level='1'] .sync-gauge-word { color: var(--danger-ink); }
+.sync-gauge[data-level='2'] .sync-gauge-word { color: var(--warn-ink); }
+.sync-gauge[data-level='3'] .sync-gauge-word, .sync-gauge[data-level='4'] .sync-gauge-word { color: var(--ok-ink); }
+.sync-list ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); }
+.sync-list li { color: var(--text-2); }
+@media (forced-colors: active) { .sync-gauge-bar span { outline: 1px solid ButtonText; outline-offset: -1px; } .sync-gauge-bar span.on { background: Highlight; } }
 .sync-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .sync-notice { color: var(--text-2); }
 .sync-problem { color: var(--danger-ink); }

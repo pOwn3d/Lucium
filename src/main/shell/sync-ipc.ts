@@ -66,13 +66,13 @@ async function handleFolderRequest({ sync, choose }: FolderDeps, request: Folder
       await sync.readNow()
       break
     case 'folder-code-new':
-      return sync.startGroup()
+      return sync.startGroup(request.passphrase)
     case 'folder-code-show':
       return sync.shownCode()
     case 'folder-code-rotate':
       return sync.rotateCode()
     case 'folder-code-join':
-      await sync.joinWithCode(request.code)
+      await sync.joinWithCode(request.code, request.passphrase)
       break
   }
   return undefined

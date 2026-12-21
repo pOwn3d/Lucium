@@ -13,8 +13,8 @@
 // - §5.6: the passphrase is in memory only (decision Q2), forgotten at the lock and at the quit; never in sync.json, a status, a log line or an error message. A Mac writes
 //   only once its phrase has opened a file of the group (one of another Mac, or its own), or when the person creates the group in an empty folder: a typo does not make a
 //   second group that hears nobody.
-// - The pairing code (docs/synchronisation.md §33.5, folder-code.ts) is the passphrase of the group, drawn by Lucium, held like it in memory only: never in sync.json, a status,
-//   a view, a log line or an error message. After `MAX_INVALID_PROOFS` wrong codes the Mac refuses new tries for `REFUSAL_MS` (memory only: a restart resets it, and it slows
+// - The pairing code (docs/synchronisation.md §33.5, folder-code.ts), drawn by Lucium, and the phrase the person typed with it seal the group together (`folderSecret`); both are
+//   held like the passphrase in memory only: never in sync.json, a status, a view, a log line or an error message. After `MAX_INVALID_PROOFS` wrong codes the Mac refuses new tries for `REFUSAL_MS` (memory only: a restart resets it, and it slows
 //   down the page, not a person who holds a copy of a file: that is the 128 bits' business).
 // - The scrypt of a file (≈ 0.3 s, 128 MiB) is paid only when its bytes changed since the last reading, one file at a time.
 // - Every change of the state goes through the patch of the synchronisation (`sync/apply`, the reducer), as for a session with the iPhone.
@@ -29,7 +29,7 @@ import { refuseLinkSync, replaceFileDurably } from '../durable-write'
 import { applyRemoteSnapshot, type SessionHost } from './apply-snapshot'
 import type { BaseStore } from './bases'
 import { hashOfSnapshot } from './bases'
-import { newFolderCode, readFolderCode } from './folder-code'
+import { FOLDER_PHRASE_MAX, folderSecret, newFolderCode, readFolderCode } from './folder-code'
 import { cleanSnapshot } from './inbound-filter'
 import { MAX_INVALID_PROOFS, MIN_AUTO_INTERVAL_MS, REFUSAL_MS } from './limits'
 import type { MarkBook } from './marks'
@@ -193,8 +193,9 @@ export class MacFolderSync {
   private readonly fs: FolderFs
   private readonly timers: FolderTimers
   private passphrase: string | null = null
-  /** The passphrase is a pairing code Lucium drew (docs/synchronisation.md §33.5), not a phrase the person wrote. */
-  private fromCode = false
+  /** The pairing code Lucium drew (docs/synchronisation.md §33.5), when the group is sealed with one; the phrase the person chose with it, or null for a group of the code alone. */
+  private code: string | null = null
+  private phrase: string | null = null
   /** Codes of the right form that opened nothing, since the last one that did; and until when new tries are refused. In memory only. */
   private wrongCodes = 0
   private codeLockedUntil = 0
@@ -246,7 +247,7 @@ export class MacFolderSync {
       enabled: config.enabled,
       path: config.path,
       hasPassphrase: this.hasPassphrase(),
-      hasCode: this.fromCode && this.passphrase !== null,
+      hasCode: this.code !== null && this.passphrase !== null,
       codeLockedMs: this.ports.now() < this.codeLockedUntil ? this.codeLockedUntil - this.ports.now() : null,
       ownFile: identity?.kind === 'ok' ? folderFileName(identity.id) : null,
       status: this.status(),
@@ -285,7 +286,8 @@ export class MacFolderSync {
    */
   setPassphrase(passphrase: string, options: { create: boolean }): void {
     this.passphrase = checkMacSyncPassphrase(passphrase)
-    this.fromCode = false
+    this.code = null
+    this.phrase = null
     this.creating = options.create
     this.proven = false
     this.forgetFiles()
@@ -294,15 +296,18 @@ export class MacFolderSync {
 
   /** The code as the sheet of the first Mac shows it, while this Mac holds it (it forgets it at the lock and at the quit, like a phrase). */
   shownCode(): string {
-    if (this.passphrase === null || !this.fromCode) throw new FolderCodeError('no-group')
-    return this.passphrase
+    if (this.passphrase === null || this.code === null) throw new FolderCodeError('no-group')
+    return this.code
   }
 
-  /** The first Mac: a group starts in this folder with a code Lucium draws. Refused, with nothing kept, when the folder already holds the files of a group. Answers the code. */
-  async startGroup(): Promise<string> {
+  /**
+   * The first Mac: a group starts in this folder with a code Lucium draws and the phrase the person typed once (a short or too long one is refused with nothing kept). Refused,
+   * with nothing kept, when the folder already holds the files of a group. Answers the code.
+   */
+  async startGroup(phrase: string | null = null): Promise<string> {
     if (this.passphrase !== null) throw new FolderCodeError('held')
     const code = newFolderCode()
-    this.takeCode(code, true)
+    this.takeCode(code, this.checkedPhrase(phrase), true)
     if ((await this.readNow()).state === 'not-joined') {
       this.forgetPassphrase()
       await this.readNow()
@@ -315,11 +320,12 @@ export class MacFolderSync {
    * The second Mac: the code typed or pasted joins the group. Written only once it opened a file of the group (the rule of the phrase). A code of the right form that opens
    * nothing counts; at `MAX_INVALID_PROOFS` the Mac forgets it and refuses new tries for `REFUSAL_MS`.
    */
-  async joinWithCode(input: string): Promise<void> {
+  async joinWithCode(input: string, phrase: string | null = null): Promise<void> {
     if (this.ports.now() < this.codeLockedUntil) throw new FolderCodeError('locked')
     const code = readFolderCode(input)
     if (code === null) throw new FolderCodeError('invalid')
-    this.takeCode(code, false)
+    // A wrong code and a wrong phrase look the same from here (the seal opens nothing), and both count.
+    this.takeCode(code, this.checkedPhrase(phrase), false)
     const status = await this.readNow()
     if (status.state === 'ok') {
       this.wrongCodes = 0
@@ -340,8 +346,8 @@ export class MacFolderSync {
   rotateCode(): string {
     if (this.passphrase === null || !this.proven) throw new FolderCodeError('no-group')
     const code = newFolderCode()
-    this.passphrase = code
-    this.fromCode = true
+    this.passphrase = folderSecret(code, this.phrase)
+    this.code = code
     this.creating = false
     // `proven` stays: this Mac is a member, and its new file is what the others will open with the new code.
     this.forgetFiles()
@@ -349,15 +355,24 @@ export class MacFolderSync {
     return code
   }
 
-  private takeCode(code: string, create: boolean): void {
-    this.setPassphrase(code, { create })
-    this.fromCode = true
+  /** The phrase of a group, or null for the code alone. Throws `MacSyncError('weak-passphrase')` (the message never holds it) for one that is too short or too long. */
+  private checkedPhrase(phrase: string | null): string | null {
+    if (phrase === null) return null
+    if (phrase.length > FOLDER_PHRASE_MAX) throw new MacSyncError('weak-passphrase', 'passphrase too long')
+    return checkMacSyncPassphrase(phrase)
+  }
+
+  private takeCode(code: string, phrase: string | null, create: boolean): void {
+    this.setPassphrase(folderSecret(code, phrase), { create })
+    this.code = code
+    this.phrase = phrase
   }
 
   /** Forgets the passphrase (the person asked, the application locked, Lucium quits). Nothing is read or written until it is given again. */
   forgetPassphrase(): void {
     this.passphrase = null
-    this.fromCode = false
+    this.code = null
+    this.phrase = null
     this.creating = false
     this.proven = false
     this.forgetFiles()
