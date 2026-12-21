@@ -101,12 +101,14 @@ export abstract class BrowserLayout extends BrowserPages {
         // is for the rest that makes sound (a sound alone, a video the page keeps from floating, a small one, or the setting off).
         const wantsPlayer = state.settings.mediaPlayer && opensPlayer(this.runtime.tabs[previous])
         const site = hostOf(state.tabs.find((t) => t.id === previous)?.url ?? '')
-        // A tab in a call floats nothing by itself: its largest video is most likely the user's own camera. Nor does any tab while a call is in the mini
-        // window, which the automatic picture would send back to its tab (one floating window at a time).
+        // No video of a tab in a call floats by itself: the largest one is most likely the user's own camera. Its whole page goes to the mini window instead
+        // (`callChoices` refuses a private window, a private tab and a locked space). Nor does anything float while a call is in that window, which the
+        // automatic picture would send back to its tab (one floating window at a time).
+        const callLeft = state.settings.autoPictureInPicture && state.settings.autoPictureInPictureCalls && left.usesCapture?.() === true && this.callChoices().some((call) => call.tabId === previous)
         const leftUrl = state.tabs.find((t) => t.id === previous)?.url ?? ''
         const floatingTab = this.leader.floatingVideo?.floatingTab() ?? null
-        // A listed site goes whole to the mini window. Not over another video floated by hand, which stays (one about to return to its tab does not count).
-        if (leavesToMiniWindow(leftUrl, state.settings.miniWindowSites) && callOut === null && (floatingTab === null || nextVisible.has(floatingTab)) && this.pageMayGo(previous)) {
+        // A call in progress and a listed site go whole to the mini window. Not over another video floated by hand, which stays (one about to return to its tab does not count).
+        if ((callLeft || (leavesToMiniWindow(leftUrl, state.settings.miniWindowSites) && this.pageMayGo(previous))) && callOut === null && (floatingTab === null || nextVisible.has(floatingTab))) {
           queueMicrotask(() => {
             if (!this.openListedPage(previous) && wantsPlayer && !this.visible.has(previous)) this.openMediaPlayer(previous)
           })
