@@ -10,6 +10,7 @@
 import { isListedTab, type SidebarState } from '@shared/model'
 import type { SyncCategory } from '@shared/sync-ipc'
 import { ZERO_STAMP, type SyncEntity, type SyncFields, type SyncSnapshot } from '@shared/sync-snapshot'
+import { sendableAddress } from '@shared/sync-address'
 import { admitTabs, roundActiveAt, TODAY_TAB_KIND, type TodayCandidate } from '@shared/sync-today'
 import { ARCHIVE_PER_SPACE_SENT, SYNCED_SETTINGS, classesOf, isKind, type SyncKind } from './field-classes'
 import { earlier, listKindOf, type MarkBook, type TrackedView } from './marks'
@@ -18,15 +19,22 @@ type Entity = object
 
 const record = (entity: Entity): Record<string, unknown> => entity as Record<string, unknown>
 
+/** The fields that hold a web address: what leaves goes through `sendableAddress` (no credential, no token parameter, docs/synchronisation.md §10.6). */
+const ADDRESS_FIELDS: readonly string[] = ['url', 'anchorUrl']
+
 /** The fields the book follows: all but the identifier, the seeds, the local ones and what is `undefined` (a field that is not there is not a field). */
 function followedFields(kind: SyncKind, entity: Entity): Record<string, unknown> {
   const classes = classesOf(kind)
-  return Object.fromEntries(Object.entries(record(entity)).filter(([name, value]) => name !== 'id' && value !== undefined && !classes.local.includes(name) && !classes.seed.includes(name)))
+  return Object.fromEntries(
+    Object.entries(record(entity))
+      .filter(([name, value]) => name !== 'id' && value !== undefined && !classes.local.includes(name) && !classes.seed.includes(name))
+      .map(([name, value]) => [name, ADDRESS_FIELDS.includes(name) ? sendableAddress(value) : value])
+  )
 }
 
 /** The seed fields of an entity: copied when it is created on the other device, then local. */
 function seedFields(kind: SyncKind, entity: Entity): Record<string, unknown> {
-  return Object.fromEntries(classesOf(kind).seed.flatMap((name) => (record(entity)[name] !== undefined ? [[name, record(entity)[name]]] : [])))
+  return Object.fromEntries(classesOf(kind).seed.flatMap((name) => (record(entity)[name] !== undefined ? [[name, ADDRESS_FIELDS.includes(name) ? sendableAddress(record(entity)[name]) : record(entity)[name]]] : [])))
 }
 
 /** Whether the book follows a field of an entity of this kind: what `adopt` is told. Fields of a kind this version does not know are followed as they come. */

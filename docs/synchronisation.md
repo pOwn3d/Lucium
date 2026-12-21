@@ -547,6 +547,21 @@ Une valeur reçue est **rebornée comme à la lecture d'un fichier** (`cleanPriv
 | État d'interface : `activeSpaceId`, `activeTabBySpace`, largeurs, fenêtres, panneaux, `splits`, `workViews`, `sessions`, `commandBarUsage`, `liveFolders` | propre à l'appareil ; `commandBarUsage` est un **compteur d'usage** : il ne sort pas de l'appareil |
 | Les clés de synchronisation elles-mêmes, la liste des appareils | jamais |
 
+### 10.6 Les adresses : ni identifiant, ni jeton (carte 1951)
+
+Un onglet épinglé, un favori, un onglet archivé et un onglet d'« Aujourd'hui » portent une adresse (`url`, `anchorUrl`), et une adresse peut être une authentification : `https://nom:mot@hôte/`, un lien de connexion magique, un lien de réinitialisation, un retour OAuth (`?token=…`, `#access_token=…`). La liste fermée de champs ne le voit pas : une seule fonction, `cleanSyncAddress` (`src/shared/sync-address.ts`), sert des deux côtés.
+
+| Cas | À l'envoi (`sendableAddress`) | À la réception (`filterEntity`, `gateTodayTabs`) |
+|---|---|---|
+| Autre chose que `http:` ou `https:` | tel quel (l'autre côté le refuse) | refusée : `invalid-url` |
+| Nom d'utilisateur ou mot de passe dans l'adresse (`user:pass@`) | retirés (un refus à l'envoi se lirait comme une suppression chez l'autre appareil) | refusée : `invalid-url`, l'entité de la base tient lieu (§8.5) |
+| Paramètre de la requête ou du fragment dont le nom est un jeton connu | retiré | retiré |
+| Adresse sans rien de tout cela | inchangée, à l'octet près | inchangée |
+
+Les noms retirés (sans tenir compte de la casse, ni des échappements `%xx`) : `token`, `access_token`, `id_token`, `refresh_token`, `auth`, `authorization`, `bearer`, `jwt`, `key`, `api_key`, `apikey`, `sig`, `signature`, `code`, `password`, `passwd`, `pwd`, `pass`, `secret`, `client_secret`, `session`, `session_id`, `sessionid`, `sid`, `ticket`, `otp`, `magic`, `nonce`, `credential(s)`, `x-amz-*` et `x-goog-*` de signature, et tout nom qui finit par `token`, `secret`, `password` ou `signature`. Un fragment qui n'est pas une liste `a=b` (`#section`) reste.
+
+Limites : la liste est une liste de noms, pas une preuve qu'une adresse est sans secret (un jeton dans le chemin, `/reset/AbC123`, n'est pas reconnu) ; le titre est un texte libre et n'est pas touché. Le test de garde `src/main/sync/sync-no-credentials.test.ts` échoue si un champ hors des listes de son genre, un genre de cookie, de session ou de mot de passe, ou une adresse avec identifiant ou jeton sort ou entre.
+
 ## 11. Fusion à trois voies
 
 ### 11.1 Les entrées

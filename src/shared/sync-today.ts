@@ -5,6 +5,7 @@
 // `SyncInbound.clean` call the door, the view of each device calls the admission, and the apply step calls the moves. A rule that differed on one side would make the two
 // merges start from other inputs, and the session would end in `divergence` (§8.5). No Electron, no clock, no disk: every input is an argument.
 import { cutBytes } from './state-clean'
+import { cleanSyncAddress } from './sync-address'
 import { compareUtf16 } from './sync-canonical'
 import type { SyncEntity } from './sync-snapshot'
 
@@ -103,6 +104,7 @@ function refusalOfKind(c: TodayCandidate): AdmissionRefusal | null {
 function refusalOfEntry(c: TodayCandidate): AdmissionRefusal | null {
   if (c.spaceLocked === true) return 'space-locked'
   if (!/^https?:\/\//i.test(c.url) || !URL.canParse(c.url)) return 'not-web-address'
+  if (cleanSyncAddress(c.url) === null) return 'not-web-address'
   if (!isShareableAddress(c.url)) return 'url-too-long'
   if (c.ageMs < TODAY_MIN_AGE_MS) return 'too-young'
   return null
@@ -175,7 +177,7 @@ function withoutLocal(entity: SyncEntity): SyncEntity {
 /** Why one `todayTab` entity cannot be taken as it is: an address that is not a web page (or is too long), an `activeAt` that is not a number. A title is cut, not refused. */
 function problemOf(entity: SyncEntity): TodayRefusal | null {
   const { url, title, activeAt } = entity.fields
-  if (url !== undefined && !isShareableAddress(url)) return 'invalid-url'
+  if (url !== undefined && (!isShareableAddress(url) || cleanSyncAddress(url) === null)) return 'invalid-url'
   if (title !== undefined && typeof title !== 'string') return 'invalid-value'
   if (activeAt !== undefined && (typeof activeAt !== 'number' || !Number.isFinite(activeAt) || activeAt < 0)) return 'invalid-value'
   return null
@@ -210,6 +212,7 @@ export function gateTodayTabs(entities: Readonly<Record<string, SyncEntity>>, ba
       continue
     }
     const clean = withoutLocal(entity)
+    if (typeof clean.fields['url'] === 'string') clean.fields['url'] = cleanSyncAddress(clean.fields['url']) ?? clean.fields['url']
     if (typeof clean.fields['title'] === 'string') clean.fields['title'] = cutBytes(clean.fields['title'], TODAY_TITLE_MAX_BYTES)
     passed[id] = clean
     ranked.push(id)
