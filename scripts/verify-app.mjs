@@ -20,7 +20,7 @@
 //   - the entitlements of the app and of each helper, the exact set of its plist (src/main/mac-sign-order.ts); the helper of the system's
 //     translation, with none, signed under the identifier the application asks for and naming the protocol of native/system-translate/Info.plist; the keychain service (Touch ID), with its own, and the provisioning profile embedded in it, which must authorize them;
 //   - the notarization: Gatekeeper's answer (spctl) and the stapled ticket (stapler validate);
-//   - the switches a built app refuses: the app is started twice, with --smoke and with --remote-debugging-port, on a throw-away data folder,
+//   - the switches a built app refuses: the app is started three times, with --smoke, --remote-debugging-port and --demo-state (a build made for the captures accepts it), on a throw-away data folder,
 //     and must leave with code 1 and say why, before it makes anything. This is the only check that starts the app, and it is made only when
 //     every check above passed: an app that is not the expected build is not run.
 //

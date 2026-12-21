@@ -12,7 +12,7 @@ The person you work for is using the machine. These commands start a real applic
 |---|---|
 | `pnpm dev`, `pnpm start` | Start Lucium **on the real profile** of the installed application (tabs, history, cookies, password vault) |
 | `pnpm test:engine`, `pnpm test:engine:webstore`, `pnpm test:engine:extwindows`, `pnpm test:engine:all`, `pnpm test:engine:release` | Start a real Electron and drive it through the engine checks |
-| `pnpm verify:app <app>` without `--no-launch` | Starts the built application twice, for a moment, to see it refuse two switches (it opens no window when the build is right; with `--no-launch` it only reads the bundle) |
+| `pnpm verify:app <app>` without `--no-launch` | Starts the built application three times, for a moment, to see it refuse three switches (it opens no window when the build is right; with `--no-launch` it only reads the bundle) |
 | `pnpm test:e2e` | Builds the application and drives it with Playwright, some fifteen minutes |
 | `pnpm perf`, `pnpm bench:browsers`, `pnpm captures:site`, `pnpm film:site` | Start the application, or other browsers, to measure or to record |
 | `electron . --smoke …` | One engine check alone |
