@@ -285,6 +285,9 @@ export class EphemeralScope implements EphemeralEngine {
   /** A private or container scope keeps no site exception of the window's own: the policy of the main window applies to its pages only. */
   setPopupPolicy(_allowed: (url: string) => boolean): void {}
 
+  /** One choice for every window: the main engine's, which made the pages of this context, holds it. */
+  setMailHandler(_template: () => string | null): void {}
+
   /** The pages of a private context are made by the engine it is in, whose switch they follow (the setting is one for every window). */
   setDocumentPictureInPicture(_on: boolean): void {}
 

@@ -25,6 +25,7 @@ import { MAIN_WINDOW_KEY, tabsOfEverySpace } from '@shared/window-tabs'
 import { redactForLock, redactSnapshotForLock, runtimeOfTabs } from '@shared/lock'
 import { lockedWindowView } from '@shared/private-lock'
 import { isBlockingExempt } from '@shared/blocker'
+import { mailHandlerTemplate } from '@shared/mail-handler'
 import { extensionTabPage } from '@shared/chrome-pages'
 import { rememberedDecision } from '@shared/permissions'
 import type { ExtensionTabHooks } from '../engine/types'
@@ -165,6 +166,8 @@ export class Browser extends BrowserLayout {
     if (!this.isSecondary()) {
       // The sites the user let open windows without a click (the notice's « Toujours autoriser sur ce site »); the same host rule as the blocker's exceptions.
       this.engine.setPopupPolicy((url) => isBlockingExempt(url, this.store.get().settings.popupExceptions))
+      // The web mail service the user chose for `mailto:` links, if any; one choice for every window (the pages of a private context follow it).
+      this.engine.setMailHandler(() => mailHandlerTemplate(this.store.get().settings))
       this.engine.setPermissionPolicy({
         lookup: (origin, permission) => rememberedDecision(this.store.get().sitePermissions, origin, permission),
         ask: (origin, permission, pageId, detail) => this.askPermission(origin, permission, pageId, detail),

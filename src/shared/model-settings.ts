@@ -66,6 +66,10 @@ export interface Settings {
   privateSearchUrlTemplate: string
   siteSearches: SiteSearch[]
   linkRoutes: LinkRoute[]
+  /** `mailto:` links open in the web mail service of `mailtoWebHandlerUrl` instead of the system's mail application; off by default (shared/mail-handler.ts). */
+  mailtoWebHandler: boolean
+  /** The address of that service, an https address with `%s` for the link; '' until the user gives one. */
+  mailtoWebHandlerUrl: string
   sidebarVisible: boolean
   sidebarWidth: number
   /** Width of the panel docked beside the page: an extension's side panel, or a web panel. */
