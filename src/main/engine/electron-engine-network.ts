@@ -333,8 +333,10 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     await clearProfileSession(ses, { extensionOrigins: profileExtensionOrigins(this.loaded, profileId), keepHosts })
     // HTTP authentication (the box a 401 opens) is cached outside the data `clearData` covers: a cleared profile must not stay signed in.
     await ses.clearAuthCache()
-    // The hosts held to strict transport security tell which sites were visited (by a digest of their name): they go with the rest.
-    strictTransportStore.forget(ses)
+    // The hosts held to strict transport security tell which sites were visited (by a digest of their name), and the invalid certificates let
+    // through are decisions of the session: they go with the rest, once the connections that carried them are closed.
+    await ses.closeAllConnections()
+    sessionDecisions.forget(ses)
     // The addresses recorded for a resumption hold tokens of that profile's sign-ins: they are erased with the rest.
     this.resume?.forgetProfile(profileId)
     this.siteIcons.clear()
@@ -359,7 +361,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
         const ses = session.fromPartition(containerPartition(key))
         await clearProfileSession(ses, { extensionOrigins: [], keepHosts })
         await ses.clearAuthCache()
-        strictTransportStore.forget(ses)
+        await ses.closeAllConnections()
+        sessionDecisions.forget(ses)
       })
     )
     const failure = results.find((result) => result.status === 'rejected')
@@ -377,7 +380,8 @@ export abstract class ElectronEngineNetwork extends ElectronEnginePreloads {
     await rm(profileDirectory(join(app.getPath('userData'), STORE_DIR), profileId), { recursive: true, force: true })
     await ses.clearData()
     await ses.clearAuthCache()
-    strictTransportStore.forget(ses)
+    await ses.closeAllConnections()
+    sessionDecisions.forget(ses)
     this.siteIcons.clear()
     this.resume?.forgetProfile(profileId)
     await clearInterfaceTraces(session.defaultSession)
