@@ -46,14 +46,14 @@ export type SyncRequest =
   | { kind: 'folder-forget' }
   | { kind: 'folder-new-identity' }
   // ---- the pairing code of the folder (docs/synchronisation.md §33.5): 128 bits made by the main process, never chosen by the person ----
-  /** Starts a group in the empty folder with a code Lucium draws; the reply carries the code. */
-  | { kind: 'folder-code-new' }
+  /** Starts a group in the empty folder with a code Lucium draws and the phrase typed once (the files are sealed with both); the reply carries the code. */
+  | { kind: 'folder-code-new'; passphrase: string }
   /** The code again, while this Mac still holds it in memory (the reply carries it). */
   | { kind: 'folder-code-show' }
   /** A new code for the group: this Mac seals with it from now on; the other Macs enter it to read this one again. The reply carries it. */
   | { kind: 'folder-code-rotate' }
-  /** The code typed or pasted on the second Mac, to join the group. Read again by the main process. */
-  | { kind: 'folder-code-join'; code: string }
+  /** The code typed or pasted on the second device, with the phrase of the group (null: a group begun by 1.1.25 with the code alone). Read again by the main process. */
+  | { kind: 'folder-code-join'; code: string; passphrase: string | null }
 
 /** What became of one file of the folder at the last reading. */
 export type FolderFileState =
@@ -207,7 +207,10 @@ const DEVICE_ID = /^[A-Za-z0-9_-]{1,64}$/
 /** A text of a passphrase's size; its least length is the business of the seal (`checkMacSyncPassphrase`), which says it in words. */
 const isPhrase = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= PASSPHRASE_MAX_LENGTH
 /** What a pasted code may be made of: the letters and digits of the alphabet, spaces and dashes, 26 characters once those are taken out. The main process reads it for real (`readFolderCode`). */
-const isCodeText = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 64 && /^[A-Za-z2-7\s-]+$/.test(value) && value.replace(/[\s-]+/g, '').length === 26
+export const isCodeText = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length <= 64 && /^[A-Za-z2-7\s-]+$/.test(value) && value.replace(/[\s-]+/g, '').length === 26
+/** The phrase that goes with a code: the same text, shorter so that code and phrase together stay under the limit of the seal (`FOLDER_PHRASE_MAX`, held together by a test). */
+export const FOLDER_PHRASE_LIMIT = 512
+const isFolderPhrase = (value: unknown): value is string => isPhrase(value) && value.length <= FOLDER_PHRASE_LIMIT
 const hasOnly = (value: Record<string, unknown>, keys: readonly string[]): boolean => Object.keys(value).every((key) => keys.includes(key))
 
 /**
@@ -228,13 +231,17 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
     case 'folder-choose':
     case 'folder-forget':
     case 'folder-new-identity':
-    case 'folder-code-new':
     case 'folder-code-show':
     case 'folder-code-rotate':
       return hasOnly(request, ['kind']) ? { kind } : null
+    case 'folder-code-new': {
+      const passphrase = own('passphrase')
+      return hasOnly(request, ['kind', 'passphrase']) && isFolderPhrase(passphrase) ? { kind, passphrase } : null
+    }
     case 'folder-code-join': {
       const code = own('code')
-      return hasOnly(request, ['kind', 'code']) && isCodeText(code) ? { kind, code } : null
+      const passphrase = own('passphrase')
+      return hasOnly(request, ['kind', 'code', 'passphrase']) && isCodeText(code) && (passphrase === null || isFolderPhrase(passphrase)) ? { kind, code, passphrase } : null
     }
     case 'folder-enable':
       return hasOnly(request, ['kind', 'on']) && typeof own('on') === 'boolean' ? { kind, on: own('on') as boolean } : null

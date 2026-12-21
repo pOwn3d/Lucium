@@ -231,13 +231,15 @@ describe('the folder of the Macs, on the same channel', () => {
 
   it('gives the code in the reply of the three requests that make or show it, and in no other', async () => {
     const { service } = fakeService()
-    const { folder, calls } = fakeFolder({ startGroup: async () => 'CODE-NEW', shownCode: () => 'CODE-SHOWN', rotateCode: () => 'CODE-ROTATED', joinWithCode: async (code: string) => void calls.push(['joinWithCode', code]) })
-    expect(await handleSyncRequest(service, { kind: 'folder-code-new' }, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW, code: 'CODE-NEW' })
+    const { folder, calls } = fakeFolder({ shownCode: () => 'CODE-SHOWN', rotateCode: () => 'CODE-ROTATED', startGroup: async (phrase?: string | null) => (calls.push(['startGroup', phrase ?? null]), 'CODE-NEW'), joinWithCode: async (code: string, phrase?: string | null) => void calls.push(['joinWithCode', code, phrase ?? null]) })
+    expect(await handleSyncRequest(service, { kind: 'folder-code-new', passphrase: 'quatre mots que je retiendrai' }, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW, code: 'CODE-NEW' })
     expect(await handleSyncRequest(service, { kind: 'folder-code-show' }, folder)).toMatchObject({ ok: true, code: 'CODE-SHOWN' })
     expect(await handleSyncRequest(service, { kind: 'folder-code-rotate' }, folder)).toMatchObject({ ok: true, code: 'CODE-ROTATED' })
-    const joined = await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z' }, folder)
+    const joined = await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', passphrase: 'quatre mots que je retiendrai' }, folder)
     expect(joined).toEqual({ ok: true, status: STATUS, folder: VIEW })
-    expect(calls).toEqual([['joinWithCode', 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z']])
+    // The phrase goes to the engine with the request, and is in no reply.
+    expect(calls).toEqual([['startGroup', 'quatre mots que je retiendrai'], ['joinWithCode', 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', 'quatre mots que je retiendrai']])
+    expect(JSON.stringify(joined)).not.toContain('quatre mots')
     expect(await handleSyncRequest(service, { kind: 'folder-forget' }, folder)).not.toHaveProperty('code')
   })
 
@@ -247,15 +249,22 @@ describe('the folder of the Macs, on the same channel', () => {
     const { service } = fakeService()
     for (const kind of ['invalid', 'locked', 'not-empty', 'held', 'no-group'] as const) {
       const { folder } = fakeFolder({ joinWithCode: async () => { throw new FolderCodeError(kind) } })
-      const reply = await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z' }, folder)
+      const reply = await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', passphrase: null }, folder)
       expect(reply).toMatchObject({ ok: false, message: t(`sync.folder-code-error.${kind}`) })
       expect(reply).not.toHaveProperty('code')
     }
     const broken = fakeFolder({ joinWithCode: async () => { throw new Error('ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z in /Users/me/Service') } })
-    expect(await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z' }, broken.folder)).toMatchObject({ ok: false, message: t('sync.error.internal') })
+    expect(await handleSyncRequest(service, { kind: 'folder-code-join', code: 'ABCDE-FGHIJ-KLMNO-PQRST-UVWXY-Z', passphrase: 'quatre mots que je retiendrai' }, broken.folder)).toMatchObject({ ok: false, message: t('sync.error.internal') })
     expect(logged.join('\n')).toContain('Error')
     expect(logged.join('\n')).not.toContain('ABCDE')
+    expect(logged.join('\n')).not.toContain('quatre mots')
     expect(logged.join('\n')).not.toContain('Service')
+  })
+
+  it('says a phrase too short for a new group or a join in the person’s words, without the phrase', async () => {
+    const { service } = fakeService()
+    const weak = fakeFolder({ startGroup: async () => { throw new MacSyncError('weak-passphrase', 'passphrase too short') } })
+    expect(await handleSyncRequest(service, { kind: 'folder-code-new', passphrase: 'courte' }, weak.folder)).toMatchObject({ ok: false, message: t('mac-sync.la-phrase-doit-faire-au-moins-min-caracteres', { min: 12 }) })
   })
 
   it('says it is not available when no folder was made', async () => {
