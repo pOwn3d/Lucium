@@ -258,7 +258,7 @@ describe('what a local page reads of the web, in the header hooks of its session
 
   /** One request of a page, from its headers leaving to its answer: what each hook answered (`left` false: the request was stopped before it left). */
   async function exchange(ses: ReturnType<typeof fakeSession>, request: Record<string, unknown>, responseHeaders: Record<string, string[]> = {}) {
-    const details = { id: 1, url: SECRET, resourceType: 'xhr', frame: localFrame, webContents: page(LOCAL), requestHeaders: { 'Sec-Fetch-Mode': 'cors' }, ...request }
+    const details = { id: 1, url: SECRET, method: 'GET', resourceType: 'xhr', frame: localFrame, webContents: page(LOCAL), requestHeaders: { 'Sec-Fetch-Mode': 'cors' }, ...request }
     const sent = await answer(ses.sending.listener!, details)
     if (sent['cancel'] === true) return { left: false, sent, got: null }
     return { left: true, sent, got: await answer(ses.received.listener!, { id: details.id, url: details.url, resourceType: details.resourceType, responseHeaders }) }
@@ -346,6 +346,18 @@ describe('what a local page reads of the web, in the header hooks of its session
     warn.mockRestore()
   })
 
+  it('stops a write of a local page to this machine before it leaves, says so and waits for no answer, a redirected read included', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { ses, engine } = await session()
+    expect((await exchange(ses, { method: 'DELETE' })).left).toBe(false)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('refused a DELETE request of a local page'))
+    // A request that left as a read of a site, then redirected to the machine as a write: nothing of the first leg stays.
+    expect(await answer(ses.sending.listener!, { id: 5, url: 'https://api.example/x', method: 'POST', resourceType: 'xhr', frame: localFrame, webContents: page(LOCAL), requestHeaders: {} })).toEqual({})
+    expect((await exchange(ses, { id: 5, method: 'POST' })).left).toBe(false)
+    expect((engine['localPageReads'] as InstanceType<typeof PendingReads>).take(5)).toBeUndefined()
+    warn.mockRestore()
+  })
+
   it('judges on the top document a request whose frame cannot be read any more', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { ses } = await session()
@@ -358,7 +370,7 @@ describe('what a local page reads of the web, in the header hooks of its session
   it('stops a read before it leaves when too many reads of local pages wait for their answer, and says so', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { ses } = await session({ engine: { localPageReads: new PendingReads(1) } })
-    expect(await answer(ses.sending.listener!, { id: 1, url: SECRET, resourceType: 'xhr', frame: localFrame, webContents: page(LOCAL), requestHeaders: { 'Sec-Fetch-Mode': 'cors' } })).toEqual({})
+    expect(await answer(ses.sending.listener!, { id: 1, url: SECRET, method: 'GET', resourceType: 'xhr', frame: localFrame, webContents: page(LOCAL), requestHeaders: { 'Sec-Fetch-Mode': 'cors' } })).toEqual({})
     expect((await exchange(ses, { id: 2 })).left).toBe(false)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('too many of its reads are still waiting'))
     warn.mockRestore()

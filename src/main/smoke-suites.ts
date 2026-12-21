@@ -513,6 +513,13 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-extconsole')).runExtConsoleSmoke(context)
   },
   {
+    name: 'local-write',
+    chain: true,
+    what: 'The checks of what a page of a local file sends to a service of the machine: what Chromium does with no guard, and that no write leaves a tab of Lucium.',
+    order: 'Two servers on 127.0.0.1, a hidden window and a tab it removes; before the About group is checked.',
+    run: async (context) => (await import('./smoke-local-write')).runLocalWriteSmoke(context)
+  },
+  {
     name: 'about',
     chain: true,
     what: 'The checks of the About group (Settings › À propos et mises à jour) and of the About panel of the menu.',
