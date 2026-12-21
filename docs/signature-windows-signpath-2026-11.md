@@ -1,6 +1,6 @@
 # Signature gratuite de l'installeur Windows : SignPath Foundation (carte 822)
 
-Étude du 23 novembre 2026. **Étude seule** : aucun code appliqué, aucun compte, aucune candidature, aucune donnée du projet envoyée à un service extérieur. Décision du chef (23 nov.) : « On ne paye rien, le projet est open source » : donc ni certificat acheté ni Azure payant ; la voie instruite est le programme gratuit de la **SignPath Foundation**.
+Étude du 23 novembre 2026. **Mise à jour du 21 décembre 2026 (carte 1947) : le paquet Windows porte désormais les 22 vidéos IA et leurs affiches (non libres, `NOTICE-MEDIA.md`) ; les passages ci-dessous qui parlent de neuf vidéos ou de leur retrait du paquet décrivent l'état du 23 novembre, et la variante B (déclarer les vidéos à la Fondation) est la seule qui reste ouverte sans retirer les vidéos.** **Étude seule** : aucun code appliqué, aucun compte, aucune candidature, aucune donnée du projet envoyée à un service extérieur. Décision du chef (23 nov.) : « On ne paye rien, le projet est open source » : donc ni certificat acheté ni Azure payant ; la voie instruite est le programme gratuit de la **SignPath Foundation**.
 
 Ce document est un état des lieux et un dossier prêt à l'emploi. Il ne dit pas que la signature est en place, ni qu'elle sera acceptée.
 
@@ -294,7 +294,7 @@ The installer of the current user adds, under `HKEY_CURRENT_USER`, the registry 
 - The software contains no malware and no potentially unwanted program, and no feature designed to find or exploit security flaws of other software.
 - It is released under GPL-3.0-or-later ([LICENSE](../../LICENSE)). [NOTICE](../../NOTICE) names what the package carries that is not under the GPL.
   - **Variant A (the logo and the videos are relicensed or removed before applying):** every file of the Windows package is under a free license or comes from a project that has one. The artwork (the logo, the icons made from it, the background videos) is under *<license decided by the maintainer>*.
-  - **Variant B (the Foundation is asked first):** the Windows package contains the logo, the icons made from it and nine background videos, which the project hands out but does not license for reuse ([NOTICE](../../NOTICE)). The project asks the Foundation whether that is acceptable, and applies only if it is.
+  - **Variant B (the Foundation is asked first):** the Windows package contains the logo, the icons made from it and twenty-two background videos (nine when this study was written; twenty-two since the decision of 21 December 2026, card 1947), which the project hands out but does not license for reuse ([NOTICE](../../NOTICE)). The project asks the Foundation whether that is acceptable, and applies only if it is.
 - Each signed file carries the product name `Lucium` and the version of the release, set in the build and enforced by SignPath.
 - The project helps the Foundation to look into a report of a violation of its terms.
 - The Foundation may pause or end the subscription without prior notice, and revoke the certificate immediately or retroactively. A file signed with a revoked certificate stops being trusted by Windows, so a published installer can lose its signature: the project then replaces it.
@@ -361,7 +361,7 @@ How: our workflow uploads the unsigned files as an artifact and submits them wit
 People: one maintainer today (@pOwn3d), who is author, reviewer and approver. We say so in the policy; we will add a second person as soon as one joins.
 
 Questions we would like to ask before you decide:
-1. [Variant B only] The package contains the project's logo and icons, and nine AI-generated background videos, which are not under a free license (see NOTICE and NOTICE-MEDIA). Do they count as "proprietary, non open-source components" under your conditions? If yes, would relicensing the logo, or removing the videos, be enough?
+1. [Variant B only] The package contains the project's logo and icons, and twenty-two AI-generated background videos, which are not under a free license (see NOTICE and NOTICE-MEDIA). Do they count as "proprietary, non open-source components" under your conditions? If yes, would relicensing the logo, or removing the videos, be enough?
 2. Is Lucium.exe (Electron with our name, icon, resources and version information) acceptable as a file we sign, or only the installer?
 3. The project is young (public repository created on 11 November 2026). What would you expect as "verifiable reputation" before accepting, and may we apply again later if you prefer to wait?
 4. Is a team of one person acceptable for the author, reviewer and approver roles?
