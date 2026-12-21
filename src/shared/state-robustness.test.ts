@@ -9,7 +9,7 @@ import { cleanBlockExceptions, normalizeBlockHost } from './blocker'
 import { keepHostOf } from './cookies'
 import { DOH_PROVIDERS, parseDohTemplate } from './dns'
 import { cleanProxySetting } from './proxy'
-import { isProfileId } from './profiles'
+import { isProfileId, isSpaceEngine } from './profiles'
 import { BACKUP_KEEP_CHOICES, BACKUP_MINUTES_CHOICES } from './backup-settings'
 import { AUTO_CLEAR_SECONDS } from './annotate-auto-clear'
 import { BOOST_FONTS } from './boost'
@@ -88,10 +88,11 @@ function rich(): SidebarState {
     iconSymbol: 'book',
     iconColor: '#2f9e63',
     iconRound: true,
+    searchUrlTemplate: 'https://s.example/?q=%s',
     webPanels: [{ id: 'wp-1', url: 'https://web.whatsapp.com/', title: 'WhatsApp' }, { id: 'wp-2', url: 'https://calendar.example/', title: 'Agenda' }],
     background: { type: 'color', value: '#2f9e63' }
   }
-  const work: Required<Space> = { id: 'sp-work', name: 'Travail', emoji: '💼', theme: themeFromHue(200), profileId: 'work', hideHeader: false, image: 'fedcba9876543210fedcba98.png', iconKind: 'image', iconLetter: 'T', iconSymbol: 'code', iconColor: '#4b6bd6', iconRound: false, webPanels: [{ id: 'wp-3', url: 'https://chat.example/room', title: 'Discussion' }], background: { type: 'image', value: 'space-work.webp' } }
+  const work: Required<Space> = { id: 'sp-work', name: 'Travail', emoji: '💼', theme: themeFromHue(200), profileId: 'work', hideHeader: false, image: 'fedcba9876543210fedcba98.png', iconKind: 'image', iconLetter: 'T', iconSymbol: 'code', iconColor: '#4b6bd6', iconRound: false, searchUrlTemplate: 'https://work.example/find?q=%s', webPanels: [{ id: 'wp-3', url: 'https://chat.example/room', title: 'Discussion' }], background: { type: 'image', value: 'space-work.webp' } }
   const tab = (id: string, spaceId: string, over: Partial<TabItem> = {}): TabItem => ({ id, spaceId, url: `https://${id}.example/`, title: `Titre ${id}`, pinned: false, createdAt: 10, lastActiveAt: 20, ...over })
   // A private tab is the one tab that is never in a file: private-tab.test.ts covers it.
   const full: Required<Omit<TabItem, 'private' | 'openerId' | 'parentId' | 'treeCollapsed' | 'favoriteId' | 'windowKey'>> = {
@@ -172,7 +173,7 @@ function rich(): SidebarState {
     invert: true,
     imported: { at: 1_765_800_000_000, author: 'Alice' }
   }
-  const asideSpace: Required<Space> = { id: 'sp-veille', name: 'Veille', emoji: '📰', theme: themeFromHue(120), profileId: 'work', hideHeader: true, image: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', iconKind: 'emoji', iconLetter: 'V', iconSymbol: 'rss', iconColor: '#8a5bd1', iconRound: true, webPanels: [{ id: 'wp-4', url: 'https://feeds.example/', title: 'Flux' }], background: { type: 'video', value: 'veille.mp4', muted: true, loop: true } }
+  const asideSpace: Required<Space> = { id: 'sp-veille', name: 'Veille', emoji: '📰', theme: themeFromHue(120), profileId: 'work', hideHeader: true, image: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', iconKind: 'emoji', iconLetter: 'V', iconSymbol: 'rss', iconColor: '#8a5bd1', iconRound: true, searchUrlTemplate: 'https://veille.example/?q=%s', webPanels: [{ id: 'wp-4', url: 'https://feeds.example/', title: 'Flux' }], background: { type: 'video', value: 'veille.mp4', muted: true, loop: true } }
   const asideTab = (id: string, over: Partial<TabItem> = {}): TabItem => tab(id, asideSpace.id, over)
   const aside: AsideSpace = {
     space: asideSpace,
@@ -913,6 +914,7 @@ function problems(state: SidebarState): string[] {
     check(space.iconLetter === undefined || (cleanIconLetter(space.iconLetter) === space.iconLetter && space.iconLetter !== ''), `${at}: icon letter ${show(space.iconLetter)}`)
     check(space.iconColor === undefined || cleanIconColor(space.iconColor) === space.iconColor, `${at}: icon colour ${show(space.iconColor)}`)
     check(space.iconRound === undefined || typeof space.iconRound === 'boolean', `${at}: icon shape ${show(space.iconRound)}`)
+    check(space.searchUrlTemplate === undefined || isSpaceEngine(space.searchUrlTemplate), `${at}: search engine ${show(space.searchUrlTemplate)}`)
     check(space.iconKind === undefined || (isSpaceIconKind(space.iconKind) && (space.iconKind !== 'letter' || space.iconLetter !== undefined) && (space.iconKind !== 'image' || space.image !== undefined)), `${at}: icon kind ${show(space.iconKind)}`)
     if (space.webPanels === undefined) return
     check(Array.isArray(space.webPanels) && space.webPanels.length >= 1 && space.webPanels.length <= WEB_PANELS_MAX, `${at}: web panels ${show(space.webPanels)}`)
@@ -933,7 +935,7 @@ function problems(state: SidebarState): string[] {
     check(text(space.name) && space.name.trim() !== '' && space.name.length <= 200 && text(space.emoji) && space.emoji.trim() !== '' && space.emoji.length <= 64, `${at}: space name or icon`)
     check(typeof space.profileId === 'string' && (space.profileId === 'default' || PROFILE.test(space.profileId)), `${at}: profile`)
     check(JSON.stringify(cleanTheme(space.theme)) === JSON.stringify(space.theme), `${at}: theme not clean`)
-    check(keysOf(space).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `${at}: space keys`)
+    check(keysOf(space).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound', 'searchUrlTemplate', 'webPanels', 'background'].includes(k)), `${at}: space keys`)
     checkSpaceExtras(space, at)
     check(Number.isInteger(a.index) && a.index >= 0, `${at}: index ${show(a.index)}`)
     const folders = new Map(a.folders.map((f) => [f.id, f]))
@@ -979,7 +981,7 @@ function problems(state: SidebarState): string[] {
     check(typeof s.profileId === 'string' && (s.profileId === 'default' || PROFILE.test(s.profileId)), `space profile ${show(s.profileId)}`)
     check(JSON.stringify(cleanTheme(s.theme)) === JSON.stringify(s.theme), 'space theme not clean')
     check(s.hideHeader === undefined || bool(s.hideHeader), 'hideHeader')
-    check(keysOf(s).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound', 'webPanels', 'background'].includes(k)), `space keys ${keysOf(s).join()}`)
+    check(keysOf(s).every((k) => ['id', 'name', 'emoji', 'theme', 'profileId', 'hideHeader', 'image', 'iconKind', 'iconLetter', 'iconSymbol', 'iconColor', 'iconRound', 'searchUrlTemplate', 'webPanels', 'background'].includes(k)), `space keys ${keysOf(s).join()}`)
     checkSpaceExtras(s, `space ${s.id}`)
   }
   check(spaceIds.has(state.activeSpaceId), 'activeSpaceId unknown')
@@ -1985,6 +1987,9 @@ describe('structures that contradict each other', () => {
     for (const hostile of ['red', '#fff', '#12345g', 'url(https://evil.example/x)', '#123456; background: url(x)', '#1234567', 7, null, {}]) expect(kept({ iconColor: hostile }).iconColor, show(hostile)).toBeUndefined()
     expect(kept({ iconRound: true }).iconRound).toBe(true)
     for (const hostile of ['yes', 1, null]) expect(kept({ iconRound: hostile }).iconRound, show(hostile)).toBeUndefined()
+    // The engine of a space is an address with %s on http(s): anything else is dropped, so the profile's engine applies.
+    expect(kept({ searchUrlTemplate: 'https://s.example/?q=%s' }).searchUrlTemplate).toBe('https://s.example/?q=%s')
+    for (const hostile of ['', 'https://s.example/', 'javascript:alert(%s)', 'file:///etc/passwd?%s', `https://s.example/?q=%s${'x'.repeat(3000)}`, 7, null, {}, true]) expect(kept({ searchUrlTemplate: hostile }).searchUrlTemplate, show(hostile)).toBeUndefined()
     // A kind needs what it shows: a letter kind without letters and a picture kind without a picture fall back to the emoji.
     expect(kept({ iconKind: 'letter', iconLetter: 'AC' }).iconKind).toBe('letter')
     expect(kept({ iconKind: 'letter' }).iconKind).toBeUndefined()
