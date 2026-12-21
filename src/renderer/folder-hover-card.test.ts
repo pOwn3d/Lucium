@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-// The card of a closed folder: when it comes (the delay of a tab's card for a pointer, none for the keyboard), what stops it, and what it draws and
+// The card of a closed folder: when it comes (1.5 s for a pointer, none for the keyboard), what stops it, and what it draws and
 // says (FolderHoverCard.tsx, mounted in a document).
 
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HOVER_DELAY_MS, useHoverCard } from './HoverCard'
+import { FOLDER_HOVER_DELAY_MS, HOVER_DELAY_MS, useHoverCard } from './HoverCard'
 import { FolderHoverCard } from './FolderHoverCard'
 import type { FolderCardRow } from '@shared/folder-hover-card'
 import { setLanguage } from '@shared/i18n'
@@ -39,12 +39,31 @@ describe('when the card of a closed folder comes', () => {
     mounted = mount(createElement(Probe))
   })
 
-  it('waits for the pointer as long as the card of a tab does, and says it is the card of a folder', () => {
+  it('waits for the pointer 1.5 s, and says it is the card of a folder', () => {
     act(() => card.start('f1', row(), { folder: true }))
-    wait(HOVER_DELAY_MS - 1)
+    wait(1499)
     expect(shown()).toBe('none')
     wait(1)
     expect(shown()).toBe('f1:folder')
+  })
+
+  it('keeps that delay right after a card went (the warm window is for tabs), and leaves the card of a tab at 0.5 s', () => {
+    act(() => card.start('t1', row()))
+    wait(499)
+    expect(shown()).toBe('none')
+    wait(1)
+    expect(shown()).toBe('t1:tab')
+    act(() => card.hide())
+    act(() => card.start('f1', row(), { folder: true }))
+    wait(1499)
+    expect(shown()).toBe('none')
+    wait(1)
+    expect(shown()).toBe('f1:folder')
+  })
+
+  it('is the delay written in the mockups, 1500 ms', () => {
+    expect(FOLDER_HOVER_DELAY_MS).toBe(1500)
+    expect(HOVER_DELAY_MS).toBe(500)
   })
 
   it('comes at once to the keyboard', () => {
@@ -56,16 +75,16 @@ describe('when the card of a closed folder comes', () => {
   it('goes at a click, a key (Escape), or the start of a drag, and never comes for a pointer that left', () => {
     for (const event of [new MouseEvent('mousedown'), new KeyboardEvent('keydown', { key: 'Escape' }), new Event('dragstart')]) {
       act(() => card.start('f1', row(), { folder: true }))
-      wait(HOVER_DELAY_MS)
+      wait(FOLDER_HOVER_DELAY_MS)
       expect(shown(), event.type).toBe('f1:folder')
       act(() => void window.dispatchEvent(event))
       expect(shown(), event.type).toBe('none')
       wait(1000)
     }
     act(() => card.start('f1', row(), { folder: true }))
-    wait(HOVER_DELAY_MS - 1)
+    wait(FOLDER_HOVER_DELAY_MS - 1)
     act(() => card.leave())
-    wait(HOVER_DELAY_MS)
+    wait(FOLDER_HOVER_DELAY_MS)
     expect(shown()).toBe('none')
   })
 

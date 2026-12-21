@@ -10,6 +10,8 @@ import { Icon } from './ui/Icon'
 
 /** How long the pointer rests on a tab before its card appears (0.5 s, mockup N05 of the sidebar redesign). */
 export const HOVER_DELAY_MS = 500
+/** How long the pointer rests on a closed folder before the card of its tabs appears (1.5 s, mockups I01 and I02): a folder is crossed far more often than it is meant. */
+export const FOLDER_HOVER_DELAY_MS = 1500
 /** Moving to the next tab soon after a card disappeared shows the next card almost at once, like a tooltip that is already "warm". */
 const WARM_DELAY_MS = 120
 const WARM_WINDOW_MS = 450
@@ -105,7 +107,8 @@ export function useHoverCard(enabled = true) {
     onCard.current = false
     // Back on the row of the card that is there: it stays where it is.
     if (shownTab.current === tabId && shownFolder.current === folder) return
-    const delay = now ? 0 : visible.current ? SWITCH_DELAY_MS : Date.now() - hiddenAt.current < WARM_WINDOW_MS ? WARM_DELAY_MS : HOVER_DELAY_MS
+    // A closed folder keeps its own long delay even right after a card went: the warm window is for walking down a list of tabs.
+    const delay = now ? 0 : visible.current ? SWITCH_DELAY_MS : folder ? FOLDER_HOVER_DELAY_MS : Date.now() - hiddenAt.current < WARM_WINDOW_MS ? WARM_DELAY_MS : HOVER_DELAY_MS
     timer.current = setTimeout(() => {
       const rect = row.getBoundingClientRect()
       const sidebar = (row.closest('.sidebar') ?? row).getBoundingClientRect()

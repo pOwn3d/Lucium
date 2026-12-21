@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Folder, TabItem } from './model'
-import { filterFolderCardRows, folderCardRows, folderHoldsTab, highlightParts, tabRows } from './folder-hover-card'
+import { filterFolderCardRows, folderCardRows, folderCardTabToSelect, folderHoldsTab, highlightParts, tabRows } from './folder-hover-card'
 
 const tab = (id: string, title: string, url: string, folderId: string | undefined, extra: Partial<TabItem> = {}): TabItem => ({ id, spaceId: 's', url, title, pinned: true, ...(folderId ? { folderId } : {}), ...extra }) as TabItem
 const folder = (id: string, name: string, parentId?: string): Folder => ({ id, spaceId: 's', name, collapsed: true, ...(parentId ? { parentId } : {}) }) as Folder
@@ -84,5 +84,21 @@ describe('folderHoldsTab', () => {
     expect(folderHoldsTab({ tabs, folders }, 'f1', 'loose')).toBe(false)
     expect(folderHoldsTab({ tabs, folders }, 'f1', 'nope')).toBe(false)
     expect(folderHoldsTab({ tabs, folders }, 'gone', 'a')).toBe(false)
+  })
+})
+
+describe('folderCardTabToSelect', () => {
+  it('picks a tab of the folder or of a folder inside it, and the tab of no other folder', () => {
+    expect(folderCardTabToSelect({ tabs, folders }, 'f1', 'a', () => false)).toBe('a')
+    expect(folderCardTabToSelect({ tabs, folders }, 'f1', 'r', () => false)).toBe('r')
+    expect(folderCardTabToSelect({ tabs, folders }, 'f1', 'x', () => false)).toBeNull()
+    expect(folderCardTabToSelect({ tabs, folders }, 'f1', 'loose', () => false)).toBeNull()
+    expect(folderCardTabToSelect({ tabs, folders }, 'f1', 'nope', () => false)).toBeNull()
+  })
+
+  it('refuses a tab of a locked space, and asks about that tab alone', () => {
+    const asked: string[] = []
+    expect(folderCardTabToSelect({ tabs, folders }, 'f1', 'a', (one) => (asked.push(one.id), true))).toBeNull()
+    expect(asked).toEqual(['a'])
   })
 })

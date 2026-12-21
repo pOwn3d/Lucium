@@ -5,11 +5,6 @@ import { isListedTab, tabName, type Folder, type TabItem } from './model'
 import { splitAddress } from './hover-card'
 import { folderSubtreeIds } from './folders'
 
-/** The most the card's own list may measure before it scrolls, in CSS pixels (mockup I02: « Plus de 30 onglets »). */
-export const FOLDER_CARD_MAX_HEIGHT = 420
-/** The width of the card, in CSS pixels. */
-export const FOLDER_CARD_WIDTH = 300
-
 export type FolderCardRow =
   | { kind: 'folder'; id: string; name: string }
   | { kind: 'tab'; id: string; title: string; host: string; url: string; faviconUrl?: string }
@@ -93,4 +88,13 @@ export function highlightParts(text: string, query: string): { text: string; mat
 export function folderHoldsTab(state: { tabs: readonly TabItem[]; folders: readonly Folder[] }, folderId: string, tabId: string): boolean {
   const tab = state.tabs.find((entry) => entry.id === tabId)
   return tab?.folderId !== undefined && folderSubtreeIds([...state.folders], folderId).includes(tab.folderId)
+}
+
+/**
+ * The tab to put on screen when `tabId` is picked on the card of `folderId`, or null when the pick is refused: the tab must be in that folder or one
+ * inside it, and not in a locked space. The folder itself is never opened by it.
+ */
+export function folderCardTabToSelect(state: { tabs: readonly TabItem[]; folders: readonly Folder[] }, folderId: string, tabId: string, isLocked: (tab: TabItem) => boolean): string | null {
+  const tab = state.tabs.find((entry) => entry.id === tabId)
+  return tab && folderHoldsTab(state, folderId, tabId) && !isLocked(tab) ? tab.id : null
 }

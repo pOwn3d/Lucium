@@ -3,7 +3,7 @@
 // docs/architecture.md).
 
 import { TabCardHost } from './tab-card-host'
-import { tabCardCommands } from './tab-card-actions'
+import { folderCardCommands, tabCardCommands } from './tab-card-actions'
 import { showDrawnTemplate } from './drawn-context-menu'
 import { popupShareMenu } from './share-menu'
 import { withThemePreview } from '@shared/theme-preview'
@@ -63,7 +63,7 @@ import { webAppRequest, type WebAppRequest } from '@shared/web-apps'
 import { addBounded } from '@shared/bounded'
 import { gateWebHardware } from './hardware-gate'
 import { getLockService } from '../lock-service'
-import { folderHoldsTab } from '@shared/folder-hover-card'
+import { folderCardTabToSelect } from '@shared/folder-hover-card'
 import { getPasswordService } from './password-service'
 import { annotateToolbarFlag } from '@shared/page-annotate'
 import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
@@ -702,7 +702,7 @@ export class Browser extends BrowserLayout {
       },
       baseId: () => this.win.webContents.id,
       viewId: () => view.current()?.webContents.id,
-      commands: (id, folder) => (folder ? this.folderCardOpen(id) : tabCardCommands(this, this.store, this.win, id)),
+      commands: (id, folder) => (folder ? folderCardCommands(this, this.store, id) : tabCardCommands(this, this.store, this.win, id)),
       openTab: (folderId, tabId) => this.openFolderCardTab(folderId, tabId),
       changed: () => {
         this.layout()
@@ -722,20 +722,11 @@ export class Browser extends BrowserLayout {
     })
   }
 
-  /** The card of a closed folder has no button: an empty list while the folder is there and closed, null otherwise (the card goes). */
-  private folderCardOpen(folderId: string): [] | null {
-    const state = this.store.get()
-    const folder = state.folders.find((entry) => entry.id === folderId)
-    if (!folder || !folder.collapsed || !state.settings.tabCard || this.isWindowLocked() || getLockService()?.isAppLocked()) return null
-    return []
-  }
-
   /** Puts on screen a tab picked on the card of a folder: the tab must be in that folder or one inside it, and the folder is not opened. */
   private openFolderCardTab(folderId: string, tabId: string): void {
-    const state = this.store.get()
-    const tab = state.tabs.find((entry) => entry.id === tabId)
-    if (!tab || !folderHoldsTab(state, folderId, tabId) || this.isTabLocked(tab)) return console.warn('[tab card] ignored a tab that is not in the folder of the card')
-    this.dispatch({ type: 'tab/select', id: tabId })
+    const id = folderCardTabToSelect(this.store.get(), folderId, tabId, (tab) => this.isTabLocked(tab))
+    if (id === null) return console.warn('[tab card] ignored a tab that is not in the folder of the card')
+    this.dispatch({ type: 'tab/select', id })
   }
 
   private foreignDragOfSnapshot(): Pick<UiSnapshot, 'foreignDrag'> {
