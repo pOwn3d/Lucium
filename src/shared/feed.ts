@@ -3,7 +3,7 @@
 // no entity it declares is ever expanded (only the five of XML and numeric references are read), so there is no external entity, no
 // internal bomb and nothing to fetch. The depth, the number of elements read, the length of every tag and of every text are bounded.
 
-import { LIVE_ITEMS_MAX, LIVE_TITLE_MAX, LIVE_URL_MAX, isFeedUrl, isGithubRepo, liveText, type GithubWhat, type LiveItem } from './live-folders'
+import { LIVE_ITEMS_MAX, LIVE_TITLE_MAX, LIVE_URL_MAX, isFeedUrl, isGithubRepo, isGitlabHost, liveText, type GithubWhat, type GitlabSource, type LiveItem } from './live-folders'
 
 /** The longest tag read, attributes included: a longer `<` is text. */
 const TAG_MAX = 2048
@@ -281,6 +281,46 @@ export function parseGithub(text: string, repo: string, what: GithubWhat, now = 
     }
     if (title === '' || url === null) continue
     items.push({ title: liveText(title, LIVE_TITLE_MAX), url, ...(at !== undefined ? { at } : {}) })
+  }
+  return items
+}
+
+/** `group/project!12`, as GitLab writes the full reference of a merge request. */
+const GITLAB_REFERENCE = /^[A-Za-z0-9_./-]{3,500}![0-9]{1,10}$/
+const GITLAB_MERGE_REQUEST_PATH = /^\/[A-Za-z0-9_./-]+\/-\/merge_requests\/[0-9]{1,10}$/
+
+/**
+ * The merge requests of a GitLab answer (`GET /api/v4/projects/:id/merge_requests` or `/api/v4/merge_requests`). The answer is hostile: only the
+ * title, the number, the date and the address are read, and an address is kept only when it is an https page of a merge request on the host the
+ * folder names (the token goes there and nowhere else, and a tab opened from the folder goes there too). Null when the text is not a JSON list:
+ * a login page or another server answering 200 is not "no merge request", and the folder must say so.
+ */
+export function parseGitlab(text: string, source: GitlabSource, now = Date.now()): LiveItem[] | null {
+  if (!isGitlabHost(source.host)) return null
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!Array.isArray(json)) return null
+  const items: LiveItem[] = []
+  for (const raw of json.slice(0, FEED_SCAN_MAX)) {
+    if (items.length >= LIVE_ITEMS_MAX) break
+    if (typeof raw !== 'object' || raw === null) continue
+    const entry = raw as Record<string, unknown>
+    const number = typeof entry['iid'] === 'number' && Number.isInteger(entry['iid']) && entry['iid'] > 0 ? entry['iid'] : null
+    const name = liveText(entry['title'], LIVE_TITLE_MAX)
+    const url = entry['web_url']
+    if (number === null || name === '' || typeof url !== 'string' || url.length > LIVE_URL_MAX || !isFeedUrl(url)) continue
+    const address = new URL(url)
+    if (address.protocol !== 'https:' || address.host !== source.host || !GITLAB_MERGE_REQUEST_PATH.test(address.pathname)) continue
+    const references = typeof entry['references'] === 'object' && entry['references'] !== null ? (entry['references'] as Record<string, unknown>) : {}
+    const full = references['full']
+    // "Mine" spans projects: the reference says which one a request belongs to. A project folder needs only its number.
+    const label = source.mode === 'mine' && typeof full === 'string' && GITLAB_REFERENCE.test(full) ? full : `!${number}`
+    const at = isoDate(entry['updated_at'], now) ?? isoDate(entry['created_at'], now)
+    items.push({ title: liveText(`${label} ${name}`, LIVE_TITLE_MAX), url: address.href, ...(at !== undefined ? { at } : {}) })
   }
   return items
 }

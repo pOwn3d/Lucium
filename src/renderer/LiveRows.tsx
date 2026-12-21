@@ -52,7 +52,7 @@ export function LiveItems({ folder, tabbable = false }: { folder: Folder & { liv
       {items.length > 0 && (
         <div className="live-foot" data-live-foot={folder.id}>
           <span>
-            {tp('live-rows.derniers-articles', items.length)} · {source.kind === 'feed' ? t('live-rows.flux-rss') : t('live-rows.depot-github')}
+            {tp('live-rows.derniers-articles', items.length)} · {source.kind === 'feed' ? t('live-rows.flux-rss') : source.kind === 'github' ? t('live-rows.depot-github') : t('live-rows.gitlab')}
           </span>
           <button type="button" className="live-refresh" onClick={() => void act.dispatch({ type: 'livefolder/refresh', id: folder.id })}>
             {t('live-rows.actualiser')}

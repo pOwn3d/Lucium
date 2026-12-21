@@ -59,6 +59,7 @@ import { unreadPageCount } from '@shared/dock-badge'
 import { memoryPressure } from './sleep-pressure'
 import { processMeter } from './process-meter'
 import { lookAt } from './live-fetch'
+import { liveTokenStore } from './live-tokens-electron'
 import { webAppRequest, type WebAppRequest } from '@shared/web-apps'
 import { addBounded } from '@shared/bounded'
 import { gateWebHardware } from './hardware-gate'
@@ -279,7 +280,8 @@ export class Browser extends BrowserLayout {
             state: () => ({ enabled: this.store.get().settings.liveFolders, folders: this.store.get().folders }),
             // Held back too while a VPN extension routes a profile (shared/extension-proxy.ts).
             paused: () => batterySaver().active() || holdsOwnLookups(this.store.get().settings),
-            look: (source, signal) => lookAt(fetchLike, source, { signal, ...(this.liveAllowHost ? { allowHost: this.liveAllowHost } : {}) }),
+            // The token is asked only for a "mine" GitLab folder, when the look is made (live-fetch.ts); the store is made then, never before.
+            look: (source, signal) => lookAt(fetchLike, source, { signal, token: (host) => liveTokenStore().get(host), ...(this.liveAllowHost ? { allowHost: this.liveAllowHost } : {}) }),
             dispatch: (action) => this.dispatch(action),
             now: () => Date.now(),
             startDelayMs: () => this.liveStartDelayMs(),

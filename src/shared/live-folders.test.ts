@@ -12,6 +12,10 @@ import {
   cleanLiveItems,
   cleanLiveSource,
   defaultLiveName,
+  gitlabSource,
+  isGitlabHost,
+  isGitlabProject,
+  liveSourceLabel,
   dueAt,
   isGithubRepo,
   liveFolders,
@@ -163,5 +167,76 @@ describe('the date of an item, in the tooltip of its row', () => {
 
   it('is nothing for an item that has none', () => {
     expect(liveItemDate(undefined)).toBe('')
+  })
+})
+
+// GitLab (the merge requests of a project, or "mine" with a token the state never holds).
+describe('a GitLab source', () => {
+  const PROJECT = { kind: 'gitlab', host: 'gitlab.example.fr', mode: 'project', project: 'groupe/sous-groupe/projet' } as const
+  const MINE = { kind: 'gitlab', host: 'gitlab.example.fr:8443', mode: 'mine' } as const
+
+  it('is kept by the state as a host, a mode and, for a project, its path: nothing else, whatever the file carries', () => {
+    expect(cleanLiveSource(PROJECT)).toEqual(PROJECT)
+    expect(cleanLiveSource(MINE)).toEqual(MINE)
+    // A token, or any other field a hand-made file holds, does not survive the repair.
+    const token = 'glpat-not-a-real-token-0000'
+    const repaired = cleanLiveSource({ ...MINE, token, headers: { 'PRIVATE-TOKEN': token } })
+    expect(repaired).toEqual(MINE)
+    expect(JSON.stringify(repaired)).not.toContain(token)
+    expect(JSON.stringify(cleanLiveFolder({ source: { ...PROJECT, token }, items: [], failure: 'x' }))).not.toContain(token)
+  })
+
+  it('is refused with a host that is not a plain name, a path that is not a project, or an unknown mode', () => {
+    for (const host of ['', 'localhost', 'gitlab', 'GitLab.Example.fr', 'gitlab.example.fr:443', 'gitlab.example.fr:0', 'gitlab.example.fr:99999', 'user@gitlab.example.fr', 'gitlab.example.fr/x', 'gitlab.example.fr?x=1', '192.168.1.1:80x', 'gitlab_x.example.fr', 'gîtlab.example.fr', 'a'.repeat(300) + '.fr']) {
+      expect(isGitlabHost(host), host).toBe(false)
+      expect(cleanLiveSource({ kind: 'gitlab', host, mode: 'mine' }), host).toBeNull()
+    }
+    for (const project of ['', 'projet', '/projet', 'groupe/', 'groupe//projet', 'groupe/..', 'groupe/projet.git', 'groupe/projet.atom', 'groupe/projet?x=1', 'groupe/proj et', 'a/'.repeat(25) + 'b']) {
+      expect(isGitlabProject(project), project).toBe(false)
+      expect(cleanLiveSource({ kind: 'gitlab', host: 'gitlab.example.fr', mode: 'project', project }), project).toBeNull()
+    }
+    expect(cleanLiveSource({ kind: 'gitlab', host: 'gitlab.example.fr', mode: 'all' })).toBeNull()
+    expect(cleanLiveSource({ kind: 'gitlab', host: 'gitlab.example.fr', mode: 'project' })).toBeNull()
+    expect(isGitlabHost('gitlab.example.fr:8443')).toBe(true)
+    expect(isGitlabProject('groupe/sous-groupe/projet')).toBe(true)
+  })
+
+  it('asks the API v4 of the named host over https: the open merge requests of the project, with its path encoded, or those of the user', () => {
+    expect(liveRequestUrl(PROJECT)).toBe('https://gitlab.example.fr/api/v4/projects/groupe%2Fsous-groupe%2Fprojet/merge_requests?state=opened&order_by=updated_at&sort=desc&per_page=15')
+    expect(liveRequestUrl(MINE)).toBe('https://gitlab.example.fr:8443/api/v4/merge_requests?scope=created_by_me&state=opened&order_by=updated_at&sort=desc&per_page=15')
+    // The headers of the state's side hold no token: it is added by the look, to the one host.
+    for (const source of [PROJECT, MINE]) expect(Object.keys(liveRequestHeaders(source))).toEqual(['Accept'])
+  })
+
+  it('is read from a gitlab.com address, and a self-hosted one from the host and the project typed in the sheet', () => {
+    expect(parseLiveSource('https://gitlab.com/gitlab-org/gitlab')).toEqual({ kind: 'gitlab', host: 'gitlab.com', mode: 'project', project: 'gitlab-org/gitlab' })
+    // A query is the sign of a page that is not the project (a feed token, a filter): it stays an address to read as a feed.
+    expect(parseLiveSource('https://gitlab.com/gitlab-org/gitlab/-/merge_requests?state=opened')?.kind).toBe('feed')
+    expect(parseLiveSource('gitlab.com/groupe/sous-groupe/projet/-/merge_requests')).toEqual({ kind: 'gitlab', host: 'gitlab.com', mode: 'project', project: 'groupe/sous-groupe/projet' })
+    expect(gitlabSource('https://gitlab.example.fr/', 'project', 'https-not-a-path')).toBeNull()
+    expect(gitlabSource('gitlab.example.fr', 'project', '/groupe/projet.git')).toEqual({ kind: 'gitlab', host: 'gitlab.example.fr', mode: 'project', project: 'groupe/projet' })
+    expect(gitlabSource('https://gitlab.example.fr/some/page', 'mine')).toEqual({ kind: 'gitlab', host: 'gitlab.example.fr', mode: 'mine' })
+    expect(gitlabSource('GitLab.Example.fr:8443', 'mine')).toEqual({ kind: 'gitlab', host: 'gitlab.example.fr:8443', mode: 'mine' })
+  })
+
+  it('leaves a GitLab feed, and what is not https or has a login, as it was', () => {
+    // The Atom feeds of a GitLab are feeds, as before.
+    expect(parseLiveSource('https://gitlab.com/groupe/projet.atom')?.kind).toBe('feed')
+    expect(parseLiveSource('https://gitlab.com/groupe/projet/-/merge_requests.atom')?.kind).toBe('feed')
+    expect(parseLiveSource('https://gitlab.com/groupe/projet/-/tags?format=atom')?.kind).toBe('feed')
+    expect(parseLiveSource('https://gitlab.com/groupe/projet.atom?feed_token=x')?.kind).toBe('feed')
+    expect(parseLiveSource('http://gitlab.com/groupe/projet')?.kind).toBe('feed')
+    expect(parseLiveSource('https://user:pw@gitlab.com/groupe/projet')).toBeNull()
+    // …and the sheet's own entry refuses http, a login and a host with a path in the way of the name.
+    expect(gitlabSource('http://gitlab.example.fr', 'mine')).toBeNull()
+    expect(gitlabSource('https://user:pw@gitlab.example.fr', 'mine')).toBeNull()
+    expect(gitlabSource('localhost', 'mine')).toBeNull()
+  })
+
+  it('has a name and a label that carry no token', () => {
+    expect(defaultLiveName(PROJECT)).toBe('groupe/sous-groupe/projet · demandes de fusion ouvertes')
+    expect(defaultLiveName(MINE)).toBe('gitlab.example.fr:8443 · mes demandes de fusion')
+    expect(liveSourceLabel(PROJECT)).toBe('gitlab.example.fr/groupe/sous-groupe/projet')
+    expect(liveSourceLabel(MINE)).toBe('gitlab.example.fr:8443 (mine)')
   })
 })
