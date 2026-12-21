@@ -1,5 +1,4 @@
-// What each package carries of resources/backgrounds. The videos there are under no free licence (NOTICE-MEDIA.md): the Windows package has none of them,
-// macOS and Linux have all of them. electron-builder.yml is read and copied by the functions of the installed electron-builder (the lockfile's), so that
+// What each package carries of resources/backgrounds: macOS, Windows and Linux carry all of them (card 1947), under the same list. electron-builder.yml is read and copied by the functions of the installed electron-builder (the lockfile's), so that
 // what is tested is how it combines the list of a platform with the global one, not how we believe it does. Nothing is packaged: a small project of empty
 // files is copied into a temporary folder. The names are not a list of today's videos: any `lucium-*` file of the folder is concerned.
 
@@ -49,13 +48,15 @@ describe('the videos of the background of a space, in the packages', () => {
     expect(VIDEOS.filter((name) => name.endsWith('.mp4')).length).toBeGreaterThan(1)
   })
 
-  it('are in no part of the Windows package', async () => {
-    expect(await carried('win')).toEqual([])
+  it('are all in the macOS, Windows and Linux packages', async () => {
+    for (const platform of ['mac', 'win', 'linux'] as const) expect(await carried(platform), platform).toEqual(VIDEOS)
   })
 
-  it('are all in the macOS and Linux packages', async () => {
-    expect(await carried('mac')).toEqual(VIDEOS)
-    expect(await carried('linux')).toEqual(VIDEOS)
+  it('are listed the same way under mac and win, so that the two cannot drift apart', () => {
+    const list = (platform: 'mac' | 'win' | 'linux'): unknown => ((config[platform] as { extraResources?: unknown[] }).extraResources ?? []).filter((entry) => (entry as { from?: string }).from === 'resources/backgrounds')
+    expect(list('mac')).toHaveLength(1)
+    expect(list('win')).toEqual(list('mac'))
+    expect(list('linux')).toEqual(list('mac'))
   })
 
   it('are offered by the application exactly where they are packaged', async () => {

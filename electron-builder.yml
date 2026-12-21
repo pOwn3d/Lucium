@@ -92,8 +92,7 @@ extraResources:
   # The two lists of safe browsing (main/safe-lists.ts reads them from here): packed hashes of public lists, renewed with each version, sources in SOURCES.json.
   - from: resources/safe-browsing
     to: safe-browsing
-  # Not here: the videos of resources/backgrounds are under `mac` and `linux` only. electron-builder ADDS the list of a platform to this one and a platform
-  # cannot take an entry of it away, and the Windows package must not carry them.
+  # Not here: the videos of resources/backgrounds are listed under `mac`, `win` and `linux`, the same three times (a test keeps the lists equal).
   - from: docs
     to: docs
     filter:
@@ -153,7 +152,7 @@ mac:
     - from: out-native/vault-xpc.node
       to: vault-xpc.node
     # The videos Lucium offers for the background of a space (shared/builtin-backgrounds.ts, read by main/media-storage.ts), with their posters. Under no
-    # free licence (NOTICE-MEDIA.md): macOS and Linux carry them, Windows does not (shipsBuiltinBackgrounds, same file; its test reads these lists).
+    # free licence (NOTICE-MEDIA.md): macOS, Windows and Linux carry them, under the same list (windows-backgrounds-packaging.test.ts keeps the three equal).
     - from: resources/backgrounds
       to: backgrounds
       filter:
@@ -222,6 +221,13 @@ mac:
 # ---- Windows and Linux: built by CI as unsigned test builds (docs/plateformes.md, docs/community/release-process.md). Nothing is signed here; the maintainer publishes. ----
 
 win:
+  # The videos of the background of a space, as under `mac`.
+  extraResources:
+    - from: resources/backgrounds
+      to: backgrounds
+      filter:
+        - "lucium-*.mp4"
+        - "lucium-*.jpg"
   # build/icon.ico: the layers 16, 24, 32, 48, 64, 128 and 256 of the same icon as build/icon.icns (taken from its pieces with iconutil, joined with ImageMagick: docs/plateformes.md).
   icon: build/icon.ico
   target:

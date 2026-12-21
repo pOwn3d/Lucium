@@ -96,13 +96,13 @@ describe('the panel', () => {
     }
   })
 
-  it('has no card of the videos of Lucium on Windows, whose package has none, and counts what it shows', () => {
-    // Three cards less: the videos, and those of the icon and the glass.
+  it('has the card of the videos of Lucium on Windows, and counts what it shows', () => {
+    // Two cards less: those of the icon and the glass.
     show({}, 'win32')
-    expect(cards()).toHaveLength(ALL_DISCOVER_ENTRIES.length - 3)
-    expect(cardNamed(t('discover.videos-lucium-nom'))).toBeUndefined()
-    expect(status()).toBe(`${ALL_DISCOVER_ENTRIES.length - 3} fonctions affichées.`)
-    expect(host.querySelector('.tk-chip[aria-pressed="true"]')!.textContent).toContain(String(ALL_DISCOVER_ENTRIES.length - 3))
+    expect(cards()).toHaveLength(ALL_DISCOVER_ENTRIES.length - 2)
+    expect(cardNamed(t('discover.videos-lucium-nom'))).toBeDefined()
+    expect(status()).toBe(`${ALL_DISCOVER_ENTRIES.length - 2} fonctions affichées.`)
+    expect(host.querySelector('.tk-chip[aria-pressed="true"]')!.textContent).toContain(String(ALL_DISCOVER_ENTRIES.length - 2))
   })
 
   it('names each button by its action and its function, so that a list of buttons tells them apart (« Essayer, Captures »)', () => {

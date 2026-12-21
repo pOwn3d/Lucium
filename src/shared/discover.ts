@@ -1668,7 +1668,7 @@ const cardOffered = (entry: DiscoverEntry, platform: string): boolean => {
   return key === undefined || settingShown(key, platform)
 }
 
-/** The cards of a system: left out, the one of the videos Lucium comes with where there is none (Windows), and those of a setting that does nothing there. */
+/** The cards of a system: left out, the one of the videos Lucium comes with where a system has none (none today), and those of a setting that does nothing there. */
 export function discoverEntriesFor(platform: string, entries: readonly DiscoverEntry[] = ALL_DISCOVER_ENTRIES): readonly DiscoverEntry[] {
   return entries.filter((entry) => (entry.id !== 'space-videos' || shipsBuiltinBackgrounds(platform)) && cardOffered(entry, platform))
 }

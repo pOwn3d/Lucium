@@ -8,7 +8,7 @@ Some media handed out with Lucium or published with it were not drawn, filmed or
 
 | Media | Where | Handed out |
 |---|---|---|
-| Twenty-two background videos and their twenty-two posters | `resources/backgrounds/lucium-*.mp4` and `lucium-*.jpg` | In this repository and in the application for macOS and Linux (the "Videos of Lucium" of a space's background). **Not in the Windows package.** |
+| Twenty-two background videos and their twenty-two posters | `resources/backgrounds/lucium-*.mp4` and `lucium-*.jpg` | In this repository and in the application for macOS, Windows and Linux (the "Videos of Lucium" of a space's background). |
 | The music of the presentation film | Not in this repository, not in the application | With the film, on [lucium.app](https://lucium.app) |
 
 ## Where they come from
