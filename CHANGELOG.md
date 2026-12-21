@@ -8,6 +8,41 @@ How to keep it: every pull request that a user would notice adds its lines in [c
 
 The “Nouveautés” sheet of the application shows the section of its version, from [CHANGELOG.fr.md](CHANGELOG.fr.md) when the interface is in French: every line has its French counterpart, with a bold title then a colon.
 
+## [1.1.26] - 2026-12-21
+
+You can look inside a closed folder without opening it, follow GitLab merge requests in live folders, open email links in your web mail service and save the state of the resources to a local file. Synchronization by folder now asks for both the pairing code and the passphrase, and many protections are tighter: imports, downloads, extensions, site icons, local pages and data clearing.
+
+### Added
+
+- **Look inside a closed folder**: rest the pointer on a closed folder in the sidebar, or reach it with the keyboard, and a card lists its tabs (titles and sites). Type to search by title or address, click a tab to show it without opening the folder; Esc closes the card.
+- **GitLab merge requests in live folders**: a live folder can now follow the open merge requests of a project on gitlab.com or on a GitLab host you name, or, with a personal access token kept sealed by this Mac’s keychain, your own. The token is optional and goes to that host only; live folders stay off by default.
+- **Save the resource state**: a button in the resource panel writes a local file with the memory of each process, the number of tabs and the version, without any title or address.
+- **Email links in your web mail service**: in Settings › Navigation, give the address of your web mail service and a click on an email link opens it there. Off by default.
+
+### Changed
+
+- **Folder synchronization in two steps**: the first device chooses the folder and types a passphrase once, then Lucium shows a pairing code to copy. The next device pastes the code and types the same passphrase: both are needed to open the folder.
+- **Older folder groups can still be joined**: a group made before 1.1.26 has only a passphrase or only a pairing code. The link « My group has no code », under the code field, joins it with just that one.
+
+### Fixed
+
+- **Passwords panel after an automatic lock**: when the vault locks itself while the panel stays open, the panel now empties within fifteen seconds instead of waiting for the window to take the focus back.
+- **Page reading a permission in a loop**: the browser is now asked at most once a second per permission, so a page that reads `Notification.permission` over and over no longer slows the interface down.
+- **Screen sharing picker**: the sheet now waits half a second before it takes an answer, and a held-down Enter key never shares, so a stray key or click as it opens can no longer share your whole screen.
+- **Escape in the Tweak editor**: the key closes the editor again after its focus was lost, for example after renaming a Tweak.
+
+### Security
+
+- **Private keys in pull requests**: the secret scan now also fails on a private key (an Apple `.p8`, a `.p12`, an SSH key) that no service can verify.
+- **Clearing the data forgets the certificate exceptions**: erasing everything, or deleting a profile, now also forgets the sites you let through with « Continue anyway » (in the profile and in its containers) and closes the open connections, so they are asked about again.
+- **Extension version checked before install**: a package whose manifest version is not one to four numbers separated by dots is refused before it is unpacked.
+- **Download names**: the characters that reorder a name on screen are no longer shown or kept in the proposed name, so a file can no longer pass its extension off as another.
+- **Imported bookmarks**: a bookmark or history address that carries a password (`https://name:password@host/`) is left out instead of being copied.
+- **Imports from other browsers**: a bookmarks file nested absurdly deep, or larger than 16 MB (8 MB for a session), is refused before it is read.
+- **History import**: a history database whose table is a virtual table is refused.
+- **Local pages and your machine**: a script of a page opened from a file can no longer send a write (any method but GET and HEAD) to your computer or your local network; the request is refused before it leaves. A form the page submits still leaves, as from any site.
+- **Site icons**: downloading an icon never sends the profile's cookies to another host than the page's, and a redirection is followed only to a public host or the page's own, three hops at most.
+
 ## [1.1.25] - 2026-12-21
 
 A call in progress can go to the floating window when you leave its tab, each space can have its own search engine, and site shortcuts take a keyword that starts with a comma and a list of up to 200. Synchronization between devices gets a pairing code and is ready for Windows and the iPhone (not tried there yet). Exports are kept private, synchronized addresses carry no credential, and the built application checks the scripts it keeps beside its archive at launch.
