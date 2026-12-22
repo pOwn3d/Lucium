@@ -12,6 +12,7 @@ import { createInitialState } from '@shared/sidebar'
 import { QUIT_CLEAR_TIMEOUT_MS, installQuitFlow, prepareQuitForUpdate, type QuitFlowDeps } from './quit-flow'
 import { UpdateInstaller } from './app-update'
 import { PageIndexBook } from '../page-index'
+import { setDrawnMenus, type DrawnMenus } from './drawn-menu'
 
 vi.mock('electron', () => ({ autoUpdater: {}, BrowserWindow: {}, dialog: {}, shell: {} }))
 
@@ -102,6 +103,20 @@ afterEach(() => {
 })
 
 describe('the quit main() installs', () => {
+  // A menu lives in a view laid over the window's: left open, it stays above the question and is still there after « Annuler ».
+  it.each([
+    ['drawn by Lucium', async () => ({ response: 1, checked: false })],
+    ['the box of the system', undefined]
+  ] as const)('closes the menu on screen before the question of the quit (%s)', (_name, askSheet) => {
+    const order: string[] = []
+    setDrawnMenus({ close: (dismissed: boolean) => order.push(`menu.close ${dismissed}`) } as unknown as DrawnMenus)
+    const t = setup(askSheet ? { askSheet: () => (order.push('question'), askSheet()) } : {})
+    if (!askSheet) t.dialog.showMessageBox.mockImplementation(async () => (order.push('question'), { response: 1, checkboxChecked: false }))
+    t.emit('before-quit')
+    setDrawnMenus(null)
+    expect(order).toEqual(['menu.close false', 'question'])
+  })
+
   it('starts the watch of a quit the system asks for on the real signals and the shutdown of the system, and lets go of them on will-quit', () => {
     const t = setup()
     expect([...t.signals.keys()]).toEqual(['SIGTERM', 'SIGINT', 'SIGHUP'])

@@ -15,6 +15,7 @@ import { finishQuitClear, markQuitClear } from './quit-clear'
 import type { StateStore } from '../store'
 import type { WindowManager } from './windows'
 import type { Browser } from './browser'
+import { drawnMenus } from './drawn-menu'
 
 /** How long quitting waits for the erasure of the sites "à la fermeture de Lucium". */
 export const QUIT_CLEAR_TIMEOUT_MS = 8000
@@ -134,6 +135,8 @@ export function installQuitFlow(deps: QuitFlowDeps): SystemQuit {
     // the question was drawn behind the other applications, where nobody saw it, and ⌘Q and Quitter seemed to do nothing. Taken here, before the
     // line below, so that a second Quitter brings a question already pending back to the person.
     if ((deps.platform ?? process.platform) === 'darwin') app.focus({ steal: true })
+    // A menu drawn by Lucium is a view over the window's: it would stay above the question, and still be there after « Annuler ».
+    drawnMenus()?.close(false)
     if (asking) return
     asking = true
     deps.restart?.question('shown')
