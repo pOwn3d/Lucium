@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import type { DownloadInfo } from '@shared/model'
+import { noteCapture } from './file-library'
 import { forgetRecentFiles, recentFiles, rememberCapture, rememberDownload } from './recent-files'
 
 const folder = mkdtempSync(join(tmpdir(), 'lucium-recent-'))
@@ -67,5 +68,14 @@ describe('the recent files', () => {
     // A later word of the same download does not note the new file in its place.
     rows.forEach(rememberDownload)
     expect(paths(rows)).toEqual([])
+  })
+})
+
+describe('a capture Lucium has just saved', () => {
+  it('is offered only when it was not taken in a private window or tab', () => {
+    const [kept, secret] = [file(), file()]
+    noteCapture(secret, { private: true })
+    noteCapture(kept, { private: false })
+    expect(paths([])).toEqual([kept])
   })
 })
