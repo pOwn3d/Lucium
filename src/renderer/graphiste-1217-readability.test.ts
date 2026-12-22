@@ -111,14 +111,15 @@ describe('1.5 the segmented controls', () => {
 })
 
 describe('1.6 the header of the Downloads panel', () => {
-  it('stays on one line at 280 px or more: the links do not wrap, the title gives way first', () => {
-    const width = Number(/width: (\d+)px/.exec(rule(popoversCss, '.backdrop.popover.popover-left .dlpop'))![1])
-    expect(width).toBeGreaterThanOrEqual(280)
-    expect(rule(popoversCss, '.dlpop .dlpop-links')).toMatch(/white-space: nowrap/)
-    expect(rule(popoversCss, '.dlpop .dlpop-links')).toMatch(/flex: none/)
+  // Mock-up O02 (22/12) replaces « one line at any width »: the card is 400 px, and a narrow one puts the links under the title rather than cut them.
+  it('is 400 px wide, and wraps the links rather than cut the title or a link', () => {
+    expect(rule(popoversCss, '.backdrop.popover.popover-left .dlpop')).toMatch(/width: 400px/)
+    expect(rule(popoversCss, '.dlpop .dlpop-head')).toContain('flex-wrap: wrap')
+    expect(rule(popoversCss, '.dlpop .dlpop-links')).toContain('flex-wrap: wrap')
     expect(rule(popoversCss, '.dlpop .dlpop-head .link-button')).toContain('white-space: nowrap')
-    expect(rule(popoversCss, '.dlpop .dlpop-head h2')).toContain('text-overflow: ellipsis')
+    expect(rule(popoversCss, '.dlpop .dlpop-head h2')).toMatch(/flex: 0 0 auto/)
   })
+
 })
 
 describe('1.7 the « Thème de l’espace » panel', () => {
