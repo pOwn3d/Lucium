@@ -98,8 +98,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .subpage-back:hover { background: var(--tile); }
 .subpage-back:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .subpage-back .subpage-chevron { color: inherit; }
-.subpage-head .settings-pane-title:focus { outline: none; }
-.subpage-head .settings-pane-title:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* The title is not a control: it takes the focus for the screen reader and draws no ring (the ring is for what can be acted on). */
+.subpage-head .settings-pane-title:focus, .subpage-head .settings-pane-title:focus-visible { outline: none; }
 .subpage-head, .subpage-head ~ .subpage-content { animation: subpage-in 0.16s ease-out; }
 @keyframes subpage-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .subpage-head, .subpage-head ~ .subpage-content { animation: none; } }
@@ -277,6 +277,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-window .button:disabled { opacity: 1; color: var(--text-3); background: var(--tile); }
 .settings-window .button.primary { background: var(--s-blue); color: var(--on-accent); }
 .settings-window .button.primary:hover:not(:disabled) { background: var(--accent-strong); }
+/* Without this rule a press from the keyboard takes the grey of `.button:active`, which outweighs `.primary`: its ink on grey. */
+.settings-window .button.primary:active:not(:disabled) { background: var(--accent-strong); }
 .settings-window .button.primary:disabled { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text-3); }
 
 .settings-window .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -651,3 +653,5 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* The colour of a tab container (Fonctions en option › Vos conteneurs), as the badge of its tabs wears it. */
 .container-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong); vertical-align: middle; }
 .pref-row .button.primary.page-index-erase { background: var(--danger); }
+/* It stays red under the pointer and pressed: the rules of `.primary` for these states outweigh the line above. */
+.settings-window .pref-row .button.primary.page-index-erase:is(:hover, :active):not(:disabled) { background: var(--danger); }
