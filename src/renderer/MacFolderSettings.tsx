@@ -33,7 +33,7 @@ function stateText({ status, hasPassphrase }: FolderView): string {
     case 'too-many-files': return t('sync.folder-too-many')
     case 'not-joined': return t('sync.folder-not-joined')
     case 'clone': return t('sync.folder-clone')
-    case 'failed': return t('sync.folder-failed', { code: status.code ?? '?' })
+    case 'failed': return t('sync.folder-failed')
     case 'ok': return t('sync.folder-ok', { date: when(status.at ?? 0) })
   }
 }
@@ -108,6 +108,28 @@ function PhraseField({ label, hint, value, onChange, onEnter, gauge }: { label: 
           }
         />
       )}
+    </>
+  )
+}
+
+/** A reading that failed: the sentence, the code in small with its copy, and the way to try now. After too many in a row, the orange notice of S05 says what to do. */
+function ReadingFailed({ status, ask }: { status: FolderView['status']; ask: Ask }) {
+  const [copied, setCopied] = useState(false)
+  const code = status.code ?? '?'
+  const copy = async () => setCopied(await api().writeClipboardText(code))
+  return (
+    <>
+      <Row label={<span className={status.stopped ? 'sync-attention' : 'sync-problem'} role="status">{t(status.stopped ? 'sync.folder-stopped' : 'sync.folder-failed')}</span>} />
+      <Row label={<span className="pref-hint">{t('sync.folder-failed-code', { code })}</span>}>
+        <button type="button" className="button" onClick={() => void copy()}>
+          {copied ? t('sync.folder-failed-copied') : t('sync.folder-failed-copy')}
+        </button>
+      </Row>
+      <Row label={status.stopped ? '' : <span className="muted">{t('sync.folder-failed-next')}</span>}>
+        <button type="button" className="button" onClick={() => void ask({ kind: 'folder-read' })}>
+          {t('sync.folder-failed-retry')}
+        </button>
+      </Row>
     </>
   )
 }
@@ -275,7 +297,7 @@ function SyncedLists() {
 
 export function MacFolderSettings({ folder, ask, message = '' }: { folder: FolderView; ask: Ask; /** The sentence of the last refusal of a request of the folder. */ message?: string }) {
   const { enabled, status } = folder
-  const stuck = status.state === 'failed' || status.state === 'identity-unreadable' || status.state === 'clone' || status.state === 'too-many-files'
+  const stuck = status.state === 'identity-unreadable' || status.state === 'clone' || status.state === 'too-many-files'
   // The code on the sheet of step 2: only while the person has not said « Terminé », and only while this device still holds it.
   const [code, setCode] = useState<string | null>(null)
   const [mode, setMode] = useState<'first' | 'join'>('first')
@@ -304,7 +326,11 @@ export function MacFolderSettings({ folder, ask, message = '' }: { folder: Folde
         {enabled && !showCode && (!joining || status.state === 'not-joined') && (
           <>
             {!joining && <FolderRow folder={folder} ask={ask} />}
-            <Row label={<span className={status.state === 'ok' ? 'sync-notice' : stuck || status.state === 'not-joined' ? 'sync-problem' : 'muted'} role="status">{stateText(folder)}</span>} />
+            {status.state === 'failed' ? (
+              <ReadingFailed key={status.code} status={status} ask={ask} />
+            ) : (
+              <Row label={<span className={status.state === 'ok' ? 'sync-notice' : stuck || status.state === 'not-joined' ? 'sync-problem' : 'muted'} role="status">{stateText(folder)}</span>} />
+            )}
           </>
         )}
         {enabled && !joining && !showCode && (

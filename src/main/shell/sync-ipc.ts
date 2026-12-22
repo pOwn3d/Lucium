@@ -65,6 +65,9 @@ async function handleFolderRequest({ sync, choose }: FolderDeps, request: Folder
       sync.newIdentity()
       await sync.readNow()
       break
+    case 'folder-read':
+      await sync.retry()
+      break
     case 'folder-code-new':
       return sync.startGroup(request.passphrase)
     case 'folder-code-show':

@@ -670,10 +670,26 @@ describe('between the Macs, through a folder', () => {
     expect(b.requests).toContainEqual({ kind: 'folder-choose' })
   })
 
-  it('says the last synchronization failed, with the code of the error', async () => {
-    folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true, hasCode: true }, { state: 'failed', code: 'EPERM' }))
+  it('says a failed reading in a sentence, with the code in small to copy, the next try and the way to try now', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true, hasCode: true }, { state: 'failed', code: 'EBUSY' }))
     const page = await openPage('#files/sync')
-    expect(textOf(page)).toContain(textOf({ textContent: t('sync.folder-failed', { code: 'EPERM' }) } as Element))
+    expect(textOf(page)).toContain('Windows ou un autre programme garde le fichier ouvert. Lucium réessaie tout seul.')
+    expect(textOf(page)).toContain('Code : EBUSY')
+    expect(textOf(page)).toContain('Nouvelle tentative dans 1 min')
+    expect([...page.querySelectorAll('button')].map((el) => el.textContent)).toContain('Copier')
+    expect([...page.querySelectorAll('button')].map((el) => el.textContent)).not.toContain('Détails')
+    await click(button(page, 'Réessayer maintenant'))
+    expect(b.requests.filter((request) => request.kind === 'folder-read')).toHaveLength(1)
+  })
+
+  it('after too many failures says what to do in the orange notice, promises no next try, and still lets one ask', async () => {
+    const b = folderBridge(() => view({ enabled: true, path: '/d', hasPassphrase: true, hasCode: true }, { state: 'failed', code: 'EPERM', stopped: true }))
+    const page = await openPage('#files/sync')
+    expect(page.querySelector('.sync-attention')?.textContent).toBe('Fermez le programme qui utilise le dossier, puis Réessayer.')
+    expect(page.textContent).not.toContain('Lucium réessaie tout seul')
+    expect(page.textContent).not.toContain('Nouvelle tentative')
+    await click(button(page, 'Réessayer maintenant'))
+    expect(b.requests.filter((request) => request.kind === 'folder-read')).toHaveLength(1)
   })
 
   it('running: « Ajouter un appareil » shows the code again, and « Se retirer » forgets the phrase and turns the switch off', async () => {

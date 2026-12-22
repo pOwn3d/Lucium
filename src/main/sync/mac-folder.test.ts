@@ -1308,3 +1308,61 @@ describe('a disk that refuses a file, as Windows does with a file held open', ()
     expect(await a.read(NOW + 3000)).toMatchObject({ state: 'ok', wrote: true })
   })
 })
+
+describe('a folder that keeps refusing (card 2019)', () => {
+  /** A Mac in a folder whose listing is refused while `refused.on`. */
+  async function refusing() {
+    const { folder } = sharedFolder()
+    const refused = { on: false }
+    const fs: FolderFs = {
+      ...nodeFolderFs,
+      list: (path) => {
+        if (refused.on) throw Object.assign(new Error('EBUSY: resource busy'), { code: 'EBUSY' })
+        return nodeFolderFs.list(path)
+      }
+    }
+    const a = new Mac('mac-a', { tabs: [{ id: 't1', spaceId: 'sp-main' }] }, folder, 'mac-a', fs)
+    await a.join({ create: true })
+    const delays = (): number[] => [...a.timers.pending.values()].map((timer) => timer.ms).sort((x, y) => x - y)
+    const fail = async (times: number): Promise<void> => {
+      refused.on = true
+      for (let i = 0; i < times; i++) await expect(a.folder.readNow()).rejects.toThrow('EBUSY')
+    }
+    return { a, refused, delays, fail }
+  }
+
+  it('keeps reading on its own after two failures, and stops after the third: no timer left, a change of this Mac starts none', async () => {
+    const { a, delays, fail } = await refusing()
+    await fail(2)
+    expect(delays()).toEqual([60_000])
+    expect(a.folder.status()).toMatchObject({ state: 'failed', code: 'EBUSY' })
+    expect(a.folder.status().stopped).toBeUndefined()
+    a.edit('t1', { customTitle: 'Deux' }, NOW + 1000)
+    await fail(1)
+    expect(a.folder.status().stopped).toBe(true)
+    expect(delays()).toEqual([])
+    a.edit('t1', { customTitle: 'Trois' }, NOW + 2000)
+    expect(delays()).toEqual([])
+  })
+
+  it('still reads when asked, stays stopped while it fails, and reads on its own again once it succeeds', async () => {
+    const { a, refused, delays, fail } = await refusing()
+    await fail(4)
+    expect(a.folder.status().stopped).toBe(true)
+    refused.on = false
+    expect((await a.folder.readNow()).state).toBe('ok')
+    expect(delays()).toEqual([60_000])
+    // The count starts again from zero.
+    await fail(2)
+    expect(a.folder.status().stopped).toBeUndefined()
+  })
+
+  it('starts counting again when the switch is turned off and on', async () => {
+    const { a, fail } = await refusing()
+    await fail(3)
+    a.folder.setEnabled(false)
+    a.folder.setEnabled(true)
+    await vi.waitFor(() => expect(a.folder.status().state).toBe('failed'))
+    expect(a.folder.status().stopped).toBeUndefined()
+  })
+})
