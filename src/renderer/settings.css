@@ -98,8 +98,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .subpage-back:hover { background: var(--tile); }
 .subpage-back:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .subpage-back .subpage-chevron { color: inherit; }
-.subpage-head .settings-pane-title:focus { outline: none; }
-.subpage-head .settings-pane-title:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* The title is not a control: it takes the focus for the screen reader and draws no ring (the ring is for what can be acted on). */
+.subpage-head .settings-pane-title:focus, .subpage-head .settings-pane-title:focus-visible { outline: none; }
 .subpage-head, .subpage-head ~ .subpage-content { animation: subpage-in 0.16s ease-out; }
 @keyframes subpage-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .subpage-head, .subpage-head ~ .subpage-content { animation: none; } }
