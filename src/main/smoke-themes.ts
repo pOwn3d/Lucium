@@ -4,13 +4,14 @@
 // Called from the engine smoke test: `await smokeThemes(ctx, check)`; `LUCIUM_SMOKE_ONLY=themes` runs only this file (see index.ts).
 // The system clipboard is saved first and put back at the end.
 
-import { app, clipboard, Menu, screen, type WebContents, type WebContentsView } from 'electron'
+import { app, clipboard, Menu, screen, webContents as allWebContents, type WebContents, type WebContentsView } from 'electron'
 import { join } from 'node:path'
 import { cleanTheme, hexToRgb, resolveAppearance, spaceGround, type SpaceTheme } from '@shared/theme'
 import { encodeThemeCode } from '@shared/theme-code'
 import { READY_THEMES } from '@shared/theme-presets'
 import type { SmokeContext } from './smoke'
 import { menuItems, showMenu } from './shell/context-menus'
+import { activeTab } from '@shared/sidebar'
 import { loadState } from './store'
 import { chooseInDropDown, findMenuEntry, noteCheck, sleep, submenuLabels, waiterOf } from './smoke-kit'
 
@@ -368,6 +369,20 @@ export async function smokeThemes(ctx: SmokeContext, check: Check): Promise<void
   check('a copy of a colour works through the channel, in its canonical form', goodCopy.ok === true && (await waitFor(async () => (await clipboardNow()) === '#336699')), JSON.stringify(goodCopy))
   const gone = await ask(`{ kind: 'paste', spaceId: 'no-such-space', text: '#336699' }`)
   check('a paste into a space that does not exist says so', gone.ok === false && gone.message === 'Cet espace n’existe plus.', JSON.stringify(gone))
+
+  // ---- a press beside the panel closes it and keeps the theme; a press inside does not ----
+  browser.openOverlay({ panel: 'theme', spaceId: b })
+  await waitFor(async () => (await rect(ui, '.theme-pop')) !== null, 5000)
+  const keptTheme = themeOf(b)
+  await click(ui, '.theme-pop')
+  check('a press inside the theme panel leaves it open', browser.currentPanel() === 'theme')
+  await clickAt(chrome, { x: 4, y: 300, w: 2, h: 2 })
+  check('a press on the sidebar closes the theme panel and keeps the theme', (await waitFor(() => browser.currentPanel() !== 'theme')) && sameTheme(themeOf(b), keptTheme), String(browser.currentPanel()))
+  browser.openOverlay({ panel: 'theme', spaceId: b })
+  const tabNumber = ctx.engine.tabNumberOf(activeTab(state())?.id ?? '')
+  const shownPage = tabNumber === undefined ? undefined : allWebContents.fromId(tabNumber)
+  if (shownPage) await clickAt(shownPage, { x: 200, y: 200, w: 2, h: 2 })
+  check('a press on the page closes the theme panel', !!shownPage && (await waitFor(() => browser.currentPanel() !== 'theme')), String(browser.currentPanel()))
 
   // ---- no native menu opened by any of this, but the ones asked for ----
   check('none of the other steps opened a native menu', nativeMenus.length === popups, JSON.stringify(nativeMenus.slice(popups)))

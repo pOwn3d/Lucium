@@ -249,6 +249,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
     // A click in a frame of another site (a payment or sign-in button in a frame): `input-event` above says nothing of it, this event does, for
     // every frame of the tab. It does not say which frame was clicked: `windowOpenGesture` finds out.
     wc.on('before-mouse-event', (_e, mouse) => {
+      if (mouse.type === 'mouseDown') events.pressed?.()
       if (mouse.type === 'mouseDown' || mouse.type === 'mouseUp') this.frameGesture.note(Date.now())
     })
     wc.on('dom-ready', () => {

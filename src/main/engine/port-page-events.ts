@@ -129,6 +129,8 @@ export interface PageEvents {
    * split view. A click in a frame of another site is not told (its process draws it); a key is, whichever frame has the keyboard (see `Page.hasFocus`).
    */
   focused(): void
+  /** A mouse button went down in this page, the frames of other sites included (which `focused` does not hear). */
+  pressed?(): void
   /** A new document is ready: time to apply per-site customizations. */
   domReady(): void
   /** Some media of the page started or stopped playing (the player of the sidebar asks the page what it is doing now). */
