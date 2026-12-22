@@ -149,7 +149,7 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 - Le **résumé de page par un modèle local** ([Ollama](https://ollama.com) sur votre ordinateur, ou sur un autre ordinateur de votre réseau local). Le texte d'une page ne lui est envoyé que lorsque vous choisissez « Résumer la page ».
 - Une bibliothèque de signets avec étiquettes, des dossiers en direct (un flux RSS ou un dépôt public), un site ouvert comme une application, les codes QR, la lecture à voix haute, la surveillance de pages, les gestes de souris.
 
-**Exclu, par décision :** un assistant IA, les comptes, la synchronisation ou le partage par un serveur, et la traduction de page par un service en ligne. Certaines choses sont **impossibles dans Electron** : Caster, l'indicateur de caméra et de micro, le retour haptique. Pour afficher une page sur un téléviseur ou un autre écran, utilisez la recopie d'écran de macOS (Centre de contrôle › Recopie de l'écran).
+**Exclu, par décision :** un assistant IA, les comptes, la synchronisation ou le partage par un serveur, et la traduction de page par un service en ligne. Certaines choses sont **impossibles dans Electron** : Caster, envoyer une vidéo en AirPlay depuis une page, l'indicateur de caméra et de micro, le retour haptique. Pour afficher une page ou une vidéo par AirPlay sur un téléviseur ou un autre écran, utilisez la recopie d’écran de macOS (Centre de contrôle › Recopie de l'écran).
 
 ## Vie privée
 

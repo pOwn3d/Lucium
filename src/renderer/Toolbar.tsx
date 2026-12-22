@@ -165,6 +165,9 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const middle = layout.order.indexOf('address')
   const before = layout.order.slice(0, middle)
   const after = layout.order.slice(middle + 1)
+  // After the address, the pinned icons travel with « Extensions »: what is placed before it stands before them, what is placed after it follows the button.
+  const puzzle = after.indexOf('extensions')
+  const split = puzzle < 0 || !shown('extensions') ? after.length : puzzle
   // One slot of the bar, drawn on whichever side of the address the layout puts it.
   const slot = (id: ToolbarSlot): ReactNode => {
     if (id === 'nav')
@@ -282,9 +285,9 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         <>
           {/* An extension captures the sound of the page on screen: said here, and a click stops it. */}
           {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
-          {after.filter((id) => id !== 'extensions').map(slot)}
+          {after.slice(0, split).filter((id) => id !== 'extensions').map(slot)}
           {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
-          <BarEnd moreActions={moreActions} extensions={after.includes('extensions') && shown('extensions')}>
+          <BarEnd moreActions={moreActions} extensions={split < after.length} tail={after.slice(split + 1).map(slot)}>
             <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
           </BarEnd>
           {/* With the sidebar at the right, its button stands on that side: it ends the bar. */}
@@ -340,13 +343,14 @@ function ExtensionsButton() {
 }
 
 /** The end of the bar (design handoff § 6.1): a rule, the pinned extension icons (`children`), « Extensions » (the pinning of the icons and the page of the extensions) and « Plus d'actions ». */
-function BarEnd({ children, moreActions, extensions }: { children?: ReactNode; moreActions: boolean; extensions: boolean }) {
+function BarEnd({ children, moreActions, extensions, tail }: { children?: ReactNode; moreActions: boolean; extensions: boolean; tail: ReactNode }) {
   const act = api()
   return (
     <>
       <span className="tb-rule" aria-hidden="true" />
       {children}
       {extensions && <ExtensionsButton />}
+      {tail}
       {moreActions && (
         <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={(e) => act.showMenu({ kind: 'toolbar', id: 'more', anchor: rectOf(e.currentTarget) })}>
           <UiIcon name="more" />

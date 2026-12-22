@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RuntimeState, TabItem } from '@shared/model'
 import { setLanguage } from '@shared/i18n'
 import { defaultTheme } from '@shared/theme'
-import { defaultToolbarLayout, type ToolbarLayout } from '@shared/toolbar-layout'
+import { defaultToolbarLayout, moveSlot, type ToolbarLayout } from '@shared/toolbar-layout'
 import { sameToolbar } from '@shared/row-equality'
 import { mount, type Mounted } from './dom.test-support'
 
@@ -63,6 +63,17 @@ describe('the bar', () => {
     const root = bar({ order: ['nav', 'site', 'extensions', 'address', 'reload'], hidden: [] })
     expect(classes(root, '.tb-left')).toEqual(['Afficher la barre latérale', 'Précédent', 'Suivant', 'Infos et protection du site', 'Extensions'])
     expect(classes(root, '.tb-right')).toEqual(['Actualiser', 'Plus d’actions'])
+  })
+
+  it('keeps a button moved after « Extensions » after it, before « Plus d’actions »', () => {
+    // The default bar after « Descendre Infos et protection du site ».
+    const root = bar(moveSlot(defaultToolbarLayout(), 'site', 1))
+    expect(classes(root, '.tb-right')).toEqual(['Extensions', 'Infos et protection du site', 'Plus d’actions'])
+  })
+
+  it('draws « Extensions » between the two buttons around it', () => {
+    const root = bar({ order: ['nav', 'address', 'site', 'extensions', 'reload'], hidden: [] })
+    expect(classes(root, '.tb-right')).toEqual(['Infos et protection du site', 'Extensions', 'Actualiser', 'Plus d’actions'])
   })
 
   it('is drawn again when the layout changes', () => {
