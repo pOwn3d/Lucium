@@ -1123,7 +1123,7 @@ export const en: Record<MessageKey, string> = {
   'cmd.pied-en-prive': 'privately',
   'cmd.prive-ligne-impossible': 'This line can’t open in a private tab.',
   'cmd.scission-impossible': 'This page can’t open in the right pane: it has no address to copy.',
-  'cmd.pied-rejoindre-l-onglet-deja-ouvert': 'go to the tab already open',
+  'cmd.pied-rejoindre-l-onglet-deja-ouvert': 'go to the tab',
   'cmd.premier-resultat-plusieurs-separes-par-des': 'first result (several, comma-separated)',
   'cmd.presse-papiers': 'Clipboard',
   'cmd.presse-papiers-vide': 'Clipboard is empty',

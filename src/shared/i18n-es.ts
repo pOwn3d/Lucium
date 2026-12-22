@@ -1123,7 +1123,7 @@ export const es: Record<MessageKey, string> = {
   'cmd.pied-en-prive': 'en privado',
   'cmd.prive-ligne-impossible': 'Esta línea no se puede abrir en una pestaña privada.',
   'cmd.scission-impossible': 'Esta página no se puede abrir en el panel derecho: no tiene una dirección que copiar.',
-  'cmd.pied-rejoindre-l-onglet-deja-ouvert': 'ir a la pestaña ya abierta',
+  'cmd.pied-rejoindre-l-onglet-deja-ouvert': 'ir a la pestaña',
   'cmd.premier-resultat-plusieurs-separes-par-des': 'primer resultado (si son varios, separados por comas)',
   'cmd.presse-papiers': 'Portapapeles',
   'cmd.presse-papiers-vide': 'El portapapeles está vacío',

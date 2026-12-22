@@ -1127,7 +1127,7 @@ export const fr = {
   'cmd.pied-en-prive': 'en privé',
   'cmd.prive-ligne-impossible': 'Cette ligne ne peut pas s’ouvrir en privé.',
   'cmd.scission-impossible': 'Cette page ne peut pas s’ouvrir dans le volet de droite : elle n’a pas d’adresse à copier.',
-  'cmd.pied-rejoindre-l-onglet-deja-ouvert': 'rejoindre l’onglet déjà ouvert',
+  'cmd.pied-rejoindre-l-onglet-deja-ouvert': 'aller à l’onglet',
   'cmd.premier-resultat-plusieurs-separes-par-des': 'premier résultat (plusieurs, séparés par des virgules)',
   'cmd.presse-papiers': 'Presse-papiers',
   'cmd.presse-papiers-vide': 'Presse-papiers vide',
