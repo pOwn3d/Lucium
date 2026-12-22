@@ -43,6 +43,17 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
   const [failure, setFailure] = useState<string | null>(null)
   // The process that was not ended because a form of it is being filled: said at the foot, with the way to do it all the same.
   const [unsaved, setUnsaved] = useState<number | null>(null)
+  const saveStatement = (choose: boolean): void =>
+    void api()
+      .saveTaskSnapshot(choose)
+      .then(
+        // Giving the dialog up changes nothing on screen.
+        (answer) => answer && answer.status !== 'cancelled' && setStatement(answer),
+        (error: unknown) => {
+          console.error('[task manager] the statement could not be saved:', error)
+          setStatement({ status: 'failed', reason: ipcErrorText(error) })
+        }
+      )
   const kill = (pid: number, confirmed?: boolean): void => {
     setUnsaved(null)
     void api()
@@ -177,7 +188,8 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
         {shown.length === 0 && rows.length > 0 && <p className="task-empty">{t('taskmanager.aucun-processus-ne-correspond-query', { query })}</p>}
       </div>
       <div className="task-total">
-        <div className="task-left">
+        {/* What is said has a line of its own, the whole width of the window: nothing of it is cut, whatever the buttons take under it. */}
+        <div className="task-message">
           {unsaved !== null && unsaved === selected ? (
             <span role="alert">
               {t('taskmanager.saisie-en-cours')}{' '}
@@ -196,9 +208,14 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
               </button>
             </span>
           ) : (
-            <Statement platform={platform} result={statement} onResult={setStatement} />
+            <StatementMessage platform={platform} result={statement} onChoose={() => saveStatement(true)} />
           )}
         </div>
+        {statement === null && (
+          <button className="button task-record" onClick={() => saveStatement(false)}>
+            {t('taskmanager.enregistrer-un-releve')}
+          </button>
+        )}
         <span className="task-actions">
           {/* The tab of a page, or the one the frames of another site of the row are in. */}
           <button className="button" disabled={sleepTarget === null} onClick={() => sleepTarget && (api().sleepTab(sleepTarget), setUndo({ label: t('taskmanager.onglet-mis-en-veille'), run: () => void api().dispatch({ type: 'tab/select', id: sleepTarget }) }))}>
@@ -236,21 +253,9 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
   )
 }
 
-/** The left of the foot (planche TG01): the button and what it writes; after the click, the file and where to find it; after a failure, why. */
-function Statement({ platform, result, onResult }: { platform: string; result: TaskSnapshotResult | null; onResult: (result: TaskSnapshotResult) => void }) {
-  const save = (choose: boolean): void =>
-    void api()
-      .saveTaskSnapshot(choose)
-      .then(
-        // Giving the dialog up changes nothing on screen.
-        (answer) => answer && answer.status !== 'cancelled' && onResult(answer),
-        (error: unknown) => {
-          console.error('[task manager] the statement could not be saved:', error)
-          onResult({ status: 'failed', reason: ipcErrorText(error) })
-        }
-      )
+/** What the foot says of the statement (planche TG01): what it holds; after the click, the file and where to find it; after a failure, why. */
+function StatementMessage({ platform, result, onChoose }: { platform: string; result: TaskSnapshotResult | null; onChoose: () => void }) {
   if (result?.status === 'saved') {
-    const where = result.inDownloads ? t('taskmanager.releve-dans-telechargements', { file: result.file }) : t('taskmanager.releve-dans-dossier', { file: result.file, folder: result.folder ?? '' })
     return (
       <>
         <span className="task-saved" role="status">
@@ -260,7 +265,7 @@ function Statement({ platform, result, onResult }: { platform: string; result: T
         <button className="link-button" onClick={() => api().revealTaskSnapshot()}>
           {revealLabel(platform as PlatformId)}
         </button>
-        <span className="task-note" title={where}>{where}</span>
+        <span className="task-note">{result.inDownloads ? t('taskmanager.releve-dans-telechargements', { file: result.file }) : t('taskmanager.releve-dans-dossier', { file: result.file, folder: result.folder ?? '' })}</span>
       </>
     )
   }
@@ -272,21 +277,14 @@ function Statement({ platform, result, onResult }: { platform: string; result: T
         : t('taskmanager.releve-dossier-inaccessible', { folder: result.folder ?? '' })
     return (
       <>
-        <span className="task-note task-failure" role="alert" title={why}>{why}</span>
-        <button className="link-button" onClick={() => save(true)}>
+        <span className="task-note task-failure" role="alert">{why}</span>
+        <button className="link-button" onClick={onChoose}>
           {t('taskmanager.choisir-un-dossier')}
         </button>
       </>
     )
   }
-  return (
-    <>
-      <button className="button" onClick={() => save(false)}>
-        {t('taskmanager.enregistrer-un-releve')}
-      </button>
-      <span className="task-note" title={t('taskmanager.releve-explication')}>{t('taskmanager.releve-explication')}</span>
-    </>
-  )
+  return <span className="task-note">{t('taskmanager.releve-explication')}</span>
 }
 
 /** The window once the snapshot has set the language of the interface (as the Settings window does): before it, every text would be read in French. */

@@ -63,7 +63,7 @@ describe('the foot of the task manager (planche TG01)', () => {
 
   it('offers the statement with what it holds, then says where the file is, for as long as the window', async () => {
     save.mockResolvedValue({ status: 'saved', file: 'lucium-releve-2026-12-22-1716.json', inDownloads: true })
-    expect(foot().querySelector('.task-note')?.getAttribute('title')).toBe(t('taskmanager.releve-explication'))
+    expect(foot().querySelector('.task-message .task-note')?.textContent).toBe(t('taskmanager.releve-explication'))
     await click(button(mounted!.container, t('taskmanager.enregistrer-un-releve')))
     expect(save).toHaveBeenLastCalledWith(false)
     expect(foot().querySelector('[role="status"]')?.textContent).toBe(t('taskmanager.releve-enregistre'))

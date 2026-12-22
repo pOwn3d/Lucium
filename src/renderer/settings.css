@@ -470,12 +470,13 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* The name takes what the figures leave and is cut with an ellipsis: else its width pushes the last columns out of the window. */
 .task-manager .name { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-manager .rows { flex: 1; overflow-y: auto; }
-.task-total { flex: none; box-sizing: border-box; height: 48px; display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 0 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--t-s); background: var(--s-toolbar); gap: 12px; }
-.task-left { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
-.task-left > .button, .task-left > .link-button, .task-saved { flex: none; white-space: nowrap; }
+.task-total { flex: none; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; margin-top: auto; padding: 6px 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--t-s); background: var(--s-toolbar); gap: 4px 12px; }
+/* The statement, the undo and the warning: the whole width, wrapped rather than cut. */
+.task-message { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.task-record { white-space: nowrap; }
+.task-actions { margin-left: auto; }
 .task-saved { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: var(--w-semibold); }
-/* Two lines at most, the whole text in the tooltip. */
-.task-note { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 15px; }
+.task-note { min-width: 0; overflow-wrap: anywhere; line-height: 15px; }
 .task-failure { color: var(--text); }
 .task-manager tbody tr { cursor: default; }
 .task-manager tbody tr:hover td { background: var(--tile); }
@@ -522,7 +523,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
   .task-summary b { font-size: var(--t-m); }
   .task-filter { flex: 1 1 120px; width: auto; margin-left: 0; }
   .task-group-toggle { margin-left: 0; }
-  .task-total { padding: 0 8px; gap: 4px; }
+  .task-total { padding: 4px 8px; gap: 4px; }
   .task-manager th .task-sort, .task-manager td { padding-block: 4px; }
 }
 .task-manager .task-mem { background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--share, 0) * 100%), transparent calc(var(--share, 0) * 100%)); }

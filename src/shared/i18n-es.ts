@@ -5014,6 +5014,7 @@ export const es: Record<MessageKey, string> = {
   'sidebar.fixe-animations-macos': 'Imagen fija: «Reducir movimiento» está activado en macOS.',
   'sidebar.fixe-animations-windows': 'Imagen fija: «Efectos de animación» está desactivado en Windows.',
   'sidebar.fixe-animations-linux': 'El sistema pide menos animaciones.',
+  'sidebar.fixe-animations-linux-nom': 'Imagen fija, el sistema pide menos animaciones.',
   'sidebar.fixe-animations-lucium': 'Imagen fija: las animaciones están reducidas en los ajustes de Lucium.',
   'sidebar.fixe-energie-macos': 'Imagen fija: el Mac está en modo de bajo consumo (o le queda poca batería). El vídeo se reanuda al salir de él.',
   'sidebar.fixe-energie-windows': 'Imagen fija: el ahorro de batería de Windows está activado. El vídeo se reanuda cuando se desactiva.',

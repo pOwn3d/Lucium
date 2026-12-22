@@ -92,7 +92,7 @@ describe('a still picture', () => {
       expect(markup).toContain('>Image fixe</span>')
       expect(markup).toContain(`data-tip="${frenchSpaces(why)}"`)
       // A screen reader reads the reason as the name of the pill…
-      expect(markup).toContain(`role="img" aria-label="${frenchSpaces(why)}"`)
+      expect(markup).toContain(`role="img" aria-label="${frenchSpaces(platform === 'linux' ? 'Image fixe, le système demande moins d’animations.' : why)}"`)
       // …and the Tab key passes by: there is nothing to press.
       expect(markup).not.toContain('tabindex')
     }

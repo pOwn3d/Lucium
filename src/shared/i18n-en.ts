@@ -5014,6 +5014,7 @@ export const en: Record<MessageKey, string> = {
   'sidebar.fixe-animations-macos': 'Still image: “Reduce motion” is on in macOS.',
   'sidebar.fixe-animations-windows': 'Still image: “Animation effects” is off in Windows.',
   'sidebar.fixe-animations-linux': 'The system asks for less motion.',
+  'sidebar.fixe-animations-linux-nom': 'Still image, the system asks for less motion.',
   'sidebar.fixe-animations-lucium': 'Still image: motion is reduced in Lucium’s settings.',
   'sidebar.fixe-energie-macos': 'Still image: the Mac is in Low Power Mode (or its battery is low). The video resumes when it leaves it.',
   'sidebar.fixe-energie-windows': 'Still image: Windows battery saver is on. The video resumes when it is off.',

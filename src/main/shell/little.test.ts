@@ -1027,6 +1027,7 @@ describe('« Copy Text from Image » in a mini window', () => {
       copyTextOfImage.mock.lastCall![2]!()
       vi.advanceTimersByTime(HEADER_NOTICE_MS * 3)
       expect(notice()).toContain('…')
+      expect(HEADER_NOTICE_MS).toBe(2000)
       copyTextOfImage.mock.lastCall![1]('Copied')
       expect(notice()).toBe('Copied')
       vi.advanceTimersByTime(HEADER_NOTICE_MS)

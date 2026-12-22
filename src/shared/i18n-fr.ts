@@ -5024,6 +5024,7 @@ export const fr = {
   'sidebar.fixe-animations-macos': 'Image fixe : « Réduire les animations » est activé dans macOS.',
   'sidebar.fixe-animations-windows': 'Image fixe : « Afficher les animations » est coupé dans Windows.',
   'sidebar.fixe-animations-linux': 'Le système demande moins d’animations.',
+  'sidebar.fixe-animations-linux-nom': 'Image fixe, le système demande moins d’animations.',
   'sidebar.fixe-animations-lucium': 'Image fixe : les animations sont réduites dans les réglages de Lucium.',
   'sidebar.fixe-energie-macos': 'Image fixe : le Mac est en mode économie d’énergie (ou sa batterie est faible). La vidéo reprend quand il en sort.',
   'sidebar.fixe-energie-windows': 'Image fixe : le mode économie d’énergie de Windows est activé. La vidéo reprend quand il en sort.',

@@ -35,7 +35,7 @@ export function BackgroundVideoControls({ space, still = null, saving = false, a
       <div className="bg-video-controls" role="group" aria-label={t('sidebar.video-de-fond')}>
         {/* Not a button, nor a stop of the Tab key: there is nothing to press. One label for every reason; the tooltip says why, and a screen
             reader, which cannot hover, reads that sentence as the name of the pill. */}
-        <span className="bg-video-pill bg-video-still" role="img" aria-label={why} data-tip={why}>{t('sidebar.image-fixe')}</span>
+        <span className="bg-video-pill bg-video-still" role="img" aria-label={still === 'system' && platform !== 'darwin' && platform !== 'win32' ? t('sidebar.fixe-animations-linux-nom') : why} data-tip={why}>{t('sidebar.image-fixe')}</span>
       </div>
     )
   }

@@ -138,3 +138,10 @@ describe('the domains of « Enregistrer un relevé »', () => {
     expect(written.facts).toBeNull()
   })
 })
+
+describe('the private tabs and the statement', () => {
+  it('leaves their domains out with nothing locked, where no lock hides them', async () => {
+    await invokeFrom(UI, Channel.taskSnapshot, false)
+    expect(written.facts!.domains).toEqual(['asleep.example', 'locked-asleep.example', 'locked-live.example', 'open.example'])
+  })
+})
