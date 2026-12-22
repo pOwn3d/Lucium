@@ -407,6 +407,7 @@ export function defaultSettings(): Settings {
     annotateGlobalShortcut: false,
     annotateBar: DEFAULT_BAR_POSITION,
     annotateBarHintSeen: false,
+    floatingVideoPlace: null,
     discoverTip: true,
     discoverTipDay: '',
     discoverPath: [],

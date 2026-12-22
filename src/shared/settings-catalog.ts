@@ -242,6 +242,7 @@ export const NO_CONTROL_KEYS = {
   discoverSeen: 'a memory: the cards of « Découvrir Lucium » tried or known, written only while `discoverMarks` is on (« Oublier mes repères » empties it)',
   annotateBarHintSeen: 'a flag: the hint above the grip of the annotation bar (« drag the grip to place the bar ») was dismissed, so it is shown once',
   annotateBar: 'the state of the annotation bar: its grip drags it, and the menu of the grip (right click) sets its edge or floats it; remembered between uses',
+  floatingVideoPlace: 'a memory: the place and the size the floating video window had last; moving or resizing the window sets it',
   sidePanelWidth: 'the state of the window: the width is dragged on the edge of the side panel',
   showToolbar: 'the state of the window: View > Hide Toolbar',
   spellCheck: 'Edit > Spelling and Grammar',

@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { Rect } from './window-layout'
 import type { TabCardActionId } from './tab-card'
 import type { CookieChoice } from './cookie-choice'
 import type { AccentId } from './accent'
@@ -757,6 +758,11 @@ export interface Settings {
    * opens, once. A memory, not a function: it gates nothing.
    */
   annotateBarHintSeen: boolean
+  /**
+   * The place and the size the floating video window had last, written at the end of a move or of a resize and read after a restart; null before the
+   * first one. A memory, not a function. Cleaned on load (shared/floating-video-place.ts).
+   */
+  floatingVideoPlace: Rect | null
   /**
    * The tip of the day of « Découvrir Lucium » (shared/discover-tips.ts): one function to discover, the next one each day. On by default for someone who is
    * discovering Lucium; the card has a one-click « Ne plus afficher » and the page a box that turns it back on. Off: no tip is drawn. Nothing is counted or sent.

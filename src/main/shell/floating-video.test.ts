@@ -10,7 +10,7 @@ import type { FloatingStage } from '../engine/types'
 
 vi.mock('electron', () => ({ ipcMain: { on: vi.fn() } }))
 
-const { FloatingVideo, FLOATING_WINDOW_ID } = await import('./floating-video')
+const { FloatingVideo, FLOATING_WINDOW_ID, PLACE_SAVE_MS } = await import('./floating-video')
 const { setLockService } = await import('../lock-service')
 
 let contentsIds = 500
@@ -112,7 +112,7 @@ function fakeOwner(muted = false) {
   return owner
 }
 
-function setup() {
+function setup(place?: ConstructorParameters<typeof FloatingVideo>[0]['place']) {
   let listener: ((event: unknown, raw: unknown) => void) | null = null
   const ipc = {
     on: vi.fn((channel: string, handler: (event: unknown, raw: unknown) => void) => {
@@ -137,7 +137,8 @@ function setup() {
       bars.push(bar)
       return bar as never
     },
-    workArea: () => ({ x: 0, y: 25, width: 1512, height: 920 })
+    workArea: () => ({ x: 0, y: 25, width: 1512, height: 920 }),
+    ...(place ? { place } : {})
   })
   /** A message on the bar's channel, from `sender` (by default the bar of the window that floats), from its top frame unless said. */
   const send = (raw: unknown, sender: { id: number; mainFrame: object } = bars.at(-1)!.webContents, subframe = false) => {
@@ -600,6 +601,47 @@ describe('the end of a floating video', () => {
     send({ kind: 'back' })
     expect(owner.floatingChanged).toHaveBeenCalledTimes(2)
     expect(page.loan.giveBack).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the place of the window across restarts', () => {
+  /** What the settings would hold: the last place written, and each write. */
+  function kept() {
+    let value: { x: number; y: number; width: number; height: number } | null = null
+    const set = vi.fn((place: NonNullable<typeof value>) => {
+      value = place
+    })
+    return { get: () => value, set }
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('takes back the size and the place after a restart', async () => {
+    vi.useFakeTimers()
+    const place = kept()
+    const first = setup(place)
+    await first.floating.float(fakeOwner(), 't', fakePage() as never)
+    first.created[0]!.setBounds({ x: 100, y: 80, width: 640, height: 360 })
+    first.floating.release()
+    const second = setup(place)
+    await second.floating.float(fakeOwner(), 't', fakePage() as never)
+    expect(second.created[0]!.bounds).toEqual({ x: 100, y: 80, width: 640, height: 360 })
+  })
+
+  it('writes once per gesture, when the window has stopped', async () => {
+    vi.useFakeTimers()
+    const place = kept()
+    const { floating, created } = setup(place)
+    await floating.float(fakeOwner(), 't', fakePage() as never)
+    for (let x = 100; x <= 300; x += 10) {
+      created[0]!.setBounds({ x, y: 80, width: 480, height: 270 })
+      vi.advanceTimersByTime(PLACE_SAVE_MS - 1)
+    }
+    expect(place.set).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(place.set.mock.calls).toEqual([[{ x: 300, y: 80, width: 480, height: 270 }]])
+    // The video ends with nothing left to write.
+    floating.release()
+    expect(place.set).toHaveBeenCalledTimes(1)
   })
 })
 

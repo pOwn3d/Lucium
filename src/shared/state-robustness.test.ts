@@ -211,6 +211,7 @@ function rich(): SidebarState {
     firstLaunchDone: false,
     arcGuideSeen: true,
     annotateBarHintSeen: true,
+    floatingVideoPlace: { x: -40, y: 60, width: 640, height: 360 },
     discoverTip: false,
     discoverTipDay: '2026-11-22',
     discoverPath: ['command-bar', 'capture'],
@@ -864,6 +865,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   annotateLetterKeys: bool,
   annotateAutoClearSeconds: (v) => (AUTO_CLEAR_SECONDS as readonly unknown[]).includes(v),
   // An edge of the four, or a floating place: whole coordinates from the corner of the window (no farther than 20 000) and a layout of the two.
+  floatingVideoPlace: (v) => v === null || (isRecord(v) && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(v[key]))),
   annotateBar: (v) =>
     isRecord(v) &&
     ((keysOf(v).sort().join() === 'edge,kind' && v['kind'] === 'edge' && ['right', 'left', 'top', 'bottom'].includes(v['edge'] as string)) ||

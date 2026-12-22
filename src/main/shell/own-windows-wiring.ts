@@ -129,6 +129,10 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
       return view
     },
     workArea: (near) => (near ? screen.getDisplayMatching(near) : screen.getPrimaryDisplay()).workArea,
+    place: {
+      get: () => sharedStore.get().settings.floatingVideoPlace,
+      set: (place) => sharedStore.dispatch({ type: 'settings/update', patch: { floatingVideoPlace: place } })
+    },
     beforeFloat: () => callWindow.release()
   })
   browser.setFloatingVideo(floatingVideo)
