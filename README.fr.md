@@ -55,6 +55,8 @@ Lucium n'est pas un fork de Chromium. Il tourne sur [Electron](https://www.elect
 
 Rien n'est signé : Windows affiche un avertissement SmartScreen à chaque installation (**Informations complémentaires**, puis **Exécuter quand même**). **Les mises à jour se font à la main** : il n'existe pas de flux de mise à jour stable pour ces systèmes ; téléchargez les fichiers plus récents et installez-les par-dessus l'ancienne version.
 
+**Code signing policy** (politique de signature). Les builds Windows ne sont pas encore signées ; une candidature à SignPath Foundation est prévue. Voir la [politique de signature](docs/community/code-signing-policy.md) (en anglais).
+
 La bêta est construite par GitHub Actions. Aucune machine réelle n'a servi : l'installeur n'a pas été essayé sur un vrai PC Windows x64, et les paquets Linux ont été construits et testés en CI et en machines virtuelles. La lecture des vidéos protégées n'est pas attendue (pas de module Widevine), et certaines fonctions sont réservées au Mac ; la page de téléchargement les liste, avec les commandes d'installation ([docs/plateformes.md](docs/plateformes.md)).
 
 ### Vérifier le téléchargement
