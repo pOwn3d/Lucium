@@ -21,12 +21,14 @@ async function imageMenu(events: Record<string, unknown>) {
 describe('the menu of an image', () => {
   afterEach(() => on(platform))
 
-  it.each(['darwin', 'win32'] as const)('offers to copy its text right after « Copy Image » on %s, at the place of the click', async (name) => {
+  it.each(['darwin', 'win32'] as const)('offers to copy its text after « Copy Image Address », behind a rule, on %s, at the place of the click', async (name) => {
     on(name)
     const copyImageText = vi.fn((copyImage: () => void) => copyImage())
     const { wc, items } = await imageMenu({ copyImageText })
     const labels = items.map((item) => item.label)
-    expect(labels.indexOf(t('engine.copier-le-texte-de-l-image'))).toBe(labels.indexOf(t('engine.copier-l-image')) + 1)
+    const text = labels.indexOf(t('engine.copier-le-texte-de-l-image'))
+    expect(items[text - 1]).toMatchObject({ type: 'separator' })
+    expect(text).toBe(labels.indexOf(t('engine.copier-l-adresse-de-l-image')) + 2)
     expect(wc.copyImageAt).not.toHaveBeenCalled()
     items.find((item) => item.label === t('engine.copier-le-texte-de-l-image'))!.click!()
     expect(wc.copyImageAt).toHaveBeenCalledWith(10, 20)

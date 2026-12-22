@@ -101,7 +101,7 @@ export interface LittleState {
   /** When the address was last copied (by the shortcut, from the window itself): the header shows its tick for a moment. */
   copiedAt?: number
   /** A message the header shows for a moment, in place of the title (this window has no toast): what became of « Copy Text from Image ». */
-  notice?: { text: string }
+  notice?: { text: string; copied?: true }
   /** The files this window's page downloaded, newest first: the tray at the bottom of the window lists them. */
   downloads: DownloadInfo[]
   /** The id of the finished download the action bubble above the tray is about (Settings › Navigation › Plus de réglages; absent when no bubble is up). */
@@ -477,6 +477,12 @@ export interface TabResources {
 }
 
 /** One line of the task manager. */
+/** What became of « Enregistrer un relevé »: the name of the file, and its folder's name when it is not Downloads. Never a path. */
+export type TaskSnapshotResult =
+  | { status: 'saved'; file: string; inDownloads?: true; folder?: string }
+  | { status: 'failed'; reason?: string; inDownloads?: true; folder?: string }
+  | { status: 'cancelled' }
+
 export interface ProcessRow {
   pid: number
   /**

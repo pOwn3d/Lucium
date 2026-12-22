@@ -1,4 +1,4 @@
-// How « Enregistrer un relevé » ended, as said in the resource panel and at the foot of the task manager. The content of a live region, empty before.
+// How « Enregistrer un relevé » ended, as said in the resource panel (the task manager has its own foot, planche TG01). The content of a live region, empty before.
 
 import { t } from '@shared/i18n'
 import { revealLabel, type PlatformId } from '@shared/platform'

@@ -2,15 +2,17 @@
 
 import type { LittleState } from '@shared/ipc'
 
-export const HEADER_NOTICE_MS = 3000
+export const HEADER_NOTICE_MS = 2000
 
 /** Says `message` in the header of the window `find` still finds; `push` sends the state. A later message is not cut short by an earlier one. */
-export function showHeaderNotice<W extends { state: LittleState }>(find: () => W | undefined, push: (window: W) => void, message: string): void {
+export function showHeaderNotice<W extends { state: LittleState }>(find: () => W | undefined, push: (window: W) => void, message: string, { copied, stays }: { copied?: true | undefined; stays?: true } = {}): void {
   const window = find()
   if (!window) return
-  const notice = { text: message }
+  const notice = { text: message, ...(copied ? { copied } : {}) }
   window.state = { ...window.state, notice }
   push(window)
+  // « Reading the text… » stays until the result takes its place.
+  if (stays) return
   const timer = setTimeout(() => {
     const current = find()
     if (!current || current.state.notice !== notice) return

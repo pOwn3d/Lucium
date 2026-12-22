@@ -1,4 +1,6 @@
 import { parsePhonePreview } from '@shared/phone-preview'
+import { TaskSnapshot } from './task-snapshot'
+import { totalmem } from 'node:os'
 import { isSiteAddress } from '@shared/site-search'
 import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
@@ -56,7 +58,7 @@ import { registerFeatureIpc } from './feature-ipc'
 import { registerAnnotateIpc } from './annotate-ipc'
 import { registerFileOfferIpc } from './file-offer-ipc'
 import { processMeter } from './process-meter'
-import { registerResourceIpc, reportKeeper } from './resource-ipc'
+import { registerResourceIpc } from './resource-ipc'
 import { registerLockIpc } from './lock-ipc'
 import { registerSyncIpc } from './sync-ipc'
 import { registerLiveTokenIpc } from './live-token-ipc'
@@ -88,8 +90,6 @@ import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
 import { Thumbnails, gateThumbnails } from './thumbnails'
 import { rendererHosts } from './renderer-hosts'
-import { memoryPressure } from './sleep-pressure'
-import { parseResourceAction } from '@shared/resources'
 import { t, tp } from '@shared/i18n'
 import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
 import { DROPPED_LINKS_MAX, droppedLinkUrls } from '@shared/dropped-links'
@@ -621,26 +621,9 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   // The processor in % of one core over each reader's own interval (shell/process-meter.ts): the task manager and the card of a tab each have their meter.
   const measureForTaskManager = processMeter()
   const measureForCard = processMeter()
-  // The figures the task manager was last told: what its « Enregistrer un relevé » writes (a new measure would cut short the interval of the list).
-  let listed: ReturnType<typeof measureForTaskManager> | null = null
-  const taskReport = reportKeeper((path) => browser.revealResourceState(path))
-  ipcMain.handle(Channel.taskManagerReport, async (e, wanted: unknown) => {
-    if (!guard(e.sender, Channel.taskManagerReport)) return null
-    const action = parseResourceAction(wanted)
-    if (action?.kind !== 'save-state' && action?.kind !== 'save-state-elsewhere' && action?.kind !== 'reveal-state') {
-      console.warn('[task manager] an action of the report that is not one was refused')
-      return null
-    }
-    const raw = listed
-    return taskReport(action.kind, raw, async (elsewhere) => {
-      const pressure = (await memoryPressure()) !== 'normal'
-      return browser.saveResourceState(raw!, pressure, elsewhere, BrowserWindow.fromWebContents(e.sender) ?? undefined)
-    })
-  })
   ipcMain.handle(Channel.listProcesses, async (e) => {
     if (!guard(e.sender, Channel.listProcesses)) return []
     const raw = measureForTaskManager()
-    listed = raw
     // A lock hides the tabs of its spaces from the interface, and this window is part of the interface: their titles stay behind it. A private tab is not named either.
     const state = store.get()
     const view = getLockService()?.view()
@@ -671,6 +654,24 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     const asleep = sleeping.map((tab, index) => ({ pid: -(index + 1), kind: 'tab' as const, name: tab.name, cpu: 0, memoryMb: 0, space: tab.space, tabId: tab.tabId, asleep: true, closeAction: closeOf(tab.tabId, true) }))
     return [...live, ...asleep]
   })
+  const taskSnapshot = new TaskSnapshot()
+  ipcMain.handle(Channel.taskSnapshot, async (e, choose: unknown) => {
+    if (!guard(e.sender, Channel.taskSnapshot)) return null
+    // The measure is taken when the file is written, after the dialog if there is one. A private tab and the tabs of a locked space are not in it.
+    return taskSnapshot.save(BrowserWindow.fromWebContents(e.sender), () => {
+      const state = store.get()
+      const view = getLockService()?.view()
+      const locked = view ? hiddenIds(state, view) : new Set<string>()
+      return {
+        processes: measureForTaskManager(),
+        tabs: browser.resourceTabCounts(),
+        totalMemoryMb: totalmem() / 1024 / 1024,
+        memoryPressure: browser.resources()?.figures()?.pressure ?? false,
+        addresses: state.tabs.filter((t) => t.private !== true && !locked.has(t.id)).map((t) => t.url)
+      }
+    }, choose === true)
+  })
+  on<[]>(Channel.taskSnapshotReveal, () => taskSnapshot.reveal())
   // The card of a tab asks while it is open, a few times: the figures of the process of that tab's page, never another process's.
   ipcMain.handle(Channel.tabResources, (e, tabId: unknown) => {
     if (!guard(e.sender, Channel.tabResources)) return null

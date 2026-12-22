@@ -27,6 +27,13 @@ export function resourceSnapshotName(takenAt: Date): string {
   return `lucium-releve-${takenAt.toISOString().slice(0, 19).replace(/:/g, '-')}.json`
 }
 
+/** The name of the statement of the task manager, dated to the minute in the person's own time. */
+export function taskSnapshotName(takenAt: Date, n = 1): string {
+  const two = (value: number): string => String(value).padStart(2, '0')
+  const date = `${takenAt.getFullYear()}-${two(takenAt.getMonth() + 1)}-${two(takenAt.getDate())}`
+  return `lucium-releve-${date}-${two(takenAt.getHours())}${two(takenAt.getMinutes())}${n > 1 ? `-${n}` : ''}.json`
+}
+
 export function resourceSnapshotText(input: ResourceSnapshotInput): string {
   const processes = input.processes.map((p) => ({ pid: whole(p.pid), type: p.type, cpuPercentOfOneCore: Number.isFinite(p.cpu) && p.cpu > 0 ? Math.round(p.cpu * 10) / 10 : 0, memoryKb: whole(p.memoryKb) }))
   const domains = [...new Set(input.addresses.map(siteOf).filter((domain) => domain !== null))].sort()

@@ -271,7 +271,6 @@
 .sidebar .bg-video-button:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
 /* The still picture's pill: a label, not a button (the same dark ground and height as the two buttons). */
 .sidebar .bg-video-still { align-items: center; height: 30px; padding: 0 10px; font-size: 11px; line-height: 1; color: var(--tone-on-dark); cursor: default; }
-.sidebar .bg-video-still:focus-visible { outline: var(--focus-largeur) solid var(--focus); outline-offset: 2px; }
 
 /* Less motion: the loading ring stands still (its arc on the track), as it does with the marks of the rows on (sidebar-states.css): « Actualiser tous les onglets »
    turns dozens of them at once. */

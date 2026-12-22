@@ -10,7 +10,7 @@ import { controlsOverlay } from '@shared/window-controls'
 const electron = vi.hoisted(() => ({ ipc: new (require('node:events').EventEmitter)(), clipboard: { writeText: vi.fn(async () => undefined) } }))
 vi.mock('electron', () => ({ ipcMain: electron.ipc, clipboard: electron.clipboard }))
 
-const copyTextOfImage = vi.hoisted(() => vi.fn((_copyImage: () => void, _say: (message: string) => void) => undefined))
+const copyTextOfImage = vi.hoisted(() => vi.fn((_copyImage: () => void, _say: (message: string) => void, _reading?: () => void) => undefined))
 vi.mock('./image-text', () => ({ copyTextOfImage }))
 const { WebAppWindows, webAppWindowFrame } = await import('./web-apps')
 const { createPlatform } = await import('../platform')
@@ -362,8 +362,17 @@ describe('« Copy Text from Image » in an application window', () => {
     t.apps.open(request())
     const copyImage = vi.fn()
     t.pages[0]!.events.copyImageText!(copyImage)
-    expect(copyTextOfImage).toHaveBeenLastCalledWith(copyImage, expect.any(Function))
+    expect(copyTextOfImage).toHaveBeenLastCalledWith(copyImage, expect.any(Function), expect.any(Function))
+    const notice = (): string | undefined => (t.fakes[0]!.webContents.sent.filter(([channel]) => channel === Channel.littleState).at(-1)?.[1] as { notice?: { text: string } }).notice?.text
+    vi.useFakeTimers()
+    // « Reading the text… » stays as long as the reading does; the result goes after 2 s.
+    copyTextOfImage.mock.lastCall![2]!()
+    vi.advanceTimersByTime(10_000)
+    expect(notice()).toContain('…')
     copyTextOfImage.mock.lastCall![1]('Copied')
-    expect(t.fakes[0]!.webContents.sent.filter(([channel]) => channel === Channel.littleState).at(-1)?.[1]).toMatchObject({ notice: { text: 'Copied' } })
+    expect(notice()).toBe('Copied')
+    vi.advanceTimersByTime(2000)
+    expect(notice()).toBeUndefined()
+    vi.useRealTimers()
   })
 })

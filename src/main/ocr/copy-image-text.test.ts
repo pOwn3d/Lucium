@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { t, type MessageKey } from '@shared/i18n'
-import { copyImageText, type OcrClipboard } from './copy-image-text'
+import { copyImageText, READING_AFTER_MS, type OcrClipboard } from './copy-image-text'
 import { OcrError, type OcrEngine } from './recognize'
 
 const png = readFileSync(new URL('../../../tests/fixtures/ocr/en.png', import.meta.url))
@@ -73,6 +73,23 @@ describe('copying the text of an image', () => {
     await copyImageText({ clipboard, engine: async () => '', language: 'en', say: () => undefined, copyImage: () => void (state.items = [{ 'image/png': new Blob([new Uint8Array(png)]) }]) })
     expect(state.texts).toEqual(['kept'])
     expect(warn).toHaveBeenCalled()
+  })
+
+  it('says it is reading only when that lasts, and marks the message of a copy alone', async () => {
+    for (const [lasts, expected] of [[0, ['copied']], [READING_AFTER_MS + 100, ['reading', 'copied']]] as const) {
+      const { state, clipboard } = clipboardWith(before())
+      const said: string[] = []
+      await copyImageText({
+        clipboard,
+        engine: () => new Promise<string>((resolve) => setTimeout(() => resolve('text'), lasts)),
+        language: 'en',
+        reading: () => said.push('reading'),
+        say: (_message, copied) => said.push(copied ? 'copied' : 'other'),
+        copyImage: () => void (state.items = [{ 'image/png': new Blob([new Uint8Array(png)]) }])
+      })
+      await new Promise((resolve) => setTimeout(resolve, READING_AFTER_MS + 100))
+      expect(said).toEqual(expected)
+    }
   })
 
   it('takes one image at a time', async () => {

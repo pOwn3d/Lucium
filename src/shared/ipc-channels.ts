@@ -114,8 +114,8 @@ export const Channel = {
   whatsNewDismiss: 'lucium:whats-new-dismiss',
   listProcesses: 'lucium:list-processes',
   killProcess: 'lucium:kill-process',
-  /** « Enregistrer un relevé » of the task manager: save, save elsewhere, show the file. */
-  taskManagerReport: 'lucium:task-manager-report',
+  taskSnapshot: 'lucium:task-snapshot',
+  taskSnapshotReveal: 'lucium:task-snapshot-reveal',
   exportData: 'lucium:export-data',
   exportBookmarks: 'lucium:export-bookmarks',
   moveTabsToSpace: 'lucium:move-tabs-to-space',

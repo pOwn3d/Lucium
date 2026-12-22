@@ -14,7 +14,7 @@ const systemClipboard: OcrClipboard<ClipboardItem> = {
   clear: () => clipboard.clear()
 }
 
-export function copyTextOfImage(copyImage: () => void, say: (message: string) => void): void {
+export function copyTextOfImage(copyImage: () => void, say: (message: string, copied?: true) => void, reading?: () => void): void {
   const engine = process.platform === 'win32' ? windowsOcrEngine() : macOcrEngine(ocrHelperPath({ built: isBuiltApp(), resourcesPath: process.resourcesPath, appPath: app.getAppPath() }))
-  void copyImageText({ copyImage, clipboard: systemClipboard, engine, language: getLanguage(), say })
+  void copyImageText({ copyImage, clipboard: systemClipboard, engine, language: getLanguage(), say, ...(reading ? { reading } : {}) })
 }

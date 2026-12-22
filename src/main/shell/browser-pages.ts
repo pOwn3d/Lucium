@@ -285,7 +285,7 @@ export abstract class BrowserPages extends BrowserTools {
         this.find = { text, ...(regex ? { regex } : {}), matches: result.matches, ordinal: result.ordinal, ...(result.error ? { error: result.error } : {}), ...(result.more ? { more: true } : {}) }
         this.publish()
       },
-      copyImageText: (copyImage) => copyTextOfImage(copyImage, (message) => this.showToast(message)),
+      copyImageText: (copyImage) => copyTextOfImage(copyImage, (message, copied) => this.showToast(message, undefined, undefined, copied ? { done: true } : undefined)),
       copyAsMarkdown: () => void this.copySelectionAsMarkdown(tab.id).catch((error: unknown) => console.error('[markdown] cannot copy the selection:', error)),
       searchSelection: (text) => {
         // In the space the tab is in now, with the search engine of that space's profile.

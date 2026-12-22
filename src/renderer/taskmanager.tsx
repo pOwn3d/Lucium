@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { mountRoot } from './root'
-import type { ProcessRow } from '@shared/ipc'
+import type { ProcessRow, TaskSnapshotResult } from '@shared/ipc'
 import { PROCESS_KIND_LABEL, filterProcessRows, memoryShare, processSummary, rowsBySpace, sleepTargetOf, sortProcessRows, sleepingLast, stepProcessRow, type ProcessSortKey } from '@shared/processes'
 import { ipcErrorText } from '@shared/ipc-error'
 import { api, useSnapshot } from './api'
@@ -10,12 +10,11 @@ import './forced-colors.css'
 import './settings.css'
 import { lockDocumentDrops } from './surface'
 import { t, tp } from '@shared/i18n'
+import { revealLabel, type PlatformId } from '@shared/platform'
 import { formatProcessor } from '@shared/resources'
 import { useWindowTitle } from './window-title'
 import { useActionNotice } from './notice-hold'
 import { Icon } from './ui/Icon'
-import { ReportOutcome } from './ReportOutcome'
-import { platformOf } from '@shared/platform'
 
 lockDocumentDrops()
 
@@ -29,24 +28,7 @@ const COLUMNS: Array<{ key: ProcessSortKey; label: string; numeric?: boolean; na
   { key: 'pid', get label() { return t('taskmanager.id-du-processus') }, numeric: true, narrow: 'col-pid' }
 ]
 
-export function TaskManager() {
-  // How the last « Enregistrer un relevé » ended; said until the next one.
-  const [saved, setSaved] = useState<boolean | null>(null)
-  const snapshot = useSnapshot()
-  const save = (kind: 'save-state' | 'save-state-elsewhere'): void => {
-    setSaved(null)
-    void api()
-      .taskManagerReport({ kind })
-      .then(
-        (reply) => {
-          if (reply && 'saved' in reply) setSaved(reply.saved)
-        },
-        (error: unknown) => {
-          console.warn('[task manager] the report could not be asked for:', error)
-          setSaved(false)
-        }
-      )
-  }
+export function TaskManager({ platform = 'darwin' }: { platform?: string } = {}) {
   const [rows, setRows] = useState<ProcessRow[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [query, setQuery] = useState('')
@@ -55,10 +37,23 @@ export function TaskManager() {
   const [undo, setUndo] = useState<{ label: string; run: () => void } | null>(null)
   const undoNotice = useActionNotice(undo, () => setUndo(null))
   const [sort, setSort] = useState<{ key: ProcessSortKey | null; direction: 'asc' | 'desc' }>({ key: 'memoryMb', direction: 'desc' })
+  // The statement lives here: an « undo » at the foot takes its place for a moment and must not forget it was saved.
+  const [statement, setStatement] = useState<TaskSnapshotResult | null>(null)
   // Why the list could not be read, or a process ended: said above the list, which else stays empty or out of date with no word.
   const [failure, setFailure] = useState<string | null>(null)
   // The process that was not ended because a form of it is being filled: said at the foot, with the way to do it all the same.
   const [unsaved, setUnsaved] = useState<number | null>(null)
+  const saveStatement = (choose: boolean): void =>
+    void api()
+      .saveTaskSnapshot(choose)
+      .then(
+        // Giving the dialog up changes nothing on screen.
+        (answer) => answer && answer.status !== 'cancelled' && setStatement(answer),
+        (error: unknown) => {
+          console.error('[task manager] the statement could not be saved:', error)
+          setStatement({ status: 'failed', reason: ipcErrorText(error) })
+        }
+      )
   const kill = (pid: number, confirmed?: boolean): void => {
     setUnsaved(null)
     void api()
@@ -94,7 +89,6 @@ export function TaskManager() {
       clearInterval(timer)
     }
   }, [])
-  const total = rows.reduce((sum, r) => sum + r.memoryMb, 0)
   const summary = processSummary(rows)
   // Sleeping tabs hold no process: at the bottom, whatever the column.
   const sorted = sleepingLast(sortProcessRows(filterProcessRows(rows, query), sort.key, sort.direction))
@@ -194,7 +188,8 @@ export function TaskManager() {
         {shown.length === 0 && rows.length > 0 && <p className="task-empty">{t('taskmanager.aucun-processus-ne-correspond-query', { query })}</p>}
       </div>
       <div className="task-total">
-        <span>
+        {/* What is said has a line of its own, the whole width of the window: nothing of it is cut, whatever the buttons take under it. */}
+        <div className="task-message">
           {unsaved !== null && unsaved === selected ? (
             <span role="alert">
               {t('taskmanager.saisie-en-cours')}{' '}
@@ -213,9 +208,14 @@ export function TaskManager() {
               </button>
             </span>
           ) : (
-            <span className="task-count">{tp('taskmanager.processus-mo', rows.length, { mb: total })} · {t('taskmanager.rafraichissement')}</span>
+            <StatementMessage platform={platform} result={statement} onChoose={() => saveStatement(true)} />
           )}
-        </span>
+        </div>
+        {statement === null && (
+          <button className="button task-record" onClick={() => saveStatement(false)}>
+            {t('taskmanager.enregistrer-un-releve')}
+          </button>
+        )}
         <span className="task-actions">
           {/* The tab of a page, or the one the frames of another site of the row are in. */}
           <button className="button" disabled={sleepTarget === null} onClick={() => sleepTarget && (api().sleepTab(sleepTarget), setUndo({ label: t('taskmanager.onglet-mis-en-veille'), run: () => void api().dispatch({ type: 'tab/select', id: sleepTarget }) }))}>
@@ -249,17 +249,42 @@ export function TaskManager() {
           </button>
         </span>
       </div>
-      <div className="task-report">
-        <button className="button" onClick={() => save('save-state')}>
-          {t('resources.enregistrer-etat')}
-        </button>
-        <span className="task-report-note">{t('resources.enregistrer-etat-detail')}</span>
-        <div className="task-report-said" role="status" aria-live="polite">
-          <ReportOutcome saved={saved} platform={platformOf(snapshot?.platform ?? 'darwin')} onReveal={() => void api().taskManagerReport({ kind: 'reveal-state' }).catch((error: unknown) => console.warn('[task manager] the report could not be shown:', error))} onElsewhere={() => save('save-state-elsewhere')} />
-        </div>
-      </div>
     </div>
   )
+}
+
+/** What the foot says of the statement (planche TG01): what it holds; after the click, the file and where to find it; after a failure, why. */
+function StatementMessage({ platform, result, onChoose }: { platform: string; result: TaskSnapshotResult | null; onChoose: () => void }) {
+  if (result?.status === 'saved') {
+    return (
+      <>
+        <span className="task-saved" role="status">
+          <Icon name="check" />
+          {t('taskmanager.releve-enregistre')}
+        </span>
+        <button className="link-button" onClick={() => api().revealTaskSnapshot()}>
+          {revealLabel(platform as PlatformId)}
+        </button>
+        <span className="task-note">{result.inDownloads ? t('taskmanager.releve-dans-telechargements', { file: result.file }) : t('taskmanager.releve-dans-dossier', { file: result.file, folder: result.folder ?? '' })}</span>
+      </>
+    )
+  }
+  if (result?.status === 'failed') {
+    const why = result.reason
+      ? t('taskmanager.releve-echec', { reason: result.reason })
+      : result.inDownloads
+        ? t('taskmanager.releve-telechargements-inaccessible')
+        : t('taskmanager.releve-dossier-inaccessible', { folder: result.folder ?? '' })
+    return (
+      <>
+        <span className="task-note task-failure" role="alert">{why}</span>
+        <button className="link-button" onClick={onChoose}>
+          {t('taskmanager.choisir-un-dossier')}
+        </button>
+      </>
+    )
+  }
+  return <span className="task-note">{t('taskmanager.releve-explication')}</span>
 }
 
 /** The window once the snapshot has set the language of the interface (as the Settings window does): before it, every text would be read in French. */
@@ -267,7 +292,7 @@ function TaskManagerPage() {
   const snapshot = useSnapshot()
   useWindowTitle(snapshot ? t('app.gestionnaire-de-taches') : null)
   if (!snapshot) return null
-  return <TaskManager />
+  return <TaskManager platform={snapshot.platform} />
 }
 
 mountRoot(<TaskManagerPage />)
