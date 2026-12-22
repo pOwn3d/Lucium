@@ -73,6 +73,16 @@ describe('the foot of the task manager (planche TG01)', () => {
     expect(reveal).toHaveBeenCalledTimes(1)
   })
 
+  it('says so, and logs it, when the call itself fails', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const thrown = new Error("Error invoking remote method 'task:snapshot': Error: the window is gone")
+    save.mockRejectedValue(thrown)
+    await click(button(mounted!.container, t('taskmanager.enregistrer-un-releve')))
+    expect(foot().querySelector('[role="alert"]')?.textContent).toBe(t('taskmanager.releve-echec', { reason: 'the window is gone' }))
+    expect(error).toHaveBeenCalledWith('[task manager] the statement could not be saved:', thrown)
+    error.mockRestore()
+  })
+
   it('says why it failed in place of the button, and writes in the folder that is picked', async () => {
     save.mockResolvedValueOnce({ status: 'failed', inDownloads: true }).mockResolvedValueOnce({ status: 'cancelled' }).mockResolvedValueOnce({ status: 'saved', file: 'r.json', folder: 'Bureau' })
     await click(button(mounted!.container, t('taskmanager.enregistrer-un-releve')))

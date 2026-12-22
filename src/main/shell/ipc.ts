@@ -90,6 +90,7 @@ import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
 import { Thumbnails, gateThumbnails } from './thumbnails'
 import { rendererHosts } from './renderer-hosts'
+import { memoryPressure } from './sleep-pressure'
 import { t, tp } from '@shared/i18n'
 import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
 import { DROPPED_LINKS_MAX, droppedLinkUrls } from '@shared/dropped-links'
@@ -657,6 +658,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   const taskSnapshot = new TaskSnapshot()
   ipcMain.handle(Channel.taskSnapshot, async (e, choose: unknown) => {
     if (!guard(e.sender, Channel.taskSnapshot)) return null
+    // Read here and not from the watch of the resource panel: it has no figures while no panel is open.
+    const pressure = (await memoryPressure()) !== 'normal'
     // The measure is taken when the file is written, after the dialog if there is one. A private tab and the tabs of a locked space are not in it.
     return taskSnapshot.save(BrowserWindow.fromWebContents(e.sender), () => {
       const state = store.get()
@@ -666,7 +669,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
         processes: measureForTaskManager(),
         tabs: browser.resourceTabCounts(),
         totalMemoryMb: totalmem() / 1024 / 1024,
-        memoryPressure: browser.resources()?.figures()?.pressure ?? false,
+        memoryPressure: pressure,
         addresses: state.tabs.filter((t) => t.private !== true && !locked.has(t.id)).map((t) => t.url)
       }
     }, choose === true)

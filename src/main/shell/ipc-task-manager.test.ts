@@ -29,13 +29,21 @@ vi.mock('./renderer-hosts', () => ({
   }
 }))
 
-/** What the statement of the task manager was given to write. */
-const written = vi.hoisted(() => ({ facts: null as null | { addresses: readonly string[] } }))
+/** What the system says of its memory: no resource panel is open in this file, so nothing else can tell the statement. */
+const system = vi.hoisted(() => ({ pressure: 'normal' as 'normal' | 'warning' | 'critical' }))
+vi.mock('./sleep-pressure', async (original) => ({
+  ...(await original<typeof import('./sleep-pressure')>()),
+  memoryPressure: () => Promise.resolve(system.pressure)
+}))
+
+/** What the statement of the task manager was given to write, and whether a folder was to be picked. */
+const written = vi.hoisted(() => ({ facts: null as null | { addresses: readonly string[]; memoryPressure: boolean }, choose: null as unknown }))
 vi.mock('./task-snapshot', async (original) => ({
   ...(await original<typeof import('./task-snapshot')>()),
   TaskSnapshot: class {
-    save(_win: unknown, facts: () => { addresses: readonly string[] }): Promise<{ status: 'cancelled' }> {
+    save(_win: unknown, facts: () => { addresses: readonly string[]; memoryPressure: boolean }, choose: boolean): Promise<{ status: 'cancelled' }> {
       written.facts = facts()
+      written.choose = choose
       return Promise.resolve({ status: 'cancelled' })
     }
     reveal(): void {}
@@ -146,6 +154,25 @@ describe('the domains of « Enregistrer un relevé »', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     expect((await invokeFrom(UI, Channel.taskSnapshot, false)) ?? null).toBeNull()
     expect(written.facts).toBeNull()
+  })
+})
+
+describe('what the statement is given', () => {
+  it.each([['normal', false], ['warning', true], ['critical', true]] as const)('says the memory pressure with no resource panel open (%s)', async (level, short) => {
+    system.pressure = level
+    await invokeFrom(UI, Channel.taskSnapshot, false)
+    expect(written.facts!.memoryPressure).toBe(short)
+    system.pressure = 'normal'
+  })
+
+  it('opens the folder dialog for `true` alone, never for another value a message may carry', async () => {
+    await invokeFrom(UI, Channel.taskSnapshot, true)
+    expect(written.choose).toBe(true)
+    for (const forged of ['oui', 1, {}, undefined]) {
+      written.choose = null
+      await invokeFrom(UI, Channel.taskSnapshot, forged)
+      expect(written.choose).toBe(false)
+    }
   })
 })
 

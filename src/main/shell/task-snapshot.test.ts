@@ -1,6 +1,6 @@
 // « Enregistrer un relevé » of the task manager: written in Downloads in one click, never over a file, and a folder that cannot be written to is said.
 
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -42,6 +42,18 @@ describe('the statement of the task manager', () => {
     expect(JSON.parse(await readFile(join(folder, taskSnapshotName(new Date())), 'utf8'))).toMatchObject({ lucium: '1.1.27', domains: ['lemonde.fr'] })
     snapshot.reveal()
     expect(system.shown).toHaveBeenLastCalledWith(join(folder, 'lucium-releve-2026-12-22-1716-2.json'))
+  })
+
+  it('writes one file only when it is asked twice before the answer', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const snapshot = new TaskSnapshot()
+    const both = await Promise.all([snapshot.save(null, facts, false), snapshot.save(null, facts, false)])
+    expect(both.map((answer) => answer.status)).toEqual(['saved', 'cancelled'])
+    expect(await readdir(folder)).toEqual(['lucium-releve-2026-12-22-1716.json'])
+    expect(warn).toHaveBeenCalled()
+    // The next click writes again.
+    expect(await snapshot.save(null, facts, false)).toMatchObject({ status: 'saved' })
+    warn.mockRestore()
   })
 
   it('says that Downloads cannot be written to, and writes in the folder that is picked', async () => {

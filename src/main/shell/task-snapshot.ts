@@ -17,8 +17,19 @@ const NO_ACCESS = new Set(['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EROFS'])
 
 export class TaskSnapshot {
   private written: string | null = null
+  private saving = false
 
+  /** One save at a time: a second click before the answer writes no second file, and is answered like a dialog given up (nothing changes on screen). */
   async save(win: BrowserWindow | null, facts: () => TaskSnapshotFacts, choose: boolean): Promise<TaskSnapshotResult> {
+    if (this.saving) {
+      console.warn('[task manager] the statement was not saved: a save is already running')
+      return { status: 'cancelled' }
+    }
+    this.saving = true
+    return this.write(win, facts, choose).finally(() => (this.saving = false))
+  }
+
+  private async write(win: BrowserWindow | null, facts: () => TaskSnapshotFacts, choose: boolean): Promise<TaskSnapshotResult> {
     const downloads = app.getPath('downloads')
     let folder = downloads
     if (choose) {
