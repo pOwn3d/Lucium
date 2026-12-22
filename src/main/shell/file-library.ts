@@ -12,6 +12,7 @@ import { t } from '@shared/i18n'
 import type { DownloadInfo } from '@shared/model'
 import { mayOpenWithApplication } from '@shared/open-with'
 import type { PlatformId } from '@shared/platform'
+import { rememberCapture } from './recent-files'
 
 const EXPORTS_MAX = 200
 const PRIVATE_PATHS_MAX = 2000
@@ -39,6 +40,8 @@ export function noteExport(path: string, { private: isPrivate = false, now = Dat
 /** A capture just saved. The ones of the folder are read from it; one the person placed elsewhere or renamed (`chosen`) is remembered until Lucium quits. */
 export function noteCapture(path: string, { private: isPrivate, chosen = false }: { private: boolean; chosen?: boolean }): void {
   noteOrigin(path, isPrivate)
+  // Offered later to a page that asks for a file (file-offer.ts), never from a private window or tab.
+  if (!isPrivate) rememberCapture(path)
   if (!chosen) return
   chosenCaptures = chosenCaptures.filter((one) => one !== path)
   if (!isPrivate) chosenCaptures = [path, ...chosenCaptures].slice(0, EXPORTS_MAX)

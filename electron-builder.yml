@@ -110,6 +110,8 @@ asarUnpack:
   # The extension library's preload runs in the service workers as well (engine/extension-runtime.ts passes the unpacked path when it exists).
   - node_modules/electron-chrome-extensions/dist/chrome-extension-api.preload.js
   - out/preload/dialog-bridge.js
+  # The offer of recent files on a file field is a frame preload too (engine/electron-engine-preloads.ts).
+  - out/preload/file-offer.js
   - out/preload/chrome-app.js
   - out/preload/page-guard.js
   - out/preload/password-bridge.js

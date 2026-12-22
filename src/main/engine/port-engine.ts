@@ -64,6 +64,8 @@ export interface EnginePages {
    * otherwise. Off, no session carries it: pages that load a new document afterwards have none.
    */
   setMediaBridge(on: boolean): void
+  /** Whether a click on a file field of a page may be answered with the recent files (`PageEvents.fileWanted`). Off until the shell says otherwise. */
+  setFileOffer(on: boolean): void
   /**
    * The JSON viewer (feature `json-viewer`): a page that is a JSON document is shown as a tree, laid in the page once it has loaded (nothing is navigated, the
    * address and the history stay). Off (the default), the hook of the answers sees what it saw before, no page is listened to and nothing is run in any page.

@@ -40,7 +40,7 @@ export function parseAboutTarget(raw: unknown): AboutTarget | null {
 /** The online gallery of the Tweaks, a page of the site: a link of Settings, followed on a click. Lucium reads nothing from it by itself. */
 const TWEAK_GALLERY: Readonly<Record<Language, string>> = { fr: 'https://lucium.app/retouches/', en: 'https://lucium.app/en/tweaks/', es: 'https://lucium.app/en/tweaks/' }
 
-const WEB_ADDRESSES = { site: COMPANY_URL, source: REPOSITORY_URL, issues: ISSUES_URL, news: `${REPOSITORY_URL}/releases` } as const
+const WEB_ADDRESSES = { site: COMPANY_URL, source: REPOSITORY_URL, issues: ISSUES_URL, news: `${REPOSITORY_URL}/releases/latest` } as const
 
 /** The address a link opens in a tab, or null for the licences: a file of the documentation, which the system opens. */
 export function aboutUrl(target: AboutTarget): string | null {
@@ -65,7 +65,7 @@ export const ABOUT_ROWS: readonly AboutRow[] = [
   { target: 'site', get label() { return aboutCredit() }, detail: displayAddress(COMPANY_URL) },
   { target: 'source', get label() { return t('about.code-source-et-contributions') }, detail: displayAddress(REPOSITORY_URL) },
   { target: 'issues', get label() { return t('about.signaler-un-probleme') }, detail: displayAddress(ISSUES_URL) },
-  { target: 'news', get label() { return t('about.nouveautes') }, detail: displayAddress(`${REPOSITORY_URL}/releases`) },
+  { target: 'news', get label() { return t('about.nouveautes') }, detail: displayAddress(`${REPOSITORY_URL}/releases/latest`) },
   { target: 'licenses', get label() { return t('about.licences-des-composants') }, detail: LICENSES_DOC }
 ]
 

@@ -75,6 +75,7 @@ import { cleanSiteVisits, cleanUnusedPermissionDays } from './unused-permissions
 import { cleanTabReminders, cleanArchive, cleanCommandBarUsage, cleanDelay, cleanExtensionPaths, cleanFavorites, cleanFolders, cleanLinkRoutes, cleanReadLater, cleanReadLaterFolders, cleanSearchDiscoverySeen, cleanSidePanelBehavior, cleanSiteDataRecents, cleanSiteSearches, cleanSitePermissions, cleanSpaces, cleanSplits, SITE_SEARCHES_MAX, cleanTabs, coerceSettings, isRecord, printable } from './state-clean'
 import { clampOr } from './clamp'
 import { cleanBarPosition } from './annotate-bar-position'
+import { cleanFloatingPlace } from './floating-video-place'
 import { cleanAutoClearSeconds } from './annotate-auto-clear'
 import type { Ctx } from './sidebar-actions'
 import { USAGE_LIMIT, pruneUsageProfiles } from './command-bar-usage'
@@ -465,6 +466,8 @@ export function clampSettings(input: Settings): Settings {
     ...cleanFocusSettings(settings),
     openWithApps: cleanOpenWithApps(settings.openWithApps),
     annotateBar: cleanBarPosition(settings.annotateBar),
+    offerRecentFiles: settings.offerRecentFiles === true,
+    floatingVideoPlace: cleanFloatingPlace(settings.floatingVideoPlace),
     annotateAutoClearSeconds: cleanAutoClearSeconds(settings.annotateAutoClearSeconds),
     ...cleanReadableSettings(settings),
     ...cleanWindowLook(settings),

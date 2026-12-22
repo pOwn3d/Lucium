@@ -16,6 +16,9 @@ import type { Page, ViewLoan } from '../engine/types'
 /** The id of the floating window among the windows the engine attaches pages to (index.ts, `windows`). */
 export const FLOATING_WINDOW_ID = 'floating-video'
 
+/** How long the window stays still before its place is written to the settings. */
+export const PLACE_SAVE_MS = 400
+
 /** What the floating window needs of the window a tab is in (a `Browser`: browser-media.ts, `floatingOwner`). */
 export interface FloatingOwner {
   /** The tab is shown in its window, selected (its page comes back there with the layout this brings); `focus` brings the window to the front. */
@@ -49,6 +52,8 @@ export interface FloatingVideoDeps {
   trusted: Set<number>
   /** The work area of the screen the window `near` is on (the main screen for null). */
   workArea(near: Rect | null): Rect
+  /** Where the window's place is kept across restarts (the settings). Without it, the place holds for the session only. */
+  place?: { get(): Rect | null; set(place: Rect): void }
   /** A video is about to float: what else floats (the call mini window) goes back to its tab. One floating window at a time. */
   beforeFloat?(): void
   /** Where the bar's messages are listened to (Electron's ipcMain; a test gives its own). */
@@ -85,8 +90,10 @@ interface Floating {
 export class FloatingVideo {
   private current: Floating | null = null
   private starting = false
-  /** Where the window was last, and its size: the next one opens there (in this session). */
+  /** Where the window was last, and its size: the next one opens there. Read from the settings until the window has moved in this session. */
   private remembered: Rect | null = null
+  /** The write of `remembered` to the settings, waiting for the gesture that moves or resizes the window to be over. */
+  private saving: ReturnType<typeof setTimeout> | null = null
 
   constructor(private readonly deps: FloatingVideoDeps) {
     ;(deps.ipc ?? ipcMain).on(Channel.floatingVideoAction, (event, raw) => {
@@ -132,7 +139,9 @@ export class FloatingVideo {
       const stage = await page.stageFloatingVideo()
       if (!stage.staged) return { ok: false, reason: stage.reason === 'gone' ? 'gone' : stage.reason === 'error' ? 'refused' : 'no-video', ...(stage.detail ? { detail: stage.detail } : {}) }
       const aspect = aspectOf(stage.width, stage.height)
-      const win = this.deps.createWindow(floatingBounds(this.deps.workArea(owner.windowBounds()), aspect, this.remembered))
+      const last = this.remembered ?? this.deps.place?.get() ?? null
+      // On the screen it was on; `workArea` answers the nearest one when that screen is gone.
+      const win = this.deps.createWindow(floatingBounds(this.deps.workArea(last ?? owner.windowBounds()), aspect, last))
       this.deps.windows.set(FLOATING_WINDOW_ID, win)
       let floating: Floating | null = null
       const loan = page.lendView(FLOATING_WINDOW_ID, (why) => {
@@ -283,6 +292,8 @@ export class FloatingVideo {
     floating.over = true
     if (this.current === floating) this.current = null
     this.stopWatch(floating)
+    // A move still waiting is written now: the application may be quitting.
+    this.savePlace()
     // Closed: the user is done watching (it goes on playing with « Revenir à l'onglet »).
     if (how === 'close') void floating.page.floatingVideoCommand?.({ kind: 'pause' })
     void floating.page.unstageFloatingVideo?.()
@@ -336,7 +347,18 @@ export class FloatingVideo {
   }
 
   private remember(floating: Floating): void {
-    if (!floating.over && !floating.windowed && !floating.win.isDestroyed()) this.remembered = floating.win.getBounds()
+    if (floating.over || floating.windowed || floating.win.isDestroyed()) return
+    this.remembered = floating.win.getBounds()
+    // One write per gesture, not one per pixel: `move` and `resize` come all along it, and no event ends it on every system.
+    if (this.saving) clearTimeout(this.saving)
+    this.saving = setTimeout(() => this.savePlace(), PLACE_SAVE_MS)
+  }
+
+  private savePlace(): void {
+    if (!this.saving) return
+    clearTimeout(this.saving)
+    this.saving = null
+    if (this.remembered) this.deps.place?.set(this.remembered)
   }
 
   private stateOf(floating: Floating): FloatingVideoState {

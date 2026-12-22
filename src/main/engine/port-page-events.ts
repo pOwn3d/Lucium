@@ -219,6 +219,11 @@ export interface PageEvents {
   sitePictureInPicture?(): void
   /** The user clicked a notification the page showed. Absent (a page that is no tab): nothing comes to the front. */
   notificationClicked?(): void
+  /**
+   * The user clicked a file field with this `accept`, taking several files or one; `fresh`: a real input of the person explains it, and had not opened a sheet yet. True: the window shows its sheet of recent files and will
+   * answer with `Page.giveFiles`, `Page.openFileField` or `Page.cancelFileField`. False or absent: the system's chooser opens.
+   */
+  fileWanted?(accept: string, multiple: boolean, fresh: boolean): boolean
   /** Which web tools the page carries, asked when a new document is ready (the site of the page may be one the gestures are left out of). */
   pageTools?(): PageTools
   /** Which entries the page's menu adds (see `PageMenuOptions`); absent: none. */

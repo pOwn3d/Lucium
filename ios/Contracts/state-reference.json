@@ -582,6 +582,7 @@
     "qrCode": false,
     "jsonFormatter": false,
     "jsonViewer": false,
+    "offerRecentFiles": false,
     "autoScroll": false,
     "scrollSync": false,
     "rememberScroll": false,
@@ -676,6 +677,7 @@
       "edge": "left"
     },
     "annotateBarHintSeen": false,
+    "floatingVideoPlace": null,
     "discoverTip": true,
     "discoverTipDay": "",
     "discoverPath": [],

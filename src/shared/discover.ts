@@ -1498,6 +1498,7 @@ export const FEATURE_TASKS: Readonly<Record<FeatureId, DiscoverTask>> = {
   'qr-code': 'keep',
   'json-formatter': 'read',
   'json-viewer': 'read',
+  'recent-files-offer': 'fast',
   'auto-scroll': 'read',
   'local-site-strip': 'organise',
   'scroll-sync': 'read',

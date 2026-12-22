@@ -54,6 +54,7 @@ import { releaseIpcScope, scopedIpc } from './ipc-scope'
 import { registerInternalPageIpc } from './internal-page-ipc'
 import { registerFeatureIpc } from './feature-ipc'
 import { registerAnnotateIpc } from './annotate-ipc'
+import { registerFileOfferIpc } from './file-offer-ipc'
 import { processMeter } from './process-meter'
 import { registerResourceIpc } from './resource-ipc'
 import { registerLockIpc } from './lock-ipc'
@@ -789,6 +790,7 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
 
   registerFeatureIpc(ipcMain, guard, browser, store, win)
   registerAnnotateIpc(ipcMain, guard, browser, win)
+  registerFileOfferIpc(ipcMain, guard, browser)
   registerLockIpc(ipcMain, guard, browser)
   registerSyncIpc(ipcMain, guard, browser, win)
   registerLiveTokenIpc(ipcMain, guard, browser, store)

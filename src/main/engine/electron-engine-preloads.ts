@@ -1,11 +1,13 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The preloads of the pages and their channels:
 // the media bridge, the alert(), confirm() and prompt() of the pages, window.chrome.app, the password bridge, the shims of the extensions and the patches of the library.
 
+import { reopenHeldField } from './file-chooser'
 import { ipcMain, type Session, type IpcMainEvent, type WebContents } from 'electron'
 import { MEDIA_BRIDGE } from '@shared/media-player'
 import { Channel } from '@shared/ipc-channels'
 import { replyOnce, withoutBoxReplyOf, type DialogReply, type PageDialogKind } from '@shared/page-dialog'
 import { PASSWORD_BRIDGE } from '@shared/passwords'
+import { FILE_OFFER } from '@shared/file-offer'
 import { FORM_GUARD } from '@shared/form-guard-wire'
 import { USER_SCRIPTS_CHANNEL } from '@shared/user-scripts-wire'
 import { isMainFrameSender } from '@shared/surface-guard'
@@ -105,6 +107,32 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
       console.error('[form-guard] the box could not be shown, the form is stopped:', error instanceof Error ? error.message : String(error))
       reply(false)
     })
+  }
+
+  /**
+   * The offer of recent files (Settings › Fonctions en option): its script goes into the pages of every session kept on disk, never a private
+   * window's. The channel stays served once it has been on: a page loaded meanwhile still asks, and waits for the answer.
+   */
+  setFileOffer(on: boolean): void {
+    if (on && !this.fileOfferServed) {
+      this.fileOfferServed = true
+      ipcMain.on(FILE_OFFER.wanted, (event: IpcMainEvent, accept: unknown, multiple: unknown) => this.fileWanted(event, accept, multiple))
+    }
+    this.fileOffer.set(on, this.liveSessions().filter((ses) => ses.isPersistent()))
+  }
+
+  /** A click on a file field, held back by the preload: the page of its main frame answers it, with a sheet or the system's chooser. */
+  private fileWanted(event: IpcMainEvent, accept: unknown, multiple: unknown): void {
+    if (!isMainFrameSender(event)) return console.warn('[file-offer] ignored a file field of a subframe')
+    try {
+      // Answered even if the offer was switched off meanwhile: the preload holds the click of a page loaded before.
+      const page = this.pageOfContents(event.sender)
+      if (page) return page.fileWanted(accept, multiple === true)
+      // A popup window: nothing of ours to offer a sheet on, and its click is held. The system's chooser opens.
+      void reopenHeldField(event.sender).catch((error: unknown) => console.warn('[file-offer] the chooser of a window could not be opened:', error instanceof Error ? error.message : String(error)))
+    } catch (error) {
+      console.error('[file-offer] the file field could not be answered:', error instanceof Error ? error.message : String(error))
+    }
   }
 
   setPasswordBridge(on: boolean): void {

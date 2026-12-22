@@ -436,6 +436,7 @@ export function isPreload(path: string): boolean {
 export const UNPACKED_PRELOADS: readonly string[] = [
   'out/preload/chrome-app.js',
   'out/preload/dialog-bridge.js',
+  'out/preload/file-offer.js',
   'out/preload/extension-shims.js',
   'out/preload/form-guard.js',
   'out/preload/user-scripts.js',

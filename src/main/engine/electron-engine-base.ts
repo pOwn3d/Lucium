@@ -116,6 +116,11 @@ export function formGuardPath(): string {
   return join(__dirname, '../preload/form-guard.js').replace('app.asar', 'app.asar.unpacked')
 }
 
+/** The offer of recent files on a file field (src/preload/file-offer.ts) is a frame preload too, loaded only while its setting is on. */
+export function fileOfferPath(): string {
+  return join(__dirname, '../preload/file-offer.js').replace('app.asar', 'app.asar.unpacked')
+}
+
 /** The password bridge (submitted sign-in forms) is a frame preload too, loaded only while the password manager is on. */
 export function passwordBridgePath(): string {
   return join(__dirname, '../preload/password-bridge.js').replace('app.asar', 'app.asar.unpacked')
@@ -585,6 +590,11 @@ export abstract class ElectronEngineBase {
   protected readonly signInSessions = new WeakSet<Session>()
   /** Takes the two IPC channels of the media bridge away again; null while they are not served. */
   protected stopMediaChannels: (() => void) | null = null
+
+  /** The offer of recent files (src/preload/file-offer.ts): in no session until the shell switches it on, and never in a private one. */
+  protected readonly fileOffer = new SwitchedPreload<Session>({ id: 'lucium-file-offer', type: 'frame', path: fileOfferPath, excludeMatches: SIGN_IN_PRELOAD_EXCLUDES }, false)
+  /** Whether the channel of the offer is served: from the first time the offer is switched on. */
+  protected fileOfferServed = false
 
   /** The sessions that already load the dialog bridge into their pages. */
   protected readonly dialogSessions = new WeakSet<Session>()

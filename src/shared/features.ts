@@ -863,6 +863,15 @@ export const FEATURES = [
     cost: ['disk']
   },
   {
+    id: 'recent-files-offer',
+    key: 'offerRecentFiles',
+    get label() { return t('download-settings.proposer-mes-derniers-fichiers') },
+    group: 'data',
+    get description() { return t('download-settings.une-liste-de-vos-derniers-telechargements') },
+    // A preload with one click listener in the pages, only while on.
+    cost: ['listeners']
+  },
+  {
     id: 'warn-executable-download',
     key: 'warnExecutableDownload',
     get label() { return t('download-settings.prevenir-avant-un-fichier-executable') },

@@ -1,4 +1,5 @@
 import type { SettledConflict } from './sync-conflicts'
+import type { FileOfferRow } from './file-offer'
 import type { TabCardCommand } from './tab-card'
 import type { SpaceTheme } from './theme'
 import type { TabCloseAction } from './tab-close'
@@ -189,6 +190,8 @@ type OverlayPanelRequest =
   /** First-launch guide: three-step setup for fresh profiles. */
   | { panel: 'firstlaunch' }
   | { panel: 'downloads' }
+  /** A page asks for a file: the last downloads and captures it accepts. Main-only; the sheet answers with `fileOfferAnswer`. */
+  | { panel: 'fileoffer'; id: string; host: string; multiple: boolean; rows: FileOfferRow[] }
   | { panel: 'settings'; pane?: SettingsPane; anchor?: SettingsAnchor }
   /** The Extensions page (`chrome://extensions`): a window of its own, like Settings. `target` is the list, the page of one extension or the shortcuts. */
   | { panel: 'extensions'; target?: ExtensionsTarget }

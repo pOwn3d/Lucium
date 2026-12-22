@@ -242,6 +242,7 @@ export class ElectronPage extends ElectronPageLifecycle implements Page {
       if (input.type === 'mouseDown' || input.type === 'mouseUp' || input.type === 'keyDown' || input.type === 'rawKeyDown') {
         this.gesture.note(Date.now())
         this.shareGesture.note(Date.now())
+        this.fileGesture.note(Date.now())
         // The page may ask again to be let go once the user has touched it (see unload-guard.ts).
         this.leave.noteInput()
       }

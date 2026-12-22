@@ -261,6 +261,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       this.configureAutoplay()
       this.configureMinimumFontSize()
       this.configureMediaBridge()
+      this.configureFileOffer()
       this.configureJsonViewer()
     }
     // The user's own filter lists change what the blocker compiles.

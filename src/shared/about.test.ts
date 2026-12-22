@@ -27,7 +27,7 @@ import { setLanguage } from './i18n'
 import { frenchSpaces } from './french-typography'
 
 describe('the addresses of the About group', () => {
-  const addresses = { site: COMPANY_URL, source: REPOSITORY_URL, issues: ISSUES_URL, news: `${REPOSITORY_URL}/releases` }
+  const addresses = { site: COMPANY_URL, source: REPOSITORY_URL, issues: ISSUES_URL, news: `${REPOSITORY_URL}/releases/latest` }
 
   it('are all valid https addresses, without credentials, a query or a fragment', () => {
     for (const [name, address] of Object.entries(addresses)) {
@@ -53,8 +53,13 @@ describe('the addresses of the About group', () => {
     expect(aboutUrl('site')).toBe(COMPANY_URL)
     expect(aboutUrl('source')).toBe(REPOSITORY_URL)
     expect(aboutUrl('issues')).toBe(ISSUES_URL)
-    expect(aboutUrl('news')).toBe(`${REPOSITORY_URL}/releases`)
+    expect(aboutUrl('news')).toBe(`${REPOSITORY_URL}/releases/latest`)
     expect(aboutUrl('licenses')).toBeNull()
+  })
+
+  it('lead the news to the last published release, never to the list where the owner also sees the drafts', () => {
+    expect(aboutUrl('news')).toBe('https://github.com/pOwn3d/Lucium/releases/latest')
+    expect(ABOUT_ROWS.find((row) => row.target === 'news')!.detail).toBe('github.com/pOwn3d/Lucium/releases/latest')
   })
 
   it('are shown without their scheme or a closing slash', () => {
