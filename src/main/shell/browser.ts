@@ -38,6 +38,7 @@ import { forgottenNotice, gateUnusedPermissions } from './unused-permissions'
 import { AutoReloader } from './auto-reload'
 import { showSystemNotice } from './system-notice'
 import { batterySaver } from './battery-saver'
+import { energyWatch } from './energy-watch'
 import { scrollBarsOfSnapshot, systemScrollBars } from './system-scroll-bars'
 import { littleShortcutOfSnapshot } from './little-shortcut'
 import { shortcutDeliveryOfSnapshot } from './shortcut-delivery'
@@ -207,6 +208,7 @@ export class Browser extends BrowserLayout {
     this.unsubscribe = this.store.subscribe(() => this.sync())
     this.unsubscribeLock = getLockService()?.subscribe(() => this.onLockChange()) ?? null
     this.unsubscribeSaver = batterySaver().subscribe(() => this.applySaver())
+    this.unsubscribeEnergy = energyWatch().subscribe(() => this.publish())
     this.unsubscribeScrollBars = systemScrollBars().onChange(() => this.publish())
     if (!this.isPrivate() && !this.isSecondary()) {
       // The interface draws the icon of a site from the copy the engine keeps of it (engine/site-icons.ts). For an icon no page of this run declared (a tab
@@ -478,6 +480,7 @@ export class Browser extends BrowserLayout {
     this.unsubscribe?.()
     this.unsubscribeLock?.()
     this.unsubscribeSaver?.()
+    this.unsubscribeEnergy?.()
     this.unsubscribeScrollBars?.()
     this.pageWatcher?.stop()
     this.stopWatchingScreen()

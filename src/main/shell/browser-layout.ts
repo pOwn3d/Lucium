@@ -34,6 +34,7 @@ import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
 import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
+import { energyWatch } from './energy-watch'
 import { currentPlatform } from '../platform'
 import { popupApplicationMenu, type PopupMenu } from './app-menu-popup'
 import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH } from './browser-base'
@@ -98,7 +99,7 @@ export abstract class BrowserLayout extends BrowserPages {
       // A page that never loaded anything has no video to float (and no render frame to ask yet). A tab whose video is in Lucium's floating window
       // has its picture already: neither the system's nor the media player is opened for it.
       const callOut = this.leader.callWindow?.tab() ?? null
-      if (left && this.committed.has(previous) && !nextVisible.has(previous) && this.leader.floatingVideo?.floatingTab() !== previous && callOut !== previous) {
+      if (left && this.committed.has(previous) && !nextVisible.has(previous) && this.leader.floatingVideo?.floatingTab() !== previous && callOut !== previous && this.leader.videoSpace?.tab() !== previous) {
         // A video being watched floats (shared/auto-pip.ts), unless its site had its floating window closed too often this session; the player
         // is for the rest that makes sound (a sound alone, a video the page keeps from floating, a small one, or the setting off).
         const wantsPlayer = state.settings.mediaPlayer && opensPlayer(this.runtime.tabs[previous])
@@ -133,6 +134,7 @@ export abstract class BrowserLayout extends BrowserPages {
     }
     this.visible = nextVisible
     // A page in full screen that is no longer on show (another tab, another space) gives the window back: the window must not stay in full screen behind another page.
+    this.leader.videoSpace?.sync(this.spaceOwner(), nextVisible)
     const fullscreen = fullscreenAfterSync(this.fullscreenTab, nextVisible)
     this.fullscreenTab = fullscreen.tab
     if (fullscreen.leave !== null) void this.leaveHtmlFullscreen(fullscreen.leave)
@@ -218,6 +220,8 @@ export abstract class BrowserLayout extends BrowserPages {
     this.refreshCaretBrowsing()
     // The saver's setting is the main window's; every window reacts to the mode through the subscription made at `start`.
     if (!this.isPrivate() && !this.isSecondary()) batterySaver().configure(state.settings.batterySaver)
+    // The energy state of macOS is read only while a video behind a space may give way to its picture.
+    if (!this.isPrivate() && !this.isSecondary()) energyWatch().configure(process.platform === 'darwin' && state.settings.saverStillVideo && state.spaces.some((space) => space.background?.type === 'video'))
     this.pageWatcher?.refresh()
     this.publish()
   }

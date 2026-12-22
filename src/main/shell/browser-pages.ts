@@ -3,6 +3,8 @@
 
 
 import { containerSessionKey } from '@shared/private-route'
+import { ownSpaceWanted, takesSpace } from '@shared/video-space'
+import type { SpaceOwner } from './video-space'
 import { screen, shell } from 'electron'
 import { linkBubbleText } from '@shared/link-bubble'
 import { copyTextOfImage } from './image-text'
@@ -86,7 +88,7 @@ export abstract class BrowserPages extends BrowserTools {
       const current = (): boolean => made === undefined || this.pages.get(tab.id) === made
       // Relayed: the page may go to another window as it is, and its events with it (see `adoptPage`).
       const relay = relayEvents(this.pageEvents(tab, current))
-      page = engine.createPage({ id: tab.id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay, ...(adopt ? { adopt } : {}) }, relay.events)
+      page = engine.createPage({ id: tab.id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay, ...(adopt ? { adopt } : {}), ...(this.preparesOwnSpace() ? { ownSpace: true } : {}) }, relay.events)
       made = page
       pageRelays.set(page, relay.retarget)
       this.pages.set(tab.id, page)
@@ -337,6 +339,7 @@ export abstract class BrowserPages extends BrowserTools {
     // A page that holds the window in full screen leaves it before it is destroyed: Electron does not give the window back when the page goes in full screen.
     if (this.fullscreenTab === id) {
       this.fullscreenTab = null
+      this.followOwnSpacePage(null)
       page.hide()
       void this.leaveHtmlFullscreen(id).finally(() => page.destroy())
     } else page.destroy()
@@ -415,7 +418,7 @@ export abstract class BrowserPages extends BrowserTools {
     // From the state every window shares: with windows that have tabs of their own, a tab dropped here is listed here only once the page has come.
     const tab = this.store.root().get().tabs.find((t) => t.id === id)
     const retarget = page ? pageRelays.get(page) : undefined
-    if (!page || !tab || !retarget || owner === this || this.pages.has(id) || this.creating.has(id) || owner.creating.has(id) || owner.fullscreenTab === id) return false
+    if (!page || !tab || !retarget || owner === this || this.pages.has(id) || this.creating.has(id) || owner.creating.has(id) || owner.fullscreenTab === id || this.leader.videoSpace?.tab() === id) return false
     if (owner.engine !== this.engine || owner.isPrivate() || this.isPrivate() || owner.pageSession.get(id) !== this.sessionKeyOf(tab)) return false
     // A page lent to the floating video window comes back to its tab first: it goes from there, not from the floating window.
     this.leader.floatingVideo?.release(id)
@@ -761,13 +764,61 @@ export abstract class BrowserPages extends BrowserTools {
     this.linkBubble.hide()
     // A page lent to the call mini window has no window to fill: it is asked out at once (the window of its tab would go full screen without it).
     if (on && this.leader.callWindow?.tab() === tabId) return void this.leaveHtmlFullscreen(tabId)
+    if (this.spaceFullscreen(tabId, on)) return
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
     const changed = step.tab !== this.fullscreenTab
     this.fullscreenTab = step.tab
+    this.followOwnSpacePage(step.tab)
     if (step.leave !== null) void this.leaveHtmlFullscreen(step.leave)
     if (changed) {
       this.layout()
       this.publish()
+    }
+  }
+
+  /** Whether a page made now is prepared for a Space of its own. Never in a private window: it has no window of that kind, so its pages keep the usual full screen. */
+  protected preparesOwnSpace(): boolean {
+    return !this.isPrivate() && ownSpaceWanted(this.store.get().settings.fullscreenOwnSpace, process.platform)
+  }
+
+  /**
+   * A prepared page that stays in the browser window (the Space is taken, the page could not be lent) does not take the window full screen by
+   * itself: the window follows it, and comes back when no page holds it, only if it was this that took it there.
+   */
+  protected followOwnSpacePage(tabId: string | null): void {
+    if (tabId !== null && this.pages.get(tabId)?.ownSpace === true) {
+      if (this.win.isFullScreen()) return
+      this.followedFullscreen = true
+      this.win.setFullScreen(true)
+    } else if (tabId === null && this.followedFullscreen) {
+      this.followedFullscreen = false
+      if (!this.win.isDestroyed()) this.win.setFullScreen(false)
+    }
+  }
+
+  /** The full screen of a page prepared for a Space of its own (shared/video-space.ts). True when its window has it: the browser window does nothing. */
+  private spaceFullscreen(tabId: string, on: boolean): boolean {
+    const space = this.leader.videoSpace
+    if (!space) return false
+    if (!on) {
+      if (space.tab() !== tabId) return false
+      space.release(tabId)
+    } else {
+      const page = this.pages.get(tabId)
+      const facts = { ownSpace: page?.ownSpace === true, shown: this.visible.has(tabId), inCallWindow: this.leader.callWindow?.tab() === tabId, floating: this.leader.floatingVideo?.floatingTab() === tabId }
+      if (!page || !takesSpace(facts) || !space.open(this.spaceOwner(), tabId, page)) return false
+    }
+    this.layout()
+    this.publish()
+    return true
+  }
+
+  /** What the window of a Space of its own needs of this one. */
+  protected spaceOwner(): SpaceOwner {
+    return {
+      win: this.win,
+      urlOf: (tabId) => this.store.get().tabs.find((t) => t.id === tabId)?.url,
+      askOut: (tabId) => this.leaveHtmlFullscreen(tabId)
     }
   }
 
@@ -779,6 +830,8 @@ export abstract class BrowserPages extends BrowserTools {
     const page = this.pages.get(tabId)
     const giveBack = (reason: string): void => {
       console.warn(`[fullscreen] page ${tabId} could not be asked to leave full screen (${reason}): the window leaves it`)
+      // A page in a Space of its own is taken back from there; the browser window keeps its own full screen.
+      if (this.leader.videoSpace?.tab() === tabId) return this.leader.videoSpace.release(tabId)
       if (!this.win.isDestroyed() && this.win.isFullScreen()) this.win.setFullScreen(false)
     }
     if (!page) return giveBack('no page')

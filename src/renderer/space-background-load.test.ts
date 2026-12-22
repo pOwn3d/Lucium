@@ -18,9 +18,12 @@ import { builtinBackground } from '@shared/builtin-backgrounds'
 const holder = vi.hoisted(() => ({ snapshot: null as unknown, dispatched: [] as unknown[] }))
 vi.mock('./api', () => ({ api: () => ({ dispatch: (action: unknown) => (holder.dispatched.push(action), Promise.resolve()) }), useSnapshot: () => holder.snapshot }))
 
+vi.mock('./builtin-poster', () => ({ useStillPoster: (video: string | null) => (video === 'lucium-village.mp4' ? 'blob:photo' : null), readBuiltinPoster: () => Promise.resolve(null) }))
+
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { BackgroundVideo, Sidebar } from './Sidebar'
 import { SpaceCustomize } from './SpaceCustomize'
+import { WebToolsSettings } from './WebToolsSettings'
 import { BuiltinBackgroundChoices, SpaceMediaPanel } from './SpaceMediaPanel'
 import { ThemeEditor } from './ThemeEditor'
 
@@ -116,11 +119,29 @@ describe('the video behind a space', () => {
     expect(autoplays(video)).toBe(true)
   })
 
-  it('does not start by itself under reduced motion, the system’s or Lucium’s, unless the user played it', () => {
+  it('does not start by itself under reduced motion, the system’s or Lucium’s, even for a video the user had played', () => {
     expect(autoplays(video, true)).toBe(false)
+    expect(autoplays({ ...video, paused: false }, true)).toBe(false)
     systemReducesMotion(true)
     expect(autoplays(video)).toBe(false)
-    expect(autoplays({ ...video, paused: false })).toBe(true)
+    expect(autoplays({ ...video, paused: false })).toBe(false)
+  })
+
+  it('is a new element when it turns still, so that a video that has played shows its photo', () => {
+    const keyOf = (forceReduceMotion: boolean): unknown => elementsOf(createElement(BackgroundVideo, { src: 'blob:fond', choice: video, forceReduceMotion })).find((element) => element.type === 'video')?.key
+    expect(keyOf(true)).not.toBe(keyOf(false))
+  })
+
+  it('is the photo of a built-in video while it is still, under reduced motion or the battery saver, and never while it moves', () => {
+    const draw = (value: string, facts: { forceReduceMotion?: boolean; saverStill?: boolean } = {}) => renderToStaticMarkup(createElement(BackgroundVideo, { src: 'blob:fond', choice: { ...video, value }, forceReduceMotion: false, ...facts }))
+    for (const facts of [{ forceReduceMotion: true }, { saverStill: true }]) {
+      expect(draw('lucium-village.mp4', facts)).toContain('poster="blob:photo"')
+      expect(draw('lucium-village.mp4', facts)).not.toContain('autoPlay')
+      // A video of the user has no photo: its first frame is what the browser shows.
+      expect(draw('fond.mp4', facts)).not.toContain('poster')
+    }
+    expect(draw('lucium-village.mp4')).not.toContain('poster')
+    expect(draw('lucium-village.mp4')).toContain('autoPlay=""')
   })
 
   it('does not start at the pause of its space', () => {
@@ -169,17 +190,23 @@ describe('the video behind a space while the battery saver is on', () => {
   })
 
   it('is told by the snapshot of the window to the layer of the video and to its controls', () => {
-    const layersOf = (batterySaverOn: true | undefined, videoLoadPause?: 'capture' | 'load') => {
-      const { state, space } = twoSpaces()
-      const snapshot = { state, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false, ...(batterySaverOn ? { batterySaverOn } : {}), ...(videoLoadPause ? { videoLoadPause } : {}) } as unknown as UiSnapshot
+    const layersOf = (batterySaverOn: true | undefined, saverStillVideo = true, energySaving?: true) => {
+      const made = twoSpaces()
+      const state = run(made.state, { type: 'settings/update', patch: { saverStillVideo } })
+      const space = made.space
+      const snapshot = { state, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false, ...(batterySaverOn ? { batterySaverOn } : {}), ...(energySaving ? { energySaving } : {}) } as unknown as UiSnapshot
       holder.snapshot = snapshot
       const elements = elementsOf(createElement(Sidebar, { snapshot, space }))
       const drawn = elements.filter((element) => (element.type as { name?: string }).name === 'SpaceBackgroundLayer' && element.props['enabled'] !== false)
       const controls = elements.filter((element) => element.type === BackgroundVideoControls)
-      return { layer: drawn.map((layer) => layer.props['saving']), controls: controls.map((control) => control.props['saving']) }
+      return { layer: drawn.map((layer) => layer.props['saverStill']), controls: controls.map((control) => control.props['still']) }
     }
-    expect(layersOf(true)).toEqual({ layer: [true], controls: [true] })
-    expect(layersOf(undefined)).toEqual({ layer: [false], controls: [false] })
+    expect(layersOf(true)).toEqual({ layer: [true], controls: ['saver'] })
+    expect(layersOf(undefined)).toEqual({ layer: [false], controls: [null] })
+    // macOS saves energy while Lucium's mode is off: the controls are told it is the Mac, not the mode.
+    expect(layersOf(undefined, true, true)).toEqual({ layer: [true], controls: ['energy'] })
+    // The switch of the settings off: the video keeps playing under the battery saver.
+    expect(layersOf(true, false)).toEqual({ layer: [false], controls: [null] })
   })
 
   it('is told too when a call or a load holds the video by itself, with the reason for the controls', () => {
@@ -201,10 +228,24 @@ describe('the video behind a space while the battery saver is on', () => {
   // decision are read from the source. Without them the video would go on playing, or would not play again when the mode ends.
   it('is carried by the layer to the video, into the decision of its effect, and is a dependency of that effect', () => {
     const source = readFileSync(join(__dirname, 'Sidebar.tsx'), 'utf8')
-    expect(source).toContain('<BackgroundVideo src={src} choice={background} forceReduceMotion={forceReduceMotion} saving={saving} />')
+    expect(source).toContain('<BackgroundVideo src={src} choice={background} forceReduceMotion={forceReduceMotion} saving={saving} saverStill={saverStill} />')
     expect(source).toContain('backgroundVideoOnView({ hidden: document.hidden, focused: windowFocused, saving }, paused, playUnfocused)')
     expect(source).toContain('}, [paused, playUnfocused, windowFocused, saving])')
     expect(source).toContain('backgroundVideoOnChoice(paused, { hidden: document.hidden, videoPaused: element.paused, saving })')
+  })
+})
+
+describe('the switch « Image fixe quand l’énergie est économisée »', () => {
+  it('is there on macOS with the battery saver off, and elsewhere only with the mode on', () => {
+    const shown = (platform: string, batterySaver: boolean): boolean => {
+      const { state } = twoSpaces()
+      const snapshot = { state: run(state, { type: 'settings/update', patch: { batterySaver } }), platform } as unknown as UiSnapshot
+      holder.snapshot = snapshot
+      return renderToStaticMarkup(createElement(WebToolsSettings, { snapshot, update: () => {} })).includes(renderToStaticMarkup(createElement('span', null, t('web-tools-settings.image-fixe-en-economie'))).slice(6, -7))
+    }
+    expect(shown('darwin', false)).toBe(true)
+    expect(shown('win32', false)).toBe(false)
+    expect(shown('win32', true)).toBe(true)
   })
 })
 
@@ -224,8 +265,6 @@ describe('a video that keeps playing behind another window (« Toujours lire »)
     expect(on).toEqual({ ...video, paused: false, playUnfocused: true })
     expect(videoAlwaysPlays(on, false)).toBe(true)
     expect(toggledAlwaysPlay(on, false)).toEqual({ ...video, paused: false })
-    // Under less motion a video without a choice is still: the click plays it too.
-    expect(toggledAlwaysPlay({ type: 'video', value: 'v.mp4' }, true)).toEqual({ type: 'video', value: 'v.mp4', paused: false, playUnfocused: true })
   })
 
   it('does not count as playing all the time while the video is paused', () => {
@@ -247,6 +286,13 @@ describe('the Pause / Lire control of a video background', () => {
     expect(renderToStaticMarkup(createElement(SpaceMediaPanel, { space: still, onMediaChange: () => undefined, onBackgroundChange: () => undefined }))).toContain(`<button type="button" class="media-button">${t('space-customize.fond-video-lire')}</button>`)
     ;(control(elementsOf(createElement(SpaceMediaPanel, { space, onMediaChange: () => undefined, onBackgroundChange: (b) => void changed.push(b) })))!.props['onClick'] as () => void)()
     expect(changed).toEqual([toggledVideoPause(video, false)])
+  })
+
+  it('is not offered under reduced motion: no button, no native control, and the panel says the picture is still', () => {
+    const { space } = twoSpaces()
+    const node = createElement(SpaceMediaPanel, { space: { ...space, background: { ...video, paused: false } }, onMediaChange: () => undefined, onBackgroundChange: () => undefined, forceReduceMotion: true })
+    expect(control(elementsOf(node))).toBeUndefined()
+    expect(renderToStaticMarkup(node)).toContain(t('space-media.video-still-reduced-motion'))
   })
 
   it('is not there without a way to write the background, or for a background that is not a video', () => {

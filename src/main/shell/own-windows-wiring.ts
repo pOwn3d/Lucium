@@ -13,6 +13,8 @@ import type { HistoryBook } from '../history'
 import type { currentPlatform } from '../platform'
 import type { StateStore, WindowView } from '../store'
 import type { Browser } from './browser'
+import { FullscreenNotice } from './fullscreen-notice'
+import { VideoSpace } from './video-space'
 import { FloatingVideo } from './floating-video'
 import { DrawnMenus, setDrawnMenus } from './drawn-menu'
 import { keyboardLayout } from './keyboard-layout'
@@ -133,7 +135,10 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
       get: () => sharedStore.get().settings.floatingVideoPlace,
       set: (place) => sharedStore.dispatch({ type: 'settings/update', patch: { floatingVideoPlace: place } })
     },
-    beforeFloat: () => callWindow.release()
+    beforeFloat: () => {
+      callWindow.release()
+      videoSpace.dismiss()
+    }
   })
   browser.setFloatingVideo(floatingVideo)
   // The menu of a page drawn by Lucium (shell/drawn-menu.ts): one view of the interface, transparent, laid over the window whose page was clicked. Not in
@@ -179,9 +184,27 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
       return cw
     },
     workArea: (near) => (near ? screen.getDisplayMatching(near) : screen.getPrimaryDisplay()).workArea,
-    beforeOpen: () => floatingVideo.release()
+    beforeOpen: () => {
+      floatingVideo.release()
+      videoSpace.dismiss()
+    }
   })
   browser.setCallWindow(callWindow, callsChanged)
+  // « Vidéo en plein écran dans son Space » (macOS, off by default): the page of a tab in full screen in a window of its own (shell/video-space.ts).
+  const videoSpace = new VideoSpace({
+    windows,
+    createWindow: (near) =>
+      new BrowserWindow({
+        ...screen.getDisplayMatching(near.getBounds()).workArea,
+        show: false,
+        fullscreenable: true,
+        backgroundColor: '#000000',
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false }
+      }),
+    createNotice: (win, relayout) => new FullscreenNotice(win, relayout),
+    pointer: (win) => ({ at: screen.getCursorScreenPoint(), display: screen.getDisplayMatching(win.getBounds()).bounds })
+  })
+  browser.setVideoSpace(videoSpace)
   // File › New Mini Window opens the window in its first state: a small window with the command bar alone.
   browser.setLittleBarOpener((from) => little.openBar(from))
   // An error page's « Ouvrir en mini-fenêtre » opens the address in one of these windows.

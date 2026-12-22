@@ -24,6 +24,8 @@ import { MEDIA_SCRIPT_TIMEOUT_MS } from './electron-page-scripts'
 
 export abstract class ElectronPageBase {
   protected attached = false
+  /** Made for a Space of its own (port-windows.ts). */
+  ownSpace = false
   /** The window the view is lent to (`lendView`), with what ends the loan; null while the view is the tab's. */
   protected loan: { host: BrowserWindow; end: (why: 'gone' | 'crashed' | 'navigated' | 'given') => void } | null = null
   /** The user was told about a window this document tried to open without a click (once per document: see `PageEvents.popupBlocked`). */

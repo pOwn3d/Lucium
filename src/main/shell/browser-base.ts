@@ -65,6 +65,7 @@ import { FeatureGates } from './feature-gate'
 import type { ThumbnailSource } from './thumbnails'
 import type { FloatingVideo } from './floating-video'
 import type { CallWindow } from './call-window'
+import type { VideoSpace } from './video-space'
 import type { StateStore } from '../store'
 import type { PasswordWindow } from './password-service'
 import { ReopenLedger } from './reopen-ledger'
@@ -394,6 +395,8 @@ export abstract class BrowserBase {
   })
   /** The tab whose page is in HTML full screen and fills the window (shared/html-fullscreen.ts), or null. */
   protected fullscreenTab: string | null = null
+  /** The window went full screen to follow a page prepared for a Space of its own (`followOwnSpacePage`). */
+  protected followedFullscreen = false
   protected runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
   protected downloads: DownloadInfo[] = []
   /** The files opened without keeping that were already handed to their application: a download reports its end once, but the guard is cheap. */
@@ -581,6 +584,8 @@ export abstract class BrowserBase {
   protected floatingVideo: FloatingVideo | null = null
   /** The call mini window (shell/call-window.ts): the whole page of one tab in a call, for the whole group. Held by the leader; absent in a test. */
   protected callWindow: CallWindow | null = null
+  /** The full screen of a page in its own Space (video-space.ts), one for the group: the main window's browser holds it. */
+  protected videoSpace: VideoSpace | null = null
   /** Told when the calls the menu bar lists may have changed (a capture given, a call that left or came back): no state of the sidebar says it. */
   protected callsListener: (() => void) | null = null
   /** The notices of this window, kept for « Notifications récentes » (shared/notice-log.ts). */
@@ -639,6 +644,7 @@ export abstract class BrowserBase {
   /** The split views whose panes scroll together (View › Split view; volatile: it lasts as long as the window). */
   protected readonly syncedSplits = new Set<string>()
   protected unsubscribeSaver: (() => void) | null = null
+  protected unsubscribeEnergy: (() => void) | null = null
   protected unsubscribeScrollBars: (() => void) | null = null
   /** Looks at the watched pages now and then (only the main window runs it, and nothing runs while no page is watched). */
   protected pageWatcher: PageWatcher | null = null

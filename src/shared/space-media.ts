@@ -226,12 +226,22 @@ export function steppedPosition(position: BackgroundPosition, key: string, share
 }
 
 /**
- * Whether the video background of a space is held still (WCAG 2.2.2): the user's choice for that space when
- * there is one (`paused`, written by the control of the background panel and kept in the state), else the wish for less motion of the system
- * (prefers-reduced-motion) or of Lucium (`forceReduceMotion`), which pauses it by default.
+ * Whether the video background of a space is held still (WCAG 2.2.2): always under the wish for less motion of the system
+ * (prefers-reduced-motion) or of Lucium (`forceReduceMotion`), with no way to force it; else the user's choice for that space
+ * (`paused`, written by the control of the background panel and kept in the state).
  */
 export function videoBackgroundPaused(background: Pick<SpaceBackground, 'paused'> | undefined, reduceMotion: boolean): boolean {
-  return background?.paused ?? reduceMotion
+  return reduceMotion || background?.paused === true
+}
+
+/** Why the video of a space is replaced by its still picture, with no control to play it; null while it may play. */
+export type StillReason = 'system' | 'lucium' | 'saver' | 'energy'
+
+/** The system's wish is said first: it is the one the person can only change outside Lucium. */
+export function stillReason(facts: { systemReducesMotion: boolean; forceReduceMotion: boolean; saverStill: boolean; saverMode?: boolean }): StillReason | null {
+  if (facts.systemReducesMotion) return 'system'
+  if (facts.forceReduceMotion) return 'lucium'
+  return facts.saverStill ? (facts.saverMode === false ? 'energy' : 'saver') : null
 }
 
 /** The background after a click on its Pause / Lire control: the opposite of what is shown now, written as the choice of the space. */
