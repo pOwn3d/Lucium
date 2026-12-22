@@ -305,6 +305,7 @@ export abstract class BrowserPages extends BrowserTools {
       toolMessage: (message) => this.onToolMessage(tab.id, message),
       readProgress: (share) => this.keepReadProgress(tab.id, share),
       notificationClicked: () => this.showNotificationTab(tab.id),
+      fileWanted: (accept, multiple, fresh) => (this.ownerOf(tab.id) ?? this).fileOffers().open(tab.id, accept, multiple, fresh),
       sitePictureInPicture: () => void this.takeSitePictureInPicture(tab.id).catch((error: unknown) => console.error('[pip] the site\'s Picture in Picture could not be taken into Lucium\'s window:', error instanceof Error ? error.message : String(error))),
       pageTools: () => this.toolsFor(tab.id),
       menuOptions: () => this.menuOptionsFor(tab.id),

@@ -230,6 +230,12 @@ export interface PageDevTools {
 /** The keyboard: whether the page has it, and the keys pressed in it. */
 export interface PageInput {
   focus(): void
+  /** Opens the system's chooser of the file field held back by `PageEvents.fileWanted`; false when the document holds none any more. */
+  openFileField(): Promise<boolean>
+  /** Tells that field that nothing was chosen. */
+  cancelFileField(): void
+  /** Puts the files at `paths` in that field; false when they could not be. The page gets the files and their names, not the paths. */
+  giveFiles(paths: string[]): Promise<boolean>
   /**
    * Whether the keyboard is in this page now: in any frame of it (one of another site included, which a click gives the keyboard without `PageEvents.focused`
    * being told), or in a cover of ours laid over it (the reader, the page of a crash). False for a page that is gone. What the commands of a split view act on.

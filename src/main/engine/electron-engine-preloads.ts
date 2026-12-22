@@ -6,6 +6,7 @@ import { MEDIA_BRIDGE } from '@shared/media-player'
 import { Channel } from '@shared/ipc-channels'
 import { replyOnce, withoutBoxReplyOf, type DialogReply, type PageDialogKind } from '@shared/page-dialog'
 import { PASSWORD_BRIDGE } from '@shared/passwords'
+import { FILE_OFFER } from '@shared/file-offer'
 import { FORM_GUARD } from '@shared/form-guard-wire'
 import { USER_SCRIPTS_CHANNEL } from '@shared/user-scripts-wire'
 import { isMainFrameSender } from '@shared/surface-guard'
@@ -105,6 +106,29 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
       console.error('[form-guard] the box could not be shown, the form is stopped:', error instanceof Error ? error.message : String(error))
       reply(false)
     })
+  }
+
+  /**
+   * The offer of recent files (Settings › Fonctions en option): its script goes into the pages of every session kept on disk, never a private
+   * window's. The channel stays served once it has been on: a page loaded meanwhile still asks, and waits for the answer.
+   */
+  setFileOffer(on: boolean): void {
+    if (on && !this.fileOfferServed) {
+      this.fileOfferServed = true
+      ipcMain.on(FILE_OFFER.wanted, (event: IpcMainEvent, accept: unknown, multiple: unknown) => this.fileWanted(event, accept, multiple))
+    }
+    this.fileOffer.set(on, this.liveSessions().filter((ses) => ses.isPersistent()))
+  }
+
+  /** A click on a file field, held back by the preload: the page of its main frame answers it, with a sheet or the system's chooser. */
+  private fileWanted(event: IpcMainEvent, accept: unknown, multiple: unknown): void {
+    if (!isMainFrameSender(event)) return console.warn('[file-offer] ignored a file field of a subframe')
+    try {
+      // Answered even if the offer was switched off meanwhile: the preload holds the click of a page loaded before.
+      this.pageOfContents(event.sender)?.fileWanted(accept, multiple === true)
+    } catch (error) {
+      console.error('[file-offer] the file field could not be answered:', error instanceof Error ? error.message : String(error))
+    }
   }
 
   setPasswordBridge(on: boolean): void {

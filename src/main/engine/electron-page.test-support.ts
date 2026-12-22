@@ -314,6 +314,7 @@ export async function engineForPages(profile?: { ready: Promise<void> | null; cu
     ensureProfile: () => (profile ? { session, ready: profile.ready, extensions: library, followWindow: library.followWindow, tabMovedTo: library.tabMovedTo } : undefined),
     getWindow: (windowId?: string) => windows.get(windowId ?? 'main')!,
     mediaBridge: { ensure: vi.fn() },
+    fileOffer: { ensure: vi.fn() },
     jsonViewer: { attach: vi.fn() },
     installDialogBridge: vi.fn(),
     installChromeApp: vi.fn(),

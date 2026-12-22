@@ -1,4 +1,5 @@
 import { Component, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { FileOfferSheet } from './FileOfferSheet'
 import { SITE_POPOVER_MOTION } from '@shared/command-bar'
 import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, drawnSidebarWidth } from '@shared/frame-layout'
 import { pageMargin } from '@shared/window-look'
@@ -289,6 +290,8 @@ export function OverlayHost() {
         return <SpacesPanel key={version} />
       case 'capture':
         return <RegionCapture key={version} />
+      case 'fileoffer':
+        return <FileOfferSheet key={version} id={request.id} host={request.host} multiple={request.multiple} rows={request.rows} />
       case 'annotate':
         return <AnnotateSheet key={version} id={request.id} width={request.width} height={request.height} isPrivate={request.private === true} />
       case 'site':

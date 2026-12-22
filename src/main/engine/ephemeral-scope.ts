@@ -121,6 +121,9 @@ export class EphemeralScope implements EphemeralEngine {
   /** The media bridge follows the main window's setting for every session (see ElectronEngine.setMediaBridge). */
   setMediaBridge(): void {}
 
+  /** A private context is never offered the recent files. */
+  setFileOffer(): void {}
+
   /** The JSON viewer follows the main window's setting for every session (see ElectronEngine.setJsonViewer). */
   setJsonViewer(): void {}
 

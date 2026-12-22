@@ -12,7 +12,11 @@ import { fillScript, type FillPlan } from '@shared/login-form'
 import { readContactScript, writeContactScript } from '@shared/contact-page'
 import { PASSWORD_WORLD, judgeSubmission } from './password-bridge'
 import { isMainFrameSender } from '@shared/surface-guard'
+import { FILE_OFFER, PRELOAD_WORLD } from '@shared/file-offer'
+import { giveFilesToField } from './file-chooser'
+import { ownSessionOf } from './own-session'
 import { isInternalScheme } from '@shared/internal-page'
+import { OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
 import { TRANSLATE_WORLD } from '@shared/translate-page-script'
 import { READABLE_WORLD } from '@shared/readable-engine'
 import { SITE_DATA_OVERLAY_WORLD } from '@shared/site-data-overlay'
@@ -308,6 +312,47 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
       innerGuardOf(wc)?.refresh()
     })
     this.debugAllowUrl = allowUrl
+  }
+  /** A file field of this page asks: the window's sheet of recent files when it takes it, else the system's chooser. */
+  fileWanted(accept: unknown, multiple: boolean): void {
+    if (this.gone) return
+    const wc = this.webContents
+    let offered = false
+    try {
+      // One sheet for one real input, and none while another debugger (an extension's) would keep us from putting a file in the field.
+      const free = !wc.debugger.isAttached() || ownSessionOf(wc, wc.debugger).held
+      const fresh = this.fileGesture.take(Date.now(), OPEN_GESTURE_WINDOW_MS)
+      offered = free && this.events.fileWanted?.(typeof accept === 'string' ? accept : '', multiple, fresh) === true
+    } catch (error) {
+      console.error('[file-offer] the recent files could not be offered:', error instanceof Error ? error.message : String(error))
+    }
+    if (!offered) void this.openFileField().catch((error: unknown) => console.warn(`[file-offer] the chooser of page ${this.id} could not be opened:`, error instanceof Error ? error.message : String(error)))
+  }
+  /** Opens the system's chooser of the field the preload holds. False when this document holds none. */
+  async openFileField(): Promise<boolean> {
+    if (this.gone) return false
+    return (await this.webContents.executeJavaScriptInIsolatedWorld(PRELOAD_WORLD, [{ code: `globalThis.${FILE_OFFER.reopen}?.() === true` }], true)) === true
+  }
+  /** Tells the held field that nothing was chosen. */
+  cancelFileField(): void {
+    if (this.gone) return
+    void this.webContents
+      .executeJavaScriptInIsolatedWorld(PRELOAD_WORLD, [{ code: `globalThis.${FILE_OFFER.cancel}?.()` }])
+      .catch((error: unknown) => console.warn(`[file-offer] page ${this.id} could not be told of the cancel:`, error instanceof Error ? error.message : String(error)))
+  }
+  /** Puts the files at `paths` in the field the preload holds (engine/file-chooser.ts). The paths come from the shell, never from the page. */
+  async giveFiles(paths: string[]): Promise<boolean> {
+    if (this.gone) return false
+    const wc = this.webContents
+    return giveFilesToField(
+      {
+        debugger: wc.debugger,
+        session: ownSessionOf(wc, wc.debugger),
+        reopen: () => this.openFileField(),
+        warn: (what, error) => console.warn(`[file-offer] ${what} (page ${this.id}):`, error instanceof Error ? error.message : String(error))
+      },
+      paths
+    )
   }
   debugSend(method: string, params: unknown): Promise<unknown> {
     // Only the extension's own session: the one that gives the page its colour scheme is not for an extension to speak through.

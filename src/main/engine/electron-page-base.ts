@@ -43,6 +43,8 @@ export abstract class ElectronPageBase {
   protected readonly gesture = new GestureLedger()
   /** The same input, kept apart for sharing the screen: a click that opened a window may also be the click on "Present", and neither must use the other up. */
   protected readonly shareGesture = new GestureLedger()
+  /** And for the sheet of recent files: one sheet for one input, whatever else that input did. */
+  protected readonly fileGesture = new GestureLedger()
   /**
    * The last click anywhere in the tab, the frames of other sites included (`before-mouse-event`), which `gesture` does not hear. It only ever
    * opens a window for the frame that was clicked (`clickedFrameOpens`), and one click opens one window.

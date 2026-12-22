@@ -321,6 +321,7 @@ export function defaultSettings(): Settings {
     qrCode: false,
     jsonFormatter: false,
     jsonViewer: false,
+    offerRecentFiles: false,
     autoScroll: false,
     scrollSync: false,
     rememberScroll: false,

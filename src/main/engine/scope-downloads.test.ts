@@ -25,11 +25,11 @@ afterEach(() => {
 })
 
 /** A download of `rapport.pdf` started by the page `pageKey` of a context whose pages are named `ephemeral:1/<tab>`. */
-function downloadIn(resolver: ((context: string, pageId?: string) => string | undefined) | null, pageKey: string | undefined, { policy = { ask: null, openUnsaved: false } as object, popup = false, context = true, filename = 'rapport.pdf' } = {}) {
+function downloadIn(resolver: ((context: string, pageId?: string) => string | undefined) | null, pageKey: string | undefined, { policy = { ask: null, openUnsaved: false } as object, popup = false, context = true, filename = 'rapport.pdf', told = [] as Array<{ private?: boolean }>, key = 'ephemeral:1' } = {}) {
   let listener: DownloadListener | undefined
   const ses = { on: (name: string, given: DownloadListener) => void (name === 'will-download' && (listener = given)) }
   const source = { id: 7 }
-  const scope = { key: 'ephemeral:1', prefix: 'ephemeral:1/', namer: null, dirResolver: resolver, downloadPolicy: policy, downloadListeners: [] }
+  const scope = { key, prefix: `${key}/`, namer: null, dirResolver: resolver, downloadPolicy: policy, downloadListeners: [(info: { private?: boolean }) => void told.push(info)] }
   const engine = Object.assign(Object.create(ElectronEngine.prototype) as Record<string, unknown>, {
     pages: new Map(pageKey === undefined || popup ? [] : [[pageKey, { webContents: source }]]),
     popups: { ownerKeyOf: () => (popup ? pageKey : undefined) },
@@ -108,5 +108,16 @@ describe('the folder of a download started in a private context or a container',
     expect(dirname(downloadIn(resolver, 'tab-of-a-profile')!)).toBe(systemFolder)
     expect(resolver.mock.calls.map((call) => call[1])).toEqual([undefined, undefined])
     expect(dirname(downloadIn(null, 'ephemeral:1/tab-9')!)).toBe(systemFolder)
+  })
+})
+
+describe('a download told to the window', () => {
+  it('is marked private in a private context, not in a container', () => {
+    const secret: Array<{ private?: boolean }> = []
+    downloadIn(null, undefined, { told: secret })
+    const container: Array<{ private?: boolean }> = []
+    downloadIn(null, undefined, { told: container, key: 'container:work' })
+    expect(secret[0]!.private).toBe(true)
+    expect(container[0]!.private).toBeUndefined()
   })
 })

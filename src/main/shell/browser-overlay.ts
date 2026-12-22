@@ -168,6 +168,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (isFindPanel(this.overlayRequest?.panel) && !isFindPanel(request.panel)) this.endFind()
     if (this.overlayRequest?.panel === 'peek' && request.panel !== 'peek') this.destroyPeek()
     if (this.overlayRequest?.panel === 'annotate' && request.panel !== 'annotate') this.dropCapture(this.overlayRequest.id)
+    if (this.overlayRequest?.panel === 'fileoffer' && request.panel !== 'fileoffer') this.dismissFileOffer()
     this.setAsideQuestion(request)
     const wasPlus = this.overlayRequest?.panel === 'plus'
     // Seen once, from wherever it was opened: it then no longer opens by itself after an import (shared/arc-guide.ts).
@@ -271,6 +272,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     if (closing.panel === 'boost' && this.zapping) this.endZap()
     // The sheet that was showing a capture goes with it: leaving it unsaved is giving it up.
     if (closing.panel === 'annotate') this.dropCapture(closing.id)
+    if (closing.panel === 'fileoffer') this.dismissFileOffer()
     this.overlayRequest = null
     this.dropThemePreview()
     // The layer is told that its panel is closed, and unmounts it: what the panel held (a password typed, a capture, a list) is let go, its

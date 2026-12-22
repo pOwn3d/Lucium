@@ -123,6 +123,12 @@ export const SUITES: readonly SuiteEntry[] = [
     run: async (context) => (await import('./smoke-json-view')).runJsonViewSmoke(context)
   },
   {
+    name: 'file-offer',
+    chain: true,
+    what: 'The checks of the recent files offered on a file field (menu, the page gets the file and no path, the system chooser is reached again).',
+    run: async (context) => (await import('./smoke-file-offer')).runFileOfferSmoke(context)
+  },
+  {
     name: 'annotate',
     chain: true,
     what: 'The checks of the layer of the page annotation in its own world: a page that watches itself reads neither the strokes nor the text; pen, eraser, text and capture.',

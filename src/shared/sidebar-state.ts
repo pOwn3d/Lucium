@@ -466,6 +466,7 @@ export function clampSettings(input: Settings): Settings {
     ...cleanFocusSettings(settings),
     openWithApps: cleanOpenWithApps(settings.openWithApps),
     annotateBar: cleanBarPosition(settings.annotateBar),
+    offerRecentFiles: settings.offerRecentFiles === true,
     floatingVideoPlace: cleanFloatingPlace(settings.floatingVideoPlace),
     annotateAutoClearSeconds: cleanAutoClearSeconds(settings.annotateAutoClearSeconds),
     ...cleanReadableSettings(settings),

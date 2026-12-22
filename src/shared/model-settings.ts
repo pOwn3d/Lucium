@@ -546,6 +546,8 @@ export interface Settings {
   jsonFormatter: boolean
   /** A page that is a JSON document (an answer of an API, a `.json` file) is shown as a tree that can be folded, searched and copied (see json-view-engine.ts), laid in the page itself: the address, the history and the raw text stay. Off by default. */
   jsonViewer: boolean
+  /** A page that asks for a file is answered with a sheet of the last downloads and captures (main/shell/file-offer.ts). Off by default. */
+  offerRecentFiles: boolean
   /** A click of the middle button on a page (not on a link or a field) starts autoscroll. */
   autoScroll: boolean
   /** The split view's menu offers to scroll its panes together. */

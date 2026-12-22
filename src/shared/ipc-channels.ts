@@ -218,6 +218,8 @@ export const Channel = {
   windowSidebar: 'lucium:window-sidebar',
   goToWindow: 'lucium:go-to-window',
   resetZoom: 'lucium:reset-zoom',
+  fileOfferAnswer: 'lucium:file-offer-answer',
+  fileOfferThumbnail: 'lucium:file-offer-thumbnail',
   annotateImage: 'lucium:annotate-image',
   annotateDone: 'lucium:annotate-done',
   omniboxEnter: 'lucium:omnibox-enter',

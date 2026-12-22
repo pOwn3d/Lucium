@@ -60,7 +60,7 @@ export const INTERFACE_SETTING_KEYS = [
   'passwordContactFill', 'qrCode', 'jsonFormatter', 'jsonViewer', 'autoScroll', 'scrollSync', 'rememberScroll', 'workViewsEnabled', 'focusMode', 'focusSites',
   'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'focusUntil', 'focusSnoozeUntil', 'mouseGestures', 'mouseGestureExcludedHosts',
   'caretBrowsing', 'mouseGestureStep', 'mouseGestureActions', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause',
-  'downloadResume', 'downloadAskWhere', 'warnExecutableDownload', 'openWithMemory', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
+  'downloadResume', 'downloadAskWhere', 'offerRecentFiles', 'warnExecutableDownload', 'openWithMemory', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',
   'useReadLaterFolders', 'readLaterOfflineCopy', 'readableMode', 'siteReadableMode', 'readableToolbarButton', 'windowVibrancy', 'sidebarOpacity',
   'windowBorder', 'cardOutline', 'backClosesOpenedTab', 'tabCycleRecent', 'spaceSwipe', 'dragToSplit', 'raiseAllWindows', 'warnBeforeClosingWindow',
   'modifiedClickBackground', 'blankLinkBackground', 'compactMode', 'tabTree', 'showZoomIndicator', 'nameWindows', 'uiScale', 'minimumFontSize', 'panelSizes',

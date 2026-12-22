@@ -867,6 +867,8 @@ export abstract class BrowserBase {
   protected abstract noteDownload(download: DownloadInfo, sourcePageId: string | undefined): void
   protected abstract noteProfileUsed(profileId: string | undefined): void
   abstract openOverlay(request: OverlayRequest): void
+  /** The sheet of recent files leaves the screen without an answer (browser-downloads.ts). */
+  protected abstract dismissFileOffer(): void
   protected abstract openedBy(origin: string, open: () => void): void
   protected abstract publish(): void
   protected abstract publishHere(): void

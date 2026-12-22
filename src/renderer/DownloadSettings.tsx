@@ -57,6 +57,13 @@ export function DownloadSettings({ snapshot, update, leading, children }: { snap
         />
         <DownloadAskWhereRow snapshot={snapshot} update={update} />
         <Check
+          settingKey="offerRecentFiles"
+          label={t('download-settings.proposer-mes-derniers-fichiers')}
+          hint={t('download-settings.une-liste-de-vos-derniers-telechargements')}
+          checked={settings.offerRecentFiles}
+          onChange={(offerRecentFiles) => update({ offerRecentFiles })}
+        />
+        <Check
           settingKey="warnExecutableDownload"
           label={t('download-settings.prevenir-avant-un-fichier-executable')}
           hint={t('download-settings.un-programme-un-script-ou-une-image')}

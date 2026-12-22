@@ -4,6 +4,8 @@
 import { app, dialog, shell, type NativeImage } from 'electron'
 import type { OverlayRequest } from '@shared/ipc'
 import type { DownloadInfo } from '@shared/model'
+import { visibleTabIds } from '@shared/window-selection'
+import { FileOffers } from './file-offer'
 import { activeProfileId, profileDownloadDir } from '@shared/profiles'
 import { activeTab } from '@shared/sidebar'
 import { logOrigin } from '@shared/url'
@@ -47,6 +49,32 @@ export abstract class BrowserDownloads extends BrowserPanels {
     let failure: unknown = null
     await this.loadExtensions([folder], (_path, error) => void (failure ??= error))
     return failure === null ? null : describeLoadError(failure, folder)
+  }
+
+  // ---- the recent files offered on a file field ----
+
+  private offers: FileOffers | null = null
+
+  /** The sheet of recent files of this window (file-offer.ts). */
+  fileOffers(): FileOffers {
+    this.offers ??= new FileOffers({
+      enabled: () => this.store.get().settings.offerRecentFiles,
+      isPrivate: () => this.isPrivate(),
+      focused: () => !this.win.isDestroyed() && this.win.isFocused(),
+      tab: (id) => this.store.get().tabs.find((tab) => tab.id === id),
+      onScreen: (id) => visibleTabIds(this.store.get()).includes(id),
+      page: (id) => this.pages.get(id),
+      downloads: () => this.leader.downloads,
+      overlay: () => this.currentOverlay(),
+      openOverlay: (request) => this.openOverlay(request),
+      closeOverlay: () => this.closeOverlay(),
+      toast: (message) => this.showToast(message)
+    })
+    return this.offers
+  }
+
+  protected dismissFileOffer(): void {
+    this.offers?.dismissed()
   }
 
   // ---- downloads ----

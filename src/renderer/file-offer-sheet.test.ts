@@ -1,0 +1,110 @@
+// @vitest-environment happy-dom
+// The sheet of recent files in a document: nothing is selected to start with, nothing answers in the first half second, a click only selects,
+// « Joindre », Return and a double click send, and a file that is gone stays listed with a word about it.
+
+import { act, createElement } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OFFER_ARM_MS, type FileOfferRow } from '@shared/file-offer'
+import { click, mount, settle, type Mounted } from './dom.test-support'
+import { FileOfferSheet } from './FileOfferSheet'
+
+const fileOfferAnswer = vi.hoisted(() => vi.fn(async (_answer: unknown) => ({ ok: true }) as unknown))
+vi.mock('./api', () => ({ api: () => ({ fileOfferAnswer, fileOfferThumbnail: async () => null }), useSnapshot: () => null }))
+
+const rows: FileOfferRow[] = [
+  { key: 0, name: 'shot.png', at: 0, source: 'capture', image: true },
+  { key: 1, name: 'report.pdf', at: 0, source: 'download', image: false }
+]
+let mounted: Mounted | null = null
+let now = 0
+beforeEach(() => {
+  now = 1000
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+})
+afterEach(() => {
+  mounted?.unmount()
+  mounted = null
+  fileOfferAnswer.mockClear()
+  vi.restoreAllMocks()
+})
+
+function open(multiple = false) {
+  mounted = mount(createElement(FileOfferSheet, { id: 'o1', host: 'a.example', multiple, rows }))
+  const root = mounted.container
+  const list = root.querySelector('ul')!
+  const row = (key: number) => root.querySelector<HTMLElement>(`#file-offer-${key}`)!
+  const attachButton = root.querySelector<HTMLButtonElement>('button[data-action="attach"]')!
+  const press = (key: string) => act(() => void list.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })))
+  const double = (key: number) => act(() => void row(key).dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true })))
+  const arm = () => void (now += OFFER_ARM_MS)
+  return { root, list, row, attachButton, press, double, arm }
+}
+const sent = () => fileOfferAnswer.mock.calls.map(([answer]) => answer)
+
+describe('the sheet of recent files', () => {
+  it('starts with nothing selected and the focus on the list, so that Return alone sends nothing', () => {
+    const w = open()
+    w.arm()
+    expect(document.activeElement).toBe(w.list)
+    w.press('Enter')
+    expect(w.root.querySelector('[aria-selected="true"]')).toBeNull()
+    expect(sent()).toEqual([])
+  })
+
+  it('selects on a click and sends only by « Joindre »', async () => {
+    const w = open()
+    w.arm()
+    await click(w.row(1))
+    expect(w.row(1).getAttribute('aria-selected')).toBe('true')
+    expect(sent()).toEqual([])
+    await click(w.attachButton)
+    expect(sent()).toEqual([{ id: 'o1', action: 'attach', keys: [1] }])
+  })
+
+  it('takes no click, double click or key in the first half second', async () => {
+    const w = open()
+    await click(w.row(0))
+    w.double(0)
+    w.press('ArrowDown')
+    w.press('Enter')
+    await click(w.root.querySelector<HTMLButtonElement>('button[data-action="browse"]')!)
+    expect(w.row(0).getAttribute('aria-selected')).toBe('false')
+    expect(sent()).toEqual([])
+  })
+
+  it('sends with the arrows and Return, or with a double click', () => {
+    const keys = open()
+    keys.arm()
+    keys.press('ArrowDown')
+    keys.press('ArrowDown')
+    keys.press('Enter')
+    expect(sent()).toEqual([{ id: 'o1', action: 'attach', keys: [1] }])
+    mounted?.unmount()
+    const mouse = open()
+    mouse.arm()
+    mouse.double(0)
+    expect(sent().at(-1)).toEqual({ id: 'o1', action: 'attach', keys: [0] })
+  })
+
+  it('ticks several files for a field that takes several, and says how many', async () => {
+    const w = open(true)
+    w.arm()
+    await click(w.row(0))
+    await click(w.row(1))
+    expect(w.attachButton.textContent).toBe('Joindre 2 fichiers')
+    await click(w.attachButton)
+    expect(sent()).toEqual([{ id: 'o1', action: 'attach', keys: [0, 1] }])
+  })
+
+  it('keeps a file that is gone in the list, says so and no longer selects it', async () => {
+    fileOfferAnswer.mockResolvedValueOnce({ ok: false, reason: 'gone', keys: [1] })
+    const w = open()
+    w.arm()
+    await click(w.row(1))
+    await settle(() => w.attachButton.click())
+    expect(w.row(1).textContent).toContain('Ce fichier n’est plus à cet emplacement')
+    expect(w.row(1).getAttribute('aria-disabled')).toBe('true')
+    await click(w.row(1))
+    expect(w.row(1).getAttribute('aria-selected')).toBe('false')
+  })
+})

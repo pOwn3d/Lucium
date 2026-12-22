@@ -2,6 +2,7 @@
 // browser-base.ts, each browser-*.ts adds the methods of one domain on top of the layer below, and this file is the top of the chain (the order:
 // docs/architecture.md).
 
+import { rememberDownload } from './recent-files'
 import { TabCardHost } from './tab-card-host'
 import { folderCardCommands, tabCardCommands } from './tab-card-actions'
 import { showDrawnTemplate } from './drawn-context-menu'
@@ -191,6 +192,7 @@ export class Browser extends BrowserLayout {
     this.configureAutoplay()
     this.configureMinimumFontSize()
     this.configureMediaBridge()
+    this.configureFileOffer()
     this.configureJsonViewer()
     // A window saved with a material or a translucent background gets it now; with the default look this does nothing.
     this.applyWindowLookHere()
@@ -375,7 +377,9 @@ export class Browser extends BrowserLayout {
     // A download started by a tab that never showed a page is just a link: the tab goes, in the window it lives in.
     const owner = (sourcePageId ? this.ownerOf(sourcePageId) : undefined) ?? this
     if (isNew && sourcePageId && !owner.committed.has(sourcePageId)) owner.dispatch({ type: 'tab/close', id: sourcePageId })
-    this.downloads = withDownload(this.downloads, this.isPrivate() ? { ...download, private: true } : download, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
+    const row = this.isPrivate() ? { ...download, private: true } : download
+    this.downloads = withDownload(this.downloads, row, this.dismissedDownloads, MAX_DOWNLOADS_KEPT)
+    rememberDownload(row)
     if (sourcePageId && download.state === 'progressing') this.downloadSources.set(download.id, sourcePageId)
     else this.downloadSources.delete(download.id)
     // The file arrived, and the system could not be told that it comes from the Internet: the user is told it will not be checked at its first opening.
