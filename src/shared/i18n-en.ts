@@ -5855,6 +5855,8 @@ export const en: Record<MessageKey, string> = {
   'toolbar-drag.in-bar': '(in the bar)',
   'toolbar-drag.remove': 'Remove',
   'toolbar-drag.grabbed': '{name}, moving. Position {position} of {total}. Left and right arrows to move, Space to drop, Escape to cancel.',
+  'toolbar-drag.lifted': '{name}, moving. Position {position} of {total}. Release to drop, Escape to cancel.',
+  'toolbar-drag.lifted-hidden': '{name}, moving from the palette. Release on the bar to add it, Escape to cancel.',
   'toolbar-drag.moved-after': 'Position {position} of {total}, after {previous}.',
   'toolbar-drag.moved-first': 'Position {position} of {total}, at the start of the bar.',
   'toolbar-drag.dropped': '{name} dropped at position {position}.',

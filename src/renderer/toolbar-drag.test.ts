@@ -26,7 +26,7 @@ const space = { id: 's', name: 'Travail', emoji: '💼', theme: defaultTheme(), 
 const runtime: RuntimeState = { tabs: {}, canGoBack: true, canGoForward: true }
 
 let mounted: Mounted | null = null
-const bar = (arrange = true): HTMLElement => (mounted = mount(createElement(Toolbar, { space, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false, arrange }))).container
+const bar = (arrange = true, more: { sidebarVisible?: boolean; sidebarRight?: boolean } = {}): HTMLElement => (mounted = mount(createElement(Toolbar, { space, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false, arrange, ...more }))).container
 const sheet = (): HTMLElement => (mounted = mount(createElement(ToolbarSheet))).container
 const sent = () => holder.sent.map((action) => (action as { patch: { toolbarLayout: ToolbarLayout } }).patch.toolbarLayout)
 const said = () => mounted!.container.querySelector('[role="status"]')!.textContent
@@ -34,6 +34,7 @@ const said = () => mounted!.container.querySelector('[role="status"]')!.textCont
 // happy-dom lays nothing out: the boxes of the bar are given by what each element is.
 const BOXES: [string, number, number][] = [['.page-toolbar, .tbs-strip', 0, 600], ['.tb-reload, [data-slot="reload"]', 70, 28], ['[data-slot="address"]', 150, 300], ['[data-slot="site"]', 480, 28], ['[data-slot="extensions"]', 520, 28], ['[data-fixed]', 10, 40]]
 const boxOf = (element: Element) => {
+  if (element.matches('[aria-label="Afficher la barre latérale"]')) return { left: 560, right: 590, top: 0, bottom: 40 } as DOMRect
   // The palette stands under the bar of the sheet.
   if (element.matches('[aria-labelledby="tbs-palette"]')) return { left: 0, right: 600, top: 200, bottom: 240 } as DOMRect
   const [, left, width] = BOXES.find(([selector]) => element.matches(selector)) ?? ['', 1000, 0]
@@ -132,6 +133,52 @@ describe('dragging in the bar', () => {
     expect(said()).toBe('Actualiser retiré de la barre.')
   })
 
+  it('says at the pickup by the pointer what is in hand, and takes it back after a press that did not move', () => {
+    const root = bar()
+    pointer(reload(root), 'pointerdown', 84)
+    expect(said()).toBe('')
+    act(() => void vi.advanceTimersByTime(200))
+    expect(said()).toBe('Actualiser, déplacement. Position 1 sur 3. Relâchez pour poser, Échap pour annuler.')
+    pointer(window, 'pointerup', 84)
+    expect(said()).toBe('')
+  })
+
+  it.each([['left', false], ['right', true]])('takes no drop on the button of the sidebar, at the %s', (_side, sidebarRight) => {
+    const root = bar(true, { sidebarVisible: false, sidebarRight })
+    pointer(reload(root), 'pointerdown', 84)
+    pointer(window, 'pointermove', 575)
+    expect(document.querySelector('.tb-ghost.forbidden')).not.toBeNull()
+    pointer(window, 'pointerup', 575)
+    expect(sent()).toEqual([])
+  })
+
+  it('does not take a shake of 4 px for a drag', () => {
+    const root = bar()
+    pointer(reload(root), 'pointerdown', 84)
+    pointer(window, 'pointermove', 88)
+    expect(document.querySelector('.tb-ghost')).toBeNull()
+    pointer(window, 'pointermove', 89)
+    expect(document.querySelector('.tb-ghost')).not.toBeNull()
+  })
+
+  it.each([['a right click', { button: 2 }], ['a click with Control', { button: 0, ctrlKey: true }]])('does not take in hand on %s', (_what, init) => {
+    const root = bar()
+    act(() => void reload(root).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 84, clientY: 20, ...init })))
+    act(() => void vi.advanceTimersByTime(200))
+    pointer(window, 'pointermove', 500)
+    expect(document.querySelector('.tb-ghost')).toBeNull()
+  })
+
+  it('gives the button back when the window loses the focus', () => {
+    const root = bar()
+    pointer(reload(root), 'pointerdown', 84)
+    pointer(window, 'pointermove', 500)
+    act(() => void window.dispatchEvent(new Event('blur')))
+    expect(said()).toBe('Déplacement annulé. Actualiser reste en position 1.')
+    pointer(window, 'pointerup', 500)
+    expect(sent()).toEqual([])
+  })
+
   it('is drawn again when it becomes arrangeable', () => {
     const props = { space, current: tab, runtime, sidebarVisible: true, fullUrl: false, draggable: false }
     expect(sameToolbar(props, { ...props, arrange: true })).toBe(false)
@@ -192,6 +239,39 @@ describe('the sheet', () => {
     pointer(window, 'pointermove', 100, 20)
     pointer(window, 'pointerup', 100, 20)
     expect(sent().map((l) => l.hidden)).toEqual([[]])
+  })
+
+  it('puts the button back when the focus goes elsewhere, not when a moved row loses it to nothing', () => {
+    const root = sheet()
+    click(chip(root))
+    key(chip(root), 'ArrowRight')
+    const leave = (relatedTarget: Element | null) => act(() => void chip(root).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget })))
+    leave(null)
+    expect(chip(root).getAttribute('aria-pressed')).toBe('true')
+    leave(root.querySelector('button:not([data-slot="reload"])'))
+    expect(chip(root).getAttribute('aria-pressed')).toBe('false')
+    expect(said()).toBe('Déplacement annulé. Actualiser reste en position 1.')
+    expect(sent()).toEqual([])
+  })
+
+  it('says at the pickup from the palette that the button comes from it', () => {
+    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload'] }
+    const root = sheet()
+    pointer([...root.querySelectorAll('.tbs-strip button')].find((b) => b.textContent === 'Actualiser')!, 'pointerdown', 84, 220)
+    act(() => void vi.advanceTimersByTime(200))
+    expect(said()).toBe('Actualiser, déplacement depuis la palette. Relâchez sur la barre pour l’ajouter, Échap pour annuler.')
+  })
+
+  it('gives the focus to the button added from the palette', () => {
+    holder.layout = { order: defaultToolbarLayout().order, hidden: ['reload'] }
+    const root = sheet()
+    const offered = [...root.querySelectorAll<HTMLButtonElement>('.tbs-strip button')].find((b) => b.textContent === 'Actualiser')!
+    offered.focus()
+    click(offered)
+    // The new layout comes back from the main process with the next snapshot.
+    holder.layout = defaultToolbarLayout()
+    mounted!.rerender(createElement(ToolbarSheet))
+    expect(document.activeElement).toBe(chip(root))
   })
 
   it('adds a button back from the palette', () => {

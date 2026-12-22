@@ -5855,6 +5855,8 @@ export const es: Record<MessageKey, string> = {
   'toolbar-drag.in-bar': '(en la barra)',
   'toolbar-drag.remove': 'Quitar',
   'toolbar-drag.grabbed': '{name}, en movimiento. Posición {position} de {total}. Flechas izquierda y derecha para mover, Espacio para soltar, Escape para cancelar.',
+  'toolbar-drag.lifted': '{name}, moviendo. Posición {position} de {total}. Suelta para colocar, Escape para cancelar.',
+  'toolbar-drag.lifted-hidden': '{name}, moviendo desde la paleta. Suelta en la barra para añadirlo, Escape para cancelar.',
   'toolbar-drag.moved-after': 'Posición {position} de {total}, después de {previous}.',
   'toolbar-drag.moved-first': 'Posición {position} de {total}, al principio de la barra.',
   'toolbar-drag.dropped': '{name} colocado en la posición {position}.',

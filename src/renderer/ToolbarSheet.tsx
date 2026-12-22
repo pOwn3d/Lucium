@@ -19,6 +19,8 @@ export function ToolbarSheet() {
   // The button that moved a row: React moves the row in the list, which may take the focus away, so it is given back once the new order is drawn.
   const moved = useRef<string | null>(null)
   const [said, setSaid] = useState('')
+  // The button just added from the palette: its chip there turns into words, so the focus goes to the new chip of the bar once it is drawn.
+  const added = useRef<ToolbarSlot | null>(null)
   // The button taken in hand from the keyboard (Space), and where the arrows have put it: saved when it is put down.
   const [grab, setGrab] = useState<{ slot: ToolbarSlot; layout: ToolbarLayout } | null>(null)
   const strip = useRef<HTMLDivElement>(null)
@@ -32,6 +34,13 @@ export function ToolbarSheet() {
     list.current?.querySelector<HTMLButtonElement>(`[data-action="${moved.current}"]`)?.focus()
     moved.current = null
   }, [layout?.order])
+  useLayoutEffect(() => {
+    if (added.current === null) return
+    const chip = strip.current?.querySelector<HTMLButtonElement>(`button[data-slot="${added.current}"]`)
+    if (!chip) return
+    chip.focus()
+    added.current = null
+  }, [layout?.hidden])
   if (layout === undefined) return null
 
   const act = api()
@@ -86,6 +95,7 @@ export function ToolbarSheet() {
     const at = layout.order[layout.order.indexOf(slot) + 1] ?? null
     const next = placeSlot(layout, slot, at)
     setSaid(dragAnnouncement('added', next, slot))
+    added.current = slot
     save(next)
   }
 

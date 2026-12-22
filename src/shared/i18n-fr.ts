@@ -5865,6 +5865,8 @@ export const fr = {
   'toolbar-drag.in-bar': '(dans la barre)',
   'toolbar-drag.remove': 'Retirer',
   'toolbar-drag.grabbed': '{name}, déplacement. Position {position} sur {total}. Flèches gauche et droite pour déplacer, Espace pour poser, Échap pour annuler.',
+  'toolbar-drag.lifted': '{name}, déplacement. Position {position} sur {total}. Relâchez pour poser, Échap pour annuler.',
+  'toolbar-drag.lifted-hidden': '{name}, déplacement depuis la palette. Relâchez sur la barre pour l’ajouter, Échap pour annuler.',
   'toolbar-drag.moved-after': 'Position {position} sur {total}, après {previous}.',
   'toolbar-drag.moved-first': 'Position {position} sur {total}, en tête de barre.',
   'toolbar-drag.dropped': '{name} posé en position {position}.',

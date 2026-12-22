@@ -54,6 +54,7 @@ export function useSlotDrag(options: Options): { drag: SlotDrag | null; press: (
       if (lifted) return
       lifted = true
       show({ ...last, preview: latest.current.layout })
+      latest.current.say(dragAnnouncement('lifted', latest.current.layout, slot))
     }
     const held = setTimeout(lift, LIFT_MS)
     const unlisten = () => {
@@ -107,7 +108,11 @@ export function useSlotDrag(options: Options): { drag: SlotDrag | null; press: (
       show({ slot, x: e.clientX, y: e.clientY, kind, preview })
     }
     const release = () => {
-      if (!moved) return end()
+      if (!moved) {
+        // Held and let go where it was: a click, and nothing is in hand any more.
+        if (lifted) latest.current.say('')
+        return end()
+      }
       swallowClick()
       const { layout, commit, say } = latest.current
       if (last.kind === 'forbidden') {

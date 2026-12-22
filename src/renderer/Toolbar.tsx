@@ -242,7 +242,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
       <div className="tb-left" ref={leftRef}>
         {menu && <AppMenuButton className="tb-button" />}
         {!sidebarVisible && !sidebarRight && shown('sidebar') && (
-          <button className="tb-button" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
+          <button data-fixed="" className="tb-button" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
             <UiIcon name="sidebar" />
           </button>
         )}
@@ -313,7 +313,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           </BarEnd>
           {/* With the sidebar at the right, its button stands on that side: it ends the bar. */}
           {!sidebarVisible && sidebarRight && shown('sidebar') && (
-            <button className="tb-button show-sidebar" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
+            <button data-fixed="" className="tb-button show-sidebar" aria-label={t('toolbar.afficher-la-barre-laterale')} {...tip(t('toolbar.afficher-la-barre-laterale'), 'toggleSidebar')} onClick={() => void act.dispatch({ type: 'settings/update', patch: { sidebarVisible: true } })}>
               <SidebarIcon />
             </button>
           )}
