@@ -121,6 +121,21 @@ describe('« Annuler » after closing a tab from the task manager', () => {
     expect(restored?.parentId).toBe('a')
   })
 
+  it('puts a sleeping pinned tab back at its rank among the pinned ones, in its folder', () => {
+    const { first, second } = realWindows()
+    for (const id of ['a', 'b', 'c']) second.store.dispatch({ type: 'tab/pin', id })
+    second.store.dispatch({ type: 'folder/create', name: 'Dossier' })
+    const folderId = second.store.get().folders[0]!.id
+    second.store.dispatch({ type: 'tab/move', id: 'b', toIndex: 1, pinned: true, folderId })
+    const pinned = () => urls({ store: { get: () => ({ tabs: first.store.get().tabs.filter((t) => t.pinned) }) } })
+    expect(pinned()).toEqual(['a', 'b', 'c'])
+    actions.dispatchFromInterface!.call(first.self, { type: 'tab/remove-pinned', id: 'b' })
+    expect(pinned()).toEqual(['a', 'c'])
+    actions.dispatchFromInterface!.call(first.self, { type: 'archive/restore', id: 'b', back: true })
+    expect(pinned()).toEqual(['a', 'b', 'c'])
+    expect(first.store.get().tabs.find((t) => t.url === 'https://b.example/')?.folderId).toBe(folderId)
+  })
+
   it('leaves a plain restore where it is asked, and restores in the window that asks once the other one is gone', () => {
     const { first, second, group } = realWindows()
     actions.dispatchFromInterface!.call(first.self, { type: 'tab/archive', id: 'b' })

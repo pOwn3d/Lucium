@@ -59,7 +59,7 @@ export abstract class BrowserActions extends BrowserNetwork {
       console.warn(`[lock] refused ${String((action as { type?: unknown }).type).slice(0, 64)} from the interface: it names a tab or a folder a lock hides`)
       return
     }
-    if (action.type === 'tab/archive') this.notePlace(action.id)
+    if (action.type === 'tab/archive' || action.type === 'tab/remove-pinned') this.notePlace(action.id)
     // An empty tab the user asked for (⌘T, the command bar): it is closed once left unused (shell/blank-tab-watch.ts).
     this.blankTabs.applyFromInterface(action, () =>
       // The Developer Mode row of the site panel, switched on, shows the page's developer tools too.
@@ -70,10 +70,10 @@ export abstract class BrowserActions extends BrowserNetwork {
   private notePlace(id: string): void {
     const state = this.store.get()
     const tab = state.tabs.find((t) => t.id === id)
-    if (!tab || tab.pinned) return
+    if (!tab) return
     const places = closedPlaces.get(this.group) ?? new Map<string, { window: unknown; index: number; parentId: string | undefined }>()
     closedPlaces.set(this.group, places)
-    const index = state.tabs.filter((t) => t.spaceId === tab.spaceId && !t.pinned && isListedTab(t)).findIndex((t) => t.id === id)
+    const index = state.tabs.filter((t) => t.spaceId === tab.spaceId && t.pinned === tab.pinned && isListedTab(t)).findIndex((t) => t.id === id)
     places.set(id, { window: this, index, parentId: tab.parentId })
   }
 
@@ -84,7 +84,7 @@ export abstract class BrowserActions extends BrowserNetwork {
     const before = new Set(owner.store.get().tabs.map((t) => t.id))
     owner.dispatchFromInterface({ type: 'archive/restore', id })
     const restored = owner.store.get().tabs.find((t) => !before.has(t.id))
-    if (place && restored) owner.dispatch({ type: 'tab/move', id: restored.id, toIndex: place.index, pinned: false, ...(place.parentId ? { parentId: place.parentId } : {}) })
+    if (place && restored) owner.dispatch({ type: 'tab/move', id: restored.id, toIndex: place.index, pinned: restored.pinned, folderId: restored.folderId, ...(place.parentId ? { parentId: place.parentId } : {}) })
   }
 
   /**
