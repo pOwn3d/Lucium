@@ -147,10 +147,13 @@ const textsOf = (localization: Localization | undefined): Record<string, StringU
     ? { text: localization.stringUnit }
     : Object.fromEntries(Object.entries(localization?.variations?.plural ?? {}).map(([form, variation]) => [form, variation.stringUnit]))
 
+// Keys whose Spanish is rightly the same word as the English one.
+const SAME_IN_SPANISH = new Set(['conflict.field.emoji', 'conflict.value.no', 'spaces.form.color', 'spaces.form.color.option %@', 'spaces.form.emoji'])
+
 describe('iOS contract: string catalogue', () => {
   const keys = Object.keys(catalogue.strings)
 
-  it.each(keys)('%s has a translated text in French and in English, with the same placeholders', (key) => {
+  it.each(keys)('%s has a translated text in French, English and Spanish, with the same placeholders', (key) => {
     const en = textsOf(catalogue.strings[key]?.localizations?.en)
     const fr = textsOf(catalogue.strings[key]?.localizations?.fr)
     const forms = Object.keys(en)
@@ -165,6 +168,15 @@ describe('iOS contract: string catalogue', () => {
       expect(fr[form]?.value.trim(), `${key}.${form}: French is empty`).toBeTruthy()
       expect(placeholders(fr[form]!.value), `${key}.${form}: placeholders differ`).toEqual(placeholders(en[form]!.value))
     }
+    // Spanish too: a language the catalogue has at all must have every key, or the iPhone shows the raw key in its place (no fallback to English).
+    const es = textsOf(catalogue.strings[key]?.localizations?.es)
+    expect(Object.keys(es).sort(), `${key}: the Spanish forms differ`).toEqual([...forms].sort())
+    for (const form of forms) {
+      expect(es[form]?.state, `${key}.${form}: Spanish`).toBe('translated')
+      expect(es[form]?.value.trim(), `${key}.${form}: Spanish is empty`).toBeTruthy()
+      expect(placeholders(es[form]!.value), `${key}.${form}: Spanish placeholders differ`).toEqual(placeholders(en[form]!.value))
+    }
+    if (!SAME_IN_SPANISH.has(key)) expect(forms.some((form) => es[form]!.value !== en[form]!.value), `${key}: the Spanish text is the English one`).toBe(true)
     // French is not English left in place (one form of a count may be the same word: "%lld" alone would be; the whole key is what is compared).
     expect(forms.some((form) => fr[form]!.value !== en[form]!.value), `${key}: the French text is the English one`).toBe(true)
   })
@@ -229,16 +241,18 @@ describe('iOS contract: lock', () => {
     expect(sleep).not.toMatch(/allowsBackForwardNavigationGestures = true/)
   })
 
-  it('carries the Face ID sentence in both languages, and in the project so that the system never stops the application at the first prompt', () => {
+  it('carries the Face ID sentence in the three languages, and in the project so that the system never stops the application at the first prompt', () => {
     const info = JSON.parse(readFileSync(join(IOS_SOURCES, 'InfoPlist.xcstrings'), 'utf8')) as Catalogue
     const entry = info.strings['NSFaceIDUsageDescription']?.localizations
     expect(entry?.en?.stringUnit?.state).toBe('translated')
     expect(entry?.fr?.stringUnit?.state).toBe('translated')
     expect(entry?.fr?.stringUnit?.value).not.toBe(entry?.en?.stringUnit?.value)
+    expect(entry?.es?.stringUnit?.state).toBe('translated')
+    expect(entry?.es?.stringUnit?.value).not.toBe(entry?.en?.stringUnit?.value)
     expect(readFileSync(join(IOS_SOURCES, '../project.yml'), 'utf8')).toMatch(/INFOPLIST_KEY_NSFaceIDUsageDescription: "[^"]{10,}"/)
   })
 
-  it('carries the camera and the local network sentences of the synchronisation in both languages and in the project, and asks for no Bonjour service', () => {
+  it('carries the camera and the local network sentences of the synchronisation in the three languages and in the project, and asks for no Bonjour service', () => {
     const info = JSON.parse(readFileSync(join(IOS_SOURCES, 'InfoPlist.xcstrings'), 'utf8')) as Catalogue
     const project = readFileSync(join(IOS_SOURCES, '../project.yml'), 'utf8')
     for (const key of ['NSCameraUsageDescription', 'NSLocalNetworkUsageDescription']) {
@@ -246,6 +260,8 @@ describe('iOS contract: lock', () => {
       expect(entry?.en?.stringUnit?.state, `${key} in English`).toBe('translated')
       expect(entry?.fr?.stringUnit?.state, `${key} in French`).toBe('translated')
       expect(entry?.fr?.stringUnit?.value, `${key}: French is not English left in place`).not.toBe(entry?.en?.stringUnit?.value)
+      expect(entry?.es?.stringUnit?.state, `${key} in Spanish`).toBe('translated')
+      expect(entry?.es?.stringUnit?.value, `${key}: Spanish is not English left in place`).not.toBe(entry?.en?.stringUnit?.value)
       expect(project, key).toMatch(new RegExp(`INFOPLIST_KEY_${key}: "[^"]{10,}"`))
     }
     // Nothing is discovered (docs/synchronisation.md section 5, [Q1]): the Mac is reached by its .local name and its last addresses.

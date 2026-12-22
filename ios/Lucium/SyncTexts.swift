@@ -2,7 +2,7 @@ import LuciumKit
 import SwiftUI
 
 /// What the synchronisation says (docs/synchronisation.md §13.3). Every key is written out where it is read, so that the catalogue is checked against the code
-/// (`ios-contract.test.ts`): a text nobody reads, or a code with no text, fails there. French and English are in `Localizable.xcstrings`.
+/// (`ios-contract.test.ts`): a text nobody reads, or a code with no text, fails there. French, English and Spanish are in `Localizable.xcstrings`.
 enum SyncTexts {
     /// The sentence for a code of the protocol: what happened and what to do. It never shows a secret, an address or a fingerprint (§13.3).
     static func error(_ code: SyncErrorCode) -> LocalizedStringKey {
