@@ -15,8 +15,8 @@ export interface ResourceSnapshotTarget extends Omit<ResourceSnapshotInput, 'tak
   toast(message: string): void
 }
 
-/** The path written, or null: nothing written (the person gave up, or the write failed, which is logged). */
-export async function saveResourceSnapshot(target: ResourceSnapshotTarget, elsewhere: boolean): Promise<string | null> {
+/** The path written; null when the person gave up; false when the write failed (logged). */
+export async function saveResourceSnapshot(target: ResourceSnapshotTarget, elsewhere: boolean): Promise<string | false | null> {
   const takenAt = new Date()
   const text = resourceSnapshotText({ ...target, takenAt, version: app.getVersion(), platform: process.platform })
   let path = join(app.getPath('downloads'), resourceSnapshotName(takenAt))
@@ -37,7 +37,7 @@ export async function saveResourceSnapshot(target: ResourceSnapshotTarget, elsew
   } catch (error) {
     console.error(`[resources] cannot write ${path}:`, error)
     if (elsewhere) target.toast(t('signets.enregistrement-impossible-dans', { file: basename(path), reason: writeFailureReason(error) }))
-    return null
+    return false
   }
   if (elsewhere) target.toast(t('export-data.enregistre-dans', { path }))
   return path

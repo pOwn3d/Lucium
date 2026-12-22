@@ -35,7 +35,7 @@ describe('saving the state of the resources', () => {
   it('answers null and logs when Downloads cannot be written', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     h.write.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'EACCES' }))
-    expect(await run()).toBeNull()
+    expect(await run()).toBe(false)
     expect(error).toHaveBeenCalledTimes(1)
     expect(h.noted).not.toHaveBeenCalled()
   })
@@ -57,7 +57,7 @@ describe('saving the state of the resources', () => {
   it('says a write that fails in the chosen folder', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     h.write.mockRejectedValueOnce(Object.assign(new Error('full'), { code: 'ENOSPC' }))
-    expect(await run(true)).toBeNull()
+    expect(await run(true)).toBe(false)
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('state.json'))
     expect(h.noted).not.toHaveBeenCalled()
   })

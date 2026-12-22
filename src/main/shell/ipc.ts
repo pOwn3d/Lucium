@@ -56,7 +56,7 @@ import { registerFeatureIpc } from './feature-ipc'
 import { registerAnnotateIpc } from './annotate-ipc'
 import { registerFileOfferIpc } from './file-offer-ipc'
 import { processMeter } from './process-meter'
-import { registerResourceIpc } from './resource-ipc'
+import { registerResourceIpc, reportKeeper } from './resource-ipc'
 import { registerLockIpc } from './lock-ipc'
 import { registerSyncIpc } from './sync-ipc'
 import { registerLiveTokenIpc } from './live-token-ipc'
@@ -88,6 +88,8 @@ import { FeatureGates } from './feature-gate'
 import { noteFailure } from './failure-notice'
 import { Thumbnails, gateThumbnails } from './thumbnails'
 import { rendererHosts } from './renderer-hosts'
+import { memoryPressure } from './sleep-pressure'
+import { parseResourceAction } from '@shared/resources'
 import { t, tp } from '@shared/i18n'
 import { LOCAL_FILES_MAX, localFileUrls } from '@shared/local-documents'
 import { DROPPED_LINKS_MAX, droppedLinkUrls } from '@shared/dropped-links'
@@ -619,9 +621,26 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   // The processor in % of one core over each reader's own interval (shell/process-meter.ts): the task manager and the card of a tab each have their meter.
   const measureForTaskManager = processMeter()
   const measureForCard = processMeter()
+  // The figures the task manager was last told: what its « Enregistrer un relevé » writes (a new measure would cut short the interval of the list).
+  let listed: ReturnType<typeof measureForTaskManager> | null = null
+  const taskReport = reportKeeper((path) => browser.revealResourceState(path))
+  ipcMain.handle(Channel.taskManagerReport, async (e, wanted: unknown) => {
+    if (!guard(e.sender, Channel.taskManagerReport)) return null
+    const action = parseResourceAction(wanted)
+    if (action?.kind !== 'save-state' && action?.kind !== 'save-state-elsewhere' && action?.kind !== 'reveal-state') {
+      console.warn('[task manager] an action of the report that is not one was refused')
+      return null
+    }
+    const raw = listed
+    return taskReport(action.kind, raw, async (elsewhere) => {
+      const pressure = (await memoryPressure()) !== 'normal'
+      return browser.saveResourceState(raw!, pressure, elsewhere, BrowserWindow.fromWebContents(e.sender) ?? undefined)
+    })
+  })
   ipcMain.handle(Channel.listProcesses, async (e) => {
     if (!guard(e.sender, Channel.listProcesses)) return []
     const raw = measureForTaskManager()
+    listed = raw
     // A lock hides the tabs of its spaces from the interface, and this window is part of the interface: their titles stay behind it. A private tab is not named either.
     const state = store.get()
     const view = getLockService()?.view()

@@ -2,7 +2,7 @@
 // Registered for each window with the window's own scoped IPC and guard (see registerIpc). The figures are measured once for the whole group by
 // the watch of the main window (shell/resource-watch.ts) and drawn for each open panel from its own window (where its tabs are said from).
 
-import type { WebContents } from 'electron'
+import type { BrowserWindow, WebContents } from 'electron'
 import { Channel } from '@shared/ipc'
 import type { RawProcess } from '@shared/processes'
 import { parseResourceAction, resourceReport, type ReleaseOutcome, type ReleasePreview, type ResourceActionReply, type ResourceTab } from '@shared/resources'
@@ -23,8 +23,8 @@ export interface ResourceHost {
   releaseLevel(level: ReleaseLevel): Promise<ReleaseOutcome>
   /** « Annuler »: wakes the tabs of the last run that are still asleep; resolves how many. */
   undoRelease(): Promise<number>
-  /** « Enregistrer un relevé »: writes the file of these figures, in Downloads or where asked (`elsewhere`); the path written, or null (shell/resource-snapshot-export.ts). */
-  saveResourceState(raw: readonly RawProcess[], pressure: boolean, elsewhere: boolean): Promise<string | null>
+  /** « Enregistrer un relevé »: writes the file of these figures, in Downloads or where asked (`elsewhere`); the path written, null when given up, false when it failed (shell/resource-snapshot-export.ts). */
+  saveResourceState(raw: readonly RawProcess[], pressure: boolean, elsewhere: boolean, parent?: BrowserWindow): Promise<string | false | null>
   /** Shows the saved file in the Finder. */
   revealResourceState(path: string): void
 }
@@ -39,6 +39,36 @@ export function setTaskManagerOpener(open: (() => void) | null): void {
   taskManagerOpener = open
 }
 
+export type ReportKind = 'save-state' | 'save-state-elsewhere' | 'reveal-state'
+
+/**
+ * « Enregistrer un relevé » of one window (its resource panel, or the task manager): one save at a time, and the last file written is the only one
+ * « Afficher dans le Finder » shows (the interface never names a path). `figures` null: there is nothing to write yet.
+ */
+export function reportKeeper(reveal: (path: string) => void): (kind: ReportKind, figures: object | null, save: (elsewhere: boolean) => Promise<string | false | null>) => Promise<ResourceActionReply> {
+  let saving = false
+  let written: string | null = null
+  return async (kind, figures, save) => {
+    if (kind === 'reveal-state') {
+      if (written) reveal(written)
+      return null
+    }
+    if (!figures || saving) {
+      console.warn(`[resources] the state was not saved: ${saving ? 'a save is already running' : 'there are no figures yet'}`)
+      return null
+    }
+    saving = true
+    const path = await save(kind === 'save-state-elsewhere')
+      .catch((error: unknown): false => {
+        console.warn('[resources] « Enregistrer un relevé » failed:', error instanceof Error ? error.message : String(error))
+        return false
+      })
+      .finally(() => (saving = false))
+    if (path) written = path
+    return path === null ? null : { saved: path !== false }
+  }
+}
+
 /** Registers the two channels of the panel for a window; returns what lets go of the panels this window still has open (it is closing). */
 export function registerResourceIpc(ipcMain: ScopedIpc, guard: (sender: WebContents, channel: string) => boolean, browser: ResourceHost): () => void {
   /** The panels open in this window, by web contents: what closes each one (its listeners off, its place in the watch freed). */
@@ -49,10 +79,7 @@ export function registerResourceIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
     undo?.()
   }
 
-  /** One save at a time in this window. */
-  let saving = false
-  /** The last file written from this window: the only one « Afficher dans le Finder » shows (the interface never names a path). */
-  let written: string | null = null
+  const report = reportKeeper((path) => browser.revealResourceState(path))
 
   ipcMain.on(Channel.resourcePanel, (e, wanted: unknown) => {
     // Closing is never refused (a panel that goes must not leave the refresh running); opening is the guard's, and the function's.
@@ -124,28 +151,11 @@ export function registerResourceIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
         return woken === null ? null : { woken }
       }
       case 'save-state':
-      case 'save-state-elsewhere': {
+      case 'save-state-elsewhere':
+      case 'reveal-state': {
         const figures = watch.figures()
-        if (!figures || saving) {
-          console.warn(`[resources] the state was not saved: ${saving ? 'a save is already running' : 'no panel is open'}`)
-          return null
-        }
-        saving = true
-        const elsewhere = action.kind === 'save-state-elsewhere'
-        const path = await browser
-          .saveResourceState(figures.raw, figures.pressure, elsewhere)
-          .catch((error: unknown) => {
-            console.warn('[resources] « Enregistrer un relevé » failed:', error instanceof Error ? error.message : String(error))
-            return null
-          })
-          .finally(() => (saving = false))
-        if (path) written = path
-        // The dialog's outcome is said by a toast; a null from it may only be the person giving up.
-        return path ? { saved: true } : elsewhere ? null : { saved: false }
+        return report(action.kind, figures, (elsewhere) => browser.saveResourceState(figures!.raw, figures!.pressure, elsewhere))
       }
-      case 'reveal-state':
-        if (written) browser.revealResourceState(written)
-        return null
       case 'task-manager':
         if (taskManagerOpener) taskManagerOpener()
         else console.warn('[resources] the task manager cannot be opened from this window')

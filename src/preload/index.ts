@@ -134,6 +134,7 @@ const api: LuciumApi = {
   whatsNewDismiss: () => ipcRenderer.send(Channel.whatsNewDismiss),
   listProcesses: () => ipcRenderer.invoke(Channel.listProcesses),
   killProcess: (pid, confirmed) => ipcRenderer.invoke(Channel.killProcess, pid, confirmed),
+  taskManagerReport: (action) => ipcRenderer.invoke(Channel.taskManagerReport, action),
   shareSite: () => ipcRenderer.send(Channel.shareSite),
   openDevTools: () => ipcRenderer.send(Channel.openDevTools),
   localSiteAction: (tabId, action) => ipcRenderer.send(Channel.localSiteAction, tabId, action),

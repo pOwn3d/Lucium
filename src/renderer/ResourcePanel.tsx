@@ -39,8 +39,9 @@ import {
 } from '@shared/resources'
 import { RELEASE_LEVELS, type ReleaseLevel } from '@shared/sleep'
 import { DEFAULT_SECTIONS, allFolded, setAllSections, toggleDetails, toggleSection, warningShown, type ResourceSection, type ResourceSections } from '@shared/resource-sections'
-import { platformOf, revealLabel, type PlatformId } from '@shared/platform'
+import { platformOf, type PlatformId } from '@shared/platform'
 import { api, useSnapshot } from './api'
+import { ReportOutcome } from './ReportOutcome'
 import { Button, IconButton, Segmented } from './ui/controls'
 import { dismissRelease, patchRelease, releaseMemory, startRelease, subscribeRelease } from './resource-release-memory'
 import { useSystemReducedMotion } from './reduced-motion'
@@ -473,22 +474,7 @@ export function ResourcePanelBody({ report, sort = 'memory', onSort, more = fals
       </div>
       {onSaveState && (
         <div className="rp-saved" role="status" aria-live="polite">
-          {saved === true && (
-            <>
-              <span>{t('resources.releve-enregistre')}</span>
-              <Button variant="text" dataAction="resources-reveal-state" onClick={onRevealState}>
-                {revealLabel(platform)}
-              </Button>
-            </>
-          )}
-          {saved === false && (
-            <>
-              <span>{t('resources.releve-impossible')}</span>
-              <Button variant="text" dataAction="resources-save-elsewhere" onClick={onSaveElsewhere}>
-                {t('resources.releve-autre-dossier')}
-              </Button>
-            </>
-          )}
+          <ReportOutcome saved={saved} platform={platform} onReveal={onRevealState} onElsewhere={onSaveElsewhere} />
         </div>
       )}
       <div className="rp-foot">

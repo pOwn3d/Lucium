@@ -3,6 +3,7 @@
 // browser-commands.ts as it was.
 
 import { totalmem } from 'node:os'
+import type { BrowserWindow } from 'electron'
 import type { TabResources } from '@shared/ipc'
 import { tabResourcesOf, type RawProcess, type RendererHost } from '@shared/processes'
 import { releasePreviews, type ReleasePreview, type ResourceTab } from '@shared/resources'
@@ -133,8 +134,8 @@ export abstract class BrowserResources extends BrowserCommands {
    * from this window: the name of the window a tab lives in when it is another one, its space when it is not the one this window shows. `levels`
    * previews the three strengths of « Libérer maintenant » over every window of the group, without asking any page; `pids` gives the process of each tab.
    */
-  saveResourceState(raw: readonly RawProcess[], pressure: boolean, elsewhere: boolean): Promise<string | null> {
-    return saveResourceSnapshot({ win: this.win, toast: (message) => this.showToast(message), processes: raw, tabs: this.resourceTabCounts(), totalMemoryMb: totalmem() / 1024 / 1024, memoryPressure: pressure, addresses: this.openTabAddresses() }, elsewhere)
+  saveResourceState(raw: readonly RawProcess[], pressure: boolean, elsewhere: boolean, parent?: BrowserWindow): Promise<string | false | null> {
+    return saveResourceSnapshot({ win: parent ?? this.win, toast: (message) => this.showToast(message), processes: raw, tabs: this.resourceTabCounts(), totalMemoryMb: totalmem() / 1024 / 1024, memoryPressure: pressure, addresses: this.openTabAddresses() }, elsewhere)
   }
 
   revealResourceState(path: string): void {

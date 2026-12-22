@@ -52,7 +52,7 @@ function setup(options: { on?: boolean; trusted?: boolean } = {}) {
     showTabAnywhere: vi.fn(() => true),
     releaseLevel: vi.fn((): Promise<ReleaseOutcome> => Promise.resolve(OUTCOME)),
     undoRelease: vi.fn(() => Promise.resolve(2)),
-    saveResourceState: vi.fn((): Promise<string | null> => Promise.resolve('/downloads/releve.json')),
+    saveResourceState: vi.fn((): Promise<string | false | null> => Promise.resolve('/downloads/releve.json')),
     revealResourceState: vi.fn()
   } satisfies ResourceHost
   const guard = vi.fn(() => options.trusted !== false)
@@ -302,7 +302,7 @@ describe('« Enregistrer l’état »', () => {
     expect(await t.act(sidebar, save)).toEqual({ saved: true })
     await t.act(sidebar, { kind: 'reveal-state', path: '/etc/passwd' })
     expect(t.host.revealResourceState).toHaveBeenCalledExactlyOnceWith('/downloads/releve.json')
-    t.host.saveResourceState.mockResolvedValueOnce(null)
+    t.host.saveResourceState.mockResolvedValueOnce(false)
     expect(await t.act(sidebar, save)).toEqual({ saved: false })
     t.host.saveResourceState.mockResolvedValueOnce(null)
     expect(await t.act(sidebar, { kind: 'save-state-elsewhere' })).toBeNull()
