@@ -135,6 +135,9 @@ export function loginToolkit(win: Dom, doc: Dom) {
     const OTHER = /sign[-_ ]?up|regist|inscri|subscri|suscri|abonn|newsletter|creat|creer|(?<![a-z])(?:crea(?:r|me)?|cree[rz]?|creons)(?![a-z])|forgot|reset|reinitiali|recover|recup|restable[cz]|oubli|olvid|perdu|perdid|(?<![a-z])lost(?![a-z])|lost[-_ ]?(?:pass|pw)|(?<![a-z])(?:join|rejoin|rejoign|unete|unirse|apuntate|de[-_ ]alta)/
     // A field that searches takes no identifier, whatever address its form is sent to.
     const SEARCH = /(?<![a-z])(?:q|query)(?![a-z])|search|recherch|busca|busque/
+    // A field that declares, or is named for, a secret of its own (a one-time code, a password shown as text) is not the identifier.
+    const SECRET_TOKENS = ['one-time-code', 'current-password', 'new-password']
+    const SECRET_NAME = /otp|(?<![a-z])code(?![a-z])|passw/
     const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
     // Words of names and addresses, `signUp` read as two words.
     const split = (text: string): string => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
@@ -153,13 +156,16 @@ export function loginToolkit(win: Dom, doc: Dom) {
       const about = form ? words(form, ['id', 'name', 'class', 'action', 'aria-label']) : ''
       // What may say « sign-in »: not the query nor the fragment of the address (`?session=`, `?next=/login`).
       const signing = form ? `${words(form, ['id', 'name', 'class', 'aria-label'])} ${split(attribute(form, 'action').replace(/[?#].*/s, ''))}` : ''
+      const named = `${field.name ?? ''} ${field.id ?? ''}`
+      const own = named.toLowerCase()
+      // Read as written and with `smsCode` as two words.
+      if (tokens(field).some((token) => SECRET_TOKENS.includes(token)) || SECRET_NAME.test(own) || SECRET_NAME.test(split(named))) continue
       const declared = tokens(field).some((token) => token === 'username' || token === 'webauthn')
       if (!declared && !((field.type === 'email' || field.type === 'text') && SIGN_IN.test(signing))) continue
       const labels = buttons
         // With no form, the buttons tied to none are read, those of `type=button` too: it is how such a page sends.
         .filter((button) => (button.form ?? null) === form && !(form ? ['button', 'reset'] : ['reset']).includes(attribute(button, 'type')))
         .map((button) => `${button.textContent ?? ''} ${attribute(button, 'value')} ${attribute(button, 'aria-label')}`)
-      const own = `${field.name ?? ''} ${field.id ?? ''}`.toLowerCase()
       if (SEARCH.test(own) || OTHER.test(plain(`${about} ${own} ${words(field, ['placeholder', 'aria-label'])} ${labels.join(' ')}`))) continue
       found.push({ username: field, form })
     }

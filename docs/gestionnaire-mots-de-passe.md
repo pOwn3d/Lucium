@@ -74,9 +74,14 @@ visible et modifiable, l'identifiant le plus proche avant lui) ; un formulaire d
 **Connexion en deux étapes :** sur une page qui n'affiche aucun champ mot de passe, le même geste écrit **l'identifiant seul**, jamais le mot
 de passe (à la seconde page, le remplissage se redemande). Il faut un seul champ possible, seul texte de son formulaire : un champ déclaré
 `autocomplete="username"` ou `webauthn`, ou le champ e-mail ou texte d'un formulaire qui se dit de connexion (son identifiant, son nom, sa
-classe, son adresse d'envoi). Au moindre signe d'inscription, de lettre d'information ou de mot de passe oublié (lu sans les accents, en
-français, en anglais et en espagnol), devant un champ de recherche, un nouveau mot de passe même masqué ou plusieurs champs
-possibles, rien n'est écrit. Un formulaire qui envoie vers une **autre origine** que
+classe, son adresse d'envoi). Un champ
+qui déclare un code à usage unique ou un mot de passe (`autocomplete="one-time-code"`, `current-password`, `new-password`), ou dont le nom
+ou l'identifiant désigne un code (`otp`, `code`) ou un mot de passe (`passw`), n'est pas écrit. Rien n'est écrit non plus au moindre signe
+d'inscription, de lettre d'information ou de mot de passe oublié (mots reconnus en français, en anglais et en espagnol, lus sans les
+accents), ni devant un nouveau mot de passe même masqué ou plusieurs champs possibles. Ces signes sont cherchés dans le formulaire
+(identifiant, nom, classe, adresse d'envoi, `aria-label`), dans le champ (nom, identifiant, texte indicatif, `aria-label`) et dans ses
+boutons ; un champ de recherche n'est reconnu que par son nom ou son identifiant. L'adresse de la page, les titres et les liens ne sont pas
+lus. La liste de mots est une heuristique : une tournure qui n'y est pas n'est pas reconnue. Un formulaire qui envoie vers une **autre origine** que
 la page, ou de https vers http, n'est pas rempli non plus. Les champs invisibles ne sont jamais écrits. Un seul choix possible : rempli tout
 de suite ; plusieurs : le panneau s'ouvre pour choisir ; aucun : une notice dit pourquoi (y compris l'avertissement d'adresse voisine).
 La valeur est écrite par le setter natif du monde isolé (l'extension d'un prototype par la page ne l'intercepte pas) puis les évènements

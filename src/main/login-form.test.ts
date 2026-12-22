@@ -444,6 +444,28 @@ describe('a sign-in page that asks for the identifier first', () => {
     expect(user.value).toBe('')
   })
 
+  it.each<[string, string, Parameters<typeof input>[0]]>([
+    ['a one-time code under a sign-in address', '/users/sign_in', { name: 'user[otp_attempt]', autocomplete: 'one-time-code' }],
+    ['the second factor of a session', '/sessions/two-factor', { name: 'app_otp', autocomplete: 'one-time-code' }],
+    ['a field named code', '/login/verify', { name: 'code' }],
+    ['a text field that declares the current password', '/login', { autocomplete: 'current-password' }],
+    ['a declared one-time code with a neutral name', '/login', { name: 'token', autocomplete: 'one-time-code' }],
+    ['a text field that declares a new password', '/login', { autocomplete: 'new-password' }],
+    ['a field named for a one-time password', '/login', { name: 'otp' }],
+    ['a camelCase code', '/login', { id: 'smsCode' }],
+    ['a password shown as text', '/login', { name: 'passwd' }],
+    ['a password written in camelCase', '/login', { name: 'userPassWord' }]
+  ])('writes nothing into %s', (_what, action, patch) => {
+    const { user } = step(patch, { action })
+    expect(run({ inputs: [user] })).toEqual(nothing)
+    expect(user.value).toBe('')
+  })
+
+  it.each(['username', 'email', 'user[login]', 'unicode_id', 'barcodeUser'])('still fills a sign-in field named %s', (name) => {
+    const { user } = step({ type: 'text', name }, { action: '/users/sign_in' })
+    expect(run({ inputs: [user] })).toEqual(filled)
+  })
+
   it.each(['q', 'query', 'search', 'recherche', 'busqueda'])('writes nothing into a search field named %s under a sessions address', (name) => {
     const { user } = step({ type: 'text', name }, { action: '/sessions' })
     expect(run({ inputs: [user] })).toEqual(nothing)
