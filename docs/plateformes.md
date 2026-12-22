@@ -675,7 +675,7 @@ La section `appx` de `electron-builder.yml` décrit le paquet. Aucun paquet n'a 
 | Adresses et fichiers | `http`, `https`, `lucium`, et les mêmes fichiers que l'installeur |
 | Vidéos de fond, extensions | comme dans l'installeur : les vidéos sont dans le paquet, aucune extension n'y est ; celles que la personne ajoute sont téléchargées ensuite |
 | Signature | aucune ici : le Store signe |
-| Identité | `identityName`, `publisher`, `publisherDisplayName` viennent de Partner Center et ne sont pas encore écrits |
+| Identité | compte société, éditeur affiché « ConsilioWEB » (`publisherDisplayName`) ; `identityName` et `publisher` viennent de Partner Center et ne sont pas encore écrits |
 
 **Essai sur un PC Windows**, sans compte ni certificat, sur un profil Windows d'essai (le paquet et l'installeur partagent le nom du dossier de profil) :
 

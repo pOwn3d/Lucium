@@ -22,7 +22,7 @@ Some media handed out with Lucium or published with it were not drawn, filmed or
 ## Their license: none
 
 - These media are **not under the GPL-3.0-or-later** of the code, **not under a Creative Commons license**, and not under any other free license.
-- The maintainer hands them out with Lucium (the videos: for macOS and Linux only) on the strength of the terms of the service, read in their version dated 23 October 2026, before the five videos of December; nothing in the repository shows they were read again since. The terms of each model behind the service were not read.
+- The maintainer hands them out with Lucium (the videos: for macOS, Windows and Linux) on the strength of the terms of the service, read in their version dated 23 October 2026, before the five videos of December, and read again on 22 December 2026 in their version dated 16 December 2026: the service claims no ownership of what it generates, does not restrict its commercial use, and lets the rights in it be passed on. The terms of each model behind the service were not read.
 - **This project grants no license on these media and promises no right to reuse them.** Whether you may copy, change or hand them out, apart from passing on Lucium as it is, depends on the terms of the service and of its models and on the law of your country. This page does not settle it.
 - Two things those terms forbid, as the maintainer read them: using these media to train a model, and removing the provenance signals of a generated file.
 

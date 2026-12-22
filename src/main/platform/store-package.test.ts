@@ -55,6 +55,7 @@ describe('the manifest of the package of the Store', () => {
       const xml = await manifest(arch)
       expect(xml).toContain(`ProcessorArchitecture="${word}"`)
       expect(xml).toContain('<Application Id="Lucium" Executable="app\\Lucium.exe"')
+      expect(xml).toContain('<PublisherDisplayName>ConsilioWEB</PublisherDisplayName>')
       expect(xml).toContain('MinVersion="10.0.17763.0"')
       expect(all(xml, /<Resource Language="([^"]+)"/g)).toEqual(['en-US', 'fr-FR', 'es-ES'])
     }
