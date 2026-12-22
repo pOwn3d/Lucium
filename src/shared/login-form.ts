@@ -129,10 +129,12 @@ export function loginToolkit(win: Dom, doc: Dom) {
    * `webauthn`), or the e-mail or text field of a form that says it signs in; in both cases alone in its form. Null in any doubt.
    */
   const findIdentifier = (): { username: Dom; form: Dom | null } | null => {
-    const SIGN_IN = /(?<![a-z])(?:log[-_ ]?[io]n|sign[-_ ]?in|connexion|se connecter|auth|sessions?(?![a-z]))/
-    const OTHER = /sign[-_ ]?up|regist|inscri|subscri|suscri|newsletter|creat|cr[eé]er|forgot|reset|recover|oubli|olvid|(?<![a-z])join/
+    // Bounded on both sides: `author`, `signing` or `blogindex` are not a sign-in.
+    const SIGN_IN = /(?<![a-z])(?:(?:log[-_ ]?[io]n|sign[-_ ]?in)(?:form)?|connexion|se connecter|sessions?|auth(?:enti[fc][a-z]*)?)(?![a-z])/
+    const OTHER = /sign[-_ ]?up|regist|inscri|subscri|suscri|abonn|newsletter|creat|cr[eé]er|forgot|reset|r[eé]initiali|recover|r[eé]cup|restablec|oubli|olvid|(?<![a-z])join/
     // Words of names and addresses, `signUp` read as two words.
-    const words = (el: Dom, names: string[]): string => names.map((name) => attribute(el, name)).join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+    const split = (text: string): string => text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+    const words = (el: Dom, names: string[]): string => split(names.map((name) => attribute(el, name)).join(' '))
     const all = fields()
     // A page longer than what is read may hold a password field further down.
     if (all.length >= 300 || all.some((el) => el.type === 'password' && visible(el))) return null
@@ -144,10 +146,13 @@ export function loginToolkit(win: Dom, doc: Dom) {
       const field = textual[0]
       const form: Dom | null = field.form ?? null
       const about = form ? words(form, ['id', 'name', 'class', 'action', 'aria-label']) : ''
+      // What may say « sign-in »: not the query nor the fragment of the address (`?session=`, `?next=/login`).
+      const signing = form ? `${words(form, ['id', 'name', 'class', 'aria-label'])} ${split(attribute(form, 'action').replace(/[?#].*/s, ''))}` : ''
       const declared = tokens(field).some((token) => token === 'username' || token === 'webauthn')
-      if (!declared && !((field.type === 'email' || field.type === 'text') && SIGN_IN.test(about))) continue
+      if (!declared && !((field.type === 'email' || field.type === 'text') && SIGN_IN.test(signing))) continue
       const labels = buttons
-        .filter((button) => form && button.form === form && !['button', 'reset'].includes(attribute(button, 'type')))
+        // With no form, the buttons tied to none are read, those of `type=button` too: it is how such a page sends.
+        .filter((button) => (button.form ?? null) === form && !(form ? ['button', 'reset'] : ['reset']).includes(attribute(button, 'type')))
         .map((button) => `${button.textContent ?? ''} ${attribute(button, 'value')} ${attribute(button, 'aria-label')}`)
       const own = `${field.name ?? ''} ${field.id ?? ''}`.toLowerCase()
       if (OTHER.test(`${about} ${own} ${words(field, ['placeholder', 'aria-label'])} ${labels.join(' ').toLowerCase()}`)) continue

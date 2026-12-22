@@ -67,7 +67,7 @@ class FakeButton extends FakeElement {
 /** A button of a form, for the words it shows. */
 class FakeSubmit extends FakeElement {
   constructor(
-    readonly form: FakeForm,
+    readonly form: FakeForm | null,
     readonly textContent: string
   ) {
     super()
@@ -361,6 +361,60 @@ describe('a sign-in page that asks for the identifier first', () => {
     }
     const field = step({ autocomplete: 'username', name: 'newsletter_email' })
     expect(run({ inputs: [field.user] })).toEqual(nothing)
+  })
+
+  it('does not read a sign-in into a word that only starts like one', () => {
+    const cases: Array<[Parameters<typeof input>[0], Record<string, string>]> = [
+      [{ type: 'text', name: 'q' }, { action: '/authors/search' }],
+      [{ type: 'email' }, { class: 'author-contact' }],
+      [{ type: 'text' }, { id: 'signing-form' }],
+      [{ type: 'text' }, { id: 'logins-search' }],
+      [{ type: 'text' }, { class: 'connexions-pro' }]
+    ]
+    for (const [patch, attrs] of cases) {
+      const { user } = step(patch, attrs)
+      expect(run({ inputs: [user] }), JSON.stringify(attrs)).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+    for (const attrs of <Array<Record<string, string>>>[{ action: '/auth' }, { action: '/authentication' }, { id: 'authentification' }, { id: 'loginform' }, { id: 'signInForm' }]) {
+      const { user } = step({ type: 'email' }, attrs)
+      expect(run({ inputs: [user] }), JSON.stringify(attrs)).toEqual(filled)
+    }
+  })
+
+  it('reads neither the query nor the fragment of the address a form is sent to as a sign of a sign-in', () => {
+    for (const action of ['/search?session=abc', '/search?next=/login', '/search#login']) {
+      const { user } = step({ type: 'text', name: 'q' }, { action })
+      expect(run({ inputs: [user] }), action).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+  })
+
+  it('reads the buttons of a page that has no form around the field', () => {
+    for (const label of ['Create account', 'Sign up']) {
+      const user = input({ autocomplete: 'username' })
+      expect(run({ inputs: [user], submits: [new FakeSubmit(null, label)] }), label).toEqual(nothing)
+      // Without a form, a button of `type=button` is how such a page sends: it counts too.
+      const scripted = new FakeSubmit(null, label)
+      scripted.attrs['type'] = 'button'
+      expect(run({ inputs: [user], submits: [scripted] }), label).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
+    // The button of some form says nothing about a field outside it.
+    const user = input({ autocomplete: 'username' })
+    expect(run({ inputs: [user], submits: [new FakeSubmit(new FakeForm(), 'Subscribe'), new FakeSubmit(null, 'Next')] })).toEqual(filled)
+  })
+
+  it('writes nothing into a reset, a recovery or a subscription, in French and in Spanish too', () => {
+    for (const action of ['/auth/reinitialisation', '/auth/recuperation', '/auth/restablecer']) {
+      const { user } = step({ autocomplete: 'username' }, { action })
+      expect(run({ inputs: [user] }), action).toEqual(nothing)
+    }
+    for (const label of ['Réinitialiser', 'S’abonner', 'Récupérer mon accès', 'Recuperar', 'Restablecer']) {
+      const { form, user } = step({ autocomplete: 'username' }, { action: '/login' })
+      expect(run({ inputs: [user], submits: [new FakeSubmit(form, label)] }), label).toEqual(nothing)
+      expect(user.value).toBe('')
+    }
   })
 
   it('writes nothing when several fields could take it', () => {
