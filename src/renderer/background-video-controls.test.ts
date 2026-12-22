@@ -1,6 +1,7 @@
 // The controls of a video behind the space (BackgroundVideoControls.tsx), drawn to markup: they show only for a video, say what a click does, and write
 // the space's background with Pause / Lire or with « Toujours lire ».
 
+import sidebarCss from './sidebar.css?raw'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -132,5 +133,26 @@ describe('the controls of a video held still by a call or by a load', () => {
   it('say it in English too', () => {
     setLanguage('en')
     expect(/aria-label="Always play the background video"[^>]*data-tip="([^"]*)"/.exec(draw(video, null, true, 'load').markup)?.[1]).toBe('Paused while the Mac is heavily loaded')
+  })
+})
+
+// The words were on `data-tip` but no rule drew them: the sheet drew bubbles under the footer only, and these controls stand above it (trial run 1.1.27).
+describe('the bubble of the controls of a video', () => {
+  const css = sidebarCss.replace(/\/\*[\s\S]*?\*\//g, '')
+  const body = (selector: string): string => css.split('}').map((rule) => rule.split('{')).find(([head]) => head!.split(',').some((one) => one.trim() === selector))?.[1] ?? ''
+
+  it('is drawn from data-tip, hidden at rest, above its control, wrapped within the sidebar', () => {
+    const bubble = body('.sidebar .bg-video-controls [data-tip]::after')
+    expect(bubble).toContain('content: attr(data-tip)')
+    expect(bubble).toContain('opacity: 0')
+    expect(bubble).toContain('bottom: calc(100% + ')
+    expect(bubble).toContain('white-space: normal')
+    expect(bubble).toContain('max-width: calc(var(--sidebar-width, 280px) - 20px)')
+    expect(body('.sidebar .bg-video-controls [data-tip]')).toContain('position: relative')
+  })
+
+  it('shows under the pointer and on the focus of the keyboard', () => {
+    expect(body('.sidebar .bg-video-controls [data-tip]:hover::after')).toContain('opacity: 1')
+    expect(body('.sidebar .bg-video-controls [data-tip]:focus-visible::after')).toContain('opacity: 1')
   })
 })
