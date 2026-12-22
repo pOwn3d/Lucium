@@ -60,6 +60,60 @@ export function siteSearchProblem(draft: SiteSearch, existing: readonly SiteSear
 }
 
 /**
+ * The keywords typed in the one field of the sheet, separated by spaces or commas, in lower case and each once. A comma at the head of a
+ * word is part of its keyword (",net"), so only the other commas separate.
+ */
+export function splitKeywords(input: string): string[] {
+  const words = input.split(/\s+/).flatMap((word) => {
+    const parts = word.split(',').filter(Boolean)
+    if (word.startsWith(',') && parts.length > 0) parts[0] = `,${parts[0]}`
+    return parts
+  })
+  return [...new Set(words.map((word) => word.toLowerCase()))]
+}
+
+export type SiteShortcutPlan = {
+  /** What stops the whole draft; null when `entries` can be added. */
+  problem: SiteSearchProblem | null
+  /** One search per free keyword, with the same name and address. */
+  entries: SiteSearch[]
+  /** Keywords that already open this very address: nothing to add for them. */
+  already: string[]
+  /** Keywords that another search holds, with its name. */
+  taken: { keyword: string; name: string }[]
+}
+
+const sameAddress = (a: string, b: string): boolean => (URL.canParse(a) && URL.canParse(b) ? new URL(a).href === new URL(b).href : a === b)
+
+/**
+ * What the sheet makes of a draft whose keyword field may hold several keywords. A keyword already in the list is left out and reported, without
+ * stopping the others. One badly written keyword, or more entries than the list has room for, stops the whole draft: nothing is added by halves.
+ */
+export function planSiteShortcuts(draft: SiteSearch, existing: readonly SiteSearch[]): SiteShortcutPlan {
+  const plan: SiteShortcutPlan = { problem: null, entries: [], already: [], taken: [] }
+  const stop = (problem: SiteSearchProblem): SiteShortcutPlan => ({ ...plan, problem, entries: [] })
+  if (existing.length >= SITE_SEARCHES_MAX) return stop('full')
+  const keywords = splitKeywords(draft.keyword)
+  if (keywords.length === 0) return stop('keyword')
+  const free: string[] = []
+  for (const keyword of keywords) {
+    const holder = existing.find((s) => s.keyword.toLowerCase() === keyword)
+    if (!holder) free.push(keyword)
+    else if (sameAddress(holder.url, draft.url)) plan.already.push(keyword)
+    else plan.taken.push({ keyword, name: holder.name })
+  }
+  // Each free keyword is held to the rule of the Settings form: format, name, address.
+  for (const keyword of free) {
+    const problem = siteSearchProblem({ ...draft, keyword }, existing)
+    if (problem) return stop(problem)
+  }
+  if (free.length === 0) return stop('taken')
+  if (existing.length + free.length > SITE_SEARCHES_MAX) return stop('full')
+  plan.entries = free.map((keyword) => ({ keyword, name: draft.name.trim(), url: draft.url }))
+  return plan
+}
+
+/**
  * What « Rétablir les recherches par défaut » makes of the list (Settings › Navigation › Recherche dans un site): the user's own searches as they are and in
  * their order, then the default searches whose keyword is not in the list, in their order. A keyword the user gave to a search of their own keeps theirs.
  * `added` is how many come back: 0, and there is nothing to do (the button is grey). The list is never emptied nor reordered by it.
