@@ -53,7 +53,9 @@ describe('what the window group names (Browser.rendererHosts)', () => {
     const closed = windowOf(300, { win: { isDestroyed: () => true, webContents: contents(300) } })
     const third = windowOf(400)
     const state = { tabs: [{ id: 't1', title: 'Le Monde', customTitle: '' }], settings: { nameWindows } }
-    const self = fakeBrowser({ group: new Set([main, second, closed, third]), leader: main, store: { get: () => state } }).self
+    // A window of its own lists none of the other windows' tabs: the names come from the shared state.
+    const view = { get: () => ({ ...state, tabs: [] }), root: () => ({ get: () => state }) }
+    const self = fakeBrowser({ group: new Set([main, second, closed, third]), leader: main, store: view }).self
     return shell['rendererHosts']!.call(self) as Map<number, RendererHost[]>
   }
 

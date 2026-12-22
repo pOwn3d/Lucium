@@ -45,6 +45,11 @@ export abstract class BrowserActions extends BrowserNetwork {
    * could only have forged or kept from before) is refused; the main process' own actions on them go through `dispatch`.
    */
   dispatchFromInterface(action: Action): void {
+    // The task manager lists the tabs of every window: with windows of their own, the window that lists this one acts (and checks its own lock).
+    if ((action.type === 'tab/close' || action.type === 'tab/archive' || action.type === 'tab/select') && !this.store.get().tabs.some((tab) => tab.id === action.id)) {
+      const owner = [...this.group].find((browser) => browser !== this && browser.store.get().tabs.some((tab) => tab.id === action.id))
+      if (owner) return owner.dispatchFromInterface(action)
+    }
     if (this.namesLockedTarget(action)) {
       console.warn(`[lock] refused ${String((action as { type?: unknown }).type).slice(0, 64)} from the interface: it names a tab or a folder a lock hides`)
       return
