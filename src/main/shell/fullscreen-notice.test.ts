@@ -8,6 +8,7 @@ interface FakeContents {
   loaded: string[]
   closed: boolean
   focused: number
+  scripts: string[]
   measure: () => Promise<unknown>
   load: (url: string) => Promise<void>
 }
@@ -34,7 +35,11 @@ vi.mock('electron', () => {
           contents.loaded.push(url)
           await contents.load(url)
         },
-        executeJavaScript: async () => contents.measure(),
+        scripts: [] as string[],
+        executeJavaScript: async (script: string) => {
+          contents.scripts.push(script)
+          return contents.measure()
+        },
         isDestroyed: () => contents.closed,
         close: () => {
           contents.closed = true
@@ -147,6 +152,50 @@ describe('the notice over a page that takes the window in full screen', () => {
     const html = Buffer.from(made[0]!.webContents.loaded[0]!.split(',')[1]!, 'base64').toString('utf8')
     expect(html).toContain('video.example')
     expect(made[0]!.webContents.focused).toBe(0)
+  })
+
+  it.each(['dark', 'light'] as const)('says the appearance its space forces (%s) on its root, at its load', async (scheme) => {
+    const { notice } = setup()
+    notice.follow('a', 'https://video.example/', CONTENT, scheme)
+    await settle()
+    expect(made[0]!.webContents.scripts[0]).toContain(`document.documentElement.style.colorScheme = "${scheme}"`)
+  })
+
+  it('follows the appearance that changes once its page is loaded, and gives it back when the space follows the application', async () => {
+    const { notice } = setup()
+    const follow = (scheme?: 'light' | 'dark') => notice.follow('a', 'https://video.example/', CONTENT, scheme)
+    follow('dark')
+    await settle()
+    const { scripts } = made[0]!.webContents
+    follow('dark')
+    expect(scripts).toHaveLength(1)
+    follow('light')
+    follow()
+    expect(scripts.slice(1)).toEqual(['document.documentElement.style.colorScheme = "light"', 'document.documentElement.style.colorScheme = ""'])
+    expect(made).toHaveLength(1)
+  })
+
+  it('takes at its load the appearance that changed while it was loading', async () => {
+    const { notice } = setup()
+    notice.follow('a', 'https://video.example/', CONTENT, 'dark')
+    notice.follow('a', 'https://video.example/', CONTENT, 'light')
+    await settle()
+    expect(made[0]!.webContents.scripts).toHaveLength(1)
+    expect(made[0]!.webContents.scripts[0]).toContain('colorScheme = "light"')
+  })
+
+  it('says in the log that the appearance could not be changed, and keeps the notice', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { notice } = setup()
+    notice.follow('a', 'https://video.example/', CONTENT)
+    await settle()
+    made[0]!.webContents.measure = async () => {
+      throw new Error('gone')
+    }
+    notice.follow('a', 'https://video.example/', CONTENT, 'dark')
+    await settle()
+    expect(warn).toHaveBeenCalledWith('[fullscreen] the appearance of the notice could not be changed: gone')
+    expect(made[0]!.webContents.closed).toBe(false)
   })
 
   it('goes by itself after its time: the window is laid out again, and its page and its process are closed', async () => {

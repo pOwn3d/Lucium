@@ -705,7 +705,8 @@ export abstract class BrowserLayout extends BrowserPages {
     // screen, which fills the window (its notice is said by `fullscreenNotice`).
     this.layoutMessages(onTop, stage, k, fullscreenPage === undefined)
     // Above everything, the page in full screen included: what the page draws cannot cover it, and it never takes the keyboard from the page.
-    const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, state.tabs.find((t) => t.id === this.fullscreenTab)?.url, this.win.getContentBounds())
+    const fullscreen = state.tabs.find((t) => t.id === this.fullscreenTab)
+    const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, fullscreen?.url, this.win.getContentBounds(), this.forcedScheme(fullscreen?.spaceId))
     if (notice) {
       notice.view.setBounds(notice.bounds)
       onTop.push(notice.view)

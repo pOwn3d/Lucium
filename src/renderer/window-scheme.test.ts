@@ -27,6 +27,9 @@ describe('the scheme of a floating surface', () => {
     expect(src('card-scheme.ts')).toContain('document.documentElement.dataset.theme = scheme')
     expect(src('tokens.css')).toMatch(/\[data-theme='dark'\][^{]*\{\s*color-scheme: dark/)
   })
+  it('the card of a hovered tab, a view of its own, says it too', () => {
+    expect(src('tab-card.tsx')).toContain('useWindowScheme()')
+  })
   it('the Settings window does not follow a space', () => {
     expect(src('settings.tsx')).not.toContain('useWindowScheme')
     expect(src('settings.tsx')).not.toContain('useCardScheme')

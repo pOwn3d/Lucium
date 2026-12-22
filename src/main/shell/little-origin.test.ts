@@ -47,7 +47,7 @@ describe('where the capsule of a control is placed', () => {
     const show = vi.fn(async () => undefined)
     Object.assign(self, { k: () => 1.5, tooltipWindow: { show, hide: vi.fn() } })
     call('showTooltip', { text: 'Retour', x: 100, y: 40, side: 'under', top: 20 })
-    expect(show).toHaveBeenCalledExactlyOnceWith({ text: 'Retour', x: 150, y: 60, side: 'under', top: 30 })
+    expect(show).toHaveBeenCalledExactlyOnceWith({ text: 'Retour', x: 150, y: 60, side: 'under', top: 30 }, undefined)
   })
 })
 
