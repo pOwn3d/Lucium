@@ -17,7 +17,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { app, clipboard, dialog, nativeImage, ShareMenu, type NativeImage, type WebContents } from 'electron'
+import { app, clipboard, dialog, nativeImage, ShareMenu, type NativeImage, type WebContents, webContents } from 'electron'
 import { AUTOMATION_COMMANDS, AUTOMATION_RATE } from '@shared/automation-url'
 import { ANNOTATE_TOOL_LABELS, captureFileName, captureTitle } from '@shared/annotate'
 import { getLanguage, t } from '@shared/i18n'
@@ -111,6 +111,9 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
       case '/inner':
         // The document is as tall as the window: the page scrolls in a container of its own (a web app, a mail client).
         return void res.end(`<title>inner page</title><body style="margin:0;height:100vh;overflow:hidden"><div style="height:100vh;overflow:auto"><div style="height:5000px;background:#1e90ff"></div></div></body>`)
+      case '/picture':
+        // One picture at the top left, for « Copy Image »: a pixel drawn large.
+        return void res.end(`<title>picture page</title><body style="margin:0"><img alt="" style="width:200px;height:120px" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg==">`)
       case '/q':
         return void res.end(`<title>q ${url.searchParams.get('term') ?? ''}</title><body>search result</body>`)
       default:
@@ -616,6 +619,13 @@ export async function smokeCapture(ctx: SmokeContext, check: Check): Promise<voi
 
     // That a packaged build declares the schemes to the system (CFBundleURLTypes of electron-builder.yml) is not looked at here: the package leaves
     // the engine suites out, so no run of this file ever sees a packaged Info.plist.
+
+    // « Copy Text from Image » (main/ocr/copy-image-text.ts) reads what Chromium's own « Copy Image » puts on the clipboard: a PNG, in time.
+    await open('/picture', 'picture page')
+    const pictured = webContents.getAllWebContents().find((wc) => wc.getURL() === `${base}/picture`)
+    clipboard.clear()
+    pictured?.copyImageAt(100, 60)
+    check('copy image: a PNG is on the clipboard', await waitFor(async () => (await clipboardTypes()).includes('image/png'), 3000), JSON.stringify(await clipboardTypes()))
   } finally {
     patch({ annotateCapture: savedAutomation.annotateCapture, urlAutomation: savedAutomation.urlAutomation, searchUrlTemplate: savedAutomation.searchUrlTemplate, linkRoutes: savedAutomation.linkRoutes, externalLinksInLittleArc: savedAutomation.externalLinksInLittleArc })
     shareProto.popup = realPopup

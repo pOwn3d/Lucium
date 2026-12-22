@@ -70,6 +70,18 @@ describe('a view of the mini window that listens after its state was sent', () =
     expect(container.querySelector('.wa-name')?.textContent).toBe('Agenda')
   })
 
+  it('both headers show the message of the window in place of the title, and keep the address of a page', async () => {
+    main.state = { ...STATE, notice: { text: 'Copied' } }
+    const little = await page('?id=little-1')
+    expect(little.querySelector('.la-title[role="status"]')?.textContent).toBe('Copied')
+    expect(little.querySelector('.la-host')?.textContent).toBe('notes.example')
+    mounted?.unmount()
+    main.listeners.clear()
+    main.state = { ...STATE, id: 'w1', app: { name: 'Agenda' }, notice: { text: 'Copied' } }
+    const app = await page('?id=w1&app=1')
+    expect(app.querySelector('.wa-name[role="status"]')?.textContent).toBe('Copied')
+  })
+
   it('the tray of downloads asks for it again, and lists the files', async () => {
     main.state = { ...STATE, downloads: [{ id: 'd1', filename: 'rapport.pdf', url: 'https://notes.example/rapport.pdf', path: '/tmp/rapport.pdf', state: 'completed', receivedBytes: 10, totalBytes: 10, startedAt: 1 }] }
     const container = await page('?id=little-1&tray=1')

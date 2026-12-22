@@ -4,6 +4,8 @@ import { Channel, LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, type LittleCommand,
 import { littleArcExpired, type LittleOrigin } from '@shared/little'
 import { littleBarBounds, littleExpandedBounds, littleKeyCommand, type KeyInput } from '@shared/little-bar'
 import { devToolsRequestForKey, type DevToolsRequest } from '@shared/devtools-request'
+import { showHeaderNotice } from './header-notice'
+import { copyTextOfImage } from './image-text'
 import { runDevTools } from './devtools-command'
 import { gotoTabTarget, openInTarget } from '@shared/little-picker'
 import { littleCenteredBounds, littleWindowSize } from '@shared/little-window'
@@ -416,6 +418,7 @@ export class LittleArc {
         copyLink: (target) => copyableUrl(target, this.deps.store.get().settings.stripCopiedLinks),
         // A page that closes itself takes its window with it.
         closed: () => this.windows.get(id)?.win.close(),
+        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message) => showHeaderNotice(() => this.windows.get(id), (window) => this.push(window), message)),
         devToolsFailed: (message) => this.tellToolsFailed(little, message),
         shortcut: (input) => this.shortcut(little, input)
       }

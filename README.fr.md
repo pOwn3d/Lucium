@@ -126,6 +126,7 @@ La référence est [docs/fonctions.md](docs/fonctions.md) : chaque fonction opt
 - Un **mode lecture**, une **visionneuse PDF** intégrée, un zoom mémorisé par site, et la fonction **Contraste de la page**, qui assombrit ou éclaircit un site en gardant ses teintes.
 - **Ouvrir dans un autre navigateur** (menu Page, ou clic droit sur un onglet) : envoie l’adresse d’une page à un autre navigateur installé sur l’ordinateur, pour un site qui refuse Lucium. Depuis un onglet privé, une confirmation est demandée.
 - La **traduction d'une page sur votre Mac** : par la traduction de macOS (macOS 26 et plus récent) ou par des modèles téléchargés à la demande. Aucun service de traduction en ligne n'intervient ([docs/traduction-locale.md](docs/traduction-locale.md)).
+- Le **texte d'une image** (macOS et Windows) : un clic droit sur une image copie son texte, lu par le système sur votre ordinateur ; rien n'est envoyé. Absent sous Linux ; sous Windows, pas encore essayé sur une machine.
 - La **veille des onglets** : un onglet inactif libère sa mémoire après 30 minutes (c'est un réglage) ; « Geler » garde une page en mémoire et arrête son activité.
 - Des notes rapides, une liste de lecture, des sessions d'onglets nommées, et des copies locales automatiques de vos espaces et de vos onglets.
 

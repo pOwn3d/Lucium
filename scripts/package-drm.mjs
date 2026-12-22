@@ -121,6 +121,9 @@ const addonShipped = join(app, 'Contents', 'Resources', 'vault-xpc.node')
 /** The helper of the system's translation as its build.sh makes it, and where the application carries it (src/main/translate/system.ts, `systemTranslateHelperPath`). */
 const translateBuilt = join(helperOut, 'LuciumTranslate.app')
 const translateShipped = join(app, 'Contents', 'Helpers', 'LuciumTranslate.app')
+/** The helper of the text recognition of images (src/main/ocr/engines.ts), signed like the translation one: no entitlement. */
+const ocrBuilt = join(helperOut, 'LuciumOcr.app')
+const ocrShipped = join(app, 'Contents', 'Helpers', 'LuciumOcr.app')
 
 /** @type {(message: string) => never} */
 const fail = (message) => {
@@ -284,6 +287,9 @@ run('ditto', [addonBuilt, addonShipped])
 rmSync(translateShipped, { recursive: true, force: true })
 run('ditto', [translateBuilt, translateShipped])
 run('codesign', ['--verify', '--strict', translateShipped])
+rmSync(ocrShipped, { recursive: true, force: true })
+run('ditto', [ocrBuilt, ocrShipped])
+run('codesign', ['--verify', '--strict', ocrShipped])
 
 // The profile that authorizes the restricted rights, before any signature so that the signature seals it.
 if (passkeys) run('ditto', [appProfile, join(app, 'Contents', 'embedded.provisionprofile')])
@@ -329,7 +335,9 @@ if (wantApple) {
   // The template filled in with the team, kept beside the build and never in the repository.
   const passkeysRights = join(output, 'webauthn-rights.plist')
   if (passkeys) writeFileSync(passkeysRights, passkeys.xml)
-  const pieces = signingOrder(app, [helperShipped, translateShipped])
+  const ocrBefore = cdhashOf(ocrShipped)
+  if (!ocrBefore) fail(`${relative(root, ocrShipped)} has no signature to keep`)
+  const pieces = signingOrder(app, [helperShipped, translateShipped, ocrShipped])
   for (const target of pieces) {
     if (sign(target)) continue
     // A build that goes to Apple stops here, on the first piece, not after the build, EVS and the upload: Apple notarizes nothing without a timestamp.
@@ -348,6 +356,7 @@ if (wantApple) {
   // The keychain helper was not signed again: the same signature as build.sh made, with its own rights (or none, without a profile).
   if (cdhashOf(helperShipped) !== helperBefore) fail('the keychain helper was signed again over its own signature: Touch ID would be refused')
   if (cdhashOf(translateShipped) !== translateBefore) fail('the translation helper was signed again over its own signature, with the entitlements of the app')
+  if (cdhashOf(ocrShipped) !== ocrBefore) fail('the text recognition helper was signed again over its own signature, with the entitlements of the app')
   const helperRights = spawnSync('codesign', ['-d', '--entitlements', '-', '--xml', helperShipped], { encoding: 'utf8' }).stdout ?? ''
   if (helperRights.includes('<key>keychain-access-groups</key>') && !existsSync(join(helperShipped, 'Contents', 'embedded.provisionprofile'))) {
     fail('the keychain helper has the keychain entitlements but no embedded.provisionprofile: macOS would refuse to start it')

@@ -148,6 +148,9 @@ mac:
       to: XPCServices/LuciumKeychain.xpc
     - from: out-native/LuciumTranslate.app
       to: Helpers/LuciumTranslate.app
+    # The helper of the text recognition of images (native/ocr-vision/build.sh, src/main/ocr/engines.ts).
+    - from: out-native/LuciumOcr.app
+      to: Helpers/LuciumOcr.app
   # The addon through which the main process reaches the keychain helper (native/vault-xpc/build.sh), in Contents/Resources/ outside app.asar: the
   # signature of the application signs it as one of its pieces, with its own identity (the hardened runtime loads only code of the same team).
   extraResources:
@@ -166,6 +169,7 @@ mac:
   signIgnore:
     - 'Contents/XPCServices/LuciumKeychain\.xpc'
     - 'Contents/Helpers/LuciumTranslate\.app'
+    - 'Contents/Helpers/LuciumOcr\.app'
   # Unsigned build: signing and notarization need an Apple developer identity (see docs/architecture.md).
   identity: null
   extendInfo:

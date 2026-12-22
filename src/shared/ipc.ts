@@ -100,6 +100,8 @@ export interface LittleState {
   app?: { name: string; icon?: string }
   /** When the address was last copied (by the shortcut, from the window itself): the header shows its tick for a moment. */
   copiedAt?: number
+  /** A message the header shows for a moment, in place of the title (this window has no toast): what became of « Copy Text from Image ». */
+  notice?: { text: string }
   /** The files this window's page downloaded, newest first: the tray at the bottom of the window lists them. */
   downloads: DownloadInfo[]
   /** The id of the finished download the action bubble above the tray is about (Settings › Navigation › Plus de réglages; absent when no bubble is up). */
