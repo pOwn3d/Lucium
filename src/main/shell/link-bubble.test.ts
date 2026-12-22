@@ -152,3 +152,13 @@ describe('the bubble in its window', () => {
     expect(children).toEqual([made[1]])
   })
 })
+
+describe('the appearance of the space, on the bubble', () => {
+  it('is put on the page before it is measured, and taken off for a space that follows the application', async () => {
+    const bubble = new LinkBubble(fakeWindow().win as never)
+    await bubble.show('https://exemple.fr/a', PAGE, undefined, 'dark')
+    expect(made.at(-1)!.webContents.scripts.at(-1)).toContain('style.colorScheme = "dark";')
+    await bubble.show('https://exemple.fr/a', PAGE)
+    expect(made.at(-1)!.webContents.scripts.at(-1)).toContain('style.colorScheme = "";')
+  })
+})

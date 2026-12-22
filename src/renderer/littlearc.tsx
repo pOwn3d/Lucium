@@ -95,6 +95,12 @@ function LittleArc() {
   const dark = useSystemDark()
   const appearance = full ? resolveAppearance(full.theme, dark) : 'dark'
   const vars = full ? littleWindowVars(full.theme, appearance) : {}
+  // The command bar of the first state, and whatever floats outside the header, read the scheme on the root. Without a space, the application's.
+  const rooted = full ? appearance : undefined
+  useEffect(() => {
+    if (rooted) document.documentElement.dataset.theme = rooted
+    else delete document.documentElement.dataset.theme
+  }, [rooted])
 
   // Where the address is read, only the address speaks (`addressLabel`): the title is the page's own words. This header is the one place of this window
   // that says whose page it is, so the host is always drawn, at every width.

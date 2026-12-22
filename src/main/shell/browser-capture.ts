@@ -390,7 +390,7 @@ export abstract class BrowserCapture extends BrowserReload {
   showTooltip(request: TooltipRequest | null): void {
     // The pointer was read on the zoomed interface, in CSS pixels; the capsule is placed in points on the screen.
     const k = this.k()
-    if (request) void this.tooltipWindow.show(k === 1 ? request : { ...request, x: request.x * k, y: request.y * k, ...(request.top !== undefined ? { top: request.top * k } : {}) }).catch((error: unknown) => console.error('[tooltip] cannot show it:', error))
+    if (request) void this.tooltipWindow.show(k === 1 ? request : { ...request, x: request.x * k, y: request.y * k, ...(request.top !== undefined ? { top: request.top * k } : {}) }, this.forcedScheme()).catch((error: unknown) => console.error('[tooltip] cannot show it:', error))
     else this.tooltipWindow.hide()
   }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   backgroundColors, cleanTheme, defaultTheme, harmonize, hexToHsl, hslToHex, isHex, luminance, mix, noiseImage,
   colorAtPadPoint, pagePaletteCss, pagePaletteVars, parseCssColor, sitePaletteCss, resolveAppearance, themeFromArc, themeFromHue, themeHue, themeVars,
-  padPointOf, pageSchemeOf, themeSourceOf, withColorAt,
+  padPointOf, pageSchemeOf, themeSourceOf, withColorAt, forcedScheme,
   SPACE_HOVER, SPACE_INK, SPACE_WASH, spaceGround, spaceInks, type ResolvedAppearance, type SpaceTheme
 } from './theme'
 import { AA_CONTROL, AA_TEXT, compositeOver, contrastRatio, parseColor, type Rgba } from './contrast'
@@ -410,5 +410,24 @@ describe('the inks of a space, on the colours a person can choose', () => {
       const inks = spaceInks(theme, appearance)
       expect(themeVars(theme, appearance)).toMatchObject({ '--text-on-space': inks.text, '--text-on-space-2': inks.secondary, '--text-on-tile-2': inks.onTile, '--glyph-on-space': inks.glyph, '--muted': inks.secondary })
     }
+  })
+})
+
+describe('the appearance a space forces (apparence par espace)', () => {
+  const of = (appearance: SpaceTheme['appearance']): SpaceTheme => ({ ...defaultTheme(), appearance })
+
+  it('« Clair » and « Sombre » ignore the system, « Automatique » follows it', () => {
+    for (const systemDark of [true, false]) {
+      expect(resolveAppearance(of('light'), systemDark)).toBe('light')
+      expect(resolveAppearance(of('dark'), systemDark)).toBe('dark')
+      expect(resolveAppearance(of('auto'), systemDark)).toBe(systemDark ? 'dark' : 'light')
+    }
+  })
+
+  it('forces nothing when the space is automatic or absent: the surface keeps following the application', () => {
+    expect(forcedScheme(of('light'))).toBe('light')
+    expect(forcedScheme(of('dark'))).toBe('dark')
+    expect(forcedScheme(of('auto'))).toBeUndefined()
+    expect(forcedScheme(undefined)).toBeUndefined()
   })
 })

@@ -40,6 +40,9 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--ligne-forte
 </style><div id="notice" role="status"><div id="site">${escapeHtml(lines.site)}</div><div id="exit">${capsule(escapeHtml(lines.exit), lines.key)}</div></div>`
 }
 
+/** The script that says on the root of the notice the appearance it is drawn in ('' gives it back to the application's), as the bubble of a link does. */
+const schemeScript = (scheme: 'light' | 'dark' | undefined): string => `document.documentElement.style.colorScheme = ${JSON.stringify(scheme ?? '')}`
+
 /** What the page of the notice measures of itself once loaded: the size of the notice, in CSS pixels. */
 const MEASURE = `(() => { const r = document.getElementById('notice').getBoundingClientRect(); return [Math.ceil(r.width), Math.ceil(r.height)] })()`
 
@@ -55,6 +58,9 @@ export class FullscreenNotice {
   private view: WebContentsView | null = null
   /** The size of the notice once its page has measured it; until then nothing is put on the window (an empty view would hide a corner of the page). */
   private size: { width: number; height: number } | null = null
+  /** The appearance the space of the tab forces (`forcedScheme`), and whether the page of the notice has loaded and can be told it. */
+  private scheme: 'light' | 'dark' | undefined
+  private loaded = false
   private timer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
@@ -69,9 +75,9 @@ export class FullscreenNotice {
 
   /**
    * Called by the layout with the tab that holds the window in full screen (null: none) and the address of its page. Answers the view to put above
-   * the page, with its place, or null when no notice is on screen (the view is then closed).
+   * the page, with its place, or null when no notice is on screen (the view is then closed). `scheme` is the appearance the space of that tab forces.
    */
-  follow(fullscreenTab: string | null, url: string | undefined, content: Pick<Bounds, 'width' | 'height'>): { view: View; bounds: Bounds } | null {
+  follow(fullscreenTab: string | null, url: string | undefined, content: Pick<Bounds, 'width' | 'height'>, scheme?: 'light' | 'dark'): { view: View; bounds: Bounds } | null {
     const before = this.state
     const step = fullscreenNoticeAt(before, fullscreenTab, this.now())
     this.state = step.state
@@ -79,7 +85,10 @@ export class FullscreenNotice {
       this.close()
       return null
     }
+    const repaint = scheme !== this.scheme
+    this.scheme = scheme
     if (step.state !== before) this.open(url ?? '', step.state.until)
+    else if (repaint && this.view && this.loaded) void this.repaint(this.view)
     return this.view && this.size ? { view: this.view, bounds: noticeBounds(content, this.size) } : null
   }
 
@@ -107,7 +116,10 @@ export class FullscreenNotice {
     let reason: string
     try {
       await view.webContents.loadURL(coverUrl(fullscreenNoticePage(fullscreenNoticeLines(url))))
-      const size: unknown = await view.webContents.executeJavaScript(MEASURE)
+      // A notice closed or replaced meanwhile is not told anything: the one that took its place loads by itself.
+      if (this.view !== view) return
+      this.loaded = true
+      const size: unknown = await view.webContents.executeJavaScript(`${schemeScript(this.scheme)}; ${MEASURE}`)
       // A notice closed meanwhile (the page left full screen within the load) has nothing left to draw: its closing was the answer.
       if (this.view !== view) return
       const [width, height] = Array.isArray(size) ? size : []
@@ -126,6 +138,16 @@ export class FullscreenNotice {
     this.close()
   }
 
+  /** Tells a notice already loaded that the appearance of its space changed. */
+  private async repaint(view: WebContentsView): Promise<void> {
+    try {
+      await view.webContents.executeJavaScript(schemeScript(this.scheme))
+    } catch (error) {
+      // The notice stays readable in the appearance it had; one that was closed meanwhile has nothing to say.
+      if (this.view === view) console.warn(`[fullscreen] the appearance of the notice could not be changed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
   /** Takes the notice off the window and closes its page (its process goes with it). */
   close(): void {
     if (this.timer !== null) clearTimeout(this.timer)
@@ -133,6 +155,7 @@ export class FullscreenNotice {
     const view = this.view
     this.view = null
     this.size = null
+    this.loaded = false
     if (!view) return
     if (!this.win.isDestroyed() && this.win.contentView.children.includes(view)) this.win.contentView.removeChildView(view)
     if (!view.webContents.isDestroyed()) view.webContents.close()

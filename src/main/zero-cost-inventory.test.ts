@@ -239,7 +239,7 @@ const INVENTORY: Entry[] = [
   { kind: 'code run in a page', file: 'shell/space-images-electron.ts', count: 1, why: 'the throw-away view that shrinks a picture the user chose for a space' },
   { kind: 'code run in a page', file: 'shell/tooltip.ts', count: 1, why: "the application's own tooltip window" },
   { kind: 'code run in a page', file: 'shell/link-bubble.ts', count: 1, why: "the bubble's own page, never a web page: made at the first link a person points at in a window, it is given the address and measures its width, once for each link the pointer reaches (link-bubble.test.ts); nothing while no link is hovered" },
-  { kind: 'code run in a page', file: 'shell/fullscreen-notice.ts', count: 1, why: "the notice's own page, made when a web page takes the window in full screen and closed five seconds later or with the full screen: it measures its own size once (fullscreen-notice.test.ts); never otherwise" }
+  { kind: 'code run in a page', file: 'shell/fullscreen-notice.ts', count: 2, why: "the notice's own page, made when a web page takes the window in full screen and closed five seconds later or with the full screen: it measures its own size once, and is told the appearance of its space again only when that changes while it is on screen (fullscreen-notice.test.ts); never otherwise" }
 ]
 
 describe('the pattern of the programs started', () => {

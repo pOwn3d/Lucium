@@ -634,6 +634,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const state = this.store.get()
     const settings = state.settings
     this.sidebarTrace.placement(this.sidebarFacts())
+    this.leader.callWindow?.themeChanged()
     this.syncUiZoom()
     const k = this.k()
     const frame = this.frame()
@@ -708,7 +709,8 @@ export abstract class BrowserLayout extends BrowserPages {
     // screen, which fills the window (its notice is said by `fullscreenNotice`).
     this.layoutMessages(onTop, stage, k, fullscreenPage === undefined)
     // Above everything, the page in full screen included: what the page draws cannot cover it, and it never takes the keyboard from the page.
-    const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, state.tabs.find((t) => t.id === this.fullscreenTab)?.url, this.win.getContentBounds())
+    const fullscreen = state.tabs.find((t) => t.id === this.fullscreenTab)
+    const notice = this.fullscreenNotice.follow(fullscreenPage ? this.fullscreenTab : null, fullscreen?.url, this.win.getContentBounds(), this.forcedScheme(fullscreen?.spaceId))
     if (notice) {
       notice.view.setBounds(notice.bounds)
       onTop.push(notice.view)

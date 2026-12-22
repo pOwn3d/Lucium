@@ -303,6 +303,10 @@ export abstract class BrowserMedia extends BrowserActions {
         void page?.controlMedia(control).catch((error: unknown) => console.error('[call] the gesture could not be passed to the site:', error instanceof Error ? error.message : String(error)))
       },
       spaceOf: (tabId) => this.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId,
+      schemeOf: (tabId) => {
+        const owner = this.ownerOf(tabId) ?? this
+        return owner.forcedScheme(owner.store.get().tabs.find((tab) => tab.id === tabId)?.spaceId)
+      },
       screenShared: () => [...this.leader.group].some((browser) => [...browser.pages.values()].some((page) => page.sharesScreen?.() === true)),
       windowBounds: () => (this.win.isDestroyed() ? null : this.win.getBounds()),
       sidebarRight: () => this.placement().right,
