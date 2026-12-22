@@ -10987,6 +10987,28 @@
         }
       }
     },
+    "sync.pairing.paired.syncing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First synchronization in progress. Keep Lucium open on both devices."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primera sincronización en curso. Mantén Lucium abierto en los dos dispositivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Première synchronisation en cours. Gardez Lucium ouvert sur les deux appareils."
+          }
+        }
+      }
+    },
     "sync.pairing.paired.unnamed": {
       "localizations": {
         "en": {

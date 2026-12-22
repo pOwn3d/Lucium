@@ -218,6 +218,13 @@ describe('iOS contract: lock', () => {
     }
   })
 
+  it('says on the success of a pairing what happens next, under a check mark (board AP03, step 4)', () => {
+    const sheet = readFileSync(join(IOS_SOURCES, 'SyncPairingSheet.swift'), 'utf8')
+    const paired = sheet.match(/func pairedSection\([\s\S]*?\n    \}/)?.[0] ?? ''
+    expect(paired, 'pairedSection not found').toContain('sync.pairing.done')
+    expect(paired).toMatch(/IconView\(\.check[\s\S]*sync\.pairing\.paired[\s\S]*"sync\.pairing\.paired\.syncing"[\s\S]*"sync\.pairing\.done"/)
+  })
+
   it('closes every sheet and cover of the browser screen when the application locks, so that none stays over the lock screen', () => {
     const screen = readFileSync(join(IOS_SOURCES, 'BrowserScreen.swift'), 'utf8')
     const lock = readFileSync(join(IOS_SOURCES, 'BrowserModel+Lock.swift'), 'utf8')

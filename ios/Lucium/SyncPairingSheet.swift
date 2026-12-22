@@ -59,11 +59,18 @@ struct SyncPairingSheet: View {
     /// The Mac is kept: said with its name, until the person closes the sheet.
     private func pairedSection(_ macName: String?) -> some View {
         Section {
+            IconView(.check, size: 34)
+                .foregroundStyle(Color.success)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
             Group {
                 if let macName { Text("sync.pairing.paired \(macName)") } else { Text("sync.pairing.paired.unnamed") }
             }
             .font(.headline)
             .accessibilityAddTraits(.isHeader)
+            Text("sync.pairing.paired.syncing")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             Button("sync.pairing.done") { dismiss() }
                 .frame(minHeight: 44)
         }
