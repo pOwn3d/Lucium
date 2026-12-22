@@ -100,7 +100,7 @@ export const en: Record<MessageKey, string> = {
   'app.apercu-mobile-appareil': 'Device',
   'app.apercu-mobile-pivoter': 'Rotate',
   'app.lucium-est-propose-comme-navigateur-par': 'Lucium is offered as the default browser.',
-  'app.cette-confirmation-se-desactive-dans-reglages': 'To turn it back on later: {settingsPath}.',
+  'app.cette-confirmation-se-desactive-dans-reglages': 'You can turn this confirmation off or on in: {settingsPath}.',
   'app.choisir-le-fichier-de-name': 'Choose the file to import from {name}',
   'app.onglets-archives-seront-oublies.one': '{count} archived tab will be forgotten. This can’t be undone.',
   'app.onglets-archives-seront-oublies.other': '{count} archived tabs will be forgotten. This can’t be undone.',

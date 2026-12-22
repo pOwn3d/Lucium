@@ -100,7 +100,7 @@ export const es: Record<MessageKey, string> = {
   'app.apercu-mobile-appareil': 'Dispositivo',
   'app.apercu-mobile-pivoter': 'Girar',
   'app.lucium-est-propose-comme-navigateur-par': 'Se propone Lucium como navegador predeterminado.',
-  'app.cette-confirmation-se-desactive-dans-reglages': 'Para volver a activarla: {settingsPath}.',
+  'app.cette-confirmation-se-desactive-dans-reglages': 'Esta confirmación se activa o se desactiva en: {settingsPath}.',
   'app.choisir-le-fichier-de-name': 'Elige el archivo que importar desde {name}',
   'app.onglets-archives-seront-oublies.one': 'Se olvidará {count} pestaña archivada. Esta acción no se puede deshacer.',
   'app.onglets-archives-seront-oublies.other': 'Se olvidarán {count} pestañas archivadas. Esta acción no se puede deshacer.',

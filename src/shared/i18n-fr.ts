@@ -104,7 +104,7 @@ export const fr = {
   'app.apercu-mobile-appareil': 'Appareil',
   'app.apercu-mobile-pivoter': 'Pivoter',
   'app.lucium-est-propose-comme-navigateur-par': 'Lucium est proposé comme navigateur par défaut.',
-  'app.cette-confirmation-se-desactive-dans-reglages': 'Pour la réactiver ensuite : {settingsPath}.',
+  'app.cette-confirmation-se-desactive-dans-reglages': 'Cette confirmation se règle dans : {settingsPath}.',
   'app.choisir-le-fichier-de-name': 'Choisir le fichier à importer depuis {name}',
   'app.onglets-archives-seront-oublies.one': '{count} onglet archivé sera oublié. Cette action est définitive.',
   'app.onglets-archives-seront-oublies.other': '{count} onglets archivés seront oubliés. Cette action est définitive.',
