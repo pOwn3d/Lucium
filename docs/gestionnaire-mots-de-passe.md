@@ -70,7 +70,12 @@ défaut), la barre de commandes, ou le bouton « Remplir » du panneau. Les cond
 puis revérifiées dans la page : fonction active, pas de fenêtre privée ni d'onglet privé, coffre déverrouillé, adresse de l'onglet admissible,
 **origine de l'entrée = origine de l'onglet**, document principal. Un formulaire de connexion est reconnu par ses champs (un champ mot de passe
 visible et modifiable, l'identifiant le plus proche avant lui) ; un formulaire d'inscription ou de changement de mot de passe
-(`autocomplete="new-password"`, ou plusieurs champs mot de passe) n'est pas rempli. Un formulaire qui envoie vers une **autre origine** que
+(`autocomplete="new-password"`, ou plusieurs champs mot de passe) n'est pas rempli.
+**Connexion en deux étapes :** sur une page qui n'affiche aucun champ mot de passe, le même geste écrit **l'identifiant seul**, jamais le mot
+de passe (à la seconde page, le remplissage se redemande). Il faut un seul champ possible, seul texte de son formulaire : un champ déclaré
+`autocomplete="username"` ou `webauthn`, ou le champ e-mail ou texte d'un formulaire qui se dit de connexion (son identifiant, son nom, sa
+classe, son adresse d'envoi). Au moindre signe d'inscription, de lettre d'information ou de mot de passe oublié, ou avec plusieurs champs
+possibles, rien n'est écrit. Un formulaire qui envoie vers une **autre origine** que
 la page, ou de https vers http, n'est pas rempli non plus. Les champs invisibles ne sont jamais écrits. Un seul choix possible : rempli tout
 de suite ; plusieurs : le panneau s'ouvre pour choisir ; aucun : une notice dit pourquoi (y compris l'avertissement d'adresse voisine).
 La valeur est écrite par le setter natif du monde isolé (l'extension d'un prototype par la page ne l'intercepte pas) puis les évènements
@@ -175,8 +180,9 @@ coffre et efface les captures en attente ; le fichier est conservé.
 ## 5. Ce qui n'est pas fait, et pourquoi
 
 * **Touch ID sans signature Developer ID et sans profil d'approvisionnement** : impossible par construction. Le trousseau qui protège un élément par l'empreinte n'accepte que des droits autorisés par un profil (Apple, TN3137) ; sans eux, Lucium dit « Touch ID indisponible » et la phrase reste seule. Rien n'est contourné (pas de `safeStorage`, pas de clé gardée sans contrôle biométrique). Le service XPC n'a pas encore été essayé sur une build signée et notarisée : à vérifier à la main (activer, verrouiller, ouvrir par l'empreinte, désactiver), y compris l'invite elle-même (son texte, en français et en anglais) et une clé rangée par l'ancien auxiliaire, qui doit rester lisible. Lancer `Contents/XPCServices/LuciumKeychain.xpc/Contents/MacOS/lucium-keychain` depuis un Terminal ne sert à rien : hors de launchd, il n'a aucune connexion à recevoir.
-* **Remplissage dans les iframes**, formulaires en deux étapes (identifiant puis mot de passe sur deux pages), inscription avec génération
-  automatique : le premier cas est un risque, les autres sont de l'étendue ; rien n'est bricolé.
+* **Remplissage dans les iframes**, enchaînement automatique des deux étapes d'une connexion (le mot de passe
+  se redemande à la seconde page), inscription avec génération automatique : le premier cas est un risque, les autres sont de l'étendue ;
+  rien n'est bricolé.
 * **Afficher le mot de passe** : il sortirait un secret du processus principal vers l'interface, et rien ne l'efface de l'écran ni de la mémoire de l'interface. Non fait. **Le copier** est fait (décision du 22 novembre 2026, §3 « Copier le mot de passe ») : écrit par le processus principal, marqué `ConcealedType`, retiré à 30 secondes et au verrouillage. Ce que cela ne protège pas : une autre application qui lit le presse-papiers pendant ces 30 secondes (le marqueur ne lie que les gestionnaires qui le respectent), et une copie que le système synchronise avec d'autres appareils (le Presse-papiers universel d'Apple) avant l'effacement. **Seul un essai sur une build réelle montre que macOS porte le marqueur** : la clé `electron application/osclipboard;format="…"` d'Electron 45 est documentée pour l'écriture mais sans exemple avec ce type . Le marqueur n'est donc **pas prouvé** : l'écriture ne dit pas si macOS l'a retenu, et le code ne le vérifie pas ; l'essai à la main avec un gestionnaire de presse-papiers installé reste obligatoire avant une build de production. Autre limite : couper « Touch ID à chaque remplissage » ne demande pas d'empreinte ; quelqu'un devant le Mac, coffre ouvert, peut l'éteindre puis remplir ou copier sans empreinte. Le code à usage unique reste copié en texte simple (§3).
 * **Remplir le champ du code à usage unique dans la page** : il faudrait reconnaître ce champ (`autocomplete="one-time-code"`, formulaires en deux étapes) et décider de l'origine, comme pour le mot de passe : c'est de l'étendue et un risque, rien n'est bricolé. On copie, on colle.
 * **Lire le code QR d'un code à usage unique** (caméra ou image), **importer les clés d'un CSV** (la colonne `login_totp` de Bitwarden, comme les notes, reste ignorée) et les **codes à compteur** (HOTP) ou propres à un service (Steam Guard) : non pris en charge.
