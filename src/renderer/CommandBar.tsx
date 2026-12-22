@@ -20,8 +20,8 @@ import { PrivateModeButton, PrivateModeStrip } from './CommandBarPrivate'
 import { useSeenOnClose } from './useSeenOnClose'
 import { hostOf, isNonWebAddress } from '@shared/url'
 import { api, useSnapshot } from './api'
-import { BarNotice, barNoticeText } from './BarClipboard'
-import { copyFromBar, noticeClock, type BarClipNotice } from './bar-clipboard'
+import { BarClipboardButtons, BarNotice, barNoticeText } from './BarClipboard'
+import { copyFromBar, noticeClock, pasteToBar, type BarClipNotice } from './bar-clipboard'
 import { useHeldSelection } from './command-bar-held'
 import { ACTION_ICON_NAMES } from '@shared/command-action-icons'
 import { Icon } from './ui/Icon'
@@ -125,7 +125,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
   const [privateSaid, setPrivateSaid] = useState<'on' | 'off' | 'refused' | null>(null)
   // A page picked for the right pane that no tab can be opened for: the bar stays open and says so, as it does for a private line.
   const [splitRefused, setSplitRefused] = useState(false)
-  // What "Copier" and "Coller" last did, for a moment (bar-clipboard.ts); the clock that takes it away stops with the bar.
+  // What the copy and the paste last did, for a moment (bar-clipboard.ts); the clock that takes it away stops with the bar.
   const [clip, setClip] = useState<BarClipNotice | null>(null)
   const clock = useRef<ReturnType<typeof noticeClock> | null>(null)
   clock.current ??= noticeClock(setClip)
@@ -411,14 +411,22 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
     return enterScope(c.keyword)
   }
 
-  // The bar no longer has the buttons « Copier » and « Coller » (design handoff § 7): the field copies and pastes with the keys of the system (the address
-  // it opens on is selected whole), ⇧⌘C copies the address of the highlighted line, and the toolbar keeps « Copier l'adresse ».
   // A private tab for this address or these words. The main process checks the setting and the window again.
   // The main process refuses it as well; here the bar stays open and says why (each term of ⇧↩ is judged).
   const submitPrivately = (input: string, instant = false) => ((instant ? input.split(',') : [input]).some(isNonWebAddress) ? setPrivateSaid('refused') : api().submitUrl(input, mode, instant, true))
   // The bar of a mini window sends what was chosen to that window; everywhere else it goes to the browser.
   const go = (input: string) => (little ? api().littleAction(little.id, `go:${input}`) : privateOn ? submitPrivately(input) : api().submitUrl(input, mode))
   const dismiss = () => (little ? api().littleAction(little.id, 'close') : api().closeOverlay())
+  // The address « Copier l'adresse » takes: the whole one of the page the bar is over (⌘L), as « Copier l'URL » gives it. None for another bar or a page with no address.
+  const pageUrl = !little && mode === 'current' ? activeTab(snapshot.state)?.url : undefined
+  const pageAddress = pageUrl ? copyableUrl(pageUrl, snapshot.state.settings.stripCopiedLinks) : null
+  const copyPageAddress = (address: string): void => {
+    void copyFromBar(api(), '', address).then((notice) => clock.current?.say(notice.kind === 'copied' ? { kind: 'copied', button: true } : notice))
+  }
+  // « Coller et aller »: the clipboard is read now, on the click, and its text goes where ↩ would send it typed.
+  const pasteAndGo = (): void => {
+    void pasteToBar(api()).then((result) => ('notice' in result ? clock.current?.say(result.notice) : void go(result.text)))
+  }
 
   /**
    * An open tab picked for the right pane (the bar opened for « Vue scindée »): a plain tab of this space is paired as it is; a pinned one, a favourite's page,
@@ -862,7 +870,9 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
           <button className="palette-close" title={t('cmd.fermer-la-fenetre-echap')} aria-label={t('cmd.fermer-la-fenetre-echap')} onClick={dismiss}>
             <SizedIcon name="close" size={10} />
           </button>
-        ) : null}
+        ) : (
+          <BarClipboardButtons notice={clip} onCopy={pageAddress === null ? null : () => copyPageAddress(pageAddress)} onPasteAndGo={pasteAndGo} />
+        )}
       </div>
       {!little && (
         <div className={canPrivate ? 'cb-chips has-private' : 'cb-chips'}>
@@ -899,7 +909,7 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         </Banner>
       )}
       <div className="cb-body">
-        {/* The mini window has no « Copier » nor « Coller », whose live region says the notices of the bar: it says them here. Not on screen. */}
+        {/* The mini window has no row of filters, whose live region says the notices of the bar: it says them here. Not on screen. */}
         {little && (
           <span className="cb-count" role="status">
             {barNoticeText(clip)}
