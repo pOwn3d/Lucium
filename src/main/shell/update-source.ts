@@ -26,6 +26,7 @@ import { linuxFeedAddress, type LinuxPackaging } from '@shared/linux-install'
 import { autoUpdateOn, updatesByHand } from '@shared/platform'
 import { isBuiltApp } from '../runtime'
 import { currentLinuxInstall } from '../platform/linux-install'
+import { isStorePackage } from '../platform/windows-store'
 
 const https = (url: string): boolean => /^https:\/\/\S+$/i.test(url)
 
@@ -42,6 +43,8 @@ export interface UpdateSourceFacts {
   platform: NodeJS.Platform
   /** On Linux, what this copy is installed as (shared/linux-install.ts): its feed is the one of its packaging, and a copy that is neither reads none. Elsewhere null. */
   packaging: LinuxPackaging | null
+  /** A package of the Microsoft Store (platform/windows-store.ts): the Store updates it, so no address is read, built in or written by hand. */
+  store?: boolean
   /** LUCIUM_UPDATE_FEED (taken out of the environment of the built application at start-up: runtime.ts). */
   env: string | undefined
   /** The `updateFeedUrl` setting of the profile. */
@@ -72,6 +75,7 @@ export function channelFeed(facts: Pick<UpdateSourceFacts, 'builtIn' | 'builtInT
  * made with one), and nothing installs.
  */
 export function updateSources(facts: UpdateSourceFacts): UpdateSources {
+  if (facts.store) return { check: '', install: null }
   // Windows and Linux builds carry the address of their feed (the CI builds: .github/workflows/windows.yml, linux.yml). Windows reads it (windows-update.ts). On
   // Linux the build is one for both packagings, so the address is the system's and each copy reads the folder of its own (`linuxFeedAddress`); a copy that is
   // neither an AppImage nor a .deb reads no built-in address, so that its check, its menu and its Settings do what they did before the address was there.
@@ -92,7 +96,7 @@ export function updateSources(facts: UpdateSourceFacts): UpdateSources {
  * and always an https address, or null.
  */
 export function backgroundFeed(facts: UpdateSourceFacts, switches: UpdateSwitches): string | null {
-  if (!autoUpdateOn(switches, facts.platform)) return null
+  if (facts.store || !autoUpdateOn(switches, facts.platform)) return null
   const feed = facts.builtApp ? updateSources(facts).check : (facts.env ?? facts.setting).trim()
   return https(feed) ? feed : null
 }
@@ -118,13 +122,16 @@ export const builtInFeed = (): string => (import.meta.env.MAIN_VITE_UPDATE_FEED 
 export const builtInTestFeed = (): string => (import.meta.env.MAIN_VITE_UPDATE_FEED_TEST ?? '').trim()
 
 /** Whether this build carries a test channel: the Settings show « Recevoir les versions de test » only then (the snapshot's `updateTestChannel`). */
-export const testChannelAvailable = (): boolean => !updatesByHand(process.platform, currentLinuxInstall().packaging) && hasTestFeed(builtInTestFeed())
+export const testChannelAvailable = (): boolean => !isStorePackage() && !updatesByHand(process.platform, currentLinuxInstall().packaging) && hasTestFeed(builtInTestFeed())
 
 /** What the snapshot of a window says of the build: `updateTestChannel` while it carries a test address, nothing otherwise (the Settings hide the choice then). */
 export const testChannelOfSnapshot = (): { updateTestChannel?: true } => (testChannelAvailable() ? { updateTestChannel: true } : {})
 
 /** What the snapshot of a window says of the update path of this copy: `updatesByHand` when it has none (the Settings then show a sentence, not a switch). */
 export const updatesByHandOfSnapshot = (): { updatesByHand?: true } => (updatesByHand(process.platform, currentLinuxInstall().packaging) ? { updatesByHand: true } : {})
+
+/** What the snapshot says of a package of the Microsoft Store: the Settings show a sentence in place of the switches of the updates. */
+export const updatesByStoreOfSnapshot = (): { updatesByStore?: true } => (isStorePackage() ? { updatesByStore: true } : {})
 
 /** What the snapshot says of a .deb or a .rpm: the package manager installs its updates, so Lucium makes no copy of the profile before one (the Settings say so). */
 export const updatesByPackageOfSnapshot = (): { updatesByPackage?: true } => (process.platform === 'linux' && ['deb', 'rpm'].includes(currentLinuxInstall().packaging ?? '') ? { updatesByPackage: true } : {})
@@ -137,6 +144,7 @@ const currentFacts = (settings: UpdateSourceSettings): UpdateSourceFacts => ({
   builtInTest: builtInTestFeed(),
   channel: settings.updateChannel,
   builtApp: isBuiltApp(),
+  store: isStorePackage(),
   platform: process.platform,
   packaging: process.platform === 'linux' ? currentLinuxInstall().packaging : null,
   env: process.env['LUCIUM_UPDATE_FEED'],

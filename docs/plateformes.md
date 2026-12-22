@@ -663,3 +663,34 @@ Un `kill -TERM` sur Lucium installé par le `.deb` (1.1.7) avait produit un rapp
 | Raccourci global | X11 : ouvre la mini-fenêtre depuis un terminal ; pris par Xfce : **défaut** (aucun message), corrigé ensuite, non revu. Wayland (`weston` sans écran) : rien de prouvé | `main-wiring.test.ts` | Wayland réel : le système peut accepter la touche sans jamais la transmettre, et Lucium ne le saurait pas ; Windows |
 
 Les tests unitaires jouent le système, ils ne prouvent pas son comportement.
+
+## 13. Paquet du Microsoft Store (préparé, jamais construit)
+
+La section `appx` de `electron-builder.yml` décrit le paquet. Aucun paquet n'a été construit, installé ni soumis : tout ce qui suit sur Windows reste à essayer. Le test `src/main/platform/store-package.test.ts` écrit le manifeste avec l'electron-builder installé et le relit.
+
+| Point | Dans le paquet |
+| --- | --- |
+| Mises à jour | celles du Store seules : une copie empaquetée (`process.windowsStore`) ne lit aucune adresse de mise à jour, ne télécharge et n'installe rien |
+| Capacités | `runFullTrust` seule (capacité restreinte, examinée à la certification) |
+| Adresses et fichiers | `http`, `https`, `lucium`, et les mêmes fichiers que l'installeur |
+| Vidéos de fond, extensions | comme dans l'installeur : les vidéos sont dans le paquet, aucune extension n'y est ; celles que la personne ajoute sont téléchargées ensuite |
+| Signature | aucune ici : le Store signe |
+| Identité | `identityName`, `publisher`, `publisherDisplayName` viennent de Partner Center et ne sont pas encore écrits |
+
+**Essai sur un PC Windows**, sans compte ni certificat, sur un profil Windows d'essai (le paquet et l'installeur partagent le nom du dossier de profil) :
+
+1. Construire, sur accord du mainteneur : `pnpm build` puis `pnpm exec electron-builder --win appx --x64 --publish never`. Il faut les deux adresses de flux de `windows.yml` dans l'environnement, pour vérifier que le paquet les ignore.
+2. Activer le mode développeur (Paramètres › Système › Espace développeurs).
+3. Décompresser le paquet dans un dossier neuf (renommer la copie en `.zip`), puis, dans PowerShell : `Add-AppxPackage -Register .\AppxManifest.xml`.
+4. Vérifier :
+   - la tuile et l'icône dans le menu Démarrer et la barre des tâches, l'épinglage ;
+   - « Rechercher les mises à jour » nomme le Microsoft Store ; les Réglages n'ont aucun interrupteur de mise à jour ;
+   - Paramètres › Applications par défaut propose Lucium pour `http` et `https` ; après ce choix, ce que les Réglages de Lucium en disent (ils reconnaissent le nom d'enregistrement de l'installeur, `LuciumURL` : une réponse « non » est attendue et serait à corriger) ;
+   - un lien et un fichier HTML ou PDF s'ouvrent dans Lucium, application fermée puis ouverte ;
+   - la caméra, le micro, les notifications, les téléchargements ;
+   - une extension ajoutée depuis le Chrome Web Store et son hôte natif ;
+   - une vidéo de fond ;
+   - l'emplacement du profil (`%APPDATA%\Lucium` ou `%LOCALAPPDATA%\Packages\…`), et ce qu'il devient à la désinstallation ; un profil de l'installeur déjà présent est-il repris, coupé en deux ?
+5. Désinstaller : `Get-AppxPackage *lucium* | Remove-AppxPackage`.
+
+Avant toute soumission : le Store demande un Chromium à deux versions majeures au plus du dernier (politique 10.2.1) ; à recontrôler à chaque fois.

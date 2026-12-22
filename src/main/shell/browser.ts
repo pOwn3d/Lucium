@@ -68,7 +68,7 @@ import { getLockService } from '../lock-service'
 import { folderCardTabToSelect } from '@shared/folder-hover-card'
 import { getPasswordService } from './password-service'
 import { annotateToolbarFlag } from '@shared/page-annotate'
-import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot } from './update-source'
+import { testChannelOfSnapshot, updatesByHandOfSnapshot, updatesByPackageOfSnapshot, updatesByStoreOfSnapshot } from './update-source'
 import { t } from '@shared/i18n'
 import { ACTION_NOTICE_MS } from '@shared/toast'
 import { cardPosition, currentCard } from '@shared/notice-cards'
@@ -556,6 +556,7 @@ export class Browser extends BrowserLayout {
       ...testChannelOfSnapshot(),
       ...updatesByHandOfSnapshot(),
       ...updatesByPackageOfSnapshot(),
+      ...updatesByStoreOfSnapshot(),
       ...littleShortcutOfSnapshot(),
       ...annotateShortcutOfSnapshot(),
       ...shortcutDeliveryOfSnapshot(),

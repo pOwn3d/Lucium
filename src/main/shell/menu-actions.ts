@@ -16,6 +16,7 @@ import { UPDATE_NOTICE_MS, droppedUpdateText } from '@shared/auto-update'
 import { unreachableFeedReason } from '@shared/update-install'
 import { feedSignatureCheck } from './update-signature'
 import { withFeedFreshness } from './update-fresh'
+import { isStorePackage } from '../platform/windows-store'
 import { currentUnpublishedWhenMissing, currentUpdateSources } from './update-source'
 import { currentFeedTarget } from './update-target'
 import { currentLinuxInstall } from '../platform/linux-install'
@@ -104,6 +105,11 @@ async function offerUnpublishedUpdates(win: BrowserWindow, current: string, feed
  */
 export async function checkForUpdates({ win, browser }: FocusedWindow, settings: Settings, options: CheckOptions = {}): Promise<void> {
   const current = app.getVersion()
+  // A package of the Microsoft Store: the Store updates it, and the download page of the site would install a second copy beside it.
+  if (isStorePackage()) {
+    await dialog.showMessageBox(win, { type: 'info', message: t('menu-actions.les-mises-a-jour-viennent-du-microsoft-store'), detail: t('settings.cette-version-vient-du-microsoft-store') })
+    return
+  }
   const sources = currentUpdateSources(settings)
   const feed = sources.check
   let answer: FeedAnswer | null = null
