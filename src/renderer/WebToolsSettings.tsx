@@ -161,6 +161,15 @@ export function WebToolsSettings({ snapshot, update }: Props) {
         checked={settings.batterySaver}
         onChange={(batterySaver) => update({ batterySaver })}
       />
+      {settings.batterySaver && (
+        <Check
+          settingKey="saverStillVideo"
+          label={t('web-tools-settings.image-fixe-en-economie')}
+          hint={t('web-tools-settings.image-fixe-en-economie-aide')}
+          checked={settings.saverStillVideo}
+          onChange={(saverStillVideo) => update({ saverStillVideo })}
+        />
+      )}
     </Group>
   )
 }

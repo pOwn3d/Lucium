@@ -793,6 +793,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
     ),
   readAloud: bool,
   batterySaver: bool,
+  saverStillVideo: bool,
   downloadPause: bool,
   downloadResume: bool,
   downloadAskWhere: bool,

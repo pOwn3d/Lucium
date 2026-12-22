@@ -599,6 +599,8 @@ export interface Settings {
   readAloud: boolean
   /** Less activity in the background when the battery is low, or when asked (see battery-saver.ts). */
   batterySaver: boolean
+  /** While the battery saver is on, the video behind a space gives way to its still picture. Off, the video keeps playing. */
+  saverStillVideo: boolean
   /** The downloads popover gets a pause / resume button, and an interrupted download that can go on has a resume one. */
   downloadPause: boolean
   /**

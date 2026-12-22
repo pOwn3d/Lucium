@@ -57,7 +57,7 @@ export const INTERFACE_SETTING_KEYS = [
   'autoBackupKeep', 'autoBackupMinutes', 'reopenHistory', 'interfaceTranslated', 'language', 'translateLocal', 'translateSystemEngine', 'translateTarget',
   'translateAlways', 'translateNeverSites', 'translateSystemNoticeSeen', 'extensionOverflow', 'unpinnedExtensions', 'extensionDataApis', 'extensionTabCapture',
   'userScripts', 'vimKeys', 'vimKeysExcludedHosts', 'tabGroupFolders', 'omniboxKeywords', 'passwordManager', 'passwordTouchIdOnFill', 'passwordNeverSaveHosts',
-  'passwordContactFill', 'qrCode', 'jsonFormatter', 'jsonViewer', 'autoScroll', 'scrollSync', 'rememberScroll', 'workViewsEnabled', 'focusMode', 'focusSites',
+  'passwordContactFill', 'saverStillVideo', 'qrCode', 'jsonFormatter', 'jsonViewer', 'autoScroll', 'scrollSync', 'rememberScroll', 'workViewsEnabled', 'focusMode', 'focusSites',
   'focusScheduleOn', 'focusDays', 'focusFrom', 'focusTo', 'focusMinutes', 'focusUntil', 'focusSnoozeUntil', 'mouseGestures', 'mouseGestureExcludedHosts',
   'caretBrowsing', 'mouseGestureStep', 'mouseGestureActions', 'pageContentIndex', 'pageIndexExcludedHosts', 'pageIndexOffSpaces', 'pageWatch', 'pageWatches', 'readAloud', 'batterySaver', 'downloadPause',
   'downloadResume', 'downloadAskWhere', 'warnExecutableDownload', 'openWithMemory', 'openUnsaved', 'pdfWithSource', 'pdfMargins', 'pdfBackground',

@@ -347,6 +347,7 @@ export function defaultSettings(): Settings {
     pageWatches: [],
     readAloud: false,
     batterySaver: false,
+    saverStillVideo: true,
     downloadPause: false,
     downloadResume: false,
     downloadAskWhere: false,
