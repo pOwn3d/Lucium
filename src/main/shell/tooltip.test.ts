@@ -5,11 +5,12 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const made = vi.hoisted(() => [] as Array<{ visible: boolean; destroyed: boolean; destroy: () => void }>)
+const scripts = vi.hoisted(() => [] as string[])
 vi.mock('electron', () => {
   class FakeWindow {
     visible = false
     destroyed = false
-    readonly webContents = { setWindowOpenHandler: () => undefined, on: () => undefined, executeJavaScript: async () => 120 }
+    readonly webContents = { setWindowOpenHandler: () => undefined, on: () => undefined, executeJavaScript: async (script: string) => (scripts.push(script), 120) }
     constructor() {
       made.push(this)
     }
@@ -125,5 +126,16 @@ describe('the colours of the tooltip', () => {
   it('are readable on their ground', () => {
     const grounds = /light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)/.exec(token('avis'))!.slice(1)
     for (const ground of grounds) for (const ink of [token('avis-texte'), token('avis-discret')]) expect(contrastRatio(ink, ground)).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+})
+
+describe('the appearance of the space, on the tooltip', () => {
+  it('is given to the page with the text, and empty for a space that follows the application', async () => {
+    const tooltip = new TooltipWindow(parent())
+    await tooltip.show(request, 'light')
+    expect(scripts.at(-1)).toMatch(/, "light"\)$/)
+    await tooltip.show(request)
+    expect(scripts.at(-1)).toMatch(/, ""\)$/)
+    expect(TOOLTIP_PAGE).toContain('document.documentElement.style.colorScheme = scheme')
   })
 })

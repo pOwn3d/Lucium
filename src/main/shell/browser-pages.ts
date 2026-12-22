@@ -748,7 +748,7 @@ export abstract class BrowserPages extends BrowserTools {
     if (text === null || !bounds) return this.linkBubble.hide()
     const cursor = screen.getCursorScreenPoint()
     const content = this.win.getContentBounds()
-    void this.linkBubble.show(text, bounds, { x: cursor.x - content.x, y: cursor.y - content.y })
+    void this.linkBubble.show(text, bounds, { x: cursor.x - content.x, y: cursor.y - content.y }, this.forcedScheme())
   }
 
   /** A page went in or out of HTML full screen: while one holds the window it fills it (shared/html-fullscreen.ts). */

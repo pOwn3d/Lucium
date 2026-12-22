@@ -46,6 +46,7 @@ import { DEFAULT_WINDOW_LOOK_KEY } from '@shared/window-look'
 import type { PanelConfig } from '@shared/sidepanel'
 import type { Action } from '@shared/sidebar'
 import { activeTab, splitFor } from '@shared/sidebar'
+import { forcedScheme, type ResolvedAppearance } from '@shared/theme'
 import { CaptureShelf } from './capture-shelf'
 import { SearchDiscovery } from './search-discovery'
 import type { Bounds, EphemeralEngine, Engine, ExtensionTabHooks, Page, PageEvents, PageKey, RequestBlocker } from '../engine/types'
@@ -769,6 +770,15 @@ export abstract class BrowserBase {
   /** Whether this is a guest window: a stranger's, on the owner's computer. */
   isGuest(): boolean {
     return this.options.guest === true
+  }
+
+  /**
+   * The appearance this window forces on what it draws outside its interface (tooltip, bubble of a link, call mini window), as `windowScheme` of
+   * the renderer does for the floating layers: a private window stays dark, else the space says, and undefined follows the application.
+   */
+  forcedScheme(spaceId: string | undefined = this.store.get().activeSpaceId): ResolvedAppearance | undefined {
+    if (this.isPrivate() && !this.isGuest()) return 'dark'
+    return forcedScheme(this.store.get().spaces.find((space) => space.id === spaceId)?.theme)
   }
 
   /**

@@ -632,6 +632,7 @@ export abstract class BrowserLayout extends BrowserPages {
     const state = this.store.get()
     const settings = state.settings
     this.sidebarTrace.placement(this.sidebarFacts())
+    this.leader.callWindow?.themeChanged()
     this.syncUiZoom()
     const k = this.k()
     const frame = this.frame()

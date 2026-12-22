@@ -27,8 +27,8 @@ html, body { margin: 0; background: transparent; overflow: hidden; user-select: 
 }
 
 /** The script the main process runs in the page of the bubble: puts the text and the widest the bubble may be, and answers the width it takes. */
-export function linkBubbleScript(text: string, maxWidth: number): string {
-  return `(() => { const b = document.getElementById('bubble'); b.textContent = ${JSON.stringify(text)}; b.style.maxWidth = '${Math.max(0, Math.floor(maxWidth))}px'; return Math.ceil(b.getBoundingClientRect().width) })()`
+export function linkBubbleScript(text: string, maxWidth: number, scheme?: 'light' | 'dark'): string {
+  return `(() => { document.documentElement.style.colorScheme = ${JSON.stringify(scheme ?? '')}; const b = document.getElementById('bubble'); b.textContent = ${JSON.stringify(text)}; b.style.maxWidth = '${Math.max(0, Math.floor(maxWidth))}px'; return Math.ceil(b.getBoundingClientRect().width) })()`
 }
 
 export class LinkBubble {
@@ -42,13 +42,13 @@ export class LinkBubble {
   }
 
   /** Shows `text` at the foot of the page at `page` (coordinates of the window), out of the way of the pointer at `pointer` (the same). */
-  async show(text: string, page: BubbleRect, pointer?: { x: number; y: number }): Promise<void> {
+  async show(text: string, page: BubbleRect, pointer?: { x: number; y: number }, scheme?: 'light' | 'dark'): Promise<void> {
     const turn = ++this.turn
     const view = this.ensure()
     try {
       await this.loaded
       if (turn !== this.turn || this.view !== view) return
-      const width: unknown = await view.webContents.executeJavaScript(linkBubbleScript(text, linkBubbleMaxWidth(page.width)))
+      const width: unknown = await view.webContents.executeJavaScript(linkBubbleScript(text, linkBubbleMaxWidth(page.width), scheme))
       if (turn !== this.turn || this.view !== view || this.win.isDestroyed()) return
       if (typeof width !== 'number' || !Number.isFinite(width) || width <= 0) throw new Error(`its page measured ${JSON.stringify(width)}`)
       view.setBounds(linkBubbleBounds(page, width, pointer))

@@ -20,7 +20,8 @@ html, body { margin: 0; background: transparent; overflow: hidden; user-select: 
 /* Away from macOS the modifiers are words: they are joined as they are written there. */
 #keys.words .key + .key::before { content: '+'; }
 </style><div id="tip"><span id="text"></span><span id="keys"></span></div><script>
-window.setTip = (text, keys) => {
+window.setTip = (text, keys, scheme) => {
+  document.documentElement.style.colorScheme = scheme
   document.getElementById('text').textContent = text
   const holder = document.getElementById('keys')
   holder.className = keys.some((k) => k.length > 1) ? 'words' : ''
@@ -106,14 +107,14 @@ export class TooltipWindow {
     return window
   }
 
-  async show(request: TooltipRequest): Promise<void> {
+  async show(request: TooltipRequest, scheme?: 'light' | 'dark'): Promise<void> {
     if (this.parent.isDestroyed() || this.parent.isMinimized() || !this.parent.isVisible()) return
     const turn = ++this.turn
     this.stopIdleTimer()
     const window = this.ensure()
     await this.loaded
     if (turn !== this.turn || window.isDestroyed()) return
-    const width = (await window.webContents.executeJavaScript(`window.setTip(${JSON.stringify(request.text)}, ${JSON.stringify(request.keys ?? [])})`)) as number
+    const width = (await window.webContents.executeJavaScript(`window.setTip(${JSON.stringify(request.text)}, ${JSON.stringify(request.keys ?? [])}, ${JSON.stringify(scheme ?? '')})`)) as number
     if (turn !== this.turn || window.isDestroyed() || !Number.isFinite(width)) return
     const content = this.parent.getContentBounds()
     const total = width + TOOLTIP.shadow * 2

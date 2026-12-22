@@ -146,6 +146,13 @@ export function cleanTheme(input: Partial<SpaceTheme> | null | undefined, fallba
 export const resolveAppearance = (theme: SpaceTheme, systemDark: boolean): ResolvedAppearance =>
   theme.appearance === 'auto' ? (systemDark ? 'dark' : 'light') : theme.appearance
 
+/**
+ * The scheme a space forces on the surfaces that have no stylesheet of the interface to read it from (mini windows, tooltip, bubble of a link):
+ * undefined for « Automatique » and without a space, where the surface keeps following the application.
+ */
+export const forcedScheme = (theme: SpaceTheme | undefined): ResolvedAppearance | undefined =>
+  theme === undefined || theme.appearance === 'auto' ? undefined : theme.appearance
+
 // ---------- the two appearances of the settings (Lucium's, and the one asked of the websites) ----------
 
 /**

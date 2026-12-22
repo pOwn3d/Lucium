@@ -25,6 +25,8 @@ export interface CallOwner {
   callChanged(tabId: string, out: boolean): void
   siteOf(tabId: string): string
   spaceOf(tabId: string): string | undefined
+  /** The appearance the space of the tab forces (`forcedScheme`); undefined when it follows the application. */
+  schemeOf(tabId: string): 'light' | 'dark' | undefined
   /** The call the page of the tab is in, if it holds a live microphone or camera. */
   sessionOf(tabId: string): { since: number; commands: CallControl[] } | undefined
   /** Passes a gesture of the call to the site. */
@@ -71,6 +73,8 @@ interface Out {
   page: Page
   owner: CallOwner
   win: BrowserWindow
+  /** The appearance last told to the band. */
+  scheme?: 'light' | 'dark' | undefined
   loan: ViewLoan
   /** « Compris » was clicked: no warning until the window is opened again. */
   dismissed: boolean
@@ -268,10 +272,17 @@ export class CallWindow {
     out.loan.place(callPageBounds(width, height, this.warns(out), (out.owner.sessionOf(out.tabId)?.commands.length ?? 0) > 0, bare, bare && out.ask !== null))
   }
 
+  /** The theme of a space may have changed: the band is told only when the appearance it was drawn with no longer holds. */
+  themeChanged(): void {
+    const out = this.current
+    if (out && out.owner.schemeOf(out.tabId) !== out.scheme) this.push(out)
+  }
+
   private push(out: Out): void {
     if (out.over || out.win.isDestroyed() || out.win.webContents.isDestroyed()) return
+    out.scheme = out.owner.schemeOf(out.tabId)
     const session = out.owner.sessionOf(out.tabId)
-    const state: CallWindowState = { site: out.owner.siteOf(out.tabId), warning: this.warns(out), ...(isBarePage(out.page) ? { page: true as const, ...out.owner.pageOf(out.tabId), ...(out.ask === null ? {} : { ask: out.ask }) } : {}), ...(session ? { since: session.since, commands: session.commands } : {}) }
+    const state: CallWindowState = { site: out.owner.siteOf(out.tabId), warning: this.warns(out), ...(out.scheme ? { scheme: out.scheme } : {}), ...(isBarePage(out.page) ? { page: true as const, ...out.owner.pageOf(out.tabId), ...(out.ask === null ? {} : { ask: out.ask }) } : {}), ...(session ? { since: session.since, commands: session.commands } : {}) }
     out.win.webContents.send(Channel.callWindowState, state)
   }
 
