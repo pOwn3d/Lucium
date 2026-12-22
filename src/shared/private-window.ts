@@ -92,12 +92,12 @@ export function createPrivateState(main: SidebarState, ctx: Ctx): SidebarState {
 }
 
 /**
- * Applied after every change of the private state: the archive, the read-later list (and its folders), the bookmarks, the favourites, the work views and
- * the Tweaks are never kept. Same object when there is nothing to drop.
+ * Applied after every change of the private state: the archive, the read-later list (and its folders), the bookmarks, the favourites, the work views, the styles
+ * and the Tweaks are never kept. Same object when there is nothing to drop.
  */
 export function scrubPrivateState(state: SidebarState): SidebarState {
-  if (state.archive.length === 0 && state.readLater.length === 0 && state.readLaterFolders.length === 0 && state.bookmarks.length === 0 && state.favorites.length === 0 && state.boosts.length === 0 && state.workViews.length === 0) return state
-  return { ...state, archive: [], readLater: [], readLaterFolders: [], bookmarks: [], favorites: [], boosts: [], workViews: [] }
+  if (state.archive.length === 0 && state.readLater.length === 0 && state.readLaterFolders.length === 0 && state.bookmarks.length === 0 && state.favorites.length === 0 && state.boosts.length === 0 && state.workViews.length === 0 && state.themeStyles.length === 0) return state
+  return { ...state, archive: [], readLater: [], readLaterFolders: [], bookmarks: [], favorites: [], boosts: [], workViews: [], themeStyles: [] }
 }
 
 /** Actions the private window accepts from its UI. Anything not listed is refused, so a new kind of action is private-safe by default. */

@@ -1,6 +1,7 @@
 // The state of the sidebar as it is created, read from a file, repaired and kept consistent: the defaults, the loading of a saved state, the
 // cleaning of the settings and of the Tweaks, and the pruning that keeps references from dangling. Pure; re-exported by `@shared/sidebar`.
 
+import { cleanThemeStyles } from './theme-styles'
 import { cleanAccent } from './accent'
 import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
@@ -104,6 +105,7 @@ export function createInitialState(ctx: Ctx): SidebarState {
     boosts: [],
     sessions: [],
     workViews: [],
+    themeStyles: [],
     settings: defaultSettings()
   }
 }
@@ -234,7 +236,8 @@ export function normalize(state: SidebarState): SidebarState {
     boosts: cleanBoosts(raw['boosts']),
     sessions: cleanSessions(raw['sessions']),
     // A file of a build before the work views has none: the list starts empty (no migration, see `STATE_REVISION`).
-    workViews: cleanWorkViews(raw['workViews'])
+    workViews: cleanWorkViews(raw['workViews']),
+    themeStyles: cleanThemeStyles(raw['themeStyles'])
   })))))))
   // A file's tree is read like the rest: what cannot hold is repaired, and it is flat when the setting is off.
   return settleTree(cleaned, cleaned)

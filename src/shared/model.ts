@@ -2,6 +2,7 @@
 
 import type { BannerState } from './cookie-refusal'
 import type { SpaceTheme } from './theme'
+import type { ThemeStyle } from './theme-styles'
 import type { LiveFolder } from './live-folders'
 import type { SpaceBackground } from './space-media'
 import type { PermissionDecision, Settings } from './model-settings'
@@ -540,6 +541,8 @@ export interface SidebarState {
    * field of a favourite. A private window keeps none.
    */
   workViews: WorkView[]
+  /** The appearance styles the person keeps (theme-styles.ts), oldest first; of the application, not of a space. */
+  themeStyles: ThemeStyle[]
   settings: Settings
 }
 

@@ -89,6 +89,8 @@ export function redactForLock(state: SidebarState, view: Pick<LockView, 'appLock
       favorites: [],
       // The names and the addresses of the work views say what the user works on, as the favourites do.
       workViews: [],
+      // Their names are words of the user, as those of the work views are.
+      themeStyles: [],
       archive: [],
       readLater: [],
       bookmarks: [],

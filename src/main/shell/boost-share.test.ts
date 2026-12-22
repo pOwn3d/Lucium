@@ -23,6 +23,8 @@ import {
   readCommunityBoostFromPath,
   takeOpenedCommunityFile,
   importThemeFromFile,
+  exportStyleToFile,
+  importStyleFromFile,
   runBoostShareRequest,
   runThemeFileRequest,
   type ExportChoice,
@@ -1219,5 +1221,86 @@ describe('the appearance as a file', () => {
     const w = environment({ isPrivate: true })
     for (const kind of ['export-appearance', 'pick-appearance'] as const) expect((await runThemeFileRequest(w.env, { kind })).ok, kind).toBe(false)
     expect([w.log.chosenToOpen, w.log.chosenToSave.length, w.log.writes.length]).toEqual([0, 0, 0])
+  })
+})
+
+describe('a style of « Mes styles » as a file', () => {
+  const DRACULA = READY_THEMES[0]!.theme
+  const PATH = '/tmp/boost.lucium-boost'
+  const withStyle = (options: Options = {}) => {
+    const w = environment(options)
+    w.env.dispatch({ type: 'style/add', name: 'Soir', theme: DRACULA })
+    return w
+  }
+
+  it('exports to a theme file that imports back as the same theme, under its name, and applies nothing', async () => {
+    const w = withStyle()
+    const id = w.state.themeStyles[0]!.id
+    expect(await exportStyleToFile(w.env, id)).toEqual({ ok: true, message: frenchSpaces('Style « Soir » exporté') })
+    const other = environment({ files: { [PATH]: w.log.writes[0]!.text } })
+    const spaces = other.state.spaces
+    expect(await runThemeFileRequest(other.env, { kind: 'import-style' })).toEqual({ ok: true, message: frenchSpaces('Style « Soir » ajouté') })
+    expect(other.state.themeStyles.map((s) => [s.name, s.theme])).toEqual([['Soir', w.state.themeStyles[0]!.theme]])
+    expect(other.state.spaces).toBe(spaces)
+    expect(other.log.reads).toEqual([{ path: PATH, max: THEME_FILE_MAX_BYTES }])
+    expect(await runThemeFileRequest(w.env, { kind: 'export-style', styleId: id })).toMatchObject({ ok: true })
+  })
+
+  it('takes a second style of the same name, and cuts or replaces a name a style cannot hold', async () => {
+    const w = withStyle({ files: { [PATH]: themeFileText(DRACULA, 'Soir') } })
+    await importStyleFromFile(w.env)
+    expect(w.state.themeStyles.map((s) => s.name)).toEqual(['Soir', 'Soir'])
+    for (const [name, kept] of [['n'.repeat(60), 'n'.repeat(40)], ['', 'sans nom']] as const) {
+      const one = environment({ files: { [PATH]: themeFileText(DRACULA, name) } })
+      await importStyleFromFile(one.env)
+      expect(one.state.themeStyles.map((s) => s.name), name).toEqual([kept])
+    }
+  })
+
+  it.each<[string, BoundedRead | string, RegExp]>([
+    ['a file that is too big', JSON.stringify({ format: 1, kind: 'theme', code: encodeThemeCode(DRACULA), note: 'x'.repeat(THEME_FILE_MAX_BYTES) }), /trop volumineux/],
+    ['a file the reader found too big', { ok: false, reason: 'too-large' }, /trop volumineux/],
+    ['not JSON', 'luc1_', /n’est pas du JSON/],
+    ['a Tweak', boostFileText(BOOST), /contient une Retouche/],
+    ['a colour for a code', JSON.stringify({ format: 1, kind: 'theme', code: '#ff0000' }), /code du thème/]
+  ])('refuses %s and leaves the state as it was', async (_name, file, sentence) => {
+    const w = environment({ files: { [PATH]: file } })
+    const before = w.state
+    const reply = await importStyleFromFile(w.env)
+    expect(reply.ok).toBe(false)
+    expect(reply.message).toMatch(sentence)
+    expect(w.state).toBe(before)
+  })
+
+  it('refuses a full list before a dialog is opened, or filled while it is open', async () => {
+    const w = environment({ files: { [PATH]: themeFileText(DRACULA, 'Soir') } })
+    const fill = () => {
+      while (w.state.themeStyles.length < 20) w.env.dispatch({ type: 'style/add', name: 'x', theme: DRACULA })
+    }
+    w.env.chooseOpenFile = async () => (fill(), PATH)
+    expect(await importStyleFromFile(w.env)).toEqual({ ok: false, message: frenchSpaces('La liste est pleine : 20 styles au plus.') })
+    let asked = 0
+    w.env.chooseOpenFile = async () => (asked++, PATH)
+    expect((await importStyleFromFile(w.env)).ok).toBe(false)
+    expect(asked).toBe(0)
+  })
+
+  it('does nothing in a private window, with sharing off, or for a style that is gone', async () => {
+    for (const options of [{ isPrivate: true }, { settings: { boostSharing: false } }] satisfies Options[]) {
+      const w = withStyle(options)
+      expect((await importStyleFromFile(w.env)).ok).toBe(false)
+      expect((await exportStyleToFile(w.env, w.state.themeStyles[0]!.id)).ok).toBe(false)
+      expect(w.log.chosenToOpen + w.log.chosenToSave.length).toBe(0)
+    }
+    const w = environment()
+    expect(await exportStyleToFile(w.env, 'gone')).toEqual({ ok: false, message: frenchSpaces('Ce style n’existe plus.') })
+    expect(w.log.chosenToSave).toEqual([])
+  })
+
+  it('says when the file cannot be written, and logs it', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const w = withStyle({ fileWriteFails: true })
+    expect((await exportStyleToFile(w.env, w.state.themeStyles[0]!.id)).message).toMatch(/disk full/)
+    expect(logged).toHaveBeenCalled()
   })
 })
