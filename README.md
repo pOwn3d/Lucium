@@ -55,7 +55,7 @@ Lucium does not fork Chromium. It runs on [Electron](https://www.electronjs.org)
 
 Nothing is signed: Windows shows a SmartScreen warning at each install (**More info**, then **Run anyway**). **Updates are done by hand**: there is no stable update feed for these systems, so download the newer files and install them over the old version.
 
-**Code signing policy.** Windows builds are not yet code-signed; an application to SignPath Foundation is planned. See the [code signing policy](docs/community/code-signing-policy.md).
+**Code signing policy.** Windows builds are not code-signed and no application is under way; other free options are being looked at. See the [code signing policy](docs/community/code-signing-policy.md).
 
 The beta is built by GitHub Actions. No real machine has been used: the installer was not tried on a real Windows x64 PC, and the Linux packages were built and tested in CI and in virtual machines. Protected videos are not expected to play (no Widevine module), and some features are for the Mac only; the download page lists them and the install commands ([docs/plateformes.md](docs/plateformes.md), in French).
 

@@ -1,5 +1,7 @@
 # Candidature SignPath Foundation : textes prêts (carte 1141, variante A)
 
+> **Caduc (22 décembre 2026)** : aucune candidature à SignPath Foundation n’est en cours ni à envoyer ; les builds Windows ne sont pas signées. D’autres voies gratuites sont à l’étude. Ce document reste comme trace.
+
 Écrit le 5 décembre 2026. **Rien n'est publié, rien n'est envoyé, aucun fichier n'est signé.** Cette page remplace, pour les textes à copier, les sections 3 et 5 de l'[étude du 23 novembre](signature-windows-signpath-2026-11.md), qui reste telle qu'elle a été écrite. La publication appartient au mainteneur (`AGENTS.md` §7).
 
 ## 1. Où en sont les prérequis
@@ -95,9 +97,9 @@ Write to contact@lucium.app ([SECURITY.md](../../SECURITY.md)), or to the Founda
 
 Avant l'acceptation :
 
-> **Code signing policy.** The Windows installer is not signed yet. The project intends to apply to the SignPath Foundation: [read the policy](<URL>).
+> (texte retiré le 22 décembre 2026)
 
-> **Politique de signature du code.** L'installeur Windows n'est pas encore signé. Le projet compte candidater auprès de la SignPath Foundation : [lire la politique (en anglais)](<URL>).
+> (texte retiré le 22 décembre 2026)
 
 Après l'acceptation (la phrase anglaise est imposée, ne pas la traduire ni la modifier) :
 
