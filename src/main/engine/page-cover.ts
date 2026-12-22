@@ -28,16 +28,19 @@ export class PageCover {
     session: Session,
     private radius: number,
     /** The user clicked or typed in the cover: for the page under it, as a press in the page itself (`PageEvents.focused`: the pane of a split view). */
-    pressed?: () => void
+    pressed?: () => void,
+    /** A mouse button only: what closes the theme panel, which a key must not (`PageEvents.pressed`). */
+    clicked?: () => void
   ) {
     // Same session as the page: a private window's cover keeps nothing on disk, and the pictures of an article load as the page's own.
     this.view = new WebContentsView({ webPreferences: { session, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false } })
     this.view.setBorderRadius(radius)
     this.view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     // A document of ours, with no frame of another site: every click and key of the user in it is heard here.
-    if (pressed) {
+    if (pressed || clicked) {
       this.view.webContents.on('input-event', (_event, input) => {
-        if (input.type === 'mouseDown' || input.type === 'rawKeyDown' || input.type === 'keyDown') pressed()
+        if (input.type === 'mouseDown') clicked?.()
+        if (input.type === 'mouseDown' || input.type === 'rawKeyDown' || input.type === 'keyDown') pressed?.()
       })
     }
   }

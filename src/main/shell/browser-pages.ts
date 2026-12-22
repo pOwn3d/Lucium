@@ -247,6 +247,7 @@ export abstract class BrowserPages extends BrowserTools {
       },
       // "Copier l'adresse du lien" in the page's menu: the same cleaning as the other ways to copy an address.
       copyLink: (url) => this.copyable(url),
+      pressed: () => this.pressedOutsidePanel(),
       focused: () => {
         // A click or a key in another pane of a split view moves the focus there (the ring, the strip and the selected tab follow).
         const state = this.store.get()

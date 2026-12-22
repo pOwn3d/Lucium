@@ -31,6 +31,7 @@
 .sync-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .sync-notice { color: var(--text-2); }
 .sync-problem { color: var(--danger-ink); }
+.sync-attention { display: block; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-m); background: var(--attention-doux); color: var(--text); }
 .sync-device-name { font-weight: var(--w-semibold); }
 .sync-confirm .sync-confirm-share { display: grid; grid-template-columns: auto 1fr; column-gap: var(--sp-2); align-items: start; }
 .sync-confirm .sync-confirm-share .pref-hint { grid-column: 2; }

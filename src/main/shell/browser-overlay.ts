@@ -117,6 +117,26 @@ export abstract class BrowserOverlay extends BrowserSite {
     })
   }
 
+  /**
+   * The theme panel is not modal (the page and the sidebar show the theme live), so a press beside it never reaches it: it is heard from the
+   * interface here and from the pages (`PageEvents.pressed`). The presses inside the panel go to its own layer, which is not listened to.
+   */
+  protected watchOutsidePress(): void {
+    const listen = (contents: Electron.WebContents): void => {
+      contents.on('input-event', (_event, input) => {
+        if (input.type === 'mouseDown') this.pressedOutsidePanel()
+      })
+    }
+    listen(this.win.webContents)
+    // The floating sidebar (sidebar hidden) is a view of its own, made later and made again after a release.
+    this.floating.onMade((view) => listen(view.webContents))
+  }
+
+  /** Closes the theme panel, keeping what was chosen (as « Terminé »). The focus stays with what was pressed. */
+  protected pressedOutsidePanel(): void {
+    if (this.overlayRequest?.panel === 'theme') this.closeOverlay(false)
+  }
+
   openOverlay(request: OverlayRequest): void {
     this.tooltipWindow.hide()
     // "New Mini Window" asks for the bar in `little` mode: it shows in a window of its own, not over this one.
@@ -248,7 +268,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     this.publish()
   }
 
-  closeOverlay(): void {
+  closeOverlay(refocus = true): void {
     const closing = this.overlayRequest
     if (!closing) return
     if (closing.panel === 'commandbar') omniboxSessionsOf(this.engine).cancel(this.windowId())
@@ -300,7 +320,7 @@ export abstract class BrowserOverlay extends BrowserSite {
     else if (nextDialog) queueMicrotask(() => this.showDialog(nextDialog))
     else if (nextReview) this.openOverlay({ panel: 'extreview', request: nextReview })
     else if (nextPassphrase) this.openOverlay({ panel: 'passphrase', request: nextPassphrase })
-    else if (!this.openArcGuideAfterImport(closing.panel)) this.activePage()?.focus()
+    else if (!this.openArcGuideAfterImport(closing.panel) && refocus) this.activePage()?.focus()
   }
 
   /**

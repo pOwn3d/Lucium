@@ -186,6 +186,7 @@ describe('the folder of the Macs, on the same channel', () => {
       forgetPassphrase: record('forgetPassphrase'),
       newIdentity: record('newIdentity'),
       readNow: async () => record('readNow')(),
+      retry: async () => record('retry')(),
       ...over
     } as unknown as MacFolderSync
     return { folder: { sync, choose: async () => '/a/folder' }, calls }
@@ -200,7 +201,8 @@ describe('the folder of the Macs, on the same channel', () => {
       { kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: null },
       { kind: 'folder-passphrase', passphrase: 'a phrase long enough', confirmation: 'a phrase long enough' },
       { kind: 'folder-forget' },
-      { kind: 'folder-new-identity' }
+      { kind: 'folder-new-identity' },
+      { kind: 'folder-read' }
     ] as const) expect(await handleSyncRequest(service, request, folder)).toEqual({ ok: true, status: STATUS, folder: VIEW })
     expect(calls).toEqual([
       ['setEnabled', true],
@@ -210,7 +212,8 @@ describe('the folder of the Macs, on the same channel', () => {
       ['forgetPassphrase'],
       ['readNow'],
       ['newIdentity'],
-      ['readNow']
+      ['readNow'],
+      ['retry']
     ])
     // Nothing of the folder reaches the service of the iPhone.
     expect(asked).toEqual([])

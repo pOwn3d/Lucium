@@ -48,6 +48,8 @@ export type SyncRequest =
   | { kind: 'folder-passphrase'; passphrase: string; confirmation: string | null }
   | { kind: 'folder-forget' }
   | { kind: 'folder-new-identity' }
+  /** Reads the folder now: « Réessayer maintenant » after a failed reading. */
+  | { kind: 'folder-read' }
   // ---- the pairing code of the folder (docs/synchronisation.md §33.5): 128 bits made by the main process, never chosen by the person ----
   /** Starts a group in the empty folder with a code Lucium draws and the phrase typed once (the files are sealed with both); the reply carries the code. */
   | { kind: 'folder-code-new'; passphrase: string }
@@ -96,11 +98,17 @@ export type FolderState =
   | 'not-joined'
   /** A file under this Mac's identifier is newer than the last one it wrote: another Mac uses the same identity. Nothing is written or taken. */
   | 'clone'
+  /** The reading stopped on an error (the disk refused to list or to write): `code` says which. Tried again at the next reading. */
+  | 'failed'
   | 'ok'
 
 /** Where the folder stands. Holds no secret: identifiers, numbers and kinds, never the passphrase nor the content of a file. */
 export interface FolderStatus {
   state: FolderState
+  /** With `failed`: the code of the error (`EPERM`, `EBUSY`), never its message, which holds a path. */
+  code?: string
+  /** With `failed`: too many readings failed in a row, Lucium reads again only when asked. */
+  stopped?: boolean
   /** Files of other Macs read (« n fichiers lus »), not readable (« m illisibles »), not downloaded, old versions. */
   read: number
   unreadable: number
@@ -240,6 +248,7 @@ export function parseSyncRequest(raw: unknown): SyncRequest | null {
     case 'folder-choose':
     case 'folder-forget':
     case 'folder-new-identity':
+    case 'folder-read':
     case 'folder-code-show':
     case 'folder-code-rotate':
       return hasOnly(request, ['kind']) ? { kind } : null

@@ -55,6 +55,17 @@ describe('a cover of ours laid over a page (the reader, the page of a crash)', (
     expect(pressed).toHaveBeenCalledTimes(2)
   })
 
+  it('tells a click apart from a key: only a click may close the theme panel', () => {
+    const clicked = vi.fn()
+    const cover = new PageCover(win, {} as Electron.Session, 8, vi.fn(), clicked)
+    const contents = cover.webContents as unknown as FakeContents
+    contents.emit('input-event', {}, { type: 'keyDown' })
+    contents.emit('input-event', {}, { type: 'rawKeyDown' })
+    expect(clicked).not.toHaveBeenCalled()
+    contents.emit('input-event', {}, { type: 'mouseDown' })
+    expect(clicked).toHaveBeenCalledTimes(1)
+  })
+
   it('listens to nothing when nobody asked to be told (a popup’s page of a crash)', () => {
     const { contents } = coverWith()
     expect((contents as unknown as { listenerCount(event: string): number }).listenerCount('input-event')).toBe(0)
@@ -104,10 +115,12 @@ describe('the presses that make a page the focused pane', () => {
   it('include a press in the reader and in the page of a crash', () => {
     const errors = engine.slice(engine.indexOf('this.errors = new PageErrors('), engine.indexOf('this.reader = new ReaderMode('))
     expect(errors).toContain('focused: () => events.focused()')
+    expect(errors).toContain('clicked: () => events.pressed?.()')
     const reader = engine.slice(engine.indexOf('this.reader = new ReaderMode('), engine.indexOf('this.markdown = new MarkdownPicker('))
     expect(reader).toContain('focused: () => events.focused()')
+    expect(reader).toContain('clicked: () => events.pressed?.()')
     for (const file of ['./reader-mode.ts', './error-pages.ts']) {
-      expect(readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8'), file).toMatch(/new PageCover\(this\.host\.win, this\.wc\.session, this\.radius, this\.host\.focused\)/)
+      expect(readFileSync(fileURLToPath(new URL(file, import.meta.url)), 'utf8'), file).toMatch(/new PageCover\(this\.host\.win, this\.wc\.session, this\.radius, this\.host\.focused, this\.host\.clicked\)/)
     }
   })
 })

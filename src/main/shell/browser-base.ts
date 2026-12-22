@@ -843,7 +843,7 @@ export abstract class BrowserBase {
   // ---- what the lower layers call in the higher ones (implemented there; see docs/architecture.md, « browser.ts ») ----
   protected abstract activePage(): Page | undefined
   abstract followPaneFocus(): void
-  abstract closeOverlay(): void
+  abstract closeOverlay(refocus?: boolean): void
   /** Docks the extension's panel (browser-panels.ts); throws when it has no panel to show. */
   abstract openSidePanel(extensionId: string, tabKey: string | undefined): void
   protected abstract destroyPage(id: string, forSleep?: boolean): void

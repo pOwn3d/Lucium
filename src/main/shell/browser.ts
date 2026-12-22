@@ -315,6 +315,7 @@ export class Browser extends BrowserLayout {
     tellFocus(this.win.webContents)
     this.floating.onMade((view) => tellFocus(view.webContents))
     this.resendOverlayOnLoad()
+    this.watchOutsidePress()
     // A zoom the interface pages were last left at (Chromium remembers it for the file) is put right once they have loaded.
     for (const wc of [this.win.webContents, this.overlay.webContents]) wc.once('did-finish-load', () => this.syncUiZoom(true))
     this.floating.onMade((view) => view.webContents.once('did-finish-load', () => this.syncUiZoom(true)))
