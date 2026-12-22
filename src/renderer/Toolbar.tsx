@@ -1,5 +1,5 @@
 import './cookie-banner.css'
-import { Fragment, memo, useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { rectOf } from './anchor'
 import type { RuntimeState, Space, TabItem } from '@shared/model'
 import { connectionIcon, toolbarAddress } from '@shared/toolbar'
@@ -16,6 +16,8 @@ import { hideTooltip, tipProps } from './tooltip'
 import { t } from '@shared/i18n'
 import { Icon as UiIcon } from './ui/Icon'
 import './toolbar.css'
+import { ToolbarGhost } from './ToolbarGhost'
+import { useSlotDrag } from './use-slot-drag'
 // The tokens of the new interface, for the field of the address (`.lu`).
 import './ui/ui.css'
 import { COPIED_MS, useTransient } from './transient'
@@ -63,6 +65,8 @@ interface ToolbarProps {
   moreActions?: boolean
   /** The buttons the person kept and their side of the address (« Personnaliser la barre d'outils… »). Absent: the bar as it comes. */
   layout?: ToolbarLayout | undefined
+  /** The buttons can be dragged along the bar, or out of it. Not in a private window, which writes no setting. */
+  arrange?: boolean
 }
 
 const DEFAULT_LAYOUT = defaultToolbarLayout()
@@ -80,7 +84,7 @@ const armsLongPress = (e: { button: number; ctrlKey: boolean }): boolean => e.bu
  * The bar above the page (the toolbar): navigation on the left, the address in the middle, extensions and page
  * controls on the right. Its height is TOOLBAR_BAR_HEIGHT; the page view sits right below it.
  */
-function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = true, layout = DEFAULT_LAYOUT }: ToolbarProps) {
+function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggable, zoomMark = null, sidebarRight = false, leading = 0, badges = false, keys = DEFAULT_KEYS, suffixes = DEFAULT_SUFFIXES, menu = false, underControls = false, moreActions = true, layout: saved = DEFAULT_LAYOUT, arrange = false }: ToolbarProps) {
   const act = api()
   // A tooltip with the keys of its command as they are set now; a command the user left without a shortcut shows its text alone.
   // Where the keys do not fit the capsules (away from macOS) the shortcut follows the text in words: « Actualiser (Ctrl+R) ». The label read aloud stays the name alone.
@@ -89,6 +93,21 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   const rootRef = useRef<HTMLDivElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
+
+  // A button dragged along the bar: the bar is drawn as the release would leave it, and nothing is saved before it.
+  const [said, setSaid] = useState('')
+  const { drag, press: pick } = useSlotDrag({ root: rootRef, layout: saved, say: setSaid, commit: (toolbarLayout) => void act.dispatch({ type: 'settings/update', patch: { toolbarLayout } }) })
+  const layout = drag?.preview ?? saved
+  const movable = (id: ToolbarSlot) => ({
+    'data-slot': id,
+    'data-held': drag?.slot !== id ? undefined : drag.kind === 'place' ? 'place' : 'origin',
+    onPointerDown: arrange
+      ? (e: PointerEvent) => {
+          hideTooltip()
+          pick(id, e)
+        }
+      : undefined
+  })
 
   // A long press (or a right click) on back or forward lists the pages this tab went through.
   const press = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -173,25 +192,25 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
     if (id === 'nav')
       return (
         <Fragment key={id}>
-          <button className="tb-button" aria-label={t('toolbar.precedent')} {...tip(t('toolbar.precedent'), 'back')} disabled={!canGoBack} onClick={go('back')} {...history('back')}>
+          <button data-fixed="" className="tb-button" aria-label={t('toolbar.precedent')} {...tip(t('toolbar.precedent'), 'back')} disabled={!canGoBack} onClick={go('back')} {...history('back')}>
             <UiIcon name="back" />
           </button>
-          <button className="tb-button tb-forward" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.suivant'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
+          <button data-fixed="" className="tb-button tb-forward" aria-label={t('toolbar.suivant')} {...tip(t('toolbar.suivant'), 'forward')} disabled={!canGoForward} onClick={go('forward')} {...history('forward')}>
             <UiIcon name="forward" />
           </button>
         </Fragment>
       )
-    if (id === 'extensions') return shown(id) ? <ExtensionsButton key={id} /> : null
+    if (id === 'extensions') return shown(id) ? <ExtensionsButton key={id} held={movable(id)} /> : null
     if (id === 'reload' && shown(id))
       return (
         <Fragment key={id}>
           {/* « Actualiser » becomes « Arrêter » (the `close` icon) while the page loads; the main process answers `stop` as the menu View › Arrêter le chargement does. */}
           {loading ? (
-            <button className="tb-button tb-stop" aria-label={t('toolbar.arreter-le-chargement')} {...tipProps(t('toolbar.arreter-le-chargement'))} onClick={go('stop')}>
+            <button data-slot={id} className="tb-button tb-stop" aria-label={t('toolbar.arreter-le-chargement')} {...tipProps(t('toolbar.arreter-le-chargement'))} onClick={go('stop')}>
               <UiIcon name="close" />
             </button>
           ) : (
-            <button className="tb-button tb-reload" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser'), 'reload')} onClick={go('reload')}>
+            <button {...movable(id)} className="tb-button tb-reload" aria-label={t('toolbar.actualiser')} {...tip(t('toolbar.actualiser'), 'reload')} onClick={go('reload')}>
               <UiIcon name="reload" />
             </button>
           )}
@@ -200,7 +219,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
     if (id === 'site' && shown(id))
       return (
         <Fragment key={id}>
-          <button className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
+          <button {...movable(id)} className="tb-button tb-control" aria-label={t('toolbar.infos-et-reglages-du-site')} aria-describedby={bannerMark ? 'tb-cookie-mark' : undefined} {...tip(t('toolbar.infos-et-reglages-du-site'), 'siteInfo')} disabled={!current} onClick={() => act.openOverlay({ panel: 'site' })}>
             <UiIcon name="shield" />
             {bannerMark && <span className={`tb-cookie-dot ${bannerMark}`} aria-hidden="true" />}
           </button>
@@ -217,7 +236,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
   return (
     <div
       ref={rootRef}
-      className={`page-toolbar ${draggable ? 'draggable' : ''}`}
+      className={`page-toolbar ${draggable ? 'draggable' : ''}${drag ? ` arranging ${drag.kind}` : ''}`}
       style={(leading > 0 ? { paddingLeft: 5 + leading } : undefined) as CSSProperties | undefined}
     >
       <div className="tb-left" ref={leftRef}>
@@ -234,6 +253,8 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         {/* The field of the address (design handoff § 6.2): from the left, the label of a private page, the mark of the connection, the host in bold then the path, and at the right the zoom and « Copier l'adresse ». `lu` gives it the tokens of the new interface. */}
         {/* The whole field opens the entry, not the host alone: the click of « .tb-url » (the control of the keyboard) comes up to here, the other buttons keep theirs. */}
         <div
+          data-slot="address"
+          data-fixed=""
           className="tb-address-inner lu"
           onClick={(event) => {
             const button = (event.target as Element).closest('button')
@@ -287,7 +308,7 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
           {current && tabInfo?.capturedBy !== undefined && <CaptureMark by={tabInfo.capturedBy} tabId={current.id} />}
           {after.slice(0, split).filter((id) => id !== 'extensions').map(slot)}
           {/* The pinned extension icons stand after the rule, before « Extensions » (design handoff § 6.1 and § 14). */}
-          <BarEnd moreActions={moreActions} extensions={split < after.length} tail={after.slice(split + 1).map(slot)}>
+          <BarEnd moreActions={moreActions} held={movable('extensions')} extensions={split < after.length} tail={after.slice(split + 1).map(slot)}>
             <ExtensionActions partition={`persist:profile-${space.profileId}`} profileId={space.profileId} bar={rootRef} left={leftRef} right={rightRef} />
           </BarEnd>
           {/* With the sidebar at the right, its button stands on that side: it ends the bar. */}
@@ -300,6 +321,10 @@ function ToolbarView({ space, current, runtime, sidebarVisible, fullUrl, draggab
         {/* The room for the buttons of the system over the end of the bar: empty, as wide as what of them lies over this bar (the stylesheet knows it). It is in the group so that the address, which fills the row between the groups, keeps clear of it too. */}
         {underControls && <span className="tb-controls-room" aria-hidden="true" />}
       </div>
+      <p className="lu-sr" role="status">
+        {said}
+      </p>
+      <ToolbarGhost drag={drag} maxY={(rootRef.current?.getBoundingClientRect().bottom ?? 0) - 14} />
       {/* A line of 2 px under the bar while this page loads: it has no figure to show (the shell knows loading or not), so it moves. Only with the marks of `tabStateBadges` on. */}
       {badges && current !== undefined && runtime.tabs[current.id]?.loading === true && <div className="tb-progress" role="progressbar" aria-label={t('tab-state.chargement')} />}
     </div>
@@ -332,27 +357,27 @@ function ZoomMark({ mark, keys, suffix }: { mark: string; keys: readonly string[
 }
 
 /** « Extensions » (the pinning of the icons and the page of the extensions). */
-function ExtensionsButton() {
+function ExtensionsButton({ held }: { held: object }) {
   // A private window has no extensions: nothing to pin or to manage there. The menu is the one of the « button, with no icon that did not fit.
   if (useSnapshot()?.private === true) return null
   return (
-    <button className="tb-button tb-extensions" aria-label={t('toolbar.extensions')} aria-haspopup="dialog" {...tipProps(t('toolbar.extensions'))} onClick={(e) => openExtensionsPopover(e.currentTarget)}>
+    <button {...held} className="tb-button tb-extensions" aria-label={t('toolbar.extensions')} aria-haspopup="dialog" {...tipProps(t('toolbar.extensions'))} onClick={(e) => openExtensionsPopover(e.currentTarget)}>
       <UiIcon name="puzzle" />
     </button>
   )
 }
 
 /** The end of the bar (design handoff § 6.1): a rule, the pinned extension icons (`children`), « Extensions » (the pinning of the icons and the page of the extensions) and « Plus d'actions ». */
-function BarEnd({ children, moreActions, extensions, tail }: { children?: ReactNode; moreActions: boolean; extensions: boolean; tail: ReactNode }) {
+function BarEnd({ children, moreActions, extensions, tail, held }: { children?: ReactNode; moreActions: boolean; extensions: boolean; tail: ReactNode; held: object }) {
   const act = api()
   return (
     <>
       <span className="tb-rule" aria-hidden="true" />
       {children}
-      {extensions && <ExtensionsButton />}
+      {extensions && <ExtensionsButton held={held} />}
       {tail}
       {moreActions && (
-        <button className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={(e) => act.showMenu({ kind: 'toolbar', id: 'more', anchor: rectOf(e.currentTarget) })}>
+        <button data-fixed="" className="tb-button tb-more" aria-label={t('toolbar.plus-d-actions')} aria-haspopup="menu" {...tipProps(t('toolbar.plus-d-actions'))} onClick={(e) => act.showMenu({ kind: 'toolbar', id: 'more', anchor: rectOf(e.currentTarget) })}>
           <UiIcon name="more" />
         </button>
       )}

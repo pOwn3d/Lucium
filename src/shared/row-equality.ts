@@ -71,6 +71,7 @@ export interface ToolbarInputs {
   layout?: object | undefined
   /** Setting `qrCode`: « Plus d'actions » holds only the QR code, so the bar draws its button only with it. */
   moreActions?: boolean
+  arrange?: boolean
 }
 
 export function sameToolbar(a: ToolbarInputs, b: ToolbarInputs): boolean {
@@ -87,6 +88,7 @@ export function sameToolbar(a: ToolbarInputs, b: ToolbarInputs): boolean {
     (a.moreActions === true) === (b.moreActions === true) &&
     a.badges === b.badges &&
     sameData(a.layout, b.layout) &&
+    (a.arrange === true) === (b.arrange === true) &&
     sameData(a.keys, b.keys) &&
     sameData(a.suffixes, b.suffixes) &&
     a.runtime.canGoBack === b.runtime.canGoBack &&

@@ -1,0 +1,21 @@
+/* Dragging a toolbar button (boards PB01 and PB02): the ghost under the pointer and the place held for it. */
+.tb-ghost { position: fixed; z-index: 1000; display: grid; place-items: center; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 7px; border: 1px solid var(--accent); background: var(--surface); color: var(--texte); box-shadow: var(--ombre); transform: scale(1.08); pointer-events: none; }
+.tb-ghost.forbidden { opacity: .45; }
+.tb-ghost.back { transition: left .2s ease-out, top .2s ease-out; }
+.tb-ghost-minus { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--texte); color: var(--surface); line-height: 1; }
+.tb-ghost-word { position: absolute; left: 36px; white-space: nowrap; padding: 2px var(--e-2); border-radius: var(--r-petit); background: var(--surface); border: 1px solid var(--ligne); }
+
+/* The place of the dragged button: dashed where it came from, edged with the accent where it would land. The neighbours make room in 150 ms. */
+[data-held] { outline: 1px dashed var(--ligne-forte); outline-offset: -1px; animation: tb-open .15s ease-out; }
+[data-held='place'] { outline-color: var(--accent); }
+[data-held] > * { visibility: hidden; }
+@keyframes tb-open { from { width: 0; min-width: 0; padding-inline: 0; } }
+
+/* While a button is in hand, the bar stops dragging the window. */
+.page-toolbar.arranging, .page-toolbar.arranging * { -webkit-app-region: no-drag; cursor: grabbing; }
+.arranging.forbidden, .arranging.forbidden * { cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-held] { animation: none; }
+  .tb-ghost.back { transition: none; }
+}
