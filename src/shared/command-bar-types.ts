@@ -18,6 +18,7 @@ export type CommandAction =
   | 'archive'
   | 'site-info'
   | 'copy-address'
+  | 'paste-and-go'
   | 'create-shortcut'
   | 'capture'
   | 'capture-full'

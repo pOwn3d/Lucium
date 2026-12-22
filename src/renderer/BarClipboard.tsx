@@ -8,10 +8,10 @@ export function barNoticeText(notice: BarClipNotice | null): string {
   return notice.kind === 'problem' || notice.kind === 'told' ? notice.message : notice.kind === 'copied' ? t('cmd.copie') : notice.kind === 'empty' ? t('cmd.presse-papiers-vide') : t('cmd.colle')
 }
 
-/** One button of the head: its accessible name is the words of its tooltip, drawn above it. It takes no focus from the field when clicked. */
+/** One button of the head: its accessible name is the words of its tooltip, drawn above it. It takes no focus from the field when clicked, and is not in the Tab order (Tab on the field is the next filter; the keyboard has the same two commands under « Actions »). */
 function HeadButton({ name, icon, className, forced, onClick }: { name: string; icon: string; className: string; forced?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={`cb-head-btn ${className}`} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
+    <button type="button" tabIndex={-1} className={`cb-head-btn ${className}`} aria-label={name} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
       <Icon name={icon} />
       <span className={forced ? 'cb-tip show' : 'cb-tip'} aria-hidden="true">
         {name}

@@ -3,11 +3,11 @@
 
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getLanguage, setLanguage } from '@shared/i18n'
+import { getLanguage, setLanguage, t } from '@shared/i18n'
 import type { CommandBarMode, UiSnapshot } from '@shared/ipc'
 import { createInitialState, reduce } from '@shared/sidebar'
 import { CommandBar } from './CommandBar'
-import { click, mount, settle, type, type Mounted } from './dom.test-support'
+import { button, click, mount, settle, type, type Mounted } from './dom.test-support'
 
 const PAGE = 'https://exemple.org/un/chemin?q=1#ancre'
 let mounted: Mounted | null = null
@@ -97,11 +97,16 @@ describe('the two buttons at the right of the field', () => {
     expect(buttons(container).map(tipOf)).toEqual(expected)
   })
 
-  it('are native buttons in the Tab order, which leave the focus in the field on a click', async () => {
-    for (const b of buttons(await bar())) {
+  it('are native buttons out of the Tab order, named, which leave the focus in the field on a click', async () => {
+    const found = buttons(await bar())
+    expect(found).toHaveLength(2)
+    for (const b of found) {
       expect(b.tagName).toBe('BUTTON')
       expect(b.type).toBe('button')
-      expect(b.tabIndex).toBe(0)
+      expect(b.tabIndex).toBe(-1)
+      // Out of the order, not out of the tree: a screen reader still finds it by its name.
+      expect(b.getAttribute('aria-label')).not.toBe('')
+      expect(b.closest('[aria-hidden]')).toBeNull()
       const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
       b.dispatchEvent(down)
       expect(down.defaultPrevented).toBe(true)
@@ -161,5 +166,52 @@ describe('« Coller et aller »', () => {
     expect(paste.querySelector('.cb-tip')!.className).toContain('show')
     expect(container.querySelector('.cb-clip-note')!.textContent).toBe('Presse-papiers vide')
     expect(container.querySelector('.cb-clip-note')!.className).not.toContain('problem')
+  })
+})
+
+describe('the two commands of the « Actions » filter', () => {
+  const rows = (container: Element): HTMLElement[] => [...container.querySelectorAll<HTMLElement>('li[role="option"]')]
+  const row = (container: Element, label: string): HTMLElement | undefined => rows(container).find((li) => li.querySelector('.label')?.textContent === label)
+
+  /** The bar narrowed to « Actions », with `text` typed. */
+  async function actions(text: string, options: Parameters<typeof bar>[0] = {}): Promise<HTMLElement> {
+    const container = await bar(options)
+    await click(button(container, t('cmd.filtre-commandes')))
+    type(container.querySelector<HTMLInputElement>('input[role="combobox"]')!, text)
+    await settle()
+    return container
+  }
+  const choose = async (line: HTMLElement): Promise<void> => {
+    await act(async () => void line.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })))
+    await settle()
+  }
+
+  it.each([
+    ['fr', 'coller', 'Coller et aller', 'adresse', 'Copier l’adresse'],
+    ['en', 'paste', 'Paste and go', 'address', 'Copy Address'],
+    ['es', 'pegar', 'Pegar e ir', 'dirección', 'Copiar dirección']
+  ] as const)('are listed there in %s', async (language, pasteWord, pasteLabel, copyWord, copyLabel) => {
+    setLanguage(language)
+    expect(row(await actions(pasteWord), pasteLabel)).toBeDefined()
+    mounted?.unmount()
+    expect(row(await actions(copyWord), copyLabel)).toBeDefined()
+  })
+
+  it('« Coller et aller » reads the clipboard when chosen, not before, and goes where ↩ would', async () => {
+    const container = await actions('coller', { mode: 'new', initial: '' })
+    expect(asked('readClipboardText')).toEqual([])
+    await choose(row(container, 'Coller et aller')!)
+    expect(asked('readClipboardText')).toHaveLength(1)
+    expect(asked('submitUrl')).toEqual([['submitUrl', 'exemple.net', 'new']])
+    expect(asked('closeOverlay')).toEqual([])
+  })
+
+  it('« Coller et aller » with an empty clipboard leaves the bar open and says so', async () => {
+    clipboard = ''
+    const container = await actions('coller')
+    await choose(row(container, 'Coller et aller')!)
+    expect(asked('submitUrl')).toEqual([])
+    expect(asked('closeOverlay')).toEqual([])
+    expect(container.querySelector('.cb-clip-note')!.textContent).toBe('Presse-papiers vide')
   })
 })
