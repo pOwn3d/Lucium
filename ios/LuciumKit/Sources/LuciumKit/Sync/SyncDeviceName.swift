@@ -12,4 +12,11 @@ public enum SyncDeviceName {
             }
         })).trimmingCharacters(in: .whitespaces)
     }
+
+    /// The name this iPhone gives itself to the Mac, from what `UIDevice.name` returns: readable, no longer than the protocol allows, and « iPhone » when nothing is
+    /// left (the system gives only a generic name to an application without the entitlement for the person's own).
+    public static func own(_ systemName: String) -> String {
+        let kept = String(String.UnicodeScalarView(readable(systemName).unicodeScalars.prefix(SyncLimits.maxDeviceNameCharacters)))
+        return kept.isEmpty ? "iPhone" : kept
+    }
 }

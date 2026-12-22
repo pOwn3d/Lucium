@@ -120,11 +120,7 @@ final class SyncController {
         return settings.mac == nil ? .noDevice : .idle
     }
 
-    static func defaultDeviceName() -> String {
-        let name = UIDevice.current.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let scalars = name.unicodeScalars.prefix(SyncLimits.maxDeviceNameCharacters)
-        return scalars.isEmpty ? "iPhone" : String(String.UnicodeScalarView(scalars))
-    }
+    static func defaultDeviceName() -> String { SyncDeviceName.own(UIDevice.current.name) }
 
     static func defaultAppVersion() -> String {
         String((Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0").prefix(32))
