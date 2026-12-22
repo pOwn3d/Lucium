@@ -17,6 +17,6 @@ describe('a page made for a Space of its own', () => {
   })
 
   it('is asked for by the shell from the setting and the system, at each page it makes', () => {
-    expect(read('../shell/browser-pages.ts')).toContain('ownSpaceWanted(this.store.get().settings.fullscreenOwnSpace, process.platform) ? { ownSpace: true } : {}')
+    expect(read('../shell/browser-pages.ts')).toContain('ownSpaceWanted(this.store.get().settings.fullscreenOwnSpace, process.platform)')
   })
 })

@@ -89,6 +89,11 @@ describe('a still picture', () => {
     }
   })
 
+  it('says the Mac saves energy when Lucium’s own mode is not what holds it', () => {
+    expect(stillReason({ systemReducesMotion: false, forceReduceMotion: false, saverStill: true, saverMode: false })).toBe('energy')
+    expect(pill('energy').markup).toContain('data-tip="Le Mac économise son énergie (mode économie d’énergie ou batterie faible)"')
+  })
+
   it('does not name macOS on another system', () => {
     expect(pill('system', 'win32').markup).toContain('Animations réduites dans le système')
     expect(pill('system', 'win32').markup).not.toContain('macOS')

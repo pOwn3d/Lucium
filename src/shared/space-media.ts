@@ -235,13 +235,13 @@ export function videoBackgroundPaused(background: Pick<SpaceBackground, 'paused'
 }
 
 /** Why the video of a space is replaced by its still picture, with no control to play it; null while it may play. */
-export type StillReason = 'system' | 'lucium' | 'saver'
+export type StillReason = 'system' | 'lucium' | 'saver' | 'energy'
 
 /** The system's wish is said first: it is the one the person can only change outside Lucium. */
-export function stillReason(facts: { systemReducesMotion: boolean; forceReduceMotion: boolean; saverStill: boolean }): StillReason | null {
+export function stillReason(facts: { systemReducesMotion: boolean; forceReduceMotion: boolean; saverStill: boolean; saverMode?: boolean }): StillReason | null {
   if (facts.systemReducesMotion) return 'system'
   if (facts.forceReduceMotion) return 'lucium'
-  return facts.saverStill ? 'saver' : null
+  return facts.saverStill ? (facts.saverMode === false ? 'energy' : 'saver') : null
 }
 
 /** The background after a click on its Pause / Lire control: the opposite of what is shown now, written as the choice of the space. */

@@ -127,6 +127,8 @@ describe('what holds the video still', () => {
     expect(videoHeldStill({})).toBe(false)
     expect(saverHoldsStill({ batterySaverOn: true }, true)).toBe(true)
     expect(saverHoldsStill({ batterySaverOn: true }, false)).toBe(false)
+    expect(saverHoldsStill({ energySaving: true }, true)).toBe(true)
+    expect(saverHoldsStill({ energySaving: true }, false)).toBe(false)
     expect(saverHoldsStill({}, true)).toBe(false)
     expect(videoHeldStill({ videoLoadPause: 'capture' })).toBe(true)
     expect(videoHeldStill({ videoLoadPause: 'load' })).toBe(true)

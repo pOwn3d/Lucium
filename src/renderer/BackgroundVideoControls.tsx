@@ -73,6 +73,7 @@ function heldTip(autoPause: VideoPauseReason | undefined): string {
 
 /** Why there is a still picture and no control. */
 function stillTip(still: StillReason, platform: string): string {
+  if (still === 'energy') return t('sidebar.le-mac-economise-son-energie')
   if (still === 'saver') return t('sidebar.en-pause-tant-que-le-mode-economie-de-batterie-est-active')
   if (still === 'lucium') return t('sidebar.animations-reduites-dans-lucium')
   return platform === 'darwin' ? t('sidebar.animations-reduites-dans-macos') : t('sidebar.animations-reduites-dans-le-systeme')

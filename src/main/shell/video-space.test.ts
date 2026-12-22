@@ -23,6 +23,9 @@ class FakeWindow {
   emit(event: string): void {
     for (const listener of this.listeners.get(event) ?? []) listener()
   }
+  removeListener(event: string, listener: () => void): void {
+    this.listeners.set(event, (this.listeners.get(event) ?? []).filter((each) => each !== listener))
+  }
   show(): void {}
   getContentBounds = () => ({ x: 0, y: 0, width: 1600, height: 1000 })
   isDestroyed = () => this.destroyed
@@ -92,6 +95,15 @@ describe('when a page takes a Space of its own', () => {
     expect(r.windows.get(VIDEO_SPACE_WINDOW_ID)).toBe(r.win)
     expect(r.win.asked).toEqual([true])
     expect(r.space.tab()).toBe('tab')
+  })
+
+  it('leaves no listener on the browser window, however many times', () => {
+    const r = rig()
+    for (let i = 0; i < 12; i++) {
+      r.open()
+      r.space.release('tab')
+    }
+    expect(r.main.listeners.get('closed') ?? []).toHaveLength(0)
   })
 
   it('holds one page at a time, and leaves nothing behind when the view cannot be lent', () => {

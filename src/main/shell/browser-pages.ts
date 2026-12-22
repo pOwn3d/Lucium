@@ -87,7 +87,7 @@ export abstract class BrowserPages extends BrowserTools {
       const current = (): boolean => made === undefined || this.pages.get(tab.id) === made
       // Relayed: the page may go to another window as it is, and its events with it (see `adoptPage`).
       const relay = relayEvents(this.pageEvents(tab, current))
-      page = engine.createPage({ id: tab.id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay, ...(adopt ? { adopt } : {}), ...(ownSpaceWanted(this.store.get().settings.fullscreenOwnSpace, process.platform) ? { ownSpace: true } : {}) }, relay.events)
+      page = engine.createPage({ id: tab.id, profileId: space?.profileId ?? 'default', windowId: this.options.windowId, autoplay, ...(adopt ? { adopt } : {}), ...(this.preparesOwnSpace() ? { ownSpace: true } : {}) }, relay.events)
       made = page
       pageRelays.set(page, relay.retarget)
       this.pages.set(tab.id, page)
@@ -335,6 +335,7 @@ export abstract class BrowserPages extends BrowserTools {
     // A page that holds the window in full screen leaves it before it is destroyed: Electron does not give the window back when the page goes in full screen.
     if (this.fullscreenTab === id) {
       this.fullscreenTab = null
+      this.followOwnSpacePage(null)
       page.hide()
       void this.leaveHtmlFullscreen(id).finally(() => page.destroy())
     } else page.destroy()
@@ -763,10 +764,31 @@ export abstract class BrowserPages extends BrowserTools {
     const step: FullscreenStep = fullscreenReported(this.fullscreenTab, tabId, on, this.visible)
     const changed = step.tab !== this.fullscreenTab
     this.fullscreenTab = step.tab
+    this.followOwnSpacePage(step.tab)
     if (step.leave !== null) void this.leaveHtmlFullscreen(step.leave)
     if (changed) {
       this.layout()
       this.publish()
+    }
+  }
+
+  /** Whether a page made now is prepared for a Space of its own. Never in a private window: it has no window of that kind, so its pages keep the usual full screen. */
+  protected preparesOwnSpace(): boolean {
+    return !this.isPrivate() && ownSpaceWanted(this.store.get().settings.fullscreenOwnSpace, process.platform)
+  }
+
+  /**
+   * A prepared page that stays in the browser window (the Space is taken, the page could not be lent) does not take the window full screen by
+   * itself: the window follows it, and comes back when no page holds it, only if it was this that took it there.
+   */
+  protected followOwnSpacePage(tabId: string | null): void {
+    if (tabId !== null && this.pages.get(tabId)?.ownSpace === true) {
+      if (this.win.isFullScreen()) return
+      this.followedFullscreen = true
+      this.win.setFullScreen(true)
+    } else if (tabId === null && this.followedFullscreen) {
+      this.followedFullscreen = false
+      if (!this.win.isDestroyed()) this.win.setFullScreen(false)
     }
   }
 

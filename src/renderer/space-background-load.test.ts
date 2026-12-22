@@ -126,6 +126,11 @@ describe('the video behind a space', () => {
     expect(autoplays({ ...video, paused: false })).toBe(false)
   })
 
+  it('is a new element when it turns still, so that a video that has played shows its photo', () => {
+    const keyOf = (forceReduceMotion: boolean): unknown => elementsOf(createElement(BackgroundVideo, { src: 'blob:fond', choice: video, forceReduceMotion })).find((element) => element.type === 'video')?.key
+    expect(keyOf(true)).not.toBe(keyOf(false))
+  })
+
   it('is the photo of a built-in video while it is still, under reduced motion or the battery saver, and never while it moves', () => {
     const draw = (value: string, facts: { forceReduceMotion?: boolean; saverStill?: boolean } = {}) => renderToStaticMarkup(createElement(BackgroundVideo, { src: 'blob:fond', choice: { ...video, value }, forceReduceMotion: false, ...facts }))
     for (const facts of [{ forceReduceMotion: true }, { saverStill: true }]) {

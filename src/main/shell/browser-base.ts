@@ -394,6 +394,8 @@ export abstract class BrowserBase {
   })
   /** The tab whose page is in HTML full screen and fills the window (shared/html-fullscreen.ts), or null. */
   protected fullscreenTab: string | null = null
+  /** The window went full screen to follow a page prepared for a Space of its own (`followOwnSpacePage`). */
+  protected followedFullscreen = false
   protected runtime: RuntimeState = { tabs: {}, canGoBack: false, canGoForward: false }
   protected downloads: DownloadInfo[] = []
   /** The files opened without keeping that were already handed to their application: a download reports its end once, but the guard is cheap. */
@@ -641,6 +643,7 @@ export abstract class BrowserBase {
   /** The split views whose panes scroll together (View › Split view; volatile: it lasts as long as the window). */
   protected readonly syncedSplits = new Set<string>()
   protected unsubscribeSaver: (() => void) | null = null
+  protected unsubscribeEnergy: (() => void) | null = null
   protected unsubscribeScrollBars: (() => void) | null = null
   /** Looks at the watched pages now and then (only the main window runs it, and nothing runs while no page is watched). */
   protected pageWatcher: PageWatcher | null = null

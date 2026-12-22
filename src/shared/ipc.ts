@@ -564,6 +564,8 @@ export interface UiSnapshot {
   annotateEnabled?: true
   /** The battery saver is on (shared/battery-saver.ts): the video behind a space pauses meanwhile. Absent when it is off. */
   batterySaverOn?: true
+  /** macOS saves energy (its low power mode, or a low battery: shared/energy.ts): the video behind a space is a still picture. Absent otherwise. */
+  energySaving?: true
   /** The video behind a space is held still by itself (shared/video-load-pause.ts): a call is on, or the Mac is loaded. Absent while it plays. */
   videoLoadPause?: VideoPauseReason
   /** The system always shows the scroll bars (macOS: Réglages Système › Apparence, shared/scroll-bars.ts): the lists that hide theirs draw them. Absent otherwise. */

@@ -41,6 +41,8 @@ interface Held {
   /** The pointer is at the top already: the notice comes back when it arrives there, not while it stays. */
   atTop: boolean
   watch: ReturnType<typeof setInterval>
+  /** Takes the listener of the browser window's closing off. */
+  unhook(): void
 }
 
 export class VideoSpace {
@@ -70,7 +72,10 @@ export class VideoSpace {
       return false
     }
     const notice = this.deps.createNotice(win, () => place())
-    const held: Held = { tabId, owner, win, loan, notice, entered: false, atTop: false, watch: setInterval(() => look(), NOTICE_POINTER_MS) }
+    const ownerClosed = (): void => {
+      if (this.held === held) this.end()
+    }
+    const held: Held = { tabId, owner, win, loan, notice, entered: false, atTop: false, watch: setInterval(() => look(), NOTICE_POINTER_MS), unhook: () => void owner.win.removeListener('closed', ownerClosed) }
     this.held = held
     const place = (): void => {
       if (this.held !== held || win.isDestroyed()) return
@@ -102,9 +107,7 @@ export class VideoSpace {
       if (this.held === held) this.dismiss()
     })
     // The browser window the tab is in goes away: so does this one.
-    owner.win.once('closed', () => {
-      if (this.held === held) this.end()
-    })
+    owner.win.once('closed', ownerClosed)
     win.show()
     place()
     loan.focus?.()
@@ -144,6 +147,7 @@ export class VideoSpace {
     this.held = null
     const { win, loan, notice, entered } = held
     clearInterval(held.watch)
+    held.unhook()
     notice.close()
     loan.giveBack()
     const destroy = (): void => {

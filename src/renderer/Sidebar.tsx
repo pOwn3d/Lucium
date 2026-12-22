@@ -993,7 +993,7 @@ function SidebarBody({ snapshot, space, right }: { snapshot: UiSnapshot; space: 
 
 
         {/* A video behind the space: Pause / Lire, and whether it goes on behind another window (or stands still for the battery saver). */}
-        <BackgroundVideoControls space={shownSpace} still={stillReason({ systemReducesMotion: systemReduceMotion, forceReduceMotion: state.settings.forceReduceMotion, saverStill: saverHoldsStill(snapshot, state.settings.saverStillVideo) })} platform={snapshot.platform} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
+        <BackgroundVideoControls space={shownSpace} still={stillReason({ systemReducesMotion: systemReduceMotion, forceReduceMotion: state.settings.forceReduceMotion, saverStill: saverHoldsStill(snapshot, state.settings.saverStillVideo), saverMode: snapshot.batterySaverOn === true })} platform={snapshot.platform} saving={videoHeldStill(snapshot)} autoPause={snapshot.videoLoadPause} />
 
         {/* A VPN extension routes the profile of this space: said as long as it does. A private window has its tabs marked instead. */}
         {!snapshot.private && <ProxyPilotMark settings={state.settings} profileId={space.profileId} extensions={snapshot.extensions} onFold={() => void act.dispatch({ type: 'extension/fold-proxy-mark', profileId: space.profileId, folded: true })} onStop={(extensionId) => void act.dispatch({ type: 'extension/set-proxy-control', profileId: space.profileId, extensionId, allowed: false })} />}

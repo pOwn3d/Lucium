@@ -55,6 +55,52 @@ describe('a page that goes into full screen', () => {
   })
 })
 
+describe('a private window', () => {
+  const prepares = (isPrivate: boolean): unknown => {
+    const self = { isPrivate: () => isPrivate, store: { get: () => ({ settings: { fullscreenOwnSpace: true } }) } }
+    return pages['preparesOwnSpace']!.call(self)
+  }
+
+  it('never prepares its pages: they keep the usual full screen', () => {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
+    expect(prepares(false)).toBe(true)
+    expect(prepares(true)).toBe(false)
+  })
+})
+
+describe('a prepared page that stays in the browser window', () => {
+  function windowWith(full: boolean, ownSpace = true) {
+    const win = { full, asked: [] as boolean[], isFullScreen: () => win.full, isDestroyed: () => false, setFullScreen: (on: boolean) => ((win.full = on), win.asked.push(on)) }
+    const self = { win, pages: new Map([['tab', { ownSpace }]]), followedFullscreen: false }
+    return { self, follow: (tab: string | null) => pages['followOwnSpacePage']!.call(self, tab) }
+  }
+
+  it('takes the window full screen with it, and gives it back', () => {
+    const { self, follow } = windowWith(false)
+    follow('tab')
+    follow(null)
+    expect(self.win.asked).toEqual([true, false])
+  })
+
+  it('leaves alone a window that was full screen already, and a page not prepared', () => {
+    const already = windowWith(true)
+    already.follow('tab')
+    already.follow(null)
+    expect(already.self.win.asked).toEqual([])
+    const plain = windowWith(false, false)
+    plain.follow('tab')
+    plain.follow(null)
+    expect(plain.self.win.asked).toEqual([])
+  })
+
+  it('is followed at each report of a page, and when the page is destroyed', async () => {
+    const source = (await import('node:fs')).readFileSync((await import('node:path')).join(__dirname, 'browser-pages.ts'), 'utf8')
+    expect(source).toContain('this.followOwnSpacePage(step.tab)')
+    expect(source).toContain('this.followOwnSpacePage(null)')
+    expect(source).toContain('...(this.preparesOwnSpace() ? { ownSpace: true } : {})')
+  })
+})
+
 describe('the other parts of the browser window and a page in its own Space', () => {
   // These lines run inside the layout and the wiring of the windows, which need a whole shell: they are read from the source.
   const read = async (file: string): Promise<string> => (await import('node:fs')).readFileSync((await import('node:path')).join(__dirname, file), 'utf8')

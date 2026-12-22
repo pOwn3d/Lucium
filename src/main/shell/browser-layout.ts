@@ -33,6 +33,7 @@ import { AUTH_LAYER, PERMISSION_LAYER } from '@shared/permissions'
 import type { Bounds } from '../engine/types'
 import { prefersReducedMotion } from './motion'
 import { batterySaver } from './battery-saver'
+import { energyWatch } from './energy-watch'
 import { currentPlatform } from '../platform'
 import { popupApplicationMenu, type PopupMenu } from './app-menu-popup'
 import { SIDEBAR_SLIDE_MS, SIDEBAR_SLIDE_STEP_MS, THEME_MAX_HEIGHT, THEME_WIDTH } from './browser-base'
@@ -217,6 +218,8 @@ export abstract class BrowserLayout extends BrowserPages {
     this.refreshCaretBrowsing()
     // The saver's setting is the main window's; every window reacts to the mode through the subscription made at `start`.
     if (!this.isPrivate() && !this.isSecondary()) batterySaver().configure(state.settings.batterySaver)
+    // The energy state of macOS is read only while a video behind a space may give way to its picture.
+    if (!this.isPrivate() && !this.isSecondary()) energyWatch().configure(process.platform === 'darwin' && state.settings.saverStillVideo && state.spaces.some((space) => space.background?.type === 'video'))
     this.pageWatcher?.refresh()
     this.publish()
   }
