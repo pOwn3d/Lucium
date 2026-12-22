@@ -460,9 +460,9 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 
 /* ---- Task manager (Help › Troubleshooting) ---- */
 .task-manager { display: flex; flex-direction: column; height: 100vh; user-select: text; background: var(--s-bg); }
-.task-manager table { width: 100%; border-collapse: collapse; font-size: var(--t-s); }
+.task-manager table { width: 100%; border-collapse: collapse; font-size: var(--t-m); }
 .task-manager thead { position: sticky; top: 0; background: var(--s-toolbar); }
-.task-manager th { text-align: left; padding: 8px 12px; color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--s-toolbar-line); }
+.task-manager th { text-align: left; font-size: var(--t-s); padding: 8px 12px; color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--s-toolbar-line); }
 .task-manager td { padding: 6px 12px; border-bottom: 1px solid var(--line-strong); }
 /* On an ultra-wide screen the columns do not drift apart: the table stops at a width the eye follows, in the middle of the window. */
 .task-manager table { max-width: 1200px; margin: 0 auto; }
@@ -470,7 +470,13 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 /* The name takes what the figures leave and is cut with an ellipsis: else its width pushes the last columns out of the window. */
 .task-manager .name { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-manager .rows { flex: 1; overflow-y: auto; }
-.task-total { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--t-s); background: var(--s-toolbar); gap: 8px 12px; flex-wrap: wrap; }
+.task-total { flex: none; box-sizing: border-box; height: 48px; display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding: 0 12px; border-top: 1px solid var(--s-toolbar-line); color: var(--s-muted); font-size: var(--t-s); background: var(--s-toolbar); gap: 12px; }
+.task-left { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.task-left > .button, .task-left > .link-button, .task-saved { flex: none; white-space: nowrap; }
+.task-saved { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: var(--w-semibold); }
+/* Two lines at most, the whole text in the tooltip. */
+.task-note { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 15px; }
+.task-failure { color: var(--text); }
 .task-manager tbody tr { cursor: default; }
 .task-manager tbody tr:hover td { background: var(--tile); }
 .task-manager tbody tr.selected td { background: var(--accent-soft); color: var(--text); }
@@ -487,7 +493,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .task-filter:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 1px; }
 .task-group-toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--t-s); color: var(--s-muted); }
 .task-group td { padding: 6px 12px 2px; font-size: var(--t-xs); font-weight: 600; color: var(--s-muted); background: var(--s-toolbar); }
-.task-space { font-size: var(--t-xs); color: var(--text-2); white-space: nowrap; }
+.task-space { color: var(--text-2); white-space: nowrap; }
 .task-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 12px 10px; font-size: var(--t-l); font-weight: var(--w-semibold); }
 .task-letter { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 5px; background: var(--tile-active); color: var(--text); font-size: var(--t-xs); font-weight: var(--w-semibold); vertical-align: -4px; }
 .task-actions .button.danger { background-color: var(--danger); box-shadow: none; color: var(--sur-danger); font-weight: var(--w-semibold); }
@@ -495,7 +501,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .task-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .task-actions .button { font-size: var(--t-s); white-space: nowrap; }
 .task-group-toggle { white-space: nowrap; }
-/* Narrow window (down to the 420 px minimum): the filter takes its own line, the footer wraps, the least useful columns give way. */
+/* Narrow window (down to the 420 px minimum): the filter takes its own line, the least useful columns give way. */
 @container (max-width: 560px) {
   .task-summary { gap: 8px 16px; }
   .task-filter { flex: 1 1 100%; width: auto; margin-left: 0; }
@@ -506,10 +512,9 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 }
 @container (max-width: 480px) {
   .task-manager .col-space { display: none; }
-  .task-actions { width: 100%; }
 }
 /* Low window (down to the minimum height): the list is what the window is for, so the head and the foot give their height back to it.
-   The title stays for screen readers (the title bar already shows it), and the count of the foot, which the summary repeats, goes. */
+   The title stays for screen readers (the title bar already shows it). */
 @media (max-height: 400px) {
   .task-title { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .task-summary { padding: 4px 8px; gap: 4px 12px; }
@@ -517,8 +522,7 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
   .task-summary b { font-size: var(--t-m); }
   .task-filter { flex: 1 1 120px; width: auto; margin-left: 0; }
   .task-group-toggle { margin-left: 0; }
-  .task-total { padding: 4px 8px; gap: 4px; }
-  .task-count { display: none; }
+  .task-total { padding: 0 8px; gap: 4px; }
   .task-manager th .task-sort, .task-manager td { padding-block: 4px; }
 }
 .task-manager .task-mem { background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) calc(var(--share, 0) * 100%), transparent calc(var(--share, 0) * 100%)); }

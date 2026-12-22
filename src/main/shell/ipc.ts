@@ -1,4 +1,6 @@
 import { parsePhonePreview } from '@shared/phone-preview'
+import { TaskSnapshot, domainsOf } from './task-snapshot'
+import { totalmem } from 'node:os'
 import { isSiteAddress } from '@shared/site-search'
 import { cleanSearchFilters } from '@shared/page-index'
 import { isOllamaAddress, listOllamaModels, testOllamaConnection } from '@shared/ollama'
@@ -652,6 +654,24 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
     const asleep = sleeping.map((tab, index) => ({ pid: -(index + 1), kind: 'tab' as const, name: tab.name, cpu: 0, memoryMb: 0, space: tab.space, tabId: tab.tabId, asleep: true, closeAction: closeOf(tab.tabId, true) }))
     return [...live, ...asleep]
   })
+  const taskSnapshot = new TaskSnapshot()
+  ipcMain.handle(Channel.taskSnapshot, async (e, choose: unknown) => {
+    if (!guard(e.sender, Channel.taskSnapshot)) return null
+    // The measure is taken when the file is written, after the dialog if there is one. A private tab and the tabs of a locked space are not in it.
+    return taskSnapshot.save(BrowserWindow.fromWebContents(e.sender), () => {
+      const state = store.get()
+      const view = getLockService()?.view()
+      const locked = view ? hiddenIds(state, view) : new Set<string>()
+      return {
+        processes: measureForTaskManager(),
+        tabs: browser.resourceTabCounts(),
+        totalMemoryMb: totalmem() / 1024 / 1024,
+        memoryPressure: browser.resources()?.figures()?.pressure ?? false,
+        domains: domainsOf(state.tabs.filter((t) => t.private !== true && !locked.has(t.id)).map((t) => t.url))
+      }
+    }, choose === true)
+  })
+  on<[]>(Channel.taskSnapshotReveal, () => taskSnapshot.reveal())
   // The card of a tab asks while it is open, a few times: the figures of the process of that tab's page, never another process's.
   ipcMain.handle(Channel.tabResources, (e, tabId: unknown) => {
     if (!guard(e.sender, Channel.tabResources)) return null

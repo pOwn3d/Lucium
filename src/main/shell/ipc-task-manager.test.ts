@@ -11,7 +11,7 @@ import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
 import { invokeFrom } from './ipc-fake.test-support'
 
-vi.mock('electron', async () => (await import('./ipc-fake.test-support')).fakeElectron())
+vi.mock('electron', async () => ({ ...(await import('./ipc-fake.test-support')).fakeElectron(), BrowserWindow: { fromWebContents: () => null } }))
 
 const UI = 1
 const LOCKED_TITLE = 'canary-title-behind-the-lock'
@@ -26,6 +26,19 @@ vi.mock('./renderer-hosts', () => ({
   rendererHosts: (input: { group: ReadonlyMap<number, readonly RendererHost[]>; tabOnOrigin: (origin: string) => string | undefined }) => {
     asked.tabOnOrigin = input.tabOnOrigin
     return Promise.resolve(new Map(input.group))
+  }
+}))
+
+/** What the statement of the task manager was given to write. */
+const written = vi.hoisted(() => ({ facts: null as null | { domains?: readonly string[] } }))
+vi.mock('./task-snapshot', async (original) => ({
+  ...(await original<typeof import('./task-snapshot')>()),
+  TaskSnapshot: class {
+    save(_win: unknown, facts: () => { domains?: readonly string[] }): Promise<{ status: 'cancelled' }> {
+      written.facts = facts()
+      return Promise.resolve({ status: 'cancelled' })
+    }
+    reveal(): void {}
   }
 }))
 
@@ -112,5 +125,16 @@ describe('the rows of the task manager and the lock of a space', () => {
     expect(JSON.stringify(listed)).not.toContain(PRIVATE_TITLE)
     expect(listed.find((row) => row.pid === 13)).toMatchObject({ kind: 'tab', name: 'Onglet privé', tabId: 'private' })
     expect(listed.find((row) => row.pid === 21)?.name).toBe(frenchSpaces('Sous-cadre de : Onglet privé'))
+  })
+})
+
+describe('the domains of « Enregistrer un relevé »', () => {
+  it('are those of the open tabs, without a private tab nor a locked space, and for no other sender', async () => {
+    lock.spaces = ['vault']
+    await invokeFrom(UI, Channel.taskSnapshot, false)
+    expect(written.facts!.domains).toEqual(['asleep.example', 'open.example'])
+    written.facts = null
+    expect((await invokeFrom(99, Channel.taskSnapshot, false)) ?? null).toBeNull()
+    expect(written.facts).toBeNull()
   })
 })

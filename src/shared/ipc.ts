@@ -477,6 +477,12 @@ export interface TabResources {
 }
 
 /** One line of the task manager. */
+/** What became of « Enregistrer un relevé »: the name of the file, and its folder's name when it is not Downloads. Never a path. */
+export type TaskSnapshotResult =
+  | { status: 'saved'; file: string; inDownloads?: true; folder?: string }
+  | { status: 'failed'; reason?: string; inDownloads?: true; folder?: string }
+  | { status: 'cancelled' }
+
 export interface ProcessRow {
   pid: number
   /**

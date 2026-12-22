@@ -5,7 +5,7 @@
 import { act, createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage, t } from '@shared/i18n'
-import type { ProcessRow } from '@shared/ipc'
+import type { ProcessRow, TaskSnapshotResult } from '@shared/ipc'
 import { button, click, mount, type Mounted } from './dom.test-support'
 
 const holder = vi.hoisted(() => ({ bridge: {} as Record<string, (...args: unknown[]) => unknown> }))
@@ -24,10 +24,14 @@ let mounted: Mounted | null = null
 const order = (): (string | null)[] => [...mounted!.container.querySelectorAll('tbody tr')].map((row) => row.getAttribute('data-pid'))
 const kill = vi.fn((_pid: number, confirmed?: boolean) => Promise.resolve(confirmed === true ? undefined : ('unsaved' as const)))
 
+const save = vi.fn<(choose: boolean) => Promise<TaskSnapshotResult>>()
+const reveal = vi.fn()
+
 beforeEach(async () => {
+  save.mockReset()
   setLanguage('fr')
   kill.mockClear()
-  holder.bridge = { listProcesses: () => Promise.resolve(ROWS), killProcess: kill as never }
+  holder.bridge = { listProcesses: () => Promise.resolve(ROWS), killProcess: kill as never, saveTaskSnapshot: save as never, revealTaskSnapshot: reveal }
   mounted = mount(createElement(TaskManager))
   await act(async () => {})
 })
@@ -51,5 +55,33 @@ describe('the task manager of the planche A07', () => {
     await click(button(mounted!.container, t('taskmanager.arreter-quand-meme')))
     expect(kill).toHaveBeenLastCalledWith(11, true)
     expect(mounted!.container.querySelector('.task-total [role="alert"]')).toBeNull()
+  })
+})
+
+describe('the foot of the task manager (planche TG01)', () => {
+  const foot = (): HTMLElement => mounted!.container.querySelector('.task-total')!
+
+  it('offers the statement with what it holds, then says where the file is, for as long as the window', async () => {
+    save.mockResolvedValue({ status: 'saved', file: 'lucium-releve-2026-12-22-1716.json', inDownloads: true })
+    expect(foot().querySelector('.task-note')?.getAttribute('title')).toBe(t('taskmanager.releve-explication'))
+    await click(button(mounted!.container, t('taskmanager.enregistrer-un-releve')))
+    expect(save).toHaveBeenLastCalledWith(false)
+    expect(foot().querySelector('[role="status"]')?.textContent).toBe(t('taskmanager.releve-enregistre'))
+    expect(foot().textContent).toContain('lucium-releve-2026-12-22-1716.json, dans Téléchargements')
+    expect(foot().textContent).not.toContain(t('taskmanager.enregistrer-un-releve'))
+    await click(button(mounted!.container, t('panels.afficher-dans-le-finder')))
+    expect(reveal).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why it failed in place of the button, and writes in the folder that is picked', async () => {
+    save.mockResolvedValueOnce({ status: 'failed', inDownloads: true }).mockResolvedValueOnce({ status: 'cancelled' }).mockResolvedValueOnce({ status: 'saved', file: 'r.json', folder: 'Bureau' })
+    await click(button(mounted!.container, t('taskmanager.enregistrer-un-releve')))
+    expect(foot().querySelector('[role="alert"]')?.textContent).toBe(t('taskmanager.releve-telechargements-inaccessible'))
+    await click(button(mounted!.container, t('taskmanager.choisir-un-dossier')))
+    expect(save).toHaveBeenLastCalledWith(true)
+    // Giving the dialog up leaves the message.
+    expect(foot().querySelector('[role="alert"]')).not.toBeNull()
+    await click(button(mounted!.container, t('taskmanager.choisir-un-dossier')))
+    expect(foot().textContent).toContain('r.json, dans Bureau')
   })
 })
