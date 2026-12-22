@@ -12,16 +12,20 @@
 }
 
 .backdrop.popover.popover-left .dlpop {
-  position: relative; width: 360px; max-width: calc(100% - 16px); max-height: min(440px, calc(100% - 64px)); display: flex; flex-direction: column;
+  position: relative; width: 400px; max-width: calc(100% - 16px); max-height: min(440px, calc(100% - 64px)); display: flex; flex-direction: column;
   padding: 0 6px 6px; border-radius: var(--r-grand); background: var(--scc-fill, var(--overlay)); border: 0;
   box-shadow: 0 0 0 1px light-dark(var(--line-strong), transparent), 0 10px 30px light-dark(var(--line-strong), transparent);
   color: var(--text); outline: 0; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
 }
+/* Sidebar at the right (mock-up O02): the card opens towards the page, above the whole footer; its place and width come from downloads-popover.ts. */
+.backdrop.popover.popover-left.popover-end { justify-content: flex-end; padding: 0 var(--dl-right) 116px 0; }
+.backdrop.popover.popover-left.popover-end .dlpop { width: var(--dl-width); max-width: none; }
+
 /* A popover (design handoff § 4.7) hangs from its button without a pointer: no bump, a radius of 12, a header of 44 px (the title on the left, the links on the right). */
-.dlpop .dlpop-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 44px; margin: 0 -6px var(--e-1); padding: 0 14px; border-bottom: 1px solid var(--ligne); }
-.dlpop .dlpop-head h2 { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-texte); font-weight: var(--g-fort); }
-/* One line (graphiste 1.6): the two links never wrap, and never share a line with a second one that overlaps it; the title gives way with « … » first. */
-.dlpop .dlpop-links { display: flex; flex: none; align-items: center; gap: var(--e-3); white-space: nowrap; }
+.dlpop .dlpop-head { display: flex; flex: none; align-items: center; flex-wrap: wrap; justify-content: space-between; column-gap: var(--e-2); min-height: 44px; margin: 0 -6px var(--e-1); padding: 6px 14px; border-bottom: 1px solid var(--ligne); }
+.dlpop .dlpop-head h2 { flex: 0 0 auto; max-width: 100%; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-texte); font-weight: var(--g-fort); }
+/* In a narrow card the links go under the title, and the second one under the first (Spanish), rather than be cut; a link is never split (mock-up O02). */
+.dlpop .dlpop-links { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-1) var(--e-3); min-width: 0; margin-left: auto; white-space: nowrap; }
 .dlpop .dlpop-head .link-button { margin-right: 0; font-size: var(--t-texte); white-space: nowrap; }
 .dlpop .dlpop-empty { margin: 0 var(--e-2) var(--e-2); color: var(--text-2); font-size: 12px; }
 /* The empty state of § 4.13 sits in the popover, not in a page: its height is its own. */

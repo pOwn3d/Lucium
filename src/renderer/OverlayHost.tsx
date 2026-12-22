@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { SITE_POPOVER_MOTION } from '@shared/command-bar'
+import { downloadsPopover } from '@shared/downloads-popover'
 import { paneRightInset, popoverRightInset, shownSidebarWidth, sidebarLeft, drawnSidebarWidth } from '@shared/frame-layout'
 import { pageMargin } from '@shared/window-look'
 import { sidebarPlacement } from '@shared/window-sidebar'
@@ -103,9 +104,14 @@ export function SideBackdrop({ className, onKeyDown, onMouseDown, strip, backdro
     : undefined
   // Opened from the strip of a split pane: it hangs from that pane's right edge, not the window's (which is the other pane's).
   const paneInset = paneRightInset(strip, window.innerWidth)
-  const placed = paneInset === null ? style : ({ ...style, '--popover-right': `${paneInset}px` } as CSSProperties)
+  let placed = paneInset === null ? style : ({ ...style, '--popover-right': `${paneInset}px` } as CSSProperties)
+  // The Downloads panel with the sidebar at the right opens towards the page (mock-up O02), from a place of its own.
+  const downloads = settings && placement?.right && className.includes('popover-left')
+    ? downloadsPopover({ windowWidth: window.innerWidth, sidebarWidth: width, sidebarVisible: settings.sidebarVisible, docked: placement.docked, privateWindow: snapshot?.private === true })
+    : null
+  if (downloads) placed = { ...placed, '--dl-right': `${downloads.right}px`, '--dl-width': `${downloads.width}px` } as CSSProperties
   return (
-    <div ref={backdrop} className={className} style={placed} onKeyDown={onKeyDown} onMouseDown={onMouseDown}>
+    <div ref={backdrop} className={downloads ? `${className} popover-end` : className} style={placed} onKeyDown={onKeyDown} onMouseDown={onMouseDown}>
       {children}
     </div>
   )
