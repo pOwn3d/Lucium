@@ -22,7 +22,17 @@ try {
   $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new($language))
   if ($null -eq $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
   if ($null -eq $engine) { Say 'error no-language'; exit 0 }
-  $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream([System.IO.MemoryStream]::new($bytes))
+  # Over white, as the macOS helper does: black letters on a transparent ground would otherwise be read over black.
+  Add-Type -AssemblyName System.Drawing
+  $source = [System.Drawing.Image]::FromStream([System.IO.MemoryStream]::new($bytes))
+  $canvas = [System.Drawing.Bitmap]::new($source.Width, $source.Height)
+  $graphics = [System.Drawing.Graphics]::FromImage($canvas)
+  $graphics.Clear([System.Drawing.Color]::White)
+  $graphics.DrawImage($source, 0, 0, $source.Width, $source.Height)
+  $flat = [System.IO.MemoryStream]::new()
+  $canvas.Save($flat, [System.Drawing.Imaging.ImageFormat]::Png)
+  $flat.Position = 0
+  $stream = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($flat)
   $decoder = Wait-For ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
   $transform = [Windows.Graphics.Imaging.BitmapTransform]::new()
   $largest = [Math]::Max($decoder.PixelWidth, $decoder.PixelHeight)

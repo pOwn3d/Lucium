@@ -12,7 +12,10 @@ import type { Rect } from '@shared/peek'
 const showMessageBox = vi.hoisted(() => vi.fn(async () => ({ response: 0 })))
 vi.mock('electron', () => ({ BrowserWindow: class {}, clipboard: {}, dialog: { showMessageBox }, ipcMain: { on: vi.fn() }, screen: {} }))
 
+const copyTextOfImage = vi.hoisted(() => vi.fn((_copyImage: () => void, _say: (message: string) => void) => undefined))
+vi.mock('./image-text', () => ({ copyTextOfImage }))
 const { LittleArc } = await import('./little')
+const { HEADER_NOTICE_MS } = await import('./header-notice')
 const { setLockService } = await import('../lock-service')
 
 const HOUR = 3_600_000
@@ -1006,5 +1009,26 @@ describe('always on top', () => {
     t.little.open('https://link.example/')
     const win = t.created[0]!
     expect(win.setAlwaysOnTop.mock.invocationCallOrder[0]).toBeLessThan(win.show.mock.invocationCallOrder[0]!)
+  })
+})
+
+describe('« Copy Text from Image » in a mini window', () => {
+  it('is wired, and says what became of it in the header, for a moment', () => {
+    vi.useFakeTimers()
+    try {
+      const t = setup()
+      t.little.open('https://site.example/')
+      const copyImage = vi.fn()
+      ;(t.events[0] as unknown as { copyImageText: (copyImage: () => void) => void }).copyImageText(copyImage)
+      expect(copyTextOfImage).toHaveBeenLastCalledWith(copyImage, expect.any(Function))
+      const send = t.created[0]!.webContents.send as unknown as ReturnType<typeof vi.fn>
+      const notice = () => (send.mock.calls.filter(([channel]) => channel === Channel.littleState).at(-1)?.[1] as { notice?: { text: string } }).notice?.text
+      copyTextOfImage.mock.lastCall![1]('Copied')
+      expect(notice()).toBe('Copied')
+      vi.advanceTimersByTime(HEADER_NOTICE_MS)
+      expect(notice()).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

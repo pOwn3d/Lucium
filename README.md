@@ -126,6 +126,7 @@ The reference is [docs/fonctions.md](docs/fonctions.md) (in French): every optio
 - **Reader mode**, a built-in **PDF viewer**, a zoom level remembered per site, and **Page Contrast**, which darkens or lightens a site while keeping its hues.
 - **Open in Another Browser** (Page menu, or right-click a tab): sends the address of a page to another browser installed on the computer, for a site that refuses Lucium. A private tab is asked about first.
 - **Translation of a page on your Mac**: by the translation of macOS (macOS 26 and later) or by models downloaded on request. No online translation service is involved ([docs/traduction-locale.md](docs/traduction-locale.md), in French).
+- **Text of an image** (macOS and Windows): right-click an image to copy its text, read by the system on your computer; nothing is sent. Not on Linux; on Windows, not yet tried on a machine.
 - **Tab sleep**: an inactive tab frees its memory after 30 minutes (a setting); "Freeze" keeps a page in memory and stops its activity.
 - Quick notes, a read-later list, named sessions of tabs, and automatic local copies of your spaces and tabs.
 

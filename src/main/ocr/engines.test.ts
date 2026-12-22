@@ -73,6 +73,18 @@ describe('the engines of text recognition', () => {
     expect(ocrHelperPath({ built: false, resourcesPath: '', appPath: '/src' }).replaceAll('\\', '/')).toBe('/src/out-native/LuciumOcr.app/Contents/MacOS/lucium-ocr')
   })
 
+  it('lays the image over white before Windows reads it', () => {
+    const white = WINDOWS_OCR_SCRIPT.indexOf('$graphics.Clear([System.Drawing.Color]::White)')
+    expect(white).toBeGreaterThan(0)
+    expect(WINDOWS_OCR_SCRIPT.indexOf('$graphics.DrawImage($source')).toBeGreaterThan(white)
+    expect(WINDOWS_OCR_SCRIPT).toContain('AsRandomAccessStream($flat)')
+  })
+
+  it.runIf(process.platform === 'win32')('reads black letters on a transparent ground', async () => {
+    const clear = readFileSync(new URL('../../../tests/fixtures/ocr/transparent.png', import.meta.url))
+    expect(await windowsOcrEngine()(clear, 'en')).toContain('2048')
+  }, 60_000)
+
   // The real engine of Windows: runs only there (the "Unit tests (Windows)" job of windows.yml).
   it.runIf(process.platform === 'win32')('reads the French fixture with Windows.Media.Ocr', async () => {
     const text = await windowsOcrEngine()(png, 'fr')

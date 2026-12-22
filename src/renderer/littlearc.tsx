@@ -129,8 +129,8 @@ function LittleArc() {
       <header className="la-header" style={{ height: LITTLE_HEADER_HEIGHT }}>
         <div className="la-field" title={state?.url}>
           <AppIcon name={host} icon={state?.faviconUrl} />
-          <span className="la-title">{title}</span>
-          {host && title !== host && (webHost ? <HostText host={webHost} className="la-host" /> : <span className="la-host">{host}</span>)}
+          {state?.notice ? <span className="la-title" role="status">{state.notice.text}</span> : <span className="la-title">{title}</span>}
+          {host && (title !== host || state?.notice) && (webHost ? <HostText host={webHost} className="la-host" /> : <span className="la-host">{host}</span>)}
           <div className="la-nav">
             {state?.canGoBack && (
               <button className="la-sq" title={withKey(t('toolbar.precedent'), 'back')} aria-label={t('toolbar.precedent')} onClick={() => act.littleAction(id, 'back')}>
@@ -224,7 +224,7 @@ function WebAppHeader() {
       <header className="wa-header" style={{ height: WEB_APP_HEADER_HEIGHT }}>
         <div className="wa-id" title={state?.url}>
           <AppIcon name={app?.name ?? ''} icon={app?.icon} />
-          <span className="wa-name">{app?.name ?? ''}</span>
+          {state?.notice ? <span className="wa-name" role="status">{state.notice.text}</span> : <span className="wa-name">{app?.name ?? ''}</span>}
         </div>
         <div className="wa-nav">
           <button className="la-sq" title={t('toolbar.precedent')} aria-label={t('toolbar.precedent')} disabled={!state?.canGoBack} onClick={() => act.littleAction(id, 'back')}>

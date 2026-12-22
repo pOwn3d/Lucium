@@ -10,6 +10,8 @@ import { fakeBrowser, methodsOf } from './browser-fake.test-support'
 import { CERTIFICATE_NOTICE_MS, clientCertificateNotice } from './certificates'
 
 vi.mock('electron', () => new Proxy({}, { get: () => ({}) }))
+const copyTextOfImage = vi.hoisted(() => vi.fn((_copyImage: () => void, _say: (message: string) => void) => undefined))
+vi.mock('./image-text', () => ({ copyTextOfImage }))
 const { Browser } = await import('./browser')
 const shell = methodsOf(Browser.prototype)
 
@@ -156,5 +158,16 @@ describe('a client certificate asked of the page of a web panel', () => {
     expect(notices).toHaveLength(1)
     expect(notices[0]!.args).toEqual([clientCertificateNotice('intranet.example:8443'), undefined, CERTIFICATE_NOTICE_MS])
     expect(String(notices[0]!.args[0])).toContain('intranet.example:8443')
+  })
+})
+
+describe('« Copy Text from Image » in a web panel', () => {
+  it('is wired, and says what became of it in the notice of the window', () => {
+    const w = windowWithPanel()
+    const copyImage = vi.fn()
+    w.events.copyImageText!(copyImage)
+    expect(copyTextOfImage).toHaveBeenLastCalledWith(copyImage, expect.any(Function))
+    copyTextOfImage.mock.lastCall![1]('Copied')
+    expect(w.fake.calls.filter((call) => call.name === 'showToast').map((call) => call.args[0])).toEqual(['Copied'])
   })
 })
