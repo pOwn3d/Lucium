@@ -124,7 +124,7 @@ export function TaskManager() {
                 <th key={column.key} className={[column.numeric ? 'num' : '', column.narrow ?? ''].filter(Boolean).join(' ') || undefined} aria-sort={sort.key === column.key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
                   <button className="task-sort" onClick={() => sortBy(column.key)}>
                     {column.label}
-                    {sort.key === column.key && <span aria-hidden="true">{sort.direction === 'asc' ? ' ▲' : ' ▼'}</span>}
+                    {sort.key === column.key && <span aria-hidden="true">{sort.direction === 'asc' ? '\u00a0▲' : '\u00a0▼'}</span>}
                   </button>
                 </th>
               ))}

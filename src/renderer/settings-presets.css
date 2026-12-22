@@ -14,8 +14,11 @@
 
 .preset-buttons { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: var(--r-m); background: light-dark(var(--tile), transparent); } /* dark: no track, as « Refuser pour moi » (ui.css .lu-segmented): on a tile the chosen --surface read darker */
 .preset-buttons > button { min-height: 28px; padding: 4px 8px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--t-m); font-weight: var(--w-semibold); line-height: 16px; text-align: center; cursor: pointer; }
-.preset-buttons > button:hover:not([aria-checked='true']) { color: var(--text); background: var(--tile); }
-.preset-buttons > button[aria-checked='true'] { background: light-dark(var(--surface), var(--surface-2)); color: var(--text); font-weight: var(--w-semibold); box-shadow: var(--shadow-s), inset 0 0 0 1px light-dark(transparent, var(--ligne)); } /* the choice is a relief, not a ring: the ring is the keyboard's alone (SPEC § 19.3) */
+.preset-buttons > button:hover:not([aria-checked='true'], [aria-pressed='true'], :disabled) { color: var(--text); background: var(--tile); }
+.preset-buttons > button[aria-checked='true'], .preset-buttons > button[aria-pressed='true'] { background: light-dark(var(--surface), var(--surface-2)); color: var(--text); font-weight: var(--w-semibold); box-shadow: var(--shadow-s), inset 0 0 0 1px light-dark(transparent, var(--ligne)); } /* the choice is a relief, not a ring: the ring is the keyboard's alone (SPEC § 19.3) */
+/* Off: the text stays readable (the general disabled opacity would fade it); the choice keeps its relief, without the shadow. */
+.preset-buttons > button:disabled { opacity: 1; color: var(--text-2); box-shadow: none; cursor: default; }
+.preset-buttons > button:disabled[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--ligne-forte, var(--text-3)); }
 .preset-buttons > button:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 .preset-menu { max-width: 100%; align-self: flex-start; }
 

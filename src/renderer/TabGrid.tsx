@@ -34,6 +34,8 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
   // null: every Space; else one. The Space on screen at first.
   const [space, setSpace] = useState<string | null | undefined>(undefined)
   const [selected, setSelected] = useState(0)
+  // Icons that could not be loaded: their cards show the letter of the site, never the browser's broken-image mark (as `Favicon` of the sidebar does).
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
   // The line read out after a tab is closed: the count is in the status already, this names what went.
   const [said, setSaid] = useState('')
   const root = useRef<HTMLDivElement>(null)
@@ -170,7 +172,9 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
           <ul className="tg-grid" ref={list} aria-label={t('tabgrid.liste-label')}>
             {rows.map((row, i) => {
               const picture = pictures[row.id]
-              const iconUrl = iconSource(row.faviconUrl)
+              const source = iconSource(row.faviconUrl)
+              const iconUrl = source && !failed.has(source) ? source : undefined
+              const onIconError = () => source && setFailed((known) => new Set(known).add(source))
               const site = hostOf(row.url) || row.url
               const owner = spaceOf(row.spaceId)
               return (
@@ -186,10 +190,10 @@ export function TabGrid({ pictures }: { pictures: Record<string, string> }) {
                     onKeyDown={(e) => onCardKeyDown(e, row, i)}
                   >
                     <span className="tg-pic" aria-hidden="true">
-                      {picture ? <img src={picture} alt="" draggable={false} /> : iconUrl ? <img className="tg-icon" src={iconSource(row.faviconUrl)} alt="" draggable={false} /> : <span className="tg-letter">{(site[0] ?? '·').toUpperCase()}</span>}
+                      {picture ? <img src={picture} alt="" draggable={false} /> : iconUrl ? <img className="tg-icon" src={iconUrl} alt="" draggable={false} onError={onIconError} /> : <span className="tg-letter">{(site[0] ?? '·').toUpperCase()}</span>}
                     </span>
                     <span className="tg-line">
-                      {iconUrl ? <img className="tg-fav" src={iconSource(row.faviconUrl)} alt="" draggable={false} /> : <span className="tg-fav tg-fav-letter" aria-hidden="true">{(site[0] ?? '·').toUpperCase()}</span>}
+                      {iconUrl ? <img className="tg-fav" src={iconUrl} alt="" draggable={false} onError={onIconError} /> : <span className="tg-fav tg-fav-letter" aria-hidden="true">{(site[0] ?? '·').toUpperCase()}</span>}
                       <span className="tg-name">{row.title}</span>
                     </span>
                     <span className="tg-site">
