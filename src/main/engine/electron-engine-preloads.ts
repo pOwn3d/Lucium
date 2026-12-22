@@ -1,6 +1,7 @@
 // A layer of the class ElectronEngine (electron-engine.ts; the order of the layers: docs/architecture.md). The preloads of the pages and their channels:
 // the media bridge, the alert(), confirm() and prompt() of the pages, window.chrome.app, the password bridge, the shims of the extensions and the patches of the library.
 
+import { reopenHeldField } from './file-chooser'
 import { ipcMain, type Session, type IpcMainEvent, type WebContents } from 'electron'
 import { MEDIA_BRIDGE } from '@shared/media-player'
 import { Channel } from '@shared/ipc-channels'
@@ -125,7 +126,10 @@ export abstract class ElectronEnginePreloads extends ElectronEngineBridge {
     if (!isMainFrameSender(event)) return console.warn('[file-offer] ignored a file field of a subframe')
     try {
       // Answered even if the offer was switched off meanwhile: the preload holds the click of a page loaded before.
-      this.pageOfContents(event.sender)?.fileWanted(accept, multiple === true)
+      const page = this.pageOfContents(event.sender)
+      if (page) return page.fileWanted(accept, multiple === true)
+      // A popup window: nothing of ours to offer a sheet on, and its click is held. The system's chooser opens.
+      void reopenHeldField(event.sender).catch((error: unknown) => console.warn('[file-offer] the chooser of a window could not be opened:', error instanceof Error ? error.message : String(error)))
     } catch (error) {
       console.error('[file-offer] the file field could not be answered:', error instanceof Error ? error.message : String(error))
     }

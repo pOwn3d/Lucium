@@ -1,14 +1,17 @@
 /* The sheet of recent files (FileOfferSheet.tsx), on the frame of ui/ui.css. Tokens only. */
 .file-offer-list { list-style: none; margin: 0; padding: var(--e-2); display: flex; flex-direction: column; gap: var(--e-1); }
 .file-offer-list:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.file-offer-row { display: grid; grid-template-columns: auto 32px 1fr; align-items: center; column-gap: var(--e-3); padding: var(--e-2) var(--e-3); border-radius: var(--r-moyen); cursor: default; }
-.file-offer-list:not([aria-multiselectable='true']) .file-offer-row { grid-template-columns: 32px 1fr; }
+.file-offer-row { display: grid; grid-template-columns: auto 32px minmax(0, 1fr); align-items: center; column-gap: var(--e-3); padding: var(--e-2) var(--e-3); border-radius: var(--r-moyen); cursor: default; }
+.file-offer-list:not([aria-multiselectable='true']) .file-offer-row { grid-template-columns: 32px minmax(0, 1fr); }
 .file-offer-tick { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--ligne-forte); border-radius: 4px; background: var(--surface); color: var(--accent); }
 .file-offer-row[aria-selected='true'] { background: var(--accent-doux); }
 .file-offer-row[data-active='true'] { box-shadow: inset 0 0 0 1px var(--ligne-forte); }
 .file-offer-row[aria-disabled='true'] { color: var(--texte-2); }
 .file-offer-picture { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-moyen); background: var(--surface-2); overflow: hidden; }
 .file-offer-picture img { width: 100%; height: 100%; object-fit: cover; }
-.file-offer-name { display: block; color: var(--texte); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-offer-text { min-width: 0; }
+.file-offer-name { display: flex; min-width: 0; color: var(--texte); white-space: pre; }
+.file-offer-stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.file-offer-ext { flex: none; }
 .file-offer-row[aria-disabled='true'] .file-offer-name { color: var(--texte-2); }
 .file-offer-about { display: block; font-size: var(--t-aide); color: var(--texte-3); }

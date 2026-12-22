@@ -1,3 +1,4 @@
+import { FILE_OFFER, PRELOAD_WORLD } from '@shared/file-offer'
 // Puts files of the disk into the file field a page asked a file for. Electron has no way to add to the system's chooser, so the field is
 // clicked again with the DevTools protocol told to intercept the chooser, for that one click: the protocol names the field and takes the path,
 // and the page gets the file and its name, never the path. The interception is never left on: while it is, `showOpenFilePicker()` of the page
@@ -55,4 +56,12 @@ export async function giveFilesToField(deps: FileChooserDeps, paths: string[]): 
     session.release(USER)
     busy.delete(session)
   }
+}
+
+/**
+ * Opens the system's chooser of the field the preload of this contents holds. It takes the contents and not a page: a popup window has the
+ * preload of its session, so its click is held too, and it is no page of ours. False when its document holds none.
+ */
+export async function reopenHeldField(wc: { executeJavaScriptInIsolatedWorld(worldId: number, scripts: Array<{ code: string }>, userGesture?: boolean): Promise<unknown> }): Promise<boolean> {
+  return (await wc.executeJavaScriptInIsolatedWorld(PRELOAD_WORLD, [{ code: `globalThis.${FILE_OFFER.reopen}?.() === true` }], true)) === true
 }

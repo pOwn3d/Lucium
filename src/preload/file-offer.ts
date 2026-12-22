@@ -17,6 +17,9 @@ window.addEventListener('click', (event) => {
   if (!(field instanceof HTMLInputElement) || field.type !== 'file' || field.disabled || field.webkitdirectory) return
   // As the system's chooser: without a gesture of the user nothing opens, and a hidden page asks nothing.
   if (!navigator.userActivation?.isActive || document.visibilityState !== 'visible') return
+  // A field already waits for its answer: it stays the one that gets the file, and this click asks for nothing. A field that left the
+  // document can get nothing, so it does not count.
+  if (held?.isConnected) return void event.preventDefault()
   try {
     ipcRenderer.send(FILE_OFFER.wanted, field.accept, field.multiple)
   } catch (error) {

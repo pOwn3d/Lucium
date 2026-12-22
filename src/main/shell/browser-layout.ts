@@ -55,6 +55,7 @@ export abstract class BrowserLayout extends BrowserPages {
   protected sync(): void {
     this.configureExtensions()
     this.followRoutes()
+    this.followFileOffer()
     const state = this.store.get()
     // The page the active tab has now: if this sync leaves it another one (rebuilt), the extension runtime is told (see the end).
     const activeId = activeTab(state)?.id

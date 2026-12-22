@@ -75,7 +75,8 @@ export function acceptsFile(accept: unknown, filename: string, announced?: strin
   const extension = name.slice(name.lastIndexOf('.') + 1)
   const type = TYPES[extension] ?? announced?.toLowerCase().split(';')[0]?.trim() ?? ''
   return tokens.some((token) => {
-    if (token.startsWith('.')) return name.endsWith(token)
+    // The last extension only: a longer suffix would let a page probe the names of the files (« .client-x.pdf » and a cancel).
+    if (token.startsWith('.')) return token.slice(token.lastIndexOf('.') + 1) === extension
     if (token.endsWith('/*')) return type.startsWith(token.slice(0, -1))
     return type === token
   })

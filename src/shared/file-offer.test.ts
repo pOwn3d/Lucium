@@ -47,3 +47,10 @@ describe('the answer of the sheet', () => {
     }
   })
 })
+
+describe('an extension in `accept`', () => {
+  it('is matched on the last one only, so that a page cannot probe the names of the files', () => {
+    expect(acceptsFile('.client-zzz.pdf', 'report.pdf')).toBe(true)
+    expect(acceptsFile('.client-zzz.pdf', 'report.client-zzz.doc')).toBe(false)
+  })
+})

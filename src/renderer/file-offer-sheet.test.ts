@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 // @vitest-environment happy-dom
 // The sheet of recent files in a document: nothing is selected to start with, nothing answers in the first half second, a click only selects,
 // « Joindre », Return and a double click send, and a file that is gone stays listed with a word about it.
@@ -106,5 +108,14 @@ describe('the sheet of recent files', () => {
     expect(w.row(1).getAttribute('aria-disabled')).toBe('true')
     await click(w.row(1))
     expect(w.row(1).getAttribute('aria-selected')).toBe('false')
+  })
+})
+
+describe('a long name of wide characters', () => {
+  it('keeps the extension in a box that never shrinks', () => {
+    const css = readFileSync(join(__dirname, 'file-offer.css'), 'utf8')
+    expect(css).toContain('.file-offer-ext { flex: none; }')
+    expect(css).toContain('.file-offer-stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; }')
+    expect(css).not.toContain('32px 1fr')
   })
 })

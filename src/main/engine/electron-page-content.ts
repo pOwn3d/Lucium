@@ -13,7 +13,7 @@ import { readContactScript, writeContactScript } from '@shared/contact-page'
 import { PASSWORD_WORLD, judgeSubmission } from './password-bridge'
 import { isMainFrameSender } from '@shared/surface-guard'
 import { FILE_OFFER, PRELOAD_WORLD } from '@shared/file-offer'
-import { giveFilesToField } from './file-chooser'
+import { giveFilesToField, reopenHeldField } from './file-chooser'
 import { ownSessionOf } from './own-session'
 import { isInternalScheme } from '@shared/internal-page'
 import { OPEN_GESTURE_WINDOW_MS } from '@shared/external-links'
@@ -331,7 +331,7 @@ export abstract class ElectronPageContent extends ElectronPageNavigation {
   /** Opens the system's chooser of the field the preload holds. False when this document holds none. */
   async openFileField(): Promise<boolean> {
     if (this.gone) return false
-    return (await this.webContents.executeJavaScriptInIsolatedWorld(PRELOAD_WORLD, [{ code: `globalThis.${FILE_OFFER.reopen}?.() === true` }], true)) === true
+    return reopenHeldField(this.webContents)
   }
   /** Tells the held field that nothing was chosen. */
   cancelFileField(): void {

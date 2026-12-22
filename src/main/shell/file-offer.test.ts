@@ -200,3 +200,43 @@ describe('the answer of the sheet', () => {
     expect(w.offers.picturePath(id, '0')).toBeNull()
   })
 })
+
+describe('the field the page holds', () => {
+  it('is let go in another tab that asks while the sheet is up', () => {
+    const w = world()
+    w.open()
+    w.offers.open('t', '', false, true)
+    expect(w.page.cancelFileField).not.toHaveBeenCalled()
+    expect(w.offers.open('other', '', false, true)).toBe(true)
+    expect(w.page.cancelFileField).toHaveBeenCalledTimes(1)
+  })
+
+  it('is let go when the answer comes too late, or the file could not be put in it', async () => {
+    const late = world()
+    late.open()
+    late.wait()
+    late.state.url = 'https://b.example/'
+    late.attach([0])
+    expect(late.page.cancelFileField).toHaveBeenCalledTimes(1)
+
+    const failed = world()
+    failed.page.giveFiles.mockResolvedValueOnce(false)
+    failed.open()
+    failed.wait()
+    failed.attach([0])
+    await vi.waitFor(() => expect(failed.page.cancelFileField).toHaveBeenCalledTimes(1))
+  })
+
+  it('closes the sheet once its tab leaves the screen or goes to another site, and not before', () => {
+    for (const change of [(w: ReturnType<typeof world>) => void (w.state.onScreen = false), (w: ReturnType<typeof world>) => void (w.state.url = 'https://b.example/')]) {
+      const w = world()
+      w.open()
+      w.state.url = 'https://a.example/other'
+      w.offers.follow()
+      expect(w.state.overlay).not.toBeNull()
+      change(w)
+      w.offers.follow()
+      expect([w.state.overlay, w.page.cancelFileField.mock.calls.length]).toEqual([null, 1])
+    }
+  })
+})

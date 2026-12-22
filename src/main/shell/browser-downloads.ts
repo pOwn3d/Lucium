@@ -73,6 +73,10 @@ export abstract class BrowserDownloads extends BrowserPanels {
     return this.offers
   }
 
+  protected followFileOffer(): void {
+    this.offers?.follow()
+  }
+
   protected dismissFileOffer(): void {
     this.offers?.dismissed()
   }

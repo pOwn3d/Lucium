@@ -869,6 +869,7 @@ export abstract class BrowserBase {
   abstract openOverlay(request: OverlayRequest): void
   /** The sheet of recent files leaves the screen without an answer (browser-downloads.ts). */
   protected abstract dismissFileOffer(): void
+  protected abstract followFileOffer(): void
   protected abstract openedBy(origin: string, open: () => void): void
   protected abstract publish(): void
   protected abstract publishHere(): void

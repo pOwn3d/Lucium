@@ -31,6 +31,18 @@ function Picture({ id, row }: { id: string; row: FileOfferRow }) {
   )
 }
 
+/** The extension in a box of its own that never shrinks: wide characters (capitals, CJK) would otherwise push it out of the row. */
+function FileName({ name }: { name: string }) {
+  const dot = name.lastIndexOf('.')
+  const cut = dot > 0 && name.length - dot <= 12 ? dot : name.length
+  return (
+    <span className="file-offer-name">
+      <span className="file-offer-stem">{name.slice(0, cut)}</span>
+      <span className="file-offer-ext">{name.slice(cut)}</span>
+    </span>
+  )
+}
+
 export function FileOfferSheet({ id, host, multiple, rows }: { id: string; host: string; multiple: boolean; rows: FileOfferRow[] }) {
   const [selected, setSelected] = useState<readonly number[]>([])
   const [active, setActive] = useState(-1)
@@ -107,8 +119,8 @@ export function FileOfferSheet({ id, host, multiple, rows }: { id: string; host:
               </span>
             )}
             <Picture id={id} row={row} />
-            <span>
-              <span className="file-offer-name">{row.name}</span>
+            <span className="file-offer-text">
+              <FileName name={row.name} />
               <span className="file-offer-about">{usable(row.key) ? `${age(row.at)} · ${row.source === 'capture' ? t('file-offer.capture') : t('file-offer.download')}` : t('file-offer.gone')}</span>
             </span>
           </li>

@@ -29,7 +29,7 @@ function engine() {
     fileOfferServed: false,
     profiles: new Map([['default', { session: kept }]]),
     scopes: new Map([['ephemeral:1', { session: secret }]]),
-    pageOfContents: () => ({ fileWanted })
+    pageOfContents: (sender: { popup?: boolean }) => (sender.popup ? undefined : { fileWanted })
   })
   const set = (on: boolean): void => void (ElectronEnginePreloads.prototype as unknown as { setFileOffer(this: unknown, on: boolean): void }).setFileOffer.call(self, on)
   const ask = (mainFrame = true, multiple: unknown = false): void => {
@@ -37,7 +37,14 @@ function engine() {
     const event = { sender: { mainFrame: frame }, senderFrame: mainFrame ? frame : {} }
     ;(ipcOn.mock.calls.find(([channel]) => channel === FILE_OFFER.wanted)![1] as (event: unknown, accept: unknown, multiple: unknown) => void)(event, '.pdf', multiple)
   }
-  return { kept, secret, fileWanted, set, ask }
+  /** The click of a popup window: its contents has the preload and is no page. */
+  const askPopup = (run: () => Promise<unknown>) => {
+    const frame = {}
+    const sender = { popup: true, mainFrame: frame, executeJavaScriptInIsolatedWorld: vi.fn(run) }
+    ;(ipcOn.mock.calls.find(([channel]) => channel === FILE_OFFER.wanted)![1] as (event: unknown, accept: unknown, multiple: unknown) => void)({ sender, senderFrame: frame }, '.pdf', false)
+    return sender.executeJavaScriptInIsolatedWorld
+  }
+  return { kept, secret, fileWanted, set, ask, askPopup }
 }
 
 describe('the channel and the preload of the offer', () => {
@@ -70,6 +77,16 @@ describe('the channel and the preload of the offer', () => {
     expect(w.fileWanted).toHaveBeenCalledTimes(1)
     w.set(true)
     expect(ipcOn).toHaveBeenCalledTimes(1)
+  })
+
+  it('open the system chooser of a popup window, whose click is held and which is no page, or say why they cannot', async () => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const w = engine()
+    w.set(true)
+    expect(w.askPopup(async () => true)).toHaveBeenCalledWith(999, [{ code: `globalThis.${FILE_OFFER.reopen}?.() === true` }], true)
+    w.askPopup(async () => Promise.reject(new Error('gone')))
+    await vi.waitFor(() => expect(log).toHaveBeenCalledWith(expect.stringContaining('[file-offer]'), 'gone'))
+    expect(w.fileWanted).not.toHaveBeenCalled()
   })
 
   it('say why when a field cannot be answered', () => {

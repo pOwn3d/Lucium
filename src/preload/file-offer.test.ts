@@ -6,6 +6,7 @@ vi.mock('electron', () => ({ ipcRenderer }))
 
 class FakeInput {
   type = 'file'
+  isConnected = true
   accept = '.pdf'
   multiple = false
   disabled = false
@@ -69,6 +70,22 @@ describe('a click on a file field', () => {
       field.click()
       expect(field.clicks, accept).toBe(0)
     }
+  })
+
+  it('keeps the field that waits when another is clicked under the sheet, unless it left the document', () => {
+    const first = new FakeInput()
+    first.click()
+    const second = new FakeInput()
+    second.click()
+    expect([second.clicks, ipcRenderer.send.mock.calls.length]).toEqual([0, 1])
+    expect(call(FILE_OFFER.reopen)).toBe(true)
+    expect([first.clicks, second.clicks]).toEqual([1, 0])
+
+    first.click()
+    first.isConnected = false
+    second.click()
+    call(FILE_OFFER.reopen)
+    expect([first.clicks, second.clicks]).toEqual([1, 1])
   })
 
   it('says why, and answers no, when the chooser cannot be opened', () => {

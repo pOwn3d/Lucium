@@ -58,7 +58,11 @@ export class FileOffers {
    */
   open(tabId: string, accept: string, multiple: boolean, fresh: boolean): boolean {
     // One sheet at a time, as the system has one chooser: a page that asks again while it is up gets nothing more.
-    if (this.held) return true
+    if (this.held) {
+      // Another tab of the window (a split view): its held field is let go, or it would answer no later click.
+      if (this.held.tabId !== tabId) this.host.page(tabId)?.cancelFileField()
+      return true
+    }
     const { host } = this
     const tab = host.tab(tabId)
     const page = host.page(tabId)
@@ -92,17 +96,16 @@ export class FileOffers {
       return { ok: true }
     }
     if (this.now() - offer.openedAt < OFFER_ARM_MS) return { ok: false, reason: 'early' }
-    const tab = this.host.tab(offer.tabId)
     // The tab is still the one on screen, on the site that asked.
-    const still = tab && URL.canParse(tab.url) && new URL(tab.url).origin === offer.origin && this.host.onScreen(offer.tabId) && this.host.focused()
-    if (!still) {
+    if (!this.stillThere(offer) || !this.host.focused()) {
       this.close()
+      offer.page.cancelFileField()
       this.host.toast(t('file-offer.failed'))
       return { ok: false, reason: 'refused' }
     }
     if (answer.action === 'browse') {
       this.close()
-      this.deliver(offer.page.openFileField())
+      this.deliver(offer.page, offer.page.openFileField())
       return { ok: true }
     }
     if ((!offer.multiple && answer.keys.length > 1) || answer.keys.some((key) => key >= offer.files.length)) return { ok: false, reason: 'refused' }
@@ -110,7 +113,7 @@ export class FileOffers {
     const gone = answer.keys.filter((key) => !unchanged(offer.files[key]!))
     if (gone.length > 0) return { ok: false, reason: 'gone', keys: gone }
     this.close()
-    this.deliver(offer.page.giveFiles(chosen.map((file) => file.path)))
+    this.deliver(offer.page, offer.page.giveFiles(chosen.map((file) => file.path)))
     return { ok: true }
   }
 
@@ -120,6 +123,19 @@ export class FileOffers {
     if (!offer || id !== offer.id || typeof key !== 'number') return null
     const file = offer.files[key]
     return file && PICTURE.test(file.path) && unchanged(file) ? file.path : null
+  }
+
+  /** The state of the window changed: a sheet whose tab left the screen, closed or went to another site is closed. */
+  follow(): void {
+    const offer = this.held
+    if (!offer || this.stillThere(offer)) return
+    this.close()
+    offer.page.cancelFileField()
+  }
+
+  private stillThere(offer: Offer): boolean {
+    const tab = this.host.tab(offer.tabId)
+    return !!tab && URL.canParse(tab.url) && new URL(tab.url).origin === offer.origin && this.host.onScreen(offer.tabId)
   }
 
   /** The panel of the window goes or is replaced by another one: a sheet still waiting is given up, and its field is told. */
@@ -135,10 +151,12 @@ export class FileOffers {
     this.host.closeOverlay()
   }
 
-  private deliver(done: Promise<boolean>): void {
+  private deliver(page: FileFieldPage, done: Promise<boolean>): void {
     const failed = (error?: unknown): void => {
       if (error !== undefined) console.error('[file-offer] the field did not get its file:', error instanceof Error ? error.message : String(error))
       this.host.toast(t('file-offer.failed'))
+      // The field may still be held: let go, or it would answer no later click.
+      page.cancelFileField()
     }
     done.then((ok) => (ok ? undefined : failed()), failed)
   }
