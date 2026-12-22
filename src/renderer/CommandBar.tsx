@@ -550,6 +550,10 @@ export function CommandBar({ mode, initial, little, page }: { mode: CommandBarMo
         if (c.action === 'paste-and-go') return pasteAndGo()
         if (c.action === 'create-shortcut' && c.url) return act.openOverlay({ panel: 'shortcut', url: c.url, title: hostOf(c.url) })
         if (c.action === 'clear-site-data') return act.openOverlay({ panel: 'sitedata' })
+        if (c.action === 'clear-site-cache') {
+          act.closeOverlay()
+          return act.nav('purge')
+        }
         if (c.action === 'export-markdown' || c.action === 'save-markdown') {
           // The main process closes the bar and gives the page the keyboard before its picker opens (or the save starts).
           act.markdownExport(c.action === 'save-markdown' ? 'save' : 'pick')

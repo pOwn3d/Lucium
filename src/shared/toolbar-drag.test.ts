@@ -32,19 +32,19 @@ describe('the order after a drop or an arrow', () => {
   const layout = defaultToolbarLayout()
 
   it('puts the button there and shows it again, and leaves a fixed slot alone', () => {
-    expect(placeSlot({ ...layout, hidden: ['site'] }, 'site', 'address')).toEqual({ order: ['nav', 'reload', 'site', 'address', 'extensions'], hidden: [] })
-    expect(placeSlot(layout, 'reload', null).order).toEqual(['nav', 'address', 'site', 'extensions', 'reload'])
+    expect(placeSlot({ ...layout, hidden: ['site'] }, 'site', 'address')).toEqual({ order: ['nav', 'reload', 'purge', 'site', 'address', 'extensions'], hidden: [] })
+    expect(placeSlot(layout, 'reload', null).order).toEqual(['nav', 'purge', 'address', 'site', 'extensions', 'reload'])
     expect(placeSlot(layout, 'address', 'nav')).toBe(layout)
   })
 
   it('steps over a hidden button, so that every arrow shows', () => {
-    expect(stepSlot({ ...layout, hidden: ['site'] }, 'extensions', -1).order).toEqual(['nav', 'reload', 'extensions', 'address', 'site'])
-    expect(stepSlot(layout, 'reload', 1).order).toEqual(['nav', 'address', 'reload', 'site', 'extensions'])
+    expect(stepSlot({ ...layout, hidden: ['site'] }, 'extensions', -1).order).toEqual(['nav', 'reload', 'purge', 'extensions', 'address', 'site'])
+    expect(stepSlot(layout, 'reload', 1).order).toEqual(['nav', 'purge', 'reload', 'address', 'site', 'extensions'])
     expect(stepSlot(layout, 'extensions', 1)).toBe(layout)
   })
 
   it('counts the positions among the movable buttons shown, and names what stands before', () => {
-    expect(slotPlace(layout, 'site')).toEqual({ position: 2, total: 3, after: 'address' })
-    expect(slotPlace({ ...layout, hidden: ['reload'] }, 'site')).toEqual({ position: 1, total: 2, after: 'address' })
+    expect(slotPlace(layout, 'site')).toEqual({ position: 3, total: 4, after: 'address' })
+    expect(slotPlace({ ...layout, hidden: ['reload'] }, 'site')).toEqual({ position: 2, total: 3, after: 'address' })
   })
 })

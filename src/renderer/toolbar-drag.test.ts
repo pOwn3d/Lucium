@@ -32,7 +32,7 @@ const sent = () => holder.sent.map((action) => (action as { patch: { toolbarLayo
 const said = () => mounted!.container.querySelector('[role="status"]')!.textContent
 
 // happy-dom lays nothing out: the boxes of the bar are given by what each element is.
-const BOXES: [string, number, number][] = [['.page-toolbar, .tbs-strip', 0, 600], ['.tb-reload, [data-slot="reload"]', 70, 28], ['[data-slot="address"]', 150, 300], ['[data-slot="site"]', 480, 28], ['[data-slot="extensions"]', 520, 28], ['[data-fixed]', 10, 40]]
+const BOXES: [string, number, number][] = [['.page-toolbar, .tbs-strip', 0, 600], ['.tb-reload, [data-slot="reload"]', 70, 28], ['.tb-purge, [data-slot="purge"]', 104, 28], ['[data-slot="address"]', 150, 300], ['[data-slot="site"]', 480, 28], ['[data-slot="extensions"]', 520, 28], ['[data-fixed]', 10, 40]]
 const boxOf = (element: Element) => {
   if (element.matches('[aria-label="Afficher la barre latérale"]')) return { left: 560, right: 590, top: 0, bottom: 40 } as DOMRect
   // The palette stands under the bar of the sheet.
@@ -83,9 +83,9 @@ describe('dragging in the bar', () => {
     expect(sent()).toEqual([])
     pointer(window, 'pointerup', 500)
     click(reload(root))
-    expect(sent().map((l) => l.order)).toEqual([['nav', 'address', 'site', 'reload', 'extensions']])
+    expect(sent().map((l) => l.order)).toEqual([['nav', 'purge', 'address', 'site', 'reload', 'extensions']])
     expect(holder.clicks).toEqual([])
-    expect(said()).toBe('Actualiser posé en position 2.')
+    expect(said()).toBe('Actualiser posé en position 3.')
     expect(document.querySelector('.tb-ghost')).toBeNull()
   })
 
@@ -138,7 +138,7 @@ describe('dragging in the bar', () => {
     pointer(reload(root), 'pointerdown', 84)
     expect(said()).toBe('')
     act(() => void vi.advanceTimersByTime(200))
-    expect(said()).toBe('Actualiser, déplacement. Position 1 sur 3. Relâchez pour poser, Échap pour annuler.')
+    expect(said()).toBe('Actualiser, déplacement. Position 1 sur 4. Relâchez pour poser, Échap pour annuler.')
     pointer(window, 'pointerup', 84)
     expect(said()).toBe('')
   })
@@ -198,15 +198,17 @@ describe('the sheet', () => {
   it('takes a button with Space, moves it with the arrows and saves it where it is put down', () => {
     const root = sheet()
     click(chip(root))
-    expect(said()).toBe('Actualiser, déplacement. Position 1 sur 3. Flèches gauche et droite pour déplacer, Espace pour poser, Échap pour annuler.')
+    expect(said()).toBe('Actualiser, déplacement. Position 1 sur 4. Flèches gauche et droite pour déplacer, Espace pour poser, Échap pour annuler.')
     key(chip(root), 'ArrowRight')
-    expect(said()).toBe('Position 1 sur 3, après Adresse.')
+    expect(said()).toBe('Position 2 sur 4, après Vider le cache et recharger.')
     key(chip(root), 'ArrowRight')
-    expect(said()).toBe('Position 2 sur 3, après Infos et protection du site.')
+    expect(said()).toBe('Position 2 sur 4, après Adresse.')
+    key(chip(root), 'ArrowRight')
+    expect(said()).toBe('Position 3 sur 4, après Infos et protection du site.')
     expect(sent()).toEqual([])
     click(chip(root))
-    expect(sent().map((l) => l.order)).toEqual([['nav', 'address', 'site', 'reload', 'extensions']])
-    expect(said()).toBe('Actualiser posé en position 2.')
+    expect(sent().map((l) => l.order)).toEqual([['nav', 'purge', 'address', 'site', 'reload', 'extensions']])
+    expect(said()).toBe('Actualiser posé en position 3.')
   })
 
   it('gives the button back with Escape and stays open', () => {
@@ -279,6 +281,6 @@ describe('the sheet', () => {
     const root = sheet()
     click([...root.querySelectorAll('.tbs-strip button')].find((b) => b.textContent === 'Actualiser')!)
     expect(sent()).toEqual([defaultToolbarLayout()])
-    expect(said()).toBe('Actualiser ajouté à la barre, position 1 sur 3.')
+    expect(said()).toBe('Actualiser ajouté à la barre, position 1 sur 4.')
   })
 })

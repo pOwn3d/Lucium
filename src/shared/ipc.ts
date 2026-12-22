@@ -143,7 +143,7 @@ export type LittleCommand =
   | `goto-tab:${string}`
   | `dismiss-download:${string}`
 
-export type NavCommand = 'back' | 'forward' | 'reload' | 'stop'
+export type NavCommand = 'back' | 'forward' | 'reload' | 'stop' | 'purge'
 
 /**
  * A tooltip the UI asks the shell to show: a navy capsule, drawn in a small window of its own so that it can overlap the page
@@ -152,6 +152,8 @@ export type NavCommand = 'back' | 'forward' | 'reload' | 'stop'
 export interface TooltipRequest {
   text: string
   keys?: string[]
+  /** A second line under the text, in the quiet ink. */
+  detail?: string
   x: number
   y: number
   /** `media`: the bubble of the media player (its own colours, a longer wait on the UI side, and it opens nearer the pointer). */

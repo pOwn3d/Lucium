@@ -235,7 +235,7 @@ export interface CallKey {
 export const CALL_COMMANDS: Readonly<Record<'close' | 'swallow' | 'pass', readonly string[]>> = {
   close: ['closeTab'],
   swallow: [
-    'reload', 'hardReload', 'reloadAll', 'back', 'forward',
+    'reload', 'hardReload', 'clearSiteCache', 'reloadAll', 'back', 'forward',
     'closeSplitPane', 'resetPinned', 'clearToday', 'readLater', 'asideSpace', 'moveTabNextSpace', 'moveTabPreviousSpace',
     'clearCookies', 'clearCache', 'clearSiteData', 'clearSiteDataNow', 'clearEverything', 'newIdentity'
   ],

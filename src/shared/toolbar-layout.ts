@@ -1,17 +1,17 @@
 // Which buttons the toolbar above the page draws, and on which side of the address. Pure: the reducer cleans it, the bar draws it, the sheet edits it.
 
 /** The bar from left to right, as far as it can be rearranged. `nav` (back and forward) and `address` are always drawn: they are the marks others move around. */
-export const TOOLBAR_SLOTS = ['nav', 'reload', 'address', 'site', 'extensions'] as const
+export const TOOLBAR_SLOTS = ['nav', 'reload', 'purge', 'address', 'site', 'extensions'] as const
 export type ToolbarSlot = (typeof TOOLBAR_SLOTS)[number]
 
 /** The buttons the person can move. */
-export const MOVABLE_SLOTS = ['reload', 'site', 'extensions'] as const satisfies readonly ToolbarSlot[]
+export const MOVABLE_SLOTS = ['reload', 'purge', 'site', 'extensions'] as const satisfies readonly ToolbarSlot[]
 
 /**
  * The buttons the person can hide. `sidebar` follows the side of the sidebar and `link` stays in the field of the address: they are hidden, never moved.
  * The menus, the arrows, the address and the security marks (private, not secure, sound capture) are not here: nothing takes them away.
  */
-export const HIDEABLE_BUTTONS = ['sidebar', 'reload', 'link', 'site', 'extensions'] as const
+export const HIDEABLE_BUTTONS = ['sidebar', 'reload', 'purge', 'link', 'site', 'extensions'] as const
 export type ToolbarButton = (typeof HIDEABLE_BUTTONS)[number]
 
 export interface ToolbarLayout {
@@ -54,3 +54,6 @@ export function showButton(layout: ToolbarLayout, button: ToolbarButton, shown: 
 }
 
 export const isDefaultToolbarLayout = (layout: ToolbarLayout): boolean => layout.hidden.length === 0 && layout.order.every((slot, index) => slot === TOOLBAR_SLOTS[index])
+
+/** Whether « Vider le cache et recharger » has a site to act on: a page of the web, never a page of the application, a file or nothing. */
+export const hasSiteCache = (url: string): boolean => /^https?:\/\//i.test(url) && URL.canParse(url)

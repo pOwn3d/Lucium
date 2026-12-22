@@ -8,7 +8,7 @@ import type { SlotDrag } from './use-slot-drag'
 import { buttonName } from './toolbar-words'
 import './toolbar-drag.css'
 
-const GLYPH: Partial<Record<ToolbarSlot, 'reload' | 'shield' | 'puzzle'>> = { reload: 'reload', site: 'shield', extensions: 'puzzle' }
+const GLYPH: Partial<Record<ToolbarSlot, 'reload' | 'cache-clear' | 'shield' | 'puzzle'>> = { reload: 'reload', purge: 'cache-clear', site: 'shield', extensions: 'puzzle' }
 
 /** `maxY`: the page view covers what is drawn under the bar of the window, so the ghost of that bar stays inside it. */
 export function ToolbarGhost({ drag, maxY }: { drag: SlotDrag | null; maxY?: number }) {

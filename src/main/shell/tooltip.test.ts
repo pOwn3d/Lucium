@@ -51,6 +51,15 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
+describe('a capsule with a second line', () => {
+  it('opens above its control by its whole height when there is no room under it', async () => {
+    const { placeTooltip } = await import('./tooltip')
+    const box = { x: 0, y: 0, width: 1200, height: 800 }
+    const at = { text: 'a', x: 600, y: 790, side: 'under' as const, top: 762 }
+    expect(placeTooltip(at, 100, box, box).y - placeTooltip({ ...at, detail: 'b' }, 100, box, box).y).toBe(16)
+  })
+})
+
 describe('the window of the tooltip', () => {
   it('goes a minute after the tooltip was last hidden, and a new one is made for the next tooltip', async () => {
     const tooltip = new TooltipWindow(parent())

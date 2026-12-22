@@ -26,6 +26,7 @@ export type CommandAction =
   | 'new-folder'
   | 'edit-shortcuts'
   | 'clear-site-data'
+  | 'clear-site-cache'
   | 'export-markdown'
   | 'save-markdown'
   | 'save-session'

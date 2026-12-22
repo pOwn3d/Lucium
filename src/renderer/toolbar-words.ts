@@ -8,6 +8,7 @@ export const buttonName = (button: ToolbarButton | ToolbarSlot): string =>
   ({
     sidebar: t('toolbar-layout.sidebar'),
     reload: t('toolbar.actualiser'),
+    purge: t('toolbar.vider-le-cache-et-recharger'),
     link: t('toolbar.copier-l-adresse'),
     site: t('toolbar.infos-et-reglages-du-site'),
     extensions: t('toolbar.extensions'),
