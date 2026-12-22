@@ -33,8 +33,9 @@ export function BackgroundVideoControls({ space, still = null, saving = false, a
     const why = stillTip(still, platform)
     return (
       <div className="bg-video-controls" role="group" aria-label={t('sidebar.video-de-fond')}>
-        {/* Not a button: there is nothing to press. It takes the focus so the keyboard reads the reason too. */}
-        <span className="bg-video-pill bg-video-still" tabIndex={0} data-tip={why} aria-description={why}>{t('sidebar.image-fixe')}</span>
+        {/* Not a button, nor a stop of the Tab key: there is nothing to press. One label for every reason; the tooltip says why, and a screen
+            reader, which cannot hover, reads that sentence as the name of the pill. */}
+        <span className="bg-video-pill bg-video-still" role="img" aria-label={why} data-tip={why}>{t('sidebar.image-fixe')}</span>
       </div>
     )
   }
@@ -71,10 +72,10 @@ function heldTip(autoPause: VideoPauseReason | undefined): string {
   return autoPause === 'capture' ? t('sidebar.en-pause-pendant-un-appel') : t('sidebar.en-pause-tant-que-le-mac-est-tres-sollicite')
 }
 
-/** Why there is a still picture and no control. */
+/** Why there is a still picture and no control, in the words of the system it runs on. */
 function stillTip(still: StillReason, platform: string): string {
-  if (still === 'energy') return t('sidebar.le-mac-economise-son-energie')
-  if (still === 'saver') return t('sidebar.en-pause-tant-que-le-mode-economie-de-batterie-est-active')
-  if (still === 'lucium') return t('sidebar.animations-reduites-dans-lucium')
-  return platform === 'darwin' ? t('sidebar.animations-reduites-dans-macos') : t('sidebar.animations-reduites-dans-le-systeme')
+  if (still === 'lucium') return t('sidebar.fixe-animations-lucium')
+  if (still === 'saver') return t('sidebar.fixe-economie-de-batterie')
+  if (still === 'system') return platform === 'darwin' ? t('sidebar.fixe-animations-macos') : platform === 'win32' ? t('sidebar.fixe-animations-windows') : t('sidebar.fixe-animations-linux')
+  return platform === 'darwin' ? t('sidebar.fixe-energie-macos') : platform === 'win32' ? t('sidebar.fixe-energie-windows') : t('sidebar.fixe-energie-autre')
 }

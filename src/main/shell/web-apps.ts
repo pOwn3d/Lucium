@@ -157,7 +157,11 @@ export class WebAppWindows {
         copyLink: (target) => copyableUrl(target, store.get().settings.stripCopiedLinks),
         // A page that closes itself takes its window with it.
         closed: () => this.windows.get(id)?.win.close(),
-        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message) => showHeaderNotice(() => this.windows.get(id), (window) => this.push(window), message)),
+        copyImageText: (copyImage) => copyTextOfImage(
+          copyImage,
+          (message, copied) => showHeaderNotice(() => this.windows.get(id), (window) => this.push(window), message, { copied }),
+          () => showHeaderNotice(() => this.windows.get(id), (window) => this.push(window), t('browser.lecture-du-texte'), { stays: true })
+        ),
         devToolsFailed: (message) => this.tellToolsFailed(id, message),
         shortcut: (input) => this.shortcut(id, input)
       }

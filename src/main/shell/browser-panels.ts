@@ -95,7 +95,7 @@ export abstract class BrowserPanels extends BrowserTranslate {
           this.peekAction('open-in-tab')
           return true
         },
-        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message) => this.showToast(message)),
+        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message, copied) => this.showToast(message, undefined, undefined, copied ? { done: true } : undefined)),
         devToolsFailed: (message, retry) => this.devToolsNotice(message, retry),
         closed: () => {
           if (this.peek?.page === page) this.closeOverlay()
@@ -211,7 +211,7 @@ export abstract class BrowserPanels extends BrowserTranslate {
         domReady: noop,
         found: noop,
         searchSelection: noop,
-        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message) => this.showToast(message)),
+        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message, copied) => this.showToast(message, undefined, undefined, copied ? { done: true } : undefined)),
         devToolsFailed: (message, retry) => this.devToolsNotice(message, retry),
         // A panel closes itself with window.close() (an agent panel does when its shortcut is pressed again).
         closed: () => {
@@ -310,7 +310,7 @@ export abstract class BrowserPanels extends BrowserTranslate {
         httpsFallback: (host) => this.showToast(httpsFallbackNotice(host)),
         externalLinkFailed: (scheme) => this.showToast(t('browser.aucune-application-n-a-pu-ouvrir-ce-lien-scheme', { scheme })),
         clientCertificateRefused: (site) => this.showToast(clientCertificateNotice(site), undefined, CERTIFICATE_NOTICE_MS),
-        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message) => this.showToast(message)),
+        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message, copied) => this.showToast(message, undefined, undefined, copied ? { done: true } : undefined)),
         devToolsFailed: (message, retry) => this.devToolsNotice(message, retry),
         closed: () => {
           if (this.webPanel?.page === page) this.closeWebPanel()

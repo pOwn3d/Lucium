@@ -70,16 +70,31 @@ describe('a view of the mini window that listens after its state was sent', () =
     expect(container.querySelector('.wa-name')?.textContent).toBe('Agenda')
   })
 
-  it('both headers show the message of the window in place of the title, and keep the address of a page', async () => {
-    main.state = { ...STATE, notice: { text: 'Copied' } }
-    const little = await page('?id=little-1')
-    expect(little.querySelector('.la-title[role="status"]')?.textContent).toBe('Copied')
-    expect(little.querySelector('.la-host')?.textContent).toBe('notes.example')
-    mounted?.unmount()
-    main.listeners.clear()
-    main.state = { ...STATE, id: 'w1', app: { name: 'Agenda' }, notice: { text: 'Copied' } }
-    const app = await page('?id=w1&app=1')
-    expect(app.querySelector('.wa-name[role="status"]')?.textContent).toBe('Copied')
+  it('both headers become the message for a moment, then give back the title and the address (planche CT01)', async () => {
+    for (const [query, app, title] of [['?id=little-1', undefined, '.la-title'], ['?id=w1&app=1', { name: 'Agenda' }, '.wa-name']] as const) {
+      main.listeners.clear()
+      main.state = { ...STATE, ...(app ? { id: 'w1', app } : {}) }
+      const container = await page(query)
+      const banner = container.querySelector('.header-notice[role="status"]')!
+      const named = container.querySelector(title)!.textContent
+      expect(banner.textContent).toBe('')
+      const say = (notice?: { text: string; copied?: true }) => act(async () => main.listeners.forEach((listen) => listen({ ...(main.state as LittleState), ...(notice ? { notice } : {}) })))
+      await say({ text: 'Copied', copied: true })
+      expect(banner.textContent).toBe('Copied')
+      expect(banner.querySelector('svg')).not.toBeNull()
+      expect(container.querySelector(title)!.textContent).toBe(named)
+      // Without a check for what is not a copy.
+      await say({ text: 'No text' })
+      expect(banner.querySelector('svg')).toBeNull()
+      // The pointer on it keeps it past its time.
+      await act(async () => void banner.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+      await say()
+      expect(banner.textContent).toBe('No text')
+      await act(async () => void banner.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+      expect(banner.textContent).toBe('')
+      mounted?.unmount()
+      mounted = null
+    }
   })
 
   it('the tray of downloads asks for it again, and lists the files', async () => {

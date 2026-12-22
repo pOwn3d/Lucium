@@ -362,7 +362,7 @@ describe('« Copy Text from Image » in an application window', () => {
     t.apps.open(request())
     const copyImage = vi.fn()
     t.pages[0]!.events.copyImageText!(copyImage)
-    expect(copyTextOfImage).toHaveBeenLastCalledWith(copyImage, expect.any(Function))
+    expect(copyTextOfImage).toHaveBeenLastCalledWith(copyImage, expect.any(Function), expect.any(Function))
     copyTextOfImage.mock.lastCall![1]('Copied')
     expect(t.fakes[0]!.webContents.sent.filter(([channel]) => channel === Channel.littleState).at(-1)?.[1]).toMatchObject({ notice: { text: 'Copied' } })
   })

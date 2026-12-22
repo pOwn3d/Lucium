@@ -77,26 +77,29 @@ describe('the « Toujours lire » button of a video that plays', () => {
 describe('a still picture', () => {
   const pill = (still: StillReason, platform?: string) => draw({ ...video, paused: false }, still, false, undefined, platform)
 
-  it('has a label instead of the two buttons, with the reason as its tooltip and description', () => {
-    for (const [still, why] of [['system', 'Animations réduites dans macOS'], ['lucium', 'Animations réduites dans les réglages de Lucium'], ['saver', 'En pause tant que le mode économie de batterie est activé']] as const) {
-      const { markup, buttons } = pill(still)
+  it('has one pill « Image fixe » instead of the two buttons, and only its tooltip says why (planche FV02)', () => {
+    for (const [still, platform, why] of [
+      ['system', 'darwin', 'Image fixe : « Réduire les animations » est activé dans macOS.'],
+      ['system', 'win32', 'Image fixe : « Afficher les animations » est coupé dans Windows.'],
+      ['system', 'linux', 'Le système demande moins d’animations.'],
+      ['energy', 'darwin', 'Image fixe : le Mac est en mode économie d’énergie (ou sa batterie est faible). La vidéo reprend quand il en sort.'],
+      ['energy', 'win32', 'Image fixe : le mode économie d’énergie de Windows est activé. La vidéo reprend quand il en sort.'],
+      ['lucium', 'darwin', 'Image fixe : les animations sont réduites dans les réglages de Lucium.'],
+      ['saver', 'darwin', 'Image fixe : le mode économie de batterie de Lucium est activé. La vidéo reprend quand il en sort.']
+    ] as const) {
+      const { markup, buttons } = pill(still, platform)
       expect(buttons).toHaveLength(0)
       expect(markup).toContain('>Image fixe</span>')
-      expect(markup).toContain(`data-tip="${why}"`)
-      expect(markup).toContain(`aria-description="${why}"`)
-      // The keyboard reaches it, so the reason is not for the pointer alone.
-      expect(markup).toContain('tabindex="0"')
+      expect(markup).toContain(`data-tip="${frenchSpaces(why)}"`)
+      // A screen reader reads the reason as the name of the pill…
+      expect(markup).toContain(`role="img" aria-label="${frenchSpaces(why)}"`)
+      // …and the Tab key passes by: there is nothing to press.
+      expect(markup).not.toContain('tabindex')
     }
   })
 
   it('says the Mac saves energy when Lucium’s own mode is not what holds it', () => {
     expect(stillReason({ systemReducesMotion: false, forceReduceMotion: false, saverStill: true, saverMode: false })).toBe('energy')
-    expect(pill('energy').markup).toContain('data-tip="Le Mac économise son énergie (mode économie d’énergie ou batterie faible)"')
-  })
-
-  it('does not name macOS on another system', () => {
-    expect(pill('system', 'win32').markup).toContain('Animations réduites dans le système')
-    expect(pill('system', 'win32').markup).not.toContain('macOS')
   })
 
   it('is told in English and in Spanish too', () => {

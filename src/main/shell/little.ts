@@ -418,7 +418,11 @@ export class LittleArc {
         copyLink: (target) => copyableUrl(target, this.deps.store.get().settings.stripCopiedLinks),
         // A page that closes itself takes its window with it.
         closed: () => this.windows.get(id)?.win.close(),
-        copyImageText: (copyImage) => copyTextOfImage(copyImage, (message) => showHeaderNotice(() => this.windows.get(id), (window) => this.push(window), message)),
+        copyImageText: (copyImage) => copyTextOfImage(
+          copyImage,
+          (message, copied) => showHeaderNotice(() => this.windows.get(id), (window) => this.push(window), message, { copied }),
+          () => showHeaderNotice(() => this.windows.get(id), (window) => this.push(window), t('browser.lecture-du-texte'), { stays: true })
+        ),
         devToolsFailed: (message) => this.tellToolsFailed(little, message),
         shortcut: (input) => this.shortcut(little, input)
       }

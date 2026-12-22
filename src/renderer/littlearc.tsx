@@ -137,8 +137,8 @@ function LittleArc() {
       <header className="la-header" style={{ height: LITTLE_HEADER_HEIGHT }}>
         <div className="la-field" title={state?.url}>
           <AppIcon name={host} icon={state?.faviconUrl} />
-          {state?.notice ? <span className="la-title" role="status">{state.notice.text}</span> : <span className="la-title">{title}</span>}
-          {host && (title !== host || state?.notice) && (webHost ? <HostText host={webHost} className="la-host" /> : <span className="la-host">{host}</span>)}
+          <span className="la-title">{title}</span>
+          {host && title !== host && (webHost ? <HostText host={webHost} className="la-host" /> : <span className="la-host">{host}</span>)}
           <div className="la-nav">
             {state?.canGoBack && (
               <button className="la-sq" title={withKey(t('toolbar.precedent'), 'back')} aria-label={t('toolbar.precedent')} onClick={() => act.littleAction(id, 'back')}>
@@ -174,6 +174,7 @@ function LittleArc() {
         <button className="la-pin" aria-pressed={kept} title={t('littlearc.garder-ouvert')} aria-label={t('littlearc.garder-ouvert')} aria-description={t('littlearc.garder-ouvert-aide')} onClick={() => act.littleAction(id, kept ? 'keep:off' : 'keep:on')}>
           <Icon name="pin" />
         </button>
+        <HeaderNotice notice={state?.notice} />
       </header>
       {/* What becomes of the window if it is forgotten: the delay of the setting, or "kept" while the pin is on. */}
       {!stripHidden && (
@@ -195,6 +196,27 @@ function LittleArc() {
           <SizedIcon name="close" size={12} />
         </button>
       </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The message of a window without a toast: it covers its header (same height, the page does not move), then gives it back. It stays while the
+ * pointer is on it. The live region is there before the words, so that a screen reader announces them.
+ */
+function HeaderNotice({ notice }: { notice: LittleState['notice'] }) {
+  const [hovered, setHovered] = useState(false)
+  const last = useRef(notice)
+  if (notice) last.current = notice
+  const shown = notice ?? (hovered ? last.current : undefined)
+  return (
+    <div role="status" className={shown ? 'header-notice shown' : 'header-notice'} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      {shown && (
+        <>
+          {shown.copied && <SizedIcon name="check" size={13} />}
+          <span>{shown.text}</span>
+        </>
       )}
     </div>
   )
@@ -232,7 +254,7 @@ function WebAppHeader() {
       <header className="wa-header" style={{ height: WEB_APP_HEADER_HEIGHT }}>
         <div className="wa-id" title={state?.url}>
           <AppIcon name={app?.name ?? ''} icon={app?.icon} />
-          {state?.notice ? <span className="wa-name" role="status">{state.notice.text}</span> : <span className="wa-name">{app?.name ?? ''}</span>}
+          <span className="wa-name">{app?.name ?? ''}</span>
         </div>
         <div className="wa-nav">
           <button className="la-sq" title={t('toolbar.precedent')} aria-label={t('toolbar.precedent')} disabled={!state?.canGoBack} onClick={() => act.littleAction(id, 'back')}>
@@ -248,6 +270,7 @@ function WebAppHeader() {
             <SizedIcon name="external" size={14} />
           </button>
         </div>
+        <HeaderNotice notice={state?.notice} />
       </header>
     </div>
   )

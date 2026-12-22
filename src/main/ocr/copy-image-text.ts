@@ -19,7 +19,10 @@ export interface CopyImageTextDeps<Item> {
   clipboard: OcrClipboard<Item>
   engine: OcrEngine
   language: Language
-  say: (message: string) => void
+  /** Says what became of it; `copied` marks the one message that confirms a copy (it gets a check). */
+  say: (message: string, copied?: true) => void
+  /** Says that the text is being read, when that takes long enough to be noticed. Only where the message has a place of its own (a header). */
+  reading?: () => void
   /** How long the image may take to reach the clipboard. */
   waitMs?: number
 }
@@ -27,6 +30,7 @@ export interface CopyImageTextDeps<Item> {
 const PNG = 'image/png'
 const POLL_MS = 50
 const WAIT_MS = 3000
+export const READING_AFTER_MS = 300
 
 async function snapshot<Item>(clipboard: OcrClipboard<Item>): Promise<Array<Record<string, Blob>>> {
   const kept: Array<Record<string, Blob>> = []
@@ -84,12 +88,15 @@ let running = false
 export async function copyImageText<Item>(deps: CopyImageTextDeps<Item>): Promise<void> {
   if (running) return
   running = true
+  const slow = deps.reading && setTimeout(deps.reading, READING_AFTER_MS)
   try {
     const text = await recognize(await grabImage(deps), deps.language, deps.engine)
+    clearTimeout(slow)
     if (!text) return deps.say(t('browser.image-sans-texte'))
     await deps.clipboard.writeText(text)
-    deps.say(t('browser.texte-de-l-image-copie'))
+    deps.say(t('browser.texte-de-l-image-copie'), true)
   } catch (error) {
+    clearTimeout(slow)
     console.warn('[ocr] the text of an image was not copied:', error instanceof Error ? error.message : typeof error)
     deps.say(t((error instanceof OcrError && FAILURES[error.kind]) || 'browser.texte-de-l-image-echec'))
   } finally {
