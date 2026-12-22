@@ -12,7 +12,7 @@ vi.mock('./file-library', () => ({ noteExport: h.noted }))
 const { saveResourceSnapshot } = await import('./resource-snapshot-export')
 
 const toast = vi.fn()
-const run = () => saveResourceSnapshot({ win: {} as never, toast, processes: [{ pid: 1, type: 'Browser', cpu: 1, memoryKb: 100 }], tabs: { open: 2, awake: 1 }, totalMemoryMb: 8192, memoryPressure: false })
+const run = (elsewhere = false) => saveResourceSnapshot({ win: {} as never, toast, processes: [{ pid: 1, type: 'Browser', cpu: 1, memoryKb: 100 }], tabs: { open: 2, awake: 1 }, totalMemoryMb: 8192, memoryPressure: false, addresses: ['https://a.example.org/x?q=1'] }, elsewhere)
 
 beforeEach(() => {
   setLanguage('fr')
@@ -21,28 +21,43 @@ beforeEach(() => {
 })
 
 describe('saving the state of the resources', () => {
-  it('proposes Downloads, then writes only the file the person chose and says where', async () => {
-    await run()
-    expect(posix((h.dialog.mock.calls[0]![1] as { defaultPath: string }).defaultPath)).toMatch(/^\/downloads\/lucium-etat-.*\.json$/)
+  it('writes in Downloads at once, with no dialog, the domains only', async () => {
+    const path = await run()
+    expect(h.dialog).not.toHaveBeenCalled()
     expect(h.write).toHaveBeenCalledTimes(1)
+    expect(posix(h.write.mock.calls[0]![0] as string)).toMatch(/^\/downloads\/lucium-releve-.*\.json$/)
+    expect(path).toBe(h.write.mock.calls[0]![0])
+    expect(JSON.parse(h.write.mock.calls[0]![1] as string)).toMatchObject({ lucium: '1.1.26', tabs: { open: 2, awake: 1 }, domains: ['example.org'] })
+    expect(h.noted).toHaveBeenCalledWith(path)
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('answers null and logs when Downloads cannot be written', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    h.write.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'EACCES' }))
+    expect(await run()).toBeNull()
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(h.noted).not.toHaveBeenCalled()
+  })
+
+  it('asks where when the person chooses another folder, and says where it went', async () => {
+    expect(await run(true)).toBe('/chosen/state.json')
+    expect(posix((h.dialog.mock.calls[0]![1] as { defaultPath: string }).defaultPath)).toMatch(/lucium-releve-.*\.json$/)
     expect(h.write.mock.calls[0]![0]).toBe('/chosen/state.json')
-    expect(JSON.parse(h.write.mock.calls[0]![1] as string)).toMatchObject({ lucium: '1.1.26', tabs: { open: 2, awake: 1 } })
-    expect(h.noted).toHaveBeenCalledWith('/chosen/state.json')
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('/chosen/state.json'))
   })
 
   it('writes and says nothing when the person gives up', async () => {
     h.answer = { canceled: true }
-    await run()
+    expect(await run(true)).toBeNull()
     expect(h.write).not.toHaveBeenCalled()
     expect(toast).not.toHaveBeenCalled()
   })
 
-  it('says and logs a write that fails', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  it('says a write that fails in the chosen folder', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     h.write.mockRejectedValueOnce(Object.assign(new Error('full'), { code: 'ENOSPC' }))
-    await run()
-    expect(error).toHaveBeenCalledTimes(1)
+    expect(await run(true)).toBeNull()
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('state.json'))
     expect(h.noted).not.toHaveBeenCalled()
   })

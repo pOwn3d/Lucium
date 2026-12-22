@@ -39,6 +39,7 @@ import {
 } from '@shared/resources'
 import { RELEASE_LEVELS, type ReleaseLevel } from '@shared/sleep'
 import { DEFAULT_SECTIONS, allFolded, setAllSections, toggleDetails, toggleSection, warningShown, type ResourceSection, type ResourceSections } from '@shared/resource-sections'
+import { platformOf, revealLabel, type PlatformId } from '@shared/platform'
 import { api, useSnapshot } from './api'
 import { Button, IconButton, Segmented } from './ui/controls'
 import { dismissRelease, patchRelease, releaseMemory, startRelease, subscribeRelease } from './resource-release-memory'
@@ -168,6 +169,15 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
   // Which blocks are folded: kept outside the panel too (resource-sections-memory.ts), so that it opens as it was left.
   const sections = useSyncExternalStore(subscribeSections, sectionsMemory)
   const latest = useRef<ResourceReport | null>(null)
+  // Whether the last « Enregistrer un relevé » was written; said for as long as the panel is open.
+  const [saved, setSaved] = useState<boolean | null>(null)
+  const snapshot = useSnapshot()
+  const save = (kind: 'save-state' | 'save-state-elsewhere'): void => {
+    setSaved(null)
+    void ask({ kind }).then((reply) => {
+      if (reply && 'saved' in reply) setSaved(reply.saved)
+    })
+  }
   const panel = useRef<HTMLDivElement>(null)
   // A row that went (put to sleep, closed) gives the focus to the row that takes its place, once the figures without it come.
   const refocus = useRef<{ tabId: string; row: number; column: Column } | null>(null)
@@ -180,7 +190,7 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
   }
   // A space that locks takes its tabs off the figures, but the rows held under the pointer would keep their names and addresses: the panel is emptied
   // and waits for the next figures.
-  const lockedSpaces = useSnapshot()?.lock?.lockedSpaces.join('\n') ?? ''
+  const lockedSpaces = snapshot?.lock?.lockedSpaces.join('\n') ?? ''
   useEffect(() => {
     if (panel.current?.contains(document.activeElement)) panel.current.focus()
     setReport(null)
@@ -320,7 +330,11 @@ export function ResourcePanel({ closing, onClose }: { closing: boolean; onClose:
         onHold={hold}
         batch={batch}
         onSleepShown={(shown) => void sleepShown(shown)}
-        onSaveState={() => void ask({ kind: 'save-state' })}
+        onSaveState={() => save('save-state')}
+        saved={saved}
+        platform={platformOf(snapshot?.platform ?? 'darwin')}
+        onSaveElsewhere={() => save('save-state-elsewhere')}
+        onRevealState={() => void ask({ kind: 'reveal-state' })}
         onTaskManager={() => {
           void ask({ kind: 'task-manager' })
           onClose()
@@ -356,8 +370,13 @@ export interface ResourcePanelBodyProps {
   onRelease(preview: ReleasePreview): void
   onUndo?(): void
   onTaskManager(): void
-  /** « Enregistrer l'état » (absent: no button). */
+  /** « Enregistrer un relevé » (absent: no button). */
   onSaveState?(): void
+  /** How the last save ended, or null. */
+  saved?: boolean | null
+  onSaveElsewhere?(): void
+  onRevealState?(): void
+  platform?: PlatformId
   /** Puts the tabs of the rows to sleep, all of them; `batch` while it runs. */
   onSleepShown?(tabs: ResourceTab[]): void
   batch?: boolean
@@ -366,7 +385,7 @@ export interface ResourcePanelBodyProps {
 }
 
 /** What the panel draws from its figures: the totals, the share of the Mac's memory, the heaviest tabs, the notice and the two buttons of the foot. */
-export function ResourcePanelBody({ report, sort = 'memory', onSort, more = false, onMore, sections = DEFAULT_SECTIONS, onSections, notice, running = null, undoable = false, onDismiss, onShow, onSleep, onClose, onRelease, onUndo, onTaskManager, onSaveState, onSleepShown, batch = false, onHold }: ResourcePanelBodyProps) {
+export function ResourcePanelBody({ report, sort = 'memory', onSort, more = false, onMore, sections = DEFAULT_SECTIONS, onSections, notice, running = null, undoable = false, onDismiss, onShow, onSleep, onClose, onRelease, onUndo, onTaskManager, onSaveState, saved = null, onSaveElsewhere, onRevealState, platform = 'darwin', onSleepShown, batch = false, onHold }: ResourcePanelBodyProps) {
   const view = report ? viewOf(report, sort, more) : null
   const tabs = view?.tabs ?? []
   return (
@@ -452,12 +471,33 @@ export function ResourcePanelBody({ report, sort = 'memory', onSort, more = fals
         )}
         {onDismiss && <IconButton icon="close" dataAction="resources-dismiss" label={t('resources.masquer-resultat')} onClick={onDismiss} />}
       </div>
+      {onSaveState && (
+        <div className="rp-saved" role="status" aria-live="polite">
+          {saved === true && (
+            <>
+              <span>{t('resources.releve-enregistre')}</span>
+              <Button variant="text" dataAction="resources-reveal-state" onClick={onRevealState}>
+                {revealLabel(platform)}
+              </Button>
+            </>
+          )}
+          {saved === false && (
+            <>
+              <span>{t('resources.releve-impossible')}</span>
+              <Button variant="text" dataAction="resources-save-elsewhere" onClick={onSaveElsewhere}>
+                {t('resources.releve-autre-dossier')}
+              </Button>
+            </>
+          )}
+        </div>
+      )}
       <div className="rp-foot">
         {onSaveState && (
-          <Button variant="text" dataAction="resources-save-state" title={t('resources.enregistrer-etat-detail')} disabled={!report} onClick={onSaveState}>
+          <Button variant="text" dataAction="resources-save-state" disabled={!report} onClick={onSaveState}>
             {t('resources.enregistrer-etat')}
           </Button>
         )}
+        {onSaveState && <p className="rp-state-note">{t('resources.enregistrer-etat-detail')}</p>}
         <Button variant="text" dataAction="resources-task-manager" onClick={onTaskManager}>
           {t('resources.gestionnaire-complet')}
         </Button>

@@ -23,8 +23,10 @@ export interface ResourceHost {
   releaseLevel(level: ReleaseLevel): Promise<ReleaseOutcome>
   /** « Annuler »: wakes the tabs of the last run that are still asleep; resolves how many. */
   undoRelease(): Promise<number>
-  /** « Enregistrer l'état »: asks where, then writes the file of these figures (shell/resource-snapshot-export.ts) and says how it went. */
-  saveResourceState(raw: readonly RawProcess[], pressure: boolean): Promise<void>
+  /** « Enregistrer un relevé »: writes the file of these figures, in Downloads or where asked (`elsewhere`); the path written, or null (shell/resource-snapshot-export.ts). */
+  saveResourceState(raw: readonly RawProcess[], pressure: boolean, elsewhere: boolean): Promise<string | null>
+  /** Shows the saved file in the Finder. */
+  revealResourceState(path: string): void
 }
 
 /** The part of a web contents an open panel holds on to. */
@@ -47,8 +49,10 @@ export function registerResourceIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
     undo?.()
   }
 
-  /** One save dialog at a time in this window. */
+  /** One save at a time in this window. */
   let saving = false
+  /** The last file written from this window: the only one « Afficher dans le Finder » shows (the interface never names a path). */
+  let written: string | null = null
 
   ipcMain.on(Channel.resourcePanel, (e, wanted: unknown) => {
     // Closing is never refused (a panel that goes must not leave the refresh running); opening is the guard's, and the function's.
@@ -119,19 +123,29 @@ export function registerResourceIpc(ipcMain: ScopedIpc, guard: (sender: WebConte
         watch.refresh()
         return woken === null ? null : { woken }
       }
-      case 'save-state': {
+      case 'save-state':
+      case 'save-state-elsewhere': {
         const figures = watch.figures()
         if (!figures || saving) {
-          console.warn(`[resources] the state was not saved: ${saving ? 'a save dialog is already open' : 'no panel is open'}`)
+          console.warn(`[resources] the state was not saved: ${saving ? 'a save is already running' : 'no panel is open'}`)
           return null
         }
         saving = true
-        await browser
-          .saveResourceState(figures.raw, figures.pressure)
-          .catch((error: unknown) => console.warn('[resources] « Enregistrer l’état » failed:', error instanceof Error ? error.message : String(error)))
+        const elsewhere = action.kind === 'save-state-elsewhere'
+        const path = await browser
+          .saveResourceState(figures.raw, figures.pressure, elsewhere)
+          .catch((error: unknown) => {
+            console.warn('[resources] « Enregistrer un relevé » failed:', error instanceof Error ? error.message : String(error))
+            return null
+          })
           .finally(() => (saving = false))
-        return null
+        if (path) written = path
+        // The dialog's outcome is said by a toast; a null from it may only be the person giving up.
+        return path ? { saved: true } : elsewhere ? null : { saved: false }
       }
+      case 'reveal-state':
+        if (written) browser.revealResourceState(written)
+        return null
       case 'task-manager':
         if (taskManagerOpener) taskManagerOpener()
         else console.warn('[resources] the task manager cannot be opened from this window')
