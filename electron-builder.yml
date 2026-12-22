@@ -236,6 +236,12 @@ win:
         - "lucium-*.jpg"
   # build/icon.ico: the layers 16, 24, 32, 48, 64, 128 and 256 of the same icon as build/icon.icns (taken from its pieces with iconutil, joined with ImageMagick: docs/plateformes.md).
   icon: build/icon.ico
+  # The addresses the package of the Store declares (`appx` below); the installer writes its own in build/installer.nsh and reads none of this.
+  protocols:
+    - name: Lucium web address
+      schemes: [http, https]
+    - name: Lucium command
+      schemes: [lucium]
   target:
     - target: nsis
       arch: [x64, arm64]
@@ -250,6 +256,28 @@ nsis:
   allowToChangeInstallationDirectory: true
   deleteAppDataOnUninstall: false
   # build/installer.nsh is included by electron-builder by itself (its default `include`): the registry entries that make Lucium selectable as default browser.
+
+# ---- Microsoft Store (card 2054). Prepared, never built: `electron-builder --win appx --x64 --arm64` on Windows, on the maintainer's go (docs/plateformes.md). ----
+# Not one of `win.target`: the installer of the site and the package of the Store are built apart. The Store signs the package; nothing is signed here.
+# The publisher shown is « ConsilioWEB », a company account (the maintainer's decision, 22 December 2026). `identityName` and `publisher` are those
+# Partner Center gives to the account: not written while there is none (the build then puts `lucium` and `CN=ms`, good for a trial on one machine and
+# refused by the Store).
+# The tiles are in build/appx/, made from build/icon.icns: without them electron-builder puts its sample pictures, which the certification refuses.
+# The updates are the Store's: a packaged copy reads no update address (src/main/platform/windows-store.ts).
+appx:
+  applicationId: Lucium
+  displayName: Lucium
+  publisherDisplayName: ConsilioWEB
+  # The first is the default of the manifest.
+  languages: [en-US, fr-FR, es-ES]
+  backgroundColor: transparent
+  artifactName: Lucium-Store-${version}-${arch}.${ext}
+  # The only one an Electron application needs. It is a restricted capability: Microsoft looks at it in certification.
+  capabilities: [runFullTrust]
+  minVersion: 10.0.17763.0
+  maxVersionTested: 10.0.26100.0
+  # The files Lucium is offered for, as build/installer.nsh declares them for the installer.
+  customExtensionsPath: build/appx-extensions.xml
 
 # The AppImage tools electron-builder packs with. The default ("0.0.0", the legacy toolset) puts in front of the AppImage a dynamic runtime whose arm64 build
 # lists `libz.so` among its libraries (the name without a version, which only the zlib1g-dev package provides) and loads libfuse.so.2 at run time: on an

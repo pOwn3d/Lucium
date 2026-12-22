@@ -90,7 +90,12 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
   const { settings } = snapshot.state
   return (
     <Group title={t('settings.section-mises-a-jour')}>
-      {snapshot.updatesByHand === true ? (
+      {snapshot.updatesByStore === true ? (
+        // The Store updates this copy: no switch, as there is no look to switch on.
+        <div className="pref-row pref-message" role="status" data-role="updates-by-store">
+          {t('settings.cette-version-vient-du-microsoft-store')}
+        </div>
+      ) : snapshot.updatesByHand === true ? (
         // A Linux copy that is neither an AppImage nor a .deb (a run from the sources) reads no update address and installs nothing: a switch for a check that reads nothing would only mislead. The row says how an update is made instead.
         <div className="pref-row pref-message" role="status" data-role="updates-by-hand">
           {t('settings.cette-version-ne-se-met-pas-a-jour-toute-seule')}
@@ -131,7 +136,7 @@ export function UpdatesSettings({ snapshot, update }: PaneProps) {
           {t('settings.pas-de-copie-du-profil-avec-le-paquet-deb')}
         </div>
       )}
-      {snapshot.updatesByPackage !== true && snapshot.updatesByHand !== true && (
+      {snapshot.updatesByPackage !== true && snapshot.updatesByHand !== true && snapshot.updatesByStore !== true && (
         <Check
           settingKey="profileCopyBeforeUpdate"
           label={t('settings.copier-le-profil-avant-une-mise-a-jour')}

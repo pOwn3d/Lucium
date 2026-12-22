@@ -54,7 +54,7 @@ Ce que le dépôt établit :
 
 ## Licence : aucune
 
-**Ces quarante-quatre fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium (pour macOS, Windows et Linux) en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 (avant les treize vidéos de décembre ; rien ici n'établit qu'elles ont été relues depuis) ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
+**Ces quarante-quatre fichiers n'ont aucune licence libre.** Ils ne sont ni sous la GPL-3.0-or-later du reste du dépôt, ni sous une licence Creative Commons. Le mainteneur les distribue avec Lucium (pour macOS, Windows et Linux) en s'appuyant sur les conditions du service de génération, lues dans leur version du 23 octobre 2026 (avant les treize vidéos de décembre), puis relues le 22 décembre 2026 dans leur version du 16 décembre 2026 ; le projet ne promet à personne le droit de les réutiliser. La notice complète est à la racine : [`NOTICE-MEDIA.fr.md`](../../NOTICE-MEDIA.fr.md) (en anglais : [`NOTICE-MEDIA.md`](../../NOTICE-MEDIA.md)).
 
 **Provenance des treize de décembre.** Chaque fichier porte deux manifestes C2PA : le premier, dont l'action de création nomme Kling AI (source `trainedAlgorithmicMedia`), et le manifeste actif, de Higgsfield AI, qui déclare aussi un filigrane (`c2pa.watermarked.unbound`, ni cherché ni lu dans l'image) ; un test fige son empreinte SHA-256 pour qu'il reste tel quel.
 

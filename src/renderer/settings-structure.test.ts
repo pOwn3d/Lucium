@@ -362,6 +362,14 @@ describe('what the categories draw', () => {
     expect(bare).toContain('data-setting="whatsNewSheet"')
   })
 
+  it('shows a sentence and no switch of the updates in a copy of the Microsoft Store', () => {
+    const html = markup('about', snapshotWith({}, { platform: 'win32', updatesByStore: true }))
+    expect(html).toContain('data-role="updates-by-store"')
+    expect(html).toContain('Microsoft Store')
+    expect(html).not.toContain('data-setting="windowsAutoUpdate"')
+    expect(html).not.toContain('data-setting="profileCopyBeforeUpdate"')
+  })
+
   it('shows the Windows switch off by default and on once chosen, and writes only windowsAutoUpdate (never autoUpdate)', () => {
     const row = (html: string): string => html.split('data-setting="windowsAutoUpdate"')[1]!.split('data-setting=')[0]!
     expect(row(markup('about', snapshotWith({}, { platform: 'win32' })))).not.toContain('checked=""')
