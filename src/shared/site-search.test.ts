@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cleanSiteSearches } from './state-clean'
 import { DEFAULT_SITE_SEARCHES } from './model'
-import { isSearchAddress, isSiteAddress, restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, takesTerm } from './site-search'
+import { isSearchAddress, isSiteAddress, restoreDefaultSiteSearches, sameSiteSearches, siteSearchProblem, takesTerm, planSiteShortcuts, splitKeywords } from './site-search'
 
 const tw = { keyword: 'tw', name: 'Twitch', url: 'https://twitch.tv' }
 
@@ -127,5 +127,39 @@ describe('« Rétablir les recherches par défaut »', () => {
     expect(sameSiteSearches(list, defaults)).toBe(true)
     expect(sameSiteSearches(list, defaults.slice(1))).toBe(false)
     expect(sameSiteSearches(list, [{ ...defaults[0]!, name: 'Autre' }, defaults[1]!, defaults[2]!])).toBe(false)
+  })
+})
+
+describe('several keywords typed in the sheet of a shortcut', () => {
+  const claude = { keyword: 'claude', name: 'claude.ai', url: 'https://claude.ai/' }
+  const plan = (keyword: string, existing = [claude]) => planSiteShortcuts({ keyword, name: ' Claude ', url: 'https://claude.ai/' }, existing)
+  const entry = (keyword: string) => ({ keyword, name: 'Claude', url: 'https://claude.ai/' })
+
+  it('are separated by spaces or commas, and a comma at the head of a word stays in its keyword', () => {
+    expect(splitKeywords('Claude, cl  ai,cla')).toEqual(['claude', 'cl', 'ai', 'cla'])
+    expect(splitKeywords(',net net ,NET')).toEqual([',net', 'net'])
+    expect(splitKeywords(' , ')).toEqual([])
+  })
+
+  it('make one search each, with the same name and address', () => {
+    expect(plan('claude, cl', [])).toEqual({ problem: null, entries: [entry('claude'), entry('cl')], already: [], taken: [] })
+  })
+
+  it('leave out the one this address already has, and add the others', () => {
+    expect(plan('claude, cl')).toEqual({ problem: null, entries: [entry('cl')], already: ['claude'], taken: [] })
+  })
+
+  it('name the site that holds a keyword, without stopping the free ones', () => {
+    const other = { keyword: 'cc', name: 'Claude Code', url: 'https://code.claude.com/' }
+    expect(plan('cc cl', [other])).toEqual({ problem: null, entries: [entry('cl')], already: [], taken: [{ keyword: 'cc', name: 'Claude Code' }] })
+  })
+
+  it('add nothing when none is free, when one is badly written, or when the list cannot take them all', () => {
+    expect(plan('claude').problem).toBe('taken')
+    expect(plan('').problem).toBe('keyword')
+    expect(plan('cl no-dash')).toMatchObject({ problem: 'keyword', entries: [] })
+    const nearlyFull = Array.from({ length: 199 }, (_, i) => ({ keyword: `k${i}`, name: 'N', url: 'https://n.example/' }))
+    expect(plan('cl ai', nearlyFull)).toMatchObject({ problem: 'full', entries: [] })
+    expect(plan('cl', nearlyFull)).toMatchObject({ problem: null, entries: [entry('cl')] })
   })
 })

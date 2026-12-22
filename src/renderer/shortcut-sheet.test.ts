@@ -26,7 +26,7 @@ vi.mock('./api', () => ({
   }
 }))
 
-import { ShortcutSheet, withShortcut } from './ShortcutSheet'
+import { ShortcutSheet, withShortcuts } from './ShortcutSheet'
 import { ShortcutHelp } from './ShortcutHelp'
 
 beforeEach(() => {
@@ -49,22 +49,29 @@ function sheet(settings: Partial<Settings>, url: string, title = 'Twitch'): stri
 /** The text of the line under the fields (the help, or what is wrong). */
 const helpLine = (markup: string): string | undefined => /<p [^>]*class="shortcut-help"[^>]*>([^<]*)<\/p>/.exec(markup)?.[1]
 
-const taken = [{ keyword: 'twitch', name: 'Twitch', url: 'https://www.twitch.tv/' }]
+const taken = [{ keyword: 'twitch', name: 'Twitch', url: 'https://player.twitch.tv/' }]
 const english = { interfaceTranslated: true, language: 'en' as const }
 const kept: SiteSearch[] = [{ keyword: 'wiki', name: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/%s' }]
 
 describe('the sheet of a shortcut for a site', () => {
   it('says what is wrong with the keyword in English when the interface is in English', () => {
     const markup = sheet({ ...english, siteSearches: taken }, 'https://www.twitch.tv/directory')
-    expect(helpLine(markup)).toBe('This keyword is already used: pick another one.')
-    expect(markup).not.toContain('Ce mot-clé existe déjà')
+    expect(helpLine(markup)).toBe('Already used: twitch (Twitch).')
+    expect(markup).not.toContain('Déjà')
   })
 
   it('says them in French when the interface is in French, and the help when nothing is wrong', () => {
     const french = { interfaceTranslated: false }
-    expect(helpLine(sheet({ ...french, siteSearches: taken }, 'https://www.twitch.tv/'))).toBe(frenchSpaces('Ce mot-clé existe déjà : choisissez-en un autre.'))
+    expect(helpLine(sheet({ ...french, siteSearches: taken }, 'https://www.twitch.tv/'))).toBe(frenchSpaces('Déjà pris : twitch (Twitch).'))
     expect(sheet({ ...english, siteSearches: [] }, 'https://---.example/')).toContain('The keyword must be 1 to 12 letters or digits, with no space; only a comma may come before them.')
     expect(sheet({ ...english, siteSearches: [] }, 'https://www.twitch.tv/')).toContain('Type the keyword in the command bar to open the site directly.')
+  })
+
+  it('says the keyword is already saved when it opens this very address', () => {
+    const same = [{ keyword: 'twitch', name: 'Twitch', url: 'https://www.twitch.tv/' }]
+    const markup = sheet({ ...english, siteSearches: same }, 'https://www.twitch.tv/directory')
+    expect(helpLine(markup)).toBe('Already saved for this address: twitch.')
+    expect(markup).toMatch(/<button type="submit"[^>]*disabled/)
   })
 
   it('says the list is full and switches « Créer » off, rather than losing the shortcut', () => {
@@ -114,18 +121,18 @@ describe('the sheet of a shortcut for a site', () => {
   })
 })
 
-const draft = { keyword: 'Twitch', name: ' Twitch ', url: 'https://twitch.tv/' }
+const added = [{ keyword: 'twitch', name: 'Twitch', url: 'https://twitch.tv/' }]
 
 describe('the list saved by the shortcut sheet', () => {
-  it('is the list the user has, with the shortcut at the end', () => {
+  it('is the list the user has, with the shortcuts at the end', () => {
     const existing = [{ keyword: 'w', name: 'Wikipédia', url: 'https://fr.wikipedia.org/wiki/%s' }]
-    expect(withShortcut(existing, draft)).toEqual([...existing, { keyword: 'twitch', name: 'Twitch', url: 'https://twitch.tv/' }])
+    expect(withShortcuts(existing, added)).toEqual([...existing, ...added])
   })
 
   it('is not made before the first state: a list of one would replace every search of the user', () => {
-    expect(withShortcut(undefined, draft)).toBeNull()
+    expect(withShortcuts(undefined, added)).toBeNull()
     // An empty list is a known list: the first shortcut of a new profile is saved.
-    expect(withShortcut([], draft)).toHaveLength(1)
+    expect(withShortcuts([], added)).toHaveLength(1)
   })
 })
 
