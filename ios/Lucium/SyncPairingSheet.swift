@@ -168,12 +168,20 @@ struct SyncPairingSheet: View {
             // The gate keeps the old code: the camera reads the next one the Mac shows, not this one again.
             Button("sync.pairing.action.new-code") { self.failure = nil; mode = .scan }
                 .frame(minHeight: 44)
-        case .openSettings:
-            Button("sync.pairing.action.open-settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+        case .restart:
+            // Same way back to the reading as a new code, under the words of the board.
+            Button("sync.pairing.action.restart") { self.failure = nil; mode = .scan }
                 .frame(minHeight: 44)
+        case .openSettings:
+            openSettingsButton
         case nil:
             EmptyView()
         }
+    }
+
+    private var openSettingsButton: some View {
+        Button("sync.pairing.action.open-settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+            .frame(minHeight: 44)
     }
 
     // MARK: The camera
@@ -195,6 +203,7 @@ struct SyncPairingSheet: View {
             Section {
                 Text("sync.pairing.camera.denied")
                 Button("sync.pairing.type.instead") { mode = .type }.frame(minHeight: 44)
+                openSettingsButton
             }
         case .unavailable:
             Section {

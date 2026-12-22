@@ -17,8 +17,11 @@ public enum SyncPairingFailure: Error, Equatable, Sendable {
         switch self {
         // The code is wrong, spent or out of date: only another one can work.
         case .code(.invalidCode), .code(.pairingExpired), .code(.pairingUsed), .code(.pairingClosed), .code(.pairingLocked), .code(.badProof),
-             .code(.fingerprintMismatch), .reach(.fingerprintMismatch), .notConfirmed:
+             .notConfirmed:
             .newCode
+        // Another Mac answered: the person starts over, and checks which Mac they are pointing at.
+        case .code(.fingerprintMismatch), .reach(.fingerprintMismatch):
+            .restart
         case .reach(.localNetworkDenied):
             .openSettings
         case .code(.badFrame), .code(.tooLarge), .code(.badMessage), .code(.unknownType), .code(.badSequence), .code(.unsupportedVersion), .code(.notPaired),
@@ -32,5 +35,5 @@ public enum SyncPairingFailure: Error, Equatable, Sendable {
 }
 
 public enum SyncPairingRecovery: Equatable, Sendable {
-    case retry, newCode, openSettings
+    case retry, newCode, restart, openSettings
 }

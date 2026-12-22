@@ -6,8 +6,9 @@ struct SyncPairingRecoveryTests {
     /// Written case by case, not derived from the code under test.
     private static let newCode: [SyncPairingFailure] = [
         .code(.invalidCode), .code(.pairingExpired), .code(.pairingUsed), .code(.pairingClosed), .code(.pairingLocked), .code(.badProof),
-        .code(.fingerprintMismatch), .reach(.fingerprintMismatch), .notConfirmed,
+        .notConfirmed,
     ]
+    private static let restart: [SyncPairingFailure] = [.code(.fingerprintMismatch), .reach(.fingerprintMismatch)]
     private static let retry: [SyncPairingFailure] = [
         .code(.badFrame), .code(.tooLarge), .code(.badMessage), .code(.unknownType), .code(.badSequence), .code(.unsupportedVersion), .code(.notPaired),
         .code(.pairingRefused), .code(.rateLimited), .code(.timeout), .code(.busy), .code(.locked), .code(.stateTooNew), .code(.truncated),
@@ -16,6 +17,9 @@ struct SyncPairingRecoveryTests {
 
     @Test("a wrong, spent or expired code asks for another", arguments: newCode)
     func another(failure: SyncPairingFailure) { #expect(failure.recovery == .newCode) }
+
+    @Test("a Mac that is not the one of the code asks to start over (board AP04)", arguments: restart)
+    func startOver(failure: SyncPairingFailure) { #expect(failure.recovery == .restart) }
 
     @Test("everything else can be tried again", arguments: retry)
     func again(failure: SyncPairingFailure) { #expect(failure.recovery == .retry) }
@@ -28,7 +32,7 @@ struct SyncPairingRecoveryTests {
 
     @Test("the table covers every code of the protocol")
     func complete() {
-        let listed = Self.newCode + Self.retry
+        let listed = Self.newCode + Self.restart + Self.retry
         for code in SyncErrorCode.allCases { #expect(listed.contains(.code(code)), "\(code.rawValue)") }
     }
 }

@@ -225,6 +225,14 @@ describe('iOS contract: lock', () => {
     expect(paired).toMatch(/IconView\(\.check[\s\S]*sync\.pairing\.paired[\s\S]*"sync\.pairing\.paired\.syncing"[\s\S]*"sync\.pairing\.done"/)
   })
 
+  it('offers both the typed code and the settings of iOS when the camera is refused, and « Recommencer » for a Mac that is not the one of the code (board AP04)', () => {
+    const sheet = readFileSync(join(IOS_SOURCES, 'SyncPairingSheet.swift'), 'utf8')
+    const denied = sheet.match(/case \.denied:[\s\S]*?case \.unavailable:/)?.[0] ?? ''
+    expect(denied, 'the refused camera not found').toContain('"sync.pairing.type.instead"')
+    expect(denied).toContain('openSettingsButton')
+    expect(sheet).toMatch(/case \.restart:\s*(\/\/.*\s*)*Button\("sync\.pairing\.action\.restart"\)/)
+  })
+
   it('closes every sheet and cover of the browser screen when the application locks, so that none stays over the lock screen', () => {
     const screen = readFileSync(join(IOS_SOURCES, 'BrowserScreen.swift'), 'utf8')
     const lock = readFileSync(join(IOS_SOURCES, 'BrowserModel+Lock.swift'), 'utf8')
