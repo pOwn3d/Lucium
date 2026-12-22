@@ -10723,6 +10723,28 @@
         }
       }
     },
+    "sync.pairing.done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
+          }
+        }
+      }
+    },
     "sync.pairing.footer": {
       "localizations": {
         "en": {
@@ -10873,6 +10895,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’appairage n’a pas été confirmé à temps. Rien n’a été gardé."
+          }
+        }
+      }
+    },
+    "sync.pairing.paired %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired with “%@”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinculado con «%@»"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appairé avec « %@ »"
+          }
+        }
+      }
+    },
+    "sync.pairing.paired.unnamed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired with your Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinculado con tu Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appairé avec votre Mac"
           }
         }
       }

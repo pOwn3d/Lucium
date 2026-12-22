@@ -15,16 +15,7 @@ import UIKit
 /// background task is promised. After three sessions in a row that did not go through (the Mac is off, elsewhere, locked) the interval slows down (`SyncAutoSchedule`).
 @MainActor @Observable
 final class SyncController {
-    /// Where a pairing is, for the sheet that shows it.
-    enum PairingStep: Equatable {
-        case idle
-        /// Looking for the Mac at the addresses of the code.
-        case connecting
-        /// The request is sent: the person has to say yes on the Mac (it waits 60 seconds).
-        case waitingForMac
-        /// The Mac proved it holds the secret and nothing is kept yet: the person compares the code with the one on the Mac and says yes or no (§4.6).
-        case comparing(SyncPairingProposal)
-    }
+    typealias PairingStep = SyncPairingStep
 
     /// Why a pairing did not happen.
     enum PairingFailure: Error, Equatable {
@@ -253,7 +244,9 @@ final class SyncController {
         pairingTask = task
         let result = await task.value
         pairingTask = nil
-        pairingStep = .idle
+        var keptMacName: String?
+        if case .success = result { keptMacName = settings.mac?.name ?? "" }
+        pairingStep = .ended(keptMacName: keptMacName)
         if case .success = result {
             if shareToday { setCategory(.todayTabs, on: true) }
             requestSession(.manual)
@@ -263,6 +256,11 @@ final class SyncController {
     }
 
     func cancelPairing() { pairingTask?.cancel() }
+
+    /// The person closed the success screen.
+    func acknowledgePairing() {
+        if case .paired = pairingStep { pairingStep = .idle }
+    }
 
     /// The person's answer to the code (§4.6): `true` is « Appairer », `false` is « Annuler ». Nothing else keeps a Mac: no answer, a cancel of the pairing and the time
     /// given all end in a refusal.

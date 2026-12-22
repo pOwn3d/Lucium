@@ -27,43 +27,72 @@ struct SyncPairingSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker("sync.pairing.mode", selection: $mode) {
-                        Text("sync.pairing.mode.scan").tag(Mode.scan)
-                        Text("sync.pairing.mode.type").tag(Mode.type)
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(working)
-                }
-                if case .comparing(let proposal) = controller.pairingStep, working {
-                    compareSection(proposal)
-                } else if working {
-                    Section {
-                        HStack(spacing: Gap.m) {
-                            ProgressView()
-                            Text(controller.pairingStep == .waitingForMac ? "sync.pairing.waiting" : "sync.pairing.connecting")
-                        }
-                        .accessibilityElement(children: .combine)
-                        Button("sync.pairing.cancel", role: .cancel) { controller.cancelPairing() }
-                            .frame(minHeight: 44)
-                    }
-                } else if mode == .scan {
-                    scanSection
+                if case .paired(let macName) = controller.pairingStep {
+                    pairedSection(macName)
                 } else {
-                    typeSection
+                    pairingSections
                 }
-                if let message, !working {
-                    Section { Text(message).foregroundStyle(Color.danger).accessibilityAddTraits(.isStaticText) }
-                }
-                if !working { shareTodaySection }
-                Section { Text("sync.pairing.footer").font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("sync.pairing.title")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("tabs.cancel") { controller.cancelPairing(); dismiss() } } }
+            .toolbar {
+                if !isPaired { ToolbarItem(placement: .cancellationAction) { Button("tabs.cancel") { controller.cancelPairing(); dismiss() } } }
+            }
             .task(id: mode) { await openCameraIfNeeded() }
         }
         .interactiveDismissDisabled(working)
+        .onDisappear { controller.acknowledgePairing() }
+    }
+
+    private var isPaired: Bool {
+        if case .paired = controller.pairingStep { return true }
+        return false
+    }
+
+    /// The Mac is kept: said with its name, until the person closes the sheet.
+    private func pairedSection(_ macName: String?) -> some View {
+        Section {
+            Group {
+                if let macName { Text("sync.pairing.paired \(macName)") } else { Text("sync.pairing.paired.unnamed") }
+            }
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+            Button("sync.pairing.done") { dismiss() }
+                .frame(minHeight: 44)
+        }
+    }
+
+    @ViewBuilder private var pairingSections: some View {
+        Section {
+            Picker("sync.pairing.mode", selection: $mode) {
+                Text("sync.pairing.mode.scan").tag(Mode.scan)
+                Text("sync.pairing.mode.type").tag(Mode.type)
+            }
+            .pickerStyle(.segmented)
+            .disabled(working)
+        }
+        if case .comparing(let proposal) = controller.pairingStep, working {
+            compareSection(proposal)
+        } else if working {
+            Section {
+                HStack(spacing: Gap.m) {
+                    ProgressView()
+                    Text(controller.pairingStep == .waitingForMac ? "sync.pairing.waiting" : "sync.pairing.connecting")
+                }
+                .accessibilityElement(children: .combine)
+                Button("sync.pairing.cancel", role: .cancel) { controller.cancelPairing() }
+                    .frame(minHeight: 44)
+            }
+        } else if mode == .scan {
+            scanSection
+        } else {
+            typeSection
+        }
+        if let message, !working {
+            Section { Text(message).foregroundStyle(Color.danger).accessibilityAddTraits(.isStaticText) }
+        }
+        if !working { shareTodaySection }
+        Section { Text("sync.pairing.footer").font(.footnote).foregroundStyle(.secondary) }
     }
 
     // MARK: « Partager aussi les onglets d'Aujourd'hui » (§27.8, [Q9])
@@ -195,7 +224,7 @@ struct SyncPairingSheet: View {
             let result = await controller.pair(with: parsed, shareToday: shareToday && controller.isOn(.structure))
             working = false
             switch result {
-            case .success: dismiss()
+            case .success: break  // The controller moved to the success step: the sheet shows it.
             case .failure(let failure):
                 // The gate keeps the code: the camera still sees it, and it is not tried again by itself.
                 message = SyncTexts.pairing(failure)
