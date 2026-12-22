@@ -6395,6 +6395,7 @@ export const en: Record<MessageKey, string> = {
   'work-view.sites-dans-l-ordre.one': 'Site ({count} of {max}), in the order of the panes',
   'work-view.sites-dans-l-ordre.other': 'Sites ({count} of {max}), in the order of the panes',
   'work-view.toujours-dans-l-espace': 'Always in the Space',
+  'first-launch.safari-acces-disque': 'Full Disk Access required',
   'first-launch.titre': 'Welcome to Lucium',
   'first-launch.etape-1-titre': 'Bring your data?',
   'first-launch.etape-i-sur-n': 'Step {i} of {n}',

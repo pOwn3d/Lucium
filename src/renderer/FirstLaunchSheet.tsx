@@ -274,9 +274,11 @@ export function FirstLaunchSheet() {
                 <ChoiceCard name={t('first-launch.commencer-vide')} chosen={choices.source === null} onChoose={() => choose(null)} />
               </li>
             </ul>
+            {/* Said before any choice: macOS asks for it, and a person should know before the click. */}
+            {sources?.some((s) => s.id === 'safari') && <p className="lu-help">{t('first-launch.safari-acces-disque')}</p>}
             {source && (
               <div className="fl-what">
-                {source.blurb && <p className="lu-help">{source.blurb}</p>}
+                {source.blurb && source.id !== 'safari' && <p className="lu-help">{source.blurb}</p>}
                 {source.profiles.length > 1 && (
                   // A div, not a label: a click on a row of the list would bubble to a label and press the button again, which reopens the list.
                   <div className="fl-field">

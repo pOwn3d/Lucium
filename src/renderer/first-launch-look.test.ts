@@ -82,12 +82,30 @@ describe('the cards of step 1', () => {
     expect(mounted.container.querySelector('.fl-card.chosen')?.textContent).toBe('Safari')
   })
 
-  it('write what the chosen browser would bring under the list, where its note about the disk stays readable', async () => {
+  /** The help lines of the step itself (the foot of the sheet has one of its own). */
+  const helps = () => [...mounted!.container.querySelectorAll('.lu-sheet-form .lu-help')].map((help) => help.textContent).filter((text) => !text?.includes('Premier lancement'))
+
+  it('say before any choice that Safari needs the full disk access, and only once after it is chosen', async () => {
     mounted = mount(createElement(FirstLaunchSheet))
     await settle()
     expect(mounted.container.querySelector('.fl-what')).toBeNull()
+    expect(helps()).toEqual(['Accès complet au disque demandé'])
     await click(mounted.container.querySelector<HTMLInputElement>('input[name="first-launch-source"]')!)
-    expect(mounted.container.querySelector('.fl-what .lu-help')?.textContent).toBe(SAFARI.blurb)
+    expect(helps()).toEqual(['Accès complet au disque demandé'])
+  })
+
+  it('write what another chosen browser would bring under the list', async () => {
+    mounted = mount(createElement(FirstLaunchSheet))
+    await settle()
+    await click(mounted.container.querySelectorAll<HTMLInputElement>('input[name="first-launch-source"]')[1]!)
+    expect(mounted.container.querySelector('.fl-what .lu-help')?.textContent).toBe(CHROME.blurb)
+  })
+
+  it('say nothing of the disk when Safari is not listed', async () => {
+    holder.bridge = { ...holder.bridge, importSources: () => Promise.resolve([CHROME]) }
+    mounted = mount(createElement(FirstLaunchSheet))
+    await settle()
+    expect(helps()).toEqual([])
   })
 })
 

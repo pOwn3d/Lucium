@@ -6405,6 +6405,7 @@ export const fr = {
   'work-view.sites-dans-l-ordre.one': 'Site ({count} sur {max}), dans l’ordre des volets',
   'work-view.sites-dans-l-ordre.other': 'Sites ({count} sur {max}), dans l’ordre des volets',
   'work-view.toujours-dans-l-espace': 'Toujours dans l’espace',
+  'first-launch.safari-acces-disque': 'Accès complet au disque demandé',
   'first-launch.titre': 'Bienvenue dans Lucium',
   'first-launch.etape-1-titre': 'Reprendre vos données ?',
   'first-launch.etape-i-sur-n': 'Étape {i} sur {n}',
