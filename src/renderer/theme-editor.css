@@ -12,7 +12,7 @@
 .theme-pop .ip-seg { flex: none; }
 .theme-pop .tp-label { display: flex; white-space: nowrap; align-items: center; gap: var(--sp-2); min-height: 20px; margin-top: var(--sp-1); font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 .theme-pop .tp-n { font-weight: var(--w-regular); letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.theme-pop .tp-link { margin: 0 0 0 -6px; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s); background: none; color: var(--link); font: inherit; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0; text-transform: none; cursor: pointer; }
+.theme-pop .tp-link { margin: 0 0 0 -6px; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s); background: none; color: var(--accent-text-settings); font: inherit; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .theme-pop .tp-link:hover:not(:disabled) { background: var(--tile); }
 /* The secondary grey, not a faded accent: at 0.4 opacity the label of a disabled link could not be read. */
 .theme-pop .tp-link:disabled { color: var(--text-3); cursor: default; }
