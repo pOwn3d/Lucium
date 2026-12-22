@@ -107,7 +107,7 @@ export function SideBackdrop({ className, onKeyDown, onMouseDown, strip, backdro
   let placed = paneInset === null ? style : ({ ...style, '--popover-right': `${paneInset}px` } as CSSProperties)
   // The Downloads panel with the sidebar at the right opens towards the page (mock-up O02), from a place of its own.
   const downloads = settings && placement?.right && className.includes('popover-left')
-    ? downloadsPopover({ windowWidth: window.innerWidth, sidebarWidth: width, sidebarVisible: settings.sidebarVisible, docked: placement.docked, privateWindow: snapshot?.private === true })
+    ? downloadsPopover({ windowWidth: window.innerWidth, sidebarWidth: width, sidebarVisible: settings.sidebarVisible, docked: placement.docked, privateWindow: snapshot?.private === true, downloadChip: settings.downloadStatusChip, resourceGauge: settings.resourceGauge })
     : null
   if (downloads) placed = { ...placed, '--dl-right': `${downloads.right}px`, '--dl-width': `${downloads.width}px` } as CSSProperties
   return (
