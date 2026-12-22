@@ -16,6 +16,7 @@ export const ACTION_ICON_NAMES: Readonly<Record<CommandAction, string>> = {
   archive: 'archive',
   'site-info': 'shield',
   'copy-address': 'copy',
+  'paste-and-go': 'paste',
   'create-shortcut': 'link',
   capture: 'capture',
   'capture-full': 'capture',

@@ -78,6 +78,8 @@ export function actionCandidates(state: SidebarState, platform: PlatformId | und
     { kind: 'action', id: 'action:archive', label: t('cmd.ouvrir-l-archive'), detail: '', ...actionKeys('archive', state, platform), action: 'archive' },
     { kind: 'action', id: 'action:site-info', label: t('cmd.infos-et-reglages-du-site'), detail: '', ...actionKeys('site-info', state, platform), action: 'site-info' },
     ...copyAddressActions(state, platform),
+    // The clipboard is read only when the line is chosen (CommandBar.tsx), never to decide whether to list it.
+    { kind: 'action', id: 'action:paste-and-go', label: t('cmd.coller-et-aller'), detail: '', action: 'paste-and-go' },
     { kind: 'action', id: 'action:settings', label: t('cmd.reglages'), detail: '', ...actionKeys('settings', state, platform), action: 'settings' }
   )
   return privateWindow ? list.filter((c) => c.kind !== 'action' || !NO_OBJECT_IN_PRIVATE.has(c.action)) : list
