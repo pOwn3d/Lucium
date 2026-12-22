@@ -41,6 +41,8 @@ export const GUEST_INHERITED = [
   'interfaceAppearance',
   'websiteAppearance',
   'uiScale',
+  'density',
+  'shape',
   'windowVibrancy',
   'sidebarOpacity',
   'windowBorder',

@@ -12,7 +12,7 @@ import { windowOpacity } from './window-look'
 /** What of the settings the preview looks at. */
 export type PreviewLook = Pick<
   Settings,
-  'sidebarRight' | 'sidebarVisible' | 'showToolbar' | 'compactMode' | 'interfaceAppearance' | 'uiScale' | 'windowBorder' | 'windowVibrancy' | 'sidebarOpacity' | 'cardOutline' | 'showReloadAllButton'
+  'sidebarRight' | 'sidebarVisible' | 'showToolbar' | 'compactMode' | 'interfaceAppearance' | 'uiScale' | 'windowBorder' | 'windowVibrancy' | 'sidebarOpacity' | 'cardOutline' | 'showReloadAllButton' | 'density' | 'shape'
 >
 
 /**
@@ -33,6 +33,8 @@ export interface PreviewModel {
   opacity: number
   outline: boolean
   reload: boolean
+  density: PreviewLook['density']
+  shape: PreviewLook['shape']
 }
 
 export function previewModel(look: PreviewLook): PreviewModel {
@@ -48,7 +50,9 @@ export function previewModel(look: PreviewLook): PreviewModel {
     border: look.windowBorder,
     opacity: Math.round(windowOpacity(look) * 100),
     outline: look.cardOutline,
-    reload: look.showReloadAllButton
+    reload: look.showReloadAllButton,
+    density: look.density,
+    shape: look.shape
   }
 }
 

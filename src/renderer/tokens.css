@@ -1,3 +1,4 @@
+@import './density-shape.css';
 /*
  * Design tokens: the one visual system of Lucium.
  * Every surface (index, overlay, settings, littlearc, taskmanager, extensions) loads this file first; stylesheets then speak of roles

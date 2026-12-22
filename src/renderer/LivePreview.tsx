@@ -51,6 +51,8 @@ export function LivePreview({ settings, space }: { settings: Settings; space?: S
         data-rows={model.rows}
         data-scheme={model.scheme}
         data-outline={model.outline}
+        data-density={model.density}
+        data-shape={model.shape}
         style={style}
       >
         {model.sidebar !== 'none' && (

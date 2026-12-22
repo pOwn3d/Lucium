@@ -142,6 +142,7 @@ export function createOwnWindows({ engine, store, sharedStore, browser, history,
     setDrawnMenus(
       new DrawnMenus({
         trusted,
+        look: () => store.get().settings,
         createView: () => {
           const view = new WebContentsView({ webPreferences })
           view.setBackgroundColor('#00000000')

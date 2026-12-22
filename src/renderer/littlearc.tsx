@@ -1,3 +1,4 @@
+import { applyDensityShape } from '@shared/density'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { mountRoot } from './root'
 import { LITTLE_HEADER_HEIGHT, LITTLE_STRIP_HEIGHT, WEB_APP_HEADER_HEIGHT, type LittleState, type UiSnapshot } from '@shared/ipc'
@@ -80,6 +81,7 @@ function LittleArc() {
     followLanguage(document.documentElement, snapshot.state.settings, navigator.language)
     setKeyPlatform(platformOf(snapshot.platform))
     markPlatform(document.documentElement, platformOf(snapshot.platform))
+    applyDensityShape(document.documentElement, snapshot.state.settings)
   }
   const space = targetSpace(state, snapshot)
   // The keys of this window are those of the menu bar as the user set them (shared/little-bar.ts): its tooltips say the same.
