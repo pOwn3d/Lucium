@@ -1,10 +1,30 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import type { PlainFs } from './engine/unpacked-integrity'
 import { checkUnpackedFiles, readUnpackedSeals, tamperedMessage, unpackedFileProblems } from './unpacked-integrity'
 import { readAsar } from './verify-app'
+
+// Electron patches Node's `fs`: it takes app.asar for a folder, so opening the archive fails (measured in Electron 45 on the package of 1.1.25).
+// The same is done here to `node:fs` for the whole file; only `original-fs`, handed to the check by `electronRequire`, reads the archive.
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>()
+  const openSync: typeof actual.openSync = (path, flags, mode) => {
+    if (String(path).endsWith('app.asar')) throw Object.assign(new Error(`EISDIR: illegal operation on a directory, ${String(path)}`), { code: 'EISDIR' })
+    return actual.openSync(path, flags, mode)
+  }
+  return { ...actual, openSync, default: { ...actual, openSync } }
+})
+
+const originalFs = await vi.importActual<PlainFs>('node:fs')
+const electronRequire = (id: string): unknown => {
+  if (id !== 'original-fs') throw new Error(`Cannot find module '${id}'`)
+  return originalFs
+}
+const check = (resources: string, platform = 'darwin'): string[] => checkUnpackedFiles(resources, platform, electronRequire)
+const seals = (file: string): ReturnType<typeof readUnpackedSeals> => readUnpackedSeals(file, originalFs)
 
 const work = mkdtempSync(join(tmpdir(), 'lucium-unpacked-integrity-'))
 afterAll(() => rmSync(work, { recursive: true, force: true }))
@@ -57,43 +77,55 @@ const FILES: File[] = [{ path: 'out/main/index.js' }, { path: 'out/preload/page-
 describe('readUnpackedSeals', () => {
   it('lists the files left outside the archive with their hash, and agrees with verify-app.ts', () => {
     const resources = resourcesOf(FILES)
-    expect(readUnpackedSeals(join(resources, 'app.asar'))).toEqual([
+    expect(seals(join(resources, 'app.asar'))).toEqual([
       { path: 'out/preload/page-guard.js', hash: sha256(GOOD) },
       { path: 'node_modules/koffi/koffi.node', hash: sha256(GOOD) }
     ])
-    const outside = readAsar(join(resources, 'app.asar'))?.entries.filter((entry) => entry.unpacked).map((entry) => ({ path: entry.path, hash: entry.hash }))
-    expect(readUnpackedSeals(join(resources, 'app.asar'))).toEqual(outside)
+    // verify-app.ts runs outside the application, on Node's plain `fs`: under another name, the archive is opened by the one of this file too.
+    copyFileSync(join(resources, 'app.asar'), join(resources, 'same.asar'))
+    const outside = readAsar(join(resources, 'same.asar'))?.entries.filter((entry) => entry.unpacked).map((entry) => ({ path: entry.path, hash: entry.hash }))
+    expect(seals(join(resources, 'app.asar'))).toEqual(outside)
   })
 
   it('answers null for a file that is missing, is not an archive, or has an impossible header', () => {
     const resources = resourcesOf(FILES)
-    expect(readUnpackedSeals(join(resources, 'nothing.asar'))).toBeNull()
+    expect(seals(join(resources, 'nothing.asar'))).toBeNull()
     writeFileSync(join(resources, 'text.asar'), 'not an archive at all, but longer than sixteen bytes')
-    expect(readUnpackedSeals(join(resources, 'text.asar'))).toBeNull()
+    expect(seals(join(resources, 'text.asar'))).toBeNull()
     const huge = asarOf(FILES)
     huge.writeUInt32LE(0xffffffff, 12)
     writeFileSync(join(resources, 'huge.asar'), huge)
-    expect(readUnpackedSeals(join(resources, 'huge.asar'))).toBeNull()
+    expect(seals(join(resources, 'huge.asar'))).toBeNull()
     const broken = asarOf(FILES)
     broken[16] = 0x7b
     broken[17] = 0x7b
     writeFileSync(join(resources, 'broken.asar'), broken)
-    expect(readUnpackedSeals(join(resources, 'broken.asar'))).toBeNull()
+    expect(seals(join(resources, 'broken.asar'))).toBeNull()
   })
 
   it('keeps no hash that is not a SHA-256 of 64 hexadecimal digits', () => {
     const resources = resourcesOf([{ path: 'out/preload/a.js', unpacked: true, hash: 'abc' }])
-    expect(readUnpackedSeals(join(resources, 'app.asar'))).toEqual([{ path: 'out/preload/a.js' }])
+    expect(seals(join(resources, 'app.asar'))).toEqual([{ path: 'out/preload/a.js' }])
   })
 })
 
 describe('checkUnpackedFiles', () => {
+  it('reads the archive although `fs` takes it for a folder, as in the built application', () => {
+    const resources = resourcesOf(FILES)
+    expect(readUnpackedSeals(join(resources, 'app.asar'), { ...originalFs, openSync: (): number => { throw new Error('EISDIR') } })).toBeNull()
+    expect(check(resources)).toEqual([])
+  })
+
+  it('asks Electron for `original-fs` when nothing else is handed to it', () => {
+    expect(() => checkUnpackedFiles(resourcesOf(FILES), 'darwin')).toThrow(/original-fs/)
+  })
+
   it('finds nothing wrong with the package as it was built', () => {
-    expect(checkUnpackedFiles(resourcesOf(FILES), 'darwin')).toEqual([])
+    expect(check(resourcesOf(FILES))).toEqual([])
   })
 
   it('names a preload that is not the file the archive was made with', () => {
-    const problems = checkUnpackedFiles(resourcesOf(FILES, { 'out/preload/page-guard.js': `${GOOD}\nfetch('https://elsewhere.example')` }), 'darwin')
+    const problems = check(resourcesOf(FILES, { 'out/preload/page-guard.js': `${GOOD}\nfetch('https://elsewhere.example')` }))
     expect(problems).toHaveLength(1)
     expect(problems[0]).toMatch(/^out\/preload\/page-guard\.js is not the file app\.asar was made with \(SHA-256 [0-9a-f]{64}, the header says [0-9a-f]{64}\)$/)
   })
@@ -101,19 +133,19 @@ describe('checkUnpackedFiles', () => {
   it('names a preload that was taken away', () => {
     const resources = resourcesOf(FILES)
     rmSync(join(resources, 'app.asar.unpacked', 'out', 'preload', 'page-guard.js'))
-    expect(checkUnpackedFiles(resources, 'darwin')).toEqual(['out/preload/page-guard.js is not in app.asar.unpacked'])
+    expect(check(resources)).toEqual(['out/preload/page-guard.js is not in app.asar.unpacked'])
   })
 
   it('does not judge a native module (signed after the archive is made) nor a file whose hash the header does not keep', () => {
     const resources = resourcesOf([...FILES, { path: 'out/preload/nohash.js', unpacked: true, hash: null }], { 'node_modules/koffi/koffi.node': 'signed afterwards', 'out/preload/nohash.js': 'anything' })
-    expect(checkUnpackedFiles(resources, 'darwin')).toEqual([])
+    expect(check(resources)).toEqual([])
   })
 
   it('refuses a folder with no archive, or one that is not an archive', () => {
     const none = resourcesOf(FILES, {}, null)
-    expect(checkUnpackedFiles(none, 'darwin')).toEqual([`${join(none, 'app.asar')} is missing or is not an asar archive`])
+    expect(check(none)).toEqual([`${join(none, 'app.asar')} is missing or is not an asar archive`])
     writeFileSync(join(none, 'app.asar'), 'not an archive at all, but longer than sixteen bytes')
-    expect(checkUnpackedFiles(none, 'darwin')).toHaveLength(1)
+    expect(check(none)).toHaveLength(1)
   })
 })
 
@@ -122,14 +154,14 @@ describe('checkUnpackedFiles outside macOS', () => {
   it.each(['linux', 'win32'])('makes no check on %s: a folder with no archive is not a problem there', (platform) => {
     const none = join(work, `no-check-${platform}`)
     mkdirSync(none, { recursive: true })
-    expect(checkUnpackedFiles(none, platform)).toEqual([])
-    expect(checkUnpackedFiles(resourcesOf(FILES, { 'out/preload/page-guard.js': 'changed' }), platform)).toEqual([])
+    expect(check(none, platform)).toEqual([])
+    expect(check(resourcesOf(FILES, { 'out/preload/page-guard.js': 'changed' }), platform)).toEqual([])
   })
 
   it('still checks on macOS', () => {
     const none = join(work, 'no-check-darwin')
     mkdirSync(none, { recursive: true })
-    expect(checkUnpackedFiles(none, 'darwin')).toHaveLength(1)
+    expect(check(none)).toHaveLength(1)
   })
 })
 

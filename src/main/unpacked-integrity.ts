@@ -8,10 +8,14 @@
 // process that can write to the folder of the application is the case it answers. It is no boundary against one that rewrites the whole bundle,
 // Info.plist and signature included: that one is stopped by the system's checks of the signature, not here.
 //
+// app.asar is read with `original-fs`, never with Node's `fs`: inside Electron the latter takes an archive for a folder and cannot open it (EISDIR),
+// so the check of 1.1.25 found "no archive" in every built application, which then did not start.
+//
 // Not shown to the person and not made a sound of: the launch ends with its line on the standard error, as a refused switch does (index.ts).
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import type { PlainFs } from './engine/unpacked-integrity'
 
 /** A file the archive leaves outside, with the SHA-256 its header keeps of it (none when the header keeps none). */
 export interface UnpackedSeal {
@@ -35,20 +39,20 @@ function sealedHash(child: object): string | undefined {
 }
 
 /** The files the archive at `file` leaves outside itself, or null when `file` is missing or is not an asar archive. */
-export function readUnpackedSeals(file: string): UnpackedSeal[] | null {
+export function readUnpackedSeals(file: string, fs: PlainFs): UnpackedSeal[] | null {
   let fd: number
   try {
-    fd = openSync(file, 'r')
+    fd = fs.openSync(file, 'r')
   } catch {
     return null
   }
   try {
     const head = Buffer.alloc(16)
-    if (readSync(fd, head, 0, 16, 0) !== 16 || head.readUInt32LE(0) !== 4) return null
+    if (fs.readSync(fd, head, 0, 16, 0) !== 16 || head.readUInt32LE(0) !== 4) return null
     const length = head.readUInt32LE(12)
     if (length === 0 || length > HEADER_MAX_BYTES) return null
     const body = Buffer.alloc(length)
-    if (readSync(fd, body, 0, length, 16) !== length) return null
+    if (fs.readSync(fd, body, 0, length, 16) !== length) return null
     let tree: unknown
     try {
       tree = JSON.parse(body.toString('utf8'))
@@ -73,7 +77,7 @@ export function readUnpackedSeals(file: string): UnpackedSeal[] | null {
     walk(tree, '')
     return seals
   } finally {
-    closeSync(fd)
+    fs.closeSync(fd)
   }
 }
 
@@ -102,13 +106,19 @@ export function unpackedFileProblems(seals: readonly UnpackedSeal[], read: (path
  * packages (x64, arm64, Fedora) were refused at launch with "app.asar is missing or is not an asar archive", and Windows has not been tried: the check
  * stays off there until it is shown on a real package of each, and `pnpm verify:app` still compares the files on the package before it is handed out.
  */
-export function checkUnpackedFiles(resources: string, platform: string = process.platform): string[] {
+export function checkUnpackedFiles(resources: string, platform: string = process.platform, load: (id: string) => unknown = createRequire(__filename)): string[] {
   if (platform !== 'darwin') return []
-  const seals = readUnpackedSeals(join(resources, 'app.asar'))
+  // Electron's `fs` that does not look into archives (see the top of this file).
+  const fs = load('original-fs') as PlainFs
+  const seals = readUnpackedSeals(join(resources, 'app.asar'), fs)
   if (seals === null) return [`${join(resources, 'app.asar')} is missing or is not an asar archive`]
   return unpackedFileProblems(seals, (path) => {
-    const file = join(resources, 'app.asar.unpacked', ...path.split('/'))
-    return existsSync(file) ? readFileSync(file) : null
+    try {
+      return fs.readFileSync(join(resources, 'app.asar.unpacked', ...path.split('/')))
+    } catch {
+      // Not there, or not readable: reported as a missing script, which stops the launch.
+      return null
+    }
   })
 }
 
