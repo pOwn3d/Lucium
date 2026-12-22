@@ -277,6 +277,8 @@ body.settings-window { background: var(--s-bg); color: var(--s-text); overflow: 
 .settings-window .button:disabled { opacity: 1; color: var(--text-3); background: var(--tile); }
 .settings-window .button.primary { background: var(--s-blue); color: var(--on-accent); }
 .settings-window .button.primary:hover:not(:disabled) { background: var(--accent-strong); }
+/* Without this rule a press from the keyboard takes the grey of `.button:active`, which outweighs `.primary`: its ink on grey. */
+.settings-window .button.primary:active:not(:disabled) { background: var(--accent-strong); }
 .settings-window .button.primary:disabled { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text-3); }
 
 .settings-window .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
