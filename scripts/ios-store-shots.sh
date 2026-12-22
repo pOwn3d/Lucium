@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Takes the pictures of the App Store listing (ios/AppStore/README.md): the real screens of the iOS application with demo data, on an iPhone of 6.9 inches
+# Takes the pictures of the App Store listing (ios/AppStore/README.md): the real screens of the iOS application with demo data, on iPhones of 6.3 and 6.9 inches
 # and an iPad of 13 inches, in English and in French, without opening a single window. Nothing is signed, nothing is sent to Apple.
 #
 #   nice -n 15 scripts/ios-store-shots.sh [folder]        default folder: out-ios-store/ (Git ignores it)
 #
-# Output: <folder>/<en-US|fr-FR>/<iphone-6.9|ipad-13>/<NN-name>.png, the sizes App Store Connect accepts, with no alpha channel (scripts/ios-store-shots/finish.mjs).
+# Output: <folder>/<en-US|fr-FR>/<iphone-6.3|iphone-6.9|ipad-13>/<NN-name>.png, the sizes App Store Connect accepts, with no alpha channel (scripts/ios-store-shots/finish.mjs).
 #
 # How: for each device a simulator is created and, for each language, booted in the background (`xcrun simctl boot`: no window, never Simulator.app) in
 # that language and given the status bar a store picture shows (9:41, full battery); then LuciumTests/StoreScreenshotTests runs on it in each language and draws the screens one after the other
 # in a real window. A picture is taken from here with `xcrun simctl io … screenshot`, when the test says (in the folder TEST_RUNNER_LUCIUM_STORE_SHOTS) that
-# the screen is drawn and still: only the simulator draws the status bar, the Dynamic Island and the home indicator. Both simulators are deleted at the end.
+# the screen is drawn and still: only the simulator draws the status bar, the Dynamic Island and the home indicator. The simulators are deleted at the end.
 #
-# It is heavy (a build, two simulators, one after the other): several minutes and a good part of the CPU. AGENTS.md, section 1: say so before running it on a
+# It is heavy (a build, three simulators, one after the other): several minutes and a good part of the CPU. AGENTS.md, section 1: say so before running it on a
 # machine somebody is using, run one simulator at a time, and run `xcrun simctl shutdown all` if it was interrupted.
 #
 # The Dynamic Island: the simulator draws it in some pictures of an iPhone and not in others; a set whose pictures disagree is taken again (up to three times).
 #
-# LUCIUM_IOS_RUNTIME chooses the runtime (default: iOS 26.5). LUCIUM_STORE_ONLY=iphone-6.9 (or ipad-13) takes one device, LUCIUM_STORE_LOCALES=en-US one language.
+# LUCIUM_IOS_RUNTIME chooses the runtime (default: iOS 26.5). LUCIUM_STORE_ONLY=iphone-6.3 (or iphone-6.9, ipad-13) takes one device, LUCIUM_STORE_LOCALES=en-US one language.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,8 +24,10 @@ out="${1:-$root/out-ios-store}"
 runtime="${LUCIUM_IOS_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-26-5}"
 only="${LUCIUM_STORE_ONLY:-}"
 locales="${LUCIUM_STORE_LOCALES:-en-US fr-FR}"
-# id : device type : pixels of a picture (App Store Connect: 6.9" is 1320 x 2868, 13" iPad is 2064 x 2752)
+# id : device type : pixels of a picture (App Store Connect: 6.3" is 1206 x 2622, 6.9" is 1320 x 2868, 13" iPad is 2064 x 2752). The 6.3" set ("Dynamic
+# Island, medium display") is the iPhone one a submission requires.
 devices=(
+  "iphone-6.3:com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro:1206x2622"
   "iphone-6.9:com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max:1320x2868"
   "ipad-13:com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB:2064x2752"
 )
