@@ -4,6 +4,7 @@
 // the pointer or the focus: the changes reach the main process at most once per frame. "Terminé" keeps them, Escape and "Réinitialiser" go back to the
 // theme the panel opened with.
 
+import { ThemeStyles } from './ThemeStyles'
 import { SizedIcon } from './ui/SizedIcon'
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { t } from '@shared/i18n'
@@ -446,6 +447,8 @@ export function ThemeEditor({ spaceId, from, allOpen = false }: { spaceId: strin
           {t('theme-panel.appliquer-a-tous-les-espaces')}
         </button>
       </div>
+
+      <ThemeStyles styles={snapshot.state.themeStyles} theme={theme} choose={(next) => { change(next); flushNow(); endPreview() }} preview={preview} endPreview={endPreview} />
 
       <div className="tp-label">{t('theme-panel.couleur')}</div>
       <div className="tp-swatches" role="group" aria-label={t('theme-panel.couleur-de-depart')}>

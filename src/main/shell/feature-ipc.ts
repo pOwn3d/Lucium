@@ -124,7 +124,7 @@ export function registerFeatureIpc(ipcMain: ScopedIpc, guard: (sender: WebConten
     if (!guard(e.sender, Channel.themeCode)) return { ok: false, message: t('feature.demande-refusee') }
     const request = parseThemeRequest(raw)
     if (!request) return { ok: false, message: t('feature.demande-invalide') }
-    if (request.kind === 'export-file' || request.kind === 'import-file' || request.kind === 'export-appearance' || request.kind === 'pick-appearance') return answering(() => runThemeFileRequest(shareEnvironment(browser, store, ownerOf(e.sender)), request), (message) => browser.showToast(message))
+    if (request.kind === 'export-file' || request.kind === 'import-file' || request.kind === 'export-style' || request.kind === 'import-style' || request.kind === 'export-appearance' || request.kind === 'pick-appearance') return answering(() => runThemeFileRequest(shareEnvironment(browser, store, ownerOf(e.sender)), request), (message) => browser.showToast(message))
     return runThemeRequest(themeEnvironment(browser, store), request)
   })
 

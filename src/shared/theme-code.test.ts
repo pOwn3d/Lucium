@@ -455,3 +455,12 @@ describe('parseThemeRequest', () => {
     for (const raw of refused) expect(parseThemeRequest(raw), JSON.stringify(raw)?.slice(0, 60)).toBeNull()
   })
 })
+
+describe('the requests about a style', () => {
+  it('take an id to export and nothing to import: no text, no theme, no path', () => {
+    expect(parseThemeRequest({ kind: 'export-style', styleId: 's1' })).toEqual({ kind: 'export-style', styleId: 's1' })
+    expect(parseThemeRequest({ kind: 'import-style' })).toEqual({ kind: 'import-style' })
+    for (const extra of [{}, { styleId: '' }, { styleId: 'x'.repeat(300) }, { styleId: 's1', theme: {} }, { styleId: 's1', text: 'a' }]) expect(parseThemeRequest({ kind: 'export-style', ...extra }), JSON.stringify(extra)).toBeNull()
+    for (const extra of [{ text: '{}' }, { theme: {} }, { spaceId: 's1' }]) expect(parseThemeRequest({ kind: 'import-style', ...extra })).toBeNull()
+  })
+})

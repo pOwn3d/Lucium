@@ -1,3 +1,4 @@
+import { defaultTheme } from './theme'
 // Property test of the sidebar reducer: random but reproducible sequences (one seed = one sequence) of EVERY action of sidebar.ts,
 // and after each action the invariants the rest of the application relies on. A failure names the seed, the step and the action, so that
 // it can be replayed with `PROP_SEED=<seed> npx vitest run src/shared/sidebar-invariants.test.ts`.
@@ -418,6 +419,8 @@ const GENERATORS: Generators = {
   'boost/save': (g) => ({ type: 'boost/save', boost: { host: g.pick(['a.example', 'b.example', 'com', '']), ...(g.chance(0.5) ? { id: g.idFrom(g.state.boosts.map((b) => b.id), 'boost') } : {}), css: 'a{}', js: g.pick(['', 'alert(1)']) } }),
   'boost/import': (g) => ({ type: 'boost/import', id: g.ghost('boost'), boost: { name: 'Shared', host: 'a.example', css: 'a{}', js: g.pick(['', '1']), zoom: 1, zap: [], tint: { hue: 0, saturation: 1, brightness: 1, contrast: 1 } } }),
   'boost/delete': (g) => ({ type: 'boost/delete', id: g.idFrom(g.state.boosts.map((b) => b.id), 'boost') }),
+  'style/add': (g) => ({ type: 'style/add', name: g.pick(['', 'A', 'x'.repeat(41)]), theme: g.chance(0.2) ? (g.theme() as never) : { ...defaultTheme(), angle: g.int(360) } }),
+  'style/rename': (g) => ({ type: 'style/rename', id: g.idFrom(g.state.themeStyles.map((s) => s.id), 'style'), name: g.pick(['', 'B']) }),
   'commandbar/used': (g) => ({ type: 'commandbar/used', key: `url:${g.pick(URLS)}${g.int(400)}` }),
   'commandbar/forget': (g) => {
     // A profile that has a ranking and one of its pages, most of the time: the rest is what a wrong sender would name.
@@ -714,6 +717,9 @@ export function violations(state: SidebarState): string[] {
   // work views: each of a profile that exists, 2 to 4 sites, shares in bounds; a split view marked by a view of its space's profile, once per space
   const d8 = dup(state.workViews.map((v) => v.id))
   if (d8) bad(`duplicate work view ${d8}`)
+  if (state.themeStyles.length > 20) bad(`${state.themeStyles.length} styles`)
+  if (new Set(state.themeStyles.map((v) => v.id)).size !== state.themeStyles.length) bad('two styles under one id')
+  if (state.themeStyles.some((v) => !v.name || v.name.length > 40)) bad('a style name out of bounds')
   if (state.workViews.length > 50) bad(`${state.workViews.length} work views`)
   for (const view of state.workViews) {
     if (!profiles.has(view.profileId)) bad(`work view ${view.id} belongs to the unknown profile ${view.profileId}`)
@@ -873,7 +879,9 @@ const EVERYDAY: Array<Action['type']> = [
   // Each needs a tab that was given something earlier in the same run (an origin, a pinned address).
   'tab/forget-origin', 'tabs/reset-pinned',
   // Both need visits recorded earlier in the same run.
-  'permission/visit', 'permission/visit', 'permission/sweep', 'permission/forget-visits'
+  'permission/visit', 'permission/visit', 'permission/sweep', 'permission/forget-visits',
+  // A rename needs a style kept earlier in the same run.
+  'style/add', 'style/rename'
 ]
 
 function report(failure: Failure): string {

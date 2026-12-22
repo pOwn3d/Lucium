@@ -438,6 +438,9 @@ export type Action =
    */
   | { type: 'boost/import'; id: string; boost: SharedBoost; profile?: ShareProfile }
   | { type: 'boost/delete'; id: string }
+  /** A theme kept under a name (theme-styles.ts): « Enregistrer ce thème » and the import of a file. Refused past 20 styles or with a name or a theme that is none. */
+  | { type: 'style/add'; name: string; theme: SpaceTheme }
+  | { type: 'style/rename'; id: string; name: string }
   | { type: 'commandbar/used'; key: string }
   /** Pages forgotten in the history of a profile leave its ranking of the command bar too (the main process sends it with the forgetting). */
   | { type: 'commandbar/forget'; profileId: string; urls: string[] }
