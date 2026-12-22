@@ -29,8 +29,8 @@ function spaceStyle(space: Space | undefined): Record<string, string> {
 export function LivePreview({ settings, space }: { settings: Settings; space?: Space }) {
   const pass = useContext(FoldPassContext)
   if (pass !== 'page') return null
-  const model = previewModel(settings)
-  // The continuous settings reach the stylesheet as custom properties; the scheme is forced only when the interface setting forces it.
+  const model = previewModel(settings, space?.theme.appearance)
+  // The continuous settings reach the stylesheet as custom properties; the scheme is forced only when the space or the interface setting forces it.
   const style = {
     ...(model.scheme === 'auto' ? {} : { colorScheme: model.scheme }),
     '--pv-scale': String(model.scale),
@@ -40,7 +40,7 @@ export function LivePreview({ settings, space }: { settings: Settings; space?: S
   } as CSSProperties
   return (
     <div className="preview-card">
-      {/* The picture is one image for a screen reader, which is told what it shows; the forced scheme is the one of the interface setting. */}
+      {/* The picture is one image for a screen reader, which is told what it shows; the forced scheme is the one of the window. */}
       <div
         className="preview-thumb"
         role="img"
