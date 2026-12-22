@@ -26,6 +26,7 @@ You can look inside a closed folder without opening it, follow GitLab merge requ
 
 ### Fixed
 
+- **Lucium did not open on macOS (1.1.25)**: the check of its own files at launch could not read the application archive and ended the launch in silence. A 1.1.25 already installed cannot update itself: install this version by hand.
 - **Passwords panel after an automatic lock**: when the vault locks itself while the panel stays open, the panel now empties within fifteen seconds instead of waiting for the window to take the focus back.
 - **Page reading a permission in a loop**: the browser is now asked at most once a second per permission, so a page that reads `Notification.permission` over and over no longer slows the interface down.
 - **Screen sharing picker**: the sheet now waits half a second before it takes an answer, and a held-down Enter key never shares, so a stray key or click as it opens can no longer share your whole screen.

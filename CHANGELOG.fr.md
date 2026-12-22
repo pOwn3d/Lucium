@@ -20,6 +20,7 @@ On peut regarder dans un dossier fermé sans l’ouvrir, suivre les demandes de 
 
 ### Corrections
 
+- **Lucium ne s’ouvrait plus sur macOS (1.1.25)** : le contrôle de ses propres fichiers au lancement ne savait pas lire l’archive de l’application et arrêtait le lancement sans rien dire. Une 1.1.25 déjà installée ne peut pas se mettre à jour seule : installez cette version à la main.
 - **Panneau Mots de passe après un verrouillage automatique** : quand le coffre se verrouille seul alors que le panneau reste ouvert, le panneau se vide en quinze secondes au plus, sans attendre que la fenêtre reprenne le focus.
 - **Page qui lit une permission en boucle** : le navigateur n’est plus interrogé qu’une fois par seconde et par permission, si bien qu’une page qui lit `Notification.permission` sans arrêt ne ralentit plus l’interface.
 - **Sélecteur de partage d’écran** : la feuille attend une demi-seconde avant de prendre une réponse, et la touche Entrée maintenue ne partage jamais ; une touche ou un clic parasite à son ouverture ne peut plus partager tout l’écran.
