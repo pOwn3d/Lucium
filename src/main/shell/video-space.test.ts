@@ -106,6 +106,15 @@ describe('when a page takes a Space of its own', () => {
     expect(r.main.listeners.get('closed') ?? []).toHaveLength(0)
   })
 
+  it('watches the pointer only while a page is in the window', () => {
+    const r = rig()
+    expect(vi.getTimerCount()).toBe(0)
+    r.open()
+    expect(vi.getTimerCount()).toBe(1)
+    r.space.release('tab')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('holds one page at a time, and leaves nothing behind when the view cannot be lent', () => {
     const r = rig()
     r.open()

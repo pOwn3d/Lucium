@@ -23,6 +23,7 @@ vi.mock('./builtin-poster', () => ({ useStillPoster: (video: string | null) => (
 import { BackgroundVideoControls } from './BackgroundVideoControls'
 import { BackgroundVideo, Sidebar } from './Sidebar'
 import { SpaceCustomize } from './SpaceCustomize'
+import { WebToolsSettings } from './WebToolsSettings'
 import { BuiltinBackgroundChoices, SpaceMediaPanel } from './SpaceMediaPanel'
 import { ThemeEditor } from './ThemeEditor'
 
@@ -189,11 +190,11 @@ describe('the video behind a space while the battery saver is on', () => {
   })
 
   it('is told by the snapshot of the window to the layer of the video and to its controls', () => {
-    const layersOf = (batterySaverOn: true | undefined, saverStillVideo = true) => {
+    const layersOf = (batterySaverOn: true | undefined, saverStillVideo = true, energySaving?: true) => {
       const made = twoSpaces()
       const state = run(made.state, { type: 'settings/update', patch: { saverStillVideo } })
       const space = made.space
-      const snapshot = { state, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false, ...(batterySaverOn ? { batterySaverOn } : {}) } as unknown as UiSnapshot
+      const snapshot = { state, runtime: { tabs: {}, canGoBack: false, canGoForward: false }, engine: {}, extensions: [], downloads: [], find: null, peek: null, sidePanel: null, toast: null, platform: 'darwin', private: false, ...(batterySaverOn ? { batterySaverOn } : {}), ...(energySaving ? { energySaving } : {}) } as unknown as UiSnapshot
       holder.snapshot = snapshot
       const elements = elementsOf(createElement(Sidebar, { snapshot, space }))
       const drawn = elements.filter((element) => (element.type as { name?: string }).name === 'SpaceBackgroundLayer' && element.props['enabled'] !== false)
@@ -202,6 +203,8 @@ describe('the video behind a space while the battery saver is on', () => {
     }
     expect(layersOf(true)).toEqual({ layer: [true], controls: ['saver'] })
     expect(layersOf(undefined)).toEqual({ layer: [false], controls: [null] })
+    // macOS saves energy while Lucium's mode is off: the controls are told it is the Mac, not the mode.
+    expect(layersOf(undefined, true, true)).toEqual({ layer: [true], controls: ['energy'] })
     // The switch of the settings off: the video keeps playing under the battery saver.
     expect(layersOf(true, false)).toEqual({ layer: [false], controls: [null] })
   })
@@ -229,6 +232,20 @@ describe('the video behind a space while the battery saver is on', () => {
     expect(source).toContain('backgroundVideoOnView({ hidden: document.hidden, focused: windowFocused, saving }, paused, playUnfocused)')
     expect(source).toContain('}, [paused, playUnfocused, windowFocused, saving])')
     expect(source).toContain('backgroundVideoOnChoice(paused, { hidden: document.hidden, videoPaused: element.paused, saving })')
+  })
+})
+
+describe('the switch « Image fixe quand l’énergie est économisée »', () => {
+  it('is there on macOS with the battery saver off, and elsewhere only with the mode on', () => {
+    const shown = (platform: string, batterySaver: boolean): boolean => {
+      const { state } = twoSpaces()
+      const snapshot = { state: run(state, { type: 'settings/update', patch: { batterySaver } }), platform } as unknown as UiSnapshot
+      holder.snapshot = snapshot
+      return renderToStaticMarkup(createElement(WebToolsSettings, { snapshot, update: () => {} })).includes(renderToStaticMarkup(createElement('span', null, t('web-tools-settings.image-fixe-en-economie'))).slice(6, -7))
+    }
+    expect(shown('darwin', false)).toBe(true)
+    expect(shown('win32', false)).toBe(false)
+    expect(shown('win32', true)).toBe(true)
   })
 })
 
