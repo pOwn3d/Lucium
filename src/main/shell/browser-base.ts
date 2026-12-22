@@ -64,6 +64,7 @@ import { FeatureGates } from './feature-gate'
 import type { ThumbnailSource } from './thumbnails'
 import type { FloatingVideo } from './floating-video'
 import type { CallWindow } from './call-window'
+import type { VideoSpace } from './video-space'
 import type { StateStore } from '../store'
 import type { PasswordWindow } from './password-service'
 import { ReopenLedger } from './reopen-ledger'
@@ -580,6 +581,8 @@ export abstract class BrowserBase {
   protected floatingVideo: FloatingVideo | null = null
   /** The call mini window (shell/call-window.ts): the whole page of one tab in a call, for the whole group. Held by the leader; absent in a test. */
   protected callWindow: CallWindow | null = null
+  /** The full screen of a page in its own Space (video-space.ts), one for the group: the main window's browser holds it. */
+  protected videoSpace: VideoSpace | null = null
   /** Told when the calls the menu bar lists may have changed (a capture given, a call that left or came back): no state of the sidebar says it. */
   protected callsListener: (() => void) | null = null
   /** The notices of this window, kept for « Notifications récentes » (shared/notice-log.ts). */

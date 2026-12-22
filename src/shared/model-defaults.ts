@@ -370,6 +370,7 @@ export function defaultSettings(): Settings {
     backClosesOpenedTab: true,
     tabCycleRecent: true,
     spaceSwipe: true,
+    fullscreenOwnSpace: false,
     dragToSplit: true,
     warnBeforeClosingWindow: false,
     raiseAllWindows: true,

@@ -6544,6 +6544,8 @@ export const en: Record<MessageKey, string> = {
   'pwd.aucun-mot-de-passe-enregistre-pour-page': 'No password saved for {page}.',
   'settings.pave-tactile': 'Trackpad',
   'settings.balayer-pour-changer-d-espace': 'Swipe with two fingers to switch Spaces',
+  'settings.video-en-plein-ecran-dans-son-space': 'Full screen in a Space of its own',
+  'settings.video-en-plein-ecran-dans-son-space-aide': 'A page in full screen goes to its own Space and the window stays where it is. Applies to pages opened afterwards.',
   'settings.balayer-pour-changer-d-espace-aide': 'A horizontal swipe over the list of tabs goes to the next or previous Space, one per gesture. The row of Spaces keeps its own scrolling.',
   'settings.deux-doigts-en-travers-de-la-liste-des': 'Two fingers across the tab list switch Spaces.',
   'ctx.deplacer-vers-la-fenetre': 'Move to Window',

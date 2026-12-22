@@ -6554,6 +6554,8 @@ export const fr = {
   'pwd.aucun-mot-de-passe-enregistre-pour-page': 'Aucun mot de passe enregistré pour {page}.',
   'settings.pave-tactile': 'Pavé tactile',
   'settings.balayer-pour-changer-d-espace': 'Balayer à deux doigts pour changer d’espace',
+  'settings.video-en-plein-ecran-dans-son-space': 'Plein écran dans son propre Space',
+  'settings.video-en-plein-ecran-dans-son-space-aide': 'La page en plein écran part dans un Space à part, la fenêtre reste à sa place. Vaut pour les pages ouvertes ensuite.',
   'settings.balayer-pour-changer-d-espace-aide': 'Un balayage horizontal sur la liste des onglets passe à l’espace suivant ou précédent, un seul par geste. La rangée des espaces garde son propre défilement.',
   'settings.deux-doigts-en-travers-de-la-liste-des': 'Deux doigts en travers de la liste des onglets changent d’espace.',
   'ctx.deplacer-vers-la-fenetre': 'Déplacer vers la fenêtre',

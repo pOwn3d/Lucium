@@ -6544,6 +6544,8 @@ export const es: Record<MessageKey, string> = {
   'pwd.aucun-mot-de-passe-enregistre-pour-page': 'No hay ninguna contraseña guardada para {page}.',
   'settings.pave-tactile': 'Trackpad',
   'settings.balayer-pour-changer-d-espace': 'Desliza con dos dedos para cambiar de espacio',
+  'settings.video-en-plein-ecran-dans-son-space': 'Pantalla completa en su propio Space',
+  'settings.video-en-plein-ecran-dans-son-space-aide': 'La página en pantalla completa pasa a su propio Space y la ventana se queda donde está. Se aplica a las páginas que se abran después.',
   'settings.balayer-pour-changer-d-espace-aide': 'Un deslizamiento horizontal sobre la lista de pestañas pasa al espacio siguiente o anterior, uno por gesto. La fila de espacios conserva su propio desplazamiento.',
   'settings.deux-doigts-en-travers-de-la-liste-des': 'Dos dedos sobre la lista de pestañas cambian de espacio.',
   'ctx.deplacer-vers-la-fenetre': 'Mover a la ventana',

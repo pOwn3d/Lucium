@@ -92,7 +92,7 @@ export const SETTINGS_KEYS = {
     'tabStateBadges', 'tidyFoldersPosition',
     'tabCard', 'tabCardImage', 'tabCardActions',
     'dragToSplit', 'scrollSync', 'rememberScroll', 'localSiteStrip', 'autoPictureInPicture', 'autoPictureInPictureCalls', 'sitePictureInPictureInLucium', 'miniWindowSites',
-    'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
+    'restoreWindows', 'dragWindowFromToolbar', 'raiseAllWindows', 'fullscreenOwnSpace', 'warnBeforeClosingWindow', 'warnBeforeQuitting'
   ],
   // Moteur de recherche · Propositions de la barre de commandes · Apparence · Recherches rapides · Recherche dans un site · Mots-clés des extensions
   // · Mini-fenêtre et Coup d’œil · Ouverture des liens

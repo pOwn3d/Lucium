@@ -647,6 +647,8 @@ export interface Settings {
   tabCycleRecent: boolean
   /** Two fingers across the list of tabs (a horizontal swipe of the trackpad) go to the space before or after, one per gesture (see space-swipe.ts). Off: the wheel only scrolls the list. */
   spaceSwipe: boolean
+  /** macOS: a page in full screen goes to a window of its own in a Space of its own, the browser window stays (shared/video-space.ts). Absent or off: as before. */
+  fullscreenOwnSpace: boolean
   /** A tab dragged from the sidebar onto the page shows where the split view would put it. Off: dragging over the page does nothing. */
   dragToSplit: boolean
   /** Ask before closing a window that shows several tabs (never the last window: closing it already is quitting). Off by default. */
