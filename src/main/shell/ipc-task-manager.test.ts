@@ -9,7 +9,7 @@ import { setLanguage } from '@shared/i18n'
 import type { RendererHost } from '@shared/processes'
 import { createInitialState } from '@shared/sidebar'
 import { fakeBrowser } from './browser-fake.test-support'
-import { invokeFrom, sendFrom } from './ipc-fake.test-support'
+import { invokeFrom } from './ipc-fake.test-support'
 
 vi.mock('electron', async () => ({ ...(await import('./ipc-fake.test-support')).fakeElectron(), BrowserWindow: { fromWebContents: () => null } }))
 
@@ -164,8 +164,16 @@ describe('the tabs of another window', () => {
 
   it('is put to sleep by the window that holds it', async () => {
     browser.calls.length = 0
-    sendFrom(UI, Channel.sleepTab, 'second')
+    await invokeFrom(UI, Channel.sleepTab, 'second')
     expect(browser.calls.find((call) => call.name === 'sleepTabAnywhere')?.args).toEqual(['second'])
+  })
+
+  it('answers whether the tab was put to sleep', async () => {
+    for (const done of [true, false]) {
+      browser.self['sleepTabAnywhere'] = () => Promise.resolve(done)
+      expect(await invokeFrom(UI, Channel.sleepTab, 'second')).toBe(done)
+    }
+    expect(await invokeFrom(UI, Channel.sleepTab, 12)).toBe(false)
   })
 })
 

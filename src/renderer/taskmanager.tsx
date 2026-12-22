@@ -43,6 +43,22 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
   const [failure, setFailure] = useState<string | null>(null)
   // The process that was not ended because a form of it is being filled: said at the foot, with the way to do it all the same.
   const [unsaved, setUnsaved] = useState<number | null>(null)
+  // The tab that stayed awake although it was asked to sleep (on screen, or its page asked to stay).
+  const [refused, setRefused] = useState<string | null>(null)
+  const sleep = (tabId: string): void => {
+    setRefused(null)
+    setUndo(null)
+    const asked = (done: boolean): void => {
+      if (done) setUndo({ label: t('taskmanager.onglet-mis-en-veille'), run: () => void api().dispatch({ type: 'tab/select', id: tabId }) })
+      else setRefused(tabId)
+    }
+    void api()
+      .sleepTab(tabId)
+      .then(asked, (error: unknown) => {
+        console.error('[task manager] the tab could not be put to sleep:', error)
+        setRefused(tabId)
+      })
+  }
   const saveStatement = (choose: boolean): void =>
     void api()
       .saveTaskSnapshot(choose)
@@ -179,7 +195,8 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
                   {row.asleep ? t('taskmanager.en-veille') : t('taskmanager.mb-mo', { mb: row.memoryMb })}
                 </td>
                 <td className="num">{row.asleep ? '—' : formatProcessor(row.cpu)}</td>
-                <td className="num col-pid">{row.pid}</td>
+                {/* A sleeping tab holds no process: its id is made up to tell the rows apart, and is not shown. */}
+                <td className="num col-pid">{row.pid > 0 ? row.pid : '—'}</td>
               </tr>
               </Fragment>
             ))}
@@ -200,6 +217,8 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
                 {t('menu.annuler')}
               </button>
             </span>
+          ) : refused !== null && refused === sleepTarget ? (
+            <span className="task-note task-failure" role="alert">{t('taskmanager.mise-en-veille-refusee')}</span>
           ) : undo ? (
             <span role="status" {...undoNotice.props}>
               {undo.label} ·{' '}
@@ -218,7 +237,7 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
         )}
         <span className="task-actions">
           {/* The tab of a page, or the one the frames of another site of the row are in. */}
-          <button className="button" disabled={sleepTarget === null} onClick={() => sleepTarget && (api().sleepTab(sleepTarget), setUndo({ label: t('taskmanager.onglet-mis-en-veille'), run: () => void api().dispatch({ type: 'tab/select', id: sleepTarget }) }))}>
+          <button className="button" disabled={sleepTarget === null} onClick={() => sleepTarget && sleep(sleepTarget)}>
             {t('taskmanager.mettre-en-veille')}
           </button>
           <button
@@ -229,11 +248,12 @@ export function TaskManager({ platform = 'darwin' }: { platform?: string } = {})
               if (!tabId) return
               // The rule of the sidebar's cross (shared/tab-close.ts): an open pinned tab is only put to sleep, and stays pinned.
               const action = picked?.closeAction ?? 'tab/archive'
+              setRefused(null)
               void api().dispatch({ type: action, id: tabId })
               setUndo(
                 action === 'tab/close'
                   ? { label: t('taskmanager.onglet-epingle-ferme'), run: () => void api().dispatch({ type: 'tab/select', id: tabId }) }
-                  : { label: t('taskmanager.onglet-ferme'), run: () => void api().dispatch({ type: 'archive/restore-last' }) }
+                  : { label: t('taskmanager.onglet-ferme'), run: () => void api().dispatch({ type: 'archive/restore', id: tabId, back: true }) }
               )
             }}
           >

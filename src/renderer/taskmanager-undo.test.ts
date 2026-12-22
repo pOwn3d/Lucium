@@ -24,7 +24,7 @@ const advance = (ms: number): void => act(() => void vi.advanceTimersByTime(ms))
 beforeEach(async () => {
   setLanguage('fr')
   vi.useFakeTimers()
-  holder.bridge = { listProcesses: () => Promise.resolve(ROWS), sleepTab: vi.fn(), dispatch: vi.fn(() => Promise.resolve()) }
+  holder.bridge = { listProcesses: () => Promise.resolve(ROWS), sleepTab: vi.fn(() => Promise.resolve(true)), dispatch: vi.fn(() => Promise.resolve()) }
   mounted = mount(createElement(TaskManager))
   await act(async () => {})
   await click(mounted.container.querySelector('tr[data-pid="11"]')!)
@@ -59,5 +59,30 @@ describe('« Annuler » in the footer of the task manager', () => {
     expect(mounted!.container.querySelector('.task-total [role="status"]')).not.toBeNull()
     advance(1)
     expect(mounted!.container.querySelector('.task-total [role="status"]')).toBeNull()
+  })
+})
+
+describe('what the buttons of the footer say and undo', () => {
+  it('does not claim a tab was put to sleep when the main process refused', async () => {
+    advance(ACTION_NOTICE_MS)
+    holder.bridge['sleepTab'] = () => Promise.resolve(false)
+    await click(button(mounted!.container, t('taskmanager.mettre-en-veille')))
+    const foot = mounted!.container.querySelector('.task-total')!
+    expect(foot.textContent).not.toContain(t('taskmanager.onglet-mis-en-veille'))
+    expect(foot.querySelector('[role="alert"]')?.textContent).toBe(t('taskmanager.mise-en-veille-refusee'))
+  })
+
+  it('brings back the very tab it closed, where it was', async () => {
+    await click(button(mounted!.container, t('taskmanager.fermer-l-onglet')))
+    await click(button(footer(), t('menu.annuler')))
+    expect(holder.bridge['dispatch']).toHaveBeenLastCalledWith({ type: 'archive/restore', id: 't1', back: true })
+  })
+
+  it('shows a dash for a sleeping tab, never a negative process id', async () => {
+    mounted!.unmount()
+    holder.bridge['listProcesses'] = () => Promise.resolve([{ pid: -1, kind: 'tab', name: 'Endormie', cpu: 0, memoryMb: 0, tabId: 't2', asleep: true }])
+    mounted = mount(createElement(TaskManager))
+    await act(async () => {})
+    expect(mounted.container.querySelector('tr[data-pid="-1"] .col-pid')?.textContent).toBe('—')
   })
 })

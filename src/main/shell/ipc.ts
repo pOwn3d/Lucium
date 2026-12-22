@@ -792,10 +792,8 @@ export function registerIpc(browser: Browser, store: StateStore, win: BrowserWin
   on<[unknown]>(Channel.stopTabCapture, (tabId) => {
     if (shownTab(tabId)) browser.stopTabCapture(tabId)
   })
-  on<[unknown]>(Channel.sleepTab, (tabId) => {
-    // The task manager lists the tabs of every window: the one that holds the page puts it to sleep.
-    if (shownTab(tabId)) void browser.sleepTabAnywhere(tabId)
-  })
+  // The task manager lists the tabs of every window: the one that holds the page puts it to sleep. It answers whether the tab went, so that nothing is claimed that did not happen.
+  ipcMain.handle(Channel.sleepTab, (e, tabId: unknown) => (guard(e.sender, Channel.sleepTab) && shownTab(tabId) ? browser.sleepTabAnywhere(tabId) : false))
   on<[unknown]>(Channel.showCookieBanner, (tabId) => {
     if (shownTab(tabId)) browser.showCookieBanner(tabId)
   })

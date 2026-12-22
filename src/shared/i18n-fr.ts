@@ -5662,6 +5662,7 @@ export const fr = {
   'taskmanager.onglet-ferme': 'Onglet fermé',
   'taskmanager.onglet-epingle-ferme': 'Onglet épinglé fermé : il reste dans les épinglés',
   'taskmanager.onglet-mis-en-veille': 'Onglet mis en veille',
+  'taskmanager.mise-en-veille-refusee': 'Cet onglet reste éveillé : il est affiché à l’écran, ou sa page demande à rester ouverte.',
   'taskmanager.processeur': 'Processeur (% du total)',
   'taskmanager.processus': 'Processus',
   'taskmanager.sans-espace': 'Sans espace',

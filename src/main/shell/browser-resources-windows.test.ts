@@ -10,6 +10,8 @@ vi.mock('electron', async () => ({ ...(await import('./ipc-fake.test-support')).
 
 const { BrowserResources } = await import('./browser-resources')
 const { BrowserActions } = await import('./browser-actions')
+const { StateStore, WindowView } = await import('../store')
+const { selectionOf } = await import('@shared/window-selection')
 
 const initial = createInitialState({ now: 0, newId: () => 'x' })
 const space = initial.spaces[0]!.id
@@ -38,6 +40,7 @@ function twoWindows() {
       engine: { popupProcesses: () => [] },
       namesLockedTarget: () => false,
       blankTabs: { applyFromInterface: (action: { type: string }) => done.push(`${key}:${action.type}`) },
+      notePlace: () => {},
       dispatchFromInterface: (action: unknown): void => void actions.dispatchFromInterface!.call(browser.self, action)
     })
     group.add(browser.self)
@@ -70,5 +73,62 @@ describe('the task manager with windows of their own', () => {
     actions.dispatchFromInterface!.call(first, { type, id: 'second-asleep' })
     actions.dispatchFromInterface!.call(first, { type, id: 'first' })
     expect(done).toEqual([`window-2:${type}`, `main:${type}`])
+  })
+})
+
+// « Annuler » after « Fermer l'onglet » in the task manager, over two real window views of one store.
+describe('« Annuler » after closing a tab from the task manager', () => {
+  function realWindows() {
+    const tabs = [tab('first'), tab('a', { windowKey: 'window-2' }), tab('b', { windowKey: 'window-2' }), tab('c', { windowKey: 'window-2' })]
+    const root = new StateStore({ ...shared, tabs }, null)
+    const siblings = new Set<InstanceType<typeof WindowView>>()
+    const group = new Set<unknown>()
+    const make = (key: string, primary: boolean) => {
+      const store = new WindowView(root, selectionOf(shared), siblings, primary, key)
+      const browser = fakeBrowser({
+        store,
+        group,
+        namesLockedTarget: () => false,
+        blankTabs: { applyFromInterface: (_action: unknown, apply: () => void) => apply() },
+        dispatch: (action: Parameters<typeof store.dispatch>[0]) => store.dispatch(action),
+        notePlace: (id: string): void => void actions.notePlace!.call(browser.self, id),
+        restoreInPlace: (id: string): void => void actions.restoreInPlace!.call(browser.self, id),
+        dispatchFromInterface: (action: unknown): void => void actions.dispatchFromInterface!.call(browser.self, action)
+      })
+      group.add(browser.self)
+      return { self: browser.self, store }
+    }
+    return { first: make('main', true), second: make('window-2', false), group }
+  }
+  const urls = (window: { store: { get: () => { tabs: ReadonlyArray<{ url: string }> } } }) => window.store.get().tabs.map((t) => new URL(t.url).hostname.replace('.example', ''))
+
+  it('puts the tab back in the window it was closed in, at its place', () => {
+    const { first, second } = realWindows()
+    actions.dispatchFromInterface!.call(first.self, { type: 'tab/archive', id: 'b' })
+    expect(urls(second)).toEqual(['a', 'c'])
+    actions.dispatchFromInterface!.call(first.self, { type: 'archive/restore', id: 'b', back: true })
+    expect(urls(second)).toEqual(['a', 'b', 'c'])
+    expect(urls(first)).toEqual(['first'])
+  })
+
+  it('hangs the tab under its parent of the tree again', () => {
+    const { first, second } = realWindows()
+    second.store.dispatch({ type: 'settings/update', patch: { tabTree: true } })
+    second.store.dispatch({ type: 'tab/move', id: 'c', toIndex: 1, pinned: false, parentId: 'a' })
+    actions.dispatchFromInterface!.call(first.self, { type: 'tab/archive', id: 'c' })
+    actions.dispatchFromInterface!.call(first.self, { type: 'archive/restore', id: 'c', back: true })
+    const restored = second.store.get().tabs.find((t) => t.url === 'https://c.example/')
+    expect(restored?.parentId).toBe('a')
+  })
+
+  it('leaves a plain restore where it is asked, and restores in the window that asks once the other one is gone', () => {
+    const { first, second, group } = realWindows()
+    actions.dispatchFromInterface!.call(first.self, { type: 'tab/archive', id: 'b' })
+    actions.dispatchFromInterface!.call(first.self, { type: 'archive/restore', id: 'b' })
+    expect(urls(first)).toEqual(['first', 'b'])
+    actions.dispatchFromInterface!.call(first.self, { type: 'tab/archive', id: 'c' })
+    group.delete(second.self)
+    actions.dispatchFromInterface!.call(first.self, { type: 'archive/restore', id: 'c', back: true })
+    expect(urls(first)).toContain('c')
   })
 })

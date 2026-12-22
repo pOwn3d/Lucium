@@ -315,7 +315,7 @@ export interface LuciumApi {
   /** The mark of a tab an extension captures the sound of (the row, the bar): stops the capture. The main process checks the tab and what runs. */
   stopTabCapture(tabId: string): void
   /** Puts a tab to sleep now (the hover card's « Mettre en veille »): its page is dropped, as the delay of the settings would do. */
-  sleepTab(tabId: string): void
+  sleepTab(tabId: string): Promise<boolean>
   /** « Dégeler l'onglet » (the button on the row of a frozen tab): its page runs again where it was, without being shown or reloaded. */
   thawTab(tabId: string): void
   /** How many requests the blocker cancelled on a tab since it last navigated. */

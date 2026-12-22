@@ -5652,6 +5652,7 @@ export const en: Record<MessageKey, string> = {
   'taskmanager.onglet-ferme': 'Tab closed',
   'taskmanager.onglet-epingle-ferme': 'Pinned tab closed: it stays in the pinned tabs',
   'taskmanager.onglet-mis-en-veille': 'Tab put to sleep',
+  'taskmanager.mise-en-veille-refusee': 'This tab stays awake: it is on screen, or its page asks to stay open.',
   'taskmanager.processeur': 'CPU (% of total)',
   'taskmanager.processus': 'Processes',
   'taskmanager.sans-espace': 'No Space',

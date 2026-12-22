@@ -5652,6 +5652,7 @@ export const es: Record<MessageKey, string> = {
   'taskmanager.onglet-ferme': 'Pestaña cerrada',
   'taskmanager.onglet-epingle-ferme': 'Pestaña fijada cerrada: sigue entre las pestañas fijadas',
   'taskmanager.onglet-mis-en-veille': 'Pestaña puesta en reposo',
+  'taskmanager.mise-en-veille-refusee': 'Esta pestaña sigue activa: está en pantalla o su página pide permanecer abierta.',
   'taskmanager.processeur': 'Procesador (% del total)',
   'taskmanager.processus': 'Procesos',
   'taskmanager.sans-espace': 'Sin espacio',
