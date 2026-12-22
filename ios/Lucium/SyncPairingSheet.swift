@@ -1,5 +1,6 @@
 import LuciumKit
 import SwiftUI
+import UIKit
 
 /// "Add a Mac" (docs/synchronisation.md §4.1): the camera reads the QR the Mac shows, or the person types the address and the code under it. Either way the text
 /// goes through `SyncPairingCode` (strict, local addresses only) before anything is sent, and the controller does the rest. The pairing waits for the person to say
@@ -11,7 +12,11 @@ struct SyncPairingSheet: View {
     @State private var camera = CameraAccess.current()
     @State private var address = ""
     @State private var code = ""
-    @State private var message: LocalizedStringKey?
+    @State private var failure: SyncController.PairingFailure?
+    /// The code of the last attempt, for « Réessayer ». Nil when what was read or typed was not a code.
+    @State private var lastTried: SyncPairingCode?
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @State private var working = false
     @State private var scanGate = SyncScanGate()
     /// The box « Partager aussi les onglets d'Aujourd'hui » (§27.8, [Q9]): unticked every time the sheet opens, and ticked in the settings only once the pairing went through.
@@ -41,6 +46,8 @@ struct SyncPairingSheet: View {
             .task(id: mode) { await openCameraIfNeeded() }
         }
         .interactiveDismissDisabled(working)
+        // Back from the settings of iOS: the code the camera still sees is worth another try.
+        .onChange(of: scenePhase) { _, phase in if phase == .active, failure == .reach(.localNetworkDenied) { scanGate.forget() } }
         .onDisappear { controller.acknowledgePairing() }
     }
 
@@ -88,8 +95,11 @@ struct SyncPairingSheet: View {
         } else {
             typeSection
         }
-        if let message, !working {
-            Section { Text(message).foregroundStyle(Color.danger).accessibilityAddTraits(.isStaticText) }
+        if let failure, let message = SyncTexts.pairing(failure), !working {
+            Section {
+                Text(message).foregroundStyle(Color.danger).accessibilityAddTraits(.isStaticText)
+                recoveryButton(failure)
+            }
         }
         if !working { shareTodaySection }
         Section { Text("sync.pairing.footer").font(.footnote).foregroundStyle(.secondary) }
@@ -139,6 +149,26 @@ struct SyncPairingSheet: View {
         }
     }
 
+    // MARK: The way out of a failure
+
+    @ViewBuilder private func recoveryButton(_ failure: SyncController.PairingFailure) -> some View {
+        // With no code to try again (what was read was not one), the way out is another code.
+        switch lastTried == nil ? .newCode : failure.recovery {
+        case .retry:
+            Button("sync.pairing.action.retry") { if let lastTried { start(lastTried) } }
+                .frame(minHeight: 44)
+        case .newCode:
+            // The gate keeps the old code: the camera reads the next one the Mac shows, not this one again.
+            Button("sync.pairing.action.new-code") { self.failure = nil; mode = .scan }
+                .frame(minHeight: 44)
+        case .openSettings:
+            Button("sync.pairing.action.open-settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
+                .frame(minHeight: 44)
+        case nil:
+            EmptyView()
+        }
+    }
+
     // MARK: The camera
 
     @ViewBuilder private var scanSection: some View {
@@ -177,7 +207,7 @@ struct SyncPairingSheet: View {
         guard !working, scanGate.accepts(text) else { return }
         switch SyncPairingCode.parse(qr: text) {
         case .success(let parsed): start(parsed)
-        case .failure(let failure): message = SyncTexts.error(failure.code)
+        case .failure(let refused): reject(refused.code)
         }
     }
 
@@ -206,28 +236,35 @@ struct SyncPairingSheet: View {
 
     private func submitTyped() {
         guard let parts = SyncPairingCode.parse(address: address) else {
-            message = SyncTexts.error(.invalidCode)
+            reject(.invalidCode)
             return
         }
         switch SyncPairingCode.parse(typedCode: code, host: parts.host, port: parts.port) {
         case .success(let parsed): start(parsed)
-        case .failure(let failure): message = SyncTexts.error(failure.code)
+        case .failure(let refused): reject(refused.code)
         }
+    }
+
+    /// What was read or typed is not a code: nothing was sent, there is nothing to try again.
+    private func reject(_ code: SyncErrorCode) {
+        lastTried = nil
+        failure = .code(code)
     }
 
     // MARK: Pairing
 
     private func start(_ parsed: SyncPairingCode) {
-        message = nil
+        failure = nil
+        lastTried = parsed
         working = true
         Task {
             let result = await controller.pair(with: parsed, shareToday: shareToday && controller.isOn(.structure))
             working = false
             switch result {
             case .success: break  // The controller moved to the success step: the sheet shows it.
-            case .failure(let failure):
+            case .failure(let why):
                 // The gate keeps the code: the camera still sees it, and it is not tried again by itself.
-                message = SyncTexts.pairing(failure)
+                failure = why
             }
         }
     }

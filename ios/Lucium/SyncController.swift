@@ -17,19 +17,7 @@ import UIKit
 final class SyncController {
     typealias PairingStep = SyncPairingStep
 
-    /// Why a pairing did not happen.
-    enum PairingFailure: Error, Equatable {
-        /// The Mac or the code said no, in the words of the protocol (`invalid-code`, `pairing-used`, `fingerprint-mismatch`…).
-        case code(SyncErrorCode)
-        case reach(SyncReachFailure)
-        /// This phone could not make its identity (the keychain refused).
-        case identity
-        /// The person was shown the code and did not confirm it in time: nothing was kept.
-        case notConfirmed
-        /// The Mac answered the pairing with the `hello` of a session: it still lists this phone (the `unpair` was lost). The person has to forget the phone on the Mac (card 652).
-        case macKnowsThisPhone
-        case cancelled
-    }
+    typealias PairingFailure = SyncPairingFailure
 
     private(set) var settings: SyncSettings
     private(set) var status: SyncStatus
