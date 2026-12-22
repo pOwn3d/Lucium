@@ -5669,8 +5669,6 @@ export const en: Record<MessageKey, string> = {
   'taskmanager.releve-dossier-inaccessible': 'The statement could not be saved: the folder “{folder}” cannot be written to.',
   'taskmanager.releve-echec': 'The statement could not be saved: {reason}',
   'taskmanager.choisir-un-dossier': 'Choose a Folder…',
-  'taskmanager.afficher-dans-l-explorateur': 'Show in File Explorer',
-  'taskmanager.ouvrir-le-dossier': 'Open Folder',
   'taskmanager.type': 'Type',
   'resources.ressources': 'Resources',
   'resources.ressources-du-navigateur': 'Browser resources',

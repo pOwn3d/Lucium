@@ -10,6 +10,7 @@ import './forced-colors.css'
 import './settings.css'
 import { lockDocumentDrops } from './surface'
 import { t, tp } from '@shared/i18n'
+import { revealLabel, type PlatformId } from '@shared/platform'
 import { formatProcessor } from '@shared/resources'
 import { useWindowTitle } from './window-title'
 import { useActionNotice } from './notice-hold'
@@ -257,7 +258,7 @@ function Statement({ platform, result, onResult }: { platform: string; result: T
           {t('taskmanager.releve-enregistre')}
         </span>
         <button className="link-button" onClick={() => api().revealTaskSnapshot()}>
-          {platform === 'darwin' ? t('panels.afficher-dans-le-finder') : platform === 'win32' ? t('taskmanager.afficher-dans-l-explorateur') : t('taskmanager.ouvrir-le-dossier')}
+          {revealLabel(platform as PlatformId)}
         </button>
         <span className="task-note" title={where}>{where}</span>
       </>

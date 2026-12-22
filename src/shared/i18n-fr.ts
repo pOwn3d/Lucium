@@ -5679,8 +5679,6 @@ export const fr = {
   'taskmanager.releve-dossier-inaccessible': 'Le relevé n’a pas pu être enregistré : le dossier « {folder} » est inaccessible.',
   'taskmanager.releve-echec': 'Le relevé n’a pas pu être enregistré : {reason}',
   'taskmanager.choisir-un-dossier': 'Choisir un dossier…',
-  'taskmanager.afficher-dans-l-explorateur': 'Afficher dans l’Explorateur',
-  'taskmanager.ouvrir-le-dossier': 'Ouvrir le dossier',
   'taskmanager.type': 'Type',
   'resources.ressources': 'Ressources',
   'resources.ressources-du-navigateur': 'Ressources du navigateur',

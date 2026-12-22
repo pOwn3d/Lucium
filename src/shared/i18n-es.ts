@@ -5669,8 +5669,6 @@ export const es: Record<MessageKey, string> = {
   'taskmanager.releve-dossier-inaccessible': 'No se ha podido guardar el informe: no se puede escribir en la carpeta «{folder}».',
   'taskmanager.releve-echec': 'No se ha podido guardar el informe: {reason}',
   'taskmanager.choisir-un-dossier': 'Elegir una carpeta…',
-  'taskmanager.afficher-dans-l-explorateur': 'Mostrar en el Explorador',
-  'taskmanager.ouvrir-le-dossier': 'Abrir la carpeta',
   'taskmanager.type': 'Tipo',
   'resources.ressources': 'Recursos',
   'resources.ressources-du-navigateur': 'Recursos del navegador',
