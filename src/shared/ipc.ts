@@ -257,6 +257,8 @@ type OverlayPanelRequest =
   | { panel: 'windowname'; anchor?: PlusAnchor }
   /** "Recharger automatiquement ▸ Personnalisé…": the interval of one tab's automatic reload, typed in. `anchor`: the tab's row, else centred. */
   | { panel: 'autoreload'; tabId: string; anchor?: PlusAnchor }
+  // « Personnaliser la barre d'outils… » (ToolbarSheet.tsx); nothing in the request.
+  | { panel: 'toolbarlayout' }
   /** The theme panel of a space. `from: 'space'` when "Personnaliser l'espace" opened it: the panel then offers the way back. */
   | { panel: 'theme'; spaceId: string; from?: 'space' }
   /** `zap`: the user is picking elements of the page; the layer shrinks to the editor panel and the page below can be clicked. */

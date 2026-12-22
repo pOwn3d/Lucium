@@ -1,0 +1,9 @@
+/* « Personnaliser la barre d'outils… » (ToolbarSheet.tsx): the rows and their two buttons. */
+.tbs-intro { margin: 0 0 var(--e-3); color: var(--texte-2); }
+.tbs-head { margin: var(--e-3) 0 var(--e-2); font-size: inherit; font-weight: var(--g-fort); }
+.tbs-list { margin: 0; padding: 0; list-style: none; }
+.tbs-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 36px; border-bottom: 1px solid var(--ligne); }
+.tbs-moves { display: flex; gap: var(--e-2); margin-left: auto; }
+.tbs-fixed > span { color: var(--texte-2); }
+
+.lu-sheet[data-sheet='toolbar-layout'] .lu-sheet-body { padding: 0 var(--e-4) var(--e-3); }

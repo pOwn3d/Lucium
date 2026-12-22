@@ -399,7 +399,7 @@ function Shell({ snapshot, systemDark, systemLook }: { snapshot: UiSnapshot; sys
         {/* Windows, toolbar hidden: the strip above the card is bare, and it drags the window (window-controls.css). */}
         {controls && !showToolbar && !activeSplit && <div className="stage-strip" aria-hidden="true" />}
         {showToolbar && !activeSplit && (
-          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
+          <Toolbar key={getLanguage()} space={space} current={current} runtime={runtime} sidebarVisible={sidebarVisible} fullUrl={state.settings.fullUrlInToolbar} layout={state.settings.toolbarLayout} draggable={state.settings.dragWindowFromToolbar} zoomMark={zoomMark(state.settings, current?.url)} sidebarRight={right} leading={leading} menu={menuInBar} underControls={controls} badges={state.settings.tabStateBadges} keys={keys} suffixes={suffixes} />
         )}
         {activeSplit && (
           <SplitDividers split={activeSplit} tabs={state.tabs} activeId={current?.id} runtime={runtime} draggable={state.settings.dragWindowFromToolbar} stageLeft={stageLeft} lights={lights} controls={controls} menu={menuInBar} scrollSync={state.settings.scrollSync} synced={snapshot.scrollSyncedSplits?.includes(activeSplit.id) === true} keys={keys} suffixes={suffixes} badges={state.settings.tabStateBadges} uiScale={state.settings.uiScale} spaceLocked={spaceLocked} />

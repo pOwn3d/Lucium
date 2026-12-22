@@ -1,6 +1,7 @@
 // The settings of the user: every key of `Settings`, with the types and the bounds of their values. The default of each one is in
 // model-defaults.ts. Moved out of model.ts as it was; model.ts still exports all of it.
 
+import type { ToolbarLayout } from './toolbar-layout'
 import type { TabCardActionId } from './tab-card'
 import type { CookieChoice } from './cookie-choice'
 import type { AccentId } from './accent'
@@ -94,6 +95,8 @@ export interface Settings {
   littleArcArchiveHours: number
   /** The toolbar shows the whole address instead of the site name. */
   fullUrlInToolbar: boolean
+  /** « Personnaliser la barre d'outils… »: which buttons of the bar above the page are drawn, and in what order (toolbar-layout.ts). */
+  toolbarLayout: ToolbarLayout
   /** The toolbar has a button after Reload that reloads the tabs of every space (also in the View menu and the command bar). Off by default. */
   showReloadAllButton: boolean
   /** "Actualiser tous les onglets" also wakes the tabs that sleep and loads them afresh (off: it offers to, in the notice). */

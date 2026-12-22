@@ -1,6 +1,7 @@
 // The state of the sidebar as it is created, read from a file, repaired and kept consistent: the defaults, the loading of a saved state, the
 // cleaning of the settings and of the Tweaks, and the pruning that keeps references from dangling. Pure; re-exported by `@shared/sidebar`.
 
+import { cleanToolbarLayout } from './toolbar-layout'
 import { cleanAccent } from './accent'
 import { cleanSavedLook } from './appearance'
 import { cleanOllamaConfig } from './ollama'
@@ -409,6 +410,7 @@ export function clampSettings(input: Settings): Settings {
     profileNames: cleanProfileNames(settings.profileNames),
     profiles: cleanProfileOverrides(settings.profiles),
     appIcon: normalizeAppIcon(settings.appIcon),
+    toolbarLayout: cleanToolbarLayout(settings.toolbarLayout),
     ...normalizeSiteDataPrefs(settings),
     siteDataAnimation: cleanSiteDataAnimation(settings.siteDataAnimation),
     siteDataRecents: cleanSiteDataRecents(settings.siteDataRecents),

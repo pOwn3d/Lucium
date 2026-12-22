@@ -2,6 +2,7 @@
 // valid, and never keep what is not. These tests feed `normalize` / `parseSavedState` (the whole path of `loadState`) with old
 // files, wrong types in every setting, inconsistent structures, hostile keys, and check the result against the model's invariants.
 
+import { cleanToolbarLayout } from './toolbar-layout'
 import { isTabCardAction } from './tab-card'
 import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it } from 'vitest'
@@ -203,6 +204,7 @@ function rich(): SidebarState {
     littleDownloadBubble: true,
     guestProfile: true,
     fullUrlInToolbar: true,
+    toolbarLayout: { order: ['nav', 'address', 'reload', 'site', 'extensions'], hidden: ['link'] },
     showReloadAllButton: true,
     reloadAllWakes: true,
     dragWindowFromToolbar: false,
@@ -541,6 +543,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   littleDownloadBubble: bool,
   guestProfile: bool,
   fullUrlInToolbar: bool,
+  toolbarLayout: (v) => JSON.stringify(v) === JSON.stringify(cleanToolbarLayout(v)),
   showReloadAllButton: bool,
   reloadAllWakes: bool,
   interfaceTranslated: bool,

@@ -77,6 +77,7 @@ const MIGRATED: Record<string, { exempt?: RegExp[]; why?: string }> = {
   'sync-conflict.css': {},
   // The bar over each pane of a split view (SPEC § 18.5).
   'pane-bar.css': {},
+  'toolbar-sheet.css': {},
   'toolbar.css': { exempt: [/html\.private/], why: "the bar of a private window is the colour of its theme, in stripes: an identity, not a role" },
   // The spaces: the new-space sheet, "Personnaliser l'espace", "Gérer les espaces", the icon picker, the drawing of the sidebar and the theme panel.
   'spacecreate.css': {},

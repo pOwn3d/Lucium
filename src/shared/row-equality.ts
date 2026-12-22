@@ -67,6 +67,8 @@ export interface ToolbarInputs {
   /** The button ☰ (the menu of the application, on a window with no menu bar) and the room left at the bar's end for the buttons of the system: the bar must render when either changes. */
   menu?: boolean
   underControls?: boolean
+  /** « Personnaliser la barre d’outils… »: the bar must render when a button is hidden or moved. */
+  layout?: object | undefined
   /** Setting `qrCode`: « Plus d'actions » holds only the QR code, so the bar draws its button only with it. */
   moreActions?: boolean
 }
@@ -84,6 +86,7 @@ export function sameToolbar(a: ToolbarInputs, b: ToolbarInputs): boolean {
     (a.underControls === true) === (b.underControls === true) &&
     (a.moreActions === true) === (b.moreActions === true) &&
     a.badges === b.badges &&
+    sameData(a.layout, b.layout) &&
     sameData(a.keys, b.keys) &&
     sameData(a.suffixes, b.suffixes) &&
     a.runtime.canGoBack === b.runtime.canGoBack &&
