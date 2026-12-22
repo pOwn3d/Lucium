@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import tokensCss from './tokens.css?raw'
+import rolesCss from './roles.css?raw'
 import themeCss from './theme-editor.css?raw'
 import { AA_TEXT, compositeOver, contrastRatio } from '@shared/contrast'
 import { colorOf, tokenValues, type Scheme } from '@shared/design-tokens'
@@ -11,7 +12,7 @@ const body = (selector: string): string => new RegExp(`\\n${selector.replace(/[.
 const declared = (rule: string, property: string): string | undefined => new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`).exec(rule)?.[1]?.trim()
 
 function ratio(scheme: Scheme, state: 'rest' | 'hover' | 'disabled'): number {
-  const values = tokenValues(tokensCss, { scheme, hue: 222 })
+  const values = tokenValues([tokensCss, rolesCss], { scheme, hue: 222 })
   const link = body('.theme-pop .tp-link')
   const own = state === 'disabled' ? body('.theme-pop .tp-link:disabled') : ''
   const panel = colorOf(values, 'var(--surface)', scheme)
