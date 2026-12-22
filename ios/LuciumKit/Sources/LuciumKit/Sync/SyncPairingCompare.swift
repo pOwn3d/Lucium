@@ -10,13 +10,7 @@ public struct SyncPairingProposal: Equatable, Sendable {
     /// `macName` is what the Mac wrote about itself, shown as text: a control character or a mark that turns the text round becomes a space, so that a name cannot
     /// disguise the line it is in (the Mac does the same for the name of an iPhone).
     public init(macName: String, code: String) {
-        let readable = String(String.UnicodeScalarView(macName.unicodeScalars.map { scalar in
-            switch scalar.properties.generalCategory {
-            case .control, .format, .lineSeparator, .paragraphSeparator: " "
-            default: scalar
-            }
-        })).trimmingCharacters(in: .whitespaces)
-        self.macName = readable
+        self.macName = SyncDeviceName.readable(macName)
         self.code = code
     }
 }
