@@ -15,7 +15,7 @@
 .theme-pop .tp-link { margin: 0 0 0 -6px; min-height: var(--target); padding: 0 6px; border: 0; border-radius: var(--r-s); background: none; color: var(--accent-text-settings); font: inherit; font-size: var(--t-xs); font-weight: var(--w-semibold); letter-spacing: 0; text-transform: none; cursor: pointer; }
 .theme-pop .tp-link:hover:not(:disabled) { background: var(--tile); }
 /* The secondary grey, not a faded accent: at 0.4 opacity the label of a disabled link could not be read. */
-.theme-pop .tp-link:disabled { color: var(--text-3); cursor: default; }
+.theme-pop .tp-link:disabled { color: var(--text-3); opacity: 1; cursor: default; } /* opacity: `button:disabled` of styles.css fades it otherwise */
 
 /* the ready themes: a row of named pills, and the whole list once « Tous les thèmes » is open */
 .theme-pop .tp-list { display: grid; gap: 2px; max-height: 232px; overflow-y: auto; scrollbar-width: thin; }
